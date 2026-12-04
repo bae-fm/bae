@@ -14,18 +14,61 @@ import kotlin.math.ceil
 
 private const val TIME_LABEL_TEXT_SIZE_SP = 11f
 
+/** The label has no clock to fit, so it takes no width. */
+internal const val NO_CLOCK = -1
+
+/** The shape of a clock for a track whose length is unknown: minutes of two digits, no hours. */
+internal const val UNKNOWN_LENGTH_SHAPE = 2
+
+private const val SHAPE_HOURS = 10
+private const val SHORT_MINUTES = 1
+private const val LONG_MINUTES = 2
+private const val DIGITS = 10UL
+private const val NINE = 9u
+private const val MAX_MINUTE = 59u
+
+/**
+ * The shape of [clock]: how many digits its hours have (none without hours), and how many its minutes. Digits
+ * share one width, so two clocks of one shape are as wide as each other, and a clock of another shape fits
+ * no label sized for this one.
+ */
+internal fun clockShape(clock: BridgeDurationClock): Int {
+    val hours = clock.hours ?: return if (clock.minutes >= 10u) LONG_MINUTES else SHORT_MINUTES
+    var digits = 1
+    var rest = hours / DIGITS
+    while (rest > 0uL) {
+        digits += 1
+        rest /= DIGITS
+    }
+    return digits * SHAPE_HOURS + LONG_MINUTES
+}
+
+/** The widest clock of [shape], with the minus sign of a remaining time if [negative]. */
+private fun widestOf(
+    shape: Int,
+    negative: Boolean,
+): BridgeDurationClock {
+    val hourDigits = shape / SHAPE_HOURS
+    val hours = if (hourDigits > 0) "9".repeat(hourDigits).toULong() else null
+    val minutes = if (hours != null || shape % SHAPE_HOURS == LONG_MINUTES) MAX_MINUTE else NINE
+    return BridgeDurationClock(negative = negative, hours = hours, minutes = minutes, seconds = MAX_MINUTE)
+}
+
 /**
  * A time label in the body face, its digits all one width, on one line that hugs the line it labels. Its
- * width fits [widest], the widest clock it can show, and its height is its text's own line, as the board
- * draws it, with no padding for taller glyphs, so new words draw the label again and lay nothing out.
+ * width fits the widest clock of the track's [clockShape], so it changes with a new track and never with the
+ * words of a clock that ticks, and its height is its text's own line, as the board draws it, with no padding
+ * for taller glyphs, so new words draw the label again and lay nothing out. [negative] makes room for the
+ * minus sign of a remaining time.
  */
 internal class ClockLabel(
     context: Context,
-    private val widest: BridgeDurationClock,
+    private val negative: Boolean,
     gravity: Int,
 ) : TextView(context) {
     private val clock = ClockText()
     private var fitted: Locale? = null
+    private var fittedShape = NO_CLOCK
     private var shownWords = ""
 
     init {
@@ -37,23 +80,33 @@ internal class ClockLabel(
         this.gravity = gravity
         val metrics = paint.fontMetricsInt
         layoutParams = ViewGroup.LayoutParams(0, metrics.descent - metrics.ascent)
-        fit(context.currentLocale())
     }
 
-    /** Shows [shown], rendering it again only when it or the locale changed. Returns whether the words changed. */
-    fun show(shown: BridgeDurationClock?): Boolean {
+    /**
+     * Shows [shown] in a label fitted to [shape], rendering the clock again only when it or the locale changed.
+     * Returns whether the words changed.
+     */
+    fun show(
+        shown: BridgeDurationClock?,
+        shape: Int,
+    ): Boolean {
         val locale = context.currentLocale()
         val words = clock.text(shown, locale)
-        if (fitted != locale) fit(locale)
+        if (fitted != locale || fittedShape != shape) fit(locale, shape)
         if (words == shownWords) return false
         shownWords = words
         text = words
         return true
     }
 
-    private fun fit(locale: Locale) {
+    private fun fit(
+        locale: Locale,
+        shape: Int,
+    ) {
         fitted = locale
-        val width = ceil(paint.measureText(clockText(widest, locale))).toInt()
+        fittedShape = shape
+        val width =
+            if (shape == NO_CLOCK) 0 else ceil(paint.measureText(clockText(widestOf(shape, negative), locale))).toInt()
         layoutParams = layoutParams.apply { this.width = width }
     }
 }

@@ -49,11 +49,3 @@ internal fun colorPart(
 
 /** Sets the color of a part made by [colorPart]. */
 internal fun View.setPartColor(color: Int) = (background as GradientDrawable).setColor(color)
-
-/** Clips a view to its own bounds, which a group does to what its children move past its edges. */
-internal object BoundsOutline : ViewOutlineProvider() {
-    override fun getOutline(
-        view: View,
-        outline: Outline,
-    ) = outline.setRect(0, 0, view.width, view.height)
-}

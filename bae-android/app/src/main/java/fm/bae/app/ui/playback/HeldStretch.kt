@@ -4,16 +4,16 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
-import fm.bae.app.ui.components.BoundsOutline
+import android.view.ViewOutlineProvider
 import fm.bae.app.ui.components.LayoutlessGroup
 import fm.bae.app.ui.components.colorPart
 import fm.bae.app.ui.components.setPartColor
 
 /**
  * One stretch of a seek line's track whose bytes are here, drawn as views so that its growing end moves
- * with `translationX`: a half disc that rounds its start, and a pill that is clipped at its start and moves
- * under its end. Where the stretch starts changes rarely, and only [place] lays it out then; [reach] moves
- * the end.
+ * with `translationX`: a half disc that rounds its start, and a pill with a square start that is clipped
+ * at its start and moves under its end. Where the stretch starts changes rarely, and only [place] lays
+ * it out then; [reach] moves the end.
  */
 internal class HeldStretch(
     context: Context,
@@ -22,7 +22,8 @@ internal class HeldStretch(
     private val capClip = clipped(context)
     private val cap = colorPart(context, GradientDrawable.OVAL)
     private val bodyClip = clipped(context)
-    private val body = colorPart(context).also { (it.background as GradientDrawable).cornerRadius = lineHeight / 2f }
+    private val body =
+        colorPart(context).also { (it.background as GradientDrawable).cornerRadii = endRounded(lineHeight / 2f) }
     private var bodyStart = 0
     private var lineWidth = 0
 
@@ -72,9 +73,12 @@ internal class HeldStretch(
         cap.visibility = if (end > start) View.VISIBLE else View.INVISIBLE
     }
 
+    /** Corner radii that round a part's right end only: the line's own clip rounds a start that reaches it. */
+    private fun endRounded(radius: Float) = floatArrayOf(0f, 0f, radius, radius, radius, radius, 0f, 0f)
+
     private fun clipped(context: Context) =
         LayoutlessGroup(context).apply {
             clipToOutline = true
-            outlineProvider = BoundsOutline
+            outlineProvider = ViewOutlineProvider.BOUNDS
         }
 }

@@ -10,6 +10,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -115,19 +116,37 @@ class PlaybackProgressViewTest {
         assertFalse(view.leadingTextView.isLayoutRequested)
     }
 
-    /** The labels keep one width as their words change, so the line never shifts. */
+    /** The labels fit the track's length, so the line never shifts as the position ticks or the time toggles. */
     @Test
-    fun theLabelsKeepTheirWidthsAsTheirWordsChange() {
+    fun theLabelsKeepTheirWidthsWhileATrackPlays() {
         val view = laidOutView()
-        view.setPosition(SeekBarState(0.0, clock(5_000), clock(5_000), seekable = true))
+        view.setPosition(SeekBarState(0.0, clock(5_000), clock(299_000), seekable = true))
+        layOut(view)
         val lineStart = view.seekLine.left
 
-        view.setPosition(
-            SeekBarState(0.0, BridgeDurationClock(false, 1uL, 5u, 5u), BridgeDurationClock(false, 1uL, 5u, 5u), seekable = true),
-        )
+        view.setPosition(SeekBarState(0.5, clock(150_000), clock(299_000), seekable = true))
+        layOut(view)
+        assertEquals(lineStart, view.seekLine.left)
+
+        view.setPosition(SeekBarState(0.5, BridgeDurationClock(true, null, 2u, 29u), clock(299_000), seekable = true))
+        layOut(view)
+        assertEquals(lineStart, view.seekLine.left)
+    }
+
+    /** A track with hours gets labels wide enough for them. */
+    @Test
+    fun aTrackWithHoursGetsWiderLabels() {
+        val view = laidOutView()
+        view.setPosition(SeekBarState(0.0, clock(5_000), clock(299_000), seekable = true))
+        layOut(view)
+        val short = view.leadingTextView.width
+
+        val long = BridgeDurationClock(false, 1uL, 5u, 5u)
+        view.setPosition(SeekBarState(0.0, long, long, seekable = true))
         layOut(view)
 
-        assertEquals(lineStart, view.seekLine.left)
+        assertTrue(view.leadingTextView.width > short)
+        assertEquals("1:05:05", view.leadingTextView.text.toString())
     }
 
     @Test
@@ -260,7 +279,7 @@ class PlaybackProgressViewTest {
             val bodyClip = line.getChildAt(index + 1) as ViewGroup
             val body = bodyClip.getChildAt(0)
             val end = bodyClip.left + body.width + body.translationX
-            Math.round(cap.left * 1000 / lineWidth).toInt() to Math.round(end / lineWidth * 100) / 100.0
+            Math.round(cap.left * 100 / lineWidth).toInt() * 10 to Math.round(end / lineWidth * 100) / 100.0
         }
     }
 

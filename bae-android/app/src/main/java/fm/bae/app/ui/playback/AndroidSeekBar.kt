@@ -148,18 +148,12 @@ private fun Modifier.seekRowLayout(look: SeekLineLook): Modifier =
         }
     }
 
-/** The widest clock a leading label shows: ten hours or more, with the minus sign of the remaining time. */
-private val WIDEST_LEADING = BridgeDurationClock(negative = true, hours = 10uL, minutes = 0u, seconds = 0u)
-
-/** The widest clock the trailing label shows, the track's length. */
-private val WIDEST_TRAILING = BridgeDurationClock(negative = false, hours = 10uL, minutes = 0u, seconds = 0u)
-
 internal class PlaybackProgressView(
     context: Context,
     look: SeekLineLook = SeekLineLook.BAR,
 ) : LinearLayout(context) {
-    internal val leadingTextView = ClockLabel(context, WIDEST_LEADING, Gravity.END or Gravity.CENTER_VERTICAL)
-    internal val trailingTextView = ClockLabel(context, WIDEST_TRAILING, Gravity.START or Gravity.CENTER_VERTICAL)
+    internal val leadingTextView = ClockLabel(context, negative = true, Gravity.END or Gravity.CENTER_VERTICAL)
+    internal val trailingTextView = ClockLabel(context, negative = false, Gravity.START or Gravity.CENTER_VERTICAL)
     internal val seekLine: SeekLineView =
         SeekLineView(context, look).apply {
             contentDescription = context.getString(R.string.seek_position)
@@ -231,8 +225,11 @@ internal class PlaybackProgressView(
 
     /** Shows [state]: each label renders only when its clock changes, and the line moves. */
     fun setPosition(state: SeekBarState) {
-        val leadingChanged = leadingTextView.show(state.leading)
-        val trailingChanged = trailingTextView.show(state.trailing)
+        // Both labels fit the track's length, which changes with the track and not as it plays.
+        val trailing = state.trailing
+        val shape = if (trailing == null) UNKNOWN_LENGTH_SHAPE else clockShape(trailing)
+        val leadingChanged = leadingTextView.show(state.leading, if (state.leading == null) NO_CLOCK else shape)
+        val trailingChanged = trailingTextView.show(trailing, if (trailing == null) NO_CLOCK else shape)
         if (leadingChanged || trailingChanged) {
             // The bar's value for a screen reader: the clocks it shows beside it.
             val clocks = listOf(leadingTextView.text, trailingTextView.text)
