@@ -125,17 +125,12 @@
             var links: [Link] = []
             for (index, run) in sentence.runs.enumerated() {
                 let start = attributed.length
-                var attributes: [NSAttributedString.Key: Any] = [
+                let attributes: [NSAttributedString.Key: Any] = [
                     .font: role.nsFont,
                     .kern: role.macOSTracking,
                     .paragraphStyle: style,
                     .foregroundColor: run.page == nil ? wordColor : linkColor,
                 ]
-                if run.page != nil {
-                    // A link in the text, for VoiceOver to find; a click opens
-                    // the page through `links`.
-                    attributes[.link] = URL(string: "bae-name:\(index)")
-                }
                 attributed.append(
                     NSAttributedString(string: run.text, attributes: attributes)
                 )
@@ -272,5 +267,48 @@
         }
 
         override var isFlipped: Bool { true }
+
+        // VoiceOver reads the sentence as one text, and each link in it as a
+        // link of its own that a press opens.
+        override func accessibilityRole() -> NSAccessibility.Role? {
+            .staticText
+        }
+
+        override func accessibilityChildren() -> [Any]? {
+            links.map { link in
+                let element = NameLinkElement { [weak self] in
+                    self?.onOpen(link.page)
+                }
+                element.setAccessibilityRole(.link)
+                element.setAccessibilityLabel(link.name)
+                element.setAccessibilityParent(self)
+                let glyphs = textLayout.glyphRange(
+                    forCharacterRange: link.range,
+                    actualCharacterRange: nil
+                )
+                element.setAccessibilityFrameInParentSpace(
+                    textLayout.boundingRect(
+                        forGlyphRange: glyphs,
+                        in: textBox
+                    )
+                )
+                return element
+            }
+        }
+    }
+
+    /// A link of the sentence, for VoiceOver.
+    private final class NameLinkElement: NSAccessibilityElement {
+        private let open: () -> Void
+
+        init(open: @escaping () -> Void) {
+            self.open = open
+            super.init()
+        }
+
+        override func accessibilityPerformPress() -> Bool {
+            open()
+            return true
+        }
     }
 #endif
