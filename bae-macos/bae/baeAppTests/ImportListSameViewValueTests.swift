@@ -17,18 +17,18 @@ struct ImportListSameViewValueTests {
         try await ImportListHosting.withApp { app in
             let slot = app.slot
             // A row with a draft, which typing a title changes.
+            var found: (position: Int, row: BridgeTriageRow)?
+            for position in 0..<20 where found == nil {
+                if case .candidate(_, let row, _)? = slot.list?
+                    .row(
+                        at: position
+                    ), row.reading.album != nil
+                {
+                    found = (position, row)
+                }
+            }
             let (position, selected) = try #require(
-                (0..<20)
-                    .compactMap { position in
-                        slot.list?.row(at: position)
-                            .flatMap { item -> (Int, BridgeTriageRow)? in
-                                guard case .candidate(_, let row, _) = item,
-                                    row.reading.album != nil
-                                else { return nil }
-                                return (position, row)
-                            }
-                    }
-                    .first,
+                found,
                 "a row with a draft among the first rows"
             )
             let before = try #require(slot.list?.row(at: position))
