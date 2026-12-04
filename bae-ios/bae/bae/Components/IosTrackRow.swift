@@ -152,7 +152,8 @@ struct IosTrackRow: View {
                 Avatar(
                     initials: who.initials,
                     picture: who.avatarVersion.map { (who.person, $0) },
-                    size: Self.whoSide
+                    size: Self.whoSide,
+                    name: who.name
                 )
             }
             if !duration.isEmpty {

@@ -10,15 +10,20 @@ struct Avatar: View {
     /// The person and the version of their avatar, when they have one.
     private let picture: (person: String, version: String)?
     private let size: CGFloat
+    /// The person's name, which VoiceOver reads when the picture says who
+    /// did something; nil leaves the picture decoration.
+    private let name: String?
 
     init(
         initials: String,
         picture: (person: String, version: String)?,
-        size: CGFloat
+        size: CGFloat,
+        name: String? = nil
     ) {
         self.initials = initials
         self.picture = picture
         self.size = size
+        self.name = name
     }
 
     var body: some View {
@@ -36,6 +41,8 @@ struct Avatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(.circle)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name ?? ""))
+        .accessibilityHidden(name == nil)
     }
 }
