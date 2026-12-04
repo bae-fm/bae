@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The live reads of a person's editor, pictures sheet and merge: the texts
-/// its fields show, the library's languages, the kept pictures, and the
+/// its fields show, the kept pictures, and the
 /// people a merge finds with what merging them shows. The page itself reads
 /// through `PersonReads`.
 public final class PersonEditorReads: Sendable, Observable {
@@ -12,8 +12,6 @@ public final class PersonEditorReads: Sendable, Observable {
         @Sendable () -> KeyedDetailQuery<
             BridgePersonEditText, BridgePersonEditTextRequest
         >
-    /// The library's languages, in order.
-    public let languages: @Sendable () -> PulledValues<BridgeLibraryLanguages>
     /// The pictures kept for an artist.
     public let pictures:
         @Sendable (_ artistId: String) -> PulledValues<
@@ -46,10 +44,6 @@ public final class PersonEditorReads: Sendable, Observable {
             @escaping @Sendable () -> KeyedDetailQuery<
                 BridgePersonEditText, BridgePersonEditTextRequest
             > = { fatalError("Person editor reads are not installed") },
-        languages:
-            @escaping @Sendable () -> PulledValues<BridgeLibraryLanguages> = {
-                fatalError("Person editor reads are not installed")
-            },
         pictures:
             @escaping @Sendable (String) -> PulledValues<BridgePersonPictures> =
             { _ in fatalError("Person editor reads are not installed") },
@@ -73,7 +67,6 @@ public final class PersonEditorReads: Sendable, Observable {
             > = { _, _ in fatalError("Person editor reads are not installed") }
     ) {
         self.editText = editText
-        self.languages = languages
         self.pictures = pictures
         self.picture = picture
         self.sourcePictureKept = sourcePictureKept
@@ -85,9 +78,6 @@ public final class PersonEditorReads: Sendable, Observable {
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
             editText: { KeyedDetailQuery(handle.subscribePersonEditText()) },
-            languages: {
-                PulledValues(handle.subscribeLibraryLanguages())
-            },
             pictures: {
                 PulledValues(handle.subscribePersonPictures(artistId: $0))
             },

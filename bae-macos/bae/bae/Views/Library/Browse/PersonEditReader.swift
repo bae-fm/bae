@@ -2,13 +2,12 @@ import BaeKit
 import SwiftUI
 
 /// The live reads the person editor draws, open for one artist: the person's
-/// head, the library's languages, and the bio and links of the language the
+/// head and the bio and links of the language the
 /// fields show.
 @MainActor
 @Observable
 final class PersonEditReader {
     private(set) var head: BridgePersonHead?
-    private(set) var languages: BridgeLibraryLanguages?
     /// The text of the language core shows; it carries that language.
     private(set) var text: BridgePersonEditText?
     /// The language of `text`, `nil` until the first text arrives. Views
@@ -56,15 +55,7 @@ final class PersonEditReader {
             )
         )
         self.textReader = textReader
-        let languages = ScreenSubscription(
-            reads.languages(),
-            onValue: { [weak self] in self?.languages = $0 },
-            onError: onError
-        )
-        stops = [
-            { headReader.close() }, { textReader.close() },
-            { languages.stop() },
-        ]
+        stops = [{ headReader.close() }, { textReader.close() }]
     }
 
     /// Show the fields of the library language `tag`.
@@ -81,7 +72,6 @@ final class PersonEditReader {
         stops = []
         textReader = nil
         head = nil
-        languages = nil
         text = nil
         language = nil
     }

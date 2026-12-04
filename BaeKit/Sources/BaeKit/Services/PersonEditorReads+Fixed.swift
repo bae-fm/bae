@@ -10,7 +10,6 @@
             editText:
                 @escaping @Sendable (BridgePersonEditTextRequest)
                 -> BridgePersonEditText?,
-            languages: [BridgeLibraryLanguage],
             pictures: [BridgePersonPicture],
             keptSources: Set<String>,
             merge: (
@@ -21,15 +20,6 @@
             return PersonEditorReads(
                 editText: {
                     .fixed(answers: answers, editText)
-                },
-                languages: {
-                    .fixed(
-                        BridgeLibraryLanguages(
-                            languages: languages,
-                            canChange: false,
-                            showsLanguageControl: languages.count > 1
-                        )
-                    )
                 },
                 pictures: { _ in
                     .fixed(

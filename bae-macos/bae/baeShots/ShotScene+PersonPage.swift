@@ -598,15 +598,32 @@ extension ShotScene {
                         "Juno Vale är en sångerska och pianist som skriver långsamma, nära sånger för röst och piano.",
                     source: .wikipedia
                 ),
-                links: person.webLinks
+                links: person.webLinks,
+                languages: boardLanguages(selected: "sv")
             )
             : BridgePersonEditText(
                 nameSource: .discogs,
                 linksSource: .discogs,
                 language: "en",
                 bio: BridgePersonBio(text: person.bio, source: .wikipedia),
-                links: person.webLinks
+                links: person.webLinks,
+                languages: boardLanguages(selected: "en")
             )
+    }
+
+    /// The library's two languages, as the editor's language control lists
+    /// them, with `selected` showing.
+    nonisolated private static func boardLanguages(selected: String)
+        -> [BridgeEditLanguage]
+    {
+        [("en", "English"), ("sv", "Svenska")]
+            .map { tag, name in
+                BridgeEditLanguage(
+                    tag: tag,
+                    name: name,
+                    selected: tag == selected
+                )
+            }
     }
 
     /// The reads of the page the board draws for `person`.
@@ -662,10 +679,6 @@ extension ShotScene {
     ) -> PersonEditorReads {
         PersonEditorReads.fixed(
             editText: { editText(person, language: $0.language) },
-            languages: [
-                BridgeLibraryLanguage(tag: "en", name: "English"),
-                BridgeLibraryLanguage(tag: "sv", name: "Svenska"),
-            ],
             pictures: keptPicturesRows(person, keptPictures),
             keptSources: keptSources,
             merge: (candidates: mergeCandidates, preview: mergePreview(person))

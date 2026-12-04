@@ -175,16 +175,14 @@ struct MacPersonEditor: View {
     /// The control that lists the library's languages, each by its own
     /// name, and switches the fields that differ per language.
     @ViewBuilder
-    private func languageControl(_ language: String) -> some View {
-        if let languages = reader.languages, languages.showsLanguageControl {
+    private func languageControl(_ text: BridgePersonEditText) -> some View {
+        if let languages = text.languages {
             MacSegmentedControl(
                 selection: Binding(
-                    get: { language },
+                    get: { text.language },
                     set: { reader.showLanguage($0, artistId: artistId) }
                 ),
-                options: languages.languages.map {
-                    (tag: $0.tag, label: $0.name)
-                }
+                options: languages.map { (tag: $0.tag, label: $0.name) }
             )
             .accessibilityLabel(Text("Language"))
         }
@@ -231,7 +229,7 @@ extension MacPersonEditor {
                 draft.name = BridgeNameEdit(name: name, source: source)
             }
         }
-        MacEditSection(title: nil) { languageControl(language) }
+        MacEditSection(title: nil) { languageControl(text) }
         field(
             .bio,
             value: draft.bios[language]?.text ?? text.bio?.text ?? "",

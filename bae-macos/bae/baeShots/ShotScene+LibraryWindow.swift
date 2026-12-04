@@ -362,7 +362,6 @@ extension ShotScene {
                     })
                 )
             },
-            personReads: personReads,
             albumDetail: {
                 boardAlbumDetailRead(
                     [detail] + otherDetails,
@@ -387,7 +386,8 @@ extension ShotScene {
                     answers: UnansweredCount(),
                     extra: boardHistoryMenu(historyPeople, person: person)
                 )
-            }
+            },
+            personReads: personReads
         )
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
         session.start()
