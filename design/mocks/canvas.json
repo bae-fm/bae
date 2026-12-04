@@ -6905,6 +6905,14 @@
    "w": 1200,
    "x": 1280,
    "y": 29030
+  },
+  "mac.library.artists.reading.dc.html": {
+   "h": 1140,
+   "page": "home",
+   "title": "MacOS: Artists, the artist\u2019s page still reading",
+   "w": 1200,
+   "x": 1280,
+   "y": 12132
   }
  },
  "createdOnFiles": {
@@ -9251,6 +9259,7 @@
   "android.library.albums.no-covers.dc.html",
   "mac.library.albums.empty.dc.html",
   "mac.library.artists.none.dc.html",
+  "mac.library.artists.reading.dc.html",
   "mac.library.albums.failed.dc.html",
   "mac.library.albums.no-covers.dc.html",
   "android.album.page.two-releases-pinning.dc.html",
