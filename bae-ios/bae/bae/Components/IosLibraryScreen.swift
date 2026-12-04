@@ -112,6 +112,7 @@ struct IosLibraryScreen<
         ZStack {
             if isCollapsed {
                 titleMenu(large: false)
+                    .accessibilitySortPriority(1)
             }
             HStack(spacing: ThemeSpace.group) {
                 Spacer(minLength: 0)
