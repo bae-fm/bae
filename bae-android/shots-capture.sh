@@ -26,5 +26,5 @@ fi
 if [[ -n "${BUILDS_SHOTS_BOARD_SIZES:-}" ]]; then
     properties+=("-Pbuilds.shotsBoardSizes=$BUILDS_SHOTS_BOARD_SIZES")
 fi
-./bae-android/gradle.sh --no-daemon :app:testFullDebugUnitTest --tests 'fm.bae.app.shots.*' \
+./bae-android/gradle.sh :app:testFullDebugUnitTest --tests 'fm.bae.app.shots.*' \
     "${properties[@]}"
