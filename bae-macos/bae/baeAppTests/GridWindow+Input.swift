@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import QuartzCore
 import Testing
 
@@ -103,9 +102,10 @@ extension GridWindow {
     /// The wheel turns the grid's scroll by `delta` points, down when
     /// positive, as a person's scroll gesture does: it begins, moves and
     /// ends when the person lifts off, which the app announces as the scroll
-    /// coming to rest. The events enter the app's queue at the middle of the
-    /// grid on the screen, and the window server gives each to the window
-    /// under that point, as it gives the person's.
+    /// coming to rest. A `CGEvent` made in the app carries no window, and
+    /// `NSEvent` takes its location as a point on the screen: the location
+    /// is the point in the window's coordinates, which `window.sendEvent`
+    /// reads it as.
     func scrollWheel(by delta: Double) async throws {
         let scrollView = try #require(
             findScrollView(in: window.contentView),
@@ -113,12 +113,10 @@ extension GridWindow {
         )
         let box = scrollView.convert(scrollView.bounds, to: nil)
         let primary = try #require(NSScreen.screens.first).frame
-        let frame = window.frame
         let before = scrollView.contentView.bounds.origin.y
-        // The middle of the grid, in the display coordinates of a CGEvent.
         let location = CGPoint(
-            x: frame.minX + box.midX,
-            y: primary.maxY - frame.minY - box.midY
+            x: box.midX,
+            y: primary.maxY - box.midY
         )
         for (phase, moved) in [(1, 0.0), (2, delta), (4, 0.0)] {
             let wheel = try #require(
@@ -136,35 +134,15 @@ extension GridWindow {
                 .scrollWheelEventScrollPhase,
                 value: Int64(phase)
             )
+            let event = try #require(NSEvent(cgEvent: wheel))
+            window.sendEvent(event)
             if phase == 2 {
-                var routes: [String] = []
-                for (name, post) in [
-                    (
-                        "the session tap",
-                        { wheel.post(tap: .cgSessionEventTap) }
-                    ),
-                    ("the HID tap", { wheel.post(tap: .cghidEventTap) }),
-                    ("the process", { wheel.postToPid(getpid()) }),
-                ] as [(String, () -> Void)] {
-                    post()
-                    routes.append(name)
-                    let start = ContinuousClock.now
-                    while scrollView.contentView.bounds.origin.y == before,
-                        ContinuousClock.now - start < .seconds(1.5)
-                    {
-                        try await Task.sleep(for: .milliseconds(20))
-                    }
-                    if scrollView.contentView.bounds.origin.y != before {
-                        break
-                    }
+                try await Wait.until(
+                    "the wheel at \(event.locationInWindow) of \(box) (event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)) to move the grid from \(before)",
+                    within: 3
+                ) {
+                    scrollView.contentView.bounds.origin.y != before
                 }
-                try #require(
-                    scrollView.contentView.bounds.origin.y != before,
-                    "the wheel sent at \(location) did not move the grid from \(before) through \(routes); trusted for accessibility: \(AXIsProcessTrusted())"
-                )
-            }
-            else {
-                wheel.post(tap: .cgSessionEventTap)
             }
         }
     }
