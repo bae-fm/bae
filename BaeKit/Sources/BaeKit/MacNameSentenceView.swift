@@ -274,6 +274,10 @@
             .staticText
         }
 
+        override func accessibilityLabel() -> String? {
+            words.string
+        }
+
         override func accessibilityChildren() -> [Any]? {
             links.map { link in
                 let element = NameLinkElement { [weak self] in
