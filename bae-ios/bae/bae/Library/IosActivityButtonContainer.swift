@@ -99,10 +99,14 @@ private struct ActivitySheetContent: View {
                         primary: id == .syncFailure ? openSyncSettings : nil,
                         onDismiss: { dismissed.insert(id) }
                     )
-                    .contentShape(.rect)
-                    .onTapGesture(perform: show)
+                    // The tap sits behind the notice, so that the words stay
+                    // text and Dismiss and Open sync settings stay buttons.
+                    .background {
+                        Color.clear
+                            .contentShape(.rect)
+                            .onTapGesture(perform: show)
+                    }
                     .accessibilityAction(.default, show)
-                    .accessibilityRemoveTraits(.isButton)
                 }
             }
         } transfers: {
