@@ -308,7 +308,7 @@ impl LibraryViews {
     {
         self.store
             .subscribe_reconfigurable(initial, move |window| phone_window_read(filter, window))
-            .process(|window, rows| phone_window_of(window, rows))
+            .process(phone_window_of)
     }
 
     /// Follow how many releases of the phones' list under `filter` come before
