@@ -110,7 +110,7 @@ struct StorageManagerLayoutTests {
         try await SnapshotTestSupport.settle(host)
     }
 
-    /// Select row `row`, and return once core has answered for the
+    /// Click row `row`, and return once core has answered for the
     /// selection and the window has come to rest.
     private func select(
         _ row: Int,
@@ -120,9 +120,12 @@ struct StorageManagerLayoutTests {
         let coordinator = try #require(
             tableView.delegate as? MacTable.Coordinator
         )
-        tableView.selectRowIndexes(
-            IndexSet(integer: row),
-            byExtendingSelection: false
+        // A click, as the person selects: the table tells the window of a
+        // selection it proposes, not of one set in code.
+        let rect = tableView.rect(ofRow: row)
+        try HostedInput.click(
+            at: NSPoint(x: 40, y: rect.midY),
+            in: tableView
         )
         try await Wait.untilLaidOut(host) {
             coordinator.storageManagerStore.soleRelease != nil
