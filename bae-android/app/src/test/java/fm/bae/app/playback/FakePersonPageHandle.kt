@@ -22,10 +22,10 @@ import uniffi.bae_bridge.SourcePictureKeptSubscription
 internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     override fun subscribePersonHead(): PersonHeadSubscription = FakePersonHeadSubscription(FakeDetailRead { null })
 
-    override fun subscribePersonPictures(artistId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()
+    override fun subscribePersonPictures(personId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()
 
     override fun subscribePersonPicture(
-        artistId: String,
+        personId: String,
         pictureId: String,
     ): PersonPictureSubscription = FakePersonPictureSubscription()
 
@@ -37,40 +37,40 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     override fun subscribePersonEditText(): PersonEditTextSubscription = FakePersonEditTextSubscription(FakeDetailRead { null })
 
     override fun subscribePersonShownText(
-        artistId: String,
+        personId: String,
         deviceLanguage: String,
     ): PersonShownTextSubscription = FakePersonShownTextSubscription()
 
     override suspend fun setLibraryLanguages(languages: List<String>) = unfaked("setLibraryLanguages")
 
     override suspend fun linkPersonCatalogRecord(
-        artistId: String,
+        personId: String,
         catalog: BridgeLookupCatalog,
         recordId: String,
     ) = unfaked("linkPersonCatalogRecord")
 
     override suspend fun editPerson(
-        artistId: String,
+        personId: String,
         edit: BridgePersonEdit,
     ) = unfaked("editPerson")
 
     override fun subscribePersonSections(
-        artistId: String,
+        personId: String,
         tilesPerRow: ULong,
     ): PersonSectionsSubscription = FakePersonSectionsSubscription()
 
     override suspend fun subscribePersonSourceMenus(
-        artistId: String,
+        personId: String,
         language: String?,
     ): PersonSourceMenusSubscription = FakePersonSourceMenusSubscription()
 
-    override suspend fun subscribePersonSourcePictures(artistId: String): PersonSourcePicturesSubscription =
+    override suspend fun subscribePersonSourcePictures(personId: String): PersonSourcePicturesSubscription =
         FakePersonSourcePicturesSubscription()
 
     override suspend fun sourcePictureBytes(url: String): ByteArray = unfaked("sourcePictureBytes")
 
     override fun subscribeSourcePictureKept(
-        artistId: String,
+        personId: String,
         url: String,
     ): SourcePictureKeptSubscription = FakeSourcePictureKeptSubscription()
 
@@ -80,23 +80,23 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     ): CatalogArtistSearchSubscription = FakeCatalogArtistSearchSubscription()
 
     override suspend fun keepPersonSourcePicture(
-        artistId: String,
+        personId: String,
         url: String,
     ): String = unfaked("keepPersonSourcePicture")
 
     override suspend fun keepPersonPicture(
-        artistId: String,
+        personId: String,
         bytes: ByteArray,
         originUrl: String?,
     ): String = unfaked("keepPersonPicture")
 
     override suspend fun setMainPersonPicture(
-        artistId: String,
+        personId: String,
         pictureId: String,
     ) = unfaked("setMainPersonPicture")
 
     override suspend fun removePersonPicture(
-        artistId: String,
+        personId: String,
         pictureId: String,
     ) = unfaked("removePersonPicture")
 }

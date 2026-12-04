@@ -155,9 +155,9 @@ async fn an_imported_candidate_keeps_no_copies() {
 
     handle.select_candidate_file_tags(fixture.key.clone()).await.unwrap();
     handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &fixture.key,
-            vec![crate::Credited::plain(crate::ArtistAssignment::named("Typed Artist"))],
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Typed Artist"))],
         )
         .await
         .unwrap();

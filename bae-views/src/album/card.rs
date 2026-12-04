@@ -23,7 +23,7 @@ coven::fragment!(
 );
 
 // The albums of one section of a person's page, for the artist `artist` shows
-// as: with no `role`, the albums its credits list (`album_artist_link`), else
+// as: with no `role`, the albums its credits list (`album_person_link`), else
 // the albums it holds `role` with `role_words` on. The section's order is the
 // album grid's by year, an unknown year last, then title and id. Each arm
 // reads only when its `role` test holds.
@@ -33,20 +33,20 @@ coven::fragment!(
     },
     r#"
     SELECT link.album_id AS member_album
-    FROM album_artist_link AS link
+    FROM album_person_link AS link
     WHERE :role IS NULL
-      AND link.artist_id = (
-          SELECT shown.shown_artist_id
-          FROM @bae_records::records::browse_fragments::ShownArtist AS shown
-          WHERE shown.artist_id = :artist)
+      AND link.person_id = (
+          SELECT shown.shown_person_id
+          FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+          WHERE shown.person_id = :artist)
     UNION ALL
     SELECT held.held_album
     FROM @bae_records::records::person_role_fragments::PersonRoleCredit AS held
     WHERE :role IS NOT NULL
       AND held.holder_id = (
-          SELECT shown.shown_artist_id
-          FROM @bae_records::records::browse_fragments::ShownArtist AS shown
-          WHERE shown.artist_id = :artist)
+          SELECT shown.shown_person_id
+          FROM @bae_records::records::browse_fragments::ShownPerson AS shown
+          WHERE shown.person_id = :artist)
       AND held.held_role = :role
       AND held.held_role_words IS :role_words
 "#

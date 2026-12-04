@@ -215,9 +215,9 @@ final class ReleaseEditor: Observable {
                 setPressingFact: { fact in
                     try await form.change { $0.withPressingFact(fact: fact) }
                 },
-                setAlbumArtists: { assignments in
+                setAlbumPeople: { assignments in
                     try await form.change {
-                        $0.withAlbumArtists(assignments: assignments)
+                        $0.withAlbumPeople(assignments: assignments)
                     }
                 },
                 setTrack: { track in

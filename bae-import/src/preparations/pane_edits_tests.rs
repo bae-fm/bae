@@ -166,7 +166,7 @@ async fn draft_field_writes_keep_album_and_pressing_years_distinct() {
     assert_eq!(stored.album_title, "Album Title");
     assert_eq!(stored.album_year, "1987");
     assert_eq!(stored.pressing.year, "1991");
-    assert_eq!(stored.album_artist_assignments, seed.album_artist_assignments);
+    assert_eq!(stored.album_person_assignments, seed.album_person_assignments);
     let mut expected_tracks = seed.tracks;
     expected_tracks[0].file = Some(AudioFile::Standalone { file_id: "01.flac".into() });
     assert_eq!(stored.release_edit().tracks, expected_tracks);
@@ -207,7 +207,7 @@ async fn metadata_revision_advances_for_every_draft_and_cover_mutation() {
     );
     assert_eq!(
         PaneControls::of_pane_candidate(&db)
-            .set_album_artists(&hash, &[crate::Credited::plain(credit_named("Different Artist"))],)
+            .set_album_people(&hash, &[crate::Credited::plain(credit_named("Different Artist"))],)
             .await
             .unwrap(),
         4

@@ -2,7 +2,7 @@ use super::*;
 use crate::{CandidateTrack, RawPressingEdit, RawTrackEdit};
 use bae_catalogs::credits::{ArtistCredit, CreditedRole};
 use bae_catalogs::works::{GraphWork, WorkGraph, WorkPart};
-use bae_records::ExistingArtist;
+use bae_records::ExistingPerson;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
 fn clock() -> coven::FixedClock {
@@ -35,7 +35,7 @@ fn track(position: usize, title: &str) -> CandidateTrack {
         RawTrackEdit {
             id: format!("candidate-track-{position}"),
             title: title.to_string(),
-            artist_assignments: TrackArtistAssignments::AlbumArtists,
+            person_assignments: TrackPersonAssignments::AlbumPeople,
             file: AudioFile::Standalone { file_id: format!("{position:02}.flac") },
         },
         place(1, u32::try_from(position + 1).expect("a test position fits u32")),
@@ -45,7 +45,7 @@ fn track(position: usize, title: &str) -> CandidateTrack {
 fn draft() -> CandidateDraft {
     CandidateDraft {
         album_title: " Album Title ".to_string(),
-        album_artist_assignments: vec![crate::Credited::plain(ArtistAssignment::named(
+        album_person_assignments: vec![crate::Credited::plain(PersonAssignment::named(
             "Artist Name",
         ))],
         album_year: "1971".to_string(),
@@ -92,37 +92,37 @@ fn the_rows_are_the_drafts_values() {
             AudioFile::Standalone { file_id: "01.flac".into() },
         ]
     );
-    let album_artist = parsed
+    let album_person = parsed
         .artists
         .iter()
-        .find(|artist| artist.id == parsed.album_artists[0].artist_id)
+        .find(|artist| artist.id == parsed.album_people[0].person_id)
         .expect("the album credits its artist");
-    assert_eq!(album_artist.name, "Artist Name");
+    assert_eq!(album_person.name, "Artist Name");
 }
 
 /// A picked library artist is linked as itself, once however often the
 /// draft credits it.
 #[test]
 fn a_picked_artist_is_one_row_linked_as_itself() {
-    let picked = ArtistAssignment::picked(ExistingArtist {
-        artist_id: "library-artist".to_string(),
+    let picked = PersonAssignment::picked(ExistingPerson {
+        person_id: "library-artist".to_string(),
         name: "Library Artist".to_string(),
         sort_name: None,
         musicbrainz_artist_id: None,
         discogs_artist_id: None,
     });
     let mut draft = draft();
-    draft.album_artist_assignments = vec![crate::Credited::plain(picked.clone())];
-    draft.tracks[0].edit.artist_assignments =
-        TrackArtistAssignments::Explicit(vec![crate::Credited::plain(picked)]);
+    draft.album_person_assignments = vec![crate::Credited::plain(picked.clone())];
+    draft.tracks[0].edit.person_assignments =
+        TrackPersonAssignments::Explicit(vec![crate::Credited::plain(picked)]);
     let assembled = assemble(&draft);
     assert_eq!(assembled.picked, HashSet::from(["library-artist".to_string()]));
     assert_eq!(
         assembled.parsed.artists.iter().filter(|artist| artist.id == "library-artist").count(),
         1
     );
-    assert_eq!(assembled.parsed.album_artists[0].artist_id, "library-artist");
-    assert_eq!(assembled.parsed.track_artists[0].artist_id, "library-artist");
+    assert_eq!(assembled.parsed.album_people[0].person_id, "library-artist");
+    assert_eq!(assembled.parsed.track_people[0].person_id, "library-artist");
 }
 
 /// The album is a compilation when its one credit is the various-artists
@@ -131,17 +131,17 @@ fn a_picked_artist_is_one_row_linked_as_itself() {
 #[test]
 fn an_album_credited_to_various_artists_alone_is_a_compilation() {
     let mut draft = draft();
-    draft.album_artist_assignments =
-        vec![crate::Credited::plain(ArtistAssignment::named("Various Artists"))];
+    draft.album_person_assignments =
+        vec![crate::Credited::plain(PersonAssignment::named("Various Artists"))];
     assert!(assemble(&draft).parsed.album.is_compilation);
 
     draft
-        .album_artist_assignments
-        .push(crate::Credited::plain(ArtistAssignment::named("Artist Name")));
+        .album_person_assignments
+        .push(crate::Credited::plain(PersonAssignment::named("Artist Name")));
     assert!(!assemble(&draft).parsed.album.is_compilation);
 
-    draft.album_artist_assignments =
-        vec![crate::Credited::plain(ArtistAssignment::named("Artist Name"))];
+    draft.album_person_assignments =
+        vec![crate::Credited::plain(PersonAssignment::named("Artist Name"))];
     assert!(!assemble(&draft).parsed.album.is_compilation);
 }
 
@@ -191,20 +191,20 @@ fn roles_and_works_are_written_from_the_draft() {
             .map(|artist| artist.name.as_str())
             .expect("a linked artist has a row")
     };
-    assert_eq!(parsed.release_artist_roles.len(), 1);
-    assert_eq!(name_of(&parsed.release_artist_roles[0].artist_id), "Release Composer");
-    assert_eq!(parsed.track_artist_roles.len(), 1);
-    assert_eq!(parsed.track_artist_roles[0].track_id, parsed.tracks[0].id);
-    assert_eq!(name_of(&parsed.track_artist_roles[0].artist_id), "Track Composer");
+    assert_eq!(parsed.release_person_roles.len(), 1);
+    assert_eq!(name_of(&parsed.release_person_roles[0].person_id), "Release Composer");
+    assert_eq!(parsed.track_person_roles.len(), 1);
+    assert_eq!(parsed.track_person_roles[0].track_id, parsed.tracks[0].id);
+    assert_eq!(name_of(&parsed.track_person_roles[0].person_id), "Track Composer");
 
     let graph = &parsed.work_graph;
     let work_id = |id: &str| bae_records::identity::work_id(id);
     assert_eq!(graph.works.len(), 3);
     assert_eq!(
         graph
-            .work_artists
+            .work_people
             .iter()
-            .map(|link| (link.work_id.clone(), name_of(&link.artist_id), link.position))
+            .map(|link| (link.work_id.clone(), name_of(&link.person_id), link.position))
             .collect::<Vec<_>>(),
         [
             (work_id("mb-movement-1"), "Composer A", 0),

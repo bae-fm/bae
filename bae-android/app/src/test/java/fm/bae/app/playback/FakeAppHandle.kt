@@ -258,7 +258,7 @@ internal open class FakeAppHandle(
         when (list) {
             is BridgePagedList.AlbumGrid -> albumList
             is BridgePagedList.Composers -> composerList
-            is BridgePagedList.ComposerPage -> composerPage(list.artistId)
+            is BridgePagedList.ComposerPage -> composerPage(list.personId)
             is BridgePagedList.AlbumTracks -> albumTrackList(list.albumId)
             is BridgePagedList.WorkChildren -> workChildList(list.workId)
             is BridgePagedList.SearchAlbums -> searchAlbumList(list.query)
@@ -281,7 +281,7 @@ internal open class FakeAppHandle(
             }
 
             is BridgeList.ComposerPage -> {
-                composerPage(list.artistId)
+                composerPage(list.personId)
             }
 
             is BridgeList.Artists,
@@ -340,9 +340,9 @@ internal open class FakeAppHandle(
             }
         }.also(searchSubscriptions::add)
 
-    /** The composer [artistId]'s page rows, which a test changes and delivers. */
-    private fun composerPage(artistId: String): FakeComposerPage =
-        composerPageLists.getOrPut(artistId) { FakeComposerPage(composerDetailRows[artistId].orEmpty()) }
+    /** The composer [personId]'s page rows, which a test changes and delivers. */
+    private fun composerPage(personId: String): FakeComposerPage =
+        composerPageLists.getOrPut(personId) { FakeComposerPage(composerDetailRows[personId].orEmpty()) }
 
     /** The work [workId]'s children as the bridge lists them. */
     private fun workChildList(workId: String): FakeList<BridgeWorkChild> =
@@ -393,7 +393,7 @@ internal open class FakeAppHandle(
 
     override suspend fun readAlbumItem(albumId: String): BridgeAlbum? = albumDetails[albumId]?.album
 
-    override suspend fun readComposerItem(artistId: String): BridgeComposerSummary? = null
+    override suspend fun readComposerItem(personId: String): BridgeComposerSummary? = null
 
     override suspend fun readWorkItem(workId: String): BridgeWorkSummary? = null
 
@@ -893,12 +893,12 @@ internal open class FakeAppHandle(
         unfaked("setAvatar")
     }
 
-    override suspend fun mergeArtists(
-        artistId: String,
-        otherArtistId: String,
+    override suspend fun mergePeople(
+        personId: String,
+        otherPersonId: String,
         kept: BridgeKeptName,
     ) {
-        unfaked("mergeArtists")
+        unfaked("mergePeople")
     }
 
     override suspend fun setHistorySharing(sharing: BridgeHistorySharing) {

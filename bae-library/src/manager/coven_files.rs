@@ -47,12 +47,12 @@ impl LibraryManager {
     /// Write `bytes` as the image of an artist, for tests that need one
     /// without the import that makes it.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn write_test_artist_image(
+    pub async fn write_test_person_image(
         &self,
-        image: &bae_records::DbArtistImage,
+        image: &bae_records::DbPersonImage,
         bytes: &[u8],
     ) -> Result<(), LibraryError> {
-        self.records.write_artist_image(image, bytes).await?;
+        self.records.write_person_image(image, bytes).await?;
         Ok(())
     }
 
@@ -126,7 +126,7 @@ impl LibraryManager {
                 let copy = pixels.map_or(CoverCopy::Large, CoverCopy::covering);
                 self.read_cover_copy(&image.id, copy).await
             }
-            LibraryImageType::Artist | LibraryImageType::ArtistPicture => {
+            LibraryImageType::Artist | LibraryImageType::PersonPicture => {
                 let artist = self.read_library_image(&image.id, &image.image_type).await?;
                 Ok(artist.map(|image| image.bytes))
             }
@@ -170,10 +170,10 @@ impl LibraryManager {
                 format!("large copy of {id}'s cover"),
             ),
             LibraryImageType::Artist => {
-                (self.records.artist_picture(id).await?, format!("image {id}"))
+                (self.records.person_picture(id).await?, format!("image {id}"))
             }
-            LibraryImageType::ArtistPicture => {
-                (self.records.kept_artist_picture(id).await?, format!("picture {id}"))
+            LibraryImageType::PersonPicture => {
+                (self.records.kept_person_picture(id).await?, format!("picture {id}"))
             }
         };
         let Some(picture) = picture else {

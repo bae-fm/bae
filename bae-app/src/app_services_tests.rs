@@ -1,5 +1,5 @@
 use super::*;
-use bae_records::{DbAlbum, DbArtist, DbRelease, DbTrack};
+use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -28,7 +28,7 @@ async fn playing_app_services_asking(
         Store::new_test(bae_library::SCHEMA, temp_dir.path(), Arc::new(coven::SystemClock)).await;
     let records = bae_records::test_fixtures::test_records(&db);
 
-    let artist = DbArtist {
+    let artist = DbPerson {
         id: bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf"),
         name: "Test Artist".to_string(),
         sort_name: None,
@@ -36,12 +36,12 @@ async fn playing_app_services_asking(
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     let album = DbAlbum::new_test("Album Title", &coven::UuidIds);
     let release = DbRelease::new_test(&album.id, "c61a9e19-f3ba-4728-842c-c59dbc82e238");
     records.insert_album(&album).await.unwrap();
     records
-        .insert_album_artist(&bae_records::DbAlbumArtist::new_test(&album.id, &artist.id))
+        .insert_album_person(&bae_records::DbAlbumPerson::new_test(&album.id, &artist.id))
         .await
         .unwrap();
     records.insert_release(&release).await.unwrap();
@@ -212,11 +212,11 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
             release_id,
             &bae_import::ReleaseMetadataEdit {
                 album_title: "Renamed Album".to_string(),
-                album_artist_assignments: vec![bae_import::Credited::plain(
-                    bae_import::ArtistAssignment::Picked {
+                album_person_assignments: vec![bae_import::Credited::plain(
+                    bae_import::PersonAssignment::Picked {
                         credit_name: None,
-                        artist: bae_records::ExistingArtist {
-                            artist_id: bae_util::test_ids::test_uuid(
+                        artist: bae_records::ExistingPerson {
+                            person_id: bae_util::test_ids::test_uuid(
                                 "e36744a5-1a36-460f-891c-e7e558034edf",
                             ),
                             name: "Test Artist".to_string(),
@@ -230,7 +230,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
                 pressing: Default::default(),
                 tracks: vec![bae_import::TrackUserEdit {
                     title: "Track 0".to_string(),
-                    artist_assignments: bae_import::TrackArtistAssignments::AlbumArtists,
+                    person_assignments: bae_import::TrackPersonAssignments::AlbumPeople,
                     file: None,
                 }],
             },
@@ -414,7 +414,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     assert!(nobody.name.rows.is_empty() && nobody.name.unreachable.is_none());
 
     services
-        .link_artist_catalog_record(
+        .link_person_catalog_record(
             &artist,
             bae_catalogs::catalog::LookupCatalog::MusicBrainz,
             "mb-1",

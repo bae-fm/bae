@@ -151,8 +151,8 @@ fn import_step(column: &str) -> Result<ImportStep, String> {
     match column {
         "queued" => Ok(ImportStep::Preparing(PrepareStep::Queued)),
         "validating_source_files" => Ok(ImportStep::Preparing(PrepareStep::ValidatingSourceFiles)),
-        "fetching_artist_pictures" => {
-            Ok(ImportStep::Preparing(PrepareStep::FetchingArtistPictures))
+        "fetching_person_pictures" => {
+            Ok(ImportStep::Preparing(PrepareStep::FetchingPersonPictures))
         }
         "reading_files" => Ok(ImportStep::Running(ImportPhase::ReadingFiles)),
         "measuring_loudness" => Ok(ImportStep::Running(ImportPhase::MeasuringLoudness)),
@@ -166,7 +166,7 @@ fn import_step_column(step: ImportStep) -> &'static str {
     match step {
         ImportStep::Preparing(PrepareStep::Queued) => "queued",
         ImportStep::Preparing(PrepareStep::ValidatingSourceFiles) => "validating_source_files",
-        ImportStep::Preparing(PrepareStep::FetchingArtistPictures) => "fetching_artist_pictures",
+        ImportStep::Preparing(PrepareStep::FetchingPersonPictures) => "fetching_person_pictures",
         ImportStep::Running(ImportPhase::ReadingFiles) => "reading_files",
         ImportStep::Running(ImportPhase::MeasuringLoudness) => "measuring_loudness",
         ImportStep::Running(ImportPhase::Finalizing) => "finalizing",

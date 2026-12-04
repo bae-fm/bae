@@ -284,7 +284,7 @@ private fun unreachablePictures() =
 
 private fun head(otherNames: List<String>) =
     BridgePersonHead(
-        artistId = "juno-vale",
+        personId = "juno-vale",
         name = "Juno Vale",
         picture = PreviewData.imageRef("Juno Vale 1"),
         alsoCreditedAs = otherNames.takeIf { it.isNotEmpty() }?.map { BridgeCreditName(it, it) },

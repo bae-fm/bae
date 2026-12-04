@@ -571,9 +571,9 @@ mod imported_names {
             .await
             .unwrap();
         import
-            .set_candidate_album_artists(
+            .set_candidate_album_people(
                 &key,
-                vec![bae_import::Credited::plain(bae_import::ArtistAssignment::named(
+                vec![bae_import::Credited::plain(bae_import::PersonAssignment::named(
                     "Artist Name",
                 ))],
             )

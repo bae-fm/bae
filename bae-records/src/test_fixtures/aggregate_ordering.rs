@@ -3,17 +3,17 @@
 
 use super::library::RecordsFixture;
 use super::{
-    test_records, ALBUM_A, ARTIST_PRIMARY, RELEASE_A, RELEASE_B, RELEASE_Z, TRACK_A, TRACK_B,
+    test_records, ALBUM_A, PERSON_PRIMARY, RELEASE_A, RELEASE_B, RELEASE_Z, TRACK_A, TRACK_B,
     WORK_A,
 };
 use crate::NewReleaseFile;
 
-const ARTIST_FIRST: &str = "7e7d8df5-8292-4287-80be-7abd24f5a992";
-const ARTIST_SECOND: &str = "863911c6-a6b6-40a7-8096-b85eb877f7c7";
+const PERSON_FIRST: &str = "7e7d8df5-8292-4287-80be-7abd24f5a992";
+const PERSON_SECOND: &str = "863911c6-a6b6-40a7-8096-b85eb877f7c7";
 const COMPOSER_FIRST: &str = "c0770501-2551-4e87-8801-93f780248cf3";
 const COMPOSER_SECOND: &str = "0d0e8916-becd-4d2c-89e0-7cc5c7005f83";
-const TRACK_ARTIST_FIRST: &str = "5b5f8c38-5237-4187-895c-28b1b2a43672";
-const TRACK_ARTIST_SECOND: &str = "8ccac2a7-7e60-4f52-881e-0b349ff78cc5";
+const TRACK_PERSON_FIRST: &str = "5b5f8c38-5237-4187-895c-28b1b2a43672";
+const TRACK_PERSON_SECOND: &str = "8ccac2a7-7e60-4f52-881e-0b349ff78cc5";
 
 /// The library the reads that aggregate and order a release's credits and
 /// tracks are tested on, on `schema`: an album credited to three artists,
@@ -25,12 +25,12 @@ pub async fn aggregate_db(
 ) -> (bae_store::Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     RecordsFixture::new()
-        .artist(ARTIST_PRIMARY, "Artist Name Primary")
-        .artist(ARTIST_FIRST, "Artist Name First")
-        .artist(ARTIST_SECOND, "Artist Name Second")
+        .artist(PERSON_PRIMARY, "Artist Name Primary")
+        .artist(PERSON_FIRST, "Artist Name First")
+        .artist(PERSON_SECOND, "Artist Name Second")
         .artist(COMPOSER_FIRST, "Composer Name First")
         .artist(COMPOSER_SECOND, "Composer Name Second")
-        .album(ALBUM_A, "Album Title A", Some(2026), &[ARTIST_PRIMARY, ARTIST_FIRST, ARTIST_SECOND])
+        .album(ALBUM_A, "Album Title A", Some(2026), &[PERSON_PRIMARY, PERSON_FIRST, PERSON_SECOND])
         .release(ALBUM_A, RELEASE_Z)
         .at("2026-01-01T00:00:01Z")
         .release(ALBUM_A, RELEASE_B)
@@ -39,8 +39,8 @@ pub async fn aggregate_db(
         .composer(WORK_A, COMPOSER_FIRST)
         .composer(WORK_A, COMPOSER_SECOND)
         .edit(|rows| {
-            rows.album_artists.reverse();
-            rows.work_artists.reverse();
+            rows.album_people.reverse();
+            rows.work_people.reverse();
         })
         .write(&test_records(&db))
         .await;
@@ -69,12 +69,12 @@ fn plant_release_at_a_shared_place(directory: &std::path::Path) {
 /// and a title) in order, the first credited to two artists of its own,
 /// written in an order other than theirs.
 fn credited_tracks(tracks: &[(&str, &str)]) -> RecordsFixture {
-    super::artist_album_release()
-        .artist(TRACK_ARTIST_FIRST, "Track Artist Name First")
-        .artist(TRACK_ARTIST_SECOND, "Track Artist Name Second")
+    super::person_album_release()
+        .artist(TRACK_PERSON_FIRST, "Track Artist Name First")
+        .artist(TRACK_PERSON_SECOND, "Track Artist Name Second")
         .tracks(RELEASE_A, tracks)
-        .track_credits(TRACK_A, &[TRACK_ARTIST_FIRST, TRACK_ARTIST_SECOND])
-        .edit(|rows| rows.track_artists.reverse())
+        .track_credits(TRACK_A, &[TRACK_PERSON_FIRST, TRACK_PERSON_SECOND])
+        .edit(|rows| rows.track_people.reverse())
 }
 
 /// The library a queue item's track artists are read from, on `schema`:

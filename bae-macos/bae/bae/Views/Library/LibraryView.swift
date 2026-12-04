@@ -231,7 +231,7 @@ extension LibraryView {
         MacLibraryPage(besideList: false) {
             switch page {
             case .person(let personId):
-                MacPersonPage(artistId: personId)
+                MacPersonPage(personId: personId)
             case .work(let workId):
                 MacWorkPage(workId: workId)
             }

@@ -185,8 +185,8 @@ pub(crate) async fn prepare_named_candidate(
         .expect("the scanned candidate has its initial preparation");
     let mut draft = preparation.metadata.draft;
     draft.album_title = album_title.to_string();
-    draft.album_artist_assignments =
-        vec![crate::Credited::plain(crate::ArtistAssignment::named("Artist Name"))];
+    draft.album_person_assignments =
+        vec![crate::Credited::plain(crate::PersonAssignment::named("Artist Name"))];
     preparations
         .apply_source(
             &crate::CandidateAsRead {

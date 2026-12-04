@@ -133,26 +133,26 @@ private fun SearchResultsList(
         }
         if (results.sectionCounts.artists > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_artists)) }
-            items(results.artists, key = { "artist:${it.artistId}" }) { artist ->
+            items(results.artists, key = { "artist:${it.personId}" }) { artist ->
                 AndroidLibraryRow(
                     title = artist.name,
                     subtitle = context.coreString(artist.countLine),
                     art = artist.image,
                     missing = artist.image == null,
-                    onClick = { onSelectArtist(artist.artistId) },
+                    onClick = { onSelectArtist(artist.personId) },
                 )
             }
         }
         if (results.sectionCounts.tracks > 0u) trackResults(results.tracks, track, currentTrackId, context)
         if (results.sectionCounts.composers > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_composers)) }
-            items(results.composers, key = { "composer:${it.artistId}" }) { composer ->
+            items(results.composers, key = { "composer:${it.personId}" }) { composer ->
                 AndroidLibraryRow(
                     title = composer.name,
                     subtitle = context.coreString(composer.countLine),
                     art = composer.image,
                     missing = composer.image == null,
-                    onClick = { onSelectComposer(composer.artistId) },
+                    onClick = { onSelectComposer(composer.personId) },
                 )
             }
         }

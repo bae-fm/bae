@@ -4,7 +4,7 @@ use super::*;
 fn artists_replaced_by_edits_are_not_reconciled() {
     let now = bae_util::timestamp::parse_rfc3339("2024-01-01T00:00:00Z").unwrap();
     let mut artists = vec![
-        bae_records::DbArtist {
+        bae_records::DbPerson {
             id: "artist-referenced".into(),
             name: "Artist Name".into(),
             sort_name: None,
@@ -12,7 +12,7 @@ fn artists_replaced_by_edits_are_not_reconciled() {
             musicbrainz_artist_id: None,
             created_at: now,
         },
-        bae_records::DbArtist {
+        bae_records::DbPerson {
             id: "artist-replaced".into(),
             name: "Replaced Artist".into(),
             sort_name: None,
@@ -29,9 +29,9 @@ fn artists_replaced_by_edits_are_not_reconciled() {
         created_at: now,
     };
     let credits =
-        [bae_records::DbAlbumArtist::new(&coven::UuidIds, &album.id, "artist-referenced", 0, now)];
+        [bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, "artist-referenced", 0, now)];
 
-    retain_referenced_artists(&mut artists, Some((&album, &credits)), &[], &[], &[], &[]);
+    retain_referenced_people(&mut artists, Some((&album, &credits)), &[], &[], &[], &[]);
 
     assert_eq!(artists.len(), 1);
     assert_eq!(artists[0].id, "artist-referenced");
@@ -40,7 +40,7 @@ fn artists_replaced_by_edits_are_not_reconciled() {
 #[test]
 fn existing_album_does_not_retain_its_transient_album_artist() {
     let now = bae_util::timestamp::parse_rfc3339("2024-01-01T00:00:00Z").unwrap();
-    let mut artists = vec![bae_records::DbArtist {
+    let mut artists = vec![bae_records::DbPerson {
         id: "artist-album-only".into(),
         name: "Album Artist".into(),
         sort_name: None,
@@ -48,7 +48,7 @@ fn existing_album_does_not_retain_its_transient_album_artist() {
         musicbrainz_artist_id: None,
         created_at: now,
     }];
-    retain_referenced_artists(&mut artists, None, &[], &[], &[], &[]);
+    retain_referenced_people(&mut artists, None, &[], &[], &[], &[]);
 
     assert!(
         artists.is_empty(),

@@ -98,7 +98,7 @@ extension ShotScene {
         prepare(shot)
         let head = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
-                (id: String) in id == page.head.artistId ? page.head : nil
+                (id: String) in id == page.head.personId ? page.head : nil
             }
         )
         let sections = shot.awaited(PulledValues.fixed(page.sections))
@@ -135,7 +135,7 @@ extension ShotScene {
         )
         shot.playing()
         let container = PersonPageContainer(
-            personId: page.head.artistId,
+            personId: page.head.personId,
             back: Text(verbatim: back)
         )
         if let sheet {

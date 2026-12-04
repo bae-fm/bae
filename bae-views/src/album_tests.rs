@@ -9,7 +9,7 @@ use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::library_rows;
 use bae_records::test_fixtures::live_query::*;
 use bae_records::test_fixtures::*;
-use bae_records::{DbArtist, DbRelease};
+use bae_records::{DbPerson, DbRelease};
 use bae_store::test_fixtures::live_query::*;
 use bae_store::test_fixtures::query_plan::query_plan_steps;
 use bae_store::test_fixtures::*;
@@ -150,7 +150,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     let sort =
         [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Ascending }];
     RecordsFixture::new()
-        .album(OTHER_ALBUM_ID, "Album Title Second", None, &[ARTIST_ID])
+        .album(OTHER_ALBUM_ID, "Album Title Second", None, &[PERSON_ID])
         .release(OTHER_ALBUM_ID, OTHER_RELEASE_ID)
         .write(&records)
         .await;
@@ -264,8 +264,8 @@ fn album_page_subscription_delivers_a_write_materialized_by_sync() {
             .rows
             .is_empty());
         RecordsFixture::new()
-            .artist(ARTIST_ID, "Artist Name")
-            .album(ALBUM_ID, "Synced Album", None, &[ARTIST_ID])
+            .artist(PERSON_ID, "Artist Name")
+            .album(ALBUM_ID, "Synced Album", None, &[PERSON_ID])
             .release(ALBUM_ID, RELEASE_ID)
             .write(&test_records(writer))
             .await;
@@ -297,8 +297,8 @@ fn library_search_finds_rows_applied_from_another_device() {
         let writer = devices.a();
         let reader = devices.b();
         RecordsFixture::new()
-            .artist(ARTIST_ID, "Artist Name")
-            .album(ALBUM_ID, "Écrin Album Title", None, &[ARTIST_ID])
+            .artist(PERSON_ID, "Artist Name")
+            .album(ALBUM_ID, "Écrin Album Title", None, &[PERSON_ID])
             .release(ALBUM_ID, RELEASE_ID)
             .write(&test_records(writer))
             .await;
@@ -388,7 +388,7 @@ async fn search_library_returns_artist_hits() {
     let results =
         crate::LibraryViews::new(db.clone()).search_rows("Album Artist A", 10).await.unwrap();
     assert_eq!(results.artists.len(), 1);
-    assert_eq!(results.artists[0].artist.id, ARTIST_ALBUM);
+    assert_eq!(results.artists[0].artist.id, PERSON_ALBUM);
     assert_eq!(results.artists[0].album_count, 1);
 
     // Composer artists are artist rows too, but only surface as artist
@@ -405,9 +405,9 @@ async fn search_library_returns_artist_hits() {
 async fn search_library_finds_an_artist_by_another_printed_name() {
     let (db, _tmp) = composed_work_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    for (artist, name) in [(ARTIST_ALBUM, "Printed Alias"), (ARTIST_COMPOSER, "Composer Alias")] {
+    for (artist, name) in [(PERSON_ALBUM, "Printed Alias"), (PERSON_COMPOSER, "Composer Alias")] {
         records
-            .add_artist_credit_name(artist, &bae_store::EnteredName::parse(name).unwrap())
+            .add_person_credit_name(artist, &bae_store::EnteredName::parse(name).unwrap())
             .await
             .unwrap();
     }
@@ -416,13 +416,13 @@ async fn search_library_finds_an_artist_by_another_printed_name() {
         crate::LibraryViews::new(db.clone()).search_rows("printed alias", 10).await.unwrap();
     assert_eq!(
         artist.artists.iter().map(|found| found.artist.id.as_str()).collect::<Vec<_>>(),
-        [ARTIST_ALBUM]
+        [PERSON_ALBUM]
     );
     let composer =
         crate::LibraryViews::new(db.clone()).search_rows("composer alias", 10).await.unwrap();
     assert_eq!(
         composer.composers.iter().map(|found| found.artist.id.as_str()).collect::<Vec<_>>(),
-        [ARTIST_COMPOSER]
+        [PERSON_COMPOSER]
     );
 }
 
@@ -433,7 +433,7 @@ async fn search_library_matches_composer_and_work_sort_names() {
     let composer_results =
         crate::LibraryViews::new(db.clone()).search_rows("Hidden Composer", 10).await.unwrap();
     assert_eq!(composer_results.composers.len(), 1);
-    assert_eq!(composer_results.composers[0].artist.id, ARTIST_COMPOSER);
+    assert_eq!(composer_results.composers[0].artist.id, PERSON_COMPOSER);
 
     write_cover(&test_records(&db), RELEASE_A, "cover bytes").await;
     let work_results =
@@ -449,7 +449,7 @@ async fn search_library_matches_composer_and_work_sort_names() {
 #[tokio::test]
 async fn search_library_treats_like_metacharacters_as_literals() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let mut library = RecordsFixture::new().artist(ARTIST_PRIMARY, "Artist Name Primary");
+    let mut library = RecordsFixture::new().artist(PERSON_PRIMARY, "Artist Name Primary");
     for (album, title, release, track, track_title) in [
         (
             ALBUM_PERCENT,
@@ -481,7 +481,7 @@ async fn search_library_treats_like_metacharacters_as_literals() {
         ),
     ] {
         library = library
-            .album(album, title, Some(2026), &[ARTIST_PRIMARY])
+            .album(album, title, Some(2026), &[PERSON_PRIMARY])
             .release(album, release)
             .tracks(release, &[(track, track_title)]);
     }
@@ -502,7 +502,7 @@ async fn search_library_treats_like_metacharacters_as_literals() {
     assert_eq!(underscore_results.tracks[0].track_id, TRACK_UNDERSCORE);
 }
 
-const NEEDLE_ARTIST: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a1111";
+const NEEDLE_PERSON: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a1111";
 const ALBUM_FOO: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a2001";
 const RELEASE_FOO: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a2002";
 const TRACK_FOO_FIRST: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a2003";
@@ -522,17 +522,17 @@ const TRACK_NEEDLE_SONG: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a4003";
 async fn a_search_names_the_track_a_spoken_play_plays() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(NEEDLE_ARTIST, "Needle Artist Name")
-        .album(ALBUM_FOO, "Foo Album Title", Some(2026), &[NEEDLE_ARTIST])
+        .artist(NEEDLE_PERSON, "Needle Artist Name")
+        .album(ALBUM_FOO, "Foo Album Title", Some(2026), &[NEEDLE_PERSON])
         .release(ALBUM_FOO, RELEASE_FOO)
         .tracks(
             RELEASE_FOO,
             &[(TRACK_FOO_FIRST, "Opening Title"), (TRACK_FOO_SECOND, "Second Title")],
         )
-        .album(ALBUM_NEEDLE_FIRST, "Needle Aardvark Album", Some(2026), &[NEEDLE_ARTIST])
+        .album(ALBUM_NEEDLE_FIRST, "Needle Aardvark Album", Some(2026), &[NEEDLE_PERSON])
         .release(ALBUM_NEEDLE_FIRST, RELEASE_NEEDLE_FIRST)
         .tracks(RELEASE_NEEDLE_FIRST, &[(TRACK_NEEDLE_FIRST, "Zzz Title")])
-        .album(ALBUM_NEEDLE_LAST, "Zed Needle Album", Some(2026), &[NEEDLE_ARTIST])
+        .album(ALBUM_NEEDLE_LAST, "Zed Needle Album", Some(2026), &[NEEDLE_PERSON])
         .release(ALBUM_NEEDLE_LAST, RELEASE_NEEDLE_LAST)
         .tracks(RELEASE_NEEDLE_LAST, &[(TRACK_NEEDLE_SONG, "Needle Song")])
         .write(&test_records(&db))
@@ -573,8 +573,8 @@ async fn a_search_names_the_track_a_spoken_play_plays() {
 async fn a_search_says_whether_it_found_anything() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(NEEDLE_ARTIST, "Needle Artist Name")
-        .album(ALBUM_FOO, "Foo Album Title", Some(2026), &[NEEDLE_ARTIST])
+        .artist(NEEDLE_PERSON, "Needle Artist Name")
+        .album(ALBUM_FOO, "Foo Album Title", Some(2026), &[NEEDLE_PERSON])
         .release(ALBUM_FOO, RELEASE_FOO)
         .tracks(RELEASE_FOO, &[(TRACK_FOO_FIRST, "Opening Title")])
         .write(&test_records(&db))
@@ -612,10 +612,10 @@ const PLAYABLE_TRACK: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5013";
 async fn a_search_skips_a_found_album_with_no_track_to_play() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(NEEDLE_ARTIST, "Needle Artist Name")
-        .album(EMPTY_ALBUM, "Alpha Probe", Some(2026), &[NEEDLE_ARTIST])
+        .artist(NEEDLE_PERSON, "Needle Artist Name")
+        .album(EMPTY_ALBUM, "Alpha Probe", Some(2026), &[NEEDLE_PERSON])
         .release(EMPTY_ALBUM, EMPTY_RELEASE)
-        .album(PLAYABLE_ALBUM, "Beta Probe", Some(2026), &[NEEDLE_ARTIST])
+        .album(PLAYABLE_ALBUM, "Beta Probe", Some(2026), &[NEEDLE_PERSON])
         .release(PLAYABLE_ALBUM, PLAYABLE_RELEASE)
         .tracks(PLAYABLE_RELEASE, &[(PLAYABLE_TRACK, "Only Title")])
         .write(&test_records(&db))
@@ -711,7 +711,7 @@ async fn search_library_follows_the_names_credits_print() {
 
     test_records(&db)
         .save_release_metadata_for_test(SEARCHED_RELEASE, |rows| {
-            rows.album_artists[0].credit =
+            rows.album_people[0].credit =
                 Some(bae_records::credits::CreditName::of("Printed Näme"));
         })
         .await
@@ -732,30 +732,30 @@ async fn search_library_follows_the_names_credits_print() {
 #[test]
 fn search_library_follows_an_artist_named_otherwise_on_another_device() {
     bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
-        let artist = bae_records::identity::artist_id(Some(SEARCHED_MUSICBRAINZ_ARTIST), None)
+        let artist = bae_records::identity::person_id(Some(SEARCHED_MUSICBRAINZ_ARTIST), None)
             .expect("a catalog artist's id");
-        let named = |name: &str| DbArtist {
+        let named = |name: &str| DbPerson {
             musicbrainz_artist_id: Some(SEARCHED_MUSICBRAINZ_ARTIST.to_string()),
             ..credit(name)
         };
         devices.pause().await;
         let first = test_records(devices.a());
         assert_eq!(
-            first.find_or_create_artists(&[named("Åsel Artist Name")]).await.unwrap(),
+            first.find_or_create_people(&[named("Åsel Artist Name")]).await.unwrap(),
             [artist.as_str()]
         );
         searched_library(&artist).write(&first).await;
         assert_eq!(found(devices.a(), "åsel").await[0], vec![SEARCHED_ALBUM.to_string()]);
         let second = test_records(devices.b());
         assert_eq!(
-            second.find_or_create_artists(&[named("Renamed Artist Name")]).await.unwrap(),
+            second.find_or_create_people(&[named("Renamed Artist Name")]).await.unwrap(),
             [artist.as_str()]
         );
         devices.resume().await;
 
         devices
             .settle("the later name", async |_, db| {
-                test_records(db).find_artist_by_id(&artist).await.unwrap().map(|found| found.name)
+                test_records(db).find_person_by_id(&artist).await.unwrap().map(|found| found.name)
                     == Some("Renamed Artist Name".to_string())
             })
             .await;
@@ -764,7 +764,7 @@ fn search_library_follows_an_artist_named_otherwise_on_another_device() {
     });
 }
 
-const WORK_NO_ARTISTS: &str = "0f6b8b9c-5d0e-4c53-a2e0-2a1e5a6a3a41";
+const WORK_NO_PEOPLE: &str = "0f6b8b9c-5d0e-4c53-a2e0-2a1e5a6a3a41";
 
 /// A track performing two works lists both in the order it performs them, a
 /// work with no artists has no composer names, and a track performing none
@@ -773,16 +773,16 @@ const WORK_NO_ARTISTS: &str = "0f6b8b9c-5d0e-4c53-a2e0-2a1e5a6a3a41";
 async fn a_release_names_the_works_each_track_performs_in_order() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(ARTIST_ALBUM, "Album Artist A")
-        .artist(ARTIST_COMPOSER, "Composer A")
-        .album(ALBUM_A, "Album Title A", None, &[ARTIST_ALBUM])
+        .artist(PERSON_ALBUM, "Album Artist A")
+        .artist(PERSON_COMPOSER, "Composer A")
+        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
         .release(ALBUM_A, RELEASE_A)
         .tracks(RELEASE_A, &[(TRACK_A, "Track A"), (TRACK_B, "Track B")])
         .work(WORK_A, "Zeta Work")
-        .composer(WORK_A, ARTIST_COMPOSER)
-        .work(WORK_NO_ARTISTS, "Alpha Work")
+        .composer(WORK_A, PERSON_COMPOSER)
+        .work(WORK_NO_PEOPLE, "Alpha Work")
         .performs(TRACK_A, WORK_A)
-        .performs(TRACK_A, WORK_NO_ARTISTS)
+        .performs(TRACK_A, WORK_NO_PEOPLE)
         .write(&test_records(&db))
         .await;
 
@@ -798,7 +798,7 @@ async fn a_release_names_the_works_each_track_performs_in_order() {
                 composer_names: Some("Composer A".to_string()),
             },
             crate::album_detail::TrackWork {
-                work_id: WORK_NO_ARTISTS.to_string(),
+                work_id: WORK_NO_PEOPLE.to_string(),
                 title: "Alpha Work".to_string(),
                 composer_names: None,
             },
@@ -814,8 +814,8 @@ async fn a_release_says_whether_a_catalog_describes_it() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let records = test_records(&db);
     RecordsFixture::new()
-        .artist(ARTIST_ALBUM, "Album Artist A")
-        .album(ALBUM_A, "Album Title A", None, &[ARTIST_ALBUM])
+        .artist(PERSON_ALBUM, "Album Artist A")
+        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
         .release(ALBUM_A, RELEASE_A)
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
         .write(&records)
@@ -849,8 +849,8 @@ async fn a_release_says_whether_a_catalog_describes_it() {
 async fn an_album_no_one_rated_shows_no_ratings() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(ARTIST_ALBUM, "Album Artist A")
-        .album(ALBUM_A, "Album Title A", None, &[ARTIST_ALBUM])
+        .artist(PERSON_ALBUM, "Album Artist A")
+        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
         .release(ALBUM_A, RELEASE_A)
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
         .write(&test_records(&db))
@@ -881,8 +881,8 @@ async fn an_album_no_one_rated_shows_no_ratings() {
 async fn the_album_detail_artist_line_names_each_artist_it_credits() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(ARTIST_ALBUM, "Album Artist A")
-        .album(ALBUM_A, "Album Title A", None, &[ARTIST_ALBUM])
+        .artist(PERSON_ALBUM, "Album Artist A")
+        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
         .release(ALBUM_A, RELEASE_A)
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
         .write(&test_records(&db))
@@ -894,9 +894,9 @@ async fn the_album_detail_artist_line_names_each_artist_it_credits() {
         .artist_line
         .names()
         .iter()
-        .map(|credited| (credited.name.as_str(), credited.artist_id.as_deref()))
+        .map(|credited| (credited.name.as_str(), credited.person_id.as_deref()))
         .collect();
-    assert_eq!(linked, [("Album Artist A", Some(ARTIST_ALBUM))]);
+    assert_eq!(linked, [("Album Artist A", Some(PERSON_ALBUM))]);
 }
 
 /// Searching with a limit keeps the first results in title order, tracks and

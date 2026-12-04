@@ -92,7 +92,6 @@ macro_rules! forward {
     };
 }
 
-mod artist_edits;
 mod base;
 mod cloud_operations;
 mod configuration;
@@ -105,6 +104,7 @@ mod editing_projection;
 mod fast_values;
 #[cfg(desktop)]
 mod import_list;
+mod person_edits;
 #[cfg(desktop)]
 mod release_edit;
 #[cfg(desktop)]

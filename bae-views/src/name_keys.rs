@@ -12,12 +12,12 @@ coven::write!(PlantEarlierAlbumKeys, r#"UPDATE album_listing SET title_sort_key 
 
 #[cfg(test)]
 coven::write!(
-    PlantEarlierArtistKeys,
+    PlantEarlierPersonKeys,
     r#"UPDATE artist_listing SET name_sort_key = x'01', sort_name_sort_key = x'01'"#
 );
 
 #[cfg(test)]
-coven::write!(PlantEarlierLinkKeys, r#"UPDATE album_artist_link SET artist_sort_key = x'01'"#);
+coven::write!(PlantEarlierLinkKeys, r#"UPDATE album_person_link SET artist_sort_key = x'01'"#);
 
 #[cfg(test)]
 impl crate::LibraryViews {
@@ -30,7 +30,7 @@ impl crate::LibraryViews {
         self.store
             .call(|sql| {
                 sql.run(&PlantEarlierAlbumKeysParams {})?;
-                sql.run(&PlantEarlierArtistKeysParams {})?;
+                sql.run(&PlantEarlierPersonKeysParams {})?;
                 sql.run(&PlantEarlierLinkKeysParams {})?;
                 Ok(())
             })
@@ -52,11 +52,11 @@ coven::read!(
 // The albums linked to the artist `artist`, in title key order.
 #[cfg(test)]
 coven::read!(
-    writer ArtistLinkAlbumsByTitle(artist: String),
+    writer PersonLinkAlbumsByTitle(artist: String),
     r#"
     SELECT link.album_id
-    FROM album_artist_link AS link
-    WHERE link.artist_id = :artist
+    FROM album_person_link AS link
+    WHERE link.person_id = :artist
     ORDER BY link.title_sort_key
 "#
 );
@@ -79,15 +79,15 @@ coven::read!(
             WHERE listing.title_sort_key IS NOT bae_name_key(album.title, 'und'))
                AS stale_titles,
            (SELECT COUNT(*) FROM artist_listing AS listing
-            JOIN @bae_records::records::spread_fragments::ArtistRow AS artist
-                ON artist.artist_id = listing.artist_id
+            JOIN @bae_records::records::spread_fragments::PersonRow AS artist
+                ON artist.person_id = listing.person_id
             WHERE listing.name_sort_key IS NOT bae_name_key(artist.name, 'und')
                OR listing.sort_name_sort_key
                   IS NOT bae_name_key(COALESCE(artist.sort_name, artist.name), 'und'))
                AS stale_names,
-           (SELECT COUNT(*) FROM album_artist_link AS link
-            JOIN @bae_records::records::spread_fragments::ArtistRow AS artist
-                ON artist.artist_id = link.artist_id
+           (SELECT COUNT(*) FROM album_person_link AS link
+            JOIN @bae_records::records::spread_fragments::PersonRow AS artist
+                ON artist.person_id = link.person_id
             WHERE link.artist_sort_key
                   IS NOT bae_name_key(COALESCE(artist.sort_name, artist.name), 'und'))
                AS stale_links,

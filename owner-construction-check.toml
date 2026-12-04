@@ -486,7 +486,7 @@ task_types = [
     # The reads of one pass's or one reading's inputs: what they left out.
     "bae_import::left_out::FolderInputs",
     "bae_import::identify_service::Driver",
-    "bae_import::assemble::ArtistRows",
+    "bae_import::assemble::PersonRows",
     "bae_import::import_cancel::RegisteredImport",
     "bae_import::loudness::LoudnessProgressSink",
     "bae_import::loudness::LoudnessProgress",
@@ -902,7 +902,7 @@ task_types = [
     "Diagnostics::with_transport",
     "DiagnosticsWorker::new",
 ]
-"bae-import/src/assemble.rs" = ["ArtistRows::new"]
+"bae-import/src/assemble.rs" = ["PersonRows::new"]
 "bae-import/src/catalog_sessions.rs" = ["CatalogSessions::new"]
 "bae-import/src/event_bus.rs" = [
     "EventDelivery::new",
@@ -1340,19 +1340,19 @@ homes = [
     "bae-records/src/test_fixtures/",
 ]
 tables = [
-    "artists",
-    "artist_credits",
-    "artist_merges",
-    "artist_shown_as",
-    "artist_images",
-    "artist_main_pictures",
-    "artist_texts",
-    "artist_links",
-    "artist_members",
+    "people",
+    "person_credits",
+    "person_merges",
+    "person_shown_as",
+    "person_images",
+    "person_main_pictures",
+    "person_texts",
+    "person_links",
+    "person_members",
     "albums",
-    "album_artists",
+    "album_people",
     "works",
-    "work_artists",
+    "work_people",
     "work_parts",
     "releases",
     "labels",
@@ -1367,12 +1367,12 @@ tables = [
     "release_file_previews",
     "release_embedded_pictures",
     "release_embedded_picture_files",
-    "release_artist_roles",
+    "release_person_roles",
     "release_records",
     "release_mediums",
     "tracks",
-    "track_artists",
-    "track_artist_roles",
+    "track_people",
+    "track_person_roles",
     "track_works",
     "audio_formats",
     "audio_format_segments",
@@ -1548,10 +1548,10 @@ tables = [
     "import_candidate_edit",
     "import_candidate_edit_label",
     "import_candidate_edit_barcode",
-    "import_candidate_album_artist_assignment",
+    "import_candidate_album_person_assignment",
     "import_candidate_medium",
     "import_candidate_track",
-    "import_candidate_track_artist_assignment",
+    "import_candidate_track_person_assignment",
     "import_candidate_track_role",
     "import_candidate_release_role",
     "import_candidate_work",
@@ -1672,7 +1672,7 @@ homes = [
 ]
 tables = [
     "import_credit_resolution",
-    "import_credit_resolution_artist",
+    "import_credit_resolution_person",
     "import_credit_resolution_due",
 ]
 
@@ -1735,7 +1735,7 @@ tables = [
     "composer_listing",
     "composer_detail_row",
     "album_listing",
-    "album_artist_link",
+    "album_person_link",
     "artist_listing",
     "release_listing",
     "storage_totals",

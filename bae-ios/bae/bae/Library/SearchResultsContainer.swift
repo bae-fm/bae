@@ -156,13 +156,13 @@ struct SearchResultsContainer: View {
     }
 
     private func artists(_ artists: [BridgeArtistSummary]) -> some View {
-        ForEach(artists, id: \.artistId) { artist in
+        ForEach(artists, id: \.personId) { artist in
             IosLibraryRow(
                 title: artist.name,
                 subtitle: artist.countLine.localizedLine,
                 art: .picture(artist.image.map(ImageContent.libraryImage))
             ) {
-                open(.artist(id: artist.artistId))
+                open(.artist(id: artist.personId))
             }
         }
     }
@@ -176,13 +176,13 @@ struct SearchResultsContainer: View {
     }
 
     private func composers(_ composers: [BridgeComposerSummary]) -> some View {
-        ForEach(composers, id: \.artistId) { composer in
+        ForEach(composers, id: \.personId) { composer in
             IosLibraryRow(
                 title: composer.name,
                 subtitle: composer.countLine.localizedLine,
                 art: .picture(composer.image.map(ImageContent.libraryImage))
             ) {
-                open(.composer(id: composer.artistId))
+                open(.composer(id: composer.personId))
             }
         }
     }

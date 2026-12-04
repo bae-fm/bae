@@ -1,10 +1,10 @@
 //! A release editor's artist assignments as its form binds them to the
 //! draft's reads: one JSON array per field.
 
-use crate::{ArtistAssignment, Credited};
+use crate::{Credited, PersonAssignment};
 
 /// One artist assignment as a release editor's form binds it in the JSON
-/// array that [`FormArtistFields`](super::artist_fields::FormArtistFields) reads, with
+/// array that [`FormPersonFields`](super::person_fields::FormPersonFields) reads, with
 /// the track it credits (none
 /// for the album's) and its places. A picked artist carries, beside its id
 /// and picked credit name, the artist's values as the form holds them and
@@ -14,7 +14,7 @@ use crate::{ArtistAssignment, Credited};
 pub(super) struct FormAssignmentRow<'a> {
     track_id: Option<&'a str>,
     position: usize,
-    artist_id: Option<&'a str>,
+    person_id: Option<&'a str>,
     credit_key: Option<&'a str>,
     name: &'a str,
     sort_name: Option<&'a str>,
@@ -30,10 +30,10 @@ impl<'a> FormAssignmentRow<'a> {
     fn of(track_id: Option<&'a str>, position: usize, credited: &'a Credited) -> Self {
         let join_phrase = credited.join.as_deref();
         match &credited.artist {
-            ArtistAssignment::Picked { artist, credit_name } => Self {
+            PersonAssignment::Picked { artist, credit_name } => Self {
                 track_id,
                 position,
-                artist_id: Some(&artist.artist_id),
+                person_id: Some(&artist.person_id),
                 credit_key: credit_name.as_ref().map(|credit_name| credit_name.key.as_str()),
                 name: &artist.name,
                 sort_name: artist.sort_name.as_deref(),
@@ -42,10 +42,10 @@ impl<'a> FormAssignmentRow<'a> {
                 credited_as: credit_name.as_ref().map(|credit_name| credit_name.name.as_str()),
                 join_phrase,
             },
-            ArtistAssignment::Credit { credit } => Self {
+            PersonAssignment::Credit { credit } => Self {
                 track_id,
                 position,
-                artist_id: None,
+                person_id: None,
                 credit_key: None,
                 name: &credit.name,
                 sort_name: credit.sort_name.as_deref(),

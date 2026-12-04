@@ -22,7 +22,7 @@ async fn pure_reads_use_the_read_connection() {
     records.find_album_by_id("missing").await.unwrap();
     bae_views::LibraryViews::new(db.clone()).get_album_count().await.unwrap();
     bae_views::LibraryViews::new(db.clone()).get_albums(&[]).await.unwrap();
-    records.find_artist_by_id("missing").await.unwrap();
+    records.find_person_by_id("missing").await.unwrap();
     bae_views::LibraryViews::new(db.clone()).artist_key_at(&[], 0).await.unwrap();
     records.find_track_by_id("missing").await.unwrap();
     records.get_track_ids_for_release("missing").await.unwrap();
@@ -94,7 +94,7 @@ async fn pure_reads_use_the_read_connection() {
                 metadata: bae_import::CandidateMetadataDraft {
                     draft: bae_import::CandidateDraft {
                         album_title: "Unwritten candidate".to_string(),
-                        album_artist_assignments: Vec::new(),
+                        album_person_assignments: Vec::new(),
                         album_year: String::new(),
                         pressing: bae_import::RawPressingEdit {
                             year: String::new(),

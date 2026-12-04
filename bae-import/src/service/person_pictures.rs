@@ -38,9 +38,9 @@ impl DiscogsArtistImage {
 /// The pictures an import's write stages for the artists it creates, read
 /// against the library just before the write: the artists it expects to
 /// create, and a library image row with its bytes for each that has one.
-pub(super) struct StagedArtistPictures {
-    pub(super) expected_new_artists: Vec<String>,
-    pub(super) images: Vec<(bae_records::DbArtistImage, Vec<u8>)>,
+pub(super) struct StagedPersonPictures {
+    pub(super) expected_new_people: Vec<String>,
+    pub(super) images: Vec<(bae_records::DbPersonImage, Vec<u8>)>,
 }
 
 impl ImportService {
@@ -50,25 +50,25 @@ impl ImportService {
     /// not among them.
     pub(super) async fn new_discogs_artists(
         &self,
-        credits: &[bae_records::DbArtist],
+        credits: &[bae_records::DbPerson],
         picked: &[String],
     ) -> Result<std::collections::BTreeSet<String>, crate::ImportError> {
-        let resolved = self.tables.resolve_artists(credits, picked).await?;
+        let resolved = self.tables.resolve_people(credits, picked).await?;
         Ok(resolved.inserts.iter().filter_map(|artist| artist.discogs_artist_id.clone()).collect())
     }
 
-    /// The pictures `fetched` staged for the artists `artists` would create
+    /// The pictures `fetched` staged for the artists `people` would create
     /// as the library stands now. The write resolves the credits again and
     /// refuses to commit if it would create others.
-    pub(super) async fn staged_artist_pictures(
+    pub(super) async fn staged_person_pictures(
         &self,
-        artists: &bae_records::ArtistCredits<'_>,
+        artists: &bae_records::PersonCredits<'_>,
         fetched: &[DiscogsArtistImage],
-    ) -> Result<StagedArtistPictures, crate::ImportError> {
-        let expected = self.tables.resolve_artists(artists.credits, artists.picked).await?;
-        Ok(StagedArtistPictures {
-            expected_new_artists: expected.inserts.iter().map(|artist| artist.id.clone()).collect(),
-            images: artist_image_rows(&expected.inserts, fetched)?,
+    ) -> Result<StagedPersonPictures, crate::ImportError> {
+        let expected = self.tables.resolve_people(artists.credits, artists.picked).await?;
+        Ok(StagedPersonPictures {
+            expected_new_people: expected.inserts.iter().map(|artist| artist.id.clone()).collect(),
+            images: person_image_rows(&expected.inserts, fetched)?,
         })
     }
 
@@ -115,10 +115,10 @@ impl ImportService {
 /// A new Discogs artist with no answer among `fetched` was a library artist
 /// when the import fetched its pictures and is not one now: the library's
 /// artists changed under the import, which fails so it can be run again.
-fn artist_image_rows(
-    inserted_artists: &[bae_records::DbArtist],
+fn person_image_rows(
+    inserted_people: &[bae_records::DbPerson],
     fetched: &[DiscogsArtistImage],
-) -> Result<Vec<(bae_records::DbArtistImage, Vec<u8>)>, crate::ImportError> {
+) -> Result<Vec<(bae_records::DbPersonImage, Vec<u8>)>, crate::ImportError> {
     let by_discogs_id: HashMap<_, _> =
         fetched.iter().map(|answer| (answer.discogs_artist_id(), answer)).collect();
     if by_discogs_id.len() != fetched.len() {
@@ -127,7 +127,7 @@ fn artist_image_rows(
         });
     }
     let mut images = Vec::new();
-    for artist in inserted_artists {
+    for artist in inserted_people {
         let Some(discogs_artist_id) = artist.discogs_artist_id.as_deref() else {
             continue;
         };
@@ -137,12 +137,12 @@ fn artist_image_rows(
         let DiscogsArtistImage::Image { jpeg, source_url, .. } = answer else {
             continue;
         };
-        let row = bae_records::DbArtistImage::copied_from(&artist.id, source_url);
+        let row = bae_records::DbPersonImage::copied_from(&artist.id, source_url);
         images.push((row, jpeg.clone()));
     }
     Ok(images)
 }
 
 #[cfg(test)]
-#[path = "artist_pictures_tests.rs"]
+#[path = "person_pictures_tests.rs"]
 pub(crate) mod tests;

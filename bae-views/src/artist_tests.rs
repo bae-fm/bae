@@ -1,12 +1,12 @@
 //! The artist views: the artist list, its search and sorts, an artist's
 //! detail, and the list's live query.
 
-use crate::test_artists::{artist_count, listed_artists, person_page};
+use crate::test_people::{listed_people, person_count, person_page};
 use crate::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::library_rows;
 use bae_records::test_fixtures::live_query::*;
-use bae_records::test_fixtures::{test_records, ARTIST_A, ARTIST_B, ARTIST_C, ARTIST_PRIMARY};
+use bae_records::test_fixtures::{test_records, PERSON_A, PERSON_B, PERSON_C, PERSON_PRIMARY};
 use bae_store::test_fixtures::live_query::*;
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
@@ -17,9 +17,9 @@ const ALBUM_2001_UPPER: &str = "a663cff7-fad7-45b1-8469-5f77af82ddb8";
 const ALBUM_JUNCTION: &str = "7e6f42e7-8952-48e6-89bf-d1bcc611176d";
 const ALBUM_NULL: &str = "c6648d5a-617e-4b69-87da-b7f1c4fb5e65";
 const ARTIST_EXTRA: &str = "7fa00099-f5d8-4ec2-88bd-e19d8edd7bb8";
-const ARTIST_SOLO: &str = "49549823-0e72-4747-891e-ee50e1611e3a";
+const PERSON_SOLO: &str = "49549823-0e72-4747-891e-ee50e1611e3a";
 const ARTIST_VARIOUS: &str = "f862abf2-3b15-4518-889b-1996d7100201";
-const ARTIST_WORK_ONLY: &str = "b96d8066-777d-408d-8ae4-ed58c767e40c";
+const PERSON_WORK_ONLY: &str = "b96d8066-777d-408d-8ae4-ed58c767e40c";
 
 /// Artists covering every membership case: a primary-FK artist that is
 /// also a junction artist elsewhere, a junction-only artist, the Various
@@ -32,31 +32,31 @@ async fn seeded_db() -> (Store, bae_util::test_files::TestFolder) {
     let compilation = "20022731-6ca1-4bf3-8d27-1e2b2e5e9816";
     let work = "432c8996-8af0-43dc-868a-822a256f65c4";
     RecordsFixture::new()
-        .artist(ARTIST_PRIMARY, "Artist Name B")
+        .artist(PERSON_PRIMARY, "Artist Name B")
         .artist(ARTIST_EXTRA, "Artist Name A")
         .artist(ARTIST_VARIOUS, "Various Artists")
         .catalog_ids(ARTIST_VARIOUS, Some("194"), None)
-        .artist(ARTIST_WORK_ONLY, "Composer Name A")
-        .catalog_ids(ARTIST_WORK_ONLY, None, Some("mb-artist-work-only"))
+        .artist(PERSON_WORK_ONLY, "Composer Name A")
+        .catalog_ids(PERSON_WORK_ONLY, None, Some("mb-artist-work-only"))
         .artist("7d8362d9-b321-495a-89f7-4cd8998449a4", "Artist Name C")
         // The primary artist credited twice on album A must not count it
         // twice.
-        .album(album_a, "Album Title A", Some(2001), &[ARTIST_PRIMARY, ARTIST_PRIMARY])
-        .album(album_b, "Album Title B", Some(1999), &[ARTIST_PRIMARY, ARTIST_EXTRA])
+        .album(album_a, "Album Title A", Some(2001), &[PERSON_PRIMARY, PERSON_PRIMARY])
+        .album(album_b, "Album Title B", Some(1999), &[PERSON_PRIMARY, ARTIST_EXTRA])
         .album(compilation, "Compilation Title A", Some(2005), &[ARTIST_VARIOUS])
         .compilation(compilation)
         .release(album_a, "0252dedb-ee39-4547-8803-438dbeb57a64")
         .release(album_b, "64e79a1f-404a-4c34-809a-a3cb44bf1942")
         .release(compilation, "77f4af5a-9661-4fb7-845b-73901b0a3ebd")
         .work(work, "Work Title A")
-        .composer(work, ARTIST_WORK_ONLY)
+        .composer(work, PERSON_WORK_ONLY)
         .write(&test_records(&db))
         .await;
     (db, tmp)
 }
 
 /// The first ten artists `text` finds.
-async fn search(db: &Store, text: &str) -> Vec<DbArtist> {
+async fn search(db: &Store, text: &str) -> Vec<DbPerson> {
     LibraryViews::new(db.clone())
         .search_artists(&crate::LibrarySearchQuery::parse(text).expect("the text is not blank"), 10)
         .await
@@ -73,7 +73,7 @@ async fn artist_search_ranks_exact_prefix_and_substring_matches() {
         .artist("6b312597-2c63-454e-9341-065704bd5f9f", "Artist Search Alpha")
         .artist("ef0f40c5-83b9-4e14-be41-210438e73ef1", "Artist Search Beta")
         .artist("d5cfb57f-0df4-4c99-9a1a-a634161c2e2c", "Name With Artist Search Inside")
-        .sorted_artist(
+        .sorted_person(
             "1dd8239d-493b-434a-b0dd-d2838a9b404a",
             "Displayed Name",
             "Artist Search Sort",
@@ -111,15 +111,15 @@ async fn artist_page_lists_album_artists_with_distinct_album_counts() {
 
     let sort =
         [ArtistSortCriterion { field: ArtistSortField::Name, direction: SortDirection::Ascending }];
-    let page = listed_artists(&db, &sort).await;
+    let page = listed_people(&db, &sort).await;
 
     let ids: Vec<&str> = page.iter().map(|a| a.artist.id.as_str()).collect();
-    assert_eq!(ids, vec![ARTIST_EXTRA, ARTIST_PRIMARY, ARTIST_VARIOUS]);
+    assert_eq!(ids, vec![ARTIST_EXTRA, PERSON_PRIMARY, ARTIST_VARIOUS]);
 
     let counts: Vec<i64> = page.iter().map(|a| a.album_count).collect();
     assert_eq!(counts, vec![1, 2, 1]);
 
-    assert_eq!(artist_count(&db).await, 3);
+    assert_eq!(person_count(&db).await, 3);
 }
 
 #[tokio::test]
@@ -130,10 +130,10 @@ async fn artist_page_sorts_by_album_count() {
         field: ArtistSortField::AlbumCount,
         direction: SortDirection::Descending,
     }];
-    let page = listed_artists(&db, &sort).await;
+    let page = listed_people(&db, &sort).await;
 
     let ids: Vec<&str> = page.iter().map(|a| a.artist.id.as_str()).collect();
-    assert_eq!(ids, vec![ARTIST_PRIMARY, ARTIST_EXTRA, ARTIST_VARIOUS]);
+    assert_eq!(ids, vec![PERSON_PRIMARY, ARTIST_EXTRA, ARTIST_VARIOUS]);
 }
 
 #[tokio::test]
@@ -144,19 +144,19 @@ async fn artist_page_uses_id_tiebreaker() {
     let mut library = RecordsFixture::new();
     for (artist, album, title, release) in [
         (
-            ARTIST_C,
+            PERSON_C,
             "881dc5cf-0686-456a-87c9-98c50e775177",
             "Album Title C",
             "599bc437-136f-4643-87a6-ac30c3fae614",
         ),
         (
-            ARTIST_A,
+            PERSON_A,
             "a67c03ad-425f-45e9-8279-0144c852aaa5",
             "Album Title A",
             "0252dedb-ee39-4547-8803-438dbeb57a64",
         ),
         (
-            ARTIST_B,
+            PERSON_B,
             "a0231b0b-549b-4e4d-806f-a4b66373e087",
             "Album Title B",
             "64e79a1f-404a-4c34-809a-a3cb44bf1942",
@@ -175,13 +175,13 @@ async fn artist_page_uses_id_tiebreaker() {
         direction: SortDirection::Descending,
     }];
     let page_ids: Vec<String> =
-        listed_artists(&db, &sort).await.into_iter().map(|row| row.artist.id).collect();
+        listed_people(&db, &sort).await.into_iter().map(|row| row.artist.id).collect();
 
     // Equal album counts, so the id breaks the tie ascending. The ids are
     // UUIDs, so the expectation is those same three sorted — asserting the
     // rule rather than a hand-written order that depends on which UUID the
     // fixture happened to mint.
-    let mut expected = vec![ARTIST_A, ARTIST_B, ARTIST_C];
+    let mut expected = vec![PERSON_A, PERSON_B, PERSON_C];
     expected.sort();
     assert_eq!(page_ids, expected);
 }
@@ -194,36 +194,36 @@ async fn artist_page_uses_id_tiebreaker() {
 async fn artist_page_applies_secondary_criterion() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let mut library = RecordsFixture::new()
-        .artist(ARTIST_A, "Artist Name A")
-        .artist(ARTIST_B, "Artist Name B")
-        .artist(ARTIST_SOLO, "Artist Name Solo");
+        .artist(PERSON_A, "Artist Name A")
+        .artist(PERSON_B, "Artist Name B")
+        .artist(PERSON_SOLO, "Artist Name Solo");
     for (artist, album, title, release) in [
         (
-            ARTIST_A,
+            PERSON_A,
             "1ac5b125-782f-4dab-8669-417e804d02bb",
             "Album Title A1",
             "5611ca91-e045-490a-8c14-89c3181a92ab",
         ),
         (
-            ARTIST_A,
+            PERSON_A,
             "f270285f-ef24-4daa-8058-0dd91571843e",
             "Album Title A2",
             "48c59983-901e-455e-8cb0-ac0011c08bb4",
         ),
         (
-            ARTIST_B,
+            PERSON_B,
             "2d705181-42c1-47bd-822c-245d8db41d60",
             "Album Title B1",
             "7680c516-307b-4a2a-8aea-850f976e006e",
         ),
         (
-            ARTIST_B,
+            PERSON_B,
             "191beebd-146b-431f-8a87-ed4be0db20b7",
             "Album Title B2",
             "51ca3994-c53d-45e4-8ad2-04ac3f4181c8",
         ),
         (
-            ARTIST_SOLO,
+            PERSON_SOLO,
             "831374ed-abd3-4b6d-84b1-15a9974ecadc",
             "Album Title Solo",
             "7ae8e6fc-98bd-46e2-82c0-4b913087deb1",
@@ -240,47 +240,47 @@ async fn artist_page_applies_secondary_criterion() {
         },
         ArtistSortCriterion { field: ArtistSortField::Name, direction: SortDirection::Descending },
     ];
-    let page = listed_artists(&db, &sort).await;
+    let page = listed_people(&db, &sort).await;
     let ids: Vec<&str> = page.iter().map(|a| a.artist.id.as_str()).collect();
 
     // artist-a and artist-b tie on album_count (2 each); the secondary
     // Name DESC criterion orders artist-b before artist-a.
-    assert_eq!(ids, vec![ARTIST_B, ARTIST_A, ARTIST_SOLO]);
+    assert_eq!(ids, vec![PERSON_B, PERSON_A, PERSON_SOLO]);
 }
 
 #[tokio::test]
 async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let artist_b = "4d0b27b7-c953-47f5-8614-70ed973923dc";
+    let person_b = "4d0b27b7-c953-47f5-8614-70ed973923dc";
     let mut library =
-        RecordsFixture::new().artist(ARTIST_A, "Artist Name A").artist(artist_b, "Artist Name B");
+        RecordsFixture::new().artist(PERSON_A, "Artist Name A").artist(person_b, "Artist Name B");
     for (album, title, year, credits, release) in [
         (
             ALBUM_NULL,
             "Album Title Null",
             None,
-            &[ARTIST_A][..],
+            &[PERSON_A][..],
             "f09739aa-4dde-4cbc-8daf-d77eb2f980ff",
         ),
         (
             ALBUM_2001_UPPER,
             "Album Title B",
             Some(2001),
-            &[ARTIST_A],
+            &[PERSON_A],
             "f582ee48-93a9-4152-8a12-7a9b62f86c2a",
         ),
         (
             ALBUM_2001_LOWER,
             "album title a",
             Some(2001),
-            &[ARTIST_A],
+            &[PERSON_A],
             "7361d9e4-6e06-4a57-84fa-c6042cb2fb78",
         ),
         (
             ALBUM_1999,
             "Album Title 1999",
             Some(1999),
-            &[ARTIST_A],
+            &[PERSON_A],
             "0014a775-79c9-419f-849e-8de944a1ef04",
         ),
         // Artist A second on Artist B's album.
@@ -288,14 +288,14 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
             ALBUM_JUNCTION,
             "Album Title Junction",
             Some(2005),
-            &[artist_b, ARTIST_A],
+            &[person_b, PERSON_A],
             "d981c4b7-e727-41f9-826e-31ec67066d8c",
         ),
         (
             "ebef769a-f2a3-4443-8c01-50921de47fbb",
             "Album Title Unrelated",
             Some(1990),
-            &[artist_b],
+            &[person_b],
             "4fad85ec-94ef-4de6-8cf8-79dc25389051",
         ),
     ] {
@@ -303,14 +303,14 @@ async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
     }
     library.write(&test_records(&db)).await;
     test_records(&db)
-        .add_artist_credit_name(ARTIST_A, &bae_store::EnteredName::parse("Artist Alias").unwrap())
+        .add_person_credit_name(PERSON_A, &bae_store::EnteredName::parse("Artist Alias").unwrap())
         .await
         .unwrap();
 
-    let page = person_page(&db, ARTIST_A).await;
+    let page = person_page(&db, PERSON_A).await;
     let head = page.head.expect("artist-a has album links and must resolve");
 
-    assert_eq!(head.artist.id, ARTIST_A);
+    assert_eq!(head.artist.id, PERSON_A);
     assert_eq!(head.also_credited_as.expect("one other name").len(), 1);
     assert_eq!(page.album_count, 5);
 
@@ -334,14 +334,14 @@ fn person_albums_follow_the_primary_releases_audio_location() {
         let (a, b) = (devices.a(), devices.b());
         let folder = bae_util::test_files::TestFolder::new();
         RecordsFixture::new()
-            .artist(ARTIST_A, "Artist Name A")
-            .album(ALBUM_1999, "Album Title 1999", Some(1999), &[ARTIST_A])
+            .artist(PERSON_A, "Artist Name A")
+            .album(ALBUM_1999, "Album Title 1999", Some(1999), &[PERSON_A])
             .release(ALBUM_1999, RELEASE)
             .write(&test_records(a))
             .await;
         devices.converge_rows(library_rows::every_release).await;
         let unplayable = |store: Store| async move {
-            let page = person_page(&store, ARTIST_A).await;
+            let page = person_page(&store, PERSON_A).await;
             page.albums.iter().map(|album| album.primary_release_unplayable).collect::<Vec<_>>()
         };
         assert_eq!(unplayable(b.clone()).await, vec![false]);
@@ -367,10 +367,10 @@ async fn artist_window_reads_its_rows_and_their_images() {
 
     let initial = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 1);
-    assert_eq!(initial.rows[0].0.artist.id, ARTIST_ID);
+    assert_eq!(initial.rows[0].0.artist.id, PERSON_ID);
     assert!(initial.rows[0].0.image.is_none());
 
-    let artist_image = write_artist_image(&records, ARTIST_ID, "artist image bytes").await;
+    let person_image = write_person_image(&records, PERSON_ID, "artist image bytes").await;
     let imaged = tokio::time::timeout(HANG_GUARD, live.next_inline())
         .await
         .expect("an image on a listed artist wakes artist browse")
@@ -379,7 +379,7 @@ async fn artist_window_reads_its_rows_and_their_images() {
         .unwrap();
     assert_eq!(
         imaged.rows[0].0.image.as_ref().map(|image| image.version.as_str()),
-        Some(artist_image.as_str())
+        Some(person_image.as_str())
     );
 }
 
@@ -393,7 +393,7 @@ async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let mut library = RecordsFixture::new();
     for (at, name) in ["A", "C", "E", "G", "I"].into_iter().enumerate() {
-        let (artist, album, release) = (artist_id(at), album_id(at), release_id(at));
+        let (artist, album, release) = (person_id(at), album_id(at), release_id(at));
         library = library
             .artist(&artist, &format!("Artist Name {name}"))
             .album(&album, &format!("Album {name}"), None, &[&artist])
@@ -423,7 +423,7 @@ async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
     count.next_inline().await.expect("the query stays open").unwrap();
 
     // "D" sorts between the second row and the fourth.
-    let (artist, album) = (artist_id(5), album_id(5));
+    let (artist, album) = (person_id(5), album_id(5));
     RecordsFixture::new()
         .artist(&artist, "Artist Name D")
         .album(&album, "Album D", None, &[&artist])
@@ -438,7 +438,7 @@ async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
     // "B" sorts after the first window's last row and before the second's
     // start, "Z" after every row: only the window that reaches the end reruns.
     for (at, name, expected) in [(6, "B", [false, false, false]), (7, "Z", [false, false, true])] {
-        let (artist, album) = (artist_id(at), album_id(at));
+        let (artist, album) = (person_id(at), album_id(at));
         RecordsFixture::new()
             .artist(&artist, &format!("Artist Name {name}"))
             .album(&album, &format!("Album {name}"), None, &[&artist])
@@ -450,7 +450,7 @@ async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
     }
 }
 
-fn artist_id(at: usize) -> String {
+fn person_id(at: usize) -> String {
     format!("5e6f7a8b-0c1d-4e2f-8a3b-4c5d6e7f80{at:02}")
 }
 

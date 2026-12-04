@@ -572,7 +572,7 @@ mod playback_queue_bench {
     /// planted in the store's library outside its writes.
     async fn library_db() -> (Store, bae_util::test_files::TestFolder) {
         let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
-        seed_artist_album_release(&db).await;
+        seed_person_album_release(&db).await;
         test_records(&db)
             .insert_release_medium(&bae_records::DbReleaseMedium::new_test(RELEASE_A))
             .await

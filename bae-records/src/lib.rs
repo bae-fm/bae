@@ -26,32 +26,32 @@ pub mod test_fixtures;
 pub use cache_limit::CacheLimit;
 pub use models::*;
 #[cfg(any(test, feature = "test-utils"))]
-pub use records::{credit_artists_checked_on, resolved_in_an_empty_library};
+pub use records::{credit_people_checked_on, resolved_in_an_empty_library};
 pub use records::{TrackList, TrackReading};
 pub use release_file_role::{DocumentKind, ReleaseFileRole};
 // Only an import names its own artist credits from outside bae-records.
-pub use records::artist_catalog_link::{linked_records, LinkedRecord};
-pub use records::artist_credit_names::CreditNameError;
-pub use records::artist_edits::{merge_survivor, ArtistEditError, ArtistEditRefusal, KeptName};
-pub use records::artist_members::CatalogMembership;
 pub use records::name_sort::SortLanguageError;
+pub use records::person_catalog_link::{linked_records, LinkedRecord};
+pub use records::person_credit_names::CreditNameError;
 pub use records::person_edit::{
     BioEdit, LanguageText, LanguageTextEdit, LinksEdit, NameChange, NameEdit, PersonBio,
     PersonEdit, PersonSource, PersonText,
 };
+pub use records::person_edits::{merge_survivor, KeptName, PersonEditError, PersonEditRefusal};
+pub use records::person_members::CatalogMembership;
 pub use records::track_display::TrackDisplay;
 pub use records::AlbumFields;
 #[cfg(desktop)]
 pub use records::RecordsChange;
 pub use records::ReleaseMetadataRows;
-#[cfg(desktop)]
-pub use records::{ArtistCredits, GonePicked};
 pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrackSource};
 pub use records::{
     Deleted, DeletionError, DeletionRefusal, EmbeddedPictureFileRefs, IdentityRefusal,
     IdentityWriteError, ImageWriteError, ImageWriteRefusal, OtherDeviceError, PressingParts,
     PrimaryReleaseError, Records, ReleaseDeletion,
 };
+#[cfg(desktop)]
+pub use records::{GonePicked, PersonCredits};
 #[cfg(desktop)]
 pub use records::{
     GonePicks, ReleaseEditPlan, ReleaseEditRefusal, ReleaseEditSaveError, ReleaseEditWrite,

@@ -8,8 +8,8 @@ private struct ReadFailed: Error {}
 
 private func artist(_ id: String) -> BridgeArtistSearchResult {
     BridgeArtistSearchResult(
-        artist: BridgeExistingArtist(
-            artistId: id,
+        artist: BridgeExistingPerson(
+            personId: id,
             name: "Artist Name",
             sortName: nil,
             musicbrainzArtistId: nil,

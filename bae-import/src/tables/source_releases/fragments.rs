@@ -31,12 +31,12 @@ coven::fragment!(
 );
 
 coven::fragment!(
-    AlbumArtists on source_release {
-        struct StoredAlbumArtist {
-            artist: crate::tables::source_releases::tracklist::StoredArtist,
+    AlbumPeople on source_release {
+        struct StoredAlbumPerson {
+            artist: crate::tables::source_releases::tracklist::StoredPerson,
             join_phrase: Option<String>
         }
-        album_artists: json<Vec<StoredAlbumArtist>>
+        album_people: json<Vec<StoredAlbumPerson>>
     },
     r#"
     SELECT json_group_array(json_object(
@@ -44,7 +44,7 @@ coven::fragment!(
                    'musicbrainz_artist_id', credit.musicbrainz_artist_id,
                    'discogs_artist_id', credit.discogs_artist_id,
                    'credited_as', credit.credited_as),
-               'join_phrase', credit.join_phrase) ORDER BY credit.position) AS album_artists
+               'join_phrase', credit.join_phrase) ORDER BY credit.position) AS album_people
     FROM source_release_album_artist AS credit
     WHERE credit.catalog = @parent.catalog AND credit.release_id = @parent.release_id
 "#
@@ -310,8 +310,8 @@ coven::fragment!(
            release.album_links, release.archive_release_id, release.archive_group_id,
            @crate::tables::source_releases::fragments::Labels(parent: release) AS labels,
            @crate::tables::source_releases::fragments::Barcodes(parent: release) AS barcodes,
-           @crate::tables::source_releases::fragments::AlbumArtists(parent: release)
-               AS album_artists,
+           @crate::tables::source_releases::fragments::AlbumPeople(parent: release)
+               AS album_people,
            @crate::tables::source_releases::fragments::Links(parent: release) AS links,
            @crate::tables::source_releases::fragments::AlbumLinkRows(parent: release)
                AS album_link_rows,

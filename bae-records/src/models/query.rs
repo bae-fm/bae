@@ -223,7 +223,7 @@ impl OtherDevice {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackGroup {
     pub side: bae_types::mediums::TrackSide,
-    pub tracks: Vec<DbTrackWithArtists>,
+    pub tracks: Vec<DbTrackWithPeople>,
     /// How long this group's tracks play.
     pub total_duration_ms: u64,
     /// Whether the release has more than one group, so each shows its own
@@ -238,7 +238,7 @@ pub struct DbTrackGroup {
 /// A track with its credits, works and the stars this device's person gave
 /// it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DbTrackWithArtists {
+pub struct DbTrackWithPeople {
     pub id: String,
     pub title: String,
     pub duration_ms: u64,
@@ -248,7 +248,7 @@ pub struct DbTrackWithArtists {
     /// album's.
     pub artists: Vec<crate::credits::LibraryCredit>,
     /// The credits the track shows: its own, else its album's.
-    pub shown_artists: Vec<crate::credits::LibraryCredit>,
+    pub shown_people: Vec<crate::credits::LibraryCredit>,
     /// The works the track performs, in the order it performs them.
     pub works: Vec<DbPerformedWork>,
     /// The stars this device's person gave the track, if any.

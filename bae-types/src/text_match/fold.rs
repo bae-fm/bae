@@ -67,7 +67,7 @@ const STOP_WORDS: &[&str] = &[
 /// displayed.
 ///
 /// The one normalization of a name: candidate text clusters by it, and an
-/// artist is found by it — see [`super::artist_name_key`].
+/// artist is found by it — see [`super::person_name_key`].
 pub fn normalize(text: &str) -> String {
     let mut collapsed = String::with_capacity(text.len());
     let mut prev_space = false;

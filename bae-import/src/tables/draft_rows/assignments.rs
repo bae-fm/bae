@@ -3,15 +3,15 @@
 //! assignments a read gives back with their picked artists as the library
 //! holds them.
 
-use crate::{ArtistAssignment, Credited, TrackArtistAssignments};
+use crate::{Credited, PersonAssignment, TrackPersonAssignments};
 use bae_catalogs::credits::ArtistCredit;
-use bae_records::ExistingArtist;
+use bae_records::ExistingPerson;
 use bae_store::DbError;
 
-pub(crate) fn assignment_kind_column(assignments: &TrackArtistAssignments) -> &'static str {
+pub(crate) fn assignment_kind_column(assignments: &TrackPersonAssignments) -> &'static str {
     match assignments {
-        TrackArtistAssignments::AlbumArtists => "album_artists",
-        TrackArtistAssignments::Explicit(_) => "explicit",
+        TrackPersonAssignments::AlbumPeople => "album_people",
+        TrackPersonAssignments::Explicit(_) => "explicit",
     }
 }
 
@@ -37,7 +37,7 @@ pub(crate) fn assignments_of(json: &str, what: &str) -> Result<Vec<Credited>, Db
 #[derive(serde::Deserialize)]
 pub(crate) struct StoredAssignment {
     kind: String,
-    artist_id: Option<String>,
+    person_id: Option<String>,
     name: Option<String>,
     sort_name: Option<String>,
     musicbrainz_artist_id: Option<String>,
@@ -54,11 +54,11 @@ impl StoredAssignment {
     /// shows the artist's own name.
     pub(crate) fn credited(self) -> Result<Credited, DbError> {
         let artist = match self.kind.as_str() {
-            "picked" => ArtistAssignment::Picked {
-                artist: ExistingArtist {
-                    artist_id: self.artist_id.ok_or_else(|| {
+            "picked" => PersonAssignment::Picked {
+                artist: ExistingPerson {
+                    person_id: self.person_id.ok_or_else(|| {
                         DbError::unreadable(
-                            "the artist_id of a picked artist assignment",
+                            "the person_id of a picked artist assignment",
                             None::<String>,
                         )
                     })?,
@@ -87,7 +87,7 @@ impl StoredAssignment {
                     }
                 },
             },
-            "credit" => ArtistAssignment::Credit {
+            "credit" => PersonAssignment::Credit {
                 credit: ArtistCredit {
                     name: self.name.ok_or_else(|| {
                         DbError::unreadable(

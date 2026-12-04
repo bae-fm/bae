@@ -36,13 +36,13 @@ coven::read!(
 // The format and coven file of one artist's image; no row for an artist with
 // no image.
 coven::read!(
-    writer OneArtistPicture(artist: String) {
+    writer OnePersonPicture(artist: String) {
         file: coven::FileId,
     },
     r#"
     SELECT image.content_type, image.file
-    FROM artist_main_pictures AS main
-    JOIN artist_images AS image ON image.id = main.picture_id
+    FROM person_main_pictures AS main
+    JOIN person_images AS image ON image.id = main.picture_id
     WHERE main.id = :artist
 "#
 );
@@ -64,12 +64,12 @@ impl Records {
     /// Keep a picture holding `bytes` for an artist, which is its main
     /// picture when it had none.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn write_artist_image(
+    pub async fn write_person_image(
         &self,
-        image: &DbArtistImage,
+        image: &DbPersonImage,
         bytes: &[u8],
-    ) -> Result<(), super::artist_edits::ArtistEditError> {
-        self.keep_artist_picture(&image.artist_id, bytes.to_vec(), None).await?;
+    ) -> Result<(), super::person_edits::PersonEditError> {
+        self.keep_person_picture(&image.person_id, bytes.to_vec(), None).await?;
         Ok(())
     }
 
@@ -134,8 +134,8 @@ impl Records {
 
     /// The artist's image, its format and bytes' file read as one statement;
     /// `None` when the artist has none.
-    pub async fn artist_picture(&self, artist_id: &str) -> Result<Option<LibraryPicture>, DbError> {
-        let statement = OneArtistPictureParams { artist: artist_id.to_owned() };
+    pub async fn person_picture(&self, person_id: &str) -> Result<Option<LibraryPicture>, DbError> {
+        let statement = OnePersonPictureParams { artist: person_id.to_owned() };
         let row =
             self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
         match row {
@@ -146,11 +146,11 @@ impl Records {
 
     /// The kept picture `picture_id`'s format and bytes' file; `None` when
     /// the library keeps no such picture.
-    pub async fn kept_artist_picture(
+    pub async fn kept_person_picture(
         &self,
         picture_id: &str,
     ) -> Result<Option<LibraryPicture>, DbError> {
-        let statement = OneKeptArtistPictureParams { picture: picture_id.to_owned() };
+        let statement = OneKeptPersonPictureParams { picture: picture_id.to_owned() };
         let row =
             self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
         match row {
@@ -469,31 +469,31 @@ coven::fragment!(
 
 // Each artist's main picture's version, by the artist it is the picture of.
 coven::fragment!(
-    ArtistImageVersion { version: Option<String> },
+    PersonImageVersion { version: Option<String> },
     r#"
     SELECT main.id,
            (SELECT stored.version
             FROM @bae_store::file_version::StoredFileVersion AS stored
             WHERE stored.file = image.file) AS version
-    FROM artist_main_pictures AS main
-    JOIN artist_images AS image ON image.id = main.picture_id
+    FROM person_main_pictures AS main
+    JOIN person_images AS image ON image.id = main.picture_id
 "#
 );
 
 // The format and coven file of one kept picture; no row for a picture the
 // library doesn't keep.
 coven::read!(
-    writer OneKeptArtistPicture(picture: String) {
+    writer OneKeptPersonPicture(picture: String) {
         file: coven::FileId,
     },
     r#"
     SELECT image.content_type, image.file
-    FROM artist_images AS image
+    FROM person_images AS image
     WHERE image.id = :picture
 "#
 );
 
-impl ArtistImageVersion {
+impl PersonImageVersion {
     /// The image's version; `None` while its file has none.
     pub fn into_version(self) -> Option<String> {
         self.version
@@ -514,11 +514,11 @@ coven::read!(
 // The coven file of the artist `artist`'s image; no row when the artist has
 // no image.
 coven::read!(
-    writer ArtistImageFile(artist: String) { file: coven::FileId },
+    writer PersonImageFile(artist: String) { file: coven::FileId },
     r#"
     SELECT image.file
-    FROM artist_main_pictures AS main
-    JOIN artist_images AS image ON image.id = main.picture_id
+    FROM person_main_pictures AS main
+    JOIN person_images AS image ON image.id = main.picture_id
     WHERE main.id = :artist
 "#
 );
@@ -615,11 +615,11 @@ pub fn image_file_on<Q: bae_store::WriterRead>(
                 .map(|row| row.browse_file)
         }
         LibraryImageType::Artist => {
-            bae_store::statement_optional(sql, &ArtistImageFileParams { artist: id })?
+            bae_store::statement_optional(sql, &PersonImageFileParams { artist: id })?
                 .map(|row| row.file)
         }
-        LibraryImageType::ArtistPicture => {
-            bae_store::statement_optional(sql, &OneKeptArtistPictureParams { picture: id })?
+        LibraryImageType::PersonPicture => {
+            bae_store::statement_optional(sql, &OneKeptPersonPictureParams { picture: id })?
                 .map(|row| row.file)
         }
     })

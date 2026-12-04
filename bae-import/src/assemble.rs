@@ -9,13 +9,13 @@
 //! writes the release, where two credits naming one artist become one.
 
 use crate::{
-    ArtistAssignment, AudioFile, CandidateDraft, ImportError, ReleaseDraft, TrackArtistAssignments,
-    TrackBinding,
+    AudioFile, CandidateDraft, ImportError, PersonAssignment, ReleaseDraft, TrackBinding,
+    TrackPersonAssignments,
 };
 use bae_catalogs::catalog::Catalog;
 use bae_records::{
-    DbAlbum, DbAlbumArtist, DbArtist, DbRelease, DbReleaseArtistRole, DbTrackArtist,
-    DbTrackArtistRole, DbTrackWork, DbWork, DbWorkArtist, DbWorkPart, ReleaseRows, WorkGraphRows,
+    DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbReleasePersonRole, DbTrackPerson,
+    DbTrackPersonRole, DbTrackWork, DbWork, DbWorkPart, DbWorkPerson, ReleaseRows, WorkGraphRows,
 };
 use coven::{Clock, IdSource};
 use std::collections::{HashMap, HashSet};
@@ -67,34 +67,34 @@ pub fn assemble_rows<Binding: TrackBinding>(
 ) -> Result<AssembledRelease<Binding>, ImportError> {
     let edit = draft.release_edit().shape()?;
     let now = bae_store::utc_now(clock);
-    let mut artists = ArtistRows::new(ids, now);
+    let mut artists = PersonRows::new(ids, now);
 
-    let album_artist_ids: Vec<String> = edit
+    let album_person_ids: Vec<String> = edit
         .metadata
-        .album_artist_assignments
+        .album_person_assignments
         .iter()
         .map(|credited| artists.assigned(&credited.artist))
         .collect();
-    if album_artist_ids.is_empty() {
-        return Err(crate::EditValidationError::NoAlbumArtist.into());
+    if album_person_ids.is_empty() {
+        return Err(crate::EditValidationError::NoAlbumPerson.into());
     }
     let album = DbAlbum {
         id: keys.album_id.clone(),
         title: edit.metadata.album_title.clone(),
         year: edit.metadata.album_year,
-        is_compilation: ArtistAssignment::credit_a_compilation(
-            &edit.metadata.album_artist_assignments,
+        is_compilation: PersonAssignment::credit_a_compilation(
+            &edit.metadata.album_person_assignments,
         ),
         created_at: now,
     };
-    let album_artists = album_artist_ids
+    let album_people = album_person_ids
         .iter()
-        .zip(&edit.metadata.album_artist_assignments)
+        .zip(&edit.metadata.album_person_assignments)
         .zip(0..)
-        .map(|((artist_id, credited), position)| DbAlbumArtist {
+        .map(|((person_id, credited), position)| DbAlbumPerson {
             credit: credited.artist.link_credit(),
             join_phrase: credited.join.clone(),
-            ..DbAlbumArtist::new(ids, &album.id, artist_id, position, now)
+            ..DbAlbumPerson::new(ids, &album.id, person_id, position, now)
         })
         .collect();
 
@@ -111,12 +111,12 @@ pub fn assemble_rows<Binding: TrackBinding>(
         created_at: now,
     };
 
-    let release_artist_roles = draft
+    let release_person_roles = draft
         .release_roles
         .iter()
         .enumerate()
         .map(|(position, role)| {
-            DbReleaseArtistRole::new(
+            DbReleasePersonRole::new(
                 &release.id,
                 &artists.credited(&role.artist),
                 position as i32,
@@ -148,8 +148,8 @@ pub fn assemble_rows<Binding: TrackBinding>(
 
     let mut tracks = Vec::with_capacity(draft.tracks.len());
     let mut bindings = Vec::with_capacity(draft.tracks.len());
-    let mut track_artists = Vec::new();
-    let mut track_artist_roles = Vec::new();
+    let mut track_people = Vec::new();
+    let mut track_person_roles = Vec::new();
     let mut track_works = Vec::new();
     for (track, shaped) in draft.tracks.iter().zip(&edit.metadata.tracks) {
         let row = bae_records::TrackRow {
@@ -171,12 +171,12 @@ pub fn assemble_rows<Binding: TrackBinding>(
             stated_length_ms: track.stated_length_ms,
             created_at: now,
         };
-        if let TrackArtistAssignments::Explicit(assignments) = &shaped.artist_assignments {
+        if let TrackPersonAssignments::Explicit(assignments) = &shaped.person_assignments {
             for (credited, position) in assignments.iter().zip(0..) {
-                track_artists.push(DbTrackArtist {
+                track_people.push(DbTrackPerson {
                     credit: credited.artist.link_credit(),
                     join_phrase: credited.join.clone(),
-                    ..DbTrackArtist::new(
+                    ..DbTrackPerson::new(
                         ids,
                         &row.id,
                         &artists.assigned(&credited.artist),
@@ -187,7 +187,7 @@ pub fn assemble_rows<Binding: TrackBinding>(
             }
         }
         for (position, role) in track.roles.iter().enumerate() {
-            track_artist_roles.push(DbTrackArtistRole::new(
+            track_person_roles.push(DbTrackPersonRole::new(
                 &row.id,
                 &artists.credited(&role.artist),
                 position as i32,
@@ -218,24 +218,24 @@ pub fn assemble_rows<Binding: TrackBinding>(
         bindings.push(track.edit.file.clone());
     }
 
-    let ArtistRows { rows: artist_rows, picked, .. } = artists;
+    let PersonRows { rows: person_rows, picked, .. } = artists;
     Ok(AssembledRelease {
         parsed: ReleaseRows {
             album,
             release,
             mediums,
             tracks,
-            artists: artist_rows,
-            album_artists,
-            track_artists,
+            artists: person_rows,
+            album_people,
+            track_people,
             work_graph: WorkGraphRows {
                 works: works.works,
-                work_artists: works.work_artists,
+                work_people: works.work_people,
                 work_parts: works.work_parts,
                 track_works,
             },
-            release_artist_roles,
-            track_artist_roles,
+            release_person_roles,
+            track_person_roles,
         },
         bindings,
         picked,
@@ -252,23 +252,23 @@ fn printed_name(
 
 /// The artist rows one import's links name: one per credit, and one per
 /// picked library artist however often it is picked.
-struct ArtistRows<'a> {
-    rows: Vec<DbArtist>,
+struct PersonRows<'a> {
+    rows: Vec<DbPerson>,
     picked: HashSet<String>,
     ids: &'a dyn IdSource,
     now: UtcDateTime,
 }
 
-impl<'a> ArtistRows<'a> {
+impl<'a> PersonRows<'a> {
     fn new(ids: &'a dyn IdSource, now: UtcDateTime) -> Self {
         Self { rows: Vec::new(), picked: HashSet::new(), ids, now }
     }
 
     /// The row an album or track artist assignment links.
-    fn assigned(&mut self, assignment: &ArtistAssignment) -> String {
+    fn assigned(&mut self, assignment: &PersonAssignment) -> String {
         let row = assignment.write_row(self.ids, self.now);
         let id = row.id.clone();
-        if matches!(assignment, ArtistAssignment::Picked { .. }) && !self.picked.insert(id.clone())
+        if matches!(assignment, PersonAssignment::Picked { .. }) && !self.picked.insert(id.clone())
         {
             return id;
         }
@@ -278,7 +278,7 @@ impl<'a> ArtistRows<'a> {
 
     /// The row a role or a work credit links.
     fn credited(&mut self, credit: &bae_catalogs::credits::ArtistCredit) -> String {
-        let row = bae_records::DbArtist::of_credit(credit, self.ids, self.now);
+        let row = bae_records::DbPerson::of_credit(credit, self.ids, self.now);
         let id = row.id.clone();
         self.rows.push(row);
         id
@@ -289,7 +289,7 @@ impl<'a> ArtistRows<'a> {
 /// id.
 struct WorkRows {
     works: Vec<DbWork>,
-    work_artists: Vec<DbWorkArtist>,
+    work_people: Vec<DbWorkPerson>,
     work_parts: Vec<DbWorkPart>,
     ids: HashMap<String, String>,
 }
@@ -299,12 +299,12 @@ struct WorkRows {
 /// device that imports it.
 fn work_rows<Binding>(
     draft: &ReleaseDraft<Binding>,
-    artists: &mut ArtistRows<'_>,
+    artists: &mut PersonRows<'_>,
     now: UtcDateTime,
 ) -> WorkRows {
     let mut rows = WorkRows {
         works: Vec::with_capacity(draft.works.works.len()),
-        work_artists: Vec::new(),
+        work_people: Vec::new(),
         work_parts: Vec::new(),
         ids: HashMap::new(),
     };
@@ -312,7 +312,7 @@ fn work_rows<Binding>(
         let work_id = bae_records::identity::work_id(&work.musicbrainz_work_id);
         rows.ids.insert(work.musicbrainz_work_id.clone(), work_id.clone());
         for (position, credit) in work.credits.iter().enumerate() {
-            rows.work_artists.push(DbWorkArtist::new(
+            rows.work_people.push(DbWorkPerson::new(
                 &work_id,
                 &artists.credited(&credit.artist),
                 position as i32,

@@ -177,33 +177,33 @@ class Library(
             )
         }
 
-    /** The pictures kept for [artistId], in the order they were kept. */
-    internal fun personPictures(artistId: String): PulledSubscription<BridgePersonPictures> =
-        handle.subscribePersonPictures(artistId).let { pulled(it::next, it::cancel) }
+    /** The pictures kept for [personId], in the order they were kept. */
+    internal fun personPictures(personId: String): PulledSubscription<BridgePersonPictures> =
+        handle.subscribePersonPictures(personId).let { pulled(it::next, it::cancel) }
 
     /**
-     * The source menus of [artistId]'s editor for the library language [language] (none: the library's first), each
+     * The source menus of [personId]'s editor for the library language [language] (none: the library's first), each
      * row as its source answers.
      */
     internal suspend fun personSourceMenus(
-        artistId: String,
+        personId: String,
         language: String?,
     ): PulledSubscription<BridgePersonSourceMenus> =
-        handle.subscribePersonSourceMenus(artistId, language).let { pulled(it::next, it::cancel) }
+        handle.subscribePersonSourceMenus(personId, language).let { pulled(it::next, it::cancel) }
 
     /**
-     * The pictures the sources of [artistId]'s linked records show, each section as its source answers, each picture
+     * The pictures the sources of [personId]'s linked records show, each section as its source answers, each picture
      * with whether a copy of it is kept.
      */
-    internal suspend fun personSourcePictures(artistId: String): PulledSubscription<BridgePersonSourcePictures> =
-        handle.subscribePersonSourcePictures(artistId).let { pulled(it::next, it::cancel) }
+    internal suspend fun personSourcePictures(personId: String): PulledSubscription<BridgePersonSourcePictures> =
+        handle.subscribePersonSourcePictures(personId).let { pulled(it::next, it::cancel) }
 
-    /** Whether the library keeps a copy of the source picture at [address] for [artistId]. */
+    /** Whether the library keeps a copy of the source picture at [address] for [personId]. */
     internal fun keptSourcePicture(
-        artistId: String,
+        personId: String,
         address: String,
     ): PulledSubscription<Boolean> {
-        val read = handle.subscribeSourcePictureKept(artistId, address)
+        val read = handle.subscribeSourcePictureKept(personId, address)
         return pulled(read::next, read::cancel)
     }
 
@@ -214,26 +214,26 @@ class Library(
     ): PulledSubscription<BridgeCatalogSearchState> =
         handle.subscribeCatalogArtistSearch(catalog, name).let { pulled(it::next, it::cancel) }
 
-    /** The sections the page of [artistId] has, with their counts and how many rows the page shows of each. */
-    internal fun personSections(artistId: String): PulledSubscription<BridgePersonSections> =
-        handle.subscribePersonSections(artistId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
+    /** The sections the page of [personId] has, with their counts and how many rows the page shows of each. */
+    internal fun personSections(personId: String): PulledSubscription<BridgePersonSections> =
+        handle.subscribePersonSections(personId, PHONE_TILES_PER_ROW).let { pulled(it::next, it::cancel) }
 
-    /** The bio and links the page of [artistId] shows for a device set to the language [deviceLanguage], a tag. */
+    /** The bio and links the page of [personId] shows for a device set to the language [deviceLanguage], a tag. */
     internal fun personShownText(
-        artistId: String,
+        personId: String,
         deviceLanguage: String,
     ): PulledSubscription<BridgePersonShownText> =
-        handle.subscribePersonShownText(artistId, deviceLanguage).let { pulled(it::next, it::cancel) }
+        handle.subscribePersonShownText(personId, deviceLanguage).let { pulled(it::next, it::cancel) }
 
     /**
-     * The rows of one section of [artistId]'s page: albums for the Albums and role sections, the works with their
+     * The rows of one section of [personId]'s page: albums for the Albums and role sections, the works with their
      * parts for Works, people for Members and Member of.
      */
     internal fun personSectionList(
-        artistId: String,
+        personId: String,
         section: BridgePersonSectionKind,
     ): ListReads<PersonRow> =
-        listReads(BridgeList.PersonSection(artistId, section)) { rows ->
+        listReads(BridgeList.PersonSection(personId, section)) { rows ->
             when (section) {
                 BridgePersonSectionKind.Works -> {
                     personWorkRows(rows).map(PersonRow::Work)
@@ -283,11 +283,11 @@ class Library(
             (rows as? BridgeListRows.Artists)?.rows ?: error("the artist list delivered rows of another list")
         }
 
-    /** The people a merge's finder finds for [text], everyone but [artistId], each with the sections their page has. */
+    /** The people a merge's finder finds for [text], everyone but [personId], each with the sections their page has. */
     internal fun personMergeList(
-        artistId: String,
+        personId: String,
         text: String,
-    ): ListReads<BridgeMergeCandidate> = listReads(BridgeList.PersonMerge(artistId, text), rows = ::personMergeRows)
+    ): ListReads<BridgeMergeCandidate> = listReads(BridgeList.PersonMerge(personId, text), rows = ::personMergeRows)
 
     /** What merging the people [firstId] and [secondId] shows before anything merges; none once either is gone. */
     internal fun mergePreview(

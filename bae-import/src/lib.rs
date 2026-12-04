@@ -364,13 +364,13 @@ pub use types::ImportCommand;
 #[cfg(desktop)]
 pub use types::ReleaseLink;
 pub use types::{
-    credited_line, AlbumLine, AlbumPick, ArtistAssignment, ArtistField, ArtistStanding,
-    ArtistsStanding, AudioFile, CandidateDraft, CandidateEditField, CandidateTrack, Credited,
-    DraftAlbum, DraftFieldEdit, DraftReleaseLines, DraftTrack, EditValidationError, LibraryDraft,
-    LibraryTrack, ListRow, MetadataProvenance, PressingFactEdit, PressingOffers, RawLabelEdit,
-    RawPressingEdit, RawReleaseEdit, RawTrackEdit, ReleaseDraft, ReleaseEditLoadError,
-    ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit, StandingCredit, SuggestedArtist,
-    TrackArtistAssignments, TrackBinding, TrackUserEdit,
+    credited_line, AlbumLine, AlbumPick, ArtistField, AudioFile, CandidateDraft,
+    CandidateEditField, CandidateTrack, Credited, DraftAlbum, DraftFieldEdit, DraftReleaseLines,
+    DraftTrack, EditValidationError, LibraryDraft, LibraryTrack, ListRow, MetadataProvenance,
+    PeopleStanding, PersonAssignment, PersonStanding, PressingFactEdit, PressingOffers,
+    RawLabelEdit, RawPressingEdit, RawReleaseEdit, RawTrackEdit, ReleaseDraft,
+    ReleaseEditLoadError, ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit,
+    StandingCredit, SuggestedPerson, TrackBinding, TrackPersonAssignments, TrackUserEdit,
 };
 #[cfg(desktop)]
 pub use types::{

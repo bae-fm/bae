@@ -19,7 +19,7 @@ async fn track_display_carries_the_cover_version() {
     let album = create_test_album();
     let release = create_test_release(&album.id);
     let track = bae_records::DbTrack::new_test(&release.id, TRACK_A, "Track Title", 1);
-    let track_artist = bae_records::DbTrackArtist::new(
+    let track_person = bae_records::DbTrackPerson::new(
         &coven::UuidIds,
         &track.id,
         &bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf"),
@@ -29,7 +29,7 @@ async fn track_display_carries_the_cover_version() {
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
     manager.records.insert_track(&track).await.unwrap();
-    manager.records.insert_track_artist(&track_artist).await.unwrap();
+    manager.records.insert_track_person(&track_person).await.unwrap();
 
     // No cover row yet: nothing to reference.
     let display = manager.get_track_display(&track.id).await.unwrap();

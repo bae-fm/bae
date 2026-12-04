@@ -167,7 +167,7 @@ extension ShotScene {
         return importStores(
             MacReleaseIdentity(
                 values: values,
-                albumArtists: artists,
+                albumPeople: artists,
                 writer: ReleaseFieldWriter { _, _ in },
                 editingCommands: EditingCommitCommands(),
                 artistSearch: artistSearch(),

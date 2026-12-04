@@ -4,17 +4,17 @@
 
 use crate::{
     AudioFile, CandidateDraft, Credited, RawPressingEdit, RawTrackEdit, ReleaseUserEdit,
-    TrackArtistAssignments, TrackUserEdit,
+    TrackPersonAssignments, TrackUserEdit,
 };
 use bae_catalogs::credits::SourceCredit;
 use bae_catalogs::release_values::{ReleaseValues, TrackCredits};
 
 /// Who a reading credits a track to, as the draft assigns it.
-fn track_assignments(credits: &TrackCredits) -> TrackArtistAssignments {
+fn track_assignments(credits: &TrackCredits) -> TrackPersonAssignments {
     match credits {
-        TrackCredits::AlbumArtists => TrackArtistAssignments::AlbumArtists,
+        TrackCredits::AlbumArtists => TrackPersonAssignments::AlbumPeople,
         TrackCredits::Own(credits) => {
-            TrackArtistAssignments::Explicit(credited_list(credits.iter()))
+            TrackPersonAssignments::Explicit(credited_list(credits.iter()))
         }
     }
 }
@@ -30,7 +30,7 @@ pub(crate) fn user_edit(values: &ReleaseValues) -> ReleaseUserEdit {
     ReleaseUserEdit {
         metadata: crate::ReleaseMetadataEdit {
             album_title: values.album_title.clone(),
-            album_artist_assignments: album_assignments(values),
+            album_person_assignments: album_assignments(values),
             album_year: values.album_year,
             pressing: values.pressing.typed.clone(),
             tracks: values
@@ -38,7 +38,7 @@ pub(crate) fn user_edit(values: &ReleaseValues) -> ReleaseUserEdit {
                 .iter()
                 .map(|track| TrackUserEdit {
                     title: track.title.clone(),
-                    artist_assignments: track_assignments(&track.credits),
+                    person_assignments: track_assignments(&track.credits),
                     file: None,
                 })
                 .collect(),
@@ -80,7 +80,7 @@ fn draft<Binding>(
         tracks.len(),
         "a reading lays one track on each track it was read against"
     );
-    let album_artist_assignments = album_assignments(&values);
+    let album_person_assignments = album_assignments(&values);
     let tracks = values
         .tracks
         .into_iter()
@@ -89,7 +89,7 @@ fn draft<Binding>(
             edit: RawTrackEdit {
                 id,
                 title: track.title,
-                artist_assignments: track_assignments(&track.credits),
+                person_assignments: track_assignments(&track.credits),
                 file,
             },
             place: track.place,
@@ -100,7 +100,7 @@ fn draft<Binding>(
         .collect();
     crate::ReleaseDraft {
         album_title: values.album_title,
-        album_artist_assignments,
+        album_person_assignments,
         album_year: values.album_year.map(|year| year.to_string()).unwrap_or_default(),
         pressing: RawPressingEdit::from_pressing(&values.pressing),
         mediums: values.mediums,
@@ -136,7 +136,7 @@ pub(crate) fn committed_rows(values: ReleaseValues) -> bae_records::ReleaseRows 
 /// commits into an empty library, by row id: which credits the commit makes
 /// one artist.
 #[cfg(test)]
-pub(crate) async fn committed_artists(
+pub(crate) async fn committed_people(
     parsed: &bae_records::ReleaseRows,
 ) -> std::collections::HashMap<String, String> {
     parsed

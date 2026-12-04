@@ -313,7 +313,7 @@ coven::read!(
             ON card.summary_album_id = entry.album_id
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = entry.album_id
-           AND beside.beside_artist_id = entry.artist_id
+           AND beside.beside_person_id = entry.person_id
     ORDER BY entry.sort_artist, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
              entry.fourth_back, entry.album_id
@@ -352,7 +352,7 @@ coven::read!(
             ON card.summary_album_id = entry.album_id
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = entry.album_id
-           AND beside.beside_artist_id = entry.artist_id
+           AND beside.beside_person_id = entry.person_id
     ORDER BY entry.sort_artist_back, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
              entry.fourth_back, entry.album_id

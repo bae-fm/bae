@@ -9,9 +9,9 @@ coven::fragment!(
         name_key: Option<String>
     },
     r#"
-    SELECT bae_artist_name_key(held.name) AS name_key, held.musicbrainz_artist_id,
+    SELECT bae_person_name_key(held.name) AS name_key, held.musicbrainz_artist_id,
         held.discogs_artist_id
-    FROM import_candidate_album_artist_assignment AS held
+    FROM import_candidate_album_person_assignment AS held
     WHERE held.assignment_kind = 'credit'
 "#);
 
@@ -20,9 +20,9 @@ coven::fragment!(
         name_key: Option<String>
     },
     r#"
-    SELECT bae_artist_name_key(held.name) AS name_key, held.musicbrainz_artist_id,
+    SELECT bae_person_name_key(held.name) AS name_key, held.musicbrainz_artist_id,
         held.discogs_artist_id
-    FROM import_candidate_track_artist_assignment AS held
+    FROM import_candidate_track_person_assignment AS held
     WHERE held.assignment_kind = 'credit'
 "#);
 
@@ -35,7 +35,7 @@ coven::fragment!(
         track_id: Option<String>,
         position: i64,
         assignment_kind: String,
-        artist_id: Option<String>,
+        person_id: Option<String>,
         name: Option<String>,
         sort_name: Option<String>,
         musicbrainz_artist_id: Option<String>,
@@ -46,18 +46,18 @@ coven::fragment!(
     },
     r#"
     SELECT scan.candidate_key, 0 AS part, NULL AS track_id, a.position AS position,
-        a.assignment_kind, a.artist_id, a.name, a.sort_name, a.musicbrainz_artist_id,
+        a.assignment_kind, a.person_id, a.name, a.sort_name, a.musicbrainz_artist_id,
         a.discogs_artist_id, a.credit_key, a.credited_as, a.join_phrase
     FROM @crate::tables::folder_scans::row_fragments::ScanContent AS scan
-    JOIN import_candidate_album_artist_assignment AS a ON a.content_hash = scan.content_hash
+    JOIN import_candidate_album_person_assignment AS a ON a.content_hash = scan.content_hash
     UNION ALL SELECT scan.candidate_key, 1, t.track_id, a.position, a.assignment_kind,
-        a.artist_id, a.name, a.sort_name, a.musicbrainz_artist_id, a.discogs_artist_id,
+        a.person_id, a.name, a.sort_name, a.musicbrainz_artist_id, a.discogs_artist_id,
         a.credit_key, a.credited_as, a.join_phrase
     FROM @crate::tables::folder_scans::row_fragments::ScanContent AS scan
-    JOIN import_candidate_track_artist_assignment AS a ON a.content_hash = scan.content_hash
+    JOIN import_candidate_track_person_assignment AS a ON a.content_hash = scan.content_hash
     JOIN import_candidate_track AS t ON t.content_hash = a.content_hash AND t.track_id =
         a.track_id
-    WHERE t.artist_assignment_kind = 'explicit'
+    WHERE t.person_assignment_kind = 'explicit'
 "#);
 
 coven::fragment!(
@@ -66,13 +66,13 @@ coven::fragment!(
     },
     r#"
     SELECT json_object('track_id', @parent.track_id, 'title',
-                    @parent.title, 'assignment_kind', @parent.artist_assignment_kind, 'medium',
+                    @parent.title, 'assignment_kind', @parent.person_assignment_kind, 'medium',
                     @parent.medium, 'side', @parent.side, 'track_number', @parent.track_number,
                     'stated_length_ms', @parent.stated_length_ms, 'file_kind', @parent.file_kind,
                     'file_id', @parent.file_id, 'sheet_id', @parent.sheet_id, 'slice_index',
                     @parent.slice_index, 'assignments', json((
                 SELECT json_group_array(json_object('kind', assignment.assignment_kind,
-                    'artist_id', assignment.artist_id, 'name', CASE assignment.assignment_kind
+                    'person_id', assignment.person_id, 'name', CASE assignment.assignment_kind
                     WHEN 'picked' THEN picked.name WHEN 'credit' THEN assignment.name END,
                     'sort_name', CASE assignment.assignment_kind WHEN 'picked' THEN
                     picked.sort_name WHEN 'credit' THEN assignment.sort_name END,
@@ -84,11 +84,11 @@ coven::fragment!(
                     picked_credit.name_key, 'credit_name', picked_credit.name, 'credited_as',
                     assignment.credited_as, 'join_phrase', assignment.join_phrase) ORDER BY
                     assignment.position)
-                FROM import_candidate_track_artist_assignment AS assignment
-                LEFT JOIN @bae_records::records::spread_fragments::ArtistRow AS picked ON
-                    picked.artist_id = assignment.artist_id
-                LEFT JOIN @bae_records::records::spread_fragments::ArtistCreditName AS
-                    picked_credit ON picked_credit.artist_id = assignment.artist_id AND
+                FROM import_candidate_track_person_assignment AS assignment
+                LEFT JOIN @bae_records::records::spread_fragments::PersonRow AS picked ON
+                    picked.person_id = assignment.person_id
+                LEFT JOIN @bae_records::records::spread_fragments::PersonCreditName AS
+                    picked_credit ON picked_credit.person_id = assignment.person_id AND
                     picked_credit.name_key = assignment.credit_key
                 WHERE assignment.content_hash = @parent.content_hash AND assignment.track_id =
                     @parent.track_id

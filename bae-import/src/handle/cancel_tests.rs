@@ -23,9 +23,9 @@ async fn two_importable(
     for key in [&first, &second] {
         handle.select_candidate_file_tags(key.clone()).await.unwrap();
         handle
-            .set_candidate_album_artists(
+            .set_candidate_album_people(
                 key,
-                vec![crate::Credited::plain(crate::ArtistAssignment::named("Artist"))],
+                vec![crate::Credited::plain(crate::PersonAssignment::named("Artist"))],
             )
             .await
             .unwrap();
@@ -237,7 +237,7 @@ fn import_position(import: &crate::ImportInFlight) -> u8 {
     match import.step {
         ImportStep::Preparing(PrepareStep::Queued) => 0,
         ImportStep::Preparing(PrepareStep::ValidatingSourceFiles) => 1,
-        ImportStep::Preparing(PrepareStep::FetchingArtistPictures) => 2,
+        ImportStep::Preparing(PrepareStep::FetchingPersonPictures) => 2,
         ImportStep::Running(ImportPhase::ReadingFiles) => 3,
         ImportStep::Running(ImportPhase::MeasuringLoudness) => 4,
         ImportStep::Running(ImportPhase::Finalizing) => 5,

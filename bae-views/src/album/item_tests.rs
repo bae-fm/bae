@@ -4,7 +4,7 @@ use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::*;
 
-const PAGED_ARTIST: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5021";
+const PAGED_PERSON: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5021";
 const PLAYABLE_ALBUM: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5011";
 const PLAYABLE_RELEASE: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5012";
 const EMPTY_RELEASE: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5002";
@@ -17,8 +17,8 @@ const OTHER_TRACK: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a5044";
 async fn an_album_item_is_read_by_its_id() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(PAGED_ARTIST, "Paged Artist")
-        .album(PLAYABLE_ALBUM, "Picked Album", Some(2026), &[PAGED_ARTIST])
+        .artist(PAGED_PERSON, "Paged Artist")
+        .album(PLAYABLE_ALBUM, "Picked Album", Some(2026), &[PAGED_PERSON])
         .release(PLAYABLE_ALBUM, PLAYABLE_RELEASE)
         .write(&test_records(&db))
         .await;
@@ -37,8 +37,8 @@ async fn an_album_item_is_read_by_its_id() {
 async fn a_release_track_is_read_by_its_ids() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     RecordsFixture::new()
-        .artist(PAGED_ARTIST, "Paged Artist")
-        .album(PLAYABLE_ALBUM, "Picked Album", Some(2026), &[PAGED_ARTIST])
+        .artist(PAGED_PERSON, "Paged Artist")
+        .album(PLAYABLE_ALBUM, "Picked Album", Some(2026), &[PAGED_PERSON])
         .release(PLAYABLE_ALBUM, PLAYABLE_RELEASE)
         .tracks(PLAYABLE_RELEASE, &[(PICKED_TRACK, "Picked"), (OTHER_TRACK, "Other")])
         .write(&test_records(&db))

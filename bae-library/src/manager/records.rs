@@ -48,7 +48,7 @@ impl LibraryManager {
     ) -> Result<(), LibraryError> {
         let change = self.records_change(release_id, new_records).await?;
         // The atomic call does all source-album bookkeeping inside its transaction
-        // (empty-check, the moved release's order, album_artists copy) — those
+        // (empty-check, the moved release's order, album_people copy) — those
         // decisions live there so a separate read and write can't race.
         self.records.set_records_atomic(change).await?;
         Ok(())

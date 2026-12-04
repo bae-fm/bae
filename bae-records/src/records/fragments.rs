@@ -78,12 +78,12 @@ coven::fragment!(
                     'credit_key', credit_name.name_key, 'credit_name', credit_name.name,
                     'join', credit.join_phrase)
                     ORDER BY credit.position)
-         FROM album_artists AS credit
-         JOIN artists AS credited
-           ON credited.id = (SELECT shown_artist_id FROM artist_shown_as
-                             WHERE artist_id = credit.artist_id)
-         LEFT JOIN artist_credits AS credit_name
-                ON credit_name.artist_id = credit.artist_id
+         FROM album_people AS credit
+         JOIN people AS credited
+           ON credited.id = (SELECT shown_person_id FROM person_shown_as
+                             WHERE person_id = credit.person_id)
+         LEFT JOIN person_credits AS credit_name
+                ON credit_name.person_id = credit.person_id
                AND credit_name.name_key = credit.credit_key
          WHERE credit.album_id = @parent.id
          HAVING COUNT(*) > 0),
@@ -218,13 +218,13 @@ impl AlbumSummary {
 coven::fragment!(
     AlbumCreditsBeside { credits: Option<String> },
     r#"
-    SELECT album.id AS beside_album_id, grouping.id AS beside_artist_id,
+    SELECT album.id AS beside_album_id, grouping.id AS beside_person_id,
         (SELECT json_group_array(json(other.value) ORDER BY other.key)
          FROM json_each(@crate::records::fragments::AlbumCredits(parent: album)) AS other
          WHERE other.value ->> 'id' <> grouping.id
          HAVING COUNT(*) > 0) AS credits
     FROM albums AS album
-    CROSS JOIN artists AS grouping
+    CROSS JOIN people AS grouping
 "#
 );
 

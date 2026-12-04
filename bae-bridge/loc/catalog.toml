@@ -333,11 +333,11 @@ sv = "Albumtitel krävs"
 da = "Albumtitel er påkrævet"
 nb = "Albumtittel er påkrevd"
 fi = "Albumin nimi vaaditaan"
-[messages."core.import.validation.no_album_artist"]
+[messages."core.import.validation.no_album_person"]
 comment = "Import edit: no album artist was entered."
 value = "Album must have at least one artist"
 
-[messages."core.import.validation.no_album_artist".translations]
+[messages."core.import.validation.no_album_person".translations]
 es = "El álbum debe tener al menos un artista"
 fr = "L’album doit avoir au moins un artiste"
 de = "Das Album muss mindestens einen Interpreten haben"
@@ -365,11 +365,11 @@ sv = "Albumet måste ha minst en artist"
 da = "Albummet skal have mindst én kunstner"
 nb = "Albumet må ha minst én artist"
 fi = "Albumilla on oltava vähintään yksi esittäjä"
-[messages."core.import.validation.empty_artist_name"]
+[messages."core.import.validation.empty_person_name"]
 comment = "Import edit: a new artist entry has a blank name."
 value = "Artist name is required"
 
-[messages."core.import.validation.empty_artist_name".translations]
+[messages."core.import.validation.empty_person_name".translations]
 es = "El nombre del artista es obligatorio"
 fr = "Le nom de l’artiste est obligatoire"
 de = "Der Künstlername ist erforderlich"
@@ -2927,11 +2927,11 @@ da = "Validerer kildefilerne…"
 nb = "Validerer kildefilene…"
 fi = "Tarkistetaan lähdetiedostoja…"
 
-[messages."core.import.prepare.fetching_artist_pictures"]
+[messages."core.import.prepare.fetching_person_pictures"]
 comment = "Import progress: fetching from Discogs the pictures of the artists the import adds to the library."
 value = "Fetching artist pictures…"
 
-[messages."core.import.prepare.fetching_artist_pictures".translations]
+[messages."core.import.prepare.fetching_person_pictures".translations]
 es = "Obteniendo imágenes de los artistas…"
 fr = "Récupération des images des artistes…"
 de = "Künstlerbilder werden abgerufen…"

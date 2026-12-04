@@ -68,16 +68,16 @@ CREATE TABLE IF NOT EXISTS import_candidate_edit_barcode (
 -- a name a source or the user gave ('credit'). Which library artists a credit
 -- names is stored beside it (`credit_resolutions.sql`), and the import
 -- decides it again as it commits.
-CREATE TABLE IF NOT EXISTS import_candidate_album_artist_assignment (
+CREATE TABLE IF NOT EXISTS import_candidate_album_person_assignment (
     content_hash          TEXT NOT NULL,
     position              INTEGER NOT NULL CHECK (position >= 0),
     assignment_kind       TEXT NOT NULL CHECK (assignment_kind IN ('picked', 'credit')),
-    artist_id             TEXT,
+    person_id             TEXT,
     name                  TEXT,
     sort_name             TEXT,
     musicbrainz_artist_id TEXT,
     discogs_artist_id     TEXT,
-    -- A picked artist's printed name: one of its `artist_credits`, NULL for
+    -- A picked artist's printed name: one of its `person_credits`, NULL for
     -- its own name.
     credit_key            TEXT,
     -- A credit's printed name, where it is not `name`.
@@ -85,25 +85,25 @@ CREATE TABLE IF NOT EXISTS import_candidate_album_artist_assignment (
     join_phrase           TEXT CHECK (join_phrase IS NULL OR join_phrase <> ''),
     PRIMARY KEY (content_hash, position),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_edit (content_hash) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
     CHECK (
-        (assignment_kind = 'picked' AND artist_id IS NOT NULL AND name IS NULL
+        (assignment_kind = 'picked' AND person_id IS NOT NULL AND name IS NULL
             AND sort_name IS NULL AND musicbrainz_artist_id IS NULL AND discogs_artist_id IS NULL
             AND credited_as IS NULL)
         OR
-        (assignment_kind = 'credit' AND artist_id IS NULL AND name IS NOT NULL AND name <> ''
+        (assignment_kind = 'credit' AND person_id IS NULL AND name IS NOT NULL AND name <> ''
             AND credit_key IS NULL)
     )
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS import_candidate_album_artist_by_artist
-    ON import_candidate_album_artist_assignment (artist_id);
+CREATE INDEX IF NOT EXISTS import_candidate_album_person_by_person
+    ON import_candidate_album_person_assignment (person_id);
 
 -- Each credit as the artist rule reads it, by which bae finds whether a
 -- draft still holds one (`credit_resolutions.sql`).
-CREATE INDEX IF NOT EXISTS import_candidate_album_artist_by_credit
-    ON import_candidate_album_artist_assignment
-       (bae_artist_name_key(name), musicbrainz_artist_id, discogs_artist_id);
+CREATE INDEX IF NOT EXISTS import_candidate_album_person_by_credit
+    ON import_candidate_album_person_assignment
+       (bae_person_name_key(name), musicbrainz_artist_id, discogs_artist_id);
 
 -- The mediums of the draft, in order: what applying a source read the
 -- folder's audio to be on.
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_track (
     track_id               TEXT NOT NULL,
     position               INTEGER NOT NULL CHECK (position >= 0),
     title                  TEXT NOT NULL,
-    artist_assignment_kind TEXT NOT NULL CHECK (artist_assignment_kind IN ('album_artists', 'explicit')),
+    person_assignment_kind TEXT NOT NULL CHECK (person_assignment_kind IN ('album_people', 'explicit')),
     medium                 INTEGER NOT NULL CHECK (medium >= 1),
     side                   INTEGER NOT NULL CHECK (side >= 1),
     track_number           INTEGER NOT NULL CHECK (track_number >= 1),
@@ -146,17 +146,17 @@ CREATE TABLE IF NOT EXISTS import_candidate_track (
 
 -- The draft's per-track artists, where a track does not take the album's;
 -- 'picked' and 'credit' as for the album's.
-CREATE TABLE IF NOT EXISTS import_candidate_track_artist_assignment (
+CREATE TABLE IF NOT EXISTS import_candidate_track_person_assignment (
     content_hash          TEXT NOT NULL,
     track_id              TEXT NOT NULL,
     position              INTEGER NOT NULL CHECK (position >= 0),
     assignment_kind       TEXT NOT NULL CHECK (assignment_kind IN ('picked', 'credit')),
-    artist_id             TEXT,
+    person_id             TEXT,
     name                  TEXT,
     sort_name             TEXT,
     musicbrainz_artist_id TEXT,
     discogs_artist_id     TEXT,
-    -- A picked artist's printed name: one of its `artist_credits`, NULL for
+    -- A picked artist's printed name: one of its `person_credits`, NULL for
     -- its own name.
     credit_key            TEXT,
     -- A credit's printed name, where it is not `name`.
@@ -165,17 +165,17 @@ CREATE TABLE IF NOT EXISTS import_candidate_track_artist_assignment (
     PRIMARY KEY (content_hash, track_id, position),
     FOREIGN KEY (content_hash, track_id)
         REFERENCES import_candidate_track (content_hash, track_id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
     CHECK (
-        (assignment_kind = 'picked' AND artist_id IS NOT NULL AND name IS NULL
+        (assignment_kind = 'picked' AND person_id IS NOT NULL AND name IS NULL
             AND sort_name IS NULL AND musicbrainz_artist_id IS NULL AND discogs_artist_id IS NULL
             AND credited_as IS NULL)
         OR
-        (assignment_kind = 'credit' AND artist_id IS NULL AND name IS NOT NULL AND name <> ''
+        (assignment_kind = 'credit' AND person_id IS NULL AND name IS NOT NULL AND name <> ''
             AND credit_key IS NULL)
     )
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS import_candidate_track_artist_by_credit
-    ON import_candidate_track_artist_assignment
-       (bae_artist_name_key(name), musicbrainz_artist_id, discogs_artist_id);
+CREATE INDEX IF NOT EXISTS import_candidate_track_person_by_credit
+    ON import_candidate_track_person_assignment
+       (bae_person_name_key(name), musicbrainz_artist_id, discogs_artist_id);

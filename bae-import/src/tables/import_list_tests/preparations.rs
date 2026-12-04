@@ -72,7 +72,7 @@ impl Library {
         let pane = self.pane(display_path);
         let hash = self.hash(display_path);
         Write::step(async move {
-            pane.set_album_artists(&hash, &credits).await.unwrap();
+            pane.set_album_people(&hash, &credits).await.unwrap();
         })
     }
 

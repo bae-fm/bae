@@ -890,7 +890,7 @@ fn a_library_refusal_crosses_in_the_class_core_gave_it() {
     let handle = fresh_bridge_handle();
     let result = handle.handle().runtime.block_on(async {
         Arc::clone(handle.handle())
-            .add_artist_credit_name("missing-artist".to_string(), "   ".to_string())
+            .add_person_credit_name("missing-artist".to_string(), "   ".to_string())
             .await
     });
     assert!(
@@ -898,7 +898,7 @@ fn a_library_refusal_crosses_in_the_class_core_gave_it() {
             result,
             Err(crate::types::BridgeError::Diagnostic {
                 category: crate::types::BridgeErrorCategory::InvalidEdit {
-                    reason: crate::types::BridgeValidationReason::EmptyArtistName
+                    reason: crate::types::BridgeValidationReason::EmptyPersonName
                 },
                 ..
             })

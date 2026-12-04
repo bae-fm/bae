@@ -10,7 +10,7 @@ async fn queue() -> (QueuedReleases<DownloadRequest, u8>, bae_util::test_files::
     let tmp = bae_util::test_files::TestFolder::new();
     let db = Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock)).await;
     // The queue takes only releases the library holds.
-    bae_records::test_fixtures::artist_album_release()
+    bae_records::test_fixtures::person_album_release()
         .release(bae_records::test_fixtures::ALBUM_A, RELEASE_B)
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;

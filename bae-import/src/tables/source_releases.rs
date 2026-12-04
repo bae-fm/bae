@@ -118,9 +118,9 @@ fn stored_release_of(
         },
         facts,
     };
-    let album_artists = stored
-        .album_artists
-        .album_artists
+    let album_people = stored
+        .album_people
+        .album_people
         .into_iter()
         .map(|credit| bae_catalogs::credits::SourceCredit {
             credit: credit.artist.artist(),
@@ -237,7 +237,7 @@ fn stored_release_of(
         metadata: ReleaseMetadata {
             album: AlbumMetadata {
                 title: stored.album_title,
-                artists: album_artists,
+                artists: album_people,
                 year: derived_album_year(stored.album_first_year, pressing.typed.year),
                 first_year: stored.album_first_year,
             },

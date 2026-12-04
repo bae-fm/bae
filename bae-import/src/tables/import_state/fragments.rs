@@ -153,8 +153,8 @@ coven::fragment!(
             FROM import_candidate_edit_barcode AS barcode
             WHERE barcode.content_hash = edit.content_hash
             ) AS barcodes,(
-            SELECT json_group_array(json_object('kind', assignment.assignment_kind, 'artist_id',
-                assignment.artist_id, 'name', CASE assignment.assignment_kind WHEN 'picked' THEN
+            SELECT json_group_array(json_object('kind', assignment.assignment_kind, 'person_id',
+                assignment.person_id, 'name', CASE assignment.assignment_kind WHEN 'picked' THEN
                 picked.name WHEN 'credit' THEN assignment.name END, 'sort_name', CASE
                 assignment.assignment_kind WHEN 'picked' THEN picked.sort_name WHEN 'credit'
                 THEN assignment.sort_name END, 'musicbrainz_artist_id', CASE
@@ -165,11 +165,11 @@ coven::fragment!(
                 picked_credit.name_key, 'credit_name', picked_credit.name, 'credited_as',
                 assignment.credited_as, 'join_phrase', assignment.join_phrase) ORDER BY
                 assignment.position)
-            FROM import_candidate_album_artist_assignment AS assignment
-            LEFT JOIN @bae_records::records::spread_fragments::ArtistRow AS picked ON
-                picked.artist_id = assignment.artist_id
-            LEFT JOIN @bae_records::records::spread_fragments::ArtistCreditName AS picked_credit
-                ON picked_credit.artist_id = assignment.artist_id AND picked_credit.name_key =
+            FROM import_candidate_album_person_assignment AS assignment
+            LEFT JOIN @bae_records::records::spread_fragments::PersonRow AS picked ON
+                picked.person_id = assignment.person_id
+            LEFT JOIN @bae_records::records::spread_fragments::PersonCreditName AS picked_credit
+                ON picked_credit.person_id = assignment.person_id AND picked_credit.name_key =
                 assignment.credit_key
             WHERE assignment.content_hash = edit.content_hash
             ) AS album_assignments,(

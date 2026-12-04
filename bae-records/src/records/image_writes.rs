@@ -5,106 +5,106 @@ use super::*;
 use bae_store::WriteStatements as _;
 
 coven::write!(
-    InsertArtistImage(
+    InsertPersonImage(
         id: &'p str,
-        artist_id: &'p str,
+        person_id: &'p str,
         file: &'p coven::FileId,
         content_type: &'p str,
         origin_url: Option<&'p str>,
     ),
     r#"
-    INSERT INTO artist_images (id, artist_id, file, content_type, origin_url, position)
-    VALUES (:id, :artist_id, :file, :content_type, :origin_url,
+    INSERT INTO person_images (id, person_id, file, content_type, origin_url, position)
+    VALUES (:id, :person_id, :file, :content_type, :origin_url,
             (SELECT COALESCE(MAX(kept.position) + 1, 0)
-             FROM artist_images AS kept
-             WHERE kept.artist_id = :artist_id))
+             FROM person_images AS kept
+             WHERE kept.person_id = :person_id))
 "#
 );
 
 coven::write!(
-    KeepMainPicture(artist_id: &'p str, picture_id: &'p str),
+    KeepMainPicture(person_id: &'p str, picture_id: &'p str),
     r#"
-    INSERT INTO artist_main_pictures (id, picture_id) VALUES (:artist_id, :picture_id)
+    INSERT INTO person_main_pictures (id, picture_id) VALUES (:person_id, :picture_id)
     ON CONFLICT (id) DO NOTHING
 "#
 );
 
 coven::write!(
-    SetMainPicture(artist_id: &'p str, picture_id: &'p str),
+    SetMainPicture(person_id: &'p str, picture_id: &'p str),
     r#"
-    INSERT INTO artist_main_pictures (id, picture_id) VALUES (:artist_id, :picture_id)
+    INSERT INTO person_main_pictures (id, picture_id) VALUES (:person_id, :picture_id)
     ON CONFLICT (id) DO UPDATE SET picture_id = excluded.picture_id
 "#
 );
 
 coven::write!(
-    DeleteArtistPicture(picture_id: &'p str),
-    "DELETE FROM artist_images WHERE id = :picture_id"
+    DeletePersonPicture(picture_id: &'p str),
+    "DELETE FROM person_images WHERE id = :picture_id"
 );
 
-// The earliest kept picture of the artist `artist_id`; no row when it keeps none.
+// The earliest kept picture of the artist `person_id`; no row when it keeps none.
 coven::read!(
-    writer EarliestArtistPicture(artist: String) { id: String },
+    writer EarliestPersonPicture(artist: String) { id: String },
     r#"
     SELECT image.id
-    FROM artist_images AS image
-    WHERE image.artist_id = :artist
+    FROM person_images AS image
+    WHERE image.person_id = :artist
     ORDER BY image.position, image.id
     LIMIT 1
 "#
 );
 
-/// Keep a picture for the artist `image.artist_id`, in the coven file its
+/// Keep a picture for the artist `image.person_id`, in the coven file its
 /// write staged, under the id `id`, naming the source picture it copies
 /// when it copies one. The artist's first picture is its main picture.
-pub fn keep_artist_picture_row(
+pub fn keep_person_picture_row(
     conn: &WriteContext<'_>,
     id: &str,
-    image: &DbArtistImage,
+    image: &DbPersonImage,
     file: &coven::FileId,
 ) -> Result<(), DbError> {
-    conn.run(&InsertArtistImageParams {
+    conn.run(&InsertPersonImageParams {
         id,
-        artist_id: &image.artist_id,
+        person_id: &image.person_id,
         file,
         content_type: image.content_type.as_str(),
         origin_url: image.origin_url.as_deref(),
     })?;
-    conn.run(&KeepMainPictureParams { artist_id: &image.artist_id, picture_id: id })?;
+    conn.run(&KeepMainPictureParams { person_id: &image.person_id, picture_id: id })?;
     Ok(())
 }
 
-/// Make the kept picture `picture_id` the main picture of `artist_id`.
+/// Make the kept picture `picture_id` the main picture of `person_id`.
 pub fn set_main_picture_row(
     conn: &WriteContext<'_>,
-    artist_id: &str,
+    person_id: &str,
     picture_id: &str,
 ) -> Result<(), DbError> {
-    conn.run(&SetMainPictureParams { artist_id, picture_id })?;
+    conn.run(&SetMainPictureParams { person_id, picture_id })?;
     Ok(())
 }
 
-/// Delete the kept picture `picture_id` of `artist_id`; when it was the main
+/// Delete the kept picture `picture_id` of `person_id`; when it was the main
 /// picture, the artist's earliest remaining picture becomes the main one. Its
 /// coven file goes with its last reference.
-pub fn delete_artist_picture_row(
+pub fn delete_person_picture_row(
     conn: &WriteContext<'_>,
-    artist_id: &str,
+    person_id: &str,
     picture_id: &str,
 ) -> Result<(), DbError> {
     let was_main = bae_store::statement_optional(
         conn,
-        &MainPictureOfArtistParams { artist: artist_id.to_owned() },
+        &MainPictureOfPersonParams { artist: person_id.to_owned() },
     )?
     .is_some_and(|main| main.picture_id == picture_id);
-    conn.run(&DeleteArtistPictureParams { picture_id })?;
+    conn.run(&DeletePersonPictureParams { picture_id })?;
     if was_main {
         let next = bae_store::statement_optional(
             conn,
-            &EarliestArtistPictureParams { artist: artist_id.to_owned() },
+            &EarliestPersonPictureParams { artist: person_id.to_owned() },
         )?;
         if let Some(next) = next {
-            conn.run(&SetMainPictureParams { artist_id, picture_id: &next.id })?;
+            conn.run(&SetMainPictureParams { person_id, picture_id: &next.id })?;
         }
     }
     Ok(())
@@ -113,10 +113,10 @@ pub fn delete_artist_picture_row(
 // The id of the picture that is the main picture of the artist `artist`; no
 // row when it has none.
 coven::read!(
-    writer MainPictureOfArtist(artist: String) { picture_id: String },
+    writer MainPictureOfPerson(artist: String) { picture_id: String },
     r#"
     SELECT main.picture_id
-    FROM artist_main_pictures AS main
+    FROM person_main_pictures AS main
     WHERE main.id = :artist
 "#
 );

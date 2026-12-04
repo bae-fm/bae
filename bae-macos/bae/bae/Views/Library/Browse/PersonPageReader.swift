@@ -17,10 +17,10 @@ final class PersonPageReader {
     @ObservationIgnored
     private var stopSections: (() -> Void)?
 
-    /// Read the page of `artistId` for a device set to `deviceLanguage`,
+    /// Read the page of `personId` for a device set to `deviceLanguage`,
     /// ending the reads of the page before.
     func open(
-        artistId: String,
+        personId: String,
         deviceLanguage: String,
         reads: PersonReads,
         onError: @escaping @MainActor (any Error) -> Void
@@ -31,11 +31,11 @@ final class PersonPageReader {
             onValue: { [weak self] _, head in self?.head = head },
             onError: { _, error in onError(error) }
         )
-        headReader.show(artistId)
+        headReader.show(personId)
         stops = [{ headReader.close() }]
         do {
             let shown = ScreenSubscription(
-                try reads.shownText(artistId, deviceLanguage),
+                try reads.shownText(personId, deviceLanguage),
                 onValue: { [weak self] in self?.shownText = $0 },
                 onError: onError
             )
@@ -46,17 +46,17 @@ final class PersonPageReader {
         }
     }
 
-    /// Read the sections the page of `artistId` has, for a page that fits
+    /// Read the sections the page of `personId` has, for a page that fits
     /// `tilesPerRow` tiles in a row, ending the sections read before.
     func openSections(
-        artistId: String,
+        personId: String,
         tilesPerRow: UInt64,
         reads: PersonReads,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         stopSections?()
         let sections = ScreenSubscription(
-            reads.sections(artistId, tilesPerRow),
+            reads.sections(personId, tilesPerRow),
             onValue: { [weak self] in self?.sections = $0.sections },
             onError: onError
         )

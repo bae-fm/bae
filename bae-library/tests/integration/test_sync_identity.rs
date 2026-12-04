@@ -5,12 +5,12 @@
 
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::{MetadataRef, ReleaseRecord};
-use bae_import::ArtistAssignment;
+use bae_import::PersonAssignment;
 use bae_library::test_libraries::{run_two_device_test, TestDevice, TwoDevices};
 use bae_records::test_fixtures::library::LibraryRows;
 use bae_records::test_fixtures::library_rows;
-use bae_records::ExistingArtist;
-use bae_records::{DbAlbum, DbArtist, DbRelease, DbTrack, DbTrackWork, DbWork};
+use bae_records::ExistingPerson;
+use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack, DbTrackWork, DbWork};
 
 const MB_ARTIST: &str = "5b11f4ce-a62d-471e-81fc-a69a8278c7da";
 const DISCOGS_ARTIST: &str = "3840";
@@ -23,13 +23,13 @@ const MB_GROUP: &str = "0c9f2c1e-5b8a-4c8e-9f3a-1b2c3d4e5f60";
 fn catalog_artist(
     musicbrainz_artist_id: Option<&str>,
     discogs_artist_id: Option<&str>,
-) -> DbArtist {
+) -> DbPerson {
     let name = match (musicbrainz_artist_id, discogs_artist_id) {
         (Some(_), _) => "Artist Name One",
         (None, Some(_)) => "Artist Name Two",
         (None, None) => "Artist Name",
     };
-    DbArtist {
+    DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -41,35 +41,35 @@ fn catalog_artist(
 
 /// A Remote album credited to `artist`, found or created the way a metadata
 /// edit resolves its artists, holding one release.
-/// Returns `(artist_id, album_id, release_id)`.
+/// Returns `(person_id, album_id, release_id)`.
 async fn remote_album_by(
     device: &TestDevice,
-    artist: DbArtist,
+    artist: DbPerson,
     title: &str,
 ) -> (String, String, String) {
-    let artist_id = credited_artist(device, artist).await;
-    let (album_id, release_id) = album_credited_to(device, &artist_id, title).await;
-    (artist_id, album_id, release_id)
+    let person_id = credited_person(device, artist).await;
+    let (album_id, release_id) = album_credited_to(device, &person_id, title).await;
+    (person_id, album_id, release_id)
 }
 
 /// The library artist `artist` resolves to on `device`, as a metadata edit
 /// resolves it.
-async fn credited_artist(device: &TestDevice, artist: DbArtist) -> String {
+async fn credited_person(device: &TestDevice, artist: DbPerson) -> String {
     device
         .manager()
-        .find_or_create_artists(&[artist])
+        .find_or_create_people(&[artist])
         .await
         .expect("resolve the album's artist")
         .remove(0)
 }
 
-/// A Remote album credited to the library artist `artist_id`, holding one
+/// A Remote album credited to the library artist `person_id`, holding one
 /// release. Returns `(album_id, release_id)`.
-async fn album_credited_to(device: &TestDevice, artist_id: &str, title: &str) -> (String, String) {
+async fn album_credited_to(device: &TestDevice, person_id: &str, title: &str) -> (String, String) {
     // The album arrives with its release in one write, as an import writes
     // them.
     let album = DbAlbum::new_test(title, &coven::UuidIds);
-    let credit = bae_records::DbAlbumArtist::new_test(&album.id, artist_id);
+    let credit = bae_records::DbAlbumPerson::new_test(&album.id, person_id);
     let release = DbRelease {
         ..DbRelease::new_test(&album.id, &coven::IdSource::new_id(&coven::UuidIds).to_string())
     };
@@ -95,7 +95,7 @@ async fn records_of(db: &bae_store::Store, release_id: &str) -> Vec<ReleaseRecor
 }
 
 /// The artists the artist browse lists.
-async fn listed_artists(db: &bae_store::Store) -> Vec<String> {
+async fn listed_people(db: &bae_store::Store) -> Vec<String> {
     bae_views::LibraryViews::new(db.clone())
         .served_artists()
         .await
@@ -116,9 +116,9 @@ async fn listed_albums(db: &bae_store::Store) -> Vec<String> {
         .collect()
 }
 
-async fn album_artist_ids(records: &bae_records::Records, album_id: &str) -> Vec<String> {
+async fn album_person_ids(records: &bae_records::Records, album_id: &str) -> Vec<String> {
     records
-        .get_artists_for_album(album_id)
+        .get_people_for_album(album_id)
         .await
         .unwrap()
         .into_iter()
@@ -160,7 +160,7 @@ fn one_catalog_artist_credited_on_two_devices_is_one_artist() {
         releases_on_both(devices, &[&release_a, &release_b]).await;
         for db in [devices.a().store(), devices.b().store()] {
             assert_eq!(
-                listed_artists(db).await.len(),
+                listed_people(db).await.len(),
                 1,
                 "one MusicBrainz artist is one library artist on every device"
             );
@@ -177,14 +177,14 @@ fn one_catalog_work_performed_on_two_devices_is_one_work() {
         devices.pause().await;
         let mut releases = Vec::new();
         for device in [devices.a(), devices.b()] {
-            let artist_id = device
+            let person_id = device
                 .manager()
-                .find_or_create_artists(&[catalog_artist(Some(MB_ARTIST), None)])
+                .find_or_create_people(&[catalog_artist(Some(MB_ARTIST), None)])
                 .await
                 .unwrap()
                 .remove(0);
             let album = DbAlbum::new_test("Album", &coven::UuidIds);
-            let credit = bae_records::DbAlbumArtist::new_test(&album.id, &artist_id);
+            let credit = bae_records::DbAlbumPerson::new_test(&album.id, &person_id);
             let release = DbRelease {
                 ..DbRelease::new_test(
                     &album.id,
@@ -335,12 +335,12 @@ fn the_same_record_set_on_two_devices_merges() {
 /// credits the MusicBrainz artist on its own. Returns the artist a write
 /// meeting the id keeps — the one with the smaller id — the one it merges
 /// into it, and the albums' releases.
-async fn one_id_on_two_artists(devices: &TwoDevices) -> (String, String, Vec<String>) {
+async fn one_id_on_two_people(devices: &TwoDevices) -> (String, String, Vec<String>) {
     devices.pause().await;
     let (discogs, _, discogs_release) =
         remote_album_by(devices.a(), catalog_artist(None, Some(DISCOGS_ARTIST)), "Album").await;
     let filled =
-        credited_artist(devices.a(), catalog_artist(Some(MB_ARTIST), Some(DISCOGS_ARTIST))).await;
+        credited_person(devices.a(), catalog_artist(Some(MB_ARTIST), Some(DISCOGS_ARTIST))).await;
     assert_eq!(filled, discogs, "A's Discogs artist takes the MusicBrainz id");
     let (musicbrainz, _, musicbrainz_release) =
         remote_album_by(devices.b(), catalog_artist(Some(MB_ARTIST), None), "Other").await;
@@ -353,11 +353,11 @@ async fn one_id_on_two_artists(devices: &TwoDevices) -> (String, String, Vec<Str
     (survivor, absorbed, releases)
 }
 
-/// A draft on `device` that names `artist_id` as its album artist — local
+/// A draft on `device` that names `person_id` as its album artist — local
 /// import-pane state no sync carries: a folder of one track under a watched
 /// folder, scanned, and its album credited to the artist in the pane. The
 /// folder lives as long as the directory returned.
-async fn draft_crediting(device: &TestDevice, artist_id: &str) -> bae_util::test_files::TestFolder {
+async fn draft_crediting(device: &TestDevice, person_id: &str) -> bae_util::test_files::TestFolder {
     let store = device.store();
     let dir = bae_util::test_files::TestFolder::new();
     let watched = dir.canonicalize(dir.path());
@@ -402,12 +402,12 @@ async fn draft_crediting(device: &TestDevice, artist_id: &str) -> bae_util::test
         .await
         .unwrap()
         .map_or(0, |state| state.metadata_revision);
-    let artist = device.records().find_artist_by_id(artist_id).await.unwrap().unwrap();
+    let artist = device.records().find_person_by_id(person_id).await.unwrap().unwrap();
     bae_import::tables::ImportTables::new(store.clone())
-        .set_album_artists_prepared(
+        .set_album_people_prepared(
             &candidate.key(),
             &bae_import::CandidateAsRead { content_hash, file_edit_revision: 0, metadata_revision },
-            &[bae_import::Credited::plain(ArtistAssignment::picked(ExistingArtist::from(artist)))],
+            &[bae_import::Credited::plain(PersonAssignment::picked(ExistingPerson::from(artist)))],
         )
         .await
         .unwrap();
@@ -420,18 +420,18 @@ async fn draft_crediting(device: &TestDevice, artist_id: &str) -> bae_util::test
 #[test]
 fn a_draft_on_one_device_never_blocks_an_artist_merge_from_another() {
     run_two_device_test(async |devices| {
-        let (survivor, absorbed, _) = one_id_on_two_artists(devices).await;
+        let (survivor, absorbed, _) = one_id_on_two_people(devices).await;
         let (album_id, release_id) = album_credited_to(devices.a(), &absorbed, "Credited").await;
         releases_on_both(devices, &[&release_id]).await;
         let _draft_folder = draft_crediting(devices.b(), &absorbed).await;
 
-        let credited = credited_artist(devices.a(), catalog_artist(Some(MB_ARTIST), None)).await;
+        let credited = credited_person(devices.a(), catalog_artist(Some(MB_ARTIST), None)).await;
         assert_eq!(credited, survivor, "the write keeps the artist with the smaller id");
 
-        devices.converge_rows(library_rows::every_artist_merge).await;
+        devices.converge_rows(library_rows::every_person_merge).await;
         for db in [devices.a().store(), devices.b().store()] {
             assert_eq!(
-                album_artist_ids(&bae_records::test_fixtures::test_records(db), &album_id).await,
+                album_person_ids(&bae_records::test_fixtures::test_records(db), &album_id).await,
                 vec![survivor.clone()]
             );
         }
@@ -445,20 +445,20 @@ fn a_draft_on_one_device_never_blocks_an_artist_merge_from_another() {
 #[test]
 fn an_artist_merge_and_a_concurrent_credit_of_the_merged_artist_both_land() {
     run_two_device_test(async |devices| {
-        let (survivor, absorbed, mut releases) = one_id_on_two_artists(devices).await;
+        let (survivor, absorbed, mut releases) = one_id_on_two_people(devices).await;
 
         devices.pause().await;
-        let credited = credited_artist(devices.a(), catalog_artist(Some(MB_ARTIST), None)).await;
+        let credited = credited_person(devices.a(), catalog_artist(Some(MB_ARTIST), None)).await;
         assert_eq!(credited, survivor, "the write keeps the artist with the smaller id");
         let (new_album, new_release) = album_credited_to(devices.b(), &absorbed, "New").await;
         devices.resume().await;
 
         releases.push(new_release);
         releases_on_both(devices, &releases.iter().map(String::as_str).collect::<Vec<_>>()).await;
-        devices.converge_rows(library_rows::every_artist_merge).await;
+        devices.converge_rows(library_rows::every_person_merge).await;
         for db in [devices.a().store(), devices.b().store()] {
             assert_eq!(
-                album_artist_ids(&bae_records::test_fixtures::test_records(db), &new_album).await,
+                album_person_ids(&bae_records::test_fixtures::test_records(db), &new_album).await,
                 vec![survivor.clone()]
             );
         }

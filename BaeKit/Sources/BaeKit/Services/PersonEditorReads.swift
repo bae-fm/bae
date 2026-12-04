@@ -14,23 +14,23 @@ public final class PersonEditorReads: Sendable, Observable {
         >
     /// The pictures kept for an artist.
     public let pictures:
-        @Sendable (_ artistId: String) -> PulledValues<
+        @Sendable (_ personId: String) -> PulledValues<
             BridgePersonPictures
         >
     /// One picture kept for an artist; `nil` once the artist keeps no such
     /// picture.
     public let picture:
-        @Sendable (_ artistId: String, _ pictureId: String) -> PulledValues<
+        @Sendable (_ personId: String, _ pictureId: String) -> PulledValues<
             BridgePersonPicture?
         >
     /// Whether the library keeps a copy of the source picture at `url` for an
     /// artist.
     public let sourcePictureKept:
-        @Sendable (_ artistId: String, _ url: String) -> PulledValues<Bool>
+        @Sendable (_ personId: String, _ url: String) -> PulledValues<Bool>
     /// The reads of the people a merge's finder finds for a text, everyone
     /// but the artist whose page the merge starts on.
     public let mergeFinder:
-        @Sendable (_ artistId: String, _ text: String)
+        @Sendable (_ personId: String, _ text: String)
             -> BridgeListQueries<BridgeMergeCandidate>
     /// What merging two people shows before anything merges; `nil` when
     /// the library lacks either as a person of their own.
@@ -79,16 +79,16 @@ public final class PersonEditorReads: Sendable, Observable {
         self.init(
             editText: { KeyedDetailQuery(handle.subscribePersonEditText()) },
             pictures: {
-                PulledValues(handle.subscribePersonPictures(artistId: $0))
+                PulledValues(handle.subscribePersonPictures(personId: $0))
             },
             picture: {
                 PulledValues(
-                    handle.subscribePersonPicture(artistId: $0, pictureId: $1)
+                    handle.subscribePersonPicture(personId: $0, pictureId: $1)
                 )
             },
             sourcePictureKept: {
                 PulledValues(
-                    handle.subscribeSourcePictureKept(artistId: $0, url: $1)
+                    handle.subscribeSourcePictureKept(personId: $0, url: $1)
                 )
             },
             mergeFinder: Self.mergeFinder(handle),
@@ -100,10 +100,10 @@ public final class PersonEditorReads: Sendable, Observable {
     private static func mergeFinder(_ handle: any AppHandleProtocol)
         -> @Sendable (String, String) -> BridgeListQueries<BridgeMergeCandidate>
     {
-        { artistId, text in
+        { personId, text in
             BridgeListQueries<BridgeMergeCandidate>(
                 handle: handle,
-                list: .personMerge(artistId: artistId, text: text)
+                list: .personMerge(personId: personId, text: text)
             ) { rows in
                 guard case .personMerge(let rows) = rows else {
                     preconditionFailure(
@@ -140,7 +140,7 @@ where Id == BridgePersonEditTextRequest, Value == BridgePersonEditText {
 }
 
 extension BridgeMergeCandidate: Identifiable {
-    public var id: String { found.artist.artistId }
+    public var id: String { found.artist.personId }
 }
 
 extension BridgePersonPicture: Identifiable {

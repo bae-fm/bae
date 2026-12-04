@@ -7,13 +7,13 @@
 // printed name holding it shows as. Each part reads its search table's index;
 // the artist picker finds by these too.
 coven::fragment!(
-    ArtistsFound(pattern: Option<String>) { artist_id: Option<String> },
+    ArtistsFound(pattern: Option<String>) { person_id: Option<String> },
     r#"
-    SELECT named.artist_id FROM artist_search AS named WHERE named.name GLOB :pattern
+    SELECT named.person_id FROM artist_search AS named WHERE named.name GLOB :pattern
     UNION
-    SELECT sorted.artist_id FROM artist_search AS sorted WHERE sorted.sort_name GLOB :pattern
+    SELECT sorted.person_id FROM artist_search AS sorted WHERE sorted.sort_name GLOB :pattern
     UNION
-    SELECT other.matched_artist_id
+    SELECT other.matched_person_id
     FROM @crate::album_search::MatchedOtherName(pattern: :pattern) AS other
 "#
 );
@@ -25,18 +25,18 @@ coven::fragment!(
 // so the picker's "Also credited as" names the match that found it.
 coven::fragment!(
     MatchedOtherName(pattern: Option<String>) {
-        matched_artist_id: String,
+        matched_person_id: String,
         matched_name: String
     },
     r#"
-    SELECT shown.shown_artist_id AS matched_artist_id, MIN(printed.name) AS matched_name
+    SELECT shown.shown_person_id AS matched_person_id, MIN(printed.name) AS matched_name
     FROM artist_credit_search AS matched
-    JOIN @bae_records::records::browse_fragments::ShownArtist AS shown
-      ON shown.artist_id = matched.artist_id
-    JOIN @bae_records::records::spread_fragments::ArtistCreditName AS printed
-      ON printed.artist_id = matched.artist_id AND printed.name_key = matched.name_key
+    JOIN @bae_records::records::browse_fragments::ShownPerson AS shown
+      ON shown.person_id = matched.person_id
+    JOIN @bae_records::records::spread_fragments::PersonCreditName AS printed
+      ON printed.person_id = matched.person_id AND printed.name_key = matched.name_key
     WHERE matched.name GLOB :pattern
-    GROUP BY shown.shown_artist_id
+    GROUP BY shown.shown_person_id
 "#
 );
 
@@ -52,17 +52,17 @@ coven::fragment!(
     SELECT titled.album_id FROM album_search AS titled WHERE titled.title GLOB :pattern
     UNION ALL
     SELECT credit.album_id
-    FROM artist_search AS matched_artist
-    JOIN @bae_records::records::browse_fragments::ShownArtist AS shown
-      ON shown.shown_artist_id = matched_artist.artist_id
-    JOIN @bae_records::records::spread_fragments::AlbumArtistRow AS credit
-      ON credit.artist_id = shown.artist_id
-    WHERE matched_artist.name GLOB :pattern
+    FROM artist_search AS matched_person
+    JOIN @bae_records::records::browse_fragments::ShownPerson AS shown
+      ON shown.shown_person_id = matched_person.person_id
+    JOIN @bae_records::records::spread_fragments::AlbumPersonRow AS credit
+      ON credit.person_id = shown.person_id
+    WHERE matched_person.name GLOB :pattern
     UNION ALL
     SELECT credit.album_id
     FROM artist_credit_search AS matched_credit
-    JOIN @bae_records::records::spread_fragments::AlbumArtistRow AS credit
-      ON credit.artist_id = matched_credit.artist_id
+    JOIN @bae_records::records::spread_fragments::AlbumPersonRow AS credit
+      ON credit.person_id = matched_credit.person_id
      AND credit.credit_key = matched_credit.name_key
     WHERE matched_credit.name GLOB :pattern
 "#

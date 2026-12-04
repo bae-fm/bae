@@ -19,7 +19,7 @@ pub enum PersonCatalogError {
     Database(#[from] bae_store::DbError),
     /// The artist is no person of this library.
     #[error("artist {0} is not in the library")]
-    ArtistMissing(String),
+    PersonMissing(String),
     #[error(transparent)]
     Catalog(#[from] bae_catalogs::CatalogError),
     /// The stored Discogs key could not be read.
@@ -54,7 +54,7 @@ impl PersonCatalogError {
         use bae_diagnostics::UiErrorCategory as C;
         match self {
             Self::Database(error) => bae_diagnostics::database_category(error),
-            Self::ArtistMissing(_) => C::ChangedMeanwhile,
+            Self::PersonMissing(_) => C::ChangedMeanwhile,
             Self::Catalog(_) | Self::Image(_) => C::Import,
             #[cfg(desktop)]
             Self::Session(_) => C::Config,
@@ -82,14 +82,14 @@ impl AppServices {
         }
     }
 
-    /// The menus of the editor of the person `artist_id` for the library
+    /// The menus of the editor of the person `person_id` for the library
     /// language `language`, or the library's first when it is none or the
     /// library does not keep it, as the sources the person's linked records
     /// lead to answer. The language follows the one the editor's text read
     /// shows for the same ask.
     pub async fn subscribe_person_source_menus(
         &self,
-        artist_id: &str,
+        person_id: &str,
         language: Option<&str>,
     ) -> Result<PersonSourceMenusWatch, PersonCatalogError> {
         let asked = language
@@ -98,37 +98,37 @@ impl AppServices {
             })
             .transpose()?;
         let text = self.inner.manager.values_until_closed(
-            self.inner.views.follow_person_edit_text(artist_id, asked.as_deref()),
+            self.inner.views.follow_person_edit_text(person_id, asked.as_deref()),
         );
-        self.watch_person_sources(artist_id, text, |snapshot, text: &Option<PersonEditText>| {
+        self.watch_person_sources(person_id, text, |snapshot, text: &Option<PersonEditText>| {
             text.as_ref().map(|text| SourceMenus::of(snapshot, &text.text.language))
         })
         .await
     }
 
-    /// The pictures the sources the person `artist_id`'s linked records lead
+    /// The pictures the sources the person `person_id`'s linked records lead
     /// to show, as they answer.
     pub async fn subscribe_person_source_pictures(
         &self,
-        artist_id: &str,
+        person_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
         let kept = KeptFollower::new(
             self.inner
                 .manager
-                .until_closed(self.inner.views.subscribe_source_pictures_kept(artist_id)),
+                .until_closed(self.inner.views.subscribe_source_pictures_kept(person_id)),
         );
-        self.watch_person_sources(artist_id, kept, |snapshot, kept: &KeptFlags| {
+        self.watch_person_sources(person_id, kept, |snapshot, kept: &KeptFlags| {
             Some(SourcePictureSections::of(snapshot, kept))
         })
         .await
     }
 
-    /// Ask the sources the records `artist_id` links lead to what they say of
+    /// Ask the sources the records `person_id` links lead to what they say of
     /// the person, bios in each of the library's languages, and pull what they
     /// say together with the live `library` read as `shown` turns them.
     async fn watch_person_sources<L, V>(
         &self,
-        artist_id: &str,
+        person_id: &str,
         library: impl LibraryRead<L> + 'static,
         shown: impl Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync + 'static,
     ) -> Result<SourcesWatch<L, V>, PersonCatalogError>
@@ -138,9 +138,9 @@ impl AppServices {
         let linked = self
             .inner
             .views
-            .person_linked_records(artist_id)
+            .person_linked_records(person_id)
             .await?
-            .ok_or_else(|| PersonCatalogError::ArtistMissing(artist_id.to_string()))?;
+            .ok_or_else(|| PersonCatalogError::PersonMissing(person_id.to_string()))?;
         let languages = self.inner.profiles.library_languages().await?;
         let record = |catalog| {
             linked
@@ -195,17 +195,17 @@ impl AppServices {
     }
 
     /// Keep the picture at `url`, which a source shows, for the person
-    /// `artist_id`. Returns the picture's id.
-    pub async fn keep_artist_picture_from_url(
+    /// `person_id`. Returns the picture's id.
+    pub async fn keep_person_picture_from_url(
         &self,
-        artist_id: &str,
+        person_id: &str,
         url: &str,
     ) -> Result<String, PersonCatalogError> {
         let image = self.inner.remote_images.fetch_required(url).await?;
         Ok(self
             .inner
             .manager
-            .keep_artist_picture(artist_id, image.bytes, Some(url.to_string()))
+            .keep_person_picture(person_id, image.bytes, Some(url.to_string()))
             .await?)
     }
 }

@@ -1,11 +1,11 @@
 use super::*;
-use crate::test_fixtures::{artist_album_release, test_records, write_cover, RELEASE_A, RELEASE_B};
+use crate::test_fixtures::{person_album_release, test_records, write_cover, RELEASE_A, RELEASE_B};
 
 /// `RELEASE_A` with a log and then a cover image among its files.
 async fn release_of_two_files() -> (bae_store::Store, bae_util::test_files::TestFolder, Records) {
     let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release().write(&records).await;
+    person_album_release().write(&records).await;
     for name in ["b.jpg", "a.log"] {
         let original = temp.write(name, name.as_bytes());
         let role = if name == "a.log" {

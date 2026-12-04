@@ -247,7 +247,7 @@
                     isCompilation: false,
                     artistLine: .linked(
                         album.artist,
-                        artistId: "artist-\(album.id)"
+                        personId: "artist-\(album.id)"
                     ),
                     releaseIds: releaseIds,
                     primaryReleaseId: releaseIds[0],

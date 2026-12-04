@@ -8,7 +8,7 @@ import SwiftUI
 /// and the sections that apply, each with its count. A section's See all
 /// shows its whole list in the page's place.
 struct MacPersonPage: View {
-    let artistId: String
+    let personId: String
 
     @Environment(Library.self)
     private var library
@@ -37,25 +37,25 @@ struct MacPersonPage: View {
         // The clear base keeps the card's size while no value has arrived.
         ZStack(alignment: .topLeading) {
             Color.clear
-            if let seeAll = session.seeAll, seeAll.artistId == artistId {
+            if let seeAll = session.seeAll, seeAll.personId == personId {
                 MacPersonSeeAll(seeAll: seeAll)
             }
             else {
                 page
             }
         }
-        .task(id: artistId) {
+        .task(id: personId) {
             reader.open(
-                artistId: artistId,
+                personId: personId,
                 deviceLanguage: locale.identifier(.bcp47),
                 reads: library.personReads,
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
-        .task(id: SectionsRead(artistId: artistId, columns: columns)) {
+        .task(id: SectionsRead(personId: personId, columns: columns)) {
             guard columnWidth > 0 else { return }
             reader.openSections(
-                artistId: artistId,
+                personId: personId,
                 tilesPerRow: UInt64(columns),
                 reads: library.personReads,
                 onError: { [uiStore] in uiStore.showError($0) }
@@ -68,7 +68,7 @@ struct MacPersonPage: View {
     }
 
     private struct SectionsRead: Hashable {
-        let artistId: String
+        let personId: String
         let columns: Int
     }
 
@@ -96,7 +96,7 @@ struct MacPersonPage: View {
                             id: \.offset
                         ) { _, section in
                             MacPersonSection(
-                                artistId: head.artistId,
+                                personId: head.personId,
                                 personName: head.name,
                                 section: section,
                                 columns: columns
@@ -182,10 +182,10 @@ struct MacPersonPage: View {
 
     /// Open the editor over the window.
     private func edit() {
-        let artistId = artistId
+        let personId = personId
         uiStore.presentSizedModal { _ in
             MacPersonEditor(
-                artistId: artistId,
+                personId: personId,
                 onClose: { uiStore.dismissModal() }
             )
             .background(Theme.surfaceElevated)
@@ -195,10 +195,10 @@ struct MacPersonPage: View {
     /// Open the merge sheet over the window.
     private func merge() {
         guard let name = reader.head?.name else { return }
-        let artistId = artistId
+        let personId = personId
         uiStore.presentModal {
             MacPersonMerge(
-                artistId: artistId,
+                personId: personId,
                 personName: name,
                 onClose: { uiStore.dismissModal() }
             )

@@ -33,7 +33,7 @@ coven::read!(
 /// The album's credits in list order, each the artist it shows after merges;
 /// a list naming one artist twice gives it twice. None for an album the
 /// library does not hold.
-pub fn get_artists_for_album_on(
+pub fn get_people_for_album_on(
     sql: &impl bae_store::WriterRead,
     album_id: &str,
 ) -> Result<Vec<LibraryCredit>, DbError> {
@@ -65,7 +65,7 @@ pub(super) fn joined_credit_name(
 
 /// An artist as a JSON object of its row's columns spells it.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
-pub(crate) struct ArtistJson {
+pub(crate) struct PersonJson {
     id: String,
     name: String,
     sort_name: Option<String>,
@@ -74,13 +74,13 @@ pub(crate) struct ArtistJson {
     created_at: String,
 }
 
-impl ArtistJson {
-    pub(super) fn into_artist(self) -> Result<DbArtist, DbError> {
+impl PersonJson {
+    pub(super) fn into_person(self) -> Result<DbPerson, DbError> {
         let created_at =
             bae_util::timestamp::parse_rfc3339(&self.created_at).map_err(|_unparsed| {
                 DbError::unreadable(format!("artist {} created_at", self.id), &self.created_at)
             })?;
-        Ok(DbArtist {
+        Ok(DbPerson {
             id: self.id,
             name: self.name,
             sort_name: self.sort_name,
@@ -95,7 +95,7 @@ impl ArtistJson {
 #[derive(serde::Deserialize)]
 pub(super) struct CreditJson {
     #[serde(flatten)]
-    artist: ArtistJson,
+    artist: PersonJson,
     credit_key: Option<String>,
     credit_name: Option<String>,
     join: Option<String>,
@@ -141,7 +141,7 @@ pub(super) fn credits_of(credits: Vec<CreditJson>) -> Result<Vec<LibraryCredit>,
     credits
         .into_iter()
         .map(|credit| {
-            let artist = credit.artist.into_artist()?;
+            let artist = credit.artist.into_person()?;
             let credit_name =
                 joined_credit_name(credit.credit_key, credit.credit_name).map_err(|error| {
                     DbError::unreadable(format!("artist {} credit name", artist.id), error)

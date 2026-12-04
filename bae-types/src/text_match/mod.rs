@@ -29,7 +29,7 @@
 //! - [`album_title_words`]: the words of an album's title that say which
 //!   album it is.
 //! - [`LabelName`] and [`same_label_name`]: two label names name one label.
-//! - [`artist_name_key`] and [`same_artist_name`]: two artist names name one
+//! - [`person_name_key`] and [`same_person_name`]: two artist names name one
 //!   artist, as a library artist is found by its name.
 //! - [`is_various_artists`]: a credit that names a compilation, not an
 //!   artist.
@@ -42,7 +42,7 @@ mod catalog_number;
 mod fold;
 mod label;
 
-pub use artist::{artist_name_key, is_various_artists, same_artist_name};
+pub use artist::{is_various_artists, person_name_key, same_person_name};
 pub use catalog_number::catalog_key;
 pub use fold::{is_stop_word, normalize, squash, words, written_words};
 pub use label::{label_name_key, same_label_name, LabelName};

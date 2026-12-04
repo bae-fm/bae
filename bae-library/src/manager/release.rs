@@ -88,20 +88,20 @@ impl LibraryManager {
     pub async fn insert_album_with_release_and_tracks(
         &self,
         album: &DbAlbum,
-        album_artists: &[bae_records::DbAlbumArtist],
+        album_people: &[bae_records::DbAlbumPerson],
         release: &DbRelease,
         mediums: &[bae_records::DbReleaseMedium],
         tracks: &[DbTrack],
-        track_artists: &[bae_records::DbTrackArtist],
+        track_people: &[bae_records::DbTrackPerson],
     ) -> Result<(), LibraryError> {
         self.records
             .insert_album_with_release_and_tracks(
                 album,
-                album_artists,
+                album_people,
                 release,
                 mediums,
                 tracks,
-                track_artists,
+                track_people,
             )
             .await?;
         Ok(())
@@ -114,9 +114,9 @@ impl LibraryManager {
         release: &DbRelease,
         mediums: &[bae_records::DbReleaseMedium],
         tracks: &[DbTrack],
-        track_artists: &[bae_records::DbTrackArtist],
+        track_people: &[bae_records::DbTrackPerson],
     ) -> Result<(), LibraryError> {
-        self.records.insert_release_with_tracks(release, mediums, tracks, track_artists).await?;
+        self.records.insert_release_with_tracks(release, mediums, tracks, track_people).await?;
         Ok(())
     }
 

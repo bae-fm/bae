@@ -19,14 +19,14 @@ async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() 
         .unwrap()
         .expect("release detail");
 
-    let tracks: Vec<&bae_records::DbTrackWithArtists> =
+    let tracks: Vec<&bae_records::DbTrackWithPeople> =
         detail.track_groups.iter().flat_map(|group| &group.tracks).collect();
     let track_ids: Vec<&str> = tracks.iter().map(|track| track.id.as_str()).collect();
     assert_eq!(track_ids, vec![TRACK_A, TRACK_B]);
 
-    let artist_names: Vec<&str> =
+    let person_names: Vec<&str> =
         tracks[0].artists.iter().map(|artist| artist.artist.name.as_str()).collect();
-    assert_eq!(artist_names, vec!["Track Artist Name First", "Track Artist Name Second"]);
+    assert_eq!(person_names, vec!["Track Artist Name First", "Track Artist Name Second"]);
     assert!(tracks[1].artists.is_empty());
 
     // Each track shows its own credits, and one with none its album's: the
@@ -34,15 +34,15 @@ async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() 
     let names = |credits: &[bae_records::credits::LibraryCredit]| {
         credits.iter().map(|credit| credit.artist.name.clone()).collect::<Vec<_>>()
     };
-    let album_artists = records.get_artists_for_album(&detail.release.album_id).await.unwrap();
-    assert!(!album_artists.is_empty(), "the fixture's album credits an artist");
-    assert_eq!(names(&tracks[0].shown_artists), artist_names);
-    assert_eq!(names(&tracks[1].shown_artists), names(&album_artists));
+    let album_people = records.get_people_for_album(&detail.release.album_id).await.unwrap();
+    assert!(!album_people.is_empty(), "the fixture's album credits an artist");
+    assert_eq!(names(&tracks[0].shown_people), person_names);
+    assert_eq!(names(&tracks[1].shown_people), names(&album_people));
     for track in &tracks {
-        let shown = records.get_shown_artists_for_track(&track.id).await.unwrap();
-        assert_eq!(names(&shown), names(&track.shown_artists), "{}", track.id);
+        let shown = records.get_shown_people_for_track(&track.id).await.unwrap();
+        assert_eq!(names(&shown), names(&track.shown_people), "{}", track.id);
     }
-    assert!(records.get_shown_artists_for_track("no-such-track").await.unwrap().is_empty());
+    assert!(records.get_shown_people_for_track("no-such-track").await.unwrap().is_empty());
 }
 
 /// A release's detail lists its files in natural order of their names, case

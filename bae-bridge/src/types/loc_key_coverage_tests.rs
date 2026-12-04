@@ -288,7 +288,7 @@ fn produced_keys() -> Vec<String> {
     for step in [
         BridgePrepareStep::Queued,
         BridgePrepareStep::ValidatingSourceFiles,
-        BridgePrepareStep::FetchingArtistPictures,
+        BridgePrepareStep::FetchingPersonPictures,
     ] {
         keys.push(bridge_prepare_step_key(step));
     }
@@ -305,8 +305,8 @@ fn produced_keys() -> Vec<String> {
     // BridgeValidationReason::loc_key — every variant carries a key.
     for reason in [
         BridgeValidationReason::EmptyAlbumTitle,
-        BridgeValidationReason::NoAlbumArtist,
-        BridgeValidationReason::EmptyArtistName,
+        BridgeValidationReason::NoAlbumPerson,
+        BridgeValidationReason::EmptyPersonName,
         BridgeValidationReason::InvalidYear,
     ] {
         keys.push(reason.loc_key().to_string());

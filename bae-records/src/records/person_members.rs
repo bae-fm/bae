@@ -5,7 +5,7 @@
 //! artist it names as a credit is resolved. An artist a membership names is
 //! kept while the membership is, however few credits it has.
 
-use super::artist_edits::{artist_to_edit_on, ArtistEditError, ArtistEditRefusal};
+use super::person_edits::{person_to_edit_on, PersonEditError, PersonEditRefusal};
 use super::*;
 use bae_store::WriteStatements as _;
 use std::collections::BTreeMap;
@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 pub struct CatalogMembership {
     /// The other artist, as a credit says it: the write finds the library
     /// artist it is, or adds it.
-    pub artist: DbArtist,
+    pub artist: DbPerson,
     /// What the member plays in the band, in the catalog's words; none when
     /// the catalog names none.
     pub instruments: Vec<String>,
@@ -25,28 +25,28 @@ pub struct CatalogMembership {
 // The members of the band `band`.
 coven::read!(
     writer MemberIdsOfBand(band: String) { member_id: String },
-    "SELECT membership.member_id FROM artist_members AS membership WHERE membership.band_id = :band"
+    "SELECT membership.member_id FROM person_members AS membership WHERE membership.band_id = :band"
 );
 
 // The bands the artist `member` is a member of.
 coven::read!(
     writer BandIdsOfMember(member: String) { band_id: String },
-    "SELECT membership.band_id FROM artist_members AS membership WHERE membership.member_id = :member"
+    "SELECT membership.band_id FROM person_members AS membership WHERE membership.member_id = :member"
 );
 
 coven::write!(
     DeleteMembersOfBand(band: &'p str),
-    "DELETE FROM artist_members WHERE band_id = :band"
+    "DELETE FROM person_members WHERE band_id = :band"
 );
 
 coven::write!(
     DeleteBandsOfMember(member: &'p str),
-    "DELETE FROM artist_members WHERE member_id = :member"
+    "DELETE FROM person_members WHERE member_id = :member"
 );
 
 coven::write!(
     InsertMembership(band: &'p str, member: &'p str, instruments: &'p str),
-    "INSERT INTO artist_members (band_id, member_id, instruments) VALUES (:band, :member, :instruments)"
+    "INSERT INTO person_members (band_id, member_id, instruments) VALUES (:band, :member, :instruments)"
 );
 
 // Each membership as the artists it is between show: the band and the member
@@ -57,13 +57,13 @@ coven::write!(
 coven::fragment!(
     ShownMembership { shown_band: String, shown_member: String, shown_instruments: String },
     r#"
-    SELECT band_shown.shown_artist_id AS shown_band,
-           member_shown.shown_artist_id AS shown_member,
+    SELECT band_shown.shown_person_id AS shown_band,
+           member_shown.shown_person_id AS shown_member,
            membership.instruments AS shown_instruments
-    FROM artist_members AS membership
-    JOIN artist_shown_as AS band_shown ON band_shown.artist_id = membership.band_id
-    JOIN artist_shown_as AS member_shown ON member_shown.artist_id = membership.member_id
-    WHERE band_shown.shown_artist_id <> member_shown.shown_artist_id
+    FROM person_members AS membership
+    JOIN person_shown_as AS band_shown ON band_shown.person_id = membership.band_id
+    JOIN person_shown_as AS member_shown ON member_shown.person_id = membership.member_id
+    WHERE band_shown.shown_person_id <> member_shown.shown_person_id
 "#
 );
 
@@ -73,8 +73,8 @@ coven::fragment!(
 // artists hold one: with `as_band`, the members of the band, else the bands
 // of the member.
 coven::fragment!(
-    ArtistMembershipEntry(artist: String, as_band: bool) {
-        entry_artist: String,
+    PersonMembershipEntry(artist: String, as_band: bool) {
+        entry_person: String,
         entry_sort_key: Vec<u8>,
         entry_instruments: String
     },
@@ -82,20 +82,20 @@ coven::fragment!(
     WITH shown_edge AS (
         SELECT CASE WHEN :as_band THEN edge.shown_member ELSE edge.shown_band END AS counterpart,
                edge.shown_instruments AS instruments
-        FROM @crate::records::artist_members::ShownMembership AS edge
+        FROM @crate::records::person_members::ShownMembership AS edge
         WHERE CASE WHEN :as_band THEN edge.shown_band ELSE edge.shown_member END = (
-                  SELECT asked.shown_artist_id
-                  FROM artist_shown_as AS asked
-                  WHERE asked.artist_id = :artist)
+                  SELECT asked.shown_person_id
+                  FROM person_shown_as AS asked
+                  WHERE asked.person_id = :artist)
     )
-    SELECT named.id AS entry_artist,
+    SELECT named.id AS entry_person,
            bae_name_key(named.name, (SELECT sort.language FROM name_sort AS sort)) AS entry_sort_key,
            (SELECT json_group_array(listed.instrument)
             FROM (SELECT DISTINCT instrument.value AS instrument
                   FROM shown_edge AS same, json_each(same.instruments) AS instrument
                   WHERE same.counterpart = named.id
                   ORDER BY instrument.value) AS listed) AS entry_instruments
-    FROM artists AS named
+    FROM people AS named
     WHERE named.id IN (SELECT picked.counterpart FROM shown_edge AS picked)
 "#
 );
@@ -107,7 +107,7 @@ fn instruments_of(column: &str) -> Result<Vec<String>, DbError> {
         .map_err(|error| DbError::unreadable("a membership's instruments", error))
 }
 
-impl ArtistMembershipEntry {
+impl PersonMembershipEntry {
     /// What the other artist plays in the band, in alphabetical order.
     pub fn into_instruments(self) -> Result<Vec<String>, DbError> {
         instruments_of(&self.entry_instruments)
@@ -146,7 +146,7 @@ impl Records {
         &self,
         band_id: &str,
         members: Vec<CatalogMembership>,
-    ) -> Result<(), ArtistEditError> {
+    ) -> Result<(), PersonEditError> {
         self.set_memberships(band_id, End::Band, members).await
     }
 
@@ -156,34 +156,34 @@ impl Records {
         &self,
         member_id: &str,
         bands: Vec<CatalogMembership>,
-    ) -> Result<(), ArtistEditError> {
+    ) -> Result<(), PersonEditError> {
         self.set_memberships(member_id, End::Member, bands).await
     }
 
     async fn set_memberships(
         &self,
-        artist_id: &str,
+        person_id: &str,
         end: End,
         others: Vec<CatalogMembership>,
-    ) -> Result<(), ArtistEditError> {
-        let artist = artist_id.to_owned();
+    ) -> Result<(), PersonEditError> {
+        let artist = person_id.to_owned();
         self.store
             .write(move |sql| {
-                let artist = artist_to_edit_on(&sql, &artist)?.id;
-                let credits: Vec<DbArtist> =
+                let artist = person_to_edit_on(&sql, &artist)?.id;
+                let credits: Vec<DbPerson> =
                     others.iter().map(|other| other.artist.clone()).collect();
-                let resolved = ArtistCredits { credits: &credits, picked: &[] }
+                let resolved = PersonCredits { credits: &credits, picked: &[] }
                     .resolve_on(&sql, GonePicked::Refuse)
                     .map_err(|error| {
-                        error.map_refusal(|IdentityRefusal::ArtistGone(id)| {
-                            ArtistEditRefusal::ArtistMissing(id)
+                        error.map_refusal(|IdentityRefusal::PersonGone(id)| {
+                            PersonEditRefusal::PersonMissing(id)
                         })
                     })?;
                 resolved.write_on(&sql)?;
                 let mut stored: BTreeMap<String, Vec<String>> = BTreeMap::new();
                 for (other, id) in others.iter().zip(&resolved.ids) {
                     if *id == artist {
-                        tracing::warn!(artist_id = %artist, "catalog names an artist as its own member or band");
+                        tracing::warn!(person_id = %artist, "catalog names an artist as its own member or band");
                         continue;
                     }
                     let held = stored.entry(id.clone()).or_default();
@@ -219,7 +219,7 @@ impl Records {
                     sql.run(&InsertMembershipParams { band, member, instruments: &instruments })?;
                 }
                 for left in before.iter().filter(|id| !stored.contains_key(*id)) {
-                    super::emptied::delete_uncredited_artist(&sql, left)?;
+                    super::emptied::delete_uncredited_person(&sql, left)?;
                 }
                 Ok(())
             })
@@ -233,12 +233,12 @@ coven::read!(
     writer EntriesOf(artist: String, as_band: bool) { name: String },
     r#"
     SELECT entry.*, named.name
-    FROM @crate::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS entry
-    JOIN artists AS named ON named.id = entry.entry_artist
-    ORDER BY entry.entry_sort_key, entry.entry_artist
+    FROM @crate::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    JOIN people AS named ON named.id = entry.entry_person
+    ORDER BY entry.entry_sort_key, entry.entry_person
 "#
 );
 
 #[cfg(test)]
-#[path = "artist_members_tests.rs"]
+#[path = "person_members_tests.rs"]
 mod tests;

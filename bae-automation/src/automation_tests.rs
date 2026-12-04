@@ -606,7 +606,7 @@ mod release_album {
 mod disagreeing_source_ids {
     use super::*;
     use bae_catalogs::credits::ArtistCredit;
-    use bae_import::{ArtistAssignment, Credited};
+    use bae_import::{Credited, PersonAssignment};
     use bae_library::test_libraries::{ImportedRelease, TestLibrary};
 
     /// A library release of one track, imported, and the automation over it.
@@ -637,7 +637,7 @@ mod disagreeing_source_ids {
     }
 
     fn credit(name: &str, musicbrainz: Option<&str>, discogs: Option<&str>) -> Credited {
-        Credited::plain(ArtistAssignment::Credit {
+        Credited::plain(PersonAssignment::Credit {
             credit: ArtistCredit {
                 name: name.to_string(),
                 sort_name: None,
@@ -649,16 +649,16 @@ mod disagreeing_source_ids {
     }
 
     /// `release_metadata_update` titling the album `title` and crediting it
-    /// to `album_artists`, as an MCP client sends it.
+    /// to `album_people`, as an MCP client sends it.
     async fn update(
         automation: &Automation,
         release_id: &str,
         title: &str,
-        album_artists: Vec<Credited>,
+        album_people: Vec<Credited>,
     ) -> Result<Value, AutomationError> {
         let edit = AutomationReleaseMetadataEdit {
             album_title: title.to_string(),
-            album_artist_assignments: album_artists
+            album_person_assignments: album_people
                 .into_iter()
                 .map(AutomationCredited::from_core)
                 .collect(),
@@ -670,7 +670,7 @@ mod disagreeing_source_ids {
             },
             tracks: vec![AutomationTrackUserEdit {
                 title: "Track One".to_string(),
-                artist_assignments: AutomationTrackArtistAssignments::AlbumArtists,
+                person_assignments: AutomationTrackPersonAssignments::AlbumPeople,
             }],
         };
         automation
@@ -689,12 +689,12 @@ mod disagreeing_source_ids {
     async fn album(
         library: &TestLibrary,
         release_id: &str,
-    ) -> (String, Vec<bae_records::DbArtist>) {
+    ) -> (String, Vec<bae_records::DbPerson>) {
         let manager = library.manager();
         let album_id = manager.get_album_id_for_release(release_id).await.unwrap();
         let title =
             manager.get_album_by_id(&album_id).await.unwrap().expect("the release's album").title;
-        let credits = manager.get_artists_for_album(&album_id).await.unwrap();
+        let credits = manager.get_people_for_album(&album_id).await.unwrap();
         (title, credits.into_iter().map(|credit| credit.artist).collect())
     }
 
@@ -822,7 +822,7 @@ mod library_pressing {
                     "release_id": release_id,
                     "edit": {
                         "album_title": "Edited Title",
-                        "album_artist_assignments": [{
+                        "album_person_assignments": [{
                             "artist": {
                                 "kind": "credit",
                                 "credit": { "name": "Artist Name" },
@@ -831,7 +831,7 @@ mod library_pressing {
                         "pressing": { "year": 1991, "labels": [], "barcodes": [] },
                         "tracks": [{
                             "title": "Track One",
-                            "artist_assignments": { "kind": "album_artists" },
+                            "person_assignments": { "kind": "album_people" },
                         }],
                     },
                 }),

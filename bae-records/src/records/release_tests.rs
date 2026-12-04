@@ -24,7 +24,7 @@ const STRAY_TRACK: &str = "8d2f6a1b-7c3e-4e5f-9a0b-1c2d3e4f5a6b";
 
 /// The ids of the two mediums `seed_two_discs` makes, by position.
 async fn seed_two_discs(db: &bae_store::Store) -> [String; 2] {
-    seed_artist_album_release(db).await;
+    seed_person_album_release(db).await;
     let records = crate::test_fixtures::test_records(db);
     let mut ids = Vec::new();
     for position in [1u16, 2] {
@@ -175,7 +175,7 @@ async fn media_on(db: &crate::Records) -> Vec<MediaCount> {
 #[tokio::test]
 async fn a_media_save_replaces_the_list() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = crate::test_fixtures::test_records(&db);
 
     for media in [
@@ -205,7 +205,7 @@ fn a_media_edit_reaches_the_other_device() {
 }
 
 async fn check_media_edit_reaches(devices: &bae_store::test_devices::TwoStores) {
-    seed_artist_album_release(devices.a()).await;
+    seed_person_album_release(devices.a()).await;
     set_media(devices.a(), vec![count(Medium::Cd, 1)]).await;
     devices.converge_rows(|| MediaRowsParams {}).await;
 
@@ -228,7 +228,7 @@ async fn details_on(db: &crate::Records) -> Vec<DiscogsDetail> {
 #[tokio::test]
 async fn a_discogs_detail_save_replaces_the_list() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = crate::test_fixtures::test_records(&db);
 
     for details in [
@@ -254,7 +254,7 @@ async fn a_discogs_detail_save_replaces_the_list() {
 #[tokio::test]
 async fn a_pressing_fact_change_rewrites_only_what_it_changes() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = crate::test_fixtures::test_records(&db);
     let media_ids = set_media(&db, vec![count(Medium::Cd, 2)]).await;
 
@@ -314,7 +314,7 @@ async fn barcodes_on(db: &crate::Records) -> Vec<String> {
 #[tokio::test]
 async fn a_barcode_save_replaces_the_list() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = crate::test_fixtures::test_records(&db);
 
     for barcodes in [
@@ -359,7 +359,7 @@ async fn labels_on(db: &crate::Records) -> Vec<bae_types::pressing::ReleaseLabel
 async fn a_label_save_replaces_the_list() {
     use bae_types::pressing::ReleaseLabel;
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = crate::test_fixtures::test_records(&db);
     let named = |name: &str, number: &str| {
         ReleaseLabel::new(Some(name.to_string()), Some(number.to_string())).unwrap()

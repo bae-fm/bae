@@ -118,7 +118,7 @@ impl ImportServiceHandle {
     /// Replace the ordered album credits with existing library artists, new
     /// artist seeds, or both. The stored assignments remain typed until import
     /// resolves them, so matching names never imply identity.
-    pub async fn set_candidate_album_artists(
+    pub async fn set_candidate_album_people(
         &self,
         candidate_key: &crate::CandidateKey,
         assignments: Vec<crate::Credited>,
@@ -126,12 +126,12 @@ impl ImportServiceHandle {
         let this = self.clone();
         let candidate_key = candidate_key.clone();
         self.committed(async move {
-            this.set_candidate_album_artists_write(&candidate_key, assignments).await
+            this.set_candidate_album_people_write(&candidate_key, assignments).await
         })
         .await
     }
 
-    async fn set_candidate_album_artists_write(
+    async fn set_candidate_album_people_write(
         &self,
         candidate_key: &crate::CandidateKey,
         assignments: Vec<crate::Credited>,
@@ -141,7 +141,7 @@ impl ImportServiceHandle {
         let _commit = self.services.folder_state_commit.lock("set album artists").await;
         self.services
             .tables
-            .set_album_artists_prepared(&base.candidate_path, &base.candidate, &assignments)
+            .set_album_people_prepared(&base.candidate_path, &base.candidate, &assignments)
             .await?;
         Ok(())
     }
@@ -165,7 +165,7 @@ impl ImportServiceHandle {
         candidate_key: &crate::CandidateKey,
         mut track: crate::RawTrackEdit,
     ) -> Result<(), crate::ImportError> {
-        track.artist_assignments.normalize();
+        track.person_assignments.normalize();
         let base = self.draft_edit_base(candidate_key).await?;
         let _commit = self.services.folder_state_commit.lock("edit a track").await;
         self.services
@@ -177,31 +177,31 @@ impl ImportServiceHandle {
 
     /// Set the same artist assignments on every named mapping-table row as one
     /// edit, preserving each row's title and audio mapping.
-    pub async fn set_candidate_track_artists(
+    pub async fn set_candidate_track_people(
         &self,
         candidate_key: &crate::CandidateKey,
         track_ids: Vec<String>,
-        assignments: crate::TrackArtistAssignments,
+        assignments: crate::TrackPersonAssignments,
     ) -> Result<(), crate::ImportError> {
         let this = self.clone();
         let candidate_key = candidate_key.clone();
         self.committed(async move {
-            this.set_candidate_track_artists_write(&candidate_key, track_ids, assignments).await
+            this.set_candidate_track_people_write(&candidate_key, track_ids, assignments).await
         })
         .await
     }
 
-    async fn set_candidate_track_artists_write(
+    async fn set_candidate_track_people_write(
         &self,
         candidate_key: &crate::CandidateKey,
         track_ids: Vec<String>,
-        assignments: crate::TrackArtistAssignments,
+        assignments: crate::TrackPersonAssignments,
     ) -> Result<(), crate::ImportError> {
         let base = self.draft_edit_base(candidate_key).await?;
         let _commit = self.services.folder_state_commit.lock("set track artists").await;
         self.services
             .tables
-            .set_track_artists_prepared(
+            .set_track_people_prepared(
                 &base.candidate_path,
                 &base.candidate,
                 &track_ids,

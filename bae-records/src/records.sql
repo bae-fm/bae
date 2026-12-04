@@ -4,8 +4,8 @@
 
 -- Every artist the library knows. A lookup matches an incoming artist by
 -- provider id first, then by `name_key`: `name` with case, accents and spacing
--- folded by `text_match::artist_name_key`, always written together with `name`.
-CREATE TABLE IF NOT EXISTS artists (
+-- folded by `text_match::person_name_key`, always written together with `name`.
+CREATE TABLE IF NOT EXISTS people (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     name_key TEXT NOT NULL,
@@ -19,106 +19,106 @@ CREATE TABLE IF NOT EXISTS artists (
     created_at TEXT NOT NULL
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_artists_name_key ON artists (name_key);
+CREATE INDEX IF NOT EXISTS idx_people_name_key ON people (name_key);
 
-CREATE INDEX IF NOT EXISTS idx_artists_discogs_id ON artists (discogs_artist_id);
+CREATE INDEX IF NOT EXISTS idx_artists_discogs_id ON people (discogs_artist_id);
 
-CREATE INDEX IF NOT EXISTS idx_artists_mb_id ON artists (musicbrainz_artist_id);
+CREATE INDEX IF NOT EXISTS idx_artists_mb_id ON people (musicbrainz_artist_id);
 
 -- An artist's other printed names: a name a credit prints for it that is not
--- its own (`artists.name`). A row is keyed by the artist and the folded name,
+-- its own (`people.name`). A row is keyed by the artist and the folded name,
 -- so one printed name of an artist is one row.
-CREATE TABLE IF NOT EXISTS artist_credits (
-    artist_id TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS person_credits (
+    person_id TEXT NOT NULL,
     name_key TEXT NOT NULL,
     name TEXT NOT NULL CHECK (name <> ''),
     created_at TEXT NOT NULL,
-    PRIMARY KEY (artist_id, name_key),
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE
+    PRIMARY KEY (person_id, name_key),
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
 -- Two library artists the user confirmed are one: `id` was absorbed into
--- `into_artist_id`. Both rows stay so credits naming the absorbed artist still
--- resolve; reads go through `artist_shown_as`.
-CREATE TABLE IF NOT EXISTS artist_merges (
+-- `into_person_id`. Both rows stay so credits naming the absorbed artist still
+-- resolve; reads go through `person_shown_as`.
+CREATE TABLE IF NOT EXISTS person_merges (
     id TEXT PRIMARY KEY,
-    into_artist_id TEXT NOT NULL,
-    CHECK (id <> into_artist_id),
-    FOREIGN KEY (id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (into_artist_id) REFERENCES artists (id) ON DELETE CASCADE
+    into_person_id TEXT NOT NULL,
+    CHECK (id <> into_person_id),
+    FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (into_person_id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_artist_merges_into ON artist_merges (into_artist_id);
+CREATE INDEX IF NOT EXISTS idx_person_merges_into ON person_merges (into_person_id);
 
 -- Each merged artist and the artist it shows as: the end of its merge chain.
 -- Every merge points at the smaller id of its two artists, so every chain
 -- ends. An artist absent here shows as itself.
-CREATE VIEW IF NOT EXISTS merged_artist_survivors AS
+CREATE VIEW IF NOT EXISTS merged_person_survivors AS
 WITH RECURSIVE hop(start, current) AS (
-    SELECT id, into_artist_id FROM artist_merges
+    SELECT id, into_person_id FROM person_merges
     UNION ALL
-    SELECT hop.start, merge.into_artist_id
-    FROM hop JOIN artist_merges merge ON merge.id = hop.current
+    SELECT hop.start, merge.into_person_id
+    FROM hop JOIN person_merges merge ON merge.id = hop.current
 )
-SELECT start AS artist_id, current AS survivor_id FROM hop
-WHERE current NOT IN (SELECT id FROM artist_merges);
+SELECT start AS person_id, current AS survivor_id FROM hop
+WHERE current NOT IN (SELECT id FROM person_merges);
 
 -- Each artist and the artist it shows as (§2.3): the survivor of its merges
--- (`merged_artist_survivors`), else itself. Every read of a credit goes
+-- (`merged_person_survivors`), else itself. Every read of a credit goes
 -- through it.
-CREATE TABLE IF NOT EXISTS artist_shown_as (
-    artist_id TEXT PRIMARY KEY REFERENCES artists (id) ON DELETE CASCADE,
-    shown_artist_id TEXT NOT NULL
+CREATE TABLE IF NOT EXISTS person_shown_as (
+    person_id TEXT PRIMARY KEY REFERENCES people (id) ON DELETE CASCADE,
+    shown_person_id TEXT NOT NULL
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_artist_shown_as_shown ON artist_shown_as (shown_artist_id);
+CREATE INDEX IF NOT EXISTS idx_person_shown_as_shown ON person_shown_as (shown_person_id);
 
 -- Each artist a merge names, and every artist joined to it through merges in
 -- either direction: the artists a change to one of those merges can show as
 -- another artist.
-CREATE VIEW IF NOT EXISTS artist_merge_groups AS
-WITH RECURSIVE edge(artist_id, other_id) AS (
-    SELECT id, into_artist_id FROM artist_merges
-    UNION SELECT into_artist_id, id FROM artist_merges
+CREATE VIEW IF NOT EXISTS person_merge_groups AS
+WITH RECURSIVE edge(person_id, other_id) AS (
+    SELECT id, into_person_id FROM person_merges
+    UNION SELECT into_person_id, id FROM person_merges
 ),
-reach(artist_id, member_id) AS (
-    SELECT artist_id, artist_id FROM edge
-    UNION SELECT reach.artist_id, edge.other_id FROM reach JOIN edge ON edge.artist_id = reach.member_id
+reach(person_id, member_id) AS (
+    SELECT person_id, person_id FROM edge
+    UNION SELECT reach.person_id, edge.other_id FROM reach JOIN edge ON edge.person_id = reach.member_id
 )
-SELECT artist_id, member_id FROM reach;
+SELECT person_id, member_id FROM reach;
 
 -- An artist arrives showing as itself: a merge names both its artists, so
 -- none naming it is written or applied before it.
-CREATE TRIGGER IF NOT EXISTS artist_added AFTER INSERT ON artists
+CREATE TRIGGER IF NOT EXISTS person_added AFTER INSERT ON people
 BEGIN
-    INSERT INTO artist_shown_as (artist_id, shown_artist_id) VALUES (NEW.id, NEW.id);
+    INSERT INTO person_shown_as (person_id, shown_person_id) VALUES (NEW.id, NEW.id);
 END;
 
--- Inserting a merge's two artists into `artist_merge_refresh` sets the shown
+-- Inserting a merge's two artists into `person_merge_refresh` sets the shown
 -- artist of every artist joined to either. The view holds no rows: it names
 -- the statement its INSTEAD OF trigger runs, which the two triggers on
--- `artist_merges` share. No write deletes a merge, so none follows a delete.
-CREATE VIEW IF NOT EXISTS artist_merge_refresh AS SELECT NULL AS artist_id, NULL AS into_artist_id WHERE 0;
+-- `person_merges` share. No write deletes a merge, so none follows a delete.
+CREATE VIEW IF NOT EXISTS person_merge_refresh AS SELECT NULL AS person_id, NULL AS into_person_id WHERE 0;
 
-CREATE TRIGGER IF NOT EXISTS artist_merge_refresh INSTEAD OF INSERT ON artist_merge_refresh
+CREATE TRIGGER IF NOT EXISTS person_merge_refresh INSTEAD OF INSERT ON person_merge_refresh
 BEGIN
-    UPDATE artist_shown_as
-    SET shown_artist_id = COALESCE(
-        (SELECT survivor_id FROM merged_artist_survivors WHERE artist_id = artist_shown_as.artist_id),
-        artist_shown_as.artist_id)
-    WHERE artist_id IN (NEW.artist_id, NEW.into_artist_id)
-       OR artist_id IN (SELECT member_id FROM artist_merge_groups WHERE artist_id IN (NEW.artist_id, NEW.into_artist_id));
+    UPDATE person_shown_as
+    SET shown_person_id = COALESCE(
+        (SELECT survivor_id FROM merged_person_survivors WHERE person_id = person_shown_as.person_id),
+        person_shown_as.person_id)
+    WHERE person_id IN (NEW.person_id, NEW.into_person_id)
+       OR person_id IN (SELECT member_id FROM person_merge_groups WHERE person_id IN (NEW.person_id, NEW.into_person_id));
 END;
 
-CREATE TRIGGER IF NOT EXISTS artist_merge_added AFTER INSERT ON artist_merges
+CREATE TRIGGER IF NOT EXISTS person_merge_added AFTER INSERT ON person_merges
 BEGIN
-    INSERT INTO artist_merge_refresh (artist_id, into_artist_id) VALUES (NEW.id, NEW.into_artist_id);
+    INSERT INTO person_merge_refresh (person_id, into_person_id) VALUES (NEW.id, NEW.into_person_id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS artist_merge_changed AFTER UPDATE OF into_artist_id ON artist_merges
+CREATE TRIGGER IF NOT EXISTS person_merge_changed AFTER UPDATE OF into_person_id ON person_merges
 BEGIN
-    INSERT INTO artist_merge_refresh (artist_id, into_artist_id) VALUES (OLD.id, OLD.into_artist_id);
-    INSERT INTO artist_merge_refresh (artist_id, into_artist_id) VALUES (NEW.id, NEW.into_artist_id);
+    INSERT INTO person_merge_refresh (person_id, into_person_id) VALUES (OLD.id, OLD.into_person_id);
+    INSERT INTO person_merge_refresh (person_id, into_person_id) VALUES (NEW.id, NEW.into_person_id);
 END;
 
 -- The pictures kept for an artist, any number each. `id` is the picture's
@@ -126,43 +126,43 @@ END;
 -- is the address of the source picture a Keep or an import copied, NULL for
 -- a picture the person added from a file; a source picture is kept once its
 -- address is here.
-CREATE TABLE IF NOT EXISTS artist_images (
+CREATE TABLE IF NOT EXISTS person_images (
     id TEXT PRIMARY KEY,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     file TEXT NOT NULL,
     content_type TEXT NOT NULL,
     origin_url TEXT CHECK (origin_url IS NULL OR origin_url <> ''),
     -- The picture's place among the artist's pictures, from 0, in the order
     -- they were kept.
     position INTEGER NOT NULL CHECK (position >= 0),
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
 -- An artist's pictures in their order.
-CREATE INDEX IF NOT EXISTS idx_artist_images_artist ON artist_images (artist_id, position, id);
+CREATE INDEX IF NOT EXISTS idx_person_images_person ON person_images (person_id, position, id);
 
 -- An artist image's row by its file, which coven's pending records name.
-CREATE INDEX IF NOT EXISTS idx_artist_images_file ON artist_images (file);
+CREATE INDEX IF NOT EXISTS idx_person_images_file ON person_images (file);
 
 -- The picture an artist's page shows, one of its kept pictures; `id` is the
 -- artist's id. An artist with no row has no main picture.
-CREATE TABLE IF NOT EXISTS artist_main_pictures (
+CREATE TABLE IF NOT EXISTS person_main_pictures (
     id TEXT PRIMARY KEY,
     picture_id TEXT NOT NULL,
-    FOREIGN KEY (id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (picture_id) REFERENCES artist_images (id) ON DELETE CASCADE
+    FOREIGN KEY (id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (picture_id) REFERENCES person_images (id) ON DELETE CASCADE
 ) STRICT;
 
 -- A main picture by its picture, which a removed picture's cascade finds.
-CREATE INDEX IF NOT EXISTS idx_artist_main_pictures_picture ON artist_main_pictures (picture_id);
+CREATE INDEX IF NOT EXISTS idx_person_main_pictures_picture ON person_main_pictures (picture_id);
 
 -- An artist's bio in one language (§2.3, §5.3): the text, and the source it
 -- came from ('wikipedia', 'discogs' or 'musicbrainz'). A row exists for a
 -- language only while the artist keeps a bio or a link in it. `language` is a
 -- canonical language tag; a language the library no longer lists keeps its
 -- row, which shows again when the library lists it again.
-CREATE TABLE IF NOT EXISTS artist_texts (
-    artist_id TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS person_texts (
+    person_id TEXT NOT NULL,
     language TEXT NOT NULL CHECK (length(trim(language)) > 0),
     bio TEXT CHECK (bio IS NULL OR bio <> ''),
     bio_source TEXT CHECK (bio_source IN ('wikipedia', 'discogs', 'musicbrainz')),
@@ -170,42 +170,42 @@ CREATE TABLE IF NOT EXISTS artist_texts (
     -- none for links any other write gave.
     links_source TEXT CHECK (links_source IN ('wikipedia', 'discogs', 'musicbrainz')),
     CHECK ((bio IS NULL) = (bio_source IS NULL)),
-    PRIMARY KEY (artist_id, language),
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE
+    PRIMARY KEY (person_id, language),
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
 -- An artist's links in one language, from position 0 in the order the person
 -- gave them. Each is a web address (`bae_types::person_link`).
-CREATE TABLE IF NOT EXISTS artist_links (
+CREATE TABLE IF NOT EXISTS person_links (
     id TEXT PRIMARY KEY,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     language TEXT NOT NULL,
     url TEXT NOT NULL CHECK (url <> ''),
     position INTEGER NOT NULL CHECK (position >= 0),
-    FOREIGN KEY (artist_id, language) REFERENCES artist_texts (artist_id, language)
+    FOREIGN KEY (person_id, language) REFERENCES person_texts (person_id, language)
         ON DELETE CASCADE
 ) STRICT;
 
 -- An artist's links in one language in their order.
-CREATE INDEX IF NOT EXISTS idx_artist_links_text ON artist_links (artist_id, language, position, id);
+CREATE INDEX IF NOT EXISTS idx_person_links_text ON person_links (person_id, language, position, id);
 
 -- A band's members (§2.3): one row for each person who is or was a member of
--- a band, both rows of `artists`. `instruments` is a JSON array of what the
+-- a band, both rows of `people`. `instruments` is a JSON array of what the
 -- member plays in the band, each a non-empty text, `[]` when the catalog names
 -- none. A member the library has no other credit for is still an artist, kept
 -- while a row names it as a member or a band.
-CREATE TABLE IF NOT EXISTS artist_members (
+CREATE TABLE IF NOT EXISTS person_members (
     band_id TEXT NOT NULL,
     member_id TEXT NOT NULL,
     instruments TEXT NOT NULL CHECK (json_valid(instruments) AND json_type(instruments) = 'array'),
     PRIMARY KEY (band_id, member_id),
     CHECK (band_id <> member_id),
-    FOREIGN KEY (band_id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (member_id) REFERENCES artists (id) ON DELETE CASCADE
+    FOREIGN KEY (band_id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (member_id) REFERENCES people (id) ON DELETE CASCADE
 ) STRICT;
 
 -- A member's bands.
-CREATE INDEX IF NOT EXISTS idx_artist_members_member ON artist_members (member_id, band_id);
+CREATE INDEX IF NOT EXISTS idx_person_members_member ON person_members (member_id, band_id);
 
 -- An album groups releases; each pressing's own facts are on its `releases`
 -- row.
@@ -220,27 +220,27 @@ CREATE TABLE IF NOT EXISTS albums (
 -- The album's credits, in credit order from position 0. A save replaces the
 -- album's whole list, so a list that names one artist twice keeps both
 -- credits. `credit_key` names one of the artist's other printed names
--- (`artist_credits`); NULL prints the artist's own name. `join_phrase` is
+-- (`person_credits`); NULL prints the artist's own name. `join_phrase` is
 -- printed after the credit when another follows; NULL prints ", ".
-CREATE TABLE IF NOT EXISTS album_artists (
+CREATE TABLE IF NOT EXISTS album_people (
     id TEXT PRIMARY KEY,
     album_id TEXT NOT NULL,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     position INTEGER NOT NULL CHECK (position >= 0),
     credit_key TEXT,
     join_phrase TEXT CHECK (join_phrase IS NULL OR join_phrase <> ''),
     created_at TEXT NOT NULL,
     FOREIGN KEY (album_id) REFERENCES albums (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id, credit_key) REFERENCES artist_credits (artist_id, name_key),
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
     UNIQUE(album_id, position)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_album_artists_credit ON album_artists (artist_id, credit_key);
+CREATE INDEX IF NOT EXISTS idx_album_people_credit ON album_people (person_id, credit_key);
 
-CREATE INDEX IF NOT EXISTS idx_album_artists_album_id ON album_artists (album_id);
+CREATE INDEX IF NOT EXISTS idx_album_people_album_id ON album_people (album_id);
 
-CREATE INDEX IF NOT EXISTS idx_album_artists_artist_id ON album_artists (artist_id);
+CREATE INDEX IF NOT EXISTS idx_album_people_person_id ON album_people (person_id);
 
 -- The compositions tracks perform, as MusicBrainz names them.
 CREATE TABLE IF NOT EXISTS works (
@@ -255,10 +255,10 @@ CREATE TABLE IF NOT EXISTS works (
 CREATE INDEX IF NOT EXISTS idx_works_mb_id ON works (musicbrainz_work_id);
 
 -- Who wrote, arranged, or is otherwise credited on a work.
-CREATE TABLE IF NOT EXISTS work_artists (
+CREATE TABLE IF NOT EXISTS work_people (
     id TEXT PRIMARY KEY,
     work_id TEXT NOT NULL,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     position INTEGER NOT NULL,
     source TEXT NOT NULL,
     -- What the artist did on the work: a `bae_types::credit_role::CreditRoleKind`
@@ -267,21 +267,21 @@ CREATE TABLE IF NOT EXISTS work_artists (
     role_words TEXT CHECK (role_words IS NULL OR role_words <> ''),
     -- The role's qualifiers, a JSON list (`bae_types::credit_role::RoleQualifier`).
     qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
-    -- One of the artist's other printed names (`artist_credits`) this credit
+    -- One of the artist's other printed names (`person_credits`) this credit
     -- prints; NULL prints the artist's own.
     credit_key TEXT,
     created_at TEXT NOT NULL,
     CHECK (CASE role WHEN 'stated' THEN role_words IS NOT NULL WHEN 'instrument' THEN role_words IS NOT NULL WHEN 'voice' THEN role_words IS NOT NULL WHEN 'performer' THEN 1 ELSE role_words IS NULL END),
     FOREIGN KEY (work_id) REFERENCES works (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id, credit_key) REFERENCES artist_credits (artist_id, name_key),
-    UNIQUE(work_id, artist_id, position)
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    UNIQUE(work_id, person_id, position)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_work_artists_credit ON work_artists (artist_id, credit_key);
+CREATE INDEX IF NOT EXISTS idx_work_people_credit ON work_people (person_id, credit_key);
 
 -- The roles that make an artist a composer of a work: the writing roles
--- (`bae_types::credit_role::CreditRoleKind::is_writing`), as `work_artists.role`
+-- (`bae_types::credit_role::CreditRoleKind::is_writing`), as `work_people.role`
 -- holds them.
 CREATE VIEW IF NOT EXISTS writing_credit_roles AS
 SELECT 'writer' AS role
@@ -315,9 +315,9 @@ UNION ALL SELECT 'reviser', 'other'
 UNION ALL SELECT 'scriptwriter', 'other'
 UNION ALL SELECT 'reconstructor', 'other';
 
-CREATE INDEX IF NOT EXISTS idx_work_artists_work ON work_artists(work_id);
+CREATE INDEX IF NOT EXISTS idx_work_people_work ON work_people(work_id);
 
-CREATE INDEX IF NOT EXISTS idx_work_artists_artist ON work_artists(artist_id);
+CREATE INDEX IF NOT EXISTS idx_work_people_person ON work_people(person_id);
 
 -- A work that is part of a larger work, in the parent's order.
 CREATE TABLE IF NOT EXISTS work_parts (
@@ -744,10 +744,10 @@ CREATE INDEX IF NOT EXISTS idx_release_files_release_kind
     ON release_files (release_id, content_type, original_filename COLLATE natural_order, id);
 
 -- Who is credited on a release, and in what role.
-CREATE TABLE IF NOT EXISTS release_artist_roles (
+CREATE TABLE IF NOT EXISTS release_person_roles (
     id TEXT PRIMARY KEY,
     release_id TEXT NOT NULL,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     position INTEGER NOT NULL,
     source TEXT NOT NULL,
     -- What the artist did: a `bae_types::credit_role::CreditRoleKind` key,
@@ -759,22 +759,22 @@ CREATE TABLE IF NOT EXISTS release_artist_roles (
     role TEXT NOT NULL CHECK (role IN ('writer', 'composer', 'lyricist', 'librettist', 'translator', 'reviser', 'scriptwriter', 'reconstructor', 'arranger', 'producer', 'engineer', 'mixer', 'mastering', 'performer', 'instrument', 'voice', 'stated')),
     role_words TEXT CHECK (role_words IS NULL OR role_words <> ''),
     qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
-    -- One of the artist's other printed names (`artist_credits`) this credit
+    -- One of the artist's other printed names (`person_credits`) this credit
     -- prints; NULL prints the artist's own.
     credit_key TEXT,
     created_at TEXT NOT NULL,
     CHECK (CASE role WHEN 'stated' THEN role_words IS NOT NULL WHEN 'instrument' THEN role_words IS NOT NULL WHEN 'voice' THEN role_words IS NOT NULL WHEN 'performer' THEN 1 ELSE role_words IS NULL END),
     FOREIGN KEY (release_id) REFERENCES releases (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id, credit_key) REFERENCES artist_credits (artist_id, name_key),
-    UNIQUE(release_id, artist_id, position, source)
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    UNIQUE(release_id, person_id, position, source)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_release_artist_roles_credit ON release_artist_roles (artist_id, credit_key);
+CREATE INDEX IF NOT EXISTS idx_release_person_roles_credit ON release_person_roles (person_id, credit_key);
 
-CREATE INDEX IF NOT EXISTS idx_release_artist_roles_release ON release_artist_roles(release_id);
+CREATE INDEX IF NOT EXISTS idx_release_person_roles_release ON release_person_roles(release_id);
 
-CREATE INDEX IF NOT EXISTS idx_release_artist_roles_artist ON release_artist_roles(artist_id);
+CREATE INDEX IF NOT EXISTS idx_release_person_roles_person ON release_person_roles(person_id);
 
 -- The catalog entries describing a release, one per catalog, each naming the
 -- pressing or its album.
@@ -847,33 +847,33 @@ CREATE INDEX IF NOT EXISTS idx_tracks_release_id ON tracks (release_id);
 CREATE UNIQUE INDEX IF NOT EXISTS tracks_release_position ON tracks(release_id, position);
 
 -- A track's own credits, in credit order from position 0, saved like
--- `album_artists`, with the same printed name and join.
+-- `album_people`, with the same printed name and join.
 -- A track with none takes the album's.
-CREATE TABLE IF NOT EXISTS track_artists (
+CREATE TABLE IF NOT EXISTS track_people (
     id TEXT PRIMARY KEY,
     track_id TEXT NOT NULL,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     position INTEGER NOT NULL CHECK (position >= 0),
     credit_key TEXT,
     join_phrase TEXT CHECK (join_phrase IS NULL OR join_phrase <> ''),
     created_at TEXT NOT NULL,
     FOREIGN KEY (track_id) REFERENCES tracks (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id, credit_key) REFERENCES artist_credits (artist_id, name_key),
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
     UNIQUE(track_id, position)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_track_artists_credit ON track_artists (artist_id, credit_key);
+CREATE INDEX IF NOT EXISTS idx_track_people_credit ON track_people (person_id, credit_key);
 
-CREATE INDEX IF NOT EXISTS idx_track_artists_track_id ON track_artists (track_id);
+CREATE INDEX IF NOT EXISTS idx_track_people_track_id ON track_people (track_id);
 
-CREATE INDEX IF NOT EXISTS idx_track_artists_artist_id ON track_artists (artist_id);
+CREATE INDEX IF NOT EXISTS idx_track_people_person_id ON track_people (person_id);
 
 -- Who is credited on a track, and in what role.
-CREATE TABLE IF NOT EXISTS track_artist_roles (
+CREATE TABLE IF NOT EXISTS track_person_roles (
     id TEXT PRIMARY KEY,
     track_id TEXT NOT NULL,
-    artist_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
     position INTEGER NOT NULL,
     source TEXT NOT NULL,
     -- What the artist did: a `bae_types::credit_role::CreditRoleKind` key,
@@ -885,22 +885,22 @@ CREATE TABLE IF NOT EXISTS track_artist_roles (
     role TEXT NOT NULL CHECK (role IN ('writer', 'composer', 'lyricist', 'librettist', 'translator', 'reviser', 'scriptwriter', 'reconstructor', 'arranger', 'producer', 'engineer', 'mixer', 'mastering', 'performer', 'instrument', 'voice', 'stated')),
     role_words TEXT CHECK (role_words IS NULL OR role_words <> ''),
     qualifiers TEXT NOT NULL CHECK (json_valid(qualifiers) AND json_type(qualifiers) = 'array'),
-    -- One of the artist's other printed names (`artist_credits`) this credit
+    -- One of the artist's other printed names (`person_credits`) this credit
     -- prints; NULL prints the artist's own.
     credit_key TEXT,
     created_at TEXT NOT NULL,
     CHECK (CASE role WHEN 'stated' THEN role_words IS NOT NULL WHEN 'instrument' THEN role_words IS NOT NULL WHEN 'voice' THEN role_words IS NOT NULL WHEN 'performer' THEN 1 ELSE role_words IS NULL END),
     FOREIGN KEY (track_id) REFERENCES tracks (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id) REFERENCES artists (id) ON DELETE CASCADE,
-    FOREIGN KEY (artist_id, credit_key) REFERENCES artist_credits (artist_id, name_key),
-    UNIQUE(track_id, artist_id, position, source)
+    FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
+    FOREIGN KEY (person_id, credit_key) REFERENCES person_credits (person_id, name_key),
+    UNIQUE(track_id, person_id, position, source)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_track_artist_roles_credit ON track_artist_roles (artist_id, credit_key);
+CREATE INDEX IF NOT EXISTS idx_track_person_roles_credit ON track_person_roles (person_id, credit_key);
 
-CREATE INDEX IF NOT EXISTS idx_track_artist_roles_track ON track_artist_roles(track_id);
+CREATE INDEX IF NOT EXISTS idx_track_person_roles_track ON track_person_roles(track_id);
 
-CREATE INDEX IF NOT EXISTS idx_track_artist_roles_artist ON track_artist_roles(artist_id);
+CREATE INDEX IF NOT EXISTS idx_track_person_roles_person ON track_person_roles(person_id);
 
 -- The works a track performs, in the order the track performs them.
 CREATE TABLE IF NOT EXISTS track_works (

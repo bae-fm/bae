@@ -4,7 +4,7 @@
 
 use super::library::LibraryRows;
 use crate::{
-    DbAlbum, DbAlbumArtist, DbArtist, DbRelease, DbReleaseMedium, DbTrack, DbWork, DbWorkArtist,
+    DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbReleaseMedium, DbTrack, DbWork, DbWorkPerson,
     IdentityWriteError,
 };
 use bae_catalogs::catalog::Catalog;
@@ -50,7 +50,7 @@ pub fn insert_on(sql: &WriteContext<'_>, start: u64, end: u64) -> Result<(), Ide
             (row_id(1, i), row_id(2, i), release_id(i), row_id(6, i));
         let musicbrainz_work = row_id(8, i);
         let work = crate::identity::work_id(&musicbrainz_work);
-        rows.artists.push(DbArtist {
+        rows.artists.push(DbPerson {
             id: artist.clone(),
             name: format!("Artist {:06}", (i * 48271) % 1_000_003),
             sort_name: None,
@@ -65,7 +65,7 @@ pub fn insert_on(sql: &WriteContext<'_>, start: u64, end: u64) -> Result<(), Ide
             is_compilation: false,
             created_at: at,
         });
-        rows.album_artists.push(DbAlbumArtist::new(&coven::UuidIds, &album, &artist, 0, at));
+        rows.album_people.push(DbAlbumPerson::new(&coven::UuidIds, &album, &artist, 0, at));
         rows.releases.push(DbRelease { created_at: at, ..DbRelease::new_test(&album, &release) });
         // The track names its release's first medium by the derived id.
         rows.mediums.push(DbReleaseMedium {
@@ -85,7 +85,7 @@ pub fn insert_on(sql: &WriteContext<'_>, start: u64, end: u64) -> Result<(), Ide
             musicbrainz_work_id: musicbrainz_work,
             created_at: at,
         });
-        rows.work_artists.push(DbWorkArtist::new(
+        rows.work_people.push(DbWorkPerson::new(
             &work,
             &artist,
             0,

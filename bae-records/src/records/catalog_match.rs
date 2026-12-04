@@ -1,7 +1,7 @@
 //! The catalog-id step of the rule every write naming artists or labels
 //! decides by: which library row a credit's MusicBrainz and Discogs ids name,
 //! as the write so far leaves the library, and how ids that disagree settle.
-//! An artist credit names an artist (`artist_resolution`) and a release's
+//! An artist credit names an artist (`person_resolution`) and a release's
 //! label names a label (`label_resolution`) by the same two catalogs' ids,
 //! so one step decides both; each domain applies what it decides.
 //!

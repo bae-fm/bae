@@ -93,7 +93,7 @@ pub struct DbAlbumAppearance {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbComposerSummary {
-    pub artist: DbArtist,
+    pub artist: DbPerson,
     /// The artist's image, at the version its row read; `None` when it has none.
     pub image: Option<bae_records::ImageRef>,
     pub work_count: i64,
@@ -104,7 +104,7 @@ pub struct DbComposerSummary {
 /// albums whose credit list names it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbArtistSummary {
-    pub artist: DbArtist,
+    pub artist: DbPerson,
     /// The artist's image, at the version its row read; `None` when it has none.
     pub image: Option<bae_records::ImageRef>,
     pub album_count: i64,
@@ -119,9 +119,9 @@ pub(crate) fn album_count_line(count: u64) -> bae_types::count_label::CountLabel
 impl DbArtistSummary {
     /// `artist` as an artist row shows it: with its image at `image_version`,
     /// and `album_count` albums crediting it.
-    pub(crate) fn of(artist: DbArtist, image_version: Option<String>, album_count: i64) -> Self {
+    pub(crate) fn of(artist: DbPerson, image_version: Option<String>, album_count: i64) -> Self {
         Self {
-            image: bae_records::artist_image_ref(&artist.id, image_version),
+            image: bae_records::person_image_ref(&artist.id, image_version),
             artist,
             album_count,
         }
@@ -217,15 +217,15 @@ pub struct DbWorkReleaseSummary {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbReleaseRoleSummary {
-    pub role: DbReleaseArtistRole,
+    pub role: DbReleasePersonRole,
     pub album: DbAlbum,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackRoleSummary {
-    pub role: DbTrackArtistRole,
+    pub role: DbTrackPersonRole,
     pub track: bae_members::profiles::ListedTrack,
-    pub artist: DbArtist,
+    pub artist: DbPerson,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

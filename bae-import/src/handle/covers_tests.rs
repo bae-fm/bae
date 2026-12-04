@@ -256,8 +256,8 @@ async fn a_candidates_picker_names_its_chosen_cover() {
 #[tokio::test(flavor = "multi_thread")]
 async fn unlinked_cover_gallery_for_library_release() {
     let (parts, records, _tmp) = setup_test_import().await;
-    let artist = make_artist("Artist Name", None, None);
-    bae_records::test_fixtures::test_records(&records).insert_artist(&artist).await.unwrap();
+    let artist = make_person("Artist Name", None, None);
+    bae_records::test_fixtures::test_records(&records).insert_person(&artist).await.unwrap();
     let (_album, release) = insert_library_release(&records, &artist.id, "Album Title").await;
     let handle = parts.start().await.unwrap();
     handle.refresh_release_covers(&release.id).await.unwrap();
@@ -270,8 +270,8 @@ async fn unlinked_cover_gallery_for_library_release() {
 #[tokio::test(flavor = "multi_thread")]
 async fn cover_gallery_reports_unconfigured_discogs_as_failure() {
     let (parts, records, _tmp) = setup_test_import().await;
-    let artist = make_artist("Artist Name", None, None);
-    bae_records::test_fixtures::test_records(&records).insert_artist(&artist).await.unwrap();
+    let artist = make_person("Artist Name", None, None);
+    bae_records::test_fixtures::test_records(&records).insert_person(&artist).await.unwrap();
     let (_album, release) = insert_library_release(&records, &artist.id, "Album Title").await;
     bae_records::test_fixtures::test_records(&records)
         .insert_release_records(

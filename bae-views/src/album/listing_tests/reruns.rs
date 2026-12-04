@@ -33,25 +33,25 @@ async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
         // Flat: A, then B and C, then D and E. Grouped: E, then B and D,
         // then A and C.
         let windows = three_windows(&db, &sort, group_by_artist).await;
-        let (first_artist, gap) = if group_by_artist {
-            (ARTIST_C, ("Album F", ARTIST_C))
+        let (first_person, gap) = if group_by_artist {
+            (PERSON_C, ("Album F", PERSON_C))
         } else {
-            (ARTIST_A, ("Album AA", ARTIST_A))
+            (PERSON_A, ("Album AA", PERSON_A))
         };
         // Each album, by title and artist, with the windows that hold it.
         let writes = [
             // B's, between Album B and Album D grouped or flat: in the
             // second window.
-            ("Album BB", ARTIST_B, [false, true, false]),
+            ("Album BB", PERSON_B, [false, true, false]),
             // First in the grid: in the first window.
-            ("Album 0", first_artist, [true, false, false]),
+            ("Album 0", first_person, [true, false, false]),
             // After the first window's last row, Album 0, and before the
             // second window's first row, Album B: in no window. Grouped,
             // the artists come first, and it ties with Album 0 on its
             // artist, so it reruns the first window.
             (gap.0, gap.1, [group_by_artist, false, false]),
             // Last in the grid: in the last window, which reaches the end.
-            ("Album Z", ARTIST_A, [false, false, true]),
+            ("Album Z", PERSON_A, [false, false, true]),
         ];
         for (at, (title, artist, holds)) in writes.into_iter().enumerate() {
             // Each write meets windows that have read the grid as it is.
@@ -117,7 +117,7 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
     }
     let id = grouped_album(5);
     RecordsFixture::new()
-        .album(&id, "Album M", None, &[ARTIST_B])
+        .album(&id, "Album M", None, &[PERSON_B])
         .release(&id, &grouped_release(5))
         .write(&test_records(&db))
         .await;

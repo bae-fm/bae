@@ -7,25 +7,25 @@ use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
 use bae_store::ListWindow;
 
-const ARTIST_FIRST: &str = "30000000-0000-4000-8000-000000000001";
-const ARTIST_SECOND: &str = "30000000-0000-4000-8000-000000000002";
+const PERSON_FIRST: &str = "30000000-0000-4000-8000-000000000001";
+const PERSON_SECOND: &str = "30000000-0000-4000-8000-000000000002";
 
 /// Albums that tie on every field with another, so each place of a stacked
 /// sort tells some two apart: title, year (none for some) and credits (none
 /// for some).
 const ALBUMS: [(&str, Option<i32>, &[&str]); 12] = [
-    ("Album A", Some(2001), &[ARTIST_FIRST]),
-    ("Album A", Some(2001), &[ARTIST_SECOND]),
-    ("Album A", Some(2002), &[ARTIST_FIRST]),
-    ("Album A", None, &[ARTIST_FIRST, ARTIST_SECOND]),
-    ("Album B", Some(2001), &[ARTIST_FIRST]),
-    ("Album B", Some(2002), &[ARTIST_SECOND]),
+    ("Album A", Some(2001), &[PERSON_FIRST]),
+    ("Album A", Some(2001), &[PERSON_SECOND]),
+    ("Album A", Some(2002), &[PERSON_FIRST]),
+    ("Album A", None, &[PERSON_FIRST, PERSON_SECOND]),
+    ("Album B", Some(2001), &[PERSON_FIRST]),
+    ("Album B", Some(2002), &[PERSON_SECOND]),
     ("Album B", None, &[]),
     ("Album B", Some(2001), &[]),
-    ("Album C", Some(2002), &[ARTIST_FIRST, ARTIST_SECOND]),
-    ("Album C", None, &[ARTIST_SECOND]),
-    ("Album C", Some(2001), &[ARTIST_FIRST]),
-    ("Album C", Some(2002), &[ARTIST_FIRST]),
+    ("Album C", Some(2002), &[PERSON_FIRST, PERSON_SECOND]),
+    ("Album C", None, &[PERSON_SECOND]),
+    ("Album C", Some(2001), &[PERSON_FIRST]),
+    ("Album C", Some(2002), &[PERSON_FIRST]),
 ];
 
 fn album_id(index: usize) -> String {
@@ -41,8 +41,8 @@ fn added(index: usize) -> usize {
 async fn tied_library() -> (Store, bae_util::test_files::TestFolder) {
     let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
     let mut library = RecordsFixture::new()
-        .artist(ARTIST_FIRST, "Artist Name A")
-        .artist(ARTIST_SECOND, "Artist Name B");
+        .artist(PERSON_FIRST, "Artist Name A")
+        .artist(PERSON_SECOND, "Artist Name B");
     for (index, (title, year, artists)) in ALBUMS.into_iter().enumerate() {
         let release = format!("50000000-0000-4000-8000-{index:012}");
         library = library

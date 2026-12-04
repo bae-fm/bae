@@ -52,7 +52,7 @@ extension ShotScene {
             ],
             artists: [
                 BridgeArtistSummary(
-                    artistId: "artist-mara-quill",
+                    personId: "artist-mara-quill",
                     name: "Mara Quill",
                     countLine: BridgeCountLabel(
                         key: "core.library.album_count",

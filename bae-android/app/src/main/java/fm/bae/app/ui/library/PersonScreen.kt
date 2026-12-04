@@ -66,7 +66,7 @@ internal data class PersonSeeAll(
 @Composable
 internal fun PersonScreen(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     onBack: () -> Unit,
     backLabel: String,
     opens: PersonOpens,
@@ -74,13 +74,13 @@ internal fun PersonScreen(
 ) {
     val query by session.libraryQueries.person.state
         .collectAsState()
-    DisposableEffect(artistId, session) {
-        session.libraryQueries.person.activate(artistId)
-        onDispose { session.libraryQueries.person.deactivate(artistId) }
+    DisposableEffect(personId, session) {
+        session.libraryQueries.person.activate(personId)
+        onDispose { session.libraryQueries.person.deactivate(personId) }
     }
     val listState = rememberLazyListState()
     val head = query.answer
-    var task by remember(artistId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
+    var task by remember(personId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
     if (head != null && task == ArtistTask.Editing) {
         PersonEditScreen(session = session, head = head, onClose = { task = ArtistTask.None })
         return
@@ -136,9 +136,9 @@ private fun PersonTaskDialogs(
                 person = person,
                 other = task.other,
                 onMerge = { kept ->
-                    val otherId = task.other.found.artist.artistId
-                    session.messages.perform("merge artist ${person.artistId} with $otherId") {
-                        session.appHandle.mergeArtists(person.artistId, otherId, kept)
+                    val otherId = task.other.found.artist.personId
+                    session.messages.perform("merge artist ${person.personId} with $otherId") {
+                        session.appHandle.mergePeople(person.personId, otherId, kept)
                     }
                 },
                 onDismiss = onDone,
@@ -160,8 +160,8 @@ private fun PersonPageOf(
 ) {
     val resources = LocalResources.current
     val uriHandler = LocalUriHandler.current
-    var asking by remember(head.artistId) { mutableStateOf<BridgeWebLink?>(null) }
-    val id = head.artistId
+    var asking by remember(head.personId) { mutableStateOf<BridgeWebLink?>(null) }
+    val id = head.personId
     val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
     val deviceLanguage = LocalConfiguration.current.locales[0].toLanguageTag()
     val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
@@ -179,7 +179,7 @@ private fun PersonPageOf(
         opens = opens,
         onSeeAll = { section ->
             val title = resources.getString(R.string.person_see_all_title, section.title, head.name)
-            onSeeAll(PersonSeeAll(PersonSectionRequest(head.artistId, section.kind), title))
+            onSeeAll(PersonSeeAll(PersonSectionRequest(head.personId, section.kind), title))
         },
         onOpenLink = { link -> if (link.opensAtOnce) uriHandler.openUri(link.url) else asking = link },
     )
@@ -201,20 +201,20 @@ private fun PersonPageOf(
 }
 
 /**
- * One live read of [artistId]'s page, open while the page shows, with Retry when it fails. A change of [keys] starts
+ * One live read of [personId]'s page, open while the page shows, with Retry when it fails. A change of [keys] starts
  * a new read: they are what else the read depends on.
  */
 @Composable
 internal fun <Value> rememberPersonRead(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     what: String,
     keys: List<Any?> = emptyList(),
     subscribe: suspend (Library) -> PulledSubscription<Value>,
 ): SettingsRead<Value> {
     val scope = rememberScreenScope()
     val read =
-        remember(session, scope, artistId, keys) {
+        remember(session, scope, personId, keys) {
             SettingsRead(what, session.errors, scope) { subscribe(session.library) }
         }
     DisposableEffect(read) {
@@ -228,13 +228,13 @@ internal fun <Value> rememberPersonRead(
 @Composable
 private fun rememberSectionsShown(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     sections: List<BridgePersonSection>,
 ): List<PersonSectionShown> {
     val context = LocalContext.current
     return sections.map { section ->
         key(section.kind) {
-            rememberSectionShown(session, artistId, section, context.sectionTitle(section.kind))
+            rememberSectionShown(session, personId, section, context.sectionTitle(section.kind))
         }
     }
 }
@@ -253,14 +253,14 @@ internal fun Context.sectionTitle(kind: BridgePersonSectionKind): String =
 @Composable
 private fun rememberSectionShown(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     section: BridgePersonSection,
     title: String,
 ): PersonSectionShown {
     val store = remember(session) { session.browserPages.personSection() }
-    DisposableEffect(store, artistId, section.kind) {
+    DisposableEffect(store, personId, section.kind) {
         store.screenRows = maxOf(section.shown.toInt(), 1)
-        store.activate(PersonSectionRequest(artistId, section.kind))
+        store.activate(PersonSectionRequest(personId, section.kind))
         store.reportVisibleRange(0, maxOf(section.shown.toInt(), 1) - 1)
         onDispose { store.deactivate() }
     }

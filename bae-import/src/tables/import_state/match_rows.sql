@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_match (
     agrees_year         INTEGER NOT NULL DEFAULT 0 CHECK (agrees_year IN (0, 1)),
     agrees_country      INTEGER NOT NULL DEFAULT 0 CHECK (agrees_country IN (0, 1)),
     agrees_title        INTEGER NOT NULL DEFAULT 0 CHECK (agrees_title IN (0, 1)),
-    agrees_artist       INTEGER NOT NULL DEFAULT 0 CHECK (agrees_artist IN (0, 1)),
+    agrees_person       INTEGER NOT NULL DEFAULT 0 CHECK (agrees_person IN (0, 1)),
     source              TEXT NOT NULL CHECK (source IN ('musicbrainz', 'discogs')),
     release_id          TEXT NOT NULL,
     title               TEXT NOT NULL,
@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_match (
     CHECK ((card IS NULL) = (pressing IS NULL)),
     CHECK (listing IN ('offered', 'narrowed_out')
            OR agrees_disc_id + agrees_barcode + agrees_catalog + agrees_label + agrees_year
-              + agrees_country + agrees_title + agrees_artist = 0),
+              + agrees_country + agrees_title + agrees_person = 0),
     CHECK (country IS NULL OR region IS NULL),
     CHECK (document_failure_status IS NULL OR document_failure = 'provider'),
     CHECK ((verdict_id IS NOT NULL) <> (search_run IS NOT NULL)),

@@ -5,7 +5,7 @@ import SwiftUI
 /// person's name, the artists the catalog lists under it, and Link, which
 /// links the person to the one picked.
 struct MacLinkCatalogSheet: View {
-    let artistId: String
+    let personId: String
     let catalog: BridgeLookupCatalog
     let onClose: () -> Void
 
@@ -24,14 +24,14 @@ struct MacLinkCatalogSheet: View {
     @State
     private var linking: Task<Void, Never>?
 
-    /// The sheet for the person `artistId`, whose name starts the search.
+    /// The sheet for the person `personId`, whose name starts the search.
     init(
-        artistId: String,
+        personId: String,
         personName: String,
         catalog: BridgeLookupCatalog,
         onClose: @escaping () -> Void
     ) {
-        self.artistId = artistId
+        self.personId = personId
         self.catalog = catalog
         self.onClose = onClose
         _name = State(initialValue: personName)
@@ -101,12 +101,12 @@ struct MacLinkCatalogSheet: View {
 
     private func link() {
         guard let recordId = selectedId else { return }
-        let (writes, artistId, catalog, uiStore, onClose) = (
-            writes, artistId, catalog, uiStore, onClose
+        let (writes, personId, catalog, uiStore, onClose) = (
+            writes, personId, catalog, uiStore, onClose
         )
         linking = Task { @MainActor in
             do {
-                try await writes.linkRecord(artistId, catalog, recordId)
+                try await writes.linkRecord(personId, catalog, recordId)
                 try Task.checkCancellation()
                 onClose()
             }

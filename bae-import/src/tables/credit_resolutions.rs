@@ -10,7 +10,7 @@
 //! runs last in every such transaction: it answers each due credit with the
 //! rule, deletes the answer of a credit no draft holds any more, and empties
 //! the list. The import pane's reads join the stored answers
-//! (`artist_standings`). A release editor's form is in no table, since what
+//! (`person_standings`). A release editor's form is in no table, since what
 //! the person types is view state, so its draft's read applies the same
 //! rule to the form's credits.
 
@@ -51,10 +51,10 @@ coven::read!(
        AND r.discogs_artist_id IS fresh.discogs_artist_id
     WHERE r.id IS NULL
        OR (SELECT json_object(
-                      'artist_id', a.artist_id, 'name', a.name, 'sort_name', a.sort_name,
+                      'person_id', a.person_id, 'name', a.name, 'sort_name', a.sort_name,
                       'musicbrainz_artist_id', a.musicbrainz_artist_id,
                       'discogs_artist_id', a.discogs_artist_id)
-           FROM import_credit_resolution_artist AS a
+           FROM import_credit_resolution_person AS a
            WHERE a.resolution = r.id) IS NOT fresh.artist
 "#
 );
@@ -88,17 +88,17 @@ coven::read!(
 );
 
 coven::write!(
-    DeleteCreditAnswerArtist(resolution: i64),
-    r#"DELETE FROM import_credit_resolution_artist WHERE resolution = :resolution"#
+    DeleteCreditAnswerPerson(resolution: i64),
+    r#"DELETE FROM import_credit_resolution_person WHERE resolution = :resolution"#
 );
 
 // The artist of the JSON object `:artist`, as the answer `:resolution`'s.
 coven::write!(
-    InsertCreditAnswerArtist(resolution: i64, artist: &'p str),
+    InsertCreditAnswerPerson(resolution: i64, artist: &'p str),
     r#"
-    INSERT INTO import_credit_resolution_artist (
-        resolution, artist_id, name, sort_name, musicbrainz_artist_id, discogs_artist_id)
-    SELECT :resolution, j.value ->> 'artist_id', j.value ->> 'name',
+    INSERT INTO import_credit_resolution_person (
+        resolution, person_id, name, sort_name, musicbrainz_artist_id, discogs_artist_id)
+    SELECT :resolution, j.value ->> 'person_id', j.value ->> 'name',
         j.value ->> 'sort_name', j.value ->> 'musicbrainz_artist_id',
         j.value ->> 'discogs_artist_id'
     FROM json_each(json_array(json(:artist))) AS j
@@ -143,7 +143,7 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
         // The table's unique index keeps one answer per credit.
         let resolution = match statement_rows(sql, &stored)?.into_iter().next() {
             Some(stored) => {
-                sql.run(&DeleteCreditAnswerArtistParams { resolution: stored.id })?;
+                sql.run(&DeleteCreditAnswerPersonParams { resolution: stored.id })?;
                 stored.id
             }
             None => {
@@ -161,7 +161,7 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
             }
         };
         if let Some(artist) = artist {
-            sql.run(&InsertCreditAnswerArtistParams { resolution, artist })?;
+            sql.run(&InsertCreditAnswerPersonParams { resolution, artist })?;
         }
     }
     sql.run(&DeleteDueCreditsParams {})?;
@@ -177,7 +177,7 @@ coven::read!(
     SELECT MIN(held.name) AS name, held.musicbrainz_artist_id, held.discogs_artist_id
     FROM @crate::tables::import_state::row_fragments::DraftCreditRows AS held
     WHERE held.assignment_kind = 'credit'
-    GROUP BY bae_artist_name_key(held.name), held.musicbrainz_artist_id, held.discogs_artist_id
+    GROUP BY bae_person_name_key(held.name), held.musicbrainz_artist_id, held.discogs_artist_id
 "#
 );
 

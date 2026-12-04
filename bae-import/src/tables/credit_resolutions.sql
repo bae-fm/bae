@@ -36,28 +36,28 @@ CREATE INDEX IF NOT EXISTS import_credit_resolution_by_discogs
     ON import_credit_resolution (discogs_artist_id);
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_musicbrainz_identity
-    ON import_credit_resolution (bae_artist_identity(musicbrainz_artist_id, NULL));
+    ON import_credit_resolution (bae_person_identity(musicbrainz_artist_id, NULL));
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_discogs_identity
-    ON import_credit_resolution (bae_artist_identity(NULL, discogs_artist_id));
+    ON import_credit_resolution (bae_person_identity(NULL, discogs_artist_id));
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_various_artists
     ON import_credit_resolution (bae_artist_is_various_artists(musicbrainz_artist_id, discogs_artist_id));
 
 -- The library artist an answer names, with the fields the rule gave it: an artist that one catalog id names on several artists
 -- holds the ids and sort name it takes from the others.
-CREATE TABLE IF NOT EXISTS import_credit_resolution_artist (
+CREATE TABLE IF NOT EXISTS import_credit_resolution_person (
     resolution            INTEGER NOT NULL PRIMARY KEY
         REFERENCES import_credit_resolution (id) ON DELETE CASCADE,
-    artist_id             TEXT NOT NULL,
+    person_id             TEXT NOT NULL,
     name                  TEXT NOT NULL,
     sort_name             TEXT,
     musicbrainz_artist_id TEXT,
     discogs_artist_id     TEXT
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS import_credit_resolution_artist_by_artist
-    ON import_credit_resolution_artist (artist_id);
+CREATE INDEX IF NOT EXISTS import_credit_resolution_person_by_person
+    ON import_credit_resolution_person (person_id);
 
 -- The credits the transaction's writes may have changed the answer of, a
 -- credit once for each write that reached it. The before-commit function
@@ -73,65 +73,65 @@ CREATE TABLE IF NOT EXISTS import_credit_resolution_due (
 -- and the new one.
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_album_credit_added
-AFTER INSERT ON import_candidate_album_artist_assignment
+AFTER INSERT ON import_candidate_album_person_assignment
 WHEN NEW.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_artist_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
+    VALUES (bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_album_credit_removed
-AFTER DELETE ON import_candidate_album_artist_assignment
+AFTER DELETE ON import_candidate_album_person_assignment
 WHEN OLD.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_artist_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
+    VALUES (bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_album_credit_changed
 AFTER UPDATE OF assignment_kind, name, musicbrainz_artist_id, discogs_artist_id
-ON import_candidate_album_artist_assignment
+ON import_candidate_album_person_assignment
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_artist_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id
+    SELECT bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id
     WHERE OLD.assignment_kind = 'credit';
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_artist_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id
+    SELECT bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id
     WHERE NEW.assignment_kind = 'credit';
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_track_credit_added
-AFTER INSERT ON import_candidate_track_artist_assignment
+AFTER INSERT ON import_candidate_track_person_assignment
 WHEN NEW.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_artist_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
+    VALUES (bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_track_credit_removed
-AFTER DELETE ON import_candidate_track_artist_assignment
+AFTER DELETE ON import_candidate_track_person_assignment
 WHEN OLD.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_artist_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
+    VALUES (bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_track_credit_changed
 AFTER UPDATE OF assignment_kind, name, musicbrainz_artist_id, discogs_artist_id
-ON import_candidate_track_artist_assignment
+ON import_candidate_track_person_assignment
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_artist_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id
+    SELECT bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id
     WHERE OLD.assignment_kind = 'credit';
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_artist_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id
+    SELECT bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id
     WHERE NEW.assignment_kind = 'credit';
 END;
 
 -- Inserting an artist's id, with the catalog ids it held before a change, marks
 -- due every stored answer the change can reach. The view holds no rows: it
 -- names the statement its INSTEAD OF trigger runs, which the triggers on
--- `artists` and `artist_shown_as` share.
+-- `people` and `person_shown_as` share.
 --
 -- The rule names an artist for a credit by what the artist and the artists
 -- it shows as hold: their catalog ids, their own id as the one a catalog id
@@ -142,7 +142,7 @@ END;
 -- Artists id; and every answer that names the artist. These are more answers
 -- than the change alters: the statement reaches them and the rule decides.
 CREATE VIEW IF NOT EXISTS import_credit_resolution_follow AS
-SELECT NULL AS artist_id, NULL AS musicbrainz_artist_id, NULL AS discogs_artist_id
+SELECT NULL AS person_id, NULL AS musicbrainz_artist_id, NULL AS discogs_artist_id
 WHERE 0;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_follow
@@ -153,49 +153,49 @@ BEGIN
     FROM import_credit_resolution AS r
     WHERE r.musicbrainz_artist_id IN (
               SELECT NEW.musicbrainz_artist_id
-              UNION SELECT a.musicbrainz_artist_id FROM artists AS a
-                    WHERE a.id = NEW.artist_id
-                       OR a.id IN (SELECT artist_id FROM artist_shown_as
-                                   WHERE shown_artist_id = NEW.artist_id))
+              UNION SELECT a.musicbrainz_artist_id FROM people AS a
+                    WHERE a.id = NEW.person_id
+                       OR a.id IN (SELECT person_id FROM person_shown_as
+                                   WHERE shown_person_id = NEW.person_id))
        OR r.discogs_artist_id IN (
               SELECT NEW.discogs_artist_id
-              UNION SELECT a.discogs_artist_id FROM artists AS a
-                    WHERE a.id = NEW.artist_id
-                       OR a.id IN (SELECT artist_id FROM artist_shown_as
-                                   WHERE shown_artist_id = NEW.artist_id))
-       OR bae_artist_identity(r.musicbrainz_artist_id, NULL) IN (
-              SELECT NEW.artist_id
-              UNION SELECT artist_id FROM artist_shown_as WHERE shown_artist_id = NEW.artist_id)
-       OR bae_artist_identity(NULL, r.discogs_artist_id) IN (
-              SELECT NEW.artist_id
-              UNION SELECT artist_id FROM artist_shown_as WHERE shown_artist_id = NEW.artist_id)
+              UNION SELECT a.discogs_artist_id FROM people AS a
+                    WHERE a.id = NEW.person_id
+                       OR a.id IN (SELECT person_id FROM person_shown_as
+                                   WHERE shown_person_id = NEW.person_id))
+       OR bae_person_identity(r.musicbrainz_artist_id, NULL) IN (
+              SELECT NEW.person_id
+              UNION SELECT person_id FROM person_shown_as WHERE shown_person_id = NEW.person_id)
+       OR bae_person_identity(NULL, r.discogs_artist_id) IN (
+              SELECT NEW.person_id
+              UNION SELECT person_id FROM person_shown_as WHERE shown_person_id = NEW.person_id)
        OR (bae_artist_is_various_artists(r.musicbrainz_artist_id, r.discogs_artist_id) = 1
            AND (bae_artist_is_various_artists(NEW.musicbrainz_artist_id, NEW.discogs_artist_id) = 1
-                OR EXISTS (SELECT 1 FROM artists AS a
-                           WHERE (a.id = NEW.artist_id
-                                  OR a.id IN (SELECT artist_id FROM artist_shown_as
-                                              WHERE shown_artist_id = NEW.artist_id))
+                OR EXISTS (SELECT 1 FROM people AS a
+                           WHERE (a.id = NEW.person_id
+                                  OR a.id IN (SELECT person_id FROM person_shown_as
+                                              WHERE shown_person_id = NEW.person_id))
                              AND bae_artist_is_various_artists(a.musicbrainz_artist_id,
                                                                a.discogs_artist_id) = 1)))
-       OR r.id IN (SELECT resolution FROM import_credit_resolution_artist
-                   WHERE artist_id = NEW.artist_id);
+       OR r.id IN (SELECT resolution FROM import_credit_resolution_person
+                   WHERE person_id = NEW.person_id);
 END;
 
 -- An artist arriving, leaving, or changing a column the rule reads or an
 -- answer holds.
-CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_artist_added AFTER INSERT ON artists
+CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_person_added AFTER INSERT ON people
 BEGIN
     INSERT INTO import_credit_resolution_follow VALUES (NEW.id, NULL, NULL);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_artist_removed AFTER DELETE ON artists
+CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_person_removed AFTER DELETE ON people
 BEGIN
     INSERT INTO import_credit_resolution_follow
     VALUES (OLD.id, OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_artist_changed
-AFTER UPDATE OF name, sort_name, musicbrainz_artist_id, discogs_artist_id ON artists
+CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_person_changed
+AFTER UPDATE OF name, sort_name, musicbrainz_artist_id, discogs_artist_id ON people
 BEGIN
     INSERT INTO import_credit_resolution_follow
     VALUES (OLD.id, OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
@@ -205,24 +205,24 @@ END;
 -- holds reaches the answers through the artist it shows as, before and
 -- after.
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_shown_as_added
-AFTER INSERT ON artist_shown_as
+AFTER INSERT ON person_shown_as
 BEGIN
-    INSERT INTO import_credit_resolution_follow VALUES (NEW.artist_id, NULL, NULL);
-    INSERT INTO import_credit_resolution_follow VALUES (NEW.shown_artist_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (NEW.person_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (NEW.shown_person_id, NULL, NULL);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_shown_as_removed
-AFTER DELETE ON artist_shown_as
+AFTER DELETE ON person_shown_as
 BEGIN
-    INSERT INTO import_credit_resolution_follow VALUES (OLD.artist_id, NULL, NULL);
-    INSERT INTO import_credit_resolution_follow VALUES (OLD.shown_artist_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (OLD.person_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (OLD.shown_person_id, NULL, NULL);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_shown_as_changed
-AFTER UPDATE OF shown_artist_id ON artist_shown_as
-WHEN OLD.shown_artist_id IS NOT NEW.shown_artist_id
+AFTER UPDATE OF shown_person_id ON person_shown_as
+WHEN OLD.shown_person_id IS NOT NEW.shown_person_id
 BEGIN
-    INSERT INTO import_credit_resolution_follow VALUES (NEW.artist_id, NULL, NULL);
-    INSERT INTO import_credit_resolution_follow VALUES (OLD.shown_artist_id, NULL, NULL);
-    INSERT INTO import_credit_resolution_follow VALUES (NEW.shown_artist_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (NEW.person_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (OLD.shown_person_id, NULL, NULL);
+    INSERT INTO import_credit_resolution_follow VALUES (NEW.shown_person_id, NULL, NULL);
 END;

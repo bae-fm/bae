@@ -404,7 +404,7 @@ extension PreviewData {
         importStatus: BridgeCandidateImportStatus? = nil,
         libraryStatus: BridgeLibraryStatus? = nil,
         album: BridgeDraftAlbum = .new,
-        albumArtists: BridgeArtistField? = nil
+        albumPeople: BridgeArtistField? = nil
     ) -> ImportPaneFixture {
         ImportPaneFixture(
             detail: BridgeImportCandidateDetail(
@@ -432,7 +432,7 @@ extension PreviewData {
                         metadataDraft: edit,
                         pressingOffers: pressingOffers,
                         releaseLines: releaseLines,
-                        albumArtists: albumArtists,
+                        albumPeople: albumPeople,
                         metadataDraftIsBlank: edit.albumTitle.isEmpty,
                         metadataProvenance: metadataProvenance,
                         releaseLink: releaseLink,
@@ -476,7 +476,7 @@ extension PreviewData {
         edit: confirmEditValues,
         mapping: mappingTable,
         cover: releaseDetailBridge.defaultCover,
-        albumArtists: editMetadataAlbumArtists,
+        albumPeople: editMetadataAlbumArtists,
     )
     .candidate
 
@@ -512,7 +512,7 @@ extension PreviewData {
         edit: moreTracksEditValues,
         mapping: moreTracksMappingTable,
         cover: moreTracksReleaseDetail.defaultCover,
-        albumArtists: editMetadataAlbumArtists,
+        albumPeople: editMetadataAlbumArtists,
     )
     .candidate
 
@@ -544,7 +544,7 @@ extension PreviewData {
         edit: confirmEditValues,
         mapping: everyRowKindMappingTable,
         cover: releaseDetailBridge.defaultCover,
-        albumArtists: editMetadataAlbumArtists,
+        albumPeople: editMetadataAlbumArtists,
     )
     .candidate
 
@@ -559,7 +559,7 @@ extension PreviewData {
     static func blankDraft(files: [String]) -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "",
-            albumArtistAssignments: [],
+            albumPersonAssignments: [],
             albumYear: "",
             pressing: BridgeRawPressingEdit(
                 year: "",
@@ -572,7 +572,7 @@ extension PreviewData {
                     BridgeRawTrackEdit(
                         id: "draft-track-\(index)",
                         title: "",
-                        artistAssignments: .albumArtists,
+                        personAssignments: .albumPeople,
                         file: .standalone(fileId: file)
                     )
                 }

@@ -810,13 +810,13 @@ async fn a_folder_whose_release_is_deleted_lists_its_blank_draft_and_folder_cove
         draft.metadata_draft,
         crate::RawReleaseEdit {
             album_title: String::new(),
-            album_artist_assignments: Vec::new(),
+            album_person_assignments: Vec::new(),
             album_year: String::new(),
             pressing: crate::RawPressingEdit::from_pressing(&bae_types::pressing::Pressing::blank()),
             tracks: vec![crate::RawTrackEdit {
                 id: "candidate-track-0".to_string(),
                 title: String::new(),
-                artist_assignments: crate::TrackArtistAssignments::AlbumArtists,
+                person_assignments: crate::TrackPersonAssignments::AlbumPeople,
                 file: Some(crate::AudioFile::Standalone { file_id: "01.flac".to_string() }),
             }],
         }

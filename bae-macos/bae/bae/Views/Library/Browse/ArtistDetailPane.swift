@@ -7,8 +7,8 @@ struct ArtistDetailPane: View {
     private var session
 
     var body: some View {
-        if let artistId = session.selectedArtistId {
-            MacPersonPage(artistId: artistId)
+        if let personId = session.selectedArtistId {
+            MacPersonPage(personId: personId)
         }
         else {
             // Nothing chosen: the placeholder fills the pane, centred.

@@ -3,13 +3,13 @@
 //! one catalog id, which the next write naming it merges.
 
 use super::{credit, test_records};
-use crate::{DbArtist, Records};
+use crate::{DbPerson, Records};
 use bae_store::test_devices::TwoStores;
 
 /// The library artist a credit naming MusicBrainz artist `musicbrainz` is,
 /// on every device.
 pub fn musicbrainz_artist(musicbrainz: &str) -> String {
-    crate::identity::artist_id(Some(musicbrainz), None).expect("a catalog artist's id")
+    crate::identity::person_id(Some(musicbrainz), None).expect("a catalog artist's id")
 }
 
 /// Meet MusicBrainz artist `musicbrainz` on a credit printing `name`, sorted
@@ -22,7 +22,7 @@ pub async fn meet_musicbrainz_artist(
     sort_name: Option<&str>,
 ) {
     let met = records
-        .find_or_create_artists(&[DbArtist {
+        .find_or_create_people(&[DbPerson {
             sort_name: sort_name.map(str::to_string),
             musicbrainz_artist_id: Some(musicbrainz.to_string()),
             ..credit(name)
@@ -33,12 +33,12 @@ pub async fn meet_musicbrainz_artist(
 }
 
 coven::read!(
-    writer ArtistIdByName(name: String),
-    r#"SELECT artist.id FROM artists AS artist WHERE artist.name = :name"#
+    writer PersonIdByName(name: String),
+    r#"SELECT artist.id FROM people AS artist WHERE artist.name = :name"#
 );
 
-async fn artist_named(db: &bae_store::Store, name: &str) -> String {
-    db.read_row(ArtistIdByNameParams { name: name.to_string() })
+async fn person_named(db: &bae_store::Store, name: &str) -> String {
+    db.read_row(PersonIdByNameParams { name: name.to_string() })
         .await
         .unwrap_or_else(|error| {
             panic!("the library holds exactly one artist named {name}: {error}")
@@ -53,13 +53,13 @@ async fn artist_named(db: &bae_store::Store, name: &str) -> String {
 /// devices hold the merge.
 pub async fn merge_apart(devices: &TwoStores, (first, second): (&str, &str), discogs: &str) {
     let crediting =
-        |name: &str| DbArtist { discogs_artist_id: Some(discogs.to_string()), ..credit(name) };
+        |name: &str| DbPerson { discogs_artist_id: Some(discogs.to_string()), ..credit(name) };
     let (first_id, second_id) =
-        (artist_named(devices.a(), first).await, artist_named(devices.b(), second).await);
+        (person_named(devices.a(), first).await, person_named(devices.b(), second).await);
     devices.pause().await;
     for (device, id) in [(devices.a(), &first_id), (devices.b(), &second_id)] {
         test_records(device)
-            .link_artist_catalog_record(id, bae_catalogs::catalog::LookupCatalog::Discogs, discogs)
+            .link_person_catalog_record(id, bae_catalogs::catalog::LookupCatalog::Discogs, discogs)
             .await
             .unwrap();
     }
@@ -72,10 +72,10 @@ pub async fn merge_apart(devices: &TwoStores, (first, second): (&str, &str), dis
             db.read_row(statement).await.unwrap().holding == 2
         })
         .await;
-    test_records(devices.a()).find_or_create_artists(&[crediting(first)]).await.unwrap();
+    test_records(devices.a()).find_or_create_people(&[crediting(first)]).await.unwrap();
     devices
         .settle("the merge", async |_, db| {
-            db.read_row(crate::records::identity_merges::ArtistMergeCountParams {})
+            db.read_row(crate::records::identity_merges::PersonMergeCountParams {})
                 .await
                 .unwrap()
                 .merges

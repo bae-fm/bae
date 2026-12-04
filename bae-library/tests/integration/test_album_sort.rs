@@ -1,4 +1,4 @@
-use bae_records::{DbAlbum, DbAlbumArtist, DbArtist, DbRelease};
+use bae_records::{DbAlbum, DbAlbumPerson, DbPerson, DbRelease};
 use bae_store::SortDirection;
 use bae_views::{AlbumSortCriterion, AlbumSortField, LibraryViews};
 use time::{Duration, UtcDateTime};
@@ -22,12 +22,12 @@ async fn position_of(
 /// A test album and its one credit, inserted together.
 struct ListedAlbum {
     album: DbAlbum,
-    credit: DbAlbumArtist,
+    credit: DbAlbumPerson,
 }
 
 fn make_album(
     title: &str,
-    artist_id: &str,
+    person_id: &str,
     year: Option<i32>,
     created_offset_hours: i64,
 ) -> ListedAlbum {
@@ -39,14 +39,14 @@ fn make_album(
         is_compilation: false,
         created_at: now + Duration::hours(created_offset_hours),
     };
-    let credit = DbAlbumArtist::new_test(&album.id, artist_id);
+    let credit = DbAlbumPerson::new_test(&album.id, person_id);
     ListedAlbum { album, credit }
 }
 
 /// Insert `listed` with one release: listings show only albums that hold one.
 async fn insert_listed_album(records: &bae_records::Records, listed: &ListedAlbum) {
     records.insert_album(&listed.album).await.unwrap();
-    records.insert_album_artist(&listed.credit).await.unwrap();
+    records.insert_album_person(&listed.credit).await.unwrap();
     records
         .insert_release(&DbRelease::new_test(
             &listed.album.id,
@@ -56,8 +56,8 @@ async fn insert_listed_album(records: &bae_records::Records, listed: &ListedAlbu
         .unwrap();
 }
 
-async fn insert_default_artist(records: &bae_records::Records) -> String {
-    let artist = DbArtist {
+async fn insert_default_person(records: &bae_records::Records) -> String {
+    let artist = DbPerson {
         id: bae_util::test_ids::test_uuid("default-test-artist"),
         name: "Default Artist".to_string(),
         sort_name: None,
@@ -65,13 +65,13 @@ async fn insert_default_artist(records: &bae_records::Records) -> String {
         musicbrainz_artist_id: None,
         created_at: UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     artist.id
 }
 
-fn make_artist(name: &str, sort_name: Option<&str>) -> DbArtist {
+fn make_person(name: &str, sort_name: Option<&str>) -> DbPerson {
     let now = UtcDateTime::now();
-    DbArtist {
+    DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: name.to_string(),
         sort_name: sort_name.map(|s| s.to_string()),
@@ -85,7 +85,7 @@ fn make_artist(name: &str, sort_name: Option<&str>) -> DbArtist {
 async fn test_default_sort_is_date_added_desc() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let old = make_album("Old Album", &aid, Some(2020), -2);
     let new = make_album("New Album", &aid, Some(2024), 0);
@@ -103,7 +103,7 @@ async fn test_default_sort_is_date_added_desc() {
 async fn test_sort_by_title_ascending() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let c = make_album("Charlie", &aid, Some(2020), 0);
     let a = make_album("Alpha", &aid, Some(2021), 1);
@@ -129,7 +129,7 @@ async fn test_sort_by_title_ascending() {
 async fn test_sort_by_title_descending() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let a = make_album("Alpha", &aid, Some(2020), 0);
     let b = make_album("Bravo", &aid, Some(2021), 1);
@@ -152,7 +152,7 @@ async fn test_sort_by_title_descending() {
 async fn test_sort_by_title_is_case_insensitive() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let lower = make_album("alpha", &aid, Some(2020), 0);
     let upper = make_album("Bravo", &aid, Some(2021), 1);
@@ -175,7 +175,7 @@ async fn test_sort_by_title_is_case_insensitive() {
 async fn test_sort_by_year_ascending_nulls_last() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let no_year = make_album("No Year", &aid, None, 0);
     let y2020 = make_album("Year 2020", &aid, Some(2020), 1);
@@ -201,7 +201,7 @@ async fn test_sort_by_year_ascending_nulls_last() {
 async fn test_sort_by_year_descending_nulls_first() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let no_year = make_album("No Year", &aid, None, 0);
     let y2020 = make_album("Year 2020", &aid, Some(2020), 1);
@@ -227,7 +227,7 @@ async fn test_sort_by_year_descending_nulls_first() {
 async fn test_sort_by_date_added_ascending() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let oldest = make_album("Oldest", &aid, Some(2024), -3);
     let newest = make_album("Newest", &aid, Some(2024), 0);
@@ -254,13 +254,13 @@ async fn test_sort_by_artist_ascending() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
 
-    let artist_z = make_artist("Zebra", None);
-    let artist_a = make_artist("Alpha", None);
-    records.insert_artist(&artist_z).await.unwrap();
-    records.insert_artist(&artist_a).await.unwrap();
+    let person_z = make_person("Zebra", None);
+    let person_a = make_person("Alpha", None);
+    records.insert_person(&person_z).await.unwrap();
+    records.insert_person(&person_a).await.unwrap();
 
-    let album_z = make_album("Some Album", &artist_z.id, Some(2020), 0);
-    let album_a = make_album("Another Album", &artist_a.id, Some(2021), 1);
+    let album_z = make_album("Some Album", &person_z.id, Some(2020), 0);
+    let album_a = make_album("Another Album", &person_a.id, Some(2021), 1);
     insert_listed_album(&records, &album_z).await;
     insert_listed_album(&records, &album_a).await;
 
@@ -281,13 +281,13 @@ async fn test_sort_by_artist_uses_sort_name() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
 
-    let artist_the = make_artist("The Zebras", Some("Zebras, The"));
-    let artist_a = make_artist("Alpha", None);
-    records.insert_artist(&artist_the).await.unwrap();
-    records.insert_artist(&artist_a).await.unwrap();
+    let person_the = make_person("The Zebras", Some("Zebras, The"));
+    let person_a = make_person("Alpha", None);
+    records.insert_person(&person_the).await.unwrap();
+    records.insert_person(&person_a).await.unwrap();
 
-    let album_the = make_album("Album By The Zebras", &artist_the.id, Some(2020), 0);
-    let album_a = make_album("Album By Alpha", &artist_a.id, Some(2021), 1);
+    let album_the = make_album("Album By The Zebras", &person_the.id, Some(2020), 0);
+    let album_a = make_album("Album By Alpha", &person_a.id, Some(2021), 1);
     insert_listed_album(&records, &album_the).await;
     insert_listed_album(&records, &album_a).await;
 
@@ -309,8 +309,8 @@ async fn test_multi_criteria_artist_then_year() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
 
-    let artist = make_artist("Same Artist", None);
-    records.insert_artist(&artist).await.unwrap();
+    let artist = make_person("Same Artist", None);
+    records.insert_person(&artist).await.unwrap();
 
     let album_2020 = make_album("Album 2020", &artist.id, Some(2020), 0);
     let album_2024 = make_album("Album 2024", &artist.id, Some(2024), 1);
@@ -345,7 +345,7 @@ async fn test_multi_criteria_artist_then_year() {
 async fn test_album_index_matches_page_position() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     // A handful of albums with distinct titles so a title sort is total.
     let titles = ["Delta", "alpha", "Charlie", "Bravo", "echo"];
@@ -374,7 +374,7 @@ async fn test_album_index_matches_page_position() {
 async fn test_album_index_matches_page_position_default_sort() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     for i in 0..4 {
         insert_listed_album(&records, &make_album(&format!("Album {i}"), &aid, Some(2000), i))
@@ -394,7 +394,7 @@ async fn test_album_index_matches_page_position_default_sort() {
 async fn test_album_index_matches_page_position_on_ties() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     // Many albums sharing one title and one created_at offset: the sort value
     // ties on every row, so only the `a.id` tiebreaker gives a total order.
@@ -418,7 +418,7 @@ async fn test_album_index_matches_page_position_on_ties() {
 async fn test_multi_criteria_year_asc_then_title_asc() {
     let (db, _dir) = bae_store::test_fixtures::temp_db(bae_library::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let aid = insert_default_artist(&records).await;
+    let aid = insert_default_person(&records).await;
 
     let a = make_album("Bravo", &aid, Some(2020), 0);
     let b = make_album("Alpha", &aid, Some(2020), 1);

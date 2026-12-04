@@ -63,7 +63,7 @@ pub struct BridgeAlbumSearchResult {
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeComposerSummary {
-    pub artist_id: String,
+    pub person_id: String,
     pub name: String,
     /// The line under its name: how many works it is credited on.
     pub count_line: BridgeCountLabel,
@@ -91,8 +91,8 @@ pub struct BridgeReleaseRoleSummary {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeTrackRoleSummary {
     pub track: BridgeListedTrack,
-    pub artist_id: String,
-    pub artist_name: String,
+    pub person_id: String,
+    pub person_name: String,
     pub role: crate::types::BridgeCreditRole,
 }
 
@@ -184,7 +184,7 @@ pub struct BridgeComposerSortCriterion {
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeArtistSummary {
-    pub artist_id: String,
+    pub person_id: String,
     pub name: String,
     /// The line under its name: how many albums credit it.
     pub count_line: BridgeCountLabel,
@@ -195,7 +195,7 @@ pub struct BridgeArtistSummary {
 /// stored identity field so equal display names remain distinguishable.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeArtistSearchResult {
-    pub artist: BridgeExistingArtist,
+    pub artist: BridgeExistingPerson,
     pub image: Option<BridgeImageRef>,
     /// The artist's other printed name that the search text matched, which
     /// explains why the picker found the artist.
@@ -207,7 +207,7 @@ impl BridgeArtistSearchResult {
         let bae_views::album_detail::ArtistSearchResult { artist, image, matched_credit_name } =
             result;
         Self {
-            artist: BridgeExistingArtist::from_core(bae_records::ExistingArtist::from(artist)),
+            artist: BridgeExistingPerson::from_core(bae_records::ExistingPerson::from(artist)),
             image: image.map(BridgeImageRef::from_core),
             matched_credit_name,
         }

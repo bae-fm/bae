@@ -56,14 +56,14 @@ internal fun ArtistListContent(
         }
         val context = LocalContext.current
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            items(page.totalCount, key = { index -> page.rowAt(index)?.artistId ?: "artist-slot-$index" }) { index ->
+            items(page.totalCount, key = { index -> page.rowAt(index)?.personId ?: "artist-slot-$index" }) { index ->
                 page.rowAt(index)?.let { artist ->
                     AndroidLibraryRow(
                         title = artist.name,
                         subtitle = context.coreString(artist.countLine),
                         art = artist.image,
                         missing = artist.image == null,
-                        onClick = { onSelectArtist(artist.artistId) },
+                        onClick = { onSelectArtist(artist.personId) },
                     )
                 }
             }

@@ -82,7 +82,7 @@ enum BoardComposers {
 
     private static func composer(_ name: String, works: Int) -> BridgeComposerSummary {
         BridgeComposerSummary(
-            artistId: BoardLibrary.id(name),
+            personId: BoardLibrary.id(name),
             name: name,
             countLine: BridgeCountLabel(key: "core.library.work_count", count: UInt64(works)),
             linkedReleaseCount: Int64(works),
@@ -158,8 +158,8 @@ enum BoardComposers {
                         durationClock: BoardLibrary.clock(3, 0),
                         rating: .hidden
                     ),
-                    artistId: BoardLibrary.id("Ada Lindqvist"),
-                    artistName: "Ada Lindqvist",
+                    personId: BoardLibrary.id("Ada Lindqvist"),
+                    personName: "Ada Lindqvist",
                     role: .word("Composer")
                 )
             )

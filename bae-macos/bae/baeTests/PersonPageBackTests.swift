@@ -57,7 +57,7 @@ struct PersonPageBackTests {
         session.selectArtist("artist-1")
         session.openSeeAll(
             PersonSeeAll(
-                artistId: "artist-1",
+                personId: "artist-1",
                 personName: "Mara Quill",
                 section: .albums
             )
@@ -80,7 +80,7 @@ struct PersonPageBackTests {
         session.selectArtist("artist-1")
         session.openSeeAll(
             PersonSeeAll(
-                artistId: "artist-1",
+                personId: "artist-1",
                 personName: "Mara Quill",
                 section: .albums
             )
@@ -98,7 +98,7 @@ struct PersonPageBackTests {
         session.selectArtist("artist-1")
         session.openSeeAll(
             PersonSeeAll(
-                artistId: "artist-1",
+                personId: "artist-1",
                 personName: "Mara Quill",
                 section: .works
             )
@@ -168,7 +168,7 @@ struct PersonPageBackTests {
         uiStore.openPerson("artist-1")
         session.openSeeAll(
             PersonSeeAll(
-                artistId: "artist-1",
+                personId: "artist-1",
                 personName: "Mara Quill",
                 section: .works
             )

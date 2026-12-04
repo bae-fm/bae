@@ -2,8 +2,8 @@
 //! of the artist's record in MusicBrainz or Discogs. A person links at most
 //! one record in each catalog, and no write removes one.
 
-use super::artist_edits::{
-    artist_to_edit_on, merge_pair_on, ArtistEditError, ArtistEditRefusal, CatalogIdsOfArtistParams,
+use super::person_edits::{
+    merge_pair_on, person_to_edit_on, CatalogIdsOfArtistParams, PersonEditError, PersonEditRefusal,
 };
 use super::*;
 use bae_catalogs::catalog::LookupCatalog;
@@ -17,7 +17,7 @@ pub struct LinkedRecord {
 }
 
 /// The records `artist` links, MusicBrainz first, each at most once.
-pub fn linked_records(artist: &DbArtist) -> Vec<LinkedRecord> {
+pub fn linked_records(artist: &DbPerson) -> Vec<LinkedRecord> {
     let record = |catalog: LookupCatalog, id: &Option<String>| {
         id.as_ref().map(|id| LinkedRecord {
             catalog,
@@ -36,48 +36,48 @@ pub fn linked_records(artist: &DbArtist) -> Vec<LinkedRecord> {
 
 // The artists, each as it shows, that link the record `record` in MusicBrainz.
 coven::read!(
-    writer MusicBrainzHolders(record: String) { shown_artist_id: String },
+    writer MusicBrainzHolders(record: String) { shown_person_id: String },
     r#"
-    SELECT DISTINCT shown.shown_artist_id
-    FROM artists AS artist
-    JOIN artist_shown_as AS shown ON shown.artist_id = artist.id
+    SELECT DISTINCT shown.shown_person_id
+    FROM people AS artist
+    JOIN person_shown_as AS shown ON shown.person_id = artist.id
     WHERE artist.musicbrainz_artist_id = :record
 "#
 );
 
 // The artists, each as it shows, that link the record `record` in Discogs.
 coven::read!(
-    writer DiscogsHolders(record: String) { shown_artist_id: String },
+    writer DiscogsHolders(record: String) { shown_person_id: String },
     r#"
-    SELECT DISTINCT shown.shown_artist_id
-    FROM artists AS artist
-    JOIN artist_shown_as AS shown ON shown.artist_id = artist.id
+    SELECT DISTINCT shown.shown_person_id
+    FROM people AS artist
+    JOIN person_shown_as AS shown ON shown.person_id = artist.id
     WHERE artist.discogs_artist_id = :record
 "#
 );
 
 impl Records {
-    /// Link the artist `artist_id` to the record `record_id` in `catalog`. An
+    /// Link the artist `person_id` to the record `record_id` in `catalog`. An
     /// artist with no record there takes it, and the artists that already
     /// link the same record are merged with it, into the one with the
     /// smallest id (one id is one artist). The artist linking that record
     /// again changes nothing, and one linking a different record in the
     /// catalog is refused. An artist the library no longer holds as one of
     /// its own is refused.
-    pub async fn link_artist_catalog_record(
+    pub async fn link_person_catalog_record(
         &self,
-        artist_id: &str,
+        person_id: &str,
         catalog: LookupCatalog,
         record_id: &str,
-    ) -> Result<(), ArtistEditError> {
+    ) -> Result<(), PersonEditError> {
         let record = record_id.trim().to_owned();
         if record.is_empty() {
-            return Err(WriteError::Refused(ArtistEditRefusal::BlankCatalogRecord));
+            return Err(WriteError::Refused(PersonEditRefusal::BlankCatalogRecord));
         }
-        let artist = artist_id.to_owned();
+        let artist = person_id.to_owned();
         self.store
             .write(move |sql| {
-                artist_to_edit_on(&sql, &artist)?;
+                person_to_edit_on(&sql, &artist)?;
                 let linked = bae_store::statement_row(
                     &sql,
                     &CatalogIdsOfArtistParams { artist: artist.clone() },
@@ -90,7 +90,7 @@ impl Records {
                             &MusicBrainzHoldersParams { record: record.clone() },
                         )?
                         .into_iter()
-                        .map(|holder| holder.shown_artist_id)
+                        .map(|holder| holder.shown_person_id)
                         .collect::<Vec<_>>(),
                     ),
                     LookupCatalog::Discogs => (
@@ -100,13 +100,13 @@ impl Records {
                             &DiscogsHoldersParams { record: record.clone() },
                         )?
                         .into_iter()
-                        .map(|holder| holder.shown_artist_id)
+                        .map(|holder| holder.shown_person_id)
                         .collect::<Vec<_>>(),
                     ),
                 };
                 match held.as_deref() {
                     Some(held) if held != record => {
-                        return Err(WriteError::Refused(ArtistEditRefusal::CatalogRecordTaken {
+                        return Err(WriteError::Refused(PersonEditRefusal::CatalogRecordTaken {
                             artist: artist.clone(),
                             catalog: catalog.as_str(),
                         }));
@@ -117,7 +117,7 @@ impl Records {
                             LookupCatalog::Discogs => (Some(record.as_str()), None),
                             LookupCatalog::MusicBrainz => (None, Some(record.as_str())),
                         };
-                        super::write::update_artist_external_ids_row(
+                        super::write::update_person_external_ids_row(
                             &sql,
                             &artist,
                             discogs,
@@ -140,5 +140,5 @@ impl Records {
 }
 
 #[cfg(test)]
-#[path = "artist_catalog_link_tests.rs"]
+#[path = "person_catalog_link_tests.rs"]
 mod tests;

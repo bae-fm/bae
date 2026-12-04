@@ -103,11 +103,11 @@ pub(super) async fn seed_test_releases(
     track_length_ms: u64,
 ) {
     let records = bae_records::test_fixtures::test_records(db);
-    use bae_records::{DbAlbum, DbArtist, DbRelease, DbTrack};
+    use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
     if releases.is_empty() {
         return;
     }
-    let artist = DbArtist {
+    let artist = DbPerson {
         id: bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf"),
         name: "Artist Name".to_string(),
         sort_name: None,
@@ -115,13 +115,13 @@ pub(super) async fn seed_test_releases(
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     for (release_id, track_ids) in releases {
         let album = DbAlbum::new_test("Album Title", &coven::UuidIds);
         let release = DbRelease::new_test(&album.id, release_id);
         records.insert_album(&album).await.unwrap();
         records
-            .insert_album_artist(&bae_records::DbAlbumArtist::new_test(&album.id, &artist.id))
+            .insert_album_person(&bae_records::DbAlbumPerson::new_test(&album.id, &artist.id))
             .await
             .unwrap();
         records.insert_release(&release).await.unwrap();

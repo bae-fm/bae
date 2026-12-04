@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS composer_detail_row (
     -- The row's number: what a screen tells it apart by.
     entry       INTEGER PRIMARY KEY,
     -- The composer, as the composer list shows it.
-    artist_id   TEXT NOT NULL,
+    person_id   TEXT NOT NULL,
     -- The part of the page: 0 the works, 1 the release credits, 2 the track
     -- credits.
     section     INTEGER NOT NULL CHECK (section IN (0, 1, 2)),
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS composer_detail_row (
     sort_place INTEGER NOT NULL GENERATED ALWAYS AS (COALESCE(place, 0)) VIRTUAL,
     sort_title BLOB NOT NULL GENERATED ALWAYS AS (COALESCE(title_sort_key, X'')) VIRTUAL,
     sort_position INTEGER NOT NULL GENERATED ALWAYS AS (COALESCE(position, 0)) VIRTUAL,
-    UNIQUE (artist_id, section, group_id, item_id),
+    UNIQUE (person_id, section, group_id, item_id),
     CHECK ((section = 0) = (title_sort_key IS NOT NULL)),
     CHECK ((section = 0) = (group_album IS NULL)),
     CHECK ((section = 0) = (group_order IS NULL)),
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS composer_detail_row (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_composer_detail_row_order ON composer_detail_row
-    (artist_id, section, group_title_sort_key, sort_group_album, sort_group_order, group_id, sort_place, sort_title, sort_position, item_id);
+    (person_id, section, group_title_sort_key, sort_group_album, sort_group_order, group_id, sort_place, sort_title, sort_position, item_id);
 
 CREATE INDEX IF NOT EXISTS idx_composer_detail_row_item ON composer_detail_row (item_id);
 
@@ -70,19 +70,19 @@ CREATE INDEX IF NOT EXISTS idx_composer_detail_row_item ON composer_detail_row (
 -- the heading work through its parts (CROSS JOIN keeps that order), so it
 -- costs the work's parts rather than every work the artist is credited on.
 CREATE VIEW IF NOT EXISTS composer_detail_works AS
-SELECT credited.artist_id, part.parent_work_id AS group_id, parent.title AS group_title,
+SELECT credited.person_id, part.parent_work_id AS group_id, parent.title AS group_title,
        1 AS place, work.title, credited.work_id AS item_id
 FROM composer_work credited
 JOIN work_parts part ON part.child_work_id = credited.work_id
 JOIN works parent ON parent.id = part.parent_work_id
 JOIN works work ON work.id = credited.work_id
 UNION
-SELECT credited.artist_id, parent.id, parent.title, 0, parent.title, parent.id
+SELECT credited.person_id, parent.id, parent.title, 0, parent.title, parent.id
 FROM works parent
 CROSS JOIN work_parts part ON part.parent_work_id = parent.id
 CROSS JOIN composer_work credited ON credited.work_id = part.child_work_id
 UNION
-SELECT credited.artist_id, work.id, work.title, 0, work.title, work.id
+SELECT credited.person_id, work.id, work.title, 0, work.title, work.id
 FROM composer_work credited
 JOIN works work ON work.id = credited.work_id
 WHERE NOT EXISTS (SELECT 1 FROM work_parts part WHERE part.child_work_id = credited.work_id);
@@ -90,18 +90,18 @@ WHERE NOT EXISTS (SELECT 1 FROM work_parts part WHERE part.child_work_id = credi
 -- The credit rows of every composer's page: each unlinked credit under its
 -- release.
 CREATE VIEW IF NOT EXISTS composer_detail_credits AS
-SELECT unlinked.artist_id, 1 AS section, unlinked.release_id AS group_id,
+SELECT unlinked.person_id, 1 AS section, unlinked.release_id AS group_id,
        album.title AS group_title, album.id AS group_album, r.album_order AS group_order,
        NULL AS place, rar.position, unlinked.credit_id AS item_id
 FROM composer_unlinked_credit unlinked
-JOIN release_artist_roles rar ON rar.id = unlinked.credit_id
+JOIN release_person_roles rar ON rar.id = unlinked.credit_id
 JOIN releases r ON r.id = unlinked.release_id
 JOIN albums album ON album.id = r.album_id
 UNION ALL
-SELECT unlinked.artist_id, 2, unlinked.release_id, album.title, album.id, r.album_order,
+SELECT unlinked.person_id, 2, unlinked.release_id, album.title, album.id, r.album_order,
        t.position, tar.position, unlinked.credit_id
 FROM composer_unlinked_credit unlinked
-JOIN track_artist_roles tar ON tar.id = unlinked.credit_id
+JOIN track_person_roles tar ON tar.id = unlinked.credit_id
 JOIN tracks t ON t.id = tar.track_id
 JOIN releases r ON r.id = unlinked.release_id
 JOIN albums album ON album.id = r.album_id;
@@ -113,21 +113,21 @@ JOIN albums album ON album.id = r.album_id;
 -- `composer_detail_credits`: each adds and removes only the rows that differ
 -- and updates a row in place where only what it sorts by changed. The views
 -- hold no rows; they name the statements their INSTEAD OF triggers run.
-CREATE VIEW IF NOT EXISTS composer_detail_work_refresh AS SELECT NULL AS artist_id, NULL AS work_id WHERE 0;
+CREATE VIEW IF NOT EXISTS composer_detail_work_refresh AS SELECT NULL AS person_id, NULL AS work_id WHERE 0;
 
 CREATE TRIGGER IF NOT EXISTS composer_detail_work_refresh INSTEAD OF INSERT ON composer_detail_work_refresh
 BEGIN
     DELETE FROM composer_detail_row
-    WHERE artist_id = NEW.artist_id AND section = 0 AND item_id = NEW.work_id
+    WHERE person_id = NEW.person_id AND section = 0 AND item_id = NEW.work_id
       AND group_id NOT IN (
           SELECT group_id FROM composer_detail_works
-          WHERE artist_id = NEW.artist_id AND item_id = NEW.work_id);
-    INSERT INTO composer_detail_row (artist_id, section, group_id, group_title_sort_key, place, title_sort_key, item_id)
-    SELECT artist_id, 0, group_id, bae_name_key(group_title, language), place,
+          WHERE person_id = NEW.person_id AND item_id = NEW.work_id);
+    INSERT INTO composer_detail_row (person_id, section, group_id, group_title_sort_key, place, title_sort_key, item_id)
+    SELECT person_id, 0, group_id, bae_name_key(group_title, language), place,
            bae_name_key(title, language), item_id
     FROM composer_detail_works CROSS JOIN (SELECT language FROM name_sort)
-    WHERE artist_id = NEW.artist_id AND item_id = NEW.work_id
-    ON CONFLICT (artist_id, section, group_id, item_id) DO UPDATE SET
+    WHERE person_id = NEW.person_id AND item_id = NEW.work_id
+    ON CONFLICT (person_id, section, group_id, item_id) DO UPDATE SET
         group_title_sort_key = excluded.group_title_sort_key,
         title_sort_key = excluded.title_sort_key
     WHERE composer_detail_row.group_title_sort_key IS NOT excluded.group_title_sort_key
@@ -140,17 +140,17 @@ CREATE TRIGGER IF NOT EXISTS composer_detail_credit_refresh INSTEAD OF INSERT ON
 BEGIN
     DELETE FROM composer_detail_row
     WHERE item_id = NEW.credit_id AND section <> 0
-      AND (artist_id, section, group_id) NOT IN (
-          SELECT artist_id, section, group_id FROM composer_detail_credits
+      AND (person_id, section, group_id) NOT IN (
+          SELECT person_id, section, group_id FROM composer_detail_credits
           WHERE item_id = NEW.credit_id);
     INSERT INTO composer_detail_row
-        (artist_id, section, group_id, group_title_sort_key, group_album, group_order, place,
+        (person_id, section, group_id, group_title_sort_key, group_album, group_order, place,
          position, item_id)
-    SELECT artist_id, section, group_id, bae_name_key(group_title, language), group_album,
+    SELECT person_id, section, group_id, bae_name_key(group_title, language), group_album,
            group_order, place, position, item_id
     FROM composer_detail_credits CROSS JOIN (SELECT language FROM name_sort)
     WHERE item_id = NEW.credit_id
-    ON CONFLICT (artist_id, section, group_id, item_id) DO UPDATE SET
+    ON CONFLICT (person_id, section, group_id, item_id) DO UPDATE SET
         group_title_sort_key = excluded.group_title_sort_key,
         group_album = excluded.group_album,
         group_order = excluded.group_order
@@ -164,18 +164,18 @@ END;
 -- parts is credited there.
 CREATE TRIGGER IF NOT EXISTS composer_detail_work_credited AFTER INSERT ON composer_work
 BEGIN
-    INSERT INTO composer_detail_work_refresh (artist_id, work_id)
-    SELECT NEW.artist_id, NEW.work_id
+    INSERT INTO composer_detail_work_refresh (person_id, work_id)
+    SELECT NEW.person_id, NEW.work_id
     UNION ALL
-    SELECT NEW.artist_id, parent_work_id FROM work_parts WHERE child_work_id = NEW.work_id;
+    SELECT NEW.person_id, parent_work_id FROM work_parts WHERE child_work_id = NEW.work_id;
 END;
 
 CREATE TRIGGER IF NOT EXISTS composer_detail_work_uncredited AFTER DELETE ON composer_work
 BEGIN
-    INSERT INTO composer_detail_work_refresh (artist_id, work_id)
-    SELECT OLD.artist_id, OLD.work_id
+    INSERT INTO composer_detail_work_refresh (person_id, work_id)
+    SELECT OLD.person_id, OLD.work_id
     UNION ALL
-    SELECT OLD.artist_id, parent_work_id FROM work_parts WHERE child_work_id = OLD.work_id;
+    SELECT OLD.person_id, parent_work_id FROM work_parts WHERE child_work_id = OLD.work_id;
 END;
 
 -- A part joining a work moves the part on every page it is credited on, and
@@ -183,10 +183,10 @@ END;
 -- which work it is part of: its row's id is made of the two works.
 CREATE TRIGGER IF NOT EXISTS composer_detail_part_added AFTER INSERT ON work_parts
 BEGIN
-    INSERT INTO composer_detail_work_refresh (artist_id, work_id)
-    SELECT artist_id, NEW.child_work_id FROM composer_work WHERE work_id = NEW.child_work_id
+    INSERT INTO composer_detail_work_refresh (person_id, work_id)
+    SELECT person_id, NEW.child_work_id FROM composer_work WHERE work_id = NEW.child_work_id
     UNION ALL
-    SELECT artist_id, NEW.parent_work_id FROM composer_work WHERE work_id = NEW.child_work_id;
+    SELECT person_id, NEW.parent_work_id FROM composer_work WHERE work_id = NEW.child_work_id;
 END;
 
 -- A work retitled changes every row that shows its title: its own on the
@@ -195,14 +195,14 @@ END;
 CREATE TRIGGER IF NOT EXISTS composer_detail_work_retitled AFTER UPDATE OF title ON works
 WHEN OLD.title IS NOT NEW.title
 BEGIN
-    INSERT INTO composer_detail_work_refresh (artist_id, work_id)
-    SELECT artist_id, NEW.id FROM composer_work WHERE work_id = NEW.id
+    INSERT INTO composer_detail_work_refresh (person_id, work_id)
+    SELECT person_id, NEW.id FROM composer_work WHERE work_id = NEW.id
     UNION
-    SELECT credited.artist_id, NEW.id FROM work_parts part
+    SELECT credited.person_id, NEW.id FROM work_parts part
     JOIN composer_work credited ON credited.work_id = part.child_work_id
     WHERE part.parent_work_id = NEW.id
     UNION
-    SELECT credited.artist_id, credited.work_id FROM work_parts part
+    SELECT credited.person_id, credited.work_id FROM work_parts part
     JOIN composer_work credited ON credited.work_id = part.child_work_id
     WHERE part.parent_work_id = NEW.id;
 END;

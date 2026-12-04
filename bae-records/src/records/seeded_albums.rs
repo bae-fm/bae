@@ -9,7 +9,7 @@ use super::*;
 /// release shows with its copies, and the audio its tracks play.
 pub struct SeededAlbum {
     pub album: DbAlbum,
-    pub credits: Vec<DbAlbumArtist>,
+    pub credits: Vec<DbAlbumPerson>,
     pub release: DbRelease,
     /// The release's one medium, which its tracks sit on.
     pub medium: DbReleaseMedium,
@@ -89,11 +89,11 @@ impl SeededFiles {
 }
 
 impl Records {
-    /// Insert `artists`, then every album with its credits, release, tracks
+    /// Insert `people`, then every album with its credits, release, tracks
     /// and cover, in one transaction: the library holds all of them or none.
     pub async fn insert_seeded_albums(
         &self,
-        artists: Vec<DbArtist>,
+        artists: Vec<DbPerson>,
         albums: Vec<SeededAlbum>,
     ) -> Result<(), IdentityWriteError> {
         // Each cover's copies, then each release file's original, are staged
@@ -123,12 +123,12 @@ impl Records {
                     let tx = &sql;
                     let mut covers = covers.into_iter();
                     for artist in &artists {
-                        insert_artist_row(tx, artist)?;
+                        insert_person_row(tx, artist)?;
                     }
                     for (seeded, pressing) in albums.iter().zip(&pressing) {
                         insert_album_row(tx, &seeded.album)?;
                         for credit in &seeded.credits {
-                            insert_album_artist_row(tx, credit)?;
+                            insert_album_person_row(tx, credit)?;
                         }
                         insert_release_row(tx, &seeded.release, &pressing_write(pressing))?;
                         insert_release_medium_row(tx, &seeded.medium)?;

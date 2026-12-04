@@ -97,7 +97,7 @@ pub enum PrepareStep {
     ValidatingSourceFiles,
     /// Asking Discogs for the pictures of the artists the import creates.
     /// Reported only by an import that creates one.
-    FetchingArtistPictures,
+    FetchingPersonPictures,
 }
 
 /// Which step of an import is in progress, for the candidate progress UI. The

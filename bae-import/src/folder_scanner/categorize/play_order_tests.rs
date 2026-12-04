@@ -252,14 +252,14 @@ fn a_catalog_tracklist_lands_on_the_files_its_numbers_are_tagged_with() {
         crate::ReleaseUserEdit {
             metadata: crate::ReleaseMetadataEdit {
                 album_title: "Album Title".into(),
-                album_artist_assignments: Vec::new(),
+                album_person_assignments: Vec::new(),
                 album_year: None,
                 pressing: Default::default(),
                 tracks: ["Catalog One", "Catalog Two", "Catalog Three"]
                     .into_iter()
                     .map(|title| crate::TrackUserEdit {
                         title: title.into(),
-                        artist_assignments: crate::TrackArtistAssignments::AlbumArtists,
+                        person_assignments: crate::TrackPersonAssignments::AlbumPeople,
                         file: None,
                     })
                     .collect(),

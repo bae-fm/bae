@@ -61,9 +61,9 @@ struct ReleaseMetadataTrackRow: View {
         .frame(width: columns.artist)
     }
 
-    private func updateArtists(_ assignments: BridgeTrackArtistAssignments) {
+    private func updateArtists(_ assignments: BridgeTrackPersonAssignments) {
         var edited = track
-        edited.artistAssignments = assignments
+        edited.personAssignments = assignments
         Task { await onChange(edited) }
     }
 }

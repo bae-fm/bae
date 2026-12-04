@@ -89,7 +89,7 @@ struct ImportMappingPane: View {
                 card: ReleaseEditorCard(
                     values: { edit },
                     pressingOffers: draft.pressingOffers,
-                    albumArtists: draft.albumArtists,
+                    albumPeople: draft.albumPeople,
                     writer: editActions,
                     cover: ReleaseCover(
                         content: coverContent,

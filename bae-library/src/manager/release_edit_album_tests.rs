@@ -86,8 +86,8 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
     let mut deleted_pick = manager.open_release_edit(&release.id).await.unwrap();
     deleted_pick.album_pick =
         bae_import::AlbumPick::Album { album_id: "no-such-album".to_string() };
-    deleted_pick.edit.set_album_artists(vec![bae_import::Credited::plain(
-        bae_import::ArtistAssignment::named("Artist Name"),
+    deleted_pick.edit.set_album_people(vec![bae_import::Credited::plain(
+        bae_import::PersonAssignment::named("Artist Name"),
     )]);
     let refused = manager.save_release_edit(deleted_pick.clone(), super::GonePick::Refuse).await;
     assert!(
@@ -127,8 +127,8 @@ async fn a_picked_new_album_files_the_release_under_a_fresh_album() {
     let mut form = manager.open_release_edit(&release.id).await.unwrap();
     form.album_pick = bae_import::AlbumPick::New;
     assert_eq!(draft_now(manager, &form).await.album, DraftAlbum::PickedNew);
-    form.edit.set_album_artists(vec![bae_import::Credited::plain(
-        bae_import::ArtistAssignment::named("Artist Name"),
+    form.edit.set_album_people(vec![bae_import::Credited::plain(
+        bae_import::PersonAssignment::named("Artist Name"),
     )]);
     manager.save_release_edit(form, super::GonePick::Unpick).await.unwrap();
 

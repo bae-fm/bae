@@ -124,9 +124,9 @@ async fn automatic_with_no_stored_verdict_owes_a_run() {
 /// answer with the release it became.
 async fn imported(handle: &crate::ImportServiceHandle, key: &crate::CandidateKey) -> String {
     handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             key,
-            vec![crate::Credited::plain(crate::ArtistAssignment::named("Artist Name"))],
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Artist Name"))],
         )
         .await
         .unwrap();
@@ -171,9 +171,9 @@ async fn an_imported_candidate_s_pane_answers_that_its_files_are_imported() {
     let album = handle.set_candidate_album(&key, crate::AlbumPick::Records).await;
     assert!(already_imported(&album, &release_id), "{album:?}");
     let artists = handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &key,
-            vec![crate::Credited::plain(crate::ArtistAssignment::named("Other Artist"))],
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Other Artist"))],
         )
         .await;
     assert!(already_imported(&artists, &release_id), "{artists:?}");

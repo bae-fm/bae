@@ -11,24 +11,24 @@ use time::UtcDateTime;
 
 use crate::credits::CreditName;
 use crate::{
-    DbAlbum, DbArtist, DbReleaseArtistRole, DbTrack, DbTrackArtistRole, DbTrackWork, DbWork,
+    DbAlbum, DbPerson, DbReleasePersonRole, DbTrack, DbTrackPersonRole, DbTrackWork, DbWork,
 };
 
 coven::fragment!(
-    ArtistRecord,
+    PersonRecord,
     r#"
-    SELECT artist.id AS artist_id, artist.name, artist.sort_name, artist.discogs_artist_id,
+    SELECT artist.id AS person_id, artist.name, artist.sort_name, artist.discogs_artist_id,
            artist.musicbrainz_artist_id, artist.created_at
-    FROM artists AS artist
+    FROM people AS artist
 "#
 );
 
-impl ArtistRecord {
+impl PersonRecord {
     /// The artist.
-    pub fn into_artist(self) -> Result<DbArtist, DbError> {
+    pub fn into_person(self) -> Result<DbPerson, DbError> {
         let created_at = timestamp("an artist's created_at", &self.created_at)?;
-        Ok(DbArtist {
-            id: self.artist_id,
+        Ok(DbPerson {
+            id: self.person_id,
             name: self.name,
             sort_name: self.sort_name,
             discogs_artist_id: self.discogs_artist_id,
@@ -230,21 +230,21 @@ coven::fragment!(
         credit_name: Option<String>,
     },
     r#"
-    SELECT role.id AS role_id, role.release_id, role.artist_id, role.position, role.source,
+    SELECT role.id AS role_id, role.release_id, role.person_id, role.position, role.source,
            role.role, role.role_words, role.qualifiers, role.created_at,
-           (SELECT printed.name_key FROM artist_credits AS printed
-            WHERE printed.artist_id = role.artist_id
+           (SELECT printed.name_key FROM person_credits AS printed
+            WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name_key,
-           (SELECT printed.name FROM artist_credits AS printed
-            WHERE printed.artist_id = role.artist_id
+           (SELECT printed.name FROM person_credits AS printed
+            WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name
-    FROM release_artist_roles AS role
+    FROM release_person_roles AS role
 "#
 );
 
 impl ReleaseRoleCredit {
     /// The credit.
-    pub fn into_role(self) -> Result<DbReleaseArtistRole, DbError> {
+    pub fn into_role(self) -> Result<DbReleasePersonRole, DbError> {
         let stored = StoredRole {
             id: &self.role_id,
             source: &self.source,
@@ -256,10 +256,10 @@ impl ReleaseRoleCredit {
             created_at: &self.created_at,
         };
         let ReadRole { source, role, credit, created_at } = stored.read()?;
-        Ok(DbReleaseArtistRole {
+        Ok(DbReleasePersonRole {
             id: self.role_id,
             release_id: self.release_id,
-            artist_id: self.artist_id,
+            person_id: self.person_id,
             position: self.position,
             source,
             role,
@@ -277,21 +277,21 @@ coven::fragment!(
         credit_name: Option<String>,
     },
     r#"
-    SELECT role.id AS role_id, role.track_id, role.artist_id, role.position, role.source,
+    SELECT role.id AS role_id, role.track_id, role.person_id, role.position, role.source,
            role.role, role.role_words, role.qualifiers, role.created_at,
-           (SELECT printed.name_key FROM artist_credits AS printed
-            WHERE printed.artist_id = role.artist_id
+           (SELECT printed.name_key FROM person_credits AS printed
+            WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name_key,
-           (SELECT printed.name FROM artist_credits AS printed
-            WHERE printed.artist_id = role.artist_id
+           (SELECT printed.name FROM person_credits AS printed
+            WHERE printed.person_id = role.person_id
               AND printed.name_key = role.credit_key) AS credit_name
-    FROM track_artist_roles AS role
+    FROM track_person_roles AS role
 "#
 );
 
 impl TrackRoleCredit {
     /// The credit.
-    pub fn into_role(self) -> Result<DbTrackArtistRole, DbError> {
+    pub fn into_role(self) -> Result<DbTrackPersonRole, DbError> {
         let stored = StoredRole {
             id: &self.role_id,
             source: &self.source,
@@ -303,10 +303,10 @@ impl TrackRoleCredit {
             created_at: &self.created_at,
         };
         let ReadRole { source, role, credit, created_at } = stored.read()?;
-        Ok(DbTrackArtistRole {
+        Ok(DbTrackPersonRole {
             id: self.role_id,
             track_id: self.track_id,
-            artist_id: self.artist_id,
+            person_id: self.person_id,
             position: self.position,
             source,
             role,
@@ -413,10 +413,10 @@ impl AlbumRecord {
 
 // The artist each artist shows as after merges, itself unless it was merged.
 coven::fragment!(
-    ShownArtist,
+    ShownPerson,
     r#"
-    SELECT shown.artist_id, shown.shown_artist_id
-    FROM artist_shown_as AS shown
+    SELECT shown.person_id, shown.shown_person_id
+    FROM person_shown_as AS shown
 "#
 );
 

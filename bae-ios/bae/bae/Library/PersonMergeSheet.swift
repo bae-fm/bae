@@ -7,7 +7,7 @@ import SwiftUI
 /// sheet, or goes back to the field from the second step; Merge writes the
 /// merge and closes the sheet.
 struct PersonMergeSheet: View {
-    let artistId: String
+    let personId: String
     let name: String
 
     /// Where the person has got to: finding the other person, or confirming
@@ -16,10 +16,10 @@ struct PersonMergeSheet: View {
     private var picked: String?
     private let initialText: String
 
-    /// The sheet for the person `artistId` names; `text` and `picked` set
+    /// The sheet for the person `personId` names; `text` and `picked` set
     /// where the person has got to, for a shot.
-    init(artistId: String, name: String, text: String = "", picked: String? = nil) {
-        self.artistId = artistId
+    init(personId: String, name: String, text: String = "", picked: String? = nil) {
+        self.personId = personId
         self.name = name
         self.initialText = text
         self._picked = State(initialValue: picked)
@@ -27,10 +27,10 @@ struct PersonMergeSheet: View {
 
     var body: some View {
         if let picked {
-            PersonMergeConfirmation(artistId: artistId, otherId: picked) { self.picked = nil }
+            PersonMergeConfirmation(personId: personId, otherId: picked) { self.picked = nil }
         }
         else {
-            PersonMergeFinder(artistId: artistId, name: name, text: initialText) { picked = $0 }
+            PersonMergeFinder(personId: personId, name: name, text: initialText) { picked = $0 }
         }
     }
 }
@@ -40,7 +40,7 @@ struct PersonMergeSheet: View {
 /// the sheet, each with the sections their page has. Picking one hands its id
 /// to `onPick`.
 private struct PersonMergeFinder: View {
-    let artistId: String
+    let personId: String
     let name: String
     let onPick: (String) -> Void
 
@@ -53,8 +53,8 @@ private struct PersonMergeFinder: View {
     @FocusState
     private var isFieldFocused: Bool
 
-    init(artistId: String, name: String, text: String, onPick: @escaping (String) -> Void) {
-        self.artistId = artistId
+    init(personId: String, name: String, text: String, onPick: @escaping (String) -> Void) {
+        self.personId = personId
         self.name = name
         self._text = State(initialValue: text)
         self.onPick = onPick
@@ -75,7 +75,7 @@ private struct PersonMergeFinder: View {
                 }
                 PaginatedListContainer(key: text) {
                     PaginatedList(
-                        queries: reads.mergeFinder(artistId, text),
+                        queries: reads.mergeFinder(personId, text),
                         onError: { [messages] in messages.show($0) }
                     )
                 } content: { list in
@@ -130,7 +130,7 @@ private struct MergeCandidateRows: View {
 /// first. Merge hands the choice to core and closes the sheet; Cancel goes
 /// back to the finder (`back`).
 private struct PersonMergeConfirmation: View {
-    let artistId: String
+    let personId: String
     let otherId: String
     let back: () -> Void
 
@@ -149,8 +149,8 @@ private struct PersonMergeConfirmation: View {
 
     var body: some View {
         LiveReadContainer(
-            key: [artistId, otherId],
-            open: { reads.mergePreview(artistId, otherId) }
+            key: [personId, otherId],
+            open: { reads.mergePreview(personId, otherId) }
         ) { state, retry in
             switch state {
             case .reading:
@@ -209,12 +209,12 @@ private struct PersonMergeConfirmation: View {
     }
 
     private func merge() {
-        let (artistId, otherId, kept) = (
-            artistId, otherId, keepsOther ? BridgeKeptName.other : .this
+        let (personId, otherId, kept) = (
+            personId, otherId, keepsOther ? BridgeKeptName.other : .this
         )
         let merge = writes.merge
-        messages.perform("merge artist \(artistId) with \(otherId)") {
-            try await merge(artistId, otherId, kept)
+        messages.perform("merge artist \(personId) with \(otherId)") {
+            try await merge(personId, otherId, kept)
         }
         dismiss()
     }

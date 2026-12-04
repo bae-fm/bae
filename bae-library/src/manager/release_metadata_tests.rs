@@ -54,8 +54,8 @@ async fn release_metadata_edit_preserves_records_and_audio() {
             &release.id,
             &bae_import::ReleaseMetadataEdit {
                 album_title: "Edited Album".to_string(),
-                album_artist_assignments: vec![bae_import::Credited::plain(
-                    bae_import::ArtistAssignment::named("Edited Album Artist"),
+                album_person_assignments: vec![bae_import::Credited::plain(
+                    bae_import::PersonAssignment::named("Edited Album Artist"),
                 )],
                 album_year: Some(1984),
                 pressing: bae_types::pressing::TypedPressing {
@@ -68,8 +68,8 @@ async fn release_metadata_edit_preserves_records_and_audio() {
                 },
                 tracks: vec![bae_import::TrackUserEdit {
                     title: "Edited Track".to_string(),
-                    artist_assignments: bae_import::TrackArtistAssignments::Explicit(vec![
-                        bae_import::Credited::plain(bae_import::ArtistAssignment::named(
+                    person_assignments: bae_import::TrackPersonAssignments::Explicit(vec![
+                        bae_import::Credited::plain(bae_import::PersonAssignment::named(
                             "Edited Track Artist",
                         )),
                     ]),
@@ -119,7 +119,7 @@ async fn release_metadata_edit_preserves_records_and_audio() {
     assert_eq!(
         manager
             .records
-            .get_shown_artists_for_track(&track.id)
+            .get_shown_people_for_track(&track.id)
             .await
             .unwrap()
             .into_iter()
@@ -137,12 +137,12 @@ async fn a_named_album_artist_is_new_and_the_same_artist_picked_is_linked() {
     let (manager, _temp_dir, album, release) = manager_with_release().await;
     let edit = |assignments| bae_import::ReleaseMetadataEdit {
         album_title: "Album Title".to_string(),
-        album_artist_assignments: assignments,
+        album_person_assignments: assignments,
         album_year: None,
         pressing: Default::default(),
         tracks: Vec::new(),
     };
-    let named = |name: &str| bae_import::Credited::plain(bae_import::ArtistAssignment::named(name));
+    let named = |name: &str| bae_import::Credited::plain(bae_import::PersonAssignment::named(name));
     manager
         .library
         .manager()
@@ -152,13 +152,13 @@ async fn a_named_album_artist_is_new_and_the_same_artist_picked_is_linked() {
         )
         .await
         .unwrap();
-    let artists = manager.library.manager().get_artists_for_album(&album.id).await.unwrap();
+    let artists = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
 
     let picked = artists
         .iter()
         .map(|credit| {
-            bae_import::Credited::plain(bae_import::ArtistAssignment::picked(
-                bae_records::ExistingArtist::from(credit.artist.clone()),
+            bae_import::Credited::plain(bae_import::PersonAssignment::picked(
+                bae_records::ExistingPerson::from(credit.artist.clone()),
             ))
         })
         .collect();
@@ -169,7 +169,7 @@ async fn a_named_album_artist_is_new_and_the_same_artist_picked_is_linked() {
         .await
         .unwrap();
 
-    assert_eq!(manager.library.manager().get_artists_for_album(&album.id).await.unwrap(), artists);
+    assert_eq!(manager.library.manager().get_people_for_album(&album.id).await.unwrap(), artists);
     assert_eq!(
         artists.into_iter().map(|artist| artist.artist.name).collect::<Vec<_>>(),
         vec!["Album Artist One", "Album Artist Two"]
@@ -183,10 +183,10 @@ async fn an_album_credit_list_naming_one_artist_twice_keeps_both_credits() {
     let (manager, _temp_dir, album, release) = manager_with_release().await;
     let edit = bae_import::ReleaseMetadataEdit {
         album_title: "Album Title".to_string(),
-        album_artist_assignments: vec![
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist One")),
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist Two")),
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist One")),
+        album_person_assignments: vec![
+            bae_import::Credited::plain(bae_import::PersonAssignment::named("Album Artist One")),
+            bae_import::Credited::plain(bae_import::PersonAssignment::named("Album Artist Two")),
+            bae_import::Credited::plain(bae_import::PersonAssignment::named("Album Artist One")),
         ],
         album_year: None,
         pressing: Default::default(),
@@ -195,7 +195,7 @@ async fn an_album_credit_list_naming_one_artist_twice_keeps_both_credits() {
 
     manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
 
-    let artists = manager.library.manager().get_artists_for_album(&album.id).await.unwrap();
+    let artists = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
     assert_eq!(
         artists.iter().map(|artist| artist.artist.name.as_str()).collect::<Vec<_>>(),
         vec!["Album Artist One", "Album Artist Two", "Album Artist One"]
@@ -204,26 +204,26 @@ async fn an_album_credit_list_naming_one_artist_twice_keeps_both_credits() {
 }
 
 /// An edit of a two-track release crediting two album artists and, per track,
-/// the artists `track_artists` names, in order.
-fn credited_release_edit(track_artists: [&[&str]; 2]) -> bae_import::ReleaseMetadataEdit {
+/// the artists `track_people` names, in order.
+fn credited_release_edit(track_people: [&[&str]; 2]) -> bae_import::ReleaseMetadataEdit {
     bae_import::ReleaseMetadataEdit {
         album_title: "Album Title".to_string(),
-        album_artist_assignments: vec![
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist One")),
-            bae_import::Credited::plain(bae_import::ArtistAssignment::named("Album Artist Two")),
+        album_person_assignments: vec![
+            bae_import::Credited::plain(bae_import::PersonAssignment::named("Album Artist One")),
+            bae_import::Credited::plain(bae_import::PersonAssignment::named("Album Artist Two")),
         ],
         album_year: Some(2024),
         pressing: Default::default(),
-        tracks: track_artists
+        tracks: track_people
             .iter()
             .enumerate()
             .map(|(index, artists)| bae_import::TrackUserEdit {
                 title: format!("Track {}", index + 1),
-                artist_assignments: bae_import::TrackArtistAssignments::Explicit(
+                person_assignments: bae_import::TrackPersonAssignments::Explicit(
                     artists
                         .iter()
                         .map(|name| {
-                            bae_import::Credited::plain(bae_import::ArtistAssignment::named(*name))
+                            bae_import::Credited::plain(bae_import::PersonAssignment::named(*name))
                         })
                         .collect(),
                 ),
@@ -234,13 +234,13 @@ fn credited_release_edit(track_artists: [&[&str]; 2]) -> bae_import::ReleaseMeta
 }
 
 /// The artists each track of `release_id` shows, in order of the tracks.
-async fn shown_track_artists(manager: &LibraryManager, release_id: &str) -> Vec<Vec<String>> {
+async fn shown_track_people(manager: &LibraryManager, release_id: &str) -> Vec<Vec<String>> {
     let mut shown = Vec::new();
     for track in manager.records.get_tracks_for_release(release_id).await.unwrap() {
         shown.push(
             manager
                 .records
-                .get_shown_artists_for_track(&track.id)
+                .get_shown_people_for_track(&track.id)
                 .await
                 .unwrap()
                 .into_iter()
@@ -263,7 +263,7 @@ async fn saving_unchanged_metadata_keeps_the_credits() {
         &["Track Artist One", "Track Artist Three"],
     ]);
     manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
-    let credits = shown_track_artists(manager.library.manager(), &release.id).await;
+    let credits = shown_track_people(manager.library.manager(), &release.id).await;
     assert_eq!(
         credits,
         [["Track Artist One", "Track Artist Two"], ["Track Artist One", "Track Artist Three"]]
@@ -271,7 +271,7 @@ async fn saving_unchanged_metadata_keeps_the_credits() {
 
     manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
 
-    assert_eq!(shown_track_artists(manager.library.manager(), &release.id).await, credits);
+    assert_eq!(shown_track_people(manager.library.manager(), &release.id).await, credits);
 }
 
 /// Changing one track's credit saves the credits the edit names: the track
@@ -307,7 +307,7 @@ async fn changing_one_track_credit_saves_the_credits_the_edit_names() {
         .unwrap();
 
     assert_eq!(
-        shown_track_artists(manager.library.manager(), &release.id).await,
+        shown_track_people(manager.library.manager(), &release.id).await,
         [["Track Artist One", "Track Artist Four"], ["Track Artist One", "Track Artist Three"]]
     );
 }

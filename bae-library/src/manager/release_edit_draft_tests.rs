@@ -71,12 +71,12 @@ async fn draft_until(
 }
 
 /// A credit that is new, with the library artists of its name that it suggests.
-fn new_suggesting(suggested: Vec<bae_records::ExistingArtist>) -> bae_import::ArtistStanding {
+fn new_suggesting(suggested: Vec<bae_records::ExistingPerson>) -> bae_import::PersonStanding {
     let suggested: Vec<_> = suggested
         .into_iter()
-        .map(|artist| bae_import::SuggestedArtist { artist, image: None })
+        .map(|artist| bae_import::SuggestedPerson { artist, image: None })
         .collect();
-    bae_import::ArtistStanding::New { suggested: (!suggested.is_empty()).then_some(suggested) }
+    bae_import::PersonStanding::New { suggested: (!suggested.is_empty()).then_some(suggested) }
 }
 
 /// The live draft of `form`.
@@ -92,14 +92,14 @@ async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
     let manager = test.library.manager();
     let release_id = release_of_two_tracks(manager).await;
     let mut form = manager.open_release_edit(&release_id).await.unwrap();
-    form.edit.set_album_artists(vec![bae_import::Credited::plain(
-        bae_import::ArtistAssignment::named("Newcomer"),
+    form.edit.set_album_people(vec![bae_import::Credited::plain(
+        bae_import::PersonAssignment::named("Newcomer"),
     )]);
     let draft = draft_of(manager, &form);
-    let stands = |wanted: bae_import::ArtistStanding| {
+    let stands = |wanted: bae_import::PersonStanding| {
         move |draft: &Option<bae_import::ReleaseEditDraft>| {
             draft.as_ref().is_some_and(|draft| {
-                draft.album_artists.as_ref().is_some_and(|field| {
+                draft.album_people.as_ref().is_some_and(|field| {
                     field.credits.iter().map(|credit| &credit.standing).eq([&wanted])
                 })
             })
@@ -107,7 +107,7 @@ async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
     };
     draft_until(&draft, "the credit as new", stands(new_suggesting(vec![]))).await;
 
-    let newcomer = bae_records::DbArtist {
+    let newcomer = bae_records::DbPerson {
         id: bae_util::test_ids::test_uuid("4f0c6d2e-0b8a-4a57-9a0e-6f3c2b1d7e55"),
         name: "Newcomer".to_string(),
         sort_name: None,
@@ -115,27 +115,27 @@ async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    manager.records.insert_artist(&newcomer).await.unwrap();
+    manager.records.insert_person(&newcomer).await.unwrap();
 
     draft_until(
         &draft,
         "the credit as new, suggesting the library's artist of its name",
-        stands(new_suggesting(vec![bae_records::ExistingArtist::from(newcomer)])),
+        stands(new_suggesting(vec![bae_records::ExistingPerson::from(newcomer)])),
     )
     .await;
 }
 
 /// An artist the library holds for one other album's release alone, and
 /// that release's id: deleting the release deletes the artist.
-async fn artist_of_its_own_release(
+async fn person_of_its_own_release(
     manager: &LibraryManager,
     name: &str,
-) -> (bae_records::DbArtist, String) {
+) -> (bae_records::DbPerson, String) {
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
-    let artist = bae_records::DbArtist {
+    let artist = bae_records::DbPerson {
         id: bae_util::test_ids::test_uuid("7d2a4c1e-5b3f-4e8a-9c6d-2f1e0a9b8c7d"),
         name: name.to_string(),
         sort_name: Some(format!("{name}, Sorted")),
@@ -143,10 +143,10 @@ async fn artist_of_its_own_release(
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    manager.records.insert_artist(&artist).await.unwrap();
+    manager.records.insert_person(&artist).await.unwrap();
     manager
         .records
-        .insert_album_artist(&bae_records::DbAlbumArtist::new(
+        .insert_album_person(&bae_records::DbAlbumPerson::new(
             &coven::UuidIds,
             &album.id,
             &artist.id,
@@ -163,22 +163,22 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let release_id = release_of_two_tracks(manager).await;
-    let (artist, other_release) = artist_of_its_own_release(manager, "Departed Artist").await;
+    let (artist, other_release) = person_of_its_own_release(manager, "Departed Artist").await;
     let mut form = manager.open_release_edit(&release_id).await.unwrap();
     let picked = || {
-        vec![bae_import::Credited::plain(bae_import::ArtistAssignment::picked(
-            bae_records::ExistingArtist::from(artist.clone()),
+        vec![bae_import::Credited::plain(bae_import::PersonAssignment::picked(
+            bae_records::ExistingPerson::from(artist.clone()),
         ))]
     };
-    form.edit.set_album_artists(picked());
+    form.edit.set_album_people(picked());
     let mut track = form.edit.tracks[0].clone();
-    track.artist_assignments = bae_import::TrackArtistAssignments::Explicit(picked());
+    track.person_assignments = bae_import::TrackPersonAssignments::Explicit(picked());
     assert!(form.edit.set_track(track));
     let draft = draft_of(manager, &form);
-    let stands = |wanted: bae_import::ArtistStanding| {
+    let stands = |wanted: bae_import::PersonStanding| {
         move |draft: &Option<bae_import::ReleaseEditDraft>| {
             draft.as_ref().is_some_and(|draft| {
-                let track_artists = draft
+                let track_people = draft
                     .sides
                     .iter()
                     .flatten()
@@ -187,7 +187,7 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
                         bae_import::TrackArtistDisplay::Own(field) => Some(field),
                         _ => None,
                     });
-                [draft.album_artists.as_ref(), track_artists].into_iter().all(|field| {
+                [draft.album_people.as_ref(), track_people].into_iter().all(|field| {
                     field.is_some_and(|field| {
                         field.credits.iter().map(|credit| &credit.standing).eq([&wanted])
                     })
@@ -198,16 +198,16 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     draft_until(
         &draft,
         "the picked artist",
-        stands(bae_import::ArtistStanding::Library { image: None }),
+        stands(bae_import::PersonStanding::Library { image: None }),
     )
     .await;
 
     manager.delete_release(&other_release).await.unwrap();
-    assert_eq!(manager.records.find_artist_by_id(&artist.id).await.unwrap(), None);
+    assert_eq!(manager.records.find_person_by_id(&artist.id).await.unwrap(), None);
 
     draft_until(&draft, "the credit as new", stands(new_suggesting(vec![]))).await;
     let draft = draft_now(manager, &form).await;
-    let credit = bae_import::Credited::plain(bae_import::ArtistAssignment::Credit {
+    let credit = bae_import::Credited::plain(bae_import::PersonAssignment::Credit {
         credit: bae_catalogs::credits::ArtistCredit {
             sort_name: Some("Departed Artist, Sorted".to_string()),
             ..bae_catalogs::credits::ArtistCredit::named("Departed Artist")
@@ -221,14 +221,14 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
         .next()
         .expect("the release has tracks");
     assert_eq!(
-        first_row.track.artist_assignments,
-        bae_import::TrackArtistAssignments::Explicit(vec![credit])
+        first_row.track.person_assignments,
+        bae_import::TrackPersonAssignments::Explicit(vec![credit])
     );
 
     // The save writes the credit the editor shows.
     manager.save_release_edit(form, super::GonePick::Unpick).await.expect("the form saves");
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
-    let credits = manager.records.get_artists_for_album(&album_id).await.unwrap();
+    let credits = manager.records.get_people_for_album(&album_id).await.unwrap();
     let [saved] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
     assert_eq!(saved.artist.name, "Departed Artist");
 }
@@ -270,7 +270,7 @@ async fn the_live_draft_names_the_renamed_album() {
             Some(bae_import::DraftAlbum::Named {
                 line:
                     bae_import::AlbumLine::TitleAlone { title }
-                    | bae_import::AlbumLine::TitleAndArtists { title, .. },
+                    | bae_import::AlbumLine::TitleAndPeople { title, .. },
                 ..
             }) if title == "Renamed Album"
         )

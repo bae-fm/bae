@@ -19,32 +19,32 @@ version = 1
 compute = "crate::records::catalog_rank::catalog_rank"
 
 [[function]]
-static = "ARTIST_NAME_KEY"
-name = "bae_artist_name_key"
+static = "PERSON_NAME_KEY"
+name = "bae_person_name_key"
 arguments = 1
 version = 1
-compute = "crate::records::artist_sql::artist_name_key"
+compute = "crate::records::person_sql::person_name_key"
 
 [[function]]
-static = "ARTIST_IDENTITY"
-name = "bae_artist_identity"
+static = "PERSON_IDENTITY"
+name = "bae_person_identity"
 arguments = 2
 version = 1
-compute = "crate::records::artist_sql::artist_identity"
+compute = "crate::records::person_sql::person_identity"
 
 [[function]]
 static = "ARTIST_IS_VARIOUS_ARTISTS"
 name = "bae_artist_is_various_artists"
 arguments = 2
 version = 1
-compute = "crate::records::artist_sql::artist_is_various_artists"
+compute = "crate::records::person_sql::artist_is_various_artists"
 
 [[function]]
 static = "VARIOUS_ARTISTS_ID"
 name = "bae_various_artists_id"
 arguments = 1
 version = 1
-compute = "crate::records::artist_sql::various_artists_id"
+compute = "crate::records::person_sql::various_artists_id"
 
 [[function]]
 static = "AUDIO_CODEC"
@@ -67,8 +67,8 @@ sql = ["src/records.sql", "src/records/name_sort.sql"]
 functions = [
     "crate::ALBUM_IDENTITY",
     "crate::CATALOG_RANK",
-    "crate::ARTIST_NAME_KEY",
-    "crate::ARTIST_IDENTITY",
+    "crate::PERSON_NAME_KEY",
+    "crate::PERSON_IDENTITY",
     "crate::ARTIST_IS_VARIOUS_ARTISTS",
     "crate::VARIOUS_ARTISTS_ID",
     "crate::AUDIO_CODEC",

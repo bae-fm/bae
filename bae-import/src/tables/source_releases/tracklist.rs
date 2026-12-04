@@ -319,7 +319,7 @@ struct EntryRow {
 
 /// A stored artist as a release's JSON lists hold it.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
-pub(crate) struct StoredArtist {
+pub(crate) struct StoredPerson {
     name: String,
     sort_name: Option<String>,
     musicbrainz_artist_id: Option<String>,
@@ -329,7 +329,7 @@ pub(crate) struct StoredArtist {
     credited_as: Option<String>,
 }
 
-impl StoredArtist {
+impl StoredPerson {
     pub(super) fn artist(self) -> bae_catalogs::credits::ArtistCredit {
         bae_catalogs::credits::ArtistCredit {
             name: self.name,
@@ -347,7 +347,7 @@ pub(crate) struct StoredCredit {
     position: i32,
     credited_name: String,
     /// Absent where the catalog printed a name with no artist behind it.
-    artist: Option<StoredArtist>,
+    artist: Option<StoredPerson>,
     join_phrase: Option<String>,
 }
 
@@ -356,7 +356,7 @@ pub(crate) struct StoredCredit {
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
 pub(crate) struct StoredRole {
     position: i32,
-    artist: StoredArtist,
+    artist: StoredPerson,
     role: String,
     role_words: Option<String>,
     qualifiers: String,
@@ -539,7 +539,7 @@ struct WorkRow {
 /// One credit of a work as its node's `events` list holds it.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
 pub(crate) struct StoredWorkCredit {
-    artist: StoredArtist,
+    artist: StoredPerson,
     role: String,
     role_words: Option<String>,
     qualifiers: String,

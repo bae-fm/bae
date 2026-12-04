@@ -7,7 +7,7 @@ import SwiftUI
 /// when the person pauses typing. Picking an artist links the person to its
 /// record and closes the sheet.
 struct PersonLinkSheet: View {
-    let artistId: String
+    let personId: String
     let catalog: BridgeLookupCatalog
 
     @Environment(PersonSources.self)
@@ -30,9 +30,9 @@ struct PersonLinkSheet: View {
     @State
     private var hasSearched = false
 
-    /// The sheet for the person `artistId`, whose name starts the search.
-    init(artistId: String, personName: String, catalog: BridgeLookupCatalog) {
-        self.artistId = artistId
+    /// The sheet for the person `personId`, whose name starts the search.
+    init(personId: String, personName: String, catalog: BridgeLookupCatalog) {
+        self.personId = personId
         self.catalog = catalog
         self._name = State(initialValue: personName)
     }
@@ -112,11 +112,11 @@ struct PersonLinkSheet: View {
     }
 
     private func link(_ match: BridgeCatalogArtistMatch) {
-        let (artistId, catalog, recordId, linkRecord) = (
-            artistId, catalog, match.recordId, writes.linkRecord
+        let (personId, catalog, recordId, linkRecord) = (
+            personId, catalog, match.recordId, writes.linkRecord
         )
-        messages.perform("link person \(artistId) to \(recordId)") {
-            try await linkRecord(artistId, catalog, recordId)
+        messages.perform("link person \(personId) to \(recordId)") {
+            try await linkRecord(personId, catalog, recordId)
         }
         dismiss()
     }

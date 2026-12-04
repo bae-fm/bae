@@ -2,9 +2,9 @@
 //! names and each library language's bio and links, in one write, and the
 //! per-language texts the page reads.
 
-use super::artist_credit_names::{add_person_credit_name_on, change_person_credit_names_on};
-use super::artist_edits::{
-    artist_to_edit_on, rename_artist_on, ArtistEditError, ArtistEditRefusal,
+use super::person_credit_names::{add_person_credit_name_on, change_person_credit_names_on};
+use super::person_edits::{
+    person_to_edit_on, rename_person_on, PersonEditError, PersonEditRefusal,
 };
 use super::*;
 use crate::credits::CreditName;
@@ -123,8 +123,8 @@ pub struct LanguageText {
 // What the artist each artist shows as keeps in each language: the bio with
 // its source, and the links in the order given.
 coven::fragment!(
-    ShownArtistText {
-        text_asked_artist: String,
+    ShownPersonText {
+        text_asked_person: String,
         text_language: String,
         text_bio: Option<String>,
         text_bio_source: Option<String>,
@@ -132,33 +132,33 @@ coven::fragment!(
         text_links: json<Vec<String>>
     },
     r#"
-    SELECT asked.artist_id AS text_asked_artist, text.language AS text_language,
+    SELECT asked.person_id AS text_asked_person, text.language AS text_language,
            text.bio AS text_bio, text.bio_source AS text_bio_source,
            text.links_source AS text_links_source,
            (SELECT json_group_array(link.url ORDER BY link.position, link.id)
-            FROM artist_links AS link
-            WHERE link.artist_id = text.artist_id
+            FROM person_links AS link
+            WHERE link.person_id = text.person_id
               AND link.language = text.language) AS text_links
-    FROM @crate::records::browse_fragments::ShownArtist AS asked
-    JOIN artist_texts AS text ON text.artist_id = asked.shown_artist_id
+    FROM @crate::records::browse_fragments::ShownPerson AS asked
+    JOIN person_texts AS text ON text.person_id = asked.shown_person_id
 "#
 );
 
 // The source the person picked the name of each artist from, as the artist it
 // shows as has it.
 coven::fragment!(
-    ShownArtistNameSource {
-        name_asked_artist: String,
+    ShownPersonNameSource {
+        name_asked_person: String,
         name_source: Option<String>
     },
     r#"
-    SELECT asked.artist_id AS name_asked_artist, named.name_source AS name_source
-    FROM @crate::records::browse_fragments::ShownArtist AS asked
-    JOIN artists AS named ON named.id = asked.shown_artist_id
+    SELECT asked.person_id AS name_asked_person, named.name_source AS name_source
+    FROM @crate::records::browse_fragments::ShownPerson AS asked
+    JOIN people AS named ON named.id = asked.shown_person_id
 "#
 );
 
-impl ShownArtistNameSource {
+impl ShownPersonNameSource {
     /// The source the name was picked from; none for a name any other write
     /// gave.
     pub fn into_source(self) -> Result<Option<PersonSource>, DbError> {
@@ -166,7 +166,7 @@ impl ShownArtistNameSource {
     }
 }
 
-impl ShownArtistText {
+impl ShownPersonText {
     /// The text as stored.
     pub fn into_language(self) -> LanguageText {
         LanguageText {
@@ -230,17 +230,17 @@ impl LanguageText {
 #[cfg(test)]
 coven::read!(
     writer NameSourceOfArtist(artist: String) { name_source: Option<String> },
-    "SELECT name_source FROM artists WHERE id = :artist"
+    "SELECT name_source FROM people WHERE id = :artist"
 );
 
 // The ids of the links the artist `artist` keeps, which a test reads to
 // see whether a write rewrote them.
 #[cfg(test)]
 coven::read!(
-    writer LinkIdsOfArtist(artist: String),
+    writer LinkIdsOfPerson(artist: String),
     r#"
-    SELECT link.id FROM artist_links AS link
-    WHERE link.artist_id = :artist
+    SELECT link.id FROM person_links AS link
+    WHERE link.person_id = :artist
     ORDER BY link.language, link.position
 "#
 );
@@ -249,71 +249,71 @@ coven::read!(
 // which a test reads.
 #[cfg(test)]
 coven::read!(
-    writer TextsOfArtist(artist: String),
+    writer TextsOfPerson(artist: String),
     r#"
     SELECT text.*
-    FROM @crate::records::person_edit::ShownArtistText AS text
-    WHERE text.text_asked_artist = :artist
+    FROM @crate::records::person_edit::ShownPersonText AS text
+    WHERE text.text_asked_person = :artist
     ORDER BY text.text_language
 "#
 );
 
 coven::write!(
-    KeepArtistText(
-        artist_id: &'p str,
+    KeepPersonText(
+        person_id: &'p str,
         language: &'p str,
         bio: Option<&'p str>,
         bio_source: Option<&'p str>,
     ),
     r#"
-    INSERT INTO artist_texts (artist_id, language, bio, bio_source)
-    VALUES (:artist_id, :language, :bio, :bio_source)
-    ON CONFLICT (artist_id, language) DO UPDATE
+    INSERT INTO person_texts (person_id, language, bio, bio_source)
+    VALUES (:person_id, :language, :bio, :bio_source)
+    ON CONFLICT (person_id, language) DO UPDATE
         SET bio = excluded.bio, bio_source = excluded.bio_source
 "#
 );
 
 coven::write!(
-    DeleteArtistText(artist_id: &'p str, language: &'p str),
-    "DELETE FROM artist_texts WHERE artist_id = :artist_id AND language = :language"
+    DeletePersonText(person_id: &'p str, language: &'p str),
+    "DELETE FROM person_texts WHERE person_id = :person_id AND language = :language"
 );
 
 coven::write!(
-    DeleteArtistLinks(artist_id: &'p str, language: &'p str),
-    "DELETE FROM artist_links WHERE artist_id = :artist_id AND language = :language"
+    DeletePersonLinks(person_id: &'p str, language: &'p str),
+    "DELETE FROM person_links WHERE person_id = :person_id AND language = :language"
 );
 
 coven::write!(
-    SetLinksSource(artist_id: &'p str, language: &'p str, links_source: Option<&'p str>),
+    SetLinksSource(person_id: &'p str, language: &'p str, links_source: Option<&'p str>),
     r#"
-    UPDATE artist_texts SET links_source = :links_source
-    WHERE artist_id = :artist_id AND language = :language
+    UPDATE person_texts SET links_source = :links_source
+    WHERE person_id = :person_id AND language = :language
 "#
 );
 
 coven::write!(
-    SetNameSource(artist_id: &'p str, name_source: &'p str),
-    "UPDATE artists SET name_source = :name_source WHERE id = :artist_id"
+    SetNameSource(person_id: &'p str, name_source: &'p str),
+    "UPDATE people SET name_source = :name_source WHERE id = :person_id"
 );
 
 coven::write!(
-    KeepArtistLink(id: &'p str, artist_id: &'p str, language: &'p str, url: &'p str, position: i64),
+    KeepPersonLink(id: &'p str, person_id: &'p str, language: &'p str, url: &'p str, position: i64),
     r#"
-    INSERT INTO artist_links (id, artist_id, language, url, position)
-    VALUES (:id, :artist_id, :language, :url, :position)
+    INSERT INTO person_links (id, person_id, language, url, position)
+    VALUES (:id, :person_id, :language, :url, :position)
 "#
 );
 
 /// `texts` with each language in canonical form and named once, and each link
 /// a trimmed web address.
-fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, ArtistEditRefusal> {
+fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, PersonEditRefusal> {
     let tags = bae_util::name_key::canonical_tags(texts.iter().map(|text| text.language.as_str()))
         .map_err(|error| match error {
             bae_util::name_key::TagListError::Invalid(error) => {
-                ArtistEditRefusal::InvalidLanguage(error.tag)
+                PersonEditRefusal::InvalidLanguage(error.tag)
             }
             bae_util::name_key::TagListError::Repeated(tag) => {
-                ArtistEditRefusal::InvalidLanguage(tag)
+                PersonEditRefusal::InvalidLanguage(tag)
             }
         })?;
     texts
@@ -330,10 +330,10 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, Artist
                         .map(|link| {
                             PersonLink::parse(link)
                                 .map(|link| link.url)
-                                .map_err(|error| ArtistEditRefusal::InvalidLink(error.0))
+                                .map_err(|error| PersonEditRefusal::InvalidLink(error.0))
                         })
-                        .collect::<Result<Vec<String>, ArtistEditRefusal>>()?;
-                    Ok::<_, ArtistEditRefusal>(LinksEdit { urls, source: links.source })
+                        .collect::<Result<Vec<String>, PersonEditRefusal>>()?;
+                    Ok::<_, PersonEditRefusal>(LinksEdit { urls, source: links.source })
                 })
                 .transpose()?;
             Ok(LanguageTextEdit { language, bio: text.bio, links })
@@ -347,8 +347,8 @@ coven::read!(
     writer TextInLanguage(artist: String, language: String),
     r#"
     SELECT text.*
-    FROM @crate::records::person_edit::ShownArtistText AS text
-    WHERE text.text_asked_artist = :artist AND text.text_language = :language
+    FROM @crate::records::person_edit::ShownPersonText AS text
+    WHERE text.text_asked_person = :artist AND text.text_language = :language
 "#
 );
 
@@ -360,7 +360,7 @@ fn edit_text_on(
     artist: &str,
     edit: &LanguageTextEdit,
     link_ids: &mut impl Iterator<Item = String>,
-) -> Result<(), ArtistEditError> {
+) -> Result<(), PersonEditError> {
     let language = edit.language.as_str();
     let statement =
         TextInLanguageParams { artist: artist.to_owned(), language: language.to_owned() };
@@ -378,7 +378,7 @@ fn edit_text_on(
             text => {
                 let source =
                     typed.picked.or_else(|| stored_bio.map(|bio| bio.source)).ok_or_else(|| {
-                        WriteError::Refused(ArtistEditRefusal::BioWithoutSource(
+                        WriteError::Refused(PersonEditRefusal::BioWithoutSource(
                             language.to_owned(),
                         ))
                     })?;
@@ -407,24 +407,24 @@ fn edit_text_on(
         return Ok(());
     }
     if bio.is_none() && links.is_empty() {
-        conn.run(&DeleteArtistTextParams { artist_id: artist, language })?;
+        conn.run(&DeletePersonTextParams { person_id: artist, language })?;
         return Ok(());
     }
     if stored.is_none() || bio_changes {
-        conn.run(&KeepArtistTextParams {
-            artist_id: artist,
+        conn.run(&KeepPersonTextParams {
+            person_id: artist,
             language,
             bio: bio.as_ref().map(|bio| bio.text.as_str()),
             bio_source: bio.as_ref().map(|bio| bio.source.as_str()),
         })?;
     }
     if links_change {
-        conn.run(&DeleteArtistLinksParams { artist_id: artist, language })?;
+        conn.run(&DeletePersonLinksParams { person_id: artist, language })?;
         for (position, url) in links.iter().enumerate() {
             let id = link_ids.next().expect("an id for each link");
-            conn.run(&KeepArtistLinkParams {
+            conn.run(&KeepPersonLinkParams {
                 id: &id,
-                artist_id: artist,
+                person_id: artist,
                 language,
                 url,
                 position: position as i64,
@@ -433,7 +433,7 @@ fn edit_text_on(
     }
     if links_change || source_changes {
         conn.run(&SetLinksSourceParams {
-            artist_id: artist,
+            person_id: artist,
             language,
             links_source: links_source.map(PersonSource::as_str),
         })?;
@@ -442,7 +442,7 @@ fn edit_text_on(
 }
 
 impl Records {
-    /// Change the artist `artist_id` as `edit` says, in one write: its name,
+    /// Change the artist `person_id` as `edit` says, in one write: its name,
     /// its other names, and the bio and links of each language the edit
     /// changes. A new name keeps the artist's sort name only when it folds to
     /// the old one. A link that is no web address, a tag that is no language
@@ -451,16 +451,16 @@ impl Records {
     /// own are refused, and nothing is written.
     pub async fn edit_person(
         &self,
-        artist_id: &str,
+        person_id: &str,
         edit: PersonEdit,
-    ) -> Result<(), ArtistEditError> {
+    ) -> Result<(), PersonEditError> {
         let texts = checked(edit.texts).map_err(WriteError::Refused)?;
         let link_ids: Vec<String> = texts
             .iter()
             .flat_map(|text| text.links.iter().flat_map(|links| links.urls.iter()))
             .map(|_| self.ids.new_id().to_string())
             .collect();
-        let artist = artist_id.to_owned();
+        let artist = person_id.to_owned();
         // The source the person picked the name from, when they set a name.
         let name_picked = edit.name.as_ref().and_then(|edit| edit.source);
         let name = edit.name.map(|edit| CreditName::of(edit.name.as_str()));
@@ -480,7 +480,7 @@ impl Records {
         let now = self.store.now_utc().to_rfc3339();
         self.store
             .write(move |sql| {
-                let held = artist_to_edit_on(&sql, &artist)?;
+                let held = person_to_edit_on(&sql, &artist)?;
                 let name = name.as_ref().filter(|name| name.name != held.name);
                 let own = name.map_or(held.name_key.as_str(), |name| name.key.as_str());
                 change_person_credit_names_on(&sql, &artist, own, &name_changes, &now)?;
@@ -488,11 +488,11 @@ impl Records {
                     add_person_credit_name_on(&sql, &artist, own, added, &now)?;
                 }
                 if let Some(name) = name {
-                    rename_artist_on(&sql, &held, name)?;
+                    rename_person_on(&sql, &held, name)?;
                 }
                 if let Some(source) = name_picked {
                     sql.run(&SetNameSourceParams {
-                        artist_id: &artist,
+                        person_id: &artist,
                         name_source: source.as_str(),
                     })?;
                 }

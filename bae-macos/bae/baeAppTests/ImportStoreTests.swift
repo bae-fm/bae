@@ -108,7 +108,7 @@ private func detail(
                 metadataDraft: MappingFixtures.albumEdit,
                 pressingOffers: PreviewData.pressingOffers,
                 releaseLines: nil,
-                albumArtists: nil,
+                albumPeople: nil,
                 metadataDraftIsBlank: false,
                 metadataProvenance: MappingFixtures.provenance,
                 releaseLink: MappingFixtures.releaseLink,

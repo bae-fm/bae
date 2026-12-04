@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::list_sort::{key, key_values};
-use bae_records::records::files::ArtistImageVersion;
+use bae_records::records::files::PersonImageVersion;
 use bae_store::list_windows::{sql_bound, SortValue};
 use bae_store::{exactly_one, statement_optional};
 
@@ -16,14 +16,14 @@ use bae_store::{exactly_one, statement_optional};
 // by the search pattern `pattern`. Merged-away artists are never found, nor
 // the artist `excluding` names.
 coven::fragment!(
-    RankedArtists(text: String, pattern: String, excluding: Option<String>) {
+    RankedPeople(text: String, pattern: String, excluding: Option<String>) {
         match_rank: i64,
         ranked_name_key: Vec<u8>
     },
     r#"
-    SELECT artist.artist_id AS ranked_artist_id,
+    SELECT artist.person_id AS ranked_person_id,
            CASE
-               WHEN artist.artist_id = :text
+               WHEN artist.person_id = :text
                  OR artist.discogs_artist_id = :text
                  OR artist.musicbrainz_artist_id = :text
                  OR bae_fold_case(artist.name) = bae_fold_case(:text)
@@ -38,22 +38,22 @@ coven::fragment!(
                SELECT sort.language
                FROM @bae_records::records::name_sort::NameSortLanguage AS sort))
                AS ranked_name_key
-    FROM @bae_records::records::browse_fragments::ArtistRecord AS artist
-    JOIN @bae_records::records::browse_fragments::ShownArtist AS shown
-      ON shown.artist_id = artist.artist_id AND shown.shown_artist_id = artist.artist_id
-    WHERE (:excluding IS NULL OR artist.artist_id <> :excluding)
-      AND artist.artist_id IN (
+    FROM @bae_records::records::browse_fragments::PersonRecord AS artist
+    JOIN @bae_records::records::browse_fragments::ShownPerson AS shown
+      ON shown.person_id = artist.person_id AND shown.shown_person_id = artist.person_id
+    WHERE (:excluding IS NULL OR artist.person_id <> :excluding)
+      AND artist.person_id IN (
               SELECT :text
               UNION ALL
-              SELECT discogs.artist_id
-              FROM @bae_records::records::browse_fragments::ArtistRecord AS discogs
+              SELECT discogs.person_id
+              FROM @bae_records::records::browse_fragments::PersonRecord AS discogs
               WHERE discogs.discogs_artist_id = :text
               UNION ALL
-              SELECT musicbrainz.artist_id
-              FROM @bae_records::records::browse_fragments::ArtistRecord AS musicbrainz
+              SELECT musicbrainz.person_id
+              FROM @bae_records::records::browse_fragments::PersonRecord AS musicbrainz
               WHERE musicbrainz.musicbrainz_artist_id = :text
               UNION ALL
-              SELECT found.artist_id
+              SELECT found.person_id
               FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS found)
 "#
 );
@@ -81,7 +81,7 @@ coven::read!(
     },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
-           picked.ranked_artist_id AS order_id,
+           picked.ranked_person_id AS order_id,
            COALESCE(listing.album_count, 0) AS album_count,
            (SELECT json_group_array(json_object('kind', section.section_kind,
                                                 'role', section.section_role,
@@ -90,22 +90,22 @@ coven::read!(
                                     ORDER BY section.section_rank, section.section_role,
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
-            WHERE section.section_holder = picked.ranked_artist_id) AS sections,
+            WHERE section.section_holder = picked.ranked_person_id) AS sections,
            artist.*, image.*, matched.matched_name AS matched_credit_name
-    FROM (SELECT ranked.ranked_artist_id, ranked.match_rank, ranked.ranked_name_key
-          FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
-          WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id)
+    FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
+          FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+          WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id)
                 >= (:key_rank, :key_name, :key_id)
-          ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id
+          ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
           LIMIT :limit) AS picked
-    CROSS JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-            ON artist.artist_id = picked.ranked_artist_id
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = picked.ranked_artist_id
+    CROSS JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+            ON artist.person_id = picked.ranked_person_id
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = picked.ranked_person_id
     LEFT JOIN @crate::album_search::MatchedOtherName(pattern: :pattern) AS matched
-           ON matched.matched_artist_id = picked.ranked_artist_id
-    LEFT JOIN artist_listing AS listing ON listing.artist_id = picked.ranked_artist_id
-    ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_artist_id
+           ON matched.matched_person_id = picked.ranked_person_id
+    LEFT JOIN artist_listing AS listing ON listing.person_id = picked.ranked_person_id
+    ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_person_id
 "#
 );
 
@@ -126,7 +126,7 @@ coven::read!(
     },
     r#"
     SELECT picked.match_rank AS order_rank, picked.ranked_name_key AS order_name,
-           picked.ranked_artist_id AS order_id,
+           picked.ranked_person_id AS order_id,
            COALESCE(listing.album_count, 0) AS album_count,
            (SELECT json_group_array(json_object('kind', section.section_kind,
                                                 'role', section.section_role,
@@ -135,20 +135,20 @@ coven::read!(
                                     ORDER BY section.section_rank, section.section_role,
                                              section.section_role_words)
             FROM @crate::person_page::PersonSectionRow AS section
-            WHERE section.section_holder = picked.ranked_artist_id) AS sections,
+            WHERE section.section_holder = picked.ranked_person_id) AS sections,
            artist.*, image.*, matched.matched_name AS matched_credit_name
-    FROM (SELECT ranked.ranked_artist_id, ranked.match_rank, ranked.ranked_name_key
-          FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
-          ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id
+    FROM (SELECT ranked.ranked_person_id, ranked.match_rank, ranked.ranked_name_key
+          FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+          ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
           LIMIT :limit) AS picked
-    CROSS JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-            ON artist.artist_id = picked.ranked_artist_id
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = picked.ranked_artist_id
+    CROSS JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+            ON artist.person_id = picked.ranked_person_id
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = picked.ranked_person_id
     LEFT JOIN @crate::album_search::MatchedOtherName(pattern: :pattern) AS matched
-           ON matched.matched_artist_id = picked.ranked_artist_id
-    LEFT JOIN artist_listing AS listing ON listing.artist_id = picked.ranked_artist_id
-    ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_artist_id
+           ON matched.matched_person_id = picked.ranked_person_id
+    LEFT JOIN artist_listing AS listing ON listing.person_id = picked.ranked_person_id
+    ORDER BY picked.match_rank, picked.ranked_name_key, picked.ranked_person_id
 "#
 );
 
@@ -161,11 +161,11 @@ coven::read!(
         key_rank: bae_store::list_windows::SortValue,
         key_name: bae_store::list_windows::SortValue,
         key_id: String,
-    ) { artists_before: u64 },
+    ) { people_before: u64 },
     r#"
-    SELECT COUNT(*) AS artists_before
-    FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
-    WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id)
+    SELECT COUNT(*) AS people_before
+    FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+    WHERE (ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id)
           < (:key_rank, :key_name, :key_id)
 "#
 );
@@ -186,12 +186,12 @@ coven::read!(
     },
     r#"
     SELECT ranked.match_rank AS order_rank, ranked.ranked_name_key AS order_name,
-           ranked.ranked_artist_id AS order_id
-    FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
-    ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_artist_id
+           ranked.ranked_person_id AS order_id
+    FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+    ORDER BY ranked.match_rank, ranked.ranked_name_key, ranked.ranked_person_id
     LIMIT 1 OFFSET min(:position, (
         SELECT COUNT(*)
-        FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS counted) - 1)
+        FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS counted) - 1)
 "#
 );
 
@@ -202,7 +202,7 @@ coven::read!(
     },
     r#"
     SELECT COUNT(*) AS artists
-    FROM @crate::artist_search::RankedArtists(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
+    FROM @crate::artist_search::RankedPeople(text: :text, pattern: :pattern, excluding: :excluding) AS ranked
 "#
 );
 
@@ -234,7 +234,7 @@ impl ArtistSearchRequest {
 /// artist's own row.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbArtistSearchRow {
-    pub artist: DbArtist,
+    pub artist: DbPerson,
     pub image_version: Option<String>,
     /// The artist's other printed name that the search text matched, which
     /// explains why the picker found the artist; none when it found the artist
@@ -251,7 +251,7 @@ impl DbArtistSearchRow {
         self,
     ) -> (crate::album_detail::ArtistSearchResult, Vec<crate::person_page::PersonSectionKind>) {
         let result = crate::album_detail::ArtistSearchResult {
-            image: bae_records::artist_image_ref(&self.artist.id, self.image_version),
+            image: bae_records::person_image_ref(&self.artist.id, self.image_version),
             matched_credit_name: self.matched_credit_name,
             artist: self.artist,
         };
@@ -267,7 +267,7 @@ impl LibraryViews {
         &self,
         query: &crate::LibrarySearchQuery,
         limit: u64,
-    ) -> Result<Vec<DbArtist>, DbError> {
+    ) -> Result<Vec<DbPerson>, DbError> {
         let request = ArtistSearchRequest::finding(query.clone());
         self.store
             .read(move |sql| {
@@ -333,7 +333,7 @@ impl LibraryViews {
             })
             .process(|_, rows| match rows {
                 Some((_, rows)) => {
-                    Ok(exactly_one::<ArtistSearchBeforeParams, _>(rows)?.artists_before)
+                    Ok(exactly_one::<ArtistSearchBeforeParams, _>(rows)?.people_before)
                 }
                 None => Ok(0),
             })
@@ -379,9 +379,9 @@ fn artist_search_window_on(
 
 /// An artist the search finds, as a window's read returns it: the artist, its
 /// image's version, its other names and its album count, with its key.
-type FoundArtist = (
-    bae_records::records::browse_fragments::ArtistRecord,
-    Option<ArtistImageVersion>,
+type FoundPerson = (
+    bae_records::records::browse_fragments::PersonRecord,
+    Option<PersonImageVersion>,
     Option<String>,
     i64,
     Vec<crate::person_page::SectionEntry>,
@@ -393,7 +393,7 @@ type FoundArtist = (
 fn artist_search_window_read(
     request: &ArtistSearchRequest,
     window: &ListWindow,
-) -> Result<coven::ReadAs<FoundArtist>, DbError> {
+) -> Result<coven::ReadAs<FoundPerson>, DbError> {
     let (text, pattern, excluding) = (request.text(), request.pattern(), request.excluding.clone());
     let limit = sql_bound(window.limit);
     macro_rules! rows {
@@ -424,14 +424,14 @@ fn artist_search_window_read(
 /// The window `window` from the rows its read returned, each with its key.
 fn artist_search_window_of(
     window: &ListWindow,
-    rows: Vec<FoundArtist>,
+    rows: Vec<FoundPerson>,
 ) -> Result<WindowRead<DbArtistSearchRow>, DbError> {
     let rows = rows
         .into_iter()
         .map(|(artist, image, matched_credit_name, album_count, sections, key)| {
             let found = DbArtistSearchRow {
-                artist: artist.into_artist()?,
-                image_version: image.and_then(ArtistImageVersion::into_version),
+                artist: artist.into_person()?,
+                image_version: image.and_then(PersonImageVersion::into_version),
                 matched_credit_name,
                 album_count,
                 sections: sections

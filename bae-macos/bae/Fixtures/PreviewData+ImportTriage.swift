@@ -112,7 +112,7 @@ extension PreviewData {
         edit: confirmEditValues,
         mapping: everyRowKindMappingTable,
         cover: releaseDetailBridge.defaultCover,
-        albumArtists: editMetadataAlbumArtists
+        albumPeople: editMetadataAlbumArtists
     )
     .candidate
 
@@ -160,7 +160,7 @@ extension PreviewData {
         cover: .local(file: previewArtFile("Front.png")),
         metadataProvenance: .fileMetadata,
         reading: .prefilled(
-            album: BridgeAlbumLine.titleAndArtists(
+            album: BridgeAlbumLine.titleAndPeople(
                 title: "Album Title Twelve",
                 artistLine: .named("Artist Name")
             )
@@ -193,7 +193,7 @@ extension PreviewData {
             )
         ),
         reading: .identified(
-            album: BridgeAlbumLine.titleAndArtists(
+            album: BridgeAlbumLine.titleAndPeople(
                 title: "Album Title Thirteen",
                 artistLine: .named("Artist Name")
             ),
@@ -213,7 +213,7 @@ extension PreviewData {
             )
         ),
         reading: .identified(
-            album: BridgeAlbumLine.titleAndArtists(
+            album: BridgeAlbumLine.titleAndPeople(
                 title: "Album Title Fourteen",
                 artistLine: .named("Artist Name")
             ),
@@ -329,7 +329,7 @@ extension PreviewData {
             )
         ),
         reading: .identified(
-            album: BridgeAlbumLine.titleAndArtists(
+            album: BridgeAlbumLine.titleAndPeople(
                 title: "Album Title Sixteen",
                 artistLine: .named("Artist Name")
             ),
@@ -350,7 +350,7 @@ extension PreviewData {
         ),
         metadataProvenance: .fileMetadata,
         reading: .prefilled(
-            album: BridgeAlbumLine.titleAndArtists(
+            album: BridgeAlbumLine.titleAndPeople(
                 title: "Album Title",
                 artistLine: .named("Artist Name")
             )

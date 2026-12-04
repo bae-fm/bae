@@ -49,8 +49,8 @@ fn block_column(reason: GroupingBlockReason) -> &'static str {
 fn edit_column(reason: EditValidationError) -> &'static str {
     match reason {
         EditValidationError::EmptyAlbumTitle => "empty_album_title",
-        EditValidationError::NoAlbumArtist => "no_album_artist",
-        EditValidationError::EmptyArtistName => "empty_artist_name",
+        EditValidationError::NoAlbumPerson => "no_album_person",
+        EditValidationError::EmptyPersonName => "empty_person_name",
         EditValidationError::InvalidYear => "invalid_year",
     }
 }
@@ -188,8 +188,8 @@ fn category_of(column: &str) -> Result<UiErrorCategory, DbError> {
         K::InvalidEdit => C::InvalidEdit(
             [
                 EditValidationError::EmptyAlbumTitle,
-                EditValidationError::NoAlbumArtist,
-                EditValidationError::EmptyArtistName,
+                EditValidationError::NoAlbumPerson,
+                EditValidationError::EmptyPersonName,
                 EditValidationError::InvalidYear,
             ]
             .into_iter()

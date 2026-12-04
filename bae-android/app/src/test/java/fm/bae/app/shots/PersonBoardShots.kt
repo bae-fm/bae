@@ -33,7 +33,7 @@ import uniffi.bae_bridge.BridgeArtistSearchResult
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeCreditRole
 import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeExistingArtist
+import uniffi.bae_bridge.BridgeExistingPerson
 import uniffi.bae_bridge.BridgeKeptName
 import uniffi.bae_bridge.BridgeLinkSite
 import uniffi.bae_bridge.BridgeListedTrack
@@ -266,7 +266,7 @@ private fun head(
     otherNames: List<String>? = null,
 ): BridgePersonHead =
     BridgePersonHead(
-        artistId = name,
+        personId = name,
         name = name,
         picture = PreviewData.imageRef(name),
         alsoCreditedAs = otherNames?.map { BridgeCreditName(key = it.lowercase(), name = it) },
@@ -458,8 +458,8 @@ private fun mergeCandidate(
     found =
         BridgeArtistSearchResult(
             artist =
-                BridgeExistingArtist(
-                    artistId = name,
+                BridgeExistingPerson(
+                    personId = name,
                     name = name,
                     sortName = null,
                     musicbrainzArtistId = null,
@@ -526,7 +526,7 @@ private fun member(
     withPicture: Boolean,
 ) = PersonRow.Member(
     BridgePersonMember(
-        artistId = name,
+        personId = name,
         name = name,
         picture = if (withPicture) PreviewData.imageRef(name) else null,
         instruments = listOf(plays),

@@ -26,7 +26,7 @@ struct PersonSeeAllVirtualizationTests {
         let works = Self.manyWorks(5_000)
         let reads = PersonReads.fixed(
             head: BridgePersonHead(
-                artistId: "composer-0",
+                personId: "composer-0",
                 name: "Composer Name",
                 picture: nil,
                 alsoCreditedAs: nil,
@@ -47,7 +47,7 @@ struct PersonSeeAllVirtualizationTests {
         try await SnapshotTestSupport.withHostedWindow(
             MacPersonSeeAll(
                 seeAll: PersonSeeAll(
-                    artistId: "composer-0",
+                    personId: "composer-0",
                     personName: "Composer Name",
                     section: .works
                 )

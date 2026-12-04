@@ -124,7 +124,7 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     assert!(head.linked.is_empty());
     assert_eq!(head.unlinked, bae_catalogs::catalog::LookupCatalog::ALL);
     test_records(&db)
-        .link_artist_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
+        .link_person_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
         .await
         .unwrap();
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");
@@ -230,9 +230,9 @@ async fn the_works_window_lists_each_work_with_its_parts_beneath() {
 async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
-    let first = records.keep_artist_picture(PERSON, b"one".to_vec(), None).await.unwrap();
+    let first = records.keep_person_picture(PERSON, b"one".to_vec(), None).await.unwrap();
     let second = records
-        .keep_artist_picture(PERSON, b"two".to_vec(), Some("https://example.test/p.jpg".into()))
+        .keep_person_picture(PERSON, b"two".to_vec(), Some("https://example.test/p.jpg".into()))
         .await
         .unwrap();
     let views = LibraryViews::new(db.clone());
@@ -419,7 +419,7 @@ async fn the_head_lists_the_names_the_person_is_also_credited_as() {
     let records = test_records(&db);
     for name in ["Alias Two", "Alias One"] {
         records
-            .add_artist_credit_name(PERSON, &bae_store::EnteredName::parse(name).unwrap())
+            .add_person_credit_name(PERSON, &bae_store::EnteredName::parse(name).unwrap())
             .await
             .unwrap();
     }
@@ -447,9 +447,9 @@ async fn a_name_two_merged_artists_hold_is_listed_once() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
     let name = bae_store::EnteredName::parse("Shared Alias").unwrap();
-    records.add_artist_credit_name(PERSON, &name).await.unwrap();
-    records.add_artist_credit_name(OTHER, &name).await.unwrap();
-    records.merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
+    records.add_person_credit_name(PERSON, &name).await.unwrap();
+    records.add_person_credit_name(OTHER, &name).await.unwrap();
+    records.merge_people(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
     let head = LibraryViews::new(db.clone())
         .subscribe_person_head(Some(OTHER.into()))

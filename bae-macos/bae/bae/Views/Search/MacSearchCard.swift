@@ -78,7 +78,7 @@ struct MacSearchCard: View {
                     picture: artist.image,
                     title: artist.name,
                     subtitle: artist.countLine.localizedLine,
-                    action: { onSelectArtist(artist.artistId) }
+                    action: { onSelectArtist(artist.personId) }
                 )
             }
             resultsSection(

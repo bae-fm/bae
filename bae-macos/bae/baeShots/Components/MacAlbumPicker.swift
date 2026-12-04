@@ -35,7 +35,7 @@ extension ShotScene {
     /// A library album the person picked over the release's own.
     private static let pickedAlbum = BridgeDraftAlbum.picked(
         albumId: "album-small-hours",
-        line: .titleAndArtists(
+        line: .titleAndPeople(
             title: "Small Hours",
             artistLine: .named("Tomas Brell")
         )

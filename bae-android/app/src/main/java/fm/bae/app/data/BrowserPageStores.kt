@@ -167,9 +167,9 @@ internal class HistoryPageStore(
     override fun open(parameter: HistoryOf): ListReads<BridgeHistoryPlay> = library.historyList(parameter.person)
 }
 
-/** What a merge's finder searches: the people [text] finds, everyone but [artistId]. */
+/** What a merge's finder searches: the people [text] finds, everyone but [personId]. */
 internal data class PersonMergeSearch(
-    val artistId: String,
+    val personId: String,
     val text: String,
 )
 
@@ -184,12 +184,12 @@ internal class PersonMergePageStore(
         errors,
         scope,
     ) {
-    override fun open(parameter: PersonMergeSearch) = library.personMergeList(parameter.artistId, parameter.text)
+    override fun open(parameter: PersonMergeSearch) = library.personMergeList(parameter.personId, parameter.text)
 }
 
 /** Which section of whose page a [PersonSectionPageStore] lists. */
 internal data class PersonSectionRequest(
-    val artistId: String,
+    val personId: String,
     val section: BridgePersonSectionKind,
 )
 
@@ -206,7 +206,7 @@ internal class PersonSectionPageStore(
         loadFailed = R.string.person_load_failed,
     ) {
     override fun open(parameter: PersonSectionRequest): ListReads<PersonRow> =
-        library.personSectionList(parameter.artistId, parameter.section)
+        library.personSectionList(parameter.personId, parameter.section)
 }
 
 internal class BrowserPageStores(

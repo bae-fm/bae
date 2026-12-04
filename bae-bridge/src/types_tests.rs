@@ -329,7 +329,7 @@ mod conversion_roundtrip {
     fn artist_search_result_keeps_identity_fields() {
         let core = bae_views::album_detail::ArtistSearchResult {
             matched_credit_name: Some("Printed Name".to_string()),
-            artist: bae_records::DbArtist {
+            artist: bae_records::DbPerson {
                 id: "artist-1".to_string(),
                 name: "Artist Name".to_string(),
                 sort_name: Some("Name, Artist".to_string()),
@@ -345,7 +345,7 @@ mod conversion_roundtrip {
         };
 
         let bridge = BridgeArtistSearchResult::from_core(core);
-        assert_eq!(bridge.artist.artist_id, "artist-1");
+        assert_eq!(bridge.artist.person_id, "artist-1");
         assert_eq!(bridge.artist.name, "Artist Name");
         assert_eq!(bridge.artist.sort_name.as_deref(), Some("Name, Artist"));
         assert_eq!(bridge.artist.discogs_artist_id.as_deref(), Some("discogs-1"));
@@ -470,9 +470,9 @@ mod conversion_roundtrip {
     fn raw_release_edit_round_trips() {
         let core = bae_import::RawReleaseEdit {
             album_title: "Album Title".to_string(),
-            album_artist_assignments: bae_import::Credited::plain_list([
-                bae_import::ArtistAssignment::named("Artist Name"),
-                bae_import::ArtistAssignment::named("Artist Beta"),
+            album_person_assignments: bae_import::Credited::plain_list([
+                bae_import::PersonAssignment::named("Artist Name"),
+                bae_import::PersonAssignment::named("Artist Beta"),
             ]),
             album_year: "1987".to_string(),
             pressing: bae_import::RawPressingEdit {
@@ -491,8 +491,8 @@ mod conversion_roundtrip {
             tracks: vec![bae_import::RawTrackEdit {
                 id: "row-1".to_string(),
                 title: "Track Title".to_string(),
-                artist_assignments: bae_import::TrackArtistAssignments::Explicit(vec![
-                    bae_import::Credited::plain(bae_import::ArtistAssignment::named(
+                person_assignments: bae_import::TrackPersonAssignments::Explicit(vec![
+                    bae_import::Credited::plain(bae_import::PersonAssignment::named(
                         "Track Artist",
                     )),
                 ]),
@@ -509,8 +509,8 @@ mod conversion_roundtrip {
     fn release_edit_draft_carries_the_persisted_editor_projection() {
         let edit = bae_import::RawReleaseEdit {
             album_title: "Album Title".to_string(),
-            album_artist_assignments: bae_import::Credited::plain_list([
-                bae_import::ArtistAssignment::named("Artist Name"),
+            album_person_assignments: bae_import::Credited::plain_list([
+                bae_import::PersonAssignment::named("Artist Name"),
             ]),
             album_year: String::new(),
             pressing: bae_import::RawPressingEdit {
@@ -522,7 +522,7 @@ mod conversion_roundtrip {
             tracks: vec![bae_import::RawTrackEdit {
                 id: "track-id".to_string(),
                 title: "Track Title".to_string(),
-                artist_assignments: bae_import::TrackArtistAssignments::AlbumArtists,
+                person_assignments: bae_import::TrackPersonAssignments::AlbumPeople,
                 file: None,
             }],
         };
@@ -547,26 +547,26 @@ mod conversion_roundtrip {
                 files: None,
                 album: bae_import::DraftAlbum::Named {
                     album_id: "album-id".to_string(),
-                    line: bae_import::AlbumLine::TitleAndArtists {
+                    line: bae_import::AlbumLine::TitleAndPeople {
                         title: "Album Title".to_string(),
                         artist_line: bae_types::credits::CreditLine::of_name("Album Artist"),
                     },
                 },
                 records: None,
                 pressing_offers: edit.pressing.offers(),
-                album_artists: None,
+                album_people: None,
                 changed: true,
                 files_to_read: None,
                 deletes_track_data: false,
-                invalid: Some(bae_import::EditValidationError::NoAlbumArtist),
+                invalid: Some(bae_import::EditValidationError::NoAlbumPerson),
             });
             assert!(bridge.changed);
-            assert!(matches!(bridge.invalid, Some(BridgeValidationReason::NoAlbumArtist)));
+            assert!(matches!(bridge.invalid, Some(BridgeValidationReason::NoAlbumPerson)));
             assert_eq!(
                 bridge.album,
                 BridgeDraftAlbum::Named {
                     album_id: "album-id".to_string(),
-                    line: BridgeAlbumLine::TitleAndArtists {
+                    line: BridgeAlbumLine::TitleAndPeople {
                         title: "Album Title".to_string(),
                         artist_line: BridgeCreditLine::from_core(
                             bae_types::credits::CreditLine::of_name("Album Artist")

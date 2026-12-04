@@ -62,10 +62,10 @@ impl AppServices {
         )
     }
 
-    /// The reads of `artist_id`'s composer page.
-    pub fn composer_page_list(&self, artist_id: String) -> ListReads {
+    /// The reads of `person_id`'s composer page.
+    pub fn composer_page_list(&self, person_id: String) -> ListReads {
         let parts = bae_views::composer_detail::PageParts::Whole;
-        let (window_id, position_id) = (artist_id.clone(), artist_id.clone());
+        let (window_id, position_id) = (person_id.clone(), person_id.clone());
         list_reads(
             self,
             move |services, window| services.subscribe_composer_page_window(&window_id, window),
@@ -73,21 +73,21 @@ impl AppServices {
                 services.subscribe_composer_page_position(&position_id, parts, key)
             },
             move |services, position| {
-                let artist_id = artist_id.clone();
+                let person_id = person_id.clone();
                 async move {
-                    services.inner.views.composer_detail_key_at(&artist_id, parts, position).await
+                    services.inner.views.composer_detail_key_at(&person_id, parts, position).await
                 }
             },
         )
     }
 
-    /// The reads of one section of the page of the person `artist_id`.
+    /// The reads of one section of the page of the person `person_id`.
     pub fn person_section_list(
         &self,
-        artist_id: String,
+        person_id: String,
         kind: bae_views::person_page::PersonSectionKind,
     ) -> ListReads {
-        let (window_id, position_id) = (artist_id.clone(), artist_id.clone());
+        let (window_id, position_id) = (person_id.clone(), person_id.clone());
         let (window_kind, position_kind) = (kind.clone(), kind.clone());
         match kind {
             bae_views::person_page::PersonSectionKind::Works => {
@@ -101,12 +101,12 @@ impl AppServices {
                         services.subscribe_composer_page_position(&position_id, parts, key)
                     },
                     move |services, position| {
-                        let artist_id = artist_id.clone();
+                        let person_id = person_id.clone();
                         async move {
                             services
                                 .inner
                                 .views
-                                .composer_detail_key_at(&artist_id, parts, position)
+                                .composer_detail_key_at(&person_id, parts, position)
                                 .await
                         }
                     },
@@ -125,12 +125,12 @@ impl AppServices {
                         services.subscribe_person_member_position(&position_id, position_side, key)
                     },
                     move |services, position| {
-                        let artist_id = artist_id.clone();
+                        let person_id = person_id.clone();
                         async move {
                             services
                                 .inner
                                 .views
-                                .person_member_key_at(&artist_id, key_side, position)
+                                .person_member_key_at(&person_id, key_side, position)
                                 .await
                         }
                     },
@@ -145,9 +145,9 @@ impl AppServices {
                     services.subscribe_person_album_position(&position_id, &position_kind, key)
                 },
                 move |services, position| {
-                    let (artist_id, kind) = (artist_id.clone(), kind.clone());
+                    let (person_id, kind) = (person_id.clone(), kind.clone());
                     async move {
-                        services.inner.views.person_album_key_at(&artist_id, &kind, position).await
+                        services.inner.views.person_album_key_at(&person_id, &kind, position).await
                     }
                 },
             ),
@@ -164,15 +164,15 @@ impl AppServices {
     }
 
     /// The reads of the people a merge's finder finds for `query`, everyone
-    /// but `artist_id`, each with the sections of their page; a blank text
+    /// but `person_id`, each with the sections of their page; a blank text
     /// (`None`) finds none.
     pub fn person_merge_list(
         &self,
-        artist_id: String,
+        person_id: String,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> ListReads {
         self.artist_search_reads(
-            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
+            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(person_id) }),
             bae_views::person_merge::resolve_person_merge_window,
         )
     }
@@ -233,69 +233,69 @@ impl AppServices {
         manager.values_until_closed(self.inner.views.subscribe_composer_page(sort, page))
     }
 
-    /// One page of the rows of `artist_id`'s composer page.
+    /// One page of the rows of `person_id`'s composer page.
     pub fn subscribe_composer_page_rows(
         &self,
-        artist_id: &str,
+        person_id: &str,
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
         let manager = &self.inner.manager;
         manager
-            .values_until_closed(self.inner.views.subscribe_composer_detail_page(artist_id, page))
+            .values_until_closed(self.inner.views.subscribe_composer_detail_page(person_id, page))
     }
 
-    /// The sections the page of `artist_id` has, each with its count and how
+    /// The sections the page of `person_id` has, each with its count and how
     /// many of its tiles or rows the page shows, for a page that fits
     /// `tiles_per_row` tiles in a row.
     pub fn subscribe_person_sections(
         &self,
-        artist_id: &str,
+        person_id: &str,
         tiles_per_row: u64,
     ) -> bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>> {
         let manager = &self.inner.manager;
         manager.values_until_closed(
-            self.inner.views.subscribe_person_sections(artist_id, tiles_per_row),
+            self.inner.views.subscribe_person_sections(person_id, tiles_per_row),
         )
     }
 
-    /// The pictures kept for the person `artist_id`, in the order they were kept.
+    /// The pictures kept for the person `person_id`, in the order they were kept.
     pub fn subscribe_person_pictures(
         &self,
-        artist_id: &str,
+        person_id: &str,
     ) -> bae_store::live_query::LiveValues<bae_views::person_page::KeptPersonPictures> {
         let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_person_pictures(artist_id))
+        manager.values_until_closed(self.inner.views.subscribe_person_pictures(person_id))
     }
 
-    /// The picture `picture_id` kept for the person `artist_id`; none once the
+    /// The picture `picture_id` kept for the person `person_id`; none once the
     /// person keeps no such picture.
     pub fn subscribe_person_picture(
         &self,
-        artist_id: &str,
+        person_id: &str,
         picture_id: &str,
-    ) -> bae_store::live_query::LiveValues<Option<bae_records::records::artist_pictures::KeptPicture>>
+    ) -> bae_store::live_query::LiveValues<Option<bae_records::records::person_pictures::KeptPicture>>
     {
         let manager = &self.inner.manager;
         manager
-            .values_until_closed(self.inner.views.subscribe_person_picture(artist_id, picture_id))
+            .values_until_closed(self.inner.views.subscribe_person_picture(person_id, picture_id))
     }
 
     /// Whether the library keeps a copy of the source picture at `url` for the
-    /// person `artist_id`.
+    /// person `person_id`.
     pub fn subscribe_source_picture_kept(
         &self,
-        artist_id: &str,
+        person_id: &str,
         url: &str,
     ) -> bae_store::live_query::LiveValues<bool> {
         let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_source_picture_kept(artist_id, url))
+        manager.values_until_closed(self.inner.views.subscribe_source_picture_kept(person_id, url))
     }
 
-    /// The bio and links the page of `artist_id` shows for a device set to
+    /// The bio and links the page of `person_id` shows for a device set to
     /// the language `device_language`, a language tag.
     pub fn subscribe_person_shown_text(
         &self,
-        artist_id: &str,
+        person_id: &str,
         device_language: &str,
     ) -> Result<
         bae_store::live_query::LiveValues<bae_views::person_page::PersonShownText>,
@@ -303,7 +303,7 @@ impl AppServices {
     > {
         let manager = &self.inner.manager;
         Ok(manager.values_until_closed(
-            self.inner.views.subscribe_person_shown_text(artist_id, device_language)?,
+            self.inner.views.subscribe_person_shown_text(person_id, device_language)?,
         ))
     }
 
@@ -497,133 +497,133 @@ impl AppServices {
         list_position(&self.inner.manager, self.inner.views.subscribe_composer_position(sort, key))
     }
 
-    /// One window of `artist_id`'s composer page.
+    /// One window of `person_id`'s composer page.
     pub fn subscribe_composer_page_window(
         &self,
-        artist_id: &str,
+        person_id: &str,
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
             &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_window(artist_id, window),
+            self.inner.views.subscribe_composer_detail_window(person_id, window),
             bae_views::composer_detail::resolve_composer_detail_window,
         )
     }
 
-    /// How many rows `artist_id`'s composer page holds.
+    /// How many rows `person_id`'s composer page holds.
     pub fn subscribe_composer_page_count(
         &self,
-        artist_id: &str,
+        person_id: &str,
         parts: bae_views::composer_detail::PageParts,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         list_rows(
             &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_count(artist_id, parts),
+            self.inner.views.subscribe_composer_detail_count(person_id, parts),
         )
     }
 
-    /// How many rows of `artist_id`'s composer page come before the row at
+    /// How many rows of `person_id`'s composer page come before the row at
     /// `key`.
     pub fn subscribe_composer_page_position(
         &self,
-        artist_id: &str,
+        person_id: &str,
         parts: bae_views::composer_detail::PageParts,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
             &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_position(artist_id, parts, key),
+            self.inner.views.subscribe_composer_detail_position(person_id, parts, key),
         )
     }
 
-    /// One window of a section of the person `artist_id`'s page.
+    /// One window of a section of the person `person_id`'s page.
     pub fn subscribe_person_album_window(
         &self,
-        artist_id: &str,
+        person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
             &self.inner.manager,
-            self.inner.views.subscribe_person_album_window(artist_id, kind, window),
+            self.inner.views.subscribe_person_album_window(person_id, kind, window),
             bae_views::person_page::resolve_person_album_window,
         )
     }
 
-    /// One window of the *Works* section of the person `artist_id`'s page.
+    /// One window of the *Works* section of the person `person_id`'s page.
     pub fn subscribe_person_works_window(
         &self,
-        artist_id: &str,
+        person_id: &str,
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
             &self.inner.manager,
-            self.inner.views.subscribe_person_works_window(artist_id, window),
+            self.inner.views.subscribe_person_works_window(person_id, window),
             bae_views::person_page::resolve_person_works_window,
         )
     }
 
-    /// One window of a membership section of the person `artist_id`'s page.
+    /// One window of a membership section of the person `person_id`'s page.
     pub fn subscribe_person_member_window(
         &self,
-        artist_id: &str,
+        person_id: &str,
         side: bae_views::person_members::MembershipSide,
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
             &self.inner.manager,
-            self.inner.views.subscribe_person_member_window(artist_id, side, window),
+            self.inner.views.subscribe_person_member_window(person_id, side, window),
             bae_views::person_members::resolve_person_member_window,
         )
     }
 
     /// How many people come before the row at `key` in a membership section
-    /// of the person `artist_id`'s page.
+    /// of the person `person_id`'s page.
     pub fn subscribe_person_member_position(
         &self,
-        artist_id: &str,
+        person_id: &str,
         side: bae_views::person_members::MembershipSide,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
             &self.inner.manager,
-            self.inner.views.subscribe_person_member_position(artist_id, side, key),
+            self.inner.views.subscribe_person_member_position(person_id, side, key),
         )
     }
 
     /// How many albums come before the row at `key` in a section of the
-    /// person `artist_id`'s page.
+    /// person `person_id`'s page.
     pub fn subscribe_person_album_position(
         &self,
-        artist_id: &str,
+        person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
             &self.inner.manager,
-            self.inner.views.subscribe_person_album_position(artist_id, kind, key),
+            self.inner.views.subscribe_person_album_position(person_id, kind, key),
         )
     }
 
-    /// How many rows a section of the person `artist_id`'s page lists.
+    /// How many rows a section of the person `person_id`'s page lists.
     pub fn subscribe_person_section_count(
         &self,
-        artist_id: &str,
+        person_id: &str,
         kind: &bae_views::person_page::PersonSectionKind,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         match kind {
             bae_views::person_page::PersonSectionKind::Works => self
                 .inner
                 .manager
-                .values_until_closed(self.inner.views.subscribe_person_works_count(artist_id)),
+                .values_until_closed(self.inner.views.subscribe_person_works_count(person_id)),
             bae_views::person_page::PersonSectionKind::Members
             | bae_views::person_page::PersonSectionKind::MemberOf => list_rows(
                 &self.inner.manager,
-                self.inner.views.subscribe_person_member_count(artist_id, membership_side(kind)),
+                self.inner.views.subscribe_person_member_count(person_id, membership_side(kind)),
             ),
             _ => list_rows(
                 &self.inner.manager,
-                self.inner.views.subscribe_person_album_count(artist_id, kind),
+                self.inner.views.subscribe_person_album_count(person_id, kind),
             ),
         }
     }
@@ -637,14 +637,14 @@ impl AppServices {
     }
 
     /// How many people a merge's finder finds for `query`, everyone but
-    /// `artist_id`.
+    /// `person_id`.
     pub fn subscribe_person_merge_count(
         &self,
-        artist_id: String,
+        person_id: String,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         self.subscribe_artist_request_count(
-            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(artist_id) }),
+            query.map(|query| bae_views::ArtistSearchRequest { query, excluding: Some(person_id) }),
         )
     }
 

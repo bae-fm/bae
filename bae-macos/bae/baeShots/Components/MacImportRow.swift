@@ -120,7 +120,7 @@ extension ShotScene {
             folder,
             summary: title.map { title in
                 if let artist {
-                    return .titleAndArtists(
+                    return .titleAndPeople(
                         title: title,
                         artistLine: .named(artist)
                     )
@@ -153,7 +153,7 @@ extension ShotScene {
     private static func uploadingRow() throws -> BridgeTriageRow {
         PreviewData.boardRow(
             .lowTideHours,
-            summary: BridgeAlbumLine.titleAndArtists(
+            summary: BridgeAlbumLine.titleAndPeople(
                 title: "Low Tide Hours",
                 artistLine: .named("Mara Quill")
             ),

@@ -51,7 +51,7 @@ struct ReleaseEditorWaitTests {
             setLabels: { _ in values },
             setBarcodes: { _ in values },
             setPressingFact: { _ in values },
-            setAlbumArtists: { _ in values },
+            setAlbumPeople: { _ in values },
             setTrack: { _ in values },
             apply: { _, _ in try await Task.neverAnswers() },
             applyFileTags: { values },

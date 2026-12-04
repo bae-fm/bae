@@ -26,14 +26,14 @@ async fn direct_entry_import_records_no_catalog_and_reads_no_tags() {
             user_edit: Some(ReleaseUserEdit {
                 metadata: ReleaseMetadataEdit {
                     album_title: "Album Title".to_string(),
-                    album_artist_assignments: vec![bae_import::Credited::plain(
-                        ArtistAssignment::named("Artist Name"),
+                    album_person_assignments: vec![bae_import::Credited::plain(
+                        PersonAssignment::named("Artist Name"),
                     )],
                     album_year: None,
                     pressing: Default::default(),
                     tracks: vec![TrackUserEdit {
                         title: "Track Title".to_string(),
-                        artist_assignments: TrackArtistAssignments::AlbumArtists,
+                        person_assignments: TrackPersonAssignments::AlbumPeople,
                         file: Some(bae_import::AudioFile::Standalone {
                             file_id: "01 Track Title.flac".into(),
                         }),

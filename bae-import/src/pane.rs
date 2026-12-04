@@ -38,7 +38,7 @@ pub(crate) fn blank_candidate_draft(files: &CategorizedFiles) -> CandidateDraft 
                 crate::types::RawTrackEdit {
                     id: candidate_track_id(position),
                     title: String::new(),
-                    artist_assignments: crate::TrackArtistAssignments::AlbumArtists,
+                    person_assignments: crate::TrackPersonAssignments::AlbumPeople,
                     file: track.file,
                 },
                 place,
@@ -47,7 +47,7 @@ pub(crate) fn blank_candidate_draft(files: &CategorizedFiles) -> CandidateDraft 
         .collect();
     CandidateDraft {
         album_title: String::new(),
-        album_artist_assignments: Vec::new(),
+        album_person_assignments: Vec::new(),
         album_year: String::new(),
         pressing: crate::RawPressingEdit::from_pressing(&bae_types::pressing::Pressing::blank()),
         mediums,
@@ -118,7 +118,7 @@ pub(crate) fn edit_over_audio(
                 crate::types::RawTrackEdit {
                     id: existing.edit.id.clone(),
                     title: track.title,
-                    artist_assignments: track.artist_assignments,
+                    person_assignments: track.person_assignments,
                     file: existing.edit.file.clone(),
                 },
                 existing.place,
@@ -127,7 +127,7 @@ pub(crate) fn edit_over_audio(
         .collect();
     Ok(CandidateDraft {
         album_title: edit.album_title,
-        album_artist_assignments: edit.album_artist_assignments,
+        album_person_assignments: edit.album_person_assignments,
         album_year: edit.album_year,
         pressing: edit.pressing,
         mediums: current.mediums.clone(),
@@ -145,7 +145,7 @@ pub(crate) fn draft_of_edit(edit: crate::types::RawReleaseEdit) -> CandidateDraf
     let mut placer = bae_types::mediums::Placer::default();
     CandidateDraft {
         album_title: edit.album_title,
-        album_artist_assignments: edit.album_artist_assignments,
+        album_person_assignments: edit.album_person_assignments,
         album_year: edit.album_year,
         pressing: edit.pressing,
         mediums: vec![bae_types::mediums::ReleaseMedium::one_sided(None)],
@@ -158,7 +158,7 @@ pub(crate) fn draft_of_edit(edit: crate::types::RawReleaseEdit) -> CandidateDraf
                     crate::types::RawTrackEdit {
                         id: candidate_track_id(position),
                         title: track.title,
-                        artist_assignments: track.artist_assignments,
+                        person_assignments: track.person_assignments,
                         file: track.file.expect("a seeded track names its audio"),
                     },
                     placer.place(std::num::NonZeroU16::MIN, std::num::NonZeroU8::MIN, None),

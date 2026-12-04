@@ -1,15 +1,15 @@
 //! The library artists each of a write's credits can name, which the rule
-//! (`artist_resolution`) decides between: one statement reads them for every
+//! (`person_resolution`) decides between: one statement reads them for every
 //! credit of the write, before the rule decides the first.
 
 use super::catalog_match::{CatalogColumn, CatalogLibrary};
-use super::read::ArtistJson;
-use crate::DbArtist;
+use super::read::PersonJson;
+use crate::DbPerson;
 use bae_store::{statement_rows, DbError};
 use std::convert::Infallible;
 
 // One row for each credit of `credits`, with the artists it can name, each
-// list in id order. The lists by catalog id hold what `ArtistsHoldingIds`
+// list in id order. The lists by catalog id hold what `PeopleHoldingIds`
 // finds. `picked_held` says
 // whether the library holds the artist `picked_id`.
 coven::fragment!(
@@ -20,10 +20,10 @@ coven::fragment!(
     ) {
         position: i64,
         picked_held: bool,
-        by_musicbrainz: json<Vec<crate::records::read::ArtistJson>>,
-        by_discogs: json<Vec<crate::records::read::ArtistJson>>,
-        by_various_musicbrainz: json<Vec<crate::records::read::ArtistJson>>,
-        by_various_discogs: json<Vec<crate::records::read::ArtistJson>>
+        by_musicbrainz: json<Vec<crate::records::read::PersonJson>>,
+        by_discogs: json<Vec<crate::records::read::PersonJson>>,
+        by_various_musicbrainz: json<Vec<crate::records::read::PersonJson>>,
+        by_various_discogs: json<Vec<crate::records::read::PersonJson>>
     },
     r#"
     WITH asked_id(catalog, catalog_id) AS MATERIALIZED (
@@ -36,10 +36,10 @@ coven::fragment!(
         UNION SELECT 'discogs', various_discogs_artist_id FROM credits
               WHERE various_discogs_artist_id IS NOT NULL
     ),
-    found(found_by, lookup_key, artist_id) AS (
-        SELECT holding.catalog, holding.catalog_id, holding.artist_id
+    found(found_by, lookup_key, person_id) AS (
+        SELECT holding.catalog, holding.catalog_id, holding.person_id
         FROM (SELECT held.*
-              FROM @crate::records::credit_rule::ArtistsHoldingIds(ids: (
+              FROM @crate::records::credit_rule::PeopleHoldingIds(ids: (
                   SELECT catalog, catalog_id FROM asked_id)) AS held) AS holding
     ),
     answered(found_by, lookup_key, artists) AS MATERIALIZED (
@@ -49,11 +49,11 @@ coven::fragment!(
                    'discogs_artist_id', artist.discogs_artist_id,
                    'musicbrainz_artist_id', artist.musicbrainz_artist_id,
                    'created_at', artist.created_at) ORDER BY artist.id)
-        FROM found JOIN artists AS artist ON artist.id = found.artist_id
+        FROM found JOIN people AS artist ON artist.id = found.person_id
         GROUP BY found.found_by, found.lookup_key
     )
     SELECT credit.position,
-           EXISTS (SELECT 1 FROM artists AS picked WHERE picked.id = credit.picked_id)
+           EXISTS (SELECT 1 FROM people AS picked WHERE picked.id = credit.picked_id)
                AS picked_held,
            COALESCE(by_mb.artists, '[]') AS by_musicbrainz,
            COALESCE(by_dg.artists, '[]') AS by_discogs,
@@ -92,12 +92,12 @@ coven::read!(
 
 /// One credit a read looks up.
 pub(super) struct LookedUpCredit<'a> {
-    pub(super) credit: &'a DbArtist,
+    pub(super) credit: &'a DbPerson,
     /// Whether a person picked the library artist the credit's id names.
     pub(super) picked: bool,
     /// The credit going by both catalogs' Various Artists ids, where it
     /// names Various Artists by one of them.
-    pub(super) various: Option<DbArtist>,
+    pub(super) various: Option<DbPerson>,
 }
 
 /// The library artists one credit can name, as the library held them when
@@ -110,7 +110,7 @@ pub(super) struct Candidates {
     pub(super) by_ids: IdHolders,
     /// The credit going by both catalogs' Various Artists ids, where it
     /// names Various Artists by one of them, and the artists holding those.
-    pub(super) various: Option<(DbArtist, IdHolders)>,
+    pub(super) various: Option<(DbPerson, IdHolders)>,
 }
 
 /// The library artists holding each catalog id one credit carries.
@@ -123,10 +123,10 @@ pub(super) struct IdHolders {
 /// catalog the credit carries no id of.
 struct Held {
     id: Option<String>,
-    artists: Vec<DbArtist>,
+    artists: Vec<DbPerson>,
 }
 
-impl CatalogLibrary<DbArtist> for IdHolders {
+impl CatalogLibrary<DbPerson> for IdHolders {
     type Error = Infallible;
 
     /// The catalog-id step asks only for the ids of the credit it resolves,
@@ -135,7 +135,7 @@ impl CatalogLibrary<DbArtist> for IdHolders {
         &self,
         column: CatalogColumn,
         catalog_id: &str,
-    ) -> Result<Vec<DbArtist>, Infallible> {
+    ) -> Result<Vec<DbPerson>, Infallible> {
         let held = match column {
             CatalogColumn::Discogs => &self.discogs,
             CatalogColumn::MusicBrainz => &self.musicbrainz,
@@ -193,19 +193,19 @@ fn candidates_of_row(
 /// The artists holding each of `credit`'s catalog ids, from the lists the
 /// statement returned for them.
 fn id_holders(
-    credit: &DbArtist,
-    musicbrainz: Vec<ArtistJson>,
-    discogs: Vec<ArtistJson>,
+    credit: &DbPerson,
+    musicbrainz: Vec<PersonJson>,
+    discogs: Vec<PersonJson>,
 ) -> Result<IdHolders, DbError> {
     Ok(IdHolders {
         musicbrainz: Held {
             id: credit.musicbrainz_artist_id.clone(),
-            artists: artists_of(musicbrainz)?,
+            artists: people_of(musicbrainz)?,
         },
-        discogs: Held { id: credit.discogs_artist_id.clone(), artists: artists_of(discogs)? },
+        discogs: Held { id: credit.discogs_artist_id.clone(), artists: people_of(discogs)? },
     })
 }
 
-fn artists_of(artists: Vec<ArtistJson>) -> Result<Vec<DbArtist>, DbError> {
-    artists.into_iter().map(ArtistJson::into_artist).collect()
+fn people_of(artists: Vec<PersonJson>) -> Result<Vec<DbPerson>, DbError> {
+    artists.into_iter().map(PersonJson::into_person).collect()
 }

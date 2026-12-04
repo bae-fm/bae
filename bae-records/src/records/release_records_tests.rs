@@ -3,8 +3,8 @@
 
 use crate::records::*;
 use crate::test_fixtures::live_query::*;
-use crate::{identity, DbAlbumArtist};
-use crate::{DbAlbum, DbArtist, DbRelease, DbTrack, Records};
+use crate::{identity, DbAlbumPerson};
+use crate::{DbAlbum, DbPerson, DbRelease, DbTrack, Records};
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::ReleaseRecord;
 use bae_store::test_fixtures::temp_db;
@@ -13,24 +13,24 @@ use time::UtcDateTime;
 
 /// A store holding a single test artist that the helpers below reference
 /// for inserted albums.
-async fn setup_test_db_with_artist() -> (Records, TestFolder) {
+async fn setup_test_db_with_person() -> (Records, TestFolder) {
     let (db, tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let artist = DbArtist {
-        id: TEST_ARTIST_ID.to_string(),
+    let artist = DbPerson {
+        id: TEST_PERSON_ID.to_string(),
         name: "Artist Name".to_string(),
         sort_name: None,
         discogs_artist_id: None,
         musicbrainz_artist_id: None,
         created_at: UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     (records, tmp)
 }
 
-/// The artist `setup_test_db_with_artist` inserts, which every test album
+/// The artist `setup_test_db_with_person` inserts, which every test album
 /// credits.
-const TEST_ARTIST_ID: &str = "e36744a5-1a36-460f-891c-e7e558034edf";
+const TEST_PERSON_ID: &str = "e36744a5-1a36-460f-891c-e7e558034edf";
 
 fn make_album(title: &str) -> DbAlbum {
     let now = UtcDateTime::now();
@@ -111,7 +111,7 @@ async fn insert_with_identities(
     let track = make_track(&release.id, 1);
     db.insert_album_with_release_and_tracks(
         album,
-        &[crate::DbAlbumArtist::new_test(&album.id, TEST_ARTIST_ID)],
+        &[crate::DbAlbumPerson::new_test(&album.id, TEST_PERSON_ID)],
         release,
         &[crate::DbReleaseMedium::new_test(&release.id)],
         &[track],
@@ -129,7 +129,7 @@ async fn album_with(
     title: &str,
     identities: &[ReleaseRecord],
 ) -> (Records, TestFolder, DbAlbum, DbRelease) {
-    let (db, tmp) = setup_test_db_with_artist().await;
+    let (db, tmp) = setup_test_db_with_person().await;
     let album = make_album(title);
     let release = make_release(&album.id);
     insert_with_identities(&db, &album, &release, identities).await;
@@ -374,7 +374,7 @@ async fn test_check_pressing_match_wins_over_sibling_pressing_row() {
 
 #[tokio::test]
 async fn test_check_release_not_in_library() {
-    let (db, _tmp) = setup_test_db_with_artist().await;
+    let (db, _tmp) = setup_test_db_with_person().await;
 
     let checks = vec![crate::LibraryCheck {
         release_id: "mb-rel-NONE".to_string(),
@@ -497,7 +497,7 @@ async fn the_status_probe_names_every_album_of_the_group() {
 
 // Fixture row ids, UUIDs because coven refuses any other synced primary key.
 const ALBUM_1: &str = "9644b84d-94b2-4b3b-863a-d6583931920c";
-const ARTIST_1: &str = "6c441836-aef7-4239-8a84-5336c4cce52c";
+const PERSON_1: &str = "6c441836-aef7-4239-8a84-5336c4cce52c";
 const RELEASE_1: &str = "c0218676-4c47-4eb7-8d65-57a8d328c3d1";
 
 fn record(source: Catalog, release_id: &str) -> ReleaseRecord {
@@ -517,7 +517,7 @@ async fn release_record_ids(store: &Store) -> Vec<String> {
 /// Each album credit's album, artist and place.
 async fn album_credit_places(store: &Store) -> Vec<(String, String, i64)> {
     let rows = store.read_rows(crate::records::album::AlbumCreditPlacesParams {}).await.unwrap();
-    rows.into_iter().map(|row| (row.album_id, row.artist_id, row.position)).collect()
+    rows.into_iter().map(|row| (row.album_id, row.person_id, row.position)).collect()
 }
 
 /// A release's record is a fact: its row's id is computed from the fact it
@@ -528,21 +528,21 @@ async fn a_record_takes_its_id_from_its_fact() {
     let records = crate::test_fixtures::test_records(&db);
     let now = UtcDateTime::now();
 
-    let artist = DbArtist {
-        id: ARTIST_1.to_string(),
+    let artist = DbPerson {
+        id: PERSON_1.to_string(),
         name: "Artist".to_string(),
         sort_name: None,
         discogs_artist_id: None,
         musicbrainz_artist_id: None,
         created_at: now,
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
 
     let mut album = DbAlbum::new_test("Album", &coven::UuidIds);
     album.id = ALBUM_1.to_string();
     records.insert_album(&album).await.unwrap();
     records
-        .insert_album_artist(&DbAlbumArtist::new(&coven::UuidIds, &album.id, &artist.id, 0, now))
+        .insert_album_person(&DbAlbumPerson::new(&coven::UuidIds, &album.id, &artist.id, 0, now))
         .await
         .unwrap();
 

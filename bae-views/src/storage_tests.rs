@@ -143,7 +143,7 @@ async fn every_storage_sort_seeks_its_window_through_its_index() {
         (plan_steps::<AllWindowAddedBackParams>, "added_back"),
         (plan_steps::<KeptWindowTitleParams>, "stored_title"),
         (plan_steps::<KeptWindowTitleBackParams>, "stored_title_back"),
-        (plan_steps::<KeptWindowArtistParams>, "stored_artist"),
+        (plan_steps::<KeptWindowArtistParams>, "stored_person"),
         (plan_steps::<KeptWindowArtistBackParams>, "stored_artist_back"),
         (plan_steps::<KeptWindowMediaParams>, "stored_media"),
         (plan_steps::<KeptWindowMediaBackParams>, "stored_media_back"),
@@ -171,7 +171,7 @@ async fn every_storage_sort_seeks_its_window_through_its_index() {
         (plan_steps::<AllTopAddedBackParams>, "added_back"),
         (plan_steps::<KeptTopTitleParams>, "stored_title"),
         (plan_steps::<KeptTopTitleBackParams>, "stored_title_back"),
-        (plan_steps::<KeptTopArtistParams>, "stored_artist"),
+        (plan_steps::<KeptTopArtistParams>, "stored_person"),
         (plan_steps::<KeptTopArtistBackParams>, "stored_artist_back"),
         (plan_steps::<KeptTopMediaParams>, "stored_media"),
         (plan_steps::<KeptTopMediaBackParams>, "stored_media_back"),
@@ -309,7 +309,7 @@ async fn a_searched_count_and_list_find_the_same_releases() {
     // The first album's credit prints a name of its own.
     test_records(&db)
         .save_release_metadata_for_test(&bulk_library::release_id(0), |rows| {
-            rows.album_artists[0].credit =
+            rows.album_people[0].credit =
                 Some(bae_records::credits::CreditName::of("Printed Name"));
         })
         .await
@@ -406,7 +406,7 @@ async fn a_search_window_from_a_key_holds_its_rows_across_a_printed_name() {
 
     records
         .save_release_metadata_for_test(&bulk_library::release_id(0), |rows| {
-            rows.album_artists[0].credit =
+            rows.album_people[0].credit =
                 Some(bae_records::credits::CreditName::of("Album 1 Artist"));
         })
         .await

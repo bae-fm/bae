@@ -2,8 +2,8 @@ use super::*;
 use crate::test_fixtures::labels::{add_label, label, library, placed, read_labels, stored_label};
 use bae_store::test_fixtures::{empty_db, fixed_now, temp_db_hearing_bugs};
 
-fn artist(seed: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbArtist {
-    DbArtist {
+fn artist(seed: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbPerson {
+    DbPerson {
         id: bae_util::test_ids::test_uuid(seed),
         name: "Artist Name".to_string(),
         sort_name: None,
@@ -15,7 +15,7 @@ fn artist(seed: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbArt
 
 /// Merge `absorbed` into `survivor` in a write of its own, the survivor
 /// taking `discogs-1`, `mb-1` and `sort_name`.
-async fn merge_artist(
+async fn merge_person(
     store: &Store,
     survivor: &str,
     absorbed: &str,
@@ -25,9 +25,9 @@ async fn merge_artist(
     let sort_name = sort_name.map(str::to_string);
     store
         .call(move |sql| {
-            merge_artist_on(
+            merge_person_on(
                 sql,
-                &ArtistMerge {
+                &PersonMerge {
                     survivor: &survivor,
                     absorbed: &absorbed,
                     discogs_artist_id: Some("discogs-1"),
@@ -40,12 +40,12 @@ async fn merge_artist(
 }
 
 /// The artist each artist merge row was absorbed into, by absorbed id.
-async fn artist_merges(store: &Store) -> Vec<(String, String)> {
+async fn person_merges(store: &Store) -> Vec<(String, String)> {
     let rows = store
-        .read_rows(crate::test_fixtures::library_rows::EveryArtistMergeParams {})
+        .read_rows(crate::test_fixtures::library_rows::EveryPersonMergeParams {})
         .await
         .unwrap();
-    rows.into_iter().map(|row| (row.id, row.into_artist_id)).collect()
+    rows.into_iter().map(|row| (row.id, row.into_person_id)).collect()
 }
 
 /// The label each label merge row was absorbed into, by absorbed id.
@@ -55,13 +55,13 @@ async fn label_merges(store: &Store) -> Vec<(String, String)> {
     rows.into_iter().map(|row| (row.id, row.into_label_id)).collect()
 }
 
-async fn store_artist_image(db: &Records, artist_id: &str, bytes: &[u8]) {
-    let image = DbArtistImage::stored_jpeg(artist_id);
-    db.write_artist_image(&image, bytes).await.unwrap();
+async fn store_person_image(db: &Records, person_id: &str, bytes: &[u8]) {
+    let image = DbPersonImage::stored_jpeg(person_id);
+    db.write_person_image(&image, bytes).await.unwrap();
 }
 
-async fn artist_image_file(db: &Records, artist_id: &str) -> Option<coven::FileRef> {
-    db.library_image_file(artist_id, &LibraryImageType::Artist).await.unwrap()
+async fn person_image_file(db: &Records, person_id: &str) -> Option<coven::FileRef> {
+    db.library_image_file(person_id, &LibraryImageType::Artist).await.unwrap()
 }
 
 /// The survivor takes the absorbed artist's catalog ids and the sort name
@@ -73,12 +73,12 @@ async fn the_survivor_takes_the_absorbed_artists_ids_and_its_credits_read_as_the
     let records = crate::test_fixtures::test_records(&db);
     let survivor = artist("survivor", Some("discogs-1"), None);
     let absorbed = artist("absorbed", None, Some("mb-1"));
-    records.insert_artist(&survivor).await.unwrap();
-    records.insert_artist(&absorbed).await.unwrap();
+    records.insert_person(&survivor).await.unwrap();
+    records.insert_person(&absorbed).await.unwrap();
     let album = DbAlbum::new_test("Album Title", &coven::UuidIds);
     records.insert_album(&album).await.unwrap();
     records
-        .insert_album_artist(&DbAlbumArtist::new(
+        .insert_album_person(&DbAlbumPerson::new(
             &coven::UuidIds,
             &album.id,
             &survivor.id,
@@ -88,7 +88,7 @@ async fn the_survivor_takes_the_absorbed_artists_ids_and_its_credits_read_as_the
         .await
         .unwrap();
     records
-        .insert_album_artist(&DbAlbumArtist::new(
+        .insert_album_person(&DbAlbumPerson::new(
             &coven::UuidIds,
             &album.id,
             &absorbed.id,
@@ -98,19 +98,19 @@ async fn the_survivor_takes_the_absorbed_artists_ids_and_its_credits_read_as_the
         .await
         .unwrap();
 
-    merge_artist(&db, &survivor.id, &absorbed.id, Some("Artist Name, The")).await.unwrap();
+    merge_person(&db, &survivor.id, &absorbed.id, Some("Artist Name, The")).await.unwrap();
 
-    let merged = records.find_artist_by_id(&survivor.id).await.unwrap().unwrap();
+    let merged = records.find_person_by_id(&survivor.id).await.unwrap().unwrap();
     assert_eq!(merged.discogs_artist_id.as_deref(), Some("discogs-1"));
     assert_eq!(merged.musicbrainz_artist_id.as_deref(), Some("mb-1"));
     assert_eq!(merged.sort_name.as_deref(), Some("Artist Name, The"));
-    assert!(records.find_artist_by_id(&absorbed.id).await.unwrap().is_some());
-    assert_eq!(artist_merges(&db).await, [(absorbed.id.clone(), survivor.id.clone())]);
-    let statement = crate::records::album::AlbumCreditArtistIdsParams { album: album.id.clone() };
+    assert!(records.find_person_by_id(&absorbed.id).await.unwrap().is_some());
+    assert_eq!(person_merges(&db).await, [(absorbed.id.clone(), survivor.id.clone())]);
+    let statement = crate::records::album::AlbumCreditPersonIdsParams { album: album.id.clone() };
     let written: Vec<String> =
-        db.read_rows(statement).await.unwrap().into_iter().map(|row| row.artist_id).collect();
+        db.read_rows(statement).await.unwrap().into_iter().map(|row| row.person_id).collect();
     assert_eq!(written, [survivor.id.clone(), absorbed.id.clone()], "credits stay as written");
-    let shown = records.get_artists_for_album(&album.id).await.unwrap();
+    let shown = records.get_people_for_album(&album.id).await.unwrap();
     assert_eq!(
         shown.into_iter().map(|credit| credit.artist.id).collect::<Vec<_>>(),
         [survivor.id.clone(), survivor.id.clone()]
@@ -124,12 +124,12 @@ async fn a_survivor_keeps_the_sort_name_it_has() {
     let mut survivor = artist("survivor", Some("discogs-1"), None);
     survivor.sort_name = Some("Name, Artist".to_string());
     let absorbed = artist("absorbed", None, Some("mb-1"));
-    records.insert_artist(&survivor).await.unwrap();
-    records.insert_artist(&absorbed).await.unwrap();
+    records.insert_person(&survivor).await.unwrap();
+    records.insert_person(&absorbed).await.unwrap();
 
-    merge_artist(&db, &survivor.id, &absorbed.id, Some("Artist Name, The")).await.unwrap();
+    merge_person(&db, &survivor.id, &absorbed.id, Some("Artist Name, The")).await.unwrap();
 
-    let merged = records.find_artist_by_id(&survivor.id).await.unwrap().unwrap();
+    let merged = records.find_person_by_id(&survivor.id).await.unwrap().unwrap();
     assert_eq!(merged.sort_name.as_deref(), Some("Name, Artist"));
 }
 
@@ -141,21 +141,21 @@ async fn a_survivor_with_an_image_keeps_it_and_the_absorbed_artists_goes() {
     let records = crate::test_fixtures::test_records(&db);
     let survivor = artist("survivor", Some("discogs-1"), None);
     let absorbed = artist("absorbed", None, Some("mb-1"));
-    records.insert_artist(&survivor).await.unwrap();
-    records.insert_artist(&absorbed).await.unwrap();
-    store_artist_image(&records, &survivor.id, b"survivor").await;
-    store_artist_image(&records, &absorbed.id, b"absorbed").await;
-    let own = artist_image_file(&records, &survivor.id).await.unwrap().id();
+    records.insert_person(&survivor).await.unwrap();
+    records.insert_person(&absorbed).await.unwrap();
+    store_person_image(&records, &survivor.id, b"survivor").await;
+    store_person_image(&records, &absorbed.id, b"absorbed").await;
+    let own = person_image_file(&records, &survivor.id).await.unwrap().id();
 
-    merge_artist(&db, &survivor.id, &absorbed.id, None).await.unwrap();
+    merge_person(&db, &survivor.id, &absorbed.id, None).await.unwrap();
 
-    let kept = artist_image_file(&records, &survivor.id).await.unwrap();
+    let kept = person_image_file(&records, &survivor.id).await.unwrap();
     assert_eq!(kept.id(), own);
     assert_eq!(
         db.read_file(&kept, &bae_store::lease_one(db.test_sources().files()).await).await.unwrap(),
         b"survivor"
     );
-    assert!(records.artist_picture(&absorbed.id).await.unwrap().is_none());
+    assert!(records.person_picture(&absorbed.id).await.unwrap().is_none());
 }
 
 /// When only the absorbed artist has an image, the survivor takes it: its
@@ -173,16 +173,16 @@ async fn a_survivor_without_an_image_takes_the_absorbed_artists_file() {
         survivor.id = survivor_id.to_string();
         let mut absorbed = artist("absorbed", None, Some("mb-1"));
         absorbed.id = absorbed_id.to_string();
-        records.insert_artist(&survivor).await.unwrap();
-        records.insert_artist(&absorbed).await.unwrap();
-        store_artist_image(&records, &absorbed.id, b"absorbed").await;
-        let file = artist_image_file(&records, &absorbed.id).await.unwrap().id();
+        records.insert_person(&survivor).await.unwrap();
+        records.insert_person(&absorbed).await.unwrap();
+        store_person_image(&records, &absorbed.id, b"absorbed").await;
+        let file = person_image_file(&records, &absorbed.id).await.unwrap().id();
 
-        merge_artist(&db, &survivor.id, &absorbed.id, None).await.unwrap_or_else(|error| {
+        merge_person(&db, &survivor.id, &absorbed.id, None).await.unwrap_or_else(|error| {
             panic!("survivor {survivor_id}, absorbed {absorbed_id}: {error}")
         });
 
-        let taken = artist_image_file(&records, &survivor.id).await.unwrap();
+        let taken = person_image_file(&records, &survivor.id).await.unwrap();
         assert_eq!(taken.id(), file);
         assert_eq!(
             db.read_file(&taken, &bae_store::lease_one(db.test_sources().files()).await)
@@ -191,13 +191,13 @@ async fn a_survivor_without_an_image_takes_the_absorbed_artists_file() {
             b"absorbed"
         );
         assert_eq!(
-            db.queued_upload_count_in_namespace_for_test(crate::synced::ARTIST_IMAGES_NAMESPACE)
+            db.queued_upload_count_in_namespace_for_test(crate::synced::PERSON_IMAGES_NAMESPACE)
                 .await
                 .unwrap(),
             1,
             "the merge stages no second copy"
         );
-        assert!(records.artist_picture(&absorbed.id).await.unwrap().is_none());
+        assert!(records.person_picture(&absorbed.id).await.unwrap().is_none());
     }
 }
 
@@ -211,13 +211,13 @@ async fn a_merge_chain_ending_at_the_absorbed_artist_ends_at_the_survivor() {
     let absorbed = artist("absorbed", None, Some("mb-1"));
     let survivor = artist("survivor", Some("discogs-1"), None);
     for artist in [&earlier, &absorbed, &survivor] {
-        records.insert_artist(artist).await.unwrap();
+        records.insert_person(artist).await.unwrap();
     }
     let (earlier_id, absorbed_id) = (earlier.id.clone(), absorbed.id.clone());
     db.call(move |sql| {
-        merge_artist_on(
+        merge_person_on(
             sql,
-            &ArtistMerge {
+            &PersonMerge {
                 survivor: &absorbed_id,
                 absorbed: &earlier_id,
                 discogs_artist_id: Some("discogs-earlier"),
@@ -229,21 +229,21 @@ async fn a_merge_chain_ending_at_the_absorbed_artist_ends_at_the_survivor() {
     .await
     .unwrap();
 
-    merge_artist(&db, &survivor.id, &absorbed.id, None).await.unwrap();
+    merge_person(&db, &survivor.id, &absorbed.id, None).await.unwrap();
 
     let mut expected =
         vec![(earlier.id.clone(), survivor.id.clone()), (absorbed.id.clone(), survivor.id.clone())];
     expected.sort();
-    assert_eq!(artist_merges(&db).await, expected);
+    assert_eq!(person_merges(&db).await, expected);
 }
 
 /// Each merged artist and the artist it shows as, by merged id.
-async fn artist_survivors(store: &Store) -> Vec<(String, String)> {
+async fn person_survivors(store: &Store) -> Vec<(String, String)> {
     let rows = store
-        .read_rows(crate::records::identity_merges::MergedArtistSurvivorsParams {})
+        .read_rows(crate::records::identity_merges::MergedPersonSurvivorsParams {})
         .await
         .unwrap();
-    rows.into_iter().map(|row| (row.artist_id, row.survivor_id)).collect()
+    rows.into_iter().map(|row| (row.person_id, row.survivor_id)).collect()
 }
 
 /// Each merged label and the label it shows as, by merged id.
@@ -276,27 +276,27 @@ fn ordered<const N: usize>(mut ids: [String; N]) -> [String; N] {
 fn a_synced_chain_of_two_artist_merges_shows_its_last_artist() {
     bae_store::test_devices::run_two_store_test(
         crate::test_fixtures::TEST_SCHEMA,
-        check_synced_artist_merge_chain,
+        check_synced_person_merge_chain,
     );
 }
 
-async fn check_synced_artist_merge_chain(devices: &bae_store::test_devices::TwoStores) {
+async fn check_synced_person_merge_chain(devices: &bae_store::test_devices::TwoStores) {
     let artists = ["a", "b", "c"].map(|seed| artist(seed, None, None));
     for artist in &artists {
-        crate::test_fixtures::test_records(devices.a()).insert_artist(artist).await.unwrap();
+        crate::test_fixtures::test_records(devices.a()).insert_person(artist).await.unwrap();
     }
     let [smallest, middle, largest] = ordered(artists.map(|artist| artist.id));
-    devices.converge_rows(|| crate::records::artist::ArtistIdsParams {}).await;
+    devices.converge_rows(|| crate::records::person::PersonIdsParams {}).await;
 
     devices.pause().await;
-    merge_artist(devices.a(), &smallest, &middle, None).await.unwrap();
-    merge_artist(devices.b(), &middle, &largest, None).await.unwrap();
+    merge_person(devices.a(), &smallest, &middle, None).await.unwrap();
+    merge_person(devices.b(), &middle, &largest, None).await.unwrap();
     devices.resume().await;
-    devices.converge_rows(|| crate::test_fixtures::library_rows::EveryArtistMergeParams {}).await;
+    devices.converge_rows(|| crate::test_fixtures::library_rows::EveryPersonMergeParams {}).await;
 
     for device in [devices.a(), devices.b()] {
         assert_eq!(
-            artist_survivors(device).await,
+            person_survivors(device).await,
             [(middle.clone(), smallest.clone()), (largest.clone(), smallest.clone())]
         );
     }
@@ -358,14 +358,14 @@ async fn an_artist_merge_into_a_missing_survivor_is_a_bug() {
     let (db, _tmp, heard) = temp_db_hearing_bugs(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
     let absorbed = artist("absorbed", None, Some("mb-1"));
-    records.insert_artist(&absorbed).await.unwrap();
+    records.insert_person(&absorbed).await.unwrap();
     let missing = bae_util::test_ids::test_uuid("missing");
 
-    let failed = merge_artist(&db, &missing, &absorbed.id, None).await.unwrap_err();
+    let failed = merge_person(&db, &missing, &absorbed.id, None).await.unwrap_err();
 
     let bug = reported_bug(&heard, &failed);
     assert!(bug.contains("exactly its surviving artist"), "{bug}");
-    assert_eq!(artist_merges(&db).await, []);
+    assert_eq!(person_merges(&db).await, []);
 }
 
 /// Merge `absorbed` into `survivor` in a write of its own, the survivor

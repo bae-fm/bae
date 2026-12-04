@@ -517,19 +517,19 @@ impl AppServices {
         self.inner.records.set_sort_language(tag).await
     }
 
-    delegate_async!(manager, add_artist_credit_name => add_artist_credit_name(artist_id: &str, name: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, rename_artist_credit_name => rename_artist_credit_name(artist_id: &str, key: &str, name: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_lib!(records, remove_artist_credit_name => remove_artist_credit_name(artist_id: &str, key: &str) -> ());
-    delegate_async!(manager, link_artist_catalog_record => link_artist_catalog_record(artist_id: &str, catalog: bae_catalogs::catalog::LookupCatalog, record_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, edit_person => edit_person(artist_id: &str, edit: bae_records::PersonEdit) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, keep_artist_picture => keep_artist_picture(artist_id: &str, bytes: Vec<u8>, origin_url: Option<String>) -> Result<String, bae_library::LibraryError>);
-    delegate_async!(manager, set_main_artist_picture => set_main_artist_picture(artist_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, remove_artist_picture => remove_artist_picture(artist_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(manager, merge_artists => merge_artists(artist_id: &str, other_id: &str, kept: bae_records::KeptName) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, add_person_credit_name => add_person_credit_name(person_id: &str, name: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, rename_person_credit_name => rename_person_credit_name(person_id: &str, key: &str, name: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_lib!(records, remove_person_credit_name => remove_person_credit_name(person_id: &str, key: &str) -> ());
+    delegate_async!(manager, link_person_catalog_record => link_person_catalog_record(person_id: &str, catalog: bae_catalogs::catalog::LookupCatalog, record_id: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, edit_person => edit_person(person_id: &str, edit: bae_records::PersonEdit) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, keep_person_picture => keep_person_picture(person_id: &str, bytes: Vec<u8>, origin_url: Option<String>) -> Result<String, bae_library::LibraryError>);
+    delegate_async!(manager, set_main_person_picture => set_main_person_picture(person_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, remove_person_picture => remove_person_picture(person_id: &str, picture_id: &str) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(manager, merge_people => merge_people(person_id: &str, other_id: &str, kept: bae_records::KeptName) -> Result<(), bae_library::LibraryError>);
     delegate_view!(album_ids_between => album_ids_between(sort: &[bae_views::AlbumSortCriterion], group_by_artist: bool, from: bae_views::album::AlbumCard<'_>, to: bae_views::album::AlbumCard<'_>) -> Vec<String>);
     delegate_view!(albums_in_browse_order => albums_in_browse_order(sort: &[bae_views::AlbumSortCriterion], album_ids: Vec<String>, group_by_artist: bool) -> Vec<bae_views::album_detail::AlbumSummary>);
     delegate_view!(find_album_item => find_album_item(album_id: &str) -> Option<bae_views::album_detail::AlbumSummary>);
-    delegate_view!(find_composer_item => find_composer_item(artist_id: &str) -> Option<bae_views::DbComposerSummary>);
+    delegate_view!(find_composer_item => find_composer_item(person_id: &str) -> Option<bae_views::DbComposerSummary>);
     delegate_view!(find_work_item => find_work_item(work_id: &str) -> Option<bae_views::DbWorkSummary>);
     delegate_view!(find_release_detail => find_release_detail(release_id: &str) -> Option<bae_views::album_detail::ReleaseDetail>);
     delegate_view!(#[cfg(any(test, feature = "test-utils"))] get_albums => get_albums(sort: &[bae_views::AlbumSortCriterion]) -> Vec<bae_records::DbAlbum>);
@@ -537,7 +537,7 @@ impl AppServices {
     delegate_lib!(records, served_album => served_album(release_id: &str) -> Option<bae_records::records::served::DbServedAlbum>);
     delegate_lib!(records, served_song => served_song(track_id: &str) -> Option<bae_records::records::served::DbServedSong>);
     delegate_view!(served_artists => served_artists() -> Vec<bae_views::served::DbServedArtist>);
-    delegate_view!(served_artist => served_artist(artist_id: &str) -> Option<(bae_views::served::DbServedArtist, Vec<bae_records::records::served::DbServedRelease>)>);
+    delegate_view!(served_artist => served_artist(person_id: &str) -> Option<(bae_views::served::DbServedArtist, Vec<bae_records::records::served::DbServedRelease>)>);
     delegate_view!(served_album_list => served_album_list(order: bae_views::served::ServedAlbumOrder, page: bae_store::ListPage) -> Vec<bae_records::records::served::DbServedRelease>);
     delegate_view!(served_search => served_search(request: bae_views::served::ServedSearchRequest) -> bae_views::served::DbServedSearch);
     delegate_async!(manager, read_image_bytes => read_image_bytes(image: &bae_records::ImageRef, pixels: Option<u32>) -> Result<Option<Vec<u8>>, bae_library::LibraryError>);

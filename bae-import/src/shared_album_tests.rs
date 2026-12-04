@@ -13,7 +13,7 @@ fn label(name: &str, catalog_number: &str) -> RawLabelEdit {
 fn row(title: &str, catalog_number: &str, tracks: &[&str]) -> RawReleaseEdit {
     RawReleaseEdit {
         album_title: title.to_string(),
-        album_artist_assignments: vec![crate::Credited::plain(crate::ArtistAssignment::named(
+        album_person_assignments: vec![crate::Credited::plain(crate::PersonAssignment::named(
             "Artist Name",
         ))],
         album_year: "1990".to_string(),
@@ -29,7 +29,7 @@ fn row(title: &str, catalog_number: &str, tracks: &[&str]) -> RawReleaseEdit {
             .map(|(position, title)| RawTrackEdit {
                 id: format!("row-{position}"),
                 title: title.to_string(),
-                artist_assignments: TrackArtistAssignments::AlbumArtists,
+                person_assignments: TrackPersonAssignments::AlbumPeople,
                 file: None,
             })
             .collect(),
@@ -60,7 +60,7 @@ fn offered(rows: Vec<RawReleaseEdit>) -> Vec<OfferedReading> {
 fn draft() -> CandidateDraft {
     CandidateDraft {
         album_title: "album title (tags)".to_string(),
-        album_artist_assignments: vec![crate::Credited::plain(crate::ArtistAssignment::named(
+        album_person_assignments: vec![crate::Credited::plain(crate::PersonAssignment::named(
             "artist from tags",
         ))],
         album_year: "1985".to_string(),
@@ -82,7 +82,7 @@ fn draft() -> CandidateDraft {
                 edit: RawTrackEdit {
                     id: format!("candidate-track-{position}"),
                     title: title.to_string(),
-                    artist_assignments: TrackArtistAssignments::AlbumArtists,
+                    person_assignments: TrackPersonAssignments::AlbumPeople,
                     file: AudioFile::Standalone { file_id: format!("{position}.flac") },
                 },
                 place: bae_types::mediums::TrackPlace {
@@ -134,8 +134,8 @@ fn what_the_pressings_agree_on_is_taken_as_the_top_row_spells_it() {
     );
     assert_eq!(shared.album_title, "Album Title");
     assert_eq!(
-        shared.album_artist_assignments,
-        vec![crate::Credited::plain(crate::ArtistAssignment::named("Artist Name"))]
+        shared.album_person_assignments,
+        vec![crate::Credited::plain(crate::PersonAssignment::named("Artist Name"))]
     );
     assert_eq!(shared.album_year, "1990");
     assert_eq!(

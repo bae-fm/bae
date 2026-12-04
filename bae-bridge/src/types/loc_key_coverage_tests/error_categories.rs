@@ -20,7 +20,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::TiedMediums { sides: vec![BridgeSideHeading::Disc { disc: 2 }] },
         BridgeErrorCategory::ReleaseChangedSinceOpened,
         BridgeErrorCategory::ChangedMeanwhile,
-        BridgeErrorCategory::InvalidEdit { reason: BridgeValidationReason::EmptyArtistName },
+        BridgeErrorCategory::InvalidEdit { reason: BridgeValidationReason::EmptyPersonName },
         BridgeErrorCategory::WatchedFolderOverlap,
         BridgeErrorCategory::FilenamePatternInvalid,
         BridgeErrorCategory::FolderPatternInvalid,

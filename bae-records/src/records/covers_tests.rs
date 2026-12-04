@@ -249,7 +249,7 @@ async fn each_picture_is_one_statement() {
     let counter = db.track_work_for_test().await.unwrap();
     assert!(records.cover_copy(RELEASE_A, CoverCopy::Large).await.unwrap().is_some());
     assert_eq!(counter.take().app_read_statements, 1);
-    assert!(records.artist_picture("missing-artist").await.unwrap().is_none());
+    assert!(records.person_picture("missing-artist").await.unwrap().is_none());
     assert_eq!(counter.take().app_read_statements, 1);
     assert!(records.cover_version(RELEASE_A).await.unwrap().is_some());
     assert_eq!(counter.take().app_read_statements, 1);

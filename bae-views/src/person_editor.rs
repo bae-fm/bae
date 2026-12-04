@@ -7,7 +7,7 @@ use super::*;
 /// the fields show, or `None` for the library's first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PersonEditTextRequest {
-    pub artist_id: String,
+    pub person_id: String,
     pub language: Option<String>,
 }
 
@@ -54,12 +54,12 @@ coven::read!(
                 LIMIT 1)) AS selected,
            COUNT(*) OVER () > 1 AS several
     FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
-    JOIN @bae_records::records::browse_fragments::ShownArtist AS asked
-      ON asked.artist_id = :artist
-    JOIN @bae_records::records::person_edit::ShownArtistNameSource AS named
-      ON named.name_asked_artist = asked.artist_id
-    LEFT JOIN @bae_records::records::person_edit::ShownArtistText AS shown
-           ON shown.text_asked_artist = asked.artist_id
+    JOIN @bae_records::records::browse_fragments::ShownPerson AS asked
+      ON asked.person_id = :artist
+    JOIN @bae_records::records::person_edit::ShownPersonNameSource AS named
+      ON named.name_asked_person = asked.person_id
+    LEFT JOIN @bae_records::records::person_edit::ShownPersonText AS shown
+           ON shown.text_asked_person = asked.person_id
           AND shown.text_language = language.language_code
     ORDER BY language.language_position
 "#
@@ -96,7 +96,7 @@ impl LibraryViews {
         self.store
             .subscribe_reconfigurable(initial, |request| {
                 Ok(coven::Maybe::new(request.clone(), |request| PersonEditTextRowParams {
-                    artist: request.artist_id.clone(),
+                    artist: request.person_id.clone(),
                     chosen: request.language.clone(),
                 }))
             })

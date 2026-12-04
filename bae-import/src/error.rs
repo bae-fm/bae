@@ -637,7 +637,7 @@ impl ImportError {
             #[cfg(desktop)]
             Self::Cover(_) | Self::SheetBinding { .. } => C::ChangedMeanwhile,
             #[cfg(desktop)]
-            Self::Identity(bae_records::IdentityRefusal::ArtistGone(_)) => C::ChangedMeanwhile,
+            Self::Identity(bae_records::IdentityRefusal::PersonGone(_)) => C::ChangedMeanwhile,
             #[cfg(desktop)]
             Self::Database(error) => bae_diagnostics::database_category(error),
             #[cfg(desktop)]

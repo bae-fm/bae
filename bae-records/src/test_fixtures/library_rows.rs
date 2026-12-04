@@ -22,7 +22,7 @@ coven::read!(
     writer TrackLinks(track: String) { works: i64, roles: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM track_works AS link WHERE link.track_id = :track) AS works,
-           (SELECT COUNT(*) FROM track_artist_roles AS role WHERE role.track_id = :track) AS roles
+           (SELECT COUNT(*) FROM track_person_roles AS role WHERE role.track_id = :track) AS roles
 "#
 );
 
@@ -146,8 +146,8 @@ coven::read!(
 // Each artist merge, by absorbed artist: the absorbed artist and the artist
 // it was merged into.
 coven::read!(
-    writer EveryArtistMerge,
-    "SELECT merge.id, merge.into_artist_id FROM artist_merges AS merge ORDER BY merge.id"
+    writer EveryPersonMerge,
+    "SELECT merge.id, merge.into_person_id FROM person_merges AS merge ORDER BY merge.id"
 );
 
 // Each audio segment's scrub points.
@@ -292,8 +292,8 @@ pub fn every_catalog_record() -> impl ComparedRead {
 }
 
 /// Each artist merge.
-pub fn every_artist_merge() -> impl ComparedRead {
-    EveryArtistMergeParams {}
+pub fn every_person_merge() -> impl ComparedRead {
+    EveryPersonMergeParams {}
 }
 
 /// Each audio segment's scrub points.

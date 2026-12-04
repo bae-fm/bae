@@ -4,8 +4,8 @@
 //! inserts in one write.
 
 use crate::{
-    DbAlbum, DbAlbumArtist, DbArtist, DbRelease, DbReleaseArtistRole, DbReleaseMedium, DbTrack,
-    DbTrackArtist, DbTrackArtistRole, DbTrackWork, DbWork, DbWorkArtist, DbWorkPart, Records,
+    DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbReleaseMedium, DbReleasePersonRole, DbTrack,
+    DbTrackPerson, DbTrackPersonRole, DbTrackWork, DbWork, DbWorkPart, DbWorkPerson, Records,
 };
 use bae_catalogs::catalog::Catalog;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
@@ -14,19 +14,19 @@ use time::UtcDateTime;
 /// The rows of a test library, each kind inserted in this order.
 #[derive(Default)]
 pub struct LibraryRows {
-    pub artists: Vec<DbArtist>,
+    pub artists: Vec<DbPerson>,
     pub albums: Vec<DbAlbum>,
-    pub album_artists: Vec<DbAlbumArtist>,
+    pub album_people: Vec<DbAlbumPerson>,
     pub releases: Vec<DbRelease>,
     pub mediums: Vec<DbReleaseMedium>,
     pub tracks: Vec<DbTrack>,
-    pub track_artists: Vec<DbTrackArtist>,
+    pub track_people: Vec<DbTrackPerson>,
     pub works: Vec<DbWork>,
-    pub work_artists: Vec<DbWorkArtist>,
+    pub work_people: Vec<DbWorkPerson>,
     pub work_parts: Vec<DbWorkPart>,
     pub track_works: Vec<DbTrackWork>,
-    pub release_artist_roles: Vec<DbReleaseArtistRole>,
-    pub track_artist_roles: Vec<DbTrackArtistRole>,
+    pub release_person_roles: Vec<DbReleasePersonRole>,
+    pub track_person_roles: Vec<DbTrackPersonRole>,
 }
 
 /// A library described row by row, every row written at one time until
@@ -60,16 +60,16 @@ impl RecordsFixture {
 
     /// The artist `id`, named `name`, with no sort name or catalog id.
     pub fn artist(self, id: &str, name: &str) -> Self {
-        self.artist_row(id, name, None)
+        self.person_row(id, name, None)
     }
 
     /// The artist `id`, named `name`, sorted as `sort_name`.
-    pub fn sorted_artist(self, id: &str, name: &str, sort_name: &str) -> Self {
-        self.artist_row(id, name, Some(sort_name))
+    pub fn sorted_person(self, id: &str, name: &str, sort_name: &str) -> Self {
+        self.person_row(id, name, Some(sort_name))
     }
 
-    fn artist_row(mut self, id: &str, name: &str, sort_name: Option<&str>) -> Self {
-        self.rows.artists.push(DbArtist {
+    fn person_row(mut self, id: &str, name: &str, sort_name: Option<&str>) -> Self {
+        self.rows.artists.push(DbPerson {
             id: id.to_string(),
             name: name.to_string(),
             sort_name: sort_name.map(str::to_string),
@@ -105,7 +105,7 @@ impl RecordsFixture {
             created_at: self.at,
         });
         for (artist, position) in credits.iter().zip(0..) {
-            self.rows.album_artists.push(DbAlbumArtist::new(
+            self.rows.album_people.push(DbAlbumPerson::new(
                 &coven::UuidIds,
                 id,
                 artist,
@@ -150,10 +150,10 @@ impl RecordsFixture {
         self
     }
 
-    /// `track`'s own credits, `artists` in that order.
+    /// `track`'s own credits, `people` in that order.
     pub fn track_credits(mut self, track: &str, artists: &[&str]) -> Self {
         for (artist, position) in artists.iter().zip(0..) {
-            self.rows.track_artists.push(DbTrackArtist::new(
+            self.rows.track_people.push(DbTrackPerson::new(
                 &coven::UuidIds,
                 track,
                 artist,
@@ -191,8 +191,8 @@ impl RecordsFixture {
     /// `artist` credited on `work` from MusicBrainz in `role`, after its
     /// others.
     pub fn work_credit(mut self, work: &str, artist: &str, role: CreditedAs) -> Self {
-        let position = self.rows.work_artists.iter().filter(|link| link.work_id == work).count();
-        self.rows.work_artists.push(DbWorkArtist::new(
+        let position = self.rows.work_people.iter().filter(|link| link.work_id == work).count();
+        self.rows.work_people.push(DbWorkPerson::new(
             work,
             artist,
             position as i32,
@@ -242,8 +242,8 @@ impl RecordsFixture {
         (source, role): (Catalog, CreditedAs),
     ) -> Self {
         let position =
-            self.rows.release_artist_roles.iter().filter(|role| role.release_id == release).count();
-        self.rows.release_artist_roles.push(DbReleaseArtistRole::new(
+            self.rows.release_person_roles.iter().filter(|role| role.release_id == release).count();
+        self.rows.release_person_roles.push(DbReleasePersonRole::new(
             release,
             artist,
             position as i32,
@@ -266,8 +266,8 @@ impl RecordsFixture {
         (source, role): (Catalog, CreditedAs),
     ) -> Self {
         let position =
-            self.rows.track_artist_roles.iter().filter(|role| role.track_id == track).count();
-        self.rows.track_artist_roles.push(DbTrackArtistRole::new(
+            self.rows.track_person_roles.iter().filter(|role| role.track_id == track).count();
+        self.rows.track_person_roles.push(DbTrackPersonRole::new(
             track,
             artist,
             position as i32,

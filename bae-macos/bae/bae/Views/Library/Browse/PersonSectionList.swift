@@ -9,17 +9,17 @@ enum PersonSectionList {
     case works(PaginatedList<BridgePersonWork>)
     case members(PaginatedList<BridgePersonMember>)
 
-    /// The list of `kind`'s rows on the page of `artistId`.
+    /// The list of `kind`'s rows on the page of `personId`.
     init(
         reads: PersonReads,
-        artistId: String,
+        personId: String,
         kind: BridgePersonSectionKind,
         onError: @escaping (any Error) -> Void
     ) {
         if kind.isWorks {
             self = .works(
                 PaginatedList(
-                    queries: reads.works(artistId),
+                    queries: reads.works(personId),
                     onError: onError
                 )
             )
@@ -27,7 +27,7 @@ enum PersonSectionList {
         else if kind.isMembers {
             self = .members(
                 PaginatedList(
-                    queries: reads.members(artistId, kind),
+                    queries: reads.members(personId, kind),
                     onError: onError
                 )
             )
@@ -35,7 +35,7 @@ enum PersonSectionList {
         else {
             self = .albums(
                 PaginatedList(
-                    queries: reads.albums(artistId, kind),
+                    queries: reads.albums(personId, kind),
                     onError: onError
                 )
             )

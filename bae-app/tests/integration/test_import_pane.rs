@@ -2,7 +2,7 @@
 //! with what core does to the candidate it shows.
 
 use crate::test_import_selection::{open, scan_albums};
-use bae_import::{ArtistAssignment, CandidateAction, CandidateStage, ImportCandidateDetail};
+use bae_import::{CandidateAction, CandidateStage, ImportCandidateDetail, PersonAssignment};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 
@@ -36,9 +36,9 @@ async fn an_import_moves_the_open_pane_to_the_release() {
     let key = bae_import::CandidateKey::folder(&collection.join("Album 0"));
     services.import_select_candidate_file_tags(key.clone()).await.unwrap();
     services
-        .import_set_candidate_album_artists(
+        .import_set_candidate_album_people(
             &key,
-            vec![bae_import::Credited::plain(ArtistAssignment::named("Artist Name"))],
+            vec![bae_import::Credited::plain(PersonAssignment::named("Artist Name"))],
         )
         .await
         .unwrap();

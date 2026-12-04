@@ -48,7 +48,7 @@ pub use import_state::DbCandidatePaneRows;
 pub(crate) use import_state::ImportClaim;
 pub(crate) use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, NewArtistImages, RunVerdictSaved,
+    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, NewPersonImages, RunVerdictSaved,
 };
 pub use import_state::{
     CandidateStateRefusal, DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,

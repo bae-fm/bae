@@ -4,7 +4,7 @@
 
 use super::library::RecordsFixture;
 use super::{
-    test_records, ALBUM_A, ARTIST_ALBUM, ARTIST_COMPOSER, RELEASE_A, TRACK_A, TRACK_WORK_A,
+    test_records, ALBUM_A, PERSON_ALBUM, PERSON_COMPOSER, RELEASE_A, TRACK_A, TRACK_WORK_A,
 };
 use bae_types::pressing::{MediaCount, Medium};
 
@@ -19,15 +19,15 @@ pub async fn composed_work_db(
 ) -> (bae_store::Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     RecordsFixture::new()
-        .artist(ARTIST_ALBUM, "Album Artist A")
-        .sorted_artist(ARTIST_COMPOSER, "Displayed Composer A", "Hidden Composer Sort A")
-        .catalog_ids(ARTIST_COMPOSER, None, Some("mb-artist-composer-a"))
-        .album(ALBUM_A, "Album Title A", Some(2026), &[ARTIST_ALBUM])
+        .artist(PERSON_ALBUM, "Album Artist A")
+        .sorted_person(PERSON_COMPOSER, "Displayed Composer A", "Hidden Composer Sort A")
+        .catalog_ids(PERSON_COMPOSER, None, Some("mb-artist-composer-a"))
+        .album(ALBUM_A, "Album Title A", Some(2026), &[PERSON_ALBUM])
         .release(ALBUM_A, RELEASE_A)
         .tracks(RELEASE_A, &[(TRACK_A, "Track Title A")])
         .work(WORK_PARENT_A, "Parent Work A")
         .work_of_type(WORK_CHILD_A, "Displayed Work A", "part")
-        .composer(WORK_CHILD_A, ARTIST_COMPOSER)
+        .composer(WORK_CHILD_A, PERSON_COMPOSER)
         .part(WORK_PARENT_A, WORK_CHILD_A)
         .performs(TRACK_A, WORK_CHILD_A)
         .edit(|rows| {

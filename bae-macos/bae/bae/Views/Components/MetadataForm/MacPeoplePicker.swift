@@ -61,7 +61,7 @@ struct MacPeoplePicker: View {
                 credit in
                 if case .new(let suggested?) = credit.standing {
                     MacSearchSection("Suggested")
-                    ForEach(suggested, id: \.artist.artistId) { person in
+                    ForEach(suggested, id: \.artist.personId) { person in
                         MacLibraryRowButton(
                             picture: person.image,
                             title: person.artist.name,
@@ -155,7 +155,7 @@ struct MacPeoplePicker: View {
 
     /// Credit `person` in place of the credit at `index`, or after the
     /// field's credits, and close.
-    private func pick(_ person: BridgeExistingArtist, replacing index: Int?) {
+    private func pick(_ person: BridgeExistingPerson, replacing index: Int?) {
         var next = assignments
         let picked = BridgeCredited.picked(person)
         if let index {
@@ -178,7 +178,7 @@ struct MacPeoplePicker: View {
     }
 }
 
-extension BridgeArtistStanding {
+extension BridgePersonStanding {
     /// The picture of the library artist a credit names, which a credit that
     /// adds a person has none of.
     var image: BridgeImageRef? {

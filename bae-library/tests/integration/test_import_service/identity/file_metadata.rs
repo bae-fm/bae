@@ -2,8 +2,8 @@ use super::*;
 
 // ── File metadata as a metadata source ──────────────────────────────────────
 
-fn file_tag_artist_assignment(name: &str) -> ArtistAssignment {
-    ArtistAssignment::Credit {
+fn file_tag_artist_assignment(name: &str) -> PersonAssignment {
+    PersonAssignment::Credit {
         credit: bae_catalogs::credits::ArtistCredit {
             credited_as: None,
             name: name.to_string(),
@@ -95,20 +95,20 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
 
     assert_eq!(draft.album_title, "Test Album");
     assert_eq!(
-        draft.album_artist_assignments,
+        draft.album_person_assignments,
         bae_import::Credited::plain_list(vec![file_tag_artist_assignment("Test Artist")])
     );
     assert_eq!(draft.pressing.year, "");
     assert!(draft.pressing.facts.is_empty());
 
-    let draft_tracks: Vec<(String, TrackArtistAssignments)> =
-        draft.tracks.iter().map(|t| (t.title.clone(), t.artist_assignments.clone())).collect();
+    let draft_tracks: Vec<(String, TrackPersonAssignments)> =
+        draft.tracks.iter().map(|t| (t.title.clone(), t.person_assignments.clone())).collect();
     assert_eq!(
         draft_tracks,
         vec![
-            ("Track One (Silence)".to_string(), TrackArtistAssignments::AlbumArtists,),
-            ("Track Two (White Noise)".to_string(), TrackArtistAssignments::AlbumArtists,),
-            ("Track Three (Brown Noise)".to_string(), TrackArtistAssignments::AlbumArtists,),
+            ("Track One (Silence)".to_string(), TrackPersonAssignments::AlbumPeople,),
+            ("Track Two (White Noise)".to_string(), TrackPersonAssignments::AlbumPeople,),
+            ("Track Three (Brown Noise)".to_string(), TrackPersonAssignments::AlbumPeople,),
         ],
     );
 
@@ -140,15 +140,15 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
         .await
         .unwrap()
         .expect("album detail");
-    let committed_album_artist_assignments: Vec<ArtistAssignment> = album_detail
+    let committed_album_person_assignments: Vec<PersonAssignment> = album_detail
         .artists
         .iter()
         .map(|artist| file_tag_artist_assignment(&artist.artist.name))
         .collect();
     assert!(album_detail.artists.iter().all(|artist| artist.artist.sort_name.is_none()));
     assert_eq!(
-        draft.album_artist_assignments,
-        bae_import::Credited::plain_list(committed_album_artist_assignments)
+        draft.album_person_assignments,
+        bae_import::Credited::plain_list(committed_album_person_assignments)
     );
 
     let release_detail = bae_views::LibraryViews::new(f.library.store().clone())
@@ -156,7 +156,7 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
         .await
         .unwrap()
         .expect("release detail");
-    let committed_tracks: Vec<(String, TrackArtistAssignments)> = release_detail
+    let committed_tracks: Vec<(String, TrackPersonAssignments)> = release_detail
         .track_groups
         .iter()
         .flat_map(|group| &group.tracks)
@@ -164,9 +164,9 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
             (
                 track.title.clone(),
                 if track.artists.is_empty() {
-                    TrackArtistAssignments::AlbumArtists
+                    TrackPersonAssignments::AlbumPeople
                 } else {
-                    TrackArtistAssignments::Explicit(
+                    TrackPersonAssignments::Explicit(
                         track
                             .artists
                             .iter()
@@ -426,7 +426,7 @@ async fn file_metadata_import_with_user_edit_overlay() {
     let edit = ReleaseUserEdit {
         metadata: ReleaseMetadataEdit {
             album_title: "Edited Title".to_string(),
-            album_artist_assignments: vec![bae_import::Credited::plain(ArtistAssignment::named(
+            album_person_assignments: vec![bae_import::Credited::plain(PersonAssignment::named(
                 "Artist Edited",
             ))],
             album_year: Some(1998),
@@ -440,7 +440,7 @@ async fn file_metadata_import_with_user_edit_overlay() {
             },
             tracks: vec![TrackUserEdit {
                 title: "Edited Track Title".to_string(),
-                artist_assignments: TrackArtistAssignments::AlbumArtists,
+                person_assignments: TrackPersonAssignments::AlbumPeople,
                 file: Some(bae_import::AudioFile::Standalone { file_id: "01.flac".into() }),
             }],
         },
@@ -530,10 +530,10 @@ async fn file_metadata_import_with_no_tags_seeds_title_from_folder_name() {
         .unwrap()
         .expect("the prepared file-metadata candidate reads back");
     assert_eq!(pane.draft().unwrap().metadata_draft.album_title, "Mystery Rip");
-    assert!(pane.draft().unwrap().metadata_draft.album_artist_assignments.is_empty());
+    assert!(pane.draft().unwrap().metadata_draft.album_person_assignments.is_empty());
 
     f.handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &candidate_key,
             vec![bae_import::Credited::plain(file_tag_artist_assignment("Artist Name"))],
         )

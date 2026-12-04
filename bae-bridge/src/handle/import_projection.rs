@@ -785,7 +785,7 @@ impl crate::types::BridgeCandidateDraftPane {
             metadata_draft,
             pressing_offers,
             release_lines,
-            album_artists,
+            album_people,
             metadata_draft_is_blank,
             metadata_provenance,
             release_link,
@@ -806,7 +806,7 @@ impl crate::types::BridgeCandidateDraftPane {
             metadata_draft: crate::types::BridgeRawReleaseEdit::from_core(metadata_draft),
             pressing_offers: crate::types::BridgePressingOffers::from_core(pressing_offers),
             release_lines: release_lines.map(crate::types::BridgeDraftReleaseLines::from_core),
-            album_artists: album_artists.map(crate::types::BridgeArtistField::from_core),
+            album_people: album_people.map(crate::types::BridgeArtistField::from_core),
             metadata_draft_is_blank,
             metadata_provenance: metadata_provenance
                 .map(crate::types::BridgeMetadataProvenance::from_core),

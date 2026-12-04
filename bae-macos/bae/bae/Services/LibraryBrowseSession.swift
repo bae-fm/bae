@@ -71,7 +71,7 @@ private final class SelectedAlbums {
 /// place: the person and the section, with the words its title and its Back
 /// button use.
 struct PersonSeeAll {
-    let artistId: String
+    let personId: String
     let personName: String
     let section: BridgePersonSectionKind
 }
@@ -240,14 +240,14 @@ final class LibraryBrowseSession {
     // MARK: - Detail-pane selection
 
     /// Select the composer a click in the composers list picked.
-    func selectComposer(_ artistId: String) {
+    func selectComposer(_ personId: String) {
         seeAll = nil
-        selectedComposerId = artistId
+        selectedComposerId = personId
     }
 
-    func selectArtist(_ artistId: String) {
+    func selectArtist(_ personId: String) {
         seeAll = nil
-        selectedArtistId = artistId
+        selectedArtistId = personId
     }
 
     // MARK: - Back
@@ -278,7 +278,7 @@ final class LibraryBrowseSession {
 
     /// The section of the shown person's page open to its whole list.
     private func shownSeeAll(in mode: LibraryBrowserMode) -> PersonSeeAll? {
-        guard let seeAll, seeAll.artistId == shownPersonId(in: mode) else {
+        guard let seeAll, seeAll.personId == shownPersonId(in: mode) else {
             return nil
         }
         return seeAll

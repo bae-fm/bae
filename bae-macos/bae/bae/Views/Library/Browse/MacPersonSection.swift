@@ -5,7 +5,7 @@ import SwiftUI
 /// over the first rows core says the page shows, with See all in the heading
 /// when core says it offers it.
 struct MacPersonSection: View {
-    let artistId: String
+    let personId: String
     let personName: String
     let section: BridgePersonSection
     /// How many tiles a row holds.
@@ -49,7 +49,7 @@ struct MacPersonSection: View {
         .padding(.bottom, ThemeSpace.section)
         .readsPersonSection(
             $list,
-            artistId: artistId,
+            personId: personId,
             kind: section.kind,
             reads: library.personReads,
             onError: { [uiStore] in uiStore.showError($0) }
@@ -73,7 +73,7 @@ struct MacPersonSection: View {
         return {
             session.openSeeAll(
                 PersonSeeAll(
-                    artistId: artistId,
+                    personId: personId,
                     personName: personName,
                     section: section.kind
                 )

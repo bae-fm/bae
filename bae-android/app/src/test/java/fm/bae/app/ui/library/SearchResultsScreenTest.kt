@@ -48,13 +48,13 @@ class SearchResultsScreenTest {
             BridgeFixtures.searchResults(
                 artists =
                     listOf(
-                        BridgeFixtures.artistSummary(artistId = "artist-1", name = "Artist One"),
-                        BridgeFixtures.artistSummary(artistId = "artist-2", name = "Artist Two"),
+                        BridgeFixtures.artistSummary(personId = "artist-1", name = "Artist One"),
+                        BridgeFixtures.artistSummary(personId = "artist-2", name = "Artist Two"),
                     ),
             )
 
         assertFalse(results.hasNoResults())
-        // The section iterates results.artists in order; each row selects by artistId.
-        assertEquals(listOf("artist-1", "artist-2"), results.artists.map { it.artistId })
+        // The section iterates results.artists in order; each row selects by personId.
+        assertEquals(listOf("artist-1", "artist-2"), results.artists.map { it.personId })
     }
 }

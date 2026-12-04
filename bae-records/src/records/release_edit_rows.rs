@@ -172,7 +172,7 @@ coven::fragment!(
 pub struct EditorReleaseFacts {
     pub detail: DbReleaseDetail,
     pub album: DbAlbum,
-    pub album_artists: Vec<crate::credits::LibraryCredit>,
+    pub album_people: Vec<crate::credits::LibraryCredit>,
     pub tracks: Vec<DbReleaseEditTrack>,
 }
 
@@ -193,7 +193,7 @@ impl EditorRelease {
         Ok(EditorReleaseFacts {
             detail,
             album: DbAlbum { id: album_id, title, year, is_compilation, created_at },
-            album_artists: super::read::credits_from_json(&credits)?,
+            album_people: super::read::credits_from_json(&credits)?,
             tracks,
         })
     }

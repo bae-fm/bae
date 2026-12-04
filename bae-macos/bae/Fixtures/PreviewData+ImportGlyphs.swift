@@ -9,7 +9,7 @@ extension PreviewData {
         importTabFolder(path: name, name: name)
     }
 
-    private static let glyphSummary = BridgeAlbumLine.titleAndArtists(
+    private static let glyphSummary = BridgeAlbumLine.titleAndPeople(
         title: "Album Title Fifteen",
         artistLine: .named("Artist Name")
     )

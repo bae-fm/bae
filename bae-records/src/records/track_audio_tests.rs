@@ -1,12 +1,12 @@
 use super::*;
 use crate::test_fixtures::audio::store_audio;
-use crate::test_fixtures::{artist_album_release, test_records, RELEASE_A, TRACK_A, TRACK_B};
+use crate::test_fixtures::{person_album_release, test_records, RELEASE_A, TRACK_A, TRACK_B};
 
 /// `RELEASE_A` with `TRACK_A` then `TRACK_B` on its CD, and no audio.
 async fn two_tracks() -> (bae_store::Store, bae_util::test_files::TestFolder, Records) {
     let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release()
+    person_album_release()
         .tracks(RELEASE_A, &[(TRACK_A, "Track Title A"), (TRACK_B, "Track Title B")])
         .write(&records)
         .await;

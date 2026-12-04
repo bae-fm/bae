@@ -8,14 +8,14 @@
 use crate::identification::tests::fixed_now;
 use crate::tables::import_state::tests::*;
 use crate::tables::ImportTables;
-use crate::{ArtistAssignment, Credited, RawTrackEdit, TrackArtistAssignments};
+use crate::{Credited, PersonAssignment, RawTrackEdit, TrackPersonAssignments};
 use bae_catalogs::credits::ArtistCredit;
-use bae_records::{DbArtist, ExistingArtist};
+use bae_records::{DbPerson, ExistingPerson};
 use bae_store::test_fixtures::empty_db;
 use bae_store::{DbError, Store};
 
-fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbArtist {
-    DbArtist {
+fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbPerson {
+    DbPerson {
         id: id.to_string(),
         name: name.to_string(),
         sort_name: id.len().is_multiple_of(2).then_some(format!("{name}, sorted")),
@@ -36,20 +36,20 @@ fn credit(name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> Artis
 }
 
 /// A credit that a write of the records' own makes into the artist it names.
-fn crediting(name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbArtist {
-    DbArtist { id: format!("credit-{name}"), ..artist("", name, discogs, musicbrainz) }
+fn crediting(name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbPerson {
+    DbPerson { id: format!("credit-{name}"), ..artist("", name, discogs, musicbrainz) }
 }
 
 fn credited(credits: &[ArtistCredit]) -> Vec<Credited> {
     credits
         .iter()
-        .map(|credit| Credited::plain(ArtistAssignment::Credit { credit: credit.clone() }))
+        .map(|credit| Credited::plain(PersonAssignment::Credit { credit: credit.clone() }))
         .collect()
 }
 
 fn key_of(credit: &ArtistCredit) -> CreditKey {
     CreditKey {
-        name_key: bae_types::text_match::artist_name_key(&credit.name),
+        name_key: bae_types::text_match::person_name_key(&credit.name),
         musicbrainz_artist_id: credit.musicbrainz_artist_id.clone(),
         discogs_artist_id: credit.discogs_artist_id.clone(),
     }
@@ -66,11 +66,11 @@ struct CreditKey {
 /// How a test reads an answer: the one library artist it names, or none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum CreditResolution {
-    Library { artist: ExistingArtist },
+    Library { artist: ExistingPerson },
     New,
 }
 
-fn resolution_of(artist: Option<ExistingArtist>) -> CreditResolution {
+fn resolution_of(artist: Option<ExistingPerson>) -> CreditResolution {
     match artist {
         None => CreditResolution::New,
         Some(artist) => CreditResolution::Library { artist },
@@ -100,7 +100,7 @@ async fn stored_answers(db: &Store) -> Answers {
                     musicbrainz_artist_id: answer.musicbrainz_artist_id,
                     discogs_artist_id: answer.discogs_artist_id,
                 };
-                let artist: Option<ExistingArtist> =
+                let artist: Option<ExistingPerson> =
                     answer.artist.map(|json| serde_json::from_str(&json).unwrap());
                 (key, resolution_of(artist))
             })
@@ -110,7 +110,7 @@ async fn stored_answers(db: &Store) -> Answers {
         assert_eq!(stored.len(), held.len(), "one answer per credit held: {stored:?}");
         let mut answers = Vec::new();
         for credit in &held {
-            let ruled = resolution_of(bae_records::credit_artists_checked_on(&sql, credit)?);
+            let ruled = resolution_of(bae_records::credit_people_checked_on(&sql, credit)?);
             let (_, answer) = stored
                 .iter()
                 .find(|(key, _)| *key == key_of(credit))
@@ -159,33 +159,33 @@ async fn answer_by_id(db: &Store, discogs: &str) -> CreditResolution {
 
 /// Whether `answer` names the library artist `id` alone.
 fn names(answer: &CreditResolution, id: &str) -> bool {
-    matches!(answer, CreditResolution::Library { artist } if artist.artist_id == id)
+    matches!(answer, CreditResolution::Library { artist } if artist.person_id == id)
 }
 
-/// The library holds `artists` and, when `merging` is given, each credit of it
+/// The library holds `people` and, when `merging` is given, each credit of it
 /// written as an import writes it (which merges artists holding one id); the
 /// draft's album credits `credits` and its one track `track_credits`. Returns
 /// each credit's stored answer, which [`stored_answers`] checks is the
 /// rule's.
 async fn answers_after(
-    artists: Vec<DbArtist>,
-    merging: Vec<DbArtist>,
+    artists: Vec<DbPerson>,
+    merging: Vec<DbPerson>,
     credits: Vec<ArtistCredit>,
     track_credits: Vec<ArtistCredit>,
 ) -> Vec<CreditResolution> {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
     for artist in &artists {
-        records.insert_artist(artist).await.unwrap();
+        records.insert_person(artist).await.unwrap();
     }
     let (_, hash) = stored_pane_candidate(&db).await;
     let controls = PaneControls::of_pane_candidate(&db);
-    controls.set_album_artists(&hash, &credited(&credits)).await.unwrap();
+    controls.set_album_people(&hash, &credited(&credits)).await.unwrap();
     if !track_credits.is_empty() {
         set_track_credits(&db, &hash, &track_credits).await;
     }
     if !merging.is_empty() {
-        records.find_or_create_artists(&merging).await.unwrap();
+        records.find_or_create_people(&merging).await.unwrap();
     }
     let answers = stored_answers(&db).await;
     credits.iter().chain(&track_credits).map(|credit| answers.of(credit).clone()).collect()
@@ -202,9 +202,9 @@ async fn set_track_credits(db: &Store, hash: &str, credits: &[ArtistCredit]) {
             &RawTrackEdit {
                 id: track.id.clone(),
                 title: track.title.clone(),
-                artist_assignments: match credits {
-                    [] => TrackArtistAssignments::AlbumArtists,
-                    credits => TrackArtistAssignments::Explicit(credited(credits)),
+                person_assignments: match credits {
+                    [] => TrackPersonAssignments::AlbumPeople,
+                    credits => TrackPersonAssignments::Explicit(credited(credits)),
                 },
                 file: Some(track.file.clone()),
             },
@@ -249,7 +249,7 @@ async fn an_id_two_artists_hold_names_the_smaller_one_filled_with_what_the_other
     )
     .await;
     assert!(
-        matches!(&answers[0], CreditResolution::Library { artist } if artist.artist_id == "first" && artist.musicbrainz_artist_id.as_deref() == Some("mb-2"))
+        matches!(&answers[0], CreditResolution::Library { artist } if artist.person_id == "first" && artist.musicbrainz_artist_id.as_deref() == Some("mb-2"))
     );
 }
 
@@ -280,21 +280,18 @@ async fn a_credit_keeps_its_answer_while_a_draft_holds_it() {
     let (_, hash) = stored_pane_candidate(&db).await;
     let controls = PaneControls::of_pane_candidate(&db);
     let guest = credit("Guest", None, None);
-    controls.set_album_artists(&hash, &credited(std::slice::from_ref(&guest))).await.unwrap();
+    controls.set_album_people(&hash, &credited(std::slice::from_ref(&guest))).await.unwrap();
     set_track_credits(&db, &hash, &[guest.clone(), credit("Other Guest", None, None)]).await;
     assert_eq!(stored_answers(&db).await.len(), 2);
 
-    let album_artist = credit("Album Artist", None, None);
-    controls
-        .set_album_artists(&hash, &credited(std::slice::from_ref(&album_artist)))
-        .await
-        .unwrap();
+    let album_person = credit("Album Artist", None, None);
+    controls.set_album_people(&hash, &credited(std::slice::from_ref(&album_person))).await.unwrap();
     assert_eq!(answer(&db, "Guest").await, CreditResolution::New);
 
     set_track_credits(&db, &hash, &[]).await;
     let answers = stored_answers(&db).await;
     assert_eq!(answers.len(), 1, "the draft holds only the album's credit");
-    assert_eq!(answers.of(&album_artist), &CreditResolution::New);
+    assert_eq!(answers.of(&album_person), &CreditResolution::New);
 }
 
 /// A draft's credit follows each change of its own: a name, then each
@@ -308,7 +305,7 @@ async fn a_draft_s_credit_is_answered_again_as_it_changes() {
         artist("by-musicbrainz", "Artist Two", None, Some("mb-1")),
         artist("by-discogs", "Artist Three", Some("discogs-1"), None),
     ] {
-        records.insert_artist(&artist).await.unwrap();
+        records.insert_person(&artist).await.unwrap();
     }
     let (_, hash) = stored_pane_candidate(&db).await;
     let controls = PaneControls::of_pane_candidate(&db);
@@ -318,7 +315,7 @@ async fn a_draft_s_credit_is_answered_again_as_it_changes() {
         (credit("Somebody", None, Some("mb-1")), Some("by-musicbrainz")),
         (credit("Somebody", Some("discogs-1"), None), Some("by-discogs")),
     ] {
-        controls.set_album_artists(&hash, &credited(std::slice::from_ref(&credit))).await.unwrap();
+        controls.set_album_people(&hash, &credited(std::slice::from_ref(&credit))).await.unwrap();
         let answers = stored_answers(&db).await;
         assert_eq!(answers.len(), 1, "only the draft's one credit is answered");
         match named {
@@ -326,15 +323,15 @@ async fn a_draft_s_credit_is_answered_again_as_it_changes() {
             None => assert_eq!(answers.of(&credit), &CreditResolution::New),
         }
     }
-    let picked = ExistingArtist {
-        artist_id: "by-name".to_string(),
+    let picked = ExistingPerson {
+        person_id: "by-name".to_string(),
         name: "Artist Name".to_string(),
         sort_name: None,
         musicbrainz_artist_id: None,
         discogs_artist_id: None,
     };
     controls
-        .set_album_artists(&hash, &[Credited::plain(ArtistAssignment::picked(picked))])
+        .set_album_people(&hash, &[Credited::plain(PersonAssignment::picked(picked))])
         .await
         .unwrap();
     assert!(stored_answers(&db).await.is_empty(), "a picked artist has no answer");
@@ -347,8 +344,8 @@ async fn a_draft_s_credit_is_answered_again_as_it_changes() {
 async fn an_artist_write_answers_the_credits_it_reaches_again() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    records.insert_artist(&artist("named", "Artist Name", None, None)).await.unwrap();
-    let derived = bae_records::identity::artist_id(Some("mb-derived"), None).unwrap();
+    records.insert_person(&artist("named", "Artist Name", None, None)).await.unwrap();
+    let derived = bae_records::identity::person_id(Some("mb-derived"), None).unwrap();
     let (_, hash) = stored_pane_candidate(&db).await;
     let controls = PaneControls::of_pane_candidate(&db);
     let album = [
@@ -358,28 +355,28 @@ async fn an_artist_write_answers_the_credits_it_reaches_again() {
         credit("Artist Name", Some("discogs-9"), None),
         credit("Whoever", None, Some("mb-derived")),
     ];
-    controls.set_album_artists(&hash, &credited(&album)).await.unwrap();
+    controls.set_album_people(&hash, &credited(&album)).await.unwrap();
     let answers = stored_answers(&db).await;
     for credit in &album {
         assert_eq!(answers.of(credit), &CreditResolution::New, "{credit:?}");
     }
 
-    records.find_or_create_artists(&[crediting("New Person", None, None)]).await.unwrap();
+    records.find_or_create_people(&[crediting("New Person", None, None)]).await.unwrap();
     assert_eq!(answer(&db, "New Person").await, CreditResolution::New);
 
     records
-        .add_artist_credit_name("named", &bae_store::EnteredName::parse("Printed Name").unwrap())
+        .add_person_credit_name("named", &bae_store::EnteredName::parse("Printed Name").unwrap())
         .await
         .unwrap();
     assert_eq!(answer(&db, "Printed Name").await, CreditResolution::New);
     records
-        .remove_artist_credit_name("named", &bae_types::text_match::artist_name_key("Printed Name"))
+        .remove_person_credit_name("named", &bae_types::text_match::person_name_key("Printed Name"))
         .await
         .unwrap();
     assert_eq!(answer(&db, "Printed Name").await, CreditResolution::New);
 
     records
-        .link_artist_catalog_record(
+        .link_person_catalog_record(
             "named",
             bae_catalogs::catalog::LookupCatalog::MusicBrainz,
             "mb-9",
@@ -387,7 +384,7 @@ async fn an_artist_write_answers_the_credits_it_reaches_again() {
         .await
         .unwrap();
     records
-        .link_artist_catalog_record(
+        .link_person_catalog_record(
             "named",
             bae_catalogs::catalog::LookupCatalog::Discogs,
             "discogs-9",
@@ -401,7 +398,7 @@ async fn an_artist_write_answers_the_credits_it_reaches_again() {
     };
     assert_eq!(named.discogs_artist_id.as_deref(), Some("discogs-9"));
 
-    records.insert_artist(&artist(&derived, "Derived Name", None, None)).await.unwrap();
+    records.insert_person(&artist(&derived, "Derived Name", None, None)).await.unwrap();
     assert!(names(stored_answers(&db).await.of(&album[4]), &derived));
 }
 
@@ -413,7 +410,7 @@ async fn various_artists_by_one_catalog_follows_an_artist_holding_the_other() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let (_, hash) = stored_pane_candidate(&db).await;
     PaneControls::of_pane_candidate(&db)
-        .set_album_artists(&hash, &credited(&[credit("Various", Some(va.discogs), None)]))
+        .set_album_people(&hash, &credited(&[credit("Various", Some(va.discogs), None)]))
         .await
         .unwrap();
     assert_eq!(
@@ -421,7 +418,7 @@ async fn various_artists_by_one_catalog_follows_an_artist_holding_the_other() {
         &CreditResolution::New
     );
     bae_records::test_fixtures::test_records(&db)
-        .insert_artist(&artist("va", "Various Artists", None, Some(va.musicbrainz)))
+        .insert_person(&artist("va", "Various Artists", None, Some(va.musicbrainz)))
         .await
         .unwrap();
     assert!(names(stored_answers(&db).await.of(&credit("Various", Some(va.discogs), None)), "va"));
@@ -432,11 +429,11 @@ async fn various_artists_by_one_catalog_follows_an_artist_holding_the_other() {
 #[tokio::test]
 async fn a_deleted_artist_leaves_the_credits_naming_it() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
-    bae_records::test_fixtures::seed_artist_album_release(&db).await;
+    bae_records::test_fixtures::seed_person_album_release(&db).await;
     let records = bae_records::test_fixtures::test_records(&db);
     records
-        .link_artist_catalog_record(
-            bae_records::test_fixtures::ARTIST_PRIMARY,
+        .link_person_catalog_record(
+            bae_records::test_fixtures::PERSON_PRIMARY,
             bae_catalogs::catalog::LookupCatalog::Discogs,
             "discogs-primary",
         )
@@ -445,12 +442,12 @@ async fn a_deleted_artist_leaves_the_credits_naming_it() {
     let (_, hash) = stored_pane_candidate(&db).await;
     let primary = credit("Artist Name Primary", Some("discogs-primary"), None);
     PaneControls::of_pane_candidate(&db)
-        .set_album_artists(&hash, &credited(std::slice::from_ref(&primary)))
+        .set_album_people(&hash, &credited(std::slice::from_ref(&primary)))
         .await
         .unwrap();
     assert!(names(
         stored_answers(&db).await.of(&primary),
-        bae_records::test_fixtures::ARTIST_PRIMARY
+        bae_records::test_fixtures::PERSON_PRIMARY
     ));
     let release = records
         .plan_release_deletion(bae_records::test_fixtures::RELEASE_A)
@@ -471,13 +468,13 @@ fn another_device_s_artist_answers_this_device_s_credit() {
     bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
         let (_, hash) = stored_pane_candidate(devices.a()).await;
         PaneControls::of_pane_candidate(devices.a())
-            .set_album_artists(&hash, &credited(&[credit("Artist Name", Some("discogs-1"), None)]))
+            .set_album_people(&hash, &credited(&[credit("Artist Name", Some("discogs-1"), None)]))
             .await
             .unwrap();
         assert_eq!(answer_by_id(devices.a(), "discogs-1").await, CreditResolution::New);
 
         let met = bae_records::test_fixtures::test_records(devices.b())
-            .find_or_create_artists(&[crediting("Artist Name", Some("discogs-1"), None)])
+            .find_or_create_people(&[crediting("Artist Name", Some("discogs-1"), None)])
             .await
             .unwrap();
         let met = met[0].clone();
@@ -506,7 +503,7 @@ async fn a_catalog_id_wins_over_the_name_and_a_name_with_another_id_is_new() {
     )
     .await;
     assert!(
-        matches!(&answers[0], CreditResolution::Library { artist } if artist.artist_id == "catalogued")
+        matches!(&answers[0], CreditResolution::Library { artist } if artist.person_id == "catalogued")
     );
     assert_eq!(&answers[1], &CreditResolution::New);
 }
@@ -524,7 +521,7 @@ async fn ids_that_name_two_artists_leave_the_musicbrainz_one() {
     )
     .await;
     assert!(
-        matches!(&answers[0], CreditResolution::Library { artist } if artist.artist_id == "by-musicbrainz")
+        matches!(&answers[0], CreditResolution::Library { artist } if artist.person_id == "by-musicbrainz")
     );
 }
 
@@ -547,14 +544,14 @@ async fn a_musicbrainz_artist_holding_another_discogs_id_is_the_credit_and_a_dis
     )
     .await;
     assert!(
-        matches!(&answers[0], CreditResolution::Library { artist } if artist.artist_id == "mb-artist")
+        matches!(&answers[0], CreditResolution::Library { artist } if artist.person_id == "mb-artist")
     );
     assert_eq!(&answers[1], &CreditResolution::New);
 }
 
 #[tokio::test]
 async fn an_id_held_on_its_own_row_and_on_another_names_the_smaller_one() {
-    let identity = bae_records::identity::artist_id(Some("mb-derived"), None).unwrap();
+    let identity = bae_records::identity::person_id(Some("mb-derived"), None).unwrap();
     let answers = answers_after(
         vec![
             artist("zzz-other", "Artist Other", None, Some("mb-derived")),

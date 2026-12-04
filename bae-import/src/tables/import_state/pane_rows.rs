@@ -17,8 +17,8 @@ mod provenance;
 mod values;
 
 use super::draft_values::{
-    insert_album_artist_assignments, insert_barcode_rows, insert_draft_values, insert_label_rows,
-    insert_medium_rows, insert_track_artist_assignments, insert_track_values, mediums_of, roles_of,
+    insert_album_person_assignments, insert_barcode_rows, insert_draft_values, insert_label_rows,
+    insert_medium_rows, insert_track_person_assignments, insert_track_values, mediums_of, roles_of,
     works_of, FormColumns, StoredRole,
 };
 use crate::tables::draft_rows::{
@@ -31,7 +31,7 @@ pub(crate) use provenance::{insert_provenance, store_provenance, StoredProvenanc
 use super::*;
 use crate::{
     AudioFile, CandidateDraft, CandidateTrack, MetadataAuthor, RawLabelEdit, RawPressingEdit,
-    RawTrackEdit, TrackArtistAssignments,
+    RawTrackEdit, TrackPersonAssignments,
 };
 
 /// The column a draft's author is stored as.
@@ -92,7 +92,7 @@ coven::write!(
         track_id: &'p str,
         position: i64,
         title: &'p str,
-        artist_assignment_kind: &'static str,
+        person_assignment_kind: &'static str,
         medium: std::num::NonZeroU16,
         side: std::num::NonZeroU8,
         track_number: std::num::NonZeroU32,
@@ -104,13 +104,13 @@ coven::write!(
     ),
     r#"
     INSERT INTO import_candidate_track
-        (content_hash, track_id, position, title, artist_assignment_kind, medium, side,
+        (content_hash, track_id, position, title, person_assignment_kind, medium, side,
         track_number, stated_length_ms, file_kind, file_id, sheet_id, slice_index)
-    VALUES (:content_hash, :track_id, :position, :title, :artist_assignment_kind, :medium,
+    VALUES (:content_hash, :track_id, :position, :title, :person_assignment_kind, :medium,
         :side, :track_number, :stated_length_ms, :file_kind, :file_id, :sheet_id, :slice_index)
     ON CONFLICT (content_hash, track_id) DO UPDATE SET
-        position = excluded.position, title = excluded.title, artist_assignment_kind =
-        excluded.artist_assignment_kind, medium = excluded.medium, side = excluded.side,
+        position = excluded.position, title = excluded.title, person_assignment_kind =
+        excluded.person_assignment_kind, medium = excluded.medium, side = excluded.side,
         track_number = excluded.track_number, stated_length_ms = excluded.stated_length_ms,
         file_kind = excluded.file_kind, file_id = excluded.file_id, sheet_id =
         excluded.sheet_id, slice_index = excluded.slice_index
@@ -160,7 +160,7 @@ pub(super) fn insert_draft(
     })?;
     insert_label_rows(sql, content_hash, &draft.pressing.labels)?;
     insert_barcode_rows(sql, content_hash, &draft.pressing.barcodes)?;
-    insert_album_artist_assignments(sql, content_hash, &draft.album_artist_assignments)?;
+    insert_album_person_assignments(sql, content_hash, &draft.album_person_assignments)?;
     insert_draft_body(sql, content_hash, draft)
 }
 
@@ -231,7 +231,7 @@ pub(super) fn store_track_row(
         track_id: &track.edit.id,
         position: position as i64,
         title: &track.edit.title,
-        artist_assignment_kind: assignment_kind_column(&track.edit.artist_assignments),
+        person_assignment_kind: assignment_kind_column(&track.edit.person_assignments),
         medium: track.place.medium,
         side: track.place.side,
         track_number: track.place.number,
@@ -250,8 +250,8 @@ pub(super) fn insert_track_rows(
     content_hash: &str,
     track: &CandidateTrack,
 ) -> Result<(), DbError> {
-    if let TrackArtistAssignments::Explicit(assignments) = &track.edit.artist_assignments {
-        insert_track_artist_assignments(sql, content_hash, &track.edit.id, assignments)?;
+    if let TrackPersonAssignments::Explicit(assignments) = &track.edit.person_assignments {
+        insert_track_person_assignments(sql, content_hash, &track.edit.id, assignments)?;
     }
     insert_track_values(sql, content_hash, &track.edit.id, &track.roles, &track.works)
 }
@@ -409,7 +409,7 @@ impl StoredDraftRow {
     }
 
     fn draft(&self) -> Result<CandidateDraft, DbError> {
-        let album_artist_assignments = assignments_of(&self.album_assignments, "album artists")?;
+        let album_person_assignments = assignments_of(&self.album_assignments, "album artists")?;
         let mediums = mediums_of(&self.mediums)?;
         let tracks = decoded::<Vec<StoredTrack>>(&self.tracks, "tracks")?
             .into_iter()
@@ -417,7 +417,7 @@ impl StoredDraftRow {
             .collect::<Result<_, _>>()?;
         Ok(CandidateDraft {
             album_title: self.album_title.clone(),
-            album_artist_assignments,
+            album_person_assignments,
             album_year: self.album_year.clone(),
             pressing: RawPressingEdit {
                 year: self.year.clone(),
@@ -464,9 +464,9 @@ impl StoredTrack {
                 None::<String>,
             )
         };
-        let artist_assignments = match self.assignment_kind.as_str() {
-            "album_artists" => TrackArtistAssignments::AlbumArtists,
-            "explicit" => TrackArtistAssignments::Explicit(
+        let person_assignments = match self.assignment_kind.as_str() {
+            "album_people" => TrackPersonAssignments::AlbumPeople,
+            "explicit" => TrackPersonAssignments::Explicit(
                 self.assignments
                     .into_iter()
                     .map(StoredAssignment::credited)
@@ -491,7 +491,7 @@ impl StoredTrack {
             .map(|length| to_u64(length, "import_candidate_track.stated_length_ms"))
             .transpose()?;
         Ok(CandidateTrack {
-            edit: RawTrackEdit { id: self.track_id, title: self.title, artist_assignments, file },
+            edit: RawTrackEdit { id: self.track_id, title: self.title, person_assignments, file },
             place: bae_types::mediums::TrackPlace {
                 medium: self.medium,
                 side: self.side,

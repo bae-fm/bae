@@ -67,10 +67,10 @@ pub(crate) async fn create_local_release_in_folder(
     let now = time::UtcDateTime::now();
     // Shared across every release this helper seeds, so only the first call
     // inserts it.
-    let artist_id = bae_util::test_ids::test_uuid("test-storage-artist");
-    if mgr.get_artist_by_id(&artist_id).await.unwrap().is_none() {
-        mgr.insert_artist(&bae_records::DbArtist {
-            id: artist_id.to_string(),
+    let person_id = bae_util::test_ids::test_uuid("test-storage-artist");
+    if mgr.get_person_by_id(&person_id).await.unwrap().is_none() {
+        mgr.insert_person(&bae_records::DbPerson {
+            id: person_id.to_string(),
             name: "Artist Name".to_string(),
             sort_name: None,
             discogs_artist_id: None,
@@ -89,7 +89,7 @@ pub(crate) async fn create_local_release_in_folder(
         ..bae_library::test_libraries::test_release(&album.id)
     };
     let release_id = release.id.clone();
-    let credit = bae_records::DbAlbumArtist::new_test(&album.id, &artist_id);
+    let credit = bae_records::DbAlbumPerson::new_test(&album.id, &person_id);
     mgr.insert_album_with_release_and_tracks(&album, &[credit], &release, &[], &[], &[])
         .await
         .unwrap();

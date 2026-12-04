@@ -79,12 +79,12 @@ impl TrackArtistDisplay {
     pub(crate) fn of(
         track: &crate::RawTrackEdit,
         own: Option<crate::ArtistField>,
-        has_album_artists: bool,
+        has_album_people: bool,
     ) -> Result<Self, bae_store::DbError> {
-        use crate::TrackArtistAssignments::{AlbumArtists, Explicit};
-        match &track.artist_assignments {
-            AlbumArtists if has_album_artists => Ok(Self::AlbumArtist),
-            AlbumArtists => Ok(Self::Empty),
+        use crate::TrackPersonAssignments::{AlbumPeople, Explicit};
+        match &track.person_assignments {
+            AlbumPeople if has_album_people => Ok(Self::AlbumArtist),
+            AlbumPeople => Ok(Self::Empty),
             Explicit(credits) if credits.is_empty() => Ok(Self::Empty),
             Explicit(_) => own.map(Self::Own).ok_or_else(|| {
                 bae_store::DbError::unreadable(

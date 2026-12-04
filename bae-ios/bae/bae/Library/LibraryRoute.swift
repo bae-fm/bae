@@ -10,7 +10,7 @@ enum LibraryRoute: Hashable {
     case artist(id: String)
     case composer(id: String)
     /// One section of a person's page, whole.
-    case personSection(artistId: String, kind: BridgePersonSectionKind)
+    case personSection(personId: String, kind: BridgePersonSectionKind)
     case work(id: String)
     case libraries
     case history

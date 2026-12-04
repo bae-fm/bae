@@ -546,14 +546,14 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     let first = test_uuid("reads-first");
     let second = test_uuid("reads-second");
     let (album, release) = (test_uuid("reads-album"), test_uuid("reads-release"));
-    let (album_artist, track_artist) = (test_uuid("reads-artist"), test_uuid("reads-guest"));
+    let (album_person, track_person) = (test_uuid("reads-artist"), test_uuid("reads-guest"));
     bae_records::test_fixtures::library::RecordsFixture::new()
-        .artist(&album_artist, "Artist Name Album")
-        .artist(&track_artist, "Artist Name Track")
-        .album(&album, "Reads", None, &[&album_artist])
+        .artist(&album_person, "Artist Name Album")
+        .artist(&track_person, "Artist Name Track")
+        .album(&album, "Reads", None, &[&album_person])
         .release(&album, &release)
         .tracks(&release, &[(&first, "First"), (&second, "Second")])
-        .track_credits(&second, &[&track_artist])
+        .track_credits(&second, &[&track_person])
         .write(library.records())
         .await;
 

@@ -19,18 +19,18 @@ async fn work_held(db: &bae_store::Store, id: &str) -> bool {
     db.read_row(super::WorkIdHeldParams { id: id.to_string() }).await.unwrap().held
 }
 
-async fn artist_held(db: &bae_store::Store, id: &str) -> bool {
-    db.read_row(super::ArtistIdHeldParams { id: id.to_string() }).await.unwrap().held
+async fn person_held(db: &bae_store::Store, id: &str) -> bool {
+    db.read_row(super::PersonIdHeldParams { id: id.to_string() }).await.unwrap().held
 }
 
-/// One album by `ARTIST_PRIMARY` with one release of one track performing
-/// `WORK_A`, composed by `ARTIST_COMPOSER`.
+/// One album by `PERSON_PRIMARY` with one release of one track performing
+/// `WORK_A`, composed by `PERSON_COMPOSER`.
 fn performed_album() -> library::RecordsFixture {
-    artist_album_release()
-        .artist(ARTIST_COMPOSER, "Composer Name")
+    person_album_release()
+        .artist(PERSON_COMPOSER, "Composer Name")
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
         .work(WORK_A, "Work A")
-        .composer(WORK_A, ARTIST_COMPOSER)
+        .composer(WORK_A, PERSON_COMPOSER)
         .performs(TRACK_A, WORK_A)
 }
 
@@ -44,8 +44,8 @@ async fn deleting_the_last_release_deletes_its_album_work_and_artists() {
 
     assert!(!album_held(&db, ALBUM_A).await, "the album");
     assert!(!work_held(&db, WORK_A).await, "the work");
-    assert!(!artist_held(&db, ARTIST_PRIMARY).await, "the album's artist");
-    assert!(!artist_held(&db, ARTIST_COMPOSER).await, "the composer");
+    assert!(!person_held(&db, PERSON_PRIMARY).await, "the album's artist");
+    assert!(!person_held(&db, PERSON_COMPOSER).await, "the composer");
 }
 
 #[tokio::test]
@@ -57,7 +57,7 @@ async fn a_release_left_in_the_album_keeps_it_and_what_it_holds() {
     delete_release(&records, RELEASE_A).await;
 
     assert!(album_held(&db, ALBUM_A).await, "the album");
-    assert!(artist_held(&db, ARTIST_PRIMARY).await, "the album's artist");
+    assert!(person_held(&db, PERSON_PRIMARY).await, "the album's artist");
 }
 
 #[tokio::test]
@@ -65,7 +65,7 @@ async fn what_another_album_still_uses_stays() {
     let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let records = test_records(&db);
     performed_album()
-        .album(ALBUM_B, "Album B", None, &[ARTIST_PRIMARY])
+        .album(ALBUM_B, "Album B", None, &[PERSON_PRIMARY])
         .release(ALBUM_B, RELEASE_B)
         .tracks(RELEASE_B, &[(TRACK_B, "Track B")])
         .performs(TRACK_B, WORK_A)
@@ -77,8 +77,8 @@ async fn what_another_album_still_uses_stays() {
     assert!(!album_held(&db, ALBUM_A).await, "the emptied album");
     assert!(album_held(&db, ALBUM_B).await, "the other album");
     assert!(work_held(&db, WORK_A).await, "the work its track performs");
-    assert!(artist_held(&db, ARTIST_PRIMARY).await, "credited on the other album");
-    assert!(artist_held(&db, ARTIST_COMPOSER).await, "composer of the kept work");
+    assert!(person_held(&db, PERSON_PRIMARY).await, "credited on the other album");
+    assert!(person_held(&db, PERSON_COMPOSER).await, "composer of the kept work");
 }
 
 /// A symphony no track performs itself is performed through its movement.
@@ -86,7 +86,7 @@ async fn what_another_album_still_uses_stays() {
 async fn a_work_stays_while_a_part_of_it_is_performed_and_goes_with_it() {
     let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release()
+    person_album_release()
         .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
         .work(WORK_A, "Symphony")
         .work(WORK_PART, "Movement")
@@ -115,7 +115,7 @@ async fn deleting_every_release_of_an_album_deletes_it() {
     records.delete_album_with_cleanup(ALBUM_A, plans).await.unwrap();
 
     assert!(!album_held(&db, ALBUM_A).await, "the album");
-    assert!(!artist_held(&db, ARTIST_PRIMARY).await, "its artist");
+    assert!(!person_held(&db, PERSON_PRIMARY).await, "its artist");
 }
 
 /// A release moving to another album empties the album it left.
@@ -123,7 +123,7 @@ async fn deleting_every_release_of_an_album_deletes_it() {
 async fn a_release_moving_out_deletes_the_album_it_left() {
     let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release().write(&records).await;
+    person_album_release().write(&records).await;
     let target = crate::DbAlbum::new_test("Target Album", &coven::UuidIds);
 
     records
@@ -139,7 +139,7 @@ async fn a_release_moving_out_deletes_the_album_it_left() {
 
     assert!(!album_held(&db, ALBUM_A).await, "the album it left");
     assert!(album_held(&db, &target.id).await, "the album it joined");
-    assert!(artist_held(&db, ARTIST_PRIMARY).await, "the copy of the credits keeps the artist");
+    assert!(person_held(&db, PERSON_PRIMARY).await, "the copy of the credits keeps the artist");
 }
 
 /// An edit that credits someone else leaves the old artist credited nowhere.
@@ -147,10 +147,10 @@ async fn a_release_moving_out_deletes_the_album_it_left() {
 async fn an_edit_crediting_another_artist_deletes_the_one_nothing_credits() {
     let (db, _tmp) = temp_db(TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release().artist(ARTIST_B, "Other Artist").write(&records).await;
+    person_album_release().artist(PERSON_B, "Other Artist").write(&records).await;
 
-    records.credit_album_for_test(ALBUM_A, &[ARTIST_B]).await.unwrap();
+    records.credit_album_for_test(ALBUM_A, &[PERSON_B]).await.unwrap();
 
-    assert!(!artist_held(&db, ARTIST_PRIMARY).await, "no longer credited");
-    assert!(artist_held(&db, ARTIST_B).await, "credited now");
+    assert!(!person_held(&db, PERSON_PRIMARY).await, "no longer credited");
+    assert!(person_held(&db, PERSON_B).await, "credited now");
 }

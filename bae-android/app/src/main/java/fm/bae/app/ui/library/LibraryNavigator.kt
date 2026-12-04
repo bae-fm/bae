@@ -47,7 +47,7 @@ internal sealed interface LibraryDestination {
 
     /** A person's page: an artist's, a composer's or any credited person's, opened from [origin]. */
     data class Person(
-        val artistId: String,
+        val personId: String,
         val origin: PersonOrigin = PersonOrigin.ELSEWHERE,
     ) : Catalog
 
@@ -211,7 +211,7 @@ private fun CatalogDestinationScreen(
         is LibraryDestination.Person -> {
             PersonScreen(
                 session = session,
-                artistId = destination.artistId,
+                personId = destination.personId,
                 onBack = onBack,
                 backLabel = backLabel,
                 opens = personOpens,

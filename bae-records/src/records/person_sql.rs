@@ -3,28 +3,28 @@
 
 use rusqlite::types::Value;
 
-/// `bae_artist_name_key(name)`: the folded name that lookups match an artist
-/// on (`bae_types::text_match::artist_name_key`); NULL stays NULL. Once an
+/// `bae_person_name_key(name)`: the folded name that lookups match an artist
+/// on (`bae_types::text_match::person_name_key`); NULL stays NULL. Once an
 /// index or trigger uses this function, it is part of the schema: what it
 /// folds must not change.
-pub(crate) fn artist_name_key(
+pub(crate) fn person_name_key(
     arguments: &bae_store::SqlArguments<'_>,
 ) -> rusqlite::Result<rusqlite::types::Value> {
     Ok(match arguments.get::<Option<String>>(0)? {
-        Some(name) => Value::Text(bae_types::text_match::artist_name_key(&name)),
+        Some(name) => Value::Text(bae_types::text_match::person_name_key(&name)),
         None => Value::Null,
     })
 }
 
-/// `bae_artist_identity(musicbrainz_id, discogs_id)`: the bae artist id
+/// `bae_person_identity(musicbrainz_id, discogs_id)`: the bae artist id
 /// derived from the MusicBrainz id, else from the Discogs id
-/// (`crate::identity::artist_id`); NULL when neither id is given.
-pub(crate) fn artist_identity(
+/// (`crate::identity::person_id`); NULL when neither id is given.
+pub(crate) fn person_identity(
     arguments: &bae_store::SqlArguments<'_>,
 ) -> rusqlite::Result<rusqlite::types::Value> {
     let musicbrainz = arguments.get::<Option<String>>(0)?;
     let discogs = arguments.get::<Option<String>>(1)?;
-    Ok(match crate::identity::artist_id(musicbrainz.as_deref(), discogs.as_deref()) {
+    Ok(match crate::identity::person_id(musicbrainz.as_deref(), discogs.as_deref()) {
         Some(id) => Value::Text(id),
         None => Value::Null,
     })

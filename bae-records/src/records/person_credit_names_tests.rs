@@ -12,15 +12,15 @@ async fn a_name_for_an_artist_no_longer_held_is_refused() {
     let records = crate::test_fixtures::test_records(&db);
     let name = bae_store::EnteredName::parse("Printed Name").unwrap();
 
-    let refused = records.add_artist_credit_name("gone", &name).await;
+    let refused = records.add_person_credit_name("gone", &name).await;
 
     assert!(
-        matches!(&refused, Err(CreditNameError::ArtistMissing(artist)) if artist == "gone"),
+        matches!(&refused, Err(CreditNameError::PersonMissing(artist)) if artist == "gone"),
         "{refused:?}"
     );
     let held = records
         .store
-        .read_row(crate::records::artist_credit_names::CreditNameCountParams {})
+        .read_row(crate::records::person_credit_names::CreditNameCountParams {})
         .await
         .unwrap()
         .names;
@@ -33,20 +33,20 @@ async fn a_name_for_an_artist_no_longer_held_is_refused() {
 #[tokio::test]
 async fn role_and_work_credits_link_the_names_they_print() {
     use crate::test_fixtures::{
-        artist_album_release, ARTIST_COMPOSER, RELEASE_A, TRACK_A, TRACK_ROLE_A, WORK_A,
+        person_album_release, PERSON_COMPOSER, RELEASE_A, TRACK_A, TRACK_ROLE_A, WORK_A,
     };
     let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
     let printed = CreditName::of("Printed Name");
-    artist_album_release()
-        .artist(ARTIST_COMPOSER, "Composer Name")
+    person_album_release()
+        .artist(PERSON_COMPOSER, "Composer Name")
         .tracks(RELEASE_A, &[(TRACK_A, "Track Title")])
         .work(WORK_A, "Work Title")
-        .composer(WORK_A, ARTIST_COMPOSER)
+        .composer(WORK_A, PERSON_COMPOSER)
         .release_role(
             "9b72bbbf-621e-41ca-8930-1623b643a20d",
             RELEASE_A,
-            ARTIST_COMPOSER,
+            PERSON_COMPOSER,
             (
                 bae_catalogs::catalog::Catalog::Discogs,
                 bae_types::credit_role::CreditedAs::of(
@@ -57,7 +57,7 @@ async fn role_and_work_credits_link_the_names_they_print() {
         .track_role(
             TRACK_ROLE_A,
             TRACK_A,
-            ARTIST_COMPOSER,
+            PERSON_COMPOSER,
             (
                 bae_catalogs::catalog::Catalog::Discogs,
                 bae_types::credit_role::CreditedAs::of(
@@ -66,16 +66,16 @@ async fn role_and_work_credits_link_the_names_they_print() {
             ),
         )
         .edit(|rows| {
-            rows.work_artists[0].credit = Some(printed.clone());
-            rows.release_artist_roles[0].credit = Some(printed.clone());
-            rows.track_artist_roles[0].credit = Some(printed.clone());
+            rows.work_people[0].credit = Some(printed.clone());
+            rows.release_person_roles[0].credit = Some(printed.clone());
+            rows.track_person_roles[0].credit = Some(printed.clone());
         })
         .write(&records)
         .await;
     let linked = || async {
         let rows = records
             .store
-            .read_rows(crate::records::artist_credit_names::RoleCreditKeysParams {})
+            .read_rows(crate::records::person_credit_names::RoleCreditKeysParams {})
             .await
             .unwrap();
         rows.into_iter().map(|row| row.credit_key).collect::<Vec<_>>()
@@ -84,7 +84,7 @@ async fn role_and_work_credits_link_the_names_they_print() {
     let (held, count) = records
         .store
         .read(|sql| {
-            let statement = OtherNamesOfArtistParams { artist: ARTIST_COMPOSER.to_string() };
+            let statement = OtherNamesOfPersonParams { artist: PERSON_COMPOSER.to_string() };
             Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names())
         })
         .await
@@ -96,7 +96,7 @@ async fn role_and_work_credits_link_the_names_they_print() {
     );
     assert_eq!(linked().await, vec![Some(printed.key.clone()); 3]);
 
-    records.remove_artist_credit_name(ARTIST_COMPOSER, &printed.key).await.unwrap();
+    records.remove_person_credit_name(PERSON_COMPOSER, &printed.key).await.unwrap();
 
     assert_eq!(linked().await, vec![None, None, None]);
 }

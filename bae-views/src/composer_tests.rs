@@ -4,12 +4,12 @@
 use crate::*;
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::aggregate_ordering::*;
-use bae_records::test_fixtures::artists_apart::{
-    meet_musicbrainz_artist, merge_apart, musicbrainz_artist,
-};
 use bae_records::test_fixtures::composed_work::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::*;
+use bae_records::test_fixtures::people_apart::{
+    meet_musicbrainz_artist, merge_apart, musicbrainz_artist,
+};
 use bae_records::test_fixtures::*;
 use bae_store::test_fixtures::live_query::*;
 use bae_store::test_fixtures::*;
@@ -27,7 +27,7 @@ async fn composer_page_lists_a_part_under_its_parent_with_its_representative_rel
     let (db, _tmp) = composed_work_db(crate::TEST_SCHEMA).await;
     write_cover(&test_records(&db), RELEASE_A, "cover bytes").await;
 
-    let rows = crate::test_artists::composer_page_rows(&db, ARTIST_COMPOSER).await;
+    let rows = crate::test_people::composer_page_rows(&db, PERSON_COMPOSER).await;
 
     let works = rows
         .into_iter()
@@ -76,14 +76,14 @@ async fn composer_and_work_items_are_read_by_id() {
     write_cover(&test_records(&db), RELEASE_A, "cover bytes").await;
     let views = crate::LibraryViews::new(db.clone());
 
-    let composer = views.find_composer_item(ARTIST_COMPOSER).await.unwrap().expect("composer");
-    assert_eq!(composer.artist.id, ARTIST_COMPOSER);
+    let composer = views.find_composer_item(PERSON_COMPOSER).await.unwrap().expect("composer");
+    assert_eq!(composer.artist.id, PERSON_COMPOSER);
     assert_eq!(vec![composer], views.get_composer_page(&[], 0, 10).await.unwrap());
     let work = views.find_work_item(WORK_CHILD_A).await.unwrap().expect("work");
     assert_eq!(work.work.id, WORK_CHILD_A);
     assert_eq!(work.representative_cover.map(|cover| cover.id), Some(RELEASE_A.to_string()));
     assert!(views.find_composer_item(WORK_CHILD_A).await.unwrap().is_none());
-    assert!(views.find_work_item(ARTIST_COMPOSER).await.unwrap().is_none());
+    assert!(views.find_work_item(PERSON_COMPOSER).await.unwrap().is_none());
 }
 
 #[tokio::test]
@@ -262,7 +262,7 @@ fn composer_list_counts_a_merged_composer_under_its_survivor() {
             vec![(LISTED_SURVIVOR.to_string(), 2, 2)],
             "the absorbed composer's work and release count under the survivor"
         );
-        let survivor = crate::test_artists::composer_page_rows(db, LISTED_SURVIVOR).await;
+        let survivor = crate::test_people::composer_page_rows(db, LISTED_SURVIVOR).await;
         assert!(
             matches!(&survivor[0].item,
                 DbComposerDetailItem::Work { work, .. } if work.work.id == LISTED_WORK_ONE),
@@ -297,13 +297,13 @@ async fn composer_list_counts_a_role_credit_until_a_work_links_it() {
         .artist(LISTED_CREDITED, "Composer Name Credited")
         .edit(|rows| {
             let roles = role_credits().rows();
-            rows.track_artist_roles = roles.track_artist_roles;
-            rows.release_artist_roles = roles.release_artist_roles;
+            rows.track_person_roles = roles.track_person_roles;
+            rows.release_person_roles = roles.release_person_roles;
         })
         .write(&records)
         .await;
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 0, 0)]);
-    let credits = crate::test_artists::composer_page_rows(&db, LISTED_CREDITED)
+    let credits = crate::test_people::composer_page_rows(&db, LISTED_CREDITED)
         .await
         .into_iter()
         .map(|row| match row.item {
@@ -331,7 +331,7 @@ async fn composer_list_counts_a_role_credit_until_a_work_links_it() {
         .await
         .unwrap();
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 1, 1)]);
-    let rows = crate::test_artists::composer_page_rows(&db, LISTED_CREDITED).await;
+    let rows = crate::test_people::composer_page_rows(&db, LISTED_CREDITED).await;
     assert!(
         rows.iter().all(|row| matches!(row.item, DbComposerDetailItem::Work { .. })),
         "linked credits leave the page: {rows:?}"
@@ -400,7 +400,7 @@ async fn composer_list_counts_writing_role_credits_and_the_page_lists_every_role
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     credits(true).write(&test_records(&db)).await;
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 0, 0)]);
-    let shown = crate::test_artists::composer_page_rows(&db, LISTED_CREDITED)
+    let shown = crate::test_people::composer_page_rows(&db, LISTED_CREDITED)
         .await
         .into_iter()
         .map(|row| match row.item {
@@ -529,8 +529,8 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
         assert_eq!(id_of(&renamed), other);
         devices
             .settle("both libraries", async |_, db| {
-                test_records(db).find_artist_by_id(&other).await.unwrap().is_some()
-                    && test_records(db).find_artist_by_id(COMPOSER_ID).await.unwrap().is_some()
+                test_records(db).find_person_by_id(&other).await.unwrap().is_some()
+                    && test_records(db).find_person_by_id(COMPOSER_ID).await.unwrap().is_some()
             })
             .await;
         // A's image writes below leave their files on A alone, and their
@@ -556,7 +556,7 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
 
         // An image on the composer in the upper window reruns that window
         // with the image's version, and not the one below.
-        let composer_image = write_artist_image(&records, &other, "composer image bytes").await;
+        let composer_image = write_person_image(&records, &other, "composer image bytes").await;
         assert!(above.is_marked_for_rerun());
         assert!(!below.is_marked_for_rerun());
         let imaged = above.next_inline().await.expect("the query stays open").result.unwrap();
@@ -683,7 +683,7 @@ fn composer_browse_subscription_delivers_listings_kept_by_applied_writes() {
             .await;
         devices
             .settle("the remote work credits", async |_, db| {
-                !crate::test_artists::composer_page_rows(db, OTHER_COMPOSER_ID).await.is_empty()
+                !crate::test_people::composer_page_rows(db, OTHER_COMPOSER_ID).await.is_empty()
             })
             .await;
         listed(&mut live, vec![(COMPOSER_ID, 1), (OTHER_COMPOSER_ID, 1)]).await;
@@ -950,6 +950,6 @@ async fn deleting_the_release_performing_a_composers_work_removes_the_composer()
 
     assert_eq!(listed_composers(&db).await, vec![(LISTED_ABSORBED.to_string(), 1, 1)]);
     let views = crate::LibraryViews::new(db.clone());
-    assert!(crate::test_artists::composer_page_rows(&db, LISTED_SURVIVOR).await.is_empty());
+    assert!(crate::test_people::composer_page_rows(&db, LISTED_SURVIVOR).await.is_empty());
     assert!(views.get_work_detail(LISTED_WORK_ONE).await.unwrap().is_none());
 }

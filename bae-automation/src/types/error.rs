@@ -94,7 +94,7 @@ impl From<LibraryError> for AutomationError {
             | LibraryError::RefusedInviteDismiss(_)
             | LibraryError::PrimaryRelease(_)
             | LibraryError::CreditName(_)
-            | LibraryError::ArtistEdit(_)
+            | LibraryError::PersonEdit(_)
             | LibraryError::PictureImage { .. }
             | LibraryError::Deletion(_)
             | LibraryError::Identity(_)

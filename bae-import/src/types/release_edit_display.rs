@@ -55,10 +55,10 @@ impl ReleaseEditTrackRow {
     fn table_row(
         self,
         source: crate::TrackSource,
-        has_album_artists: bool,
+        has_album_people: bool,
     ) -> Result<crate::TrackTableRow, bae_store::DbError> {
         Ok(crate::TrackTableRow {
-            artist: crate::TrackArtistDisplay::of(&self.edit, self.artists, has_album_artists)?,
+            artist: crate::TrackArtistDisplay::of(&self.edit, self.artists, has_album_people)?,
             track: self.edit,
             source,
             audition: self.audition,
@@ -86,7 +86,7 @@ pub(crate) enum ReleaseEditTableRow {
 #[cfg(desktop)]
 pub(crate) fn lay_out_tracks(
     entries: Vec<ReleaseEditTableRow>,
-    has_album_artists: bool,
+    has_album_people: bool,
 ) -> Result<Vec<crate::TrackTableSide>, bae_store::DbError> {
     let rows: Vec<&ReleaseEditTrackRow> = entries
         .iter()
@@ -112,12 +112,12 @@ pub(crate) fn lay_out_tracks(
         let Some(sheet_id) = row.context.sheet.as_ref().map(|sheet| sheet.file_id.clone()) else {
             let name = row.context.source.name.clone();
             side.runs.push(crate::TrackTableRun::Track(
-                row.table_row(crate::TrackSource::File { name }, has_album_artists)?,
+                row.table_row(crate::TrackSource::File { name }, has_album_people)?,
             ));
             continue;
         };
         let start_ms = row.context.start_ms;
-        let row = row.table_row(crate::TrackSource::SheetSlice { start_ms }, has_album_artists)?;
+        let row = row.table_row(crate::TrackSource::SheetSlice { start_ms }, has_album_people)?;
         match side.runs.last_mut() {
             Some(crate::TrackTableRun::Sheet { sheet, rows }) if sheet.sheet_id == sheet_id => {
                 rows.push(row)

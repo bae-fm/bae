@@ -7,8 +7,8 @@ use crate::handle::tests::*;
 use crate::list::{FollowedImportList, ImportListRead};
 use crate::selection::SingleSelection;
 use crate::{
-    ArtistAssignment, CandidateEditField, Credited, DraftFieldEdit, ImportListItem, ImportListView,
-    PendingFilter, PressingFactEdit, RawLabelEdit,
+    CandidateEditField, Credited, DraftFieldEdit, ImportListItem, ImportListView, PendingFilter,
+    PersonAssignment, PressingFactEdit, RawLabelEdit,
 };
 use bae_util::test_channels::HANG_GUARD;
 
@@ -22,8 +22,8 @@ async fn a_picked_album_shows_over_what_the_records_name() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     assert_eq!(pane(&handle, &key).await.draft().unwrap().album, crate::DraftAlbum::New);
 
-    let artist = make_artist("Artist Name", None, None);
-    handle.services.records.insert_artist(&artist).await.unwrap();
+    let artist = make_person("Artist Name", None, None);
+    handle.services.records.insert_person(&artist).await.unwrap();
     let (album, _release) =
         insert_library_release(&handle.services.store, &artist.id, "Library Album").await;
 
@@ -35,7 +35,7 @@ async fn a_picked_album_shows_over_what_the_records_name() {
         pane(&handle, &key).await.draft().unwrap().album,
         crate::DraftAlbum::Picked {
             album_id: album.id.clone(),
-            line: crate::AlbumLine::TitleAndArtists {
+            line: crate::AlbumLine::TitleAndPeople {
                 title: "Library Album".to_string(),
                 artist_line: bae_types::credits::CreditLine::of_name("Artist Name"),
             },
@@ -54,8 +54,8 @@ async fn a_picked_album_shows_over_what_the_records_name() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_new_album_can_be_picked_and_replaced() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
-    let artist = make_artist("Artist Name", None, None);
-    handle.services.records.insert_artist(&artist).await.unwrap();
+    let artist = make_person("Artist Name", None, None);
+    handle.services.records.insert_person(&artist).await.unwrap();
     let (album, _release) =
         insert_library_release(&handle.services.store, &artist.id, "Library Album").await;
 
@@ -230,11 +230,11 @@ async fn edits_under(view: ImportListView) {
     // The album artist field writes on its own path; the credit it leaves
     // still matches a search for the artist.
     handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &key,
             vec![
-                Credited::plain(ArtistAssignment::named("Artist Name")),
-                Credited::plain(ArtistAssignment::named("Other Artist")),
+                Credited::plain(PersonAssignment::named("Artist Name")),
+                Credited::plain(PersonAssignment::named("Other Artist")),
             ],
         )
         .await
@@ -258,7 +258,7 @@ async fn edits_under(view: ImportListView) {
                 row.reading.album(),
                 Some(
                     crate::AlbumLine::TitleAlone { title }
-                        | crate::AlbumLine::TitleAndArtists { title, .. }
+                        | crate::AlbumLine::TitleAndPeople { title, .. }
                 ) if title == "Typed Title"
             )
         });
@@ -332,9 +332,9 @@ async fn assert_every_mutation_refused(
     );
     refused(
         handle
-            .set_candidate_album_artists(
+            .set_candidate_album_people(
                 key,
-                vec![crate::Credited::plain(crate::ArtistAssignment::named("Blocked artist"))],
+                vec![crate::Credited::plain(crate::PersonAssignment::named("Blocked artist"))],
             )
             .await
             .map(drop),
@@ -342,10 +342,10 @@ async fn assert_every_mutation_refused(
     refused(handle.set_candidate_track_edit(key, track.clone()).await.map(drop));
     refused(
         handle
-            .set_candidate_track_artists(
+            .set_candidate_track_people(
                 key,
                 vec![track.id.clone()],
-                crate::TrackArtistAssignments::AlbumArtists,
+                crate::TrackPersonAssignments::AlbumPeople,
             )
             .await
             .map(drop),
@@ -363,7 +363,7 @@ async fn a_typed_field_lands_in_the_next_form_empty_included() {
     let (handle, _tmp, key, hash) = pane_fixture().await;
     let tables = handle.services.tables.clone();
     let seeded = pane(&handle, &key).await;
-    let seeded_artists = seeded.draft().unwrap().metadata_draft.clone().album_artist_assignments;
+    let seeded_people = seeded.draft().unwrap().metadata_draft.clone().album_person_assignments;
 
     handle
         .set_candidate_edit_field(
@@ -378,7 +378,7 @@ async fn a_typed_field_lands_in_the_next_form_empty_included() {
 
     let edited = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
     assert_eq!(edited.album_title, "Typed Title");
-    assert_eq!(edited.album_artist_assignments, seeded_artists, "nothing else moved with it");
+    assert_eq!(edited.album_person_assignments, seeded_people, "nothing else moved with it");
 
     handle
         .set_candidate_edit_field(
@@ -426,20 +426,20 @@ async fn an_edit_with_no_metadata_source_updates_the_draft() {
 #[tokio::test(flavor = "multi_thread")]
 async fn album_artist_assignments_preserve_existing_and_new_artist_choices() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
-    let existing = make_artist("Existing Artist", Some("discogs-existing"), None);
-    handle.services.records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Existing Artist", Some("discogs-existing"), None);
+    handle.services.records.insert_person(&existing).await.unwrap();
     let assignments = vec![
-        crate::ArtistAssignment::picked(existing.clone().into()),
-        crate::ArtistAssignment::named("New Artist"),
+        crate::PersonAssignment::picked(existing.clone().into()),
+        crate::PersonAssignment::named("New Artist"),
     ];
 
     handle
-        .set_candidate_album_artists(&key, crate::Credited::plain_list(assignments.clone()))
+        .set_candidate_album_people(&key, crate::Credited::plain_list(assignments.clone()))
         .await
         .unwrap();
 
     assert_eq!(
-        pane(&handle, &key).await.draft().unwrap().metadata_draft.album_artist_assignments,
+        pane(&handle, &key).await.draft().unwrap().metadata_draft.album_person_assignments,
         crate::Credited::plain_list(assignments)
     );
     shut_down(handle).await;
@@ -494,8 +494,8 @@ async fn an_edited_track_row_redraws_alone() {
             &key,
             crate::RawTrackEdit {
                 title: "Renamed".to_string(),
-                artist_assignments: crate::TrackArtistAssignments::Explicit(vec![
-                    crate::Credited::plain(crate::ArtistAssignment::named("Someone")),
+                person_assignments: crate::TrackPersonAssignments::Explicit(vec![
+                    crate::Credited::plain(crate::PersonAssignment::named("Someone")),
                 ]),
                 ..first.clone()
             },
@@ -507,9 +507,9 @@ async fn an_edited_track_row_redraws_alone() {
     assert_eq!(after.len(), before.len());
     assert_eq!(after[0].title, "Renamed");
     assert_eq!(
-        after[0].artist_assignments,
-        crate::TrackArtistAssignments::Explicit(vec![crate::Credited::plain(
-            crate::ArtistAssignment::named("Someone")
+        after[0].person_assignments,
+        crate::TrackPersonAssignments::Explicit(vec![crate::Credited::plain(
+            crate::PersonAssignment::named("Someone")
         )])
     );
     assert_eq!(after[0].file, first.file, "the audio the row was bound to rides through the edit");
@@ -556,16 +556,16 @@ async fn track_artist_assignments_fill_across_named_rows() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     let before = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
     let target_ids = before.iter().map(|track| track.id.clone()).collect();
-    let assignments = crate::TrackArtistAssignments::Explicit(vec![crate::Credited::plain(
-        crate::ArtistAssignment::named("Filled Artist"),
+    let assignments = crate::TrackPersonAssignments::Explicit(vec![crate::Credited::plain(
+        crate::PersonAssignment::named("Filled Artist"),
     )]);
 
-    handle.set_candidate_track_artists(&key, target_ids, assignments.clone()).await.unwrap();
+    handle.set_candidate_track_people(&key, target_ids, assignments.clone()).await.unwrap();
 
     let after = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
     assert_eq!(after.len(), before.len());
     for (before, after) in before.iter().zip(after.iter()) {
-        assert_eq!(after.artist_assignments, assignments);
+        assert_eq!(after.person_assignments, assignments);
         assert_eq!(after.title, before.title);
         assert_eq!(after.file, before.file);
     }

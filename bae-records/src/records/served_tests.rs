@@ -1,15 +1,15 @@
 use super::*;
 use crate::test_fixtures::audio::store_audio;
 use crate::test_fixtures::{
-    artist_album_release, test_records, ARTIST_PRIMARY, RELEASE_A, TRACK_A, TRACK_B,
+    person_album_release, test_records, PERSON_PRIMARY, RELEASE_A, TRACK_A, TRACK_B,
 };
 
-/// `RELEASE_A` of the 2026 album `ALBUM_A`, credited to `ARTIST_PRIMARY`,
+/// `RELEASE_A` of the 2026 album `ALBUM_A`, credited to `PERSON_PRIMARY`,
 /// with `TRACK_A` then `TRACK_B` on its CD, each a whole FLAC file.
 async fn served_release() -> (bae_store::Store, bae_util::test_files::TestFolder, Records) {
     let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release()
+    person_album_release()
         .tracks(RELEASE_A, &[(TRACK_A, "Track Title A"), (TRACK_B, "Track Title B")])
         .write(&records)
         .await;
@@ -33,7 +33,7 @@ async fn a_served_album_reads_its_release_and_numbered_tracks() {
     assert_eq!(release.year, Some(2026));
     assert_eq!(
         release.credits.first().map(|credit| credit.artist.id.as_str()),
-        Some(ARTIST_PRIMARY)
+        Some(PERSON_PRIMARY)
     );
     assert_eq!(release.song_count, 2);
     let lengths: u64 = album.tracks.iter().map(|song| song.track.duration_ms).sum();
@@ -95,7 +95,7 @@ async fn a_missing_track_serves_no_song() {
 async fn a_song_of_several_segments_has_no_whole_file() {
     let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = test_records(&db);
-    artist_album_release().tracks(RELEASE_A, &[(TRACK_A, "Track Title A")]).write(&records).await;
+    person_album_release().tracks(RELEASE_A, &[(TRACK_A, "Track Title A")]).write(&records).await;
     store_audio(&records, &temp, RELEASE_A, TRACK_A, true).await;
 
     let song = records.served_song(TRACK_A).await.unwrap().unwrap().track.track;

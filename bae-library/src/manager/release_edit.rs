@@ -295,7 +295,7 @@ impl LibraryManager {
             Some(applied) => {
                 let mut draft = applied.clone();
                 draft.album_title = edit.album_title.clone();
-                draft.album_artist_assignments = edit.album_artist_assignments.clone();
+                draft.album_person_assignments = edit.album_person_assignments.clone();
                 draft.album_year = edit.album_year.clone();
                 // The editor sends each label's name and number alone; a
                 // label keeping the name the catalog gave it keeps its ids.
@@ -306,7 +306,7 @@ impl LibraryManager {
                 draft.pressing = bae_import::RawPressingEdit { labels, ..edit.pressing.clone() };
                 for (track, edited) in draft.tracks.iter_mut().zip(&edit.tracks) {
                     track.edit.title = edited.title.clone();
-                    track.edit.artist_assignments = edited.artist_assignments.clone();
+                    track.edit.person_assignments = edited.person_assignments.clone();
                 }
                 let keys = bae_import::assemble::RowKeys {
                     album_id: target_album_id,

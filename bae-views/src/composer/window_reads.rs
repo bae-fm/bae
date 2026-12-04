@@ -34,17 +34,17 @@ coven::read!(
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
-           listing.artist_id AS order_id,
+           listing.person_id AS order_id,
            shown.*
     FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.artist_id
+    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.name_sort_key,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            listing.name_sort_key,
-           listing.artist_id)
+           listing.person_id)
           >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
     ORDER BY listing.name_sort_key,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
@@ -52,7 +52,7 @@ coven::read!(
              CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
-             listing.artist_id
+             listing.person_id
     LIMIT :limit
 "#
 );
@@ -85,17 +85,17 @@ coven::read!(
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
-           listing.artist_id AS order_id,
+           listing.person_id AS order_id,
            shown.*
     FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.artist_id
+    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_name_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            listing.name_sort_key,
-           listing.artist_id)
+           listing.person_id)
           >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
     ORDER BY listing.sort_name_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
@@ -103,7 +103,7 @@ coven::read!(
              CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
-             listing.artist_id
+             listing.person_id
     LIMIT :limit
 "#
 );
@@ -136,17 +136,17 @@ coven::read!(
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
-           listing.artist_id AS order_id,
+           listing.person_id AS order_id,
            shown.*
     FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.artist_id
+    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.work_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            listing.name_sort_key,
-           listing.artist_id)
+           listing.person_id)
           >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
     ORDER BY listing.work_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
@@ -154,7 +154,7 @@ coven::read!(
              CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
-             listing.artist_id
+             listing.person_id
     LIMIT :limit
 "#
 );
@@ -187,17 +187,17 @@ coven::read!(
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
-           listing.artist_id AS order_id,
+           listing.person_id AS order_id,
            shown.*
     FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.artist_id
+    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_works_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            listing.name_sort_key,
-           listing.artist_id)
+           listing.person_id)
           >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
     ORDER BY listing.sort_works_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
@@ -205,7 +205,7 @@ coven::read!(
              CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
-             listing.artist_id
+             listing.person_id
     LIMIT :limit
 "#
 );
@@ -238,17 +238,17 @@ coven::read!(
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
-           listing.artist_id AS order_id,
+           listing.person_id AS order_id,
            shown.*
     FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.artist_id
+    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.linked_release_count,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            listing.name_sort_key,
-           listing.artist_id)
+           listing.person_id)
           >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
     ORDER BY listing.linked_release_count,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
@@ -256,7 +256,7 @@ coven::read!(
              CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
-             listing.artist_id
+             listing.person_id
     LIMIT :limit
 "#
 );
@@ -289,17 +289,17 @@ coven::read!(
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END AS order_4,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END AS order_5,
            listing.name_sort_key AS order_name,
-           listing.artist_id AS order_id,
+           listing.person_id AS order_id,
            shown.*
     FROM composer_listing AS listing
-    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.artist_id
+    JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = listing.person_id
     WHERE (listing.sort_releases_back,
            CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_2 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
            CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
            listing.name_sort_key,
-           listing.artist_id)
+           listing.person_id)
           >= (:key_1, :key_2, :key_3, :key_4, :key_5, :key_name, :key_id)
     ORDER BY listing.sort_releases_back,
              CASE :field_2 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
@@ -307,7 +307,7 @@ coven::read!(
              CASE :field_3 WHEN 'name' THEN listing.name_sort_key WHEN 'works' THEN listing.work_count WHEN 'works_descending' THEN -listing.work_count WHEN 'releases' THEN listing.linked_release_count WHEN 'releases_descending' THEN -listing.linked_release_count ELSE 0 END,
              CASE :field_3 WHEN 'name_descending' THEN hex(listing.name_sort_key) ELSE '' END COLLATE descending,
              listing.name_sort_key,
-             listing.artist_id
+             listing.person_id
     LIMIT :limit
 "#
 );

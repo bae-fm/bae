@@ -485,10 +485,10 @@ fn uploading_counts_releases_and_no_cover() {
         // Sync stopped, the picture's upload stays in the queue.
         bae_store::test_devices::stop_sync(store).await;
         bae_records::test_fixtures::library::RecordsFixture::new()
-            .artist(bae_records::test_fixtures::ARTIST_A, "Artist Name A")
+            .artist(bae_records::test_fixtures::PERSON_A, "Artist Name A")
             .write(&records)
             .await;
-        write_image(&records, bae_records::test_fixtures::ARTIST_A).await;
+        write_image(&records, bae_records::test_fixtures::PERSON_A).await;
         let queued = store.queued_upload_count_for_test().await.unwrap();
         assert_eq!(queued, 1, "the picture waits in the queue");
         assert_eq!(activity_now(store).await.uploads, None);
@@ -497,6 +497,6 @@ fn uploading_counts_releases_and_no_cover() {
 
 /// An artist image, which stages one file for the cloud.
 async fn write_image(records: &bae_records::Records, artist: &str) {
-    let image = bae_records::DbArtistImage::stored_jpeg(artist);
-    records.write_artist_image(&image, artist.as_bytes()).await.unwrap();
+    let image = bae_records::DbPersonImage::stored_jpeg(artist);
+    records.write_person_image(&image, artist.as_bytes()).await.unwrap();
 }

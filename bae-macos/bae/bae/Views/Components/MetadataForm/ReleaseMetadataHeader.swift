@@ -11,7 +11,7 @@ struct ReleaseFieldWriter {
     let setBarcodes: @MainActor ([String]) async -> Void
     /// A choice of what the pressing is, from one of the form's pickers.
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
-    let setAlbumArtists: @MainActor ([BridgeCredited]) async -> Void
+    let setAlbumPeople: @MainActor ([BridgeCredited]) async -> Void
 
     init(
         setField:
@@ -30,7 +30,7 @@ struct ReleaseFieldWriter {
             @escaping @MainActor (
                 BridgePressingFactEdit
             ) async -> Void = { _ in },
-        setAlbumArtists:
+        setAlbumPeople:
             @escaping @MainActor (
                 [BridgeCredited]
             ) async -> Void = { _ in }
@@ -39,7 +39,7 @@ struct ReleaseFieldWriter {
         self.setLabels = setLabels
         self.setBarcodes = setBarcodes
         self.setPressingFact = setPressingFact
-        self.setAlbumArtists = setAlbumArtists
+        self.setAlbumPeople = setAlbumPeople
     }
 
 }
@@ -66,7 +66,7 @@ struct ReleaseMetadataHeader<
     let pressingOffers: BridgePressingOffers
     /// The album artists, each with its badge, as core's read found them;
     /// `nil` while the album names none.
-    let albumArtists: BridgeArtistField?
+    let albumPeople: BridgeArtistField?
     let writer: ReleaseFieldWriter
     let editingCommands: EditingCommitCommands
     /// Opens the live artist search the album artist field reads while open.
@@ -87,7 +87,7 @@ struct ReleaseMetadataHeader<
         {
             MacReleaseIdentity(
                 values: values,
-                albumArtists: albumArtists,
+                albumPeople: albumPeople,
                 writer: writer,
                 editingCommands: editingCommands,
                 artistSearch: artistSearch,
@@ -106,7 +106,7 @@ struct ReleaseMetadataHeader<
     }
 }
 
-extension BridgeArtistAssignment {
+extension BridgePersonAssignment {
     /// The name this credit prints: a picked artist's chosen credit name or
     /// its own; a credit's printed name or its name.
     var displayName: String {
@@ -121,7 +121,7 @@ extension BridgeArtistAssignment {
 extension BridgeCredited {
     /// A library artist in a new place of a credit list, printed by its own
     /// name.
-    static func picked(_ artist: BridgeExistingArtist) -> Self {
+    static func picked(_ artist: BridgeExistingPerson) -> Self {
         BridgeCredited(
             artist: .picked(artist: artist, creditName: nil),
             join: nil
@@ -151,7 +151,7 @@ struct ArtistsBadge: Equatable {
     let tone: StatusTone
 }
 
-extension BridgeArtistsStanding {
+extension BridgePeopleStanding {
     /// The badge naming how a whole field's artists stand to the library,
     /// which is none when every artist is in the library. New and the count
     /// of the new artists draw in the accent, since the import adds them.

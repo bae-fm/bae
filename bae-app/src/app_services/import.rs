@@ -41,9 +41,9 @@ impl AppServices {
     delegate_async!(import, import_read_candidate_document => read_candidate_document(candidate_key: &bae_import::CandidateKey, file_id: &str) -> Result<String, bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_album => set_candidate_album(candidate_key: &bae_import::CandidateKey, pick: bae_import::AlbumPick) -> Result<(), bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_edit_field => set_candidate_edit_field(candidate_key: &bae_import::CandidateKey, edit: bae_import::DraftFieldEdit) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_album_artists => set_candidate_album_artists(candidate_key: &bae_import::CandidateKey, assignments: Vec<bae_import::Credited>) -> Result<(), bae_import::ImportError>);
+    delegate_async!(import, import_set_candidate_album_people => set_candidate_album_people(candidate_key: &bae_import::CandidateKey, assignments: Vec<bae_import::Credited>) -> Result<(), bae_import::ImportError>);
     delegate_async!(import, import_set_candidate_track_edit => set_candidate_track_edit(candidate_key: &bae_import::CandidateKey, track: bae_import::RawTrackEdit) -> Result<(), bae_import::ImportError>);
-    delegate_async!(import, import_set_candidate_track_artists => set_candidate_track_artists(candidate_key: &bae_import::CandidateKey, track_ids: Vec<String>, assignments: bae_import::TrackArtistAssignments) -> Result<(), bae_import::ImportError>);
+    delegate_async!(import, import_set_candidate_track_people => set_candidate_track_people(candidate_key: &bae_import::CandidateKey, track_ids: Vec<String>, assignments: bae_import::TrackPersonAssignments) -> Result<(), bae_import::ImportError>);
     delegate_async!(import, load_listed_candidates => load_listed() -> Result<Vec<bae_import::ListedCandidate>, bae_import::ImportError>);
     delegate_async!(import, load_listed_candidate => load_listed_candidate(key: &bae_import::CandidateKey) -> Result<Option<bae_import::ListedCandidate>, bae_import::ImportError>);
     delegate_sync!(import, subscribe_scanning_folders => subscribe_scanning_folders() -> bae_store::live_query::LiveValues<Vec<bae_import::ScanningFolder>>);

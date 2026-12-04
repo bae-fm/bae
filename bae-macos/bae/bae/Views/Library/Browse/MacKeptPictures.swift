@@ -6,7 +6,7 @@ import SwiftUI
 /// ring, then Add picture…, which opens the system's file picker. A kept
 /// picture offers Use as main and Remove. A release's pictures never change.
 struct MacKeptPictures: View {
-    let artistId: String
+    let personId: String
     let pictures: [BridgePersonPicture]
     /// Opens the sheet that browses the linked sources' pictures.
     let onBrowse: () -> Void
@@ -45,7 +45,7 @@ struct MacKeptPictures: View {
             }
             MacButton("Browse sources…", action: onBrowse)
             MacButton("Add picture…") {
-                writer.addPicture(writes, artistId, uiStore)
+                writer.addPicture(writes, personId, uiStore)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -55,6 +55,6 @@ struct MacKeptPictures: View {
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        writer.write(writes, artistId, uiStore, body)
+        writer.write(writes, personId, uiStore, body)
     }
 }

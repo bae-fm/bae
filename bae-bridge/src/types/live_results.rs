@@ -68,9 +68,9 @@ pub enum BridgeList {
     /// The composer list under `sort`.
     Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
     /// The rows of a composer's page.
-    ComposerPage { artist_id: String },
+    ComposerPage { person_id: String },
     /// The tiles or rows of one section of a person's page.
-    PersonSection { artist_id: String, section: crate::types::BridgePersonSectionKind },
+    PersonSection { person_id: String, section: crate::types::BridgePersonSectionKind },
     /// The download queue, in the order queued.
     Downloads,
     /// The context's tracks after the playing one, in the context lane's
@@ -79,9 +79,9 @@ pub enum BridgeList {
     /// The artists an artist picker's `text` finds; blank text finds none.
     ArtistSearch { text: String },
     /// The people a merge's finder finds for `text`, everyone bae knows but
-    /// `artist_id`, each with the sections their page has; blank text finds
+    /// `person_id`, each with the sections their page has; blank text finds
     /// none.
-    PersonMerge { artist_id: String, text: String },
+    PersonMerge { person_id: String, text: String },
     /// The Storage Manager's releases under `sort` and `filter`, narrowed by
     /// the library search `search` finds when it is not blank.
     Storage {
@@ -105,7 +105,7 @@ pub enum BridgePagedList {
     /// The composer list under `sort`.
     Composers { sort: Vec<crate::types::BridgeComposerSortCriterion> },
     /// The rows of a composer's page.
-    ComposerPage { artist_id: String },
+    ComposerPage { person_id: String },
     /// An album's tracks: its main release's, in playing order.
     AlbumTracks { album_id: String },
     /// A work's children: its parts, then the releases that perform it.

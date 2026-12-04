@@ -1,10 +1,10 @@
 use super::*;
 use bae_catalogs::credits::ArtistCredit;
-use bae_records::ExistingArtist;
+use bae_records::ExistingPerson;
 
-fn existing_artist() -> ExistingArtist {
-    ExistingArtist {
-        artist_id: "artist-1".to_string(),
+fn existing_person() -> ExistingPerson {
+    ExistingPerson {
+        person_id: "artist-1".to_string(),
         name: "Existing Artist".to_string(),
         sort_name: Some("Artist, Existing".to_string()),
         musicbrainz_artist_id: Some("mb-existing".to_string()),
@@ -18,7 +18,7 @@ fn existing_artist() -> ExistingArtist {
 fn valid_form() -> RawReleaseEdit {
     RawReleaseEdit {
         album_title: "Album Title".to_string(),
-        album_artist_assignments: vec![crate::Credited::plain(ArtistAssignment::named(
+        album_person_assignments: vec![crate::Credited::plain(PersonAssignment::named(
             "Artist One",
         ))],
         album_year: "1987".to_string(),
@@ -38,8 +38,8 @@ fn valid_form() -> RawReleaseEdit {
         tracks: vec![RawTrackEdit {
             id: "track-0".to_string(),
             title: "Track Title".to_string(),
-            artist_assignments: TrackArtistAssignments::Explicit(vec![crate::Credited::plain(
-                ArtistAssignment::named("Artist Two"),
+            person_assignments: TrackPersonAssignments::Explicit(vec![crate::Credited::plain(
+                PersonAssignment::named("Artist Two"),
             )]),
             file: Some(AudioFile::Standalone { file_id: "01.flac".to_string() }),
         }],
@@ -51,8 +51,8 @@ fn shapes_distinct_album_and_pressing_years() {
     let shaped = valid_form().shape().expect("valid form shapes");
     assert_eq!(shaped.metadata.album_title, "Album Title");
     assert_eq!(
-        shaped.metadata.album_artist_assignments,
-        crate::Credited::plain_list(vec![ArtistAssignment::named("Artist One")])
+        shaped.metadata.album_person_assignments,
+        crate::Credited::plain_list(vec![PersonAssignment::named("Artist One")])
     );
     assert_eq!(shaped.metadata.album_year, Some(1987));
     assert_eq!(shaped.pressing().typed.year, Some(1999));
@@ -63,8 +63,8 @@ fn shapes_distinct_album_and_pressing_years() {
     assert_eq!(shaped.metadata.tracks.len(), 1);
     assert_eq!(shaped.metadata.tracks[0].title, "Track Title");
     assert_eq!(
-        shaped.metadata.tracks[0].artist_assignments,
-        TrackArtistAssignments::Explicit(vec![crate::Credited::plain(ArtistAssignment::named(
+        shaped.metadata.tracks[0].person_assignments,
+        TrackPersonAssignments::Explicit(vec![crate::Credited::plain(PersonAssignment::named(
             "Artist Two"
         ))])
     );
@@ -73,7 +73,7 @@ fn shapes_distinct_album_and_pressing_years() {
 #[test]
 fn trims_new_artist_metadata_without_losing_provider_ids() {
     let mut form = valid_form();
-    form.album_artist_assignments = vec![crate::Credited::plain(ArtistAssignment::Credit {
+    form.album_person_assignments = vec![crate::Credited::plain(PersonAssignment::Credit {
         credit: ArtistCredit {
             credited_as: None,
             name: " Artist One ".to_string(),
@@ -84,8 +84,8 @@ fn trims_new_artist_metadata_without_losing_provider_ids() {
     })];
     let shaped = form.shape().expect("shapes");
     assert_eq!(
-        shaped.metadata.album_artist_assignments,
-        crate::Credited::plain_list(vec![ArtistAssignment::Credit {
+        shaped.metadata.album_person_assignments,
+        crate::Credited::plain_list(vec![PersonAssignment::Credit {
             credit: ArtistCredit {
                 credited_as: None,
                 name: "Artist One".to_string(),
@@ -100,17 +100,17 @@ fn trims_new_artist_metadata_without_losing_provider_ids() {
 #[test]
 fn album_artist_mode_survives_shaping() {
     let mut form = valid_form();
-    form.tracks[0].artist_assignments = TrackArtistAssignments::AlbumArtists;
+    form.tracks[0].person_assignments = TrackPersonAssignments::AlbumPeople;
     let shaped = form.shape().expect("shapes");
-    assert_eq!(shaped.metadata.tracks[0].artist_assignments, TrackArtistAssignments::AlbumArtists);
+    assert_eq!(shaped.metadata.tracks[0].person_assignments, TrackPersonAssignments::AlbumPeople);
 }
 
 /// A track with no credits of its own left takes its album's artists.
 #[test]
 fn a_track_with_no_credits_of_its_own_takes_its_album_artists() {
-    let mut assignments = TrackArtistAssignments::Explicit(Vec::new());
+    let mut assignments = TrackPersonAssignments::Explicit(Vec::new());
     assignments.normalize();
-    assert_eq!(assignments, TrackArtistAssignments::AlbumArtists);
+    assert_eq!(assignments, TrackPersonAssignments::AlbumPeople);
 }
 
 #[test]
@@ -219,15 +219,15 @@ fn empty_album_title_is_a_validation_error() {
 #[test]
 fn no_album_artist_is_a_validation_error() {
     let mut form = valid_form();
-    form.album_artist_assignments.clear();
-    assert_eq!(form.shape(), Err(EditValidationError::NoAlbumArtist));
+    form.album_person_assignments.clear();
+    assert_eq!(form.shape(), Err(EditValidationError::NoAlbumPerson));
 }
 
 #[test]
 fn a_blank_artist_credit_is_a_validation_error() {
     let mut form = valid_form();
-    form.album_artist_assignments = vec![crate::Credited::plain(ArtistAssignment::named("   "))];
-    assert_eq!(form.shape(), Err(EditValidationError::EmptyArtistName));
+    form.album_person_assignments = vec![crate::Credited::plain(PersonAssignment::named("   "))];
+    assert_eq!(form.shape(), Err(EditValidationError::EmptyPersonName));
 }
 
 #[test]
@@ -244,9 +244,9 @@ fn from_user_edit_round_trips_through_shape() {
     let original = ReleaseUserEdit {
         metadata: ReleaseMetadataEdit {
             album_title: "Album Title".to_string(),
-            album_artist_assignments: vec![
-                crate::Credited::plain(ArtistAssignment::picked(existing_artist())),
-                crate::Credited::plain(ArtistAssignment::named("Artist Two")),
+            album_person_assignments: vec![
+                crate::Credited::plain(PersonAssignment::picked(existing_person())),
+                crate::Credited::plain(PersonAssignment::named("Artist Two")),
             ],
             album_year: Some(1987),
             pressing: bae_types::pressing::TypedPressing {
@@ -257,14 +257,14 @@ fn from_user_edit_round_trips_through_shape() {
             tracks: vec![
                 TrackUserEdit {
                     title: "Track One".to_string(),
-                    artist_assignments: TrackArtistAssignments::Explicit(vec![
-                        crate::Credited::plain(ArtistAssignment::named("Track Artist")),
+                    person_assignments: TrackPersonAssignments::Explicit(vec![
+                        crate::Credited::plain(PersonAssignment::named("Track Artist")),
                     ]),
                     file: Some(AudioFile::Standalone { file_id: "01.flac".to_string() }),
                 },
                 TrackUserEdit {
                     title: "Track Two".to_string(),
-                    artist_assignments: TrackArtistAssignments::AlbumArtists,
+                    person_assignments: TrackPersonAssignments::AlbumPeople,
                     file: None,
                 },
             ],
@@ -273,11 +273,11 @@ fn from_user_edit_round_trips_through_shape() {
     };
 
     let raw = RawReleaseEdit::from_user_edit(original.clone(), "reset-track");
-    assert_eq!(raw.album_artist_assignments, original.metadata.album_artist_assignments);
+    assert_eq!(raw.album_person_assignments, original.metadata.album_person_assignments);
     assert_eq!(raw.tracks[0].id, "reset-track-0");
     assert_eq!(raw.tracks[1].id, "reset-track-1");
-    assert_eq!(raw.tracks[0].artist_assignments, original.metadata.tracks[0].artist_assignments);
-    assert_eq!(raw.tracks[1].artist_assignments, TrackArtistAssignments::AlbumArtists);
+    assert_eq!(raw.tracks[0].person_assignments, original.metadata.tracks[0].person_assignments);
+    assert_eq!(raw.tracks[1].person_assignments, TrackPersonAssignments::AlbumPeople);
     assert_eq!(raw.pressing.year, "1999");
     assert_eq!(raw.album_year, "1987");
     assert_eq!(
@@ -312,7 +312,7 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
     let renamed = RawTrackEdit {
         id: "track-0".to_string(),
         title: "Renamed".to_string(),
-        artist_assignments: TrackArtistAssignments::AlbumArtists,
+        person_assignments: TrackPersonAssignments::AlbumPeople,
         file: None,
     };
     assert!(form.set_track(renamed.clone()));
@@ -327,7 +327,7 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
         [Some("mb-label"), None]
     );
     assert_eq!(form.tracks[0].title, "Renamed");
-    assert_eq!(form.tracks[0].artist_assignments, TrackArtistAssignments::AlbumArtists);
+    assert_eq!(form.tracks[0].person_assignments, TrackPersonAssignments::AlbumPeople);
     assert_eq!(
         form.tracks[0].file,
         Some(AudioFile::Standalone { file_id: "01.flac".to_string() }),

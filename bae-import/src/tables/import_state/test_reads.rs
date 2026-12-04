@@ -321,8 +321,8 @@ coven::read!(
     SELECT 'import_candidate_edit', COUNT(*)
     FROM import_candidate_edit AS owned WHERE owned.content_hash = :content_hash
     UNION ALL
-    SELECT 'import_candidate_album_artist_assignment', COUNT(*)
-    FROM import_candidate_album_artist_assignment AS owned
+    SELECT 'import_candidate_album_person_assignment', COUNT(*)
+    FROM import_candidate_album_person_assignment AS owned
     WHERE owned.content_hash = :content_hash
     UNION ALL
     SELECT 'import_candidate_track', COUNT(*)

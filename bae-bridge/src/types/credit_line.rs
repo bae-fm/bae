@@ -57,10 +57,10 @@ impl BridgeCreditLine {
                 .names()
                 .iter()
                 .cloned()
-                .map(|CreditedName { name, join, artist_id }| BridgeCreditedName {
+                .map(|CreditedName { name, join, person_id }| BridgeCreditedName {
                     name,
                     join: join.map(BridgeCreditJoin::from_core),
-                    link: artist_id.map(|id| super::BridgePersonLink::Artist { id }),
+                    link: person_id.map(|id| super::BridgePersonLink::Artist { id }),
                 })
                 .collect(),
         }

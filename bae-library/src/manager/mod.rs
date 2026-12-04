@@ -25,7 +25,7 @@ use bae_records::{
     CoverCopy, DbFile, DbRelease, ImageRef, LibraryImageType, NewEmbeddedPreview, NewReleasePreview,
 };
 #[cfg(desktop)]
-use bae_records::{DbAlbum, DbArtist, DbTrack};
+use bae_records::{DbAlbum, DbPerson, DbTrack};
 #[cfg(desktop)]
 use bae_records::{NewCover, NewCoverPicture};
 use bae_store::Store;
@@ -38,8 +38,8 @@ use coven::IdSourceRef;
 mod service;
 
 mod album;
-mod artist;
-pub use artist::credit_name;
+mod person;
+pub use person::credit_name;
 mod collections;
 mod config;
 pub(crate) mod coven_files;
@@ -244,7 +244,7 @@ pub enum LibraryError {
     /// the library as one of its own, a merge named it twice, or the store
     /// failed.
     #[error(transparent)]
-    ArtistEdit(bae_records::ArtistEditError),
+    PersonEdit(bae_records::PersonEditError),
     /// The image picked for an artist's picture cannot be decoded or resized.
     #[error("the artist picture failed: {detail}")]
     PictureImage { detail: String },
@@ -411,7 +411,7 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             LibraryError::RefusedInviteDismiss(error) => error.reported_bug(),
             LibraryError::PrimaryRelease(error) => error.reported_bug(),
             LibraryError::CreditName(error) => error.reported_bug(),
-            LibraryError::ArtistEdit(error) => error.reported_bug(),
+            LibraryError::PersonEdit(error) => error.reported_bug(),
             LibraryError::Deletion(error) => error.reported_bug(),
             LibraryError::ImageWrite(error) => error.reported_bug(),
             LibraryError::Sync(error) | LibraryError::InviteJoining(error) => error.reported_bug(),
@@ -479,15 +479,15 @@ impl LibraryError {
             LibraryError::RefusedInviteDismiss(error) => refused_invite_dismiss_category(error),
             LibraryError::PrimaryRelease(error) => primary_release_category(error),
             LibraryError::CreditName(error) => credit_name_category(error),
-            LibraryError::ArtistEdit(error) => {
-                write_error_category(error, artist_edit_refusal_category)
+            LibraryError::PersonEdit(error) => {
+                write_error_category(error, person_edit_refusal_category)
             }
             LibraryError::PictureImage { .. } => C::Config,
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {
                 write_error_category(error, image_write_refusal_category)
             }
-            LibraryError::Identity(bae_records::IdentityRefusal::ArtistGone(_)) => {
+            LibraryError::Identity(bae_records::IdentityRefusal::PersonGone(_)) => {
                 C::ChangedMeanwhile
             }
             LibraryError::Cleanup { operation, .. } => operation.category(),
@@ -729,7 +729,7 @@ fn credit_name_category(error: &bae_records::CreditNameError) -> bae_diagnostics
     use bae_records::CreditNameError as E;
     match error {
         E::Database(error) => bae_diagnostics::database_category(error),
-        E::ArtistMissing(_) => bae_diagnostics::UiErrorCategory::ChangedMeanwhile,
+        E::PersonMissing(_) => bae_diagnostics::UiErrorCategory::ChangedMeanwhile,
     }
 }
 
@@ -751,21 +751,21 @@ impl From<bae_records::CreditNameError> for LibraryError {
 /// screen offers an artist a merge with itself, a blank catalog record, a
 /// link that is no web address, a language that is no tag or a bio from no
 /// source, so each is a bug.
-fn artist_edit_refusal_category(
-    refusal: &bae_records::ArtistEditRefusal,
+fn person_edit_refusal_category(
+    refusal: &bae_records::PersonEditRefusal,
 ) -> bae_diagnostics::UiErrorCategory {
     match refusal {
-        bae_records::ArtistEditRefusal::ArtistMissing(_)
-        | bae_records::ArtistEditRefusal::PictureMissing { .. }
-        | bae_records::ArtistEditRefusal::CatalogRecordTaken { .. }
-        | bae_records::ArtistEditRefusal::OtherNameMissing { .. } => {
+        bae_records::PersonEditRefusal::PersonMissing(_)
+        | bae_records::PersonEditRefusal::PictureMissing { .. }
+        | bae_records::PersonEditRefusal::CatalogRecordTaken { .. }
+        | bae_records::PersonEditRefusal::OtherNameMissing { .. } => {
             bae_diagnostics::UiErrorCategory::ChangedMeanwhile
         }
-        bae_records::ArtistEditRefusal::SameArtist(_)
-        | bae_records::ArtistEditRefusal::BlankCatalogRecord
-        | bae_records::ArtistEditRefusal::InvalidLink(_)
-        | bae_records::ArtistEditRefusal::InvalidLanguage(_)
-        | bae_records::ArtistEditRefusal::BioWithoutSource(_) => {
+        bae_records::PersonEditRefusal::SamePerson(_)
+        | bae_records::PersonEditRefusal::BlankCatalogRecord
+        | bae_records::PersonEditRefusal::InvalidLink(_)
+        | bae_records::PersonEditRefusal::InvalidLanguage(_)
+        | bae_records::PersonEditRefusal::BioWithoutSource(_) => {
             bae_diagnostics::UiErrorCategory::Internal
         }
     }
@@ -773,11 +773,11 @@ fn artist_edit_refusal_category(
 
 /// A person's artist change that failed in the store is the library's store
 /// failure.
-impl From<bae_records::ArtistEditError> for LibraryError {
-    fn from(error: bae_records::ArtistEditError) -> Self {
+impl From<bae_records::PersonEditError> for LibraryError {
+    fn from(error: bae_records::PersonEditError) -> Self {
         match error {
             bae_store::WriteError::Database(error) => Self::Database(error),
-            error => Self::ArtistEdit(error),
+            error => Self::PersonEdit(error),
         }
     }
 }
@@ -854,7 +854,7 @@ impl ResolvedSaveTags {
             tags: SaveTags {
                 title: tags.title,
                 artists: bae_records::credits::library_line(&tags.artists),
-                album_artists: bae_records::credits::library_line(&tags.album_artists),
+                album_artists: bae_records::credits::library_line(&tags.album_people),
                 album: tags.album_title,
                 album_year: tags.album_year,
                 year: bae_records::shown_year(tags.release_year, tags.album_year),

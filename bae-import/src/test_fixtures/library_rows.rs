@@ -81,7 +81,7 @@ coven::read!(
         releases: i64,
         release_files: i64,
         artists: i64,
-        artist_images: i64
+        person_images: i64
     },
     r#"
     SELECT (SELECT COUNT(*) FROM @bae_records::records::browse_fragments::AlbumRecord AS album)
@@ -90,10 +90,10 @@ coven::read!(
             AS releases,
         (SELECT COUNT(*) FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file)
             AS release_files,
-        (SELECT COUNT(*) FROM @bae_records::records::spread_fragments::ArtistRow AS artist)
+        (SELECT COUNT(*) FROM @bae_records::records::spread_fragments::PersonRow AS artist)
             AS artists,
-        (SELECT COUNT(*) FROM @bae_records::records::files::ArtistImageVersion AS image)
-            AS artist_images
+        (SELECT COUNT(*) FROM @bae_records::records::files::PersonImageVersion AS image)
+            AS person_images
 "#
 );
 

@@ -89,7 +89,7 @@ coven::fragment!(
         fourth: bae_store::list_windows::SortValue, fourth_back: bae_store::list_windows::SortValue
     },
     r#"
-    SELECT sorted.artist_id, sorted.album_id, sorted.title_sort_key, sorted.sort_title_back,
+    SELECT sorted.person_id, sorted.album_id, sorted.title_sort_key, sorted.sort_title_back,
            sorted.sort_artist, sorted.sort_artist_back, sorted.sort_year,
            sorted.sort_year_back, sorted.created_at, sorted.sort_added_back,
            CASE :first
@@ -140,7 +140,7 @@ coven::fragment!(
                WHEN 'artist_back' THEN sorted.sort_artist_back
                WHEN 'added_back' THEN sorted.sort_added_back
                ELSE '' END COLLATE descending AS fourth_back
-    FROM album_artist_link AS sorted
+    FROM album_person_link AS sorted
 "#
 );
 
@@ -170,7 +170,7 @@ coven::fragment!(
         position: u64
     },
     r#"
-    SELECT entry.album_id, entry.artist_id AS section_id,
+    SELECT entry.album_id, entry.person_id AS section_id,
            ROW_NUMBER() OVER (
                ORDER BY entry.first, entry.first_back, entry.second, entry.second_back,
                         entry.third, entry.third_back, entry.fourth, entry.fourth_back,

@@ -90,16 +90,16 @@ extension BridgeCreditLine {
         ])
     }
 
-    /// A line of one name that opens the page of the artist `artistId`, for
+    /// A line of one name that opens the page of the artist `personId`, for
     /// a fixture or a preview.
-    public static func linked(_ name: String, artistId: String)
+    public static func linked(_ name: String, personId: String)
         -> BridgeCreditLine
     {
         BridgeCreditLine(names: [
             BridgeCreditedName(
                 name: name,
                 join: nil,
-                link: .artist(id: artistId)
+                link: .artist(id: personId)
             )
         ])
     }

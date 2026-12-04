@@ -7,7 +7,7 @@ import SwiftUI
 /// it is from and its actions: a kept picture offers Remove and Use as main, a
 /// source's picture offers Keep.
 struct MacPictureGallery: View {
-    let artistId: String
+    let personId: String
     /// The person's name, which the picked picture shows under it.
     let personName: String
     /// The window the sheet opens in, which the sheet keeps inside.
@@ -45,17 +45,17 @@ struct MacPictureGallery: View {
     @State
     private var writer = PictureWriter()
 
-    /// The sheet for the person `artistId`; `pick` is the picture it starts
+    /// The sheet for the person `personId`; `pick` is the picture it starts
     /// on, for a shot.
     init(
-        artistId: String,
+        personId: String,
         personName: String,
         window: CGSize,
         pick: Pick? = nil,
         added: String? = nil,
         onClose: @escaping () -> Void
     ) {
-        self.artistId = artistId
+        self.personId = personId
         self.personName = personName
         self.window = window
         self.onClose = onClose
@@ -67,7 +67,7 @@ struct MacPictureGallery: View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
-                    writer.addPicture(writes, artistId, uiStore) {
+                    writer.addPicture(writes, personId, uiStore) {
                         added = $0
                     }
                 }
@@ -75,8 +75,8 @@ struct MacPictureGallery: View {
                     .keyboardShortcut(.cancelAction)
             }
             SubscriptionReader(
-                id: artistId,
-                subscribe: { reads.pictures(artistId) },
+                id: personId,
+                subscribe: { reads.pictures(personId) },
                 content: { pictures in
                     if let pictures {
                         content(pictures)
@@ -89,9 +89,9 @@ struct MacPictureGallery: View {
             height: min(Self.size.height, window.height)
         )
         .task {
-            let (sources, artistId) = (sources, artistId)
+            let (sources, personId) = (sources, personId)
             reader.open(
-                { try await sources.pictures(artistId) },
+                { try await sources.pictures(personId) },
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
@@ -176,7 +176,7 @@ struct MacPictureGallery: View {
             case .kept(let pictureId):
                 SubscriptionReader(
                     id: pictureId,
-                    subscribe: { reads.picture(artistId, pictureId) },
+                    subscribe: { reads.picture(personId, pictureId) },
                     keepsLast: true,
                     content: { answer in
                         if let picture = answer?.value {
@@ -190,7 +190,7 @@ struct MacPictureGallery: View {
                 SubscriptionReader(
                     id: picked,
                     subscribe: {
-                        reads.sourcePictureKept(artistId, picked.url)
+                        reads.sourcePictureKept(personId, picked.url)
                     },
                     keepsLast: true,
                     content: { answer in
@@ -275,6 +275,6 @@ struct MacPictureGallery: View {
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        writer.write(writes, artistId, uiStore, body)
+        writer.write(writes, personId, uiStore, body)
     }
 }

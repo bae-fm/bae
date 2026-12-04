@@ -184,9 +184,9 @@ extension MacImportWindow {
                     try await importer.setCandidatePressingFact(key, fact)
                 }
             },
-            setAlbumArtists: { assignments in
+            setAlbumPeople: { assignments in
                 await saveCandidateEdit {
-                    try await importer.setCandidateAlbumArtists(
+                    try await importer.setCandidateAlbumPeople(
                         key,
                         assignments
                     )

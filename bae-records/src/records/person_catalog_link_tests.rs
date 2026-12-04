@@ -17,7 +17,7 @@ async fn library(fixture: RecordsFixture) -> (Records, bae_util::test_files::Tes
 }
 
 async fn ids(records: &Records, artist: &str) -> (Option<String>, Option<String>) {
-    let artist = records.find_artist_by_id(artist).await.unwrap().unwrap();
+    let artist = records.find_person_by_id(artist).await.unwrap().unwrap();
     (artist.discogs_artist_id, artist.musicbrainz_artist_id)
 }
 
@@ -29,7 +29,7 @@ async fn a_catalog_with_no_record_takes_the_linked_one() {
         library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(FIRST, Some("d1"), None))
             .await;
 
-    records.link_artist_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-1").await.unwrap();
+    records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-1").await.unwrap();
 
     assert_eq!(ids(&records, FIRST).await, (Some("d1".into()), Some("mb-1".into())));
 }
@@ -44,7 +44,7 @@ async fn linking_the_same_record_again_is_no_change() {
     ))
     .await;
 
-    records.link_artist_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-1").await.unwrap();
+    records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-1").await.unwrap();
 
     assert_eq!(ids(&records, FIRST).await, (None, Some("mb-1".into())));
 }
@@ -62,15 +62,15 @@ async fn a_second_record_in_a_catalog_a_blank_id_and_a_missing_artist_are_refuse
     .await;
 
     let second =
-        records.link_artist_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2").await;
+        records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2").await;
     assert!(matches!(
         second,
-        Err(WriteError::Refused(ArtistEditRefusal::CatalogRecordTaken { .. }))
+        Err(WriteError::Refused(PersonEditRefusal::CatalogRecordTaken { .. }))
     ));
-    let blank = records.link_artist_catalog_record(FIRST, LookupCatalog::Discogs, "  ").await;
-    assert!(matches!(blank, Err(WriteError::Refused(ArtistEditRefusal::BlankCatalogRecord))));
-    let missing = records.link_artist_catalog_record(ABSENT, LookupCatalog::Discogs, "d1").await;
-    assert!(matches!(missing, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(_)))));
+    let blank = records.link_person_catalog_record(FIRST, LookupCatalog::Discogs, "  ").await;
+    assert!(matches!(blank, Err(WriteError::Refused(PersonEditRefusal::BlankCatalogRecord))));
+    let missing = records.link_person_catalog_record(ABSENT, LookupCatalog::Discogs, "d1").await;
+    assert!(matches!(missing, Err(WriteError::Refused(PersonEditRefusal::PersonMissing(_)))));
     assert_eq!(ids(&records, FIRST).await, (None, Some("mb-1".into())));
 }
 
@@ -86,11 +86,11 @@ async fn linking_a_record_another_artist_holds_merges_them() {
         ))
         .await;
 
-    records.link_artist_catalog_record(SECOND, LookupCatalog::Discogs, "d2").await.unwrap();
-    records.link_artist_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2").await.unwrap();
+    records.link_person_catalog_record(SECOND, LookupCatalog::Discogs, "d2").await.unwrap();
+    records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2").await.unwrap();
 
     assert_eq!(ids(&records, FIRST).await, (Some("d2".into()), Some("mb-2".into())));
-    let shown = records.find_artist_by_id(SECOND).await.unwrap();
+    let shown = records.find_person_by_id(SECOND).await.unwrap();
     assert!(shown.is_some(), "the absorbed artist's row stays");
 }
 
@@ -104,7 +104,7 @@ async fn the_linked_records_name_their_catalog_pages() {
         Some("abc"),
     ))
     .await;
-    let artist = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
+    let artist = records.find_person_by_id(FIRST).await.unwrap().unwrap();
 
     let linked = linked_records(&artist);
 
@@ -125,7 +125,7 @@ async fn the_linked_records_name_their_catalog_pages() {
     );
     let none = RecordsFixture::new().artist(SECOND, "Second");
     let (records, _temp) = library(none).await;
-    let artist = records.find_artist_by_id(SECOND).await.unwrap().unwrap();
+    let artist = records.find_person_by_id(SECOND).await.unwrap().unwrap();
     assert!(linked_records(&artist).is_empty());
 }
 
@@ -136,13 +136,13 @@ async fn the_survivor_of_a_linked_merge_keeps_its_own_sort_name() {
     let (records, _temp) = library(
         RecordsFixture::new()
             .artist(FIRST, "First")
-            .sorted_artist(SECOND, "Second", "Second, Sorted")
+            .sorted_person(SECOND, "Second", "Second, Sorted")
             .catalog_ids(SECOND, Some("d2"), None),
     )
     .await;
 
-    records.link_artist_catalog_record(FIRST, LookupCatalog::Discogs, "d2").await.unwrap();
+    records.link_person_catalog_record(FIRST, LookupCatalog::Discogs, "d2").await.unwrap();
 
-    let survivor = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
+    let survivor = records.find_person_by_id(FIRST).await.unwrap().unwrap();
     assert_eq!((survivor.name.as_str(), survivor.sort_name), ("First", None));
 }

@@ -6,15 +6,15 @@
 
 use super::*;
 use crate::handle::tests::{
-    await_import_outcome, make_artist, picked_stored_candidate_with, shut_down, StoredCandidate,
+    await_import_outcome, make_person, picked_stored_candidate_with, shut_down, StoredCandidate,
 };
 use crate::{ImportEvent, ImportServiceHandle};
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 
-fn artist(id: &str, discogs_artist_id: Option<&str>) -> bae_records::DbArtist {
-    bae_records::DbArtist {
+fn artist(id: &str, discogs_artist_id: Option<&str>) -> bae_records::DbPerson {
+    bae_records::DbPerson {
         id: id.to_string(),
         name: id.to_string(),
         sort_name: None,
@@ -37,7 +37,7 @@ fn each_new_discogs_artist_with_a_picture_gets_its_row() {
     let artists = [artist("a", Some("1")), artist("b", Some("2")), artist("c", None)];
     let fetched =
         [picture_answer("1"), DiscogsArtistImage::Nothing { discogs_artist_id: "2".into() }];
-    let rows = artist_image_rows(&artists, &fetched).unwrap();
+    let rows = person_image_rows(&artists, &fetched).unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].1, [1, 2, 3]);
 }
@@ -45,13 +45,13 @@ fn each_new_discogs_artist_with_a_picture_gets_its_row() {
 #[test]
 fn a_new_artist_no_picture_was_fetched_for_means_the_library_changed() {
     let artists = [artist("a", Some("1"))];
-    let error = artist_image_rows(&artists, &[]).unwrap_err();
+    let error = person_image_rows(&artists, &[]).unwrap_err();
     assert!(matches!(error, crate::ImportError::LibraryChanged));
 }
 
 #[test]
 fn two_answers_for_one_artist_are_refused() {
-    let error = artist_image_rows(&[], &[picture_answer("1"), picture_answer("1")]).unwrap_err();
+    let error = person_image_rows(&[], &[picture_answer("1"), picture_answer("1")]).unwrap_err();
     assert!(matches!(error, crate::ImportError::Internal { .. }));
 }
 
@@ -68,8 +68,8 @@ pub(crate) struct DiscogsPick {
     pub(crate) tmp: TestFolder,
     pub(crate) key: crate::CandidateKey,
     pub(crate) images: bae_catalogs::test_image_host::RemoteImageHost,
-    album_artist_id: String,
-    track_artist_id: String,
+    album_person_id: String,
+    track_person_id: String,
     /// Where the track artist's picture is served on the image host.
     pub(crate) picture_path: String,
 }
@@ -77,9 +77,9 @@ pub(crate) struct DiscogsPick {
 impl DiscogsPick {
     /// Discogs' artist documents: none for the album artist, and for the
     /// track artist one whose primary image is `picture_url`.
-    pub(crate) fn seed_artists(&self, picture_url: String) {
-        self.fakes.seed_discogs_artist_image(&self.album_artist_id, None);
-        self.fakes.seed_discogs_artist_image(&self.track_artist_id, Some(picture_url));
+    pub(crate) fn seed_people(&self, picture_url: String) {
+        self.fakes.seed_discogs_artist_image(&self.album_person_id, None);
+        self.fakes.seed_discogs_artist_image(&self.track_person_id, Some(picture_url));
     }
 
     async fn import(&self) -> Result<(String, String), String> {
@@ -90,7 +90,7 @@ impl DiscogsPick {
 
     /// The library artist the release's first track credits as the track
     /// artist.
-    async fn track_artist(&self, release_id: &str) -> bae_records::DbArtist {
+    async fn track_person(&self, release_id: &str) -> bae_records::DbPerson {
         let first_track = bae_records::test_fixtures::test_records(&self.db)
             .get_tracks_for_release(release_id)
             .await
@@ -99,23 +99,23 @@ impl DiscogsPick {
             .next()
             .expect("the imported release has its first track");
         bae_records::test_fixtures::test_records(&self.db)
-            .get_shown_artists_for_track(&first_track.id)
+            .get_shown_people_for_track(&first_track.id)
             .await
             .unwrap()
             .into_iter()
             .find(|artist| {
-                artist.artist.discogs_artist_id.as_deref() == Some(&self.track_artist_id)
+                artist.artist.discogs_artist_id.as_deref() == Some(&self.track_person_id)
             })
             .expect("the imported track credits the Discogs track artist")
             .artist
     }
 
-    /// The bytes of the picture the library holds for `artist_id`, if any.
-    async fn picture_of(&self, artist_id: &str) -> Option<Vec<u8>> {
+    /// The bytes of the picture the library holds for `person_id`, if any.
+    async fn picture_of(&self, person_id: &str) -> Option<Vec<u8>> {
         let db = &self.db;
         let records = bae_records::test_fixtures::test_records(db);
         let file = records
-            .library_image_file(artist_id, &bae_records::LibraryImageType::Artist)
+            .library_image_file(person_id, &bae_records::LibraryImageType::Artist)
             .await
             .unwrap()?;
         Some(db.read_file(&file, &bae_util::test_files::lease()).await.unwrap())
@@ -164,21 +164,21 @@ pub(crate) async fn picked_discogs_release() -> DiscogsPick {
 
     let numeric_id =
         || (coven::IdSource::new_id(&coven::UuidIds).as_u128() % u128::from(u64::MAX)) as u64;
-    let album_artist_id = numeric_id();
-    let track_artist_id = numeric_id();
+    let album_person_id = numeric_id();
+    let track_person_id = numeric_id();
     let source_release_id = numeric_id().to_string();
     let raw_release = serde_json::json!({
         "id": source_release_id.parse::<u64>().unwrap(),
         "title": "Album Title",
         "year": 2020,
         "formats": [{ "name": "CD" }],
-        "artists": [{ "id": album_artist_id, "name": "Album Artist" }],
+        "artists": [{ "id": album_person_id, "name": "Album Artist" }],
         "tracklist": [
             {
                 "position": "1",
                 "title": "Track One",
                 "duration": "0:01",
-                "artists": [{ "id": track_artist_id, "name": "Track Artist" }],
+                "artists": [{ "id": track_person_id, "name": "Track Artist" }],
             },
             { "position": "2", "title": "Track Two", "duration": "0:01" },
         ],
@@ -214,8 +214,8 @@ pub(crate) async fn picked_discogs_release() -> DiscogsPick {
         tmp,
         key,
         images,
-        album_artist_id: album_artist_id.to_string(),
-        track_artist_id: track_artist_id.to_string(),
+        album_person_id: album_person_id.to_string(),
+        track_person_id: track_person_id.to_string(),
         picture_path: format!("/discogs-artist-{}.png", coven::IdSource::new_id(&coven::UuidIds)),
     }
 }
@@ -229,7 +229,7 @@ async fn a_pick_fetches_no_artist_picture_and_the_import_stores_each_as_a_600_pi
     let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
     assert_eq!(pick.images.requests(&pick.picture_path), 0, "the pick downloads no artist picture");
 
-    pick.seed_artists(picture_url);
+    pick.seed_people(picture_url);
     let (release_id, _album_id) =
         pick.import().await.unwrap_or_else(|error| panic!("import failed: {error}"));
 
@@ -238,7 +238,7 @@ async fn a_pick_fetches_no_artist_picture_and_the_import_stores_each_as_a_600_pi
         1,
         "the import downloads the track artist's picture once"
     );
-    let artist = pick.track_artist(&release_id).await;
+    let artist = pick.track_person(&release_id).await;
     assert_stored_large_picture(pick.picture_of(&artist.id).await);
     shut_down(pick.handle).await;
 }
@@ -246,16 +246,16 @@ async fn a_pick_fetches_no_artist_picture_and_the_import_stores_each_as_a_600_pi
 #[tokio::test(flavor = "multi_thread")]
 async fn an_artist_the_library_already_has_is_not_fetched_again() {
     let pick = picked_discogs_release().await;
-    let existing = make_artist("Track Artist", Some(&pick.track_artist_id), None);
-    bae_records::test_fixtures::test_records(&pick.db).insert_artist(&existing).await.unwrap();
+    let existing = make_person("Track Artist", Some(&pick.track_person_id), None);
+    bae_records::test_fixtures::test_records(&pick.db).insert_person(&existing).await.unwrap();
     let picture_url =
         pick.images.serve_image(&pick.picture_path, bae_catalogs::test_image_host::cover_png());
 
-    pick.seed_artists(picture_url);
+    pick.seed_people(picture_url);
     let (release_id, _album_id) =
         pick.import().await.unwrap_or_else(|error| panic!("import failed: {error}"));
 
-    assert_eq!(pick.track_artist(&release_id).await.id, existing.id);
+    assert_eq!(pick.track_person(&release_id).await.id, existing.id);
     assert_eq!(
         pick.images.requests(&pick.picture_path),
         0,
@@ -268,7 +268,7 @@ async fn an_artist_the_library_already_has_is_not_fetched_again() {
 async fn a_picture_that_fails_to_download_fails_the_import_before_any_row_and_a_retry_imports() {
     let pick = picked_discogs_release().await;
     let picture_url = pick.images.fail_image(&pick.picture_path, 500);
-    pick.seed_artists(picture_url);
+    pick.seed_people(picture_url);
 
     pick.import().await.expect_err("a picture that fails to download fails the import");
     let failed_requests = pick.images.requests(&pick.picture_path);
@@ -279,7 +279,7 @@ async fn a_picture_that_fails_to_download_fails_the_import_before_any_row_and_a_
             counts.releases,
             counts.albums,
             counts.artists,
-            counts.artist_images,
+            counts.person_images,
             counts.release_files
         ),
         (0, 0, 0, 0, 0),
@@ -295,7 +295,7 @@ async fn a_picture_that_fails_to_download_fails_the_import_before_any_row_and_a_
         failed_requests + 1,
         "the retry fetches the picture again"
     );
-    let artist = pick.track_artist(&release_id).await;
+    let artist = pick.track_person(&release_id).await;
     assert_stored_large_picture(pick.picture_of(&artist.id).await);
     shut_down(pick.handle).await;
 }
@@ -326,7 +326,7 @@ async fn a_pick_made_while_the_import_runs_is_refused() {
     let pick = picked_discogs_release().await;
     let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
     let hold = pick.images.hold_image(&pick.picture_path);
-    pick.seed_artists(picture_url);
+    pick.seed_people(picture_url);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
@@ -354,7 +354,7 @@ async fn the_import_says_it_is_fetching_artist_pictures_while_it_fetches_them() 
     let pick = picked_discogs_release().await;
     let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
     let hold = pick.images.hold_image(&pick.picture_path);
-    pick.seed_artists(picture_url);
+    pick.seed_people(picture_url);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
@@ -362,7 +362,7 @@ async fn the_import_says_it_is_fetching_artist_pictures_while_it_fetches_them() 
         .await
         .expect("the import asks for the track artist's picture");
 
-    let fetching = ImportStep::Preparing(PrepareStep::FetchingArtistPictures);
+    let fetching = ImportStep::Preparing(PrepareStep::FetchingPersonPictures);
     let steps: Vec<_> = std::iter::from_fn(|| events.try_recv().ok())
         .filter_map(|event| step_of(event, &import_id))
         .collect();
@@ -386,7 +386,7 @@ async fn the_import_says_it_is_fetching_artist_pictures_while_it_fetches_them() 
     let (release_id, _album_id) = await_import_outcome(&mut events, &import_id)
         .await
         .unwrap_or_else(|error| panic!("import failed: {error}"));
-    let artist = pick.track_artist(&release_id).await;
+    let artist = pick.track_person(&release_id).await;
     assert_stored_large_picture(pick.picture_of(&artist.id).await);
     shut_down(pick.handle).await;
 }

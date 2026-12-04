@@ -5,9 +5,9 @@
 //! of a page, and its length counts them.
 
 use super::*;
-use bae_records::records::artist_members::ArtistMembershipEntry;
-use bae_records::records::browse_fragments::ArtistRecord;
-use bae_records::records::files::ArtistImageVersion;
+use bae_records::records::browse_fragments::PersonRecord;
+use bae_records::records::files::PersonImageVersion;
+use bae_records::records::person_members::PersonMembershipEntry;
 use bae_store::list_windows::SortValue;
 use bae_store::statement_optional;
 
@@ -31,7 +31,7 @@ impl MembershipSide {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PersonMember {
     /// The member, or the band, as the artist it shows as.
-    pub artist: DbArtist,
+    pub artist: DbPerson,
     /// The main picture; `None` when the person has none or its file has no
     /// version yet.
     pub picture: Option<bae_records::ImageRef>,
@@ -51,15 +51,15 @@ coven::read!(
         limit: i64
     ) { order_key_0: SortValue, order_key_1: SortValue },
     r#"
-    SELECT entry.entry_sort_key AS order_key_0, entry.entry_artist AS order_key_1,
+    SELECT entry.entry_sort_key AS order_key_0, entry.entry_person AS order_key_1,
            entry.*, artist.*, image.*
-    FROM @bae_records::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS entry
-    JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-      ON artist.artist_id = entry.entry_artist
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = entry.entry_artist
-    WHERE (entry.entry_sort_key, entry.entry_artist) >= (:order_key_0, :order_key_1)
-    ORDER BY entry.entry_sort_key, entry.entry_artist
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = entry.entry_person
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = entry.entry_person
+    WHERE (entry.entry_sort_key, entry.entry_person) >= (:order_key_0, :order_key_1)
+    ORDER BY entry.entry_sort_key, entry.entry_person
     LIMIT :limit
 "#
 );
@@ -69,14 +69,14 @@ coven::read!(
     writer PersonMemberTop(artist: String, as_band: bool, limit: i64)
         { order_key_0: SortValue, order_key_1: SortValue },
     r#"
-    SELECT entry.entry_sort_key AS order_key_0, entry.entry_artist AS order_key_1,
+    SELECT entry.entry_sort_key AS order_key_0, entry.entry_person AS order_key_1,
            entry.*, artist.*, image.*
-    FROM @bae_records::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS entry
-    JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-      ON artist.artist_id = entry.entry_artist
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = entry.entry_artist
-    ORDER BY entry.entry_sort_key, entry.entry_artist
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = entry.entry_person
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = entry.entry_person
+    ORDER BY entry.entry_sort_key, entry.entry_person
     LIMIT :limit
 "#
 );
@@ -86,7 +86,7 @@ coven::read!(
     writer PersonMemberCount(artist: String, as_band: bool) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @bae_records::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
 "#
 );
 
@@ -100,8 +100,8 @@ coven::read!(
     ) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
-    FROM @bae_records::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS entry
-    WHERE (entry.entry_sort_key, entry.entry_artist) < (:order_key_0, :order_key_1)
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    WHERE (entry.entry_sort_key, entry.entry_person) < (:order_key_0, :order_key_1)
 "#
 );
 
@@ -111,13 +111,13 @@ coven::read!(
     writer PersonMemberKeyAt(artist: String, as_band: bool, index: i64)
         { order_key_0: SortValue, order_key_1: SortValue },
     r#"
-    SELECT entry.entry_sort_key AS order_key_0, entry.entry_artist AS order_key_1
-    FROM @bae_records::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS entry
-    ORDER BY entry.entry_sort_key, entry.entry_artist
+    SELECT entry.entry_sort_key AS order_key_0, entry.entry_person AS order_key_1
+    FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
+    ORDER BY entry.entry_sort_key, entry.entry_person
     LIMIT 1 OFFSET min(
         :index,
         (SELECT COUNT(*)
-         FROM @bae_records::records::artist_members::ArtistMembershipEntry(artist: :artist, as_band: :as_band) AS counted) - 1)
+         FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS counted) - 1)
 "#
 );
 
@@ -255,18 +255,18 @@ fn person_member_window_read(
 /// The parts a row of a membership section reads.
 #[derive(Debug, Clone, PartialEq)]
 struct PersonMemberParts {
-    entry: ArtistMembershipEntry,
-    artist: ArtistRecord,
-    image: Option<ArtistImageVersion>,
+    entry: PersonMembershipEntry,
+    artist: PersonRecord,
+    image: Option<PersonImageVersion>,
 }
 
 impl PersonMemberParts {
     /// The row as the page shows it.
     fn into_member(self) -> Result<PersonMember, DbError> {
-        let artist = self.artist.into_artist()?;
-        let version = self.image.and_then(ArtistImageVersion::into_version);
+        let artist = self.artist.into_person()?;
+        let version = self.image.and_then(PersonImageVersion::into_version);
         Ok(PersonMember {
-            picture: bae_records::artist_image_ref(&artist.id, version),
+            picture: bae_records::person_image_ref(&artist.id, version),
             instruments: self.entry.into_instruments()?,
             artist,
         })

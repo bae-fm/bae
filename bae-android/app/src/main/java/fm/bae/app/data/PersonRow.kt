@@ -26,6 +26,6 @@ internal sealed interface PersonRow {
     data class Member(
         val member: BridgePersonMember,
     ) : PersonRow {
-        override val key: String get() = "member-${member.artistId}"
+        override val key: String get() = "member-${member.personId}"
     }
 }

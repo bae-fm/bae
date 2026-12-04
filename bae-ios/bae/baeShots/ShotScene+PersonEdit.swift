@@ -37,7 +37,7 @@ extension ShotScene {
     ) -> ShotStage {
         let page = BoardPerson.juno
         let head = BridgePersonHead(
-            artistId: page.head.artistId,
+            personId: page.head.personId,
             name: page.head.name,
             picture: page.head.picture,
             alsoCreditedAs: otherNames
@@ -197,7 +197,7 @@ extension ShotScene {
             page,
             sheet: AnyView(
                 PersonMergeSheet(
-                    artistId: page.head.artistId,
+                    personId: page.head.personId,
                     name: name,
                     text: text,
                     picked: picked
@@ -242,8 +242,8 @@ extension ShotScene {
     ) -> BridgeMergeCandidate {
         BridgeMergeCandidate(
             found: BridgeArtistSearchResult(
-                artist: BridgeExistingArtist(
-                    artistId: BoardLibrary.id(name),
+                artist: BridgeExistingPerson(
+                    personId: BoardLibrary.id(name),
                     name: name,
                     sortName: nil,
                     musicbrainzArtistId: nil,
@@ -261,7 +261,7 @@ extension ShotScene {
     private static func mergePreview(_ page: BoardPerson.Page) -> BridgeMergePreview {
         func head(_ name: String, picture: Bool) -> BridgePersonHead {
             BridgePersonHead(
-                artistId: BoardLibrary.id(name),
+                personId: BoardLibrary.id(name),
                 name: name,
                 picture: picture ? BoardArtwork.ref(name, type: .artist) : nil,
                 alsoCreditedAs: nil,

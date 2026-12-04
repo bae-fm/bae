@@ -5,7 +5,7 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
-use crate::service::artist_pictures::tests::{large_picture, picked_discogs_release};
+use crate::service::person_pictures::tests::{large_picture, picked_discogs_release};
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::test_releases::mb_release_with_works;
 use bae_catalogs::test_releases::seed_two_track_discogs_release;
@@ -23,7 +23,7 @@ async fn a_file_changed_after_its_scan_fails_the_import_before_any_row() {
     let pick = picked_discogs_release().await;
     let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
     let hold = pick.images.hold_image(&pick.picture_path);
-    pick.seed_artists(picture_url);
+    pick.seed_people(picture_url);
 
     let mut events = pick.handle.every_event();
     let import_id = pick.handle.start_import(&pick.key).await.unwrap().expect_queued();
@@ -168,9 +168,9 @@ async fn a_tags_draft_and_a_blank_draft_import_exactly_the_draft() {
             handle.clear_candidate_metadata(key.clone()).await.unwrap();
         }
         handle
-            .set_candidate_album_artists(
+            .set_candidate_album_people(
                 &key,
-                vec![crate::Credited::plain(crate::ArtistAssignment::named("Typed Artist"))],
+                vec![crate::Credited::plain(crate::PersonAssignment::named("Typed Artist"))],
             )
             .await
             .unwrap();
@@ -265,9 +265,9 @@ async fn release_count(handle: &ImportServiceHandle) -> i64 {
 async fn concurrent_imports_keep_one_owner_and_later_imports_of_its_files_are_refused() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &key,
-            vec![crate::Credited::plain(crate::ArtistAssignment::named("Artist Name"))],
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Artist Name"))],
         )
         .await
         .unwrap();
@@ -328,9 +328,9 @@ async fn two_imports_of_the_same_files_asked_before_either_runs_make_one_release
         handle.select_candidate_file_tags(key.clone()).await.unwrap();
     }
     handle
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &original_key,
-            vec![crate::Credited::plain(crate::ArtistAssignment::named("Artist Name"))],
+            vec![crate::Credited::plain(crate::PersonAssignment::named("Artist Name"))],
         )
         .await
         .unwrap();

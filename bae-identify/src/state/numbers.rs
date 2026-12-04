@@ -46,7 +46,7 @@ impl CatalogSearch {
 fn search_covers(searched: Option<&str>, wanted: Option<&str>) -> bool {
     match (searched, wanted) {
         (None, _) => true,
-        (Some(searched), Some(wanted)) => bae_types::text_match::same_artist_name(searched, wanted),
+        (Some(searched), Some(wanted)) => bae_types::text_match::same_person_name(searched, wanted),
         (Some(_), None) => false,
     }
 }
@@ -67,7 +67,7 @@ pub(super) fn names_artist(catalog: LookupCatalog) -> bool {
 pub(super) fn credited_artist(result: &MetadataResult) -> Option<String> {
     let line = result.artist.as_ref()?.plain_text();
     let artist = line.trim();
-    if bae_types::text_match::artist_name_key(artist).is_empty()
+    if bae_types::text_match::person_name_key(artist).is_empty()
         || bae_types::text_match::is_various_artists(artist)
     {
         return None;
@@ -330,7 +330,7 @@ fn album_artists(rows: &[Vec<MetadataResult>]) -> Vec<Option<String>> {
         let Some(artist) = row.iter().find_map(credited_artist) else {
             return vec![None];
         };
-        if !artists.iter().any(|held| bae_types::text_match::same_artist_name(held, &artist)) {
+        if !artists.iter().any(|held| bae_types::text_match::same_person_name(held, &artist)) {
             artists.push(artist);
         }
     }

@@ -274,12 +274,12 @@ coven::read!(
                         FROM @crate::album_search::AlbumsFound(pattern: :pattern) AS matched))
             OR EXISTS (SELECT 1 FROM track_search AS titled WHERE titled.title GLOB :pattern)
             OR EXISTS (SELECT 1 FROM artist_listing AS listing
-                       WHERE listing.artist_id IN (
-                           SELECT matched.artist_id
+                       WHERE listing.person_id IN (
+                           SELECT matched.person_id
                            FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS matched))
             OR EXISTS (SELECT 1 FROM composer_listing AS listing
-                       WHERE listing.artist_id IN (
-                           SELECT matched.artist_id
+                       WHERE listing.person_id IN (
+                           SELECT matched.person_id
                            FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS matched))
             OR EXISTS (SELECT 1
                        FROM @crate::library_search::WorksFoundByTitle(

@@ -14,7 +14,7 @@ struct TrackDragPayloadTests {
         .history(member: "member-a"),
         .search(query: "two words\nand a line"),
         .work(workId: "work-a"),
-        .composerCredits(artistId: "artist-a"),
+        .composerCredits(personId: "artist-a"),
     ]
 
     @Test("several picked tracks and their list round-trip", arguments: lists)

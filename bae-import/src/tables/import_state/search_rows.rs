@@ -767,7 +767,7 @@ coven::fragment!(
                             ord, found.card, found.pressing, found.record_order, found.section,
                             found.row_order, 'returned' AS kind, found.source, found.release_id,
                             0 AS a_disc_id, 0 AS a_barcode, 0 AS a_catalog, 0 AS a_label, 0 AS
-                            a_year, 0 AS a_country, 0 AS a_title, 0 AS a_artist, NULL AS
+                            a_year, 0 AS a_country, 0 AS a_title, 0 AS a_person, NULL AS
                             named_note,(EXISTS(
                         SELECT 1
                         FROM import_candidate_release_link AS release_link

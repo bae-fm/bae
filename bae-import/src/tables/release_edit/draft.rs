@@ -10,7 +10,7 @@ use super::super::layout_bindings::{json, mediums_json, moves_json, places_json}
 use super::form_assignments::assignment_rows;
 use super::*;
 use crate::tables::draft_rows::{assignment_kind_column, assignments_of, decoded, DraftAlbumRow};
-use crate::{AlbumPick, DraftAlbum, RawTrackEdit, TrackArtistAssignments};
+use crate::{AlbumPick, DraftAlbum, RawTrackEdit, TrackPersonAssignments};
 use bae_records::records::layout::LibraryLayout;
 
 /// One form track as `:form_tracks` binds it.
@@ -33,8 +33,8 @@ pub(super) struct FormParams {
     /// apply's or none, in place of the release's, and those name any, so
     /// they name the album a save files the release under.
     linked: bool,
-    album_artists: String,
-    track_artists: String,
+    album_people: String,
+    track_people: String,
     /// The form's tracks, as [`FormDraftTrackRows`] binds them.
     form_tracks: String,
     /// The applied catalog's mediums and places, and the discs picked for
@@ -53,14 +53,14 @@ pub(super) struct FormParams {
 impl FormParams {
     pub(super) fn of(form: &ReleaseEditForm) -> Result<Self, DbError> {
         let edit = &form.edit;
-        let album_artists: Vec<_> = assignment_rows(None, &edit.album_artist_assignments).collect();
-        let track_artists: Vec<_> = edit
+        let album_people: Vec<_> = assignment_rows(None, &edit.album_person_assignments).collect();
+        let track_people: Vec<_> = edit
             .tracks
             .iter()
             .flat_map(|track| {
-                let own: &[crate::Credited] = match &track.artist_assignments {
-                    TrackArtistAssignments::AlbumArtists => &[],
-                    TrackArtistAssignments::Explicit(assignments) => assignments,
+                let own: &[crate::Credited] = match &track.person_assignments {
+                    TrackPersonAssignments::AlbumPeople => &[],
+                    TrackPersonAssignments::Explicit(assignments) => assignments,
                 };
                 assignment_rows(Some(track.id.as_str()), own)
             })
@@ -71,7 +71,7 @@ impl FormParams {
             .map(|track| FormTrackJson {
                 id: &track.id,
                 title: &track.title,
-                kind: assignment_kind_column(&track.artist_assignments),
+                kind: assignment_kind_column(&track.person_assignments),
             })
             .collect();
         let applied = form.applied.as_ref();
@@ -85,8 +85,8 @@ impl FormParams {
             applied: form.applied.is_some(),
             relinked: form.records.is_some(),
             linked: form.records.as_ref().is_some_and(|records| !records.is_empty()),
-            album_artists: json(&album_artists, "a release editor's album artists")?,
-            track_artists: json(&track_artists, "a release editor's track artists")?,
+            album_people: json(&album_people, "a release editor's album artists")?,
+            track_people: json(&track_people, "a release editor's track artists")?,
             form_tracks: json(&form_tracks, "a release editor's tracks")?,
             mediums: mediums_json(applied, "a release editor's applied mediums")?,
             places: places_json(applied, "a release editor's applied track places")?,
@@ -175,13 +175,13 @@ coven::fragment!(
 coven::fragment!(
     FormDraftTrackRows(
         release: String, applied: bool, mediums: String, places: String, moves: String,
-        edits: String, album_artists: String, track_artists: String, form_tracks: String
+        edits: String, album_people: String, track_people: String, form_tracks: String
     ) { form: Option<String> },
     r#"
     WITH fields AS (
         SELECT own.*
-        FROM @crate::tables::release_edit::artist_fields::FormArtistFields(
-            album_artists: :album_artists, track_artists: :track_artists) AS own
+        FROM @crate::tables::release_edit::person_fields::FormPersonFields(
+            album_people: :album_people, track_people: :track_people) AS own
         WHERE own.part = 1),
     edited AS (
         SELECT row.value ->> 'id' AS id, row.value ->> 'title' AS title,
@@ -225,8 +225,8 @@ coven::fragment!(
 // lays out none.
 coven::read!(
     writer EditorDraft(
-        release: String, relinked: bool, form_records: String, album_artists: String,
-        track_artists: String, applied: bool, mediums: String, places: String, moves: String,
+        release: String, relinked: bool, form_records: String, album_people: String,
+        track_people: String, applied: bool, mediums: String, places: String, moves: String,
         edits: String, form_tracks: String, pick_kind: String, pick_album: Option<String>,
         linked: bool, records: String
     ),
@@ -234,8 +234,8 @@ coven::read!(
     SELECT head.*, artist.*, kept.*, sheets.*, listed.*, filed.*, track.*
     FROM @bae_records::records::release::EditedHead(
         release: :release, relinked: :relinked, records: :form_records) AS head
-    LEFT JOIN @crate::tables::release_edit::artist_fields::FormArtistFields(
-        album_artists: :album_artists, track_artists: :track_artists) AS artist
+    LEFT JOIN @crate::tables::release_edit::person_fields::FormPersonFields(
+        album_people: :album_people, track_people: :track_people) AS artist
       ON artist.part = 0
     JOIN @crate::tables::release_edit::draft::DroppedKeptData(release: :release, edits: :edits)
         AS kept
@@ -252,8 +252,8 @@ coven::read!(
       ON 1
     LEFT JOIN @crate::tables::release_edit::draft::FormDraftTrackRows(
         release: :release, applied: :applied, mediums: :mediums, places: :places,
-        moves: :moves, edits: :edits, album_artists: :album_artists,
-        track_artists: :track_artists, form_tracks: :form_tracks) AS track
+        moves: :moves, edits: :edits, album_people: :album_people,
+        track_people: :track_people, form_tracks: :form_tracks) AS track
       ON 1
     ORDER BY track.placed_medium, track.placed_position
 "#
@@ -267,7 +267,7 @@ coven::read!(
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ReleaseEditDraftRows {
     form: ReleaseEditForm,
-    album_artists: Option<crate::ArtistField>,
+    album_people: Option<crate::ArtistField>,
     album: DraftAlbum,
     cover_version: Option<String>,
     tracks: Vec<DraftRow>,
@@ -306,13 +306,13 @@ struct FormTrackRow {
     id: String,
     title: String,
     kind: String,
-    own: Option<OwnArtists>,
+    own: Option<OwnPeople>,
 }
 
 /// A form track's own artists as [`FormDraftTrackRows`] writes them: its
 /// assignments as the library holds them, and how they stand to the library.
 #[derive(serde::Deserialize)]
-struct OwnArtists {
+struct OwnPeople {
     assignments: serde_json::Value,
     standing: serde_json::Value,
 }
@@ -321,9 +321,9 @@ impl FormTrackRow {
     /// The form row this track is, and how its own artists stand to the
     /// library (`None` when it has none of its own).
     fn decoded(self) -> Result<(RawTrackEdit, Option<crate::ArtistField>), DbError> {
-        let artist_assignments = match self.kind.as_str() {
-            "album_artists" => TrackArtistAssignments::AlbumArtists,
-            "explicit" => TrackArtistAssignments::Explicit(match &self.own {
+        let person_assignments = match self.kind.as_str() {
+            "album_people" => TrackPersonAssignments::AlbumPeople,
+            "explicit" => TrackPersonAssignments::Explicit(match &self.own {
                 Some(own) => assignments_of(&own.assignments.to_string(), "track artists")?,
                 None => Vec::new(),
             }),
@@ -331,7 +331,7 @@ impl FormTrackRow {
         };
         let standing =
             self.own.map(|own| artist_field_of_json(&own.standing.to_string())).transpose()?;
-        let edit = RawTrackEdit { id: self.id, title: self.title, artist_assignments, file: None };
+        let edit = RawTrackEdit { id: self.id, title: self.title, person_assignments, file: None };
         Ok((edit, standing))
     }
 }
@@ -345,8 +345,8 @@ pub(crate) fn release_edit_draft_read(
         release: form.release,
         relinked: form.relinked,
         form_records: if form.relinked { form.records.clone() } else { "[]".to_string() },
-        album_artists: form.album_artists,
-        track_artists: form.track_artists,
+        album_people: form.album_people,
+        track_people: form.track_people,
         applied: form.applied,
         mediums: form.mediums,
         places: form.places,
@@ -383,7 +383,7 @@ pub(crate) fn release_edit_draft_rows_of(
     let edited = bae_records::records::edited_release_of(head)?;
     Ok(Some(ReleaseEditDraftRows {
         form: form.clone(),
-        album_artists: artist.map(|artist| artist_field_of_json(&artist.field)).transpose()?,
+        album_people: artist.map(|artist| artist_field_of_json(&artist.field)).transpose()?,
         album: DraftAlbumRow::of_choice(filed.kind, filed.album)?
             .album(&format!("the editor of release {release_id}"))?,
         cover_version: edited.cover_version,
@@ -455,7 +455,7 @@ impl DraftRow {
             edit: RawTrackEdit {
                 id: added.file.file_id.clone(),
                 title,
-                artist_assignments: TrackArtistAssignments::AlbumArtists,
+                person_assignments: TrackPersonAssignments::AlbumPeople,
                 file: None,
             },
             context: crate::ReleaseEditTrackContext {
@@ -483,7 +483,7 @@ impl ReleaseEditDraftRows {
     pub(crate) fn draft(self) -> Result<ReleaseEditDraft, DbError> {
         let Self {
             form,
-            album_artists,
+            album_people,
             album,
             cover_version,
             tracks,
@@ -522,7 +522,7 @@ impl ReleaseEditDraftRows {
                     .collect()
             }),
             sides: has_tracks
-                .then(|| crate::types::lay_out_tracks(rows, album_artists.is_some()))
+                .then(|| crate::types::lay_out_tracks(rows, album_people.is_some()))
                 .transpose()?,
             files: files
                 .has_others
@@ -552,7 +552,7 @@ impl ReleaseEditDraftRows {
             album,
             records: shows_records.then_some(records),
             pressing_offers: form.edit.pressing.offers(),
-            album_artists,
+            album_people,
             changed,
             files_to_read,
             deletes_track_data,

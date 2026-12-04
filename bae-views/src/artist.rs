@@ -3,7 +3,7 @@
 //! Its tables and the triggers keeping them are `artist.sql`.
 
 use super::*;
-use bae_records::records::files::ArtistImageVersion;
+use bae_records::records::files::PersonImageVersion;
 
 mod list;
 pub(crate) use list::{
@@ -66,18 +66,18 @@ pub fn resolve_artist_window(read: WindowRead<DbArtistSummary>) -> crate::ListWi
 }
 
 // Each artist the artist list shows (`artist_listing`), with its count of the
-// albums whose credit lists (`album_artists`) show it, and its image's
-// version. A track's credits (`track_artists`) list no artist. Various Artists
-// is an `artists` row like any other and lists like one.
+// albums whose credit lists (`album_people`) show it, and its image's
+// version. A track's credits (`track_people`) list no artist. Various Artists
+// is an `people` row like any other and lists like one.
 coven::fragment!(
     ListedArtist,
     r#"
-    SELECT listing.artist_id AS listed_id, listing.album_count, artist.*, image.*
+    SELECT listing.person_id AS listed_id, listing.album_count, artist.*, image.*
     FROM artist_listing AS listing
-    JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-      ON artist.artist_id = listing.artist_id
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = listing.artist_id
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = listing.person_id
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = listing.person_id
 "#
 );
 
@@ -85,8 +85,8 @@ impl ListedArtist {
     /// The artist as its row shows it.
     pub(crate) fn into_summary(self) -> Result<DbArtistSummary, DbError> {
         Ok(DbArtistSummary::of(
-            self.artist.into_artist()?,
-            self.image.and_then(ArtistImageVersion::into_version),
+            self.artist.into_person()?,
+            self.image.and_then(PersonImageVersion::into_version),
             self.album_count,
         ))
     }
@@ -98,16 +98,16 @@ impl ListedArtist {
 coven::fragment!(
     FoundArtists(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
     r#"
-    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.artist_id) AS place,
+    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            COUNT(*) OVER () AS listed, shown.*
-    FROM (SELECT listing.artist_id, listing.name_sort_key
+    FROM (SELECT listing.person_id, listing.name_sort_key
           FROM artist_listing AS listing
-          WHERE listing.artist_id IN (
-              SELECT matched.artist_id
+          WHERE listing.person_id IN (
+              SELECT matched.person_id
               FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS matched)
-          ORDER BY listing.name_sort_key, listing.artist_id
+          ORDER BY listing.name_sort_key, listing.person_id
           LIMIT :limit) AS picked
-    CROSS JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = picked.artist_id
+    CROSS JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = picked.person_id
 "#
 );
 

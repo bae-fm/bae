@@ -17,10 +17,10 @@ pub use save_inputs::{release_save_inputs_unchanged_on, ReleaseSaveInputs};
 use seed::release_edit_seed;
 pub use seed::ReleaseEditContext;
 
-mod artist_fields;
 mod draft;
 mod form_assignments;
 mod layout;
+mod person_fields;
 mod save_inputs;
 mod seed;
 
@@ -116,7 +116,7 @@ impl ImportTables {
             .layout;
         Ok(crate::LibraryDraft {
             album_title: String::new(),
-            album_artist_assignments: Vec::new(),
+            album_person_assignments: Vec::new(),
             album_year: String::new(),
             pressing: crate::RawPressingEdit::from_pressing(&bae_types::pressing::Pressing::blank()),
             mediums: layout.mediums,
@@ -127,7 +127,7 @@ impl ImportTables {
                     edit: crate::RawTrackEdit {
                         id: track.track_id.clone(),
                         title: String::new(),
-                        artist_assignments: crate::TrackArtistAssignments::AlbumArtists,
+                        person_assignments: crate::TrackPersonAssignments::AlbumPeople,
                         file: crate::LibraryTrack(track.track_id),
                     },
                     place: track.place,

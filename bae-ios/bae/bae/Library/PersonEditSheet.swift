@@ -60,11 +60,11 @@ struct PersonEditSheet: View {
     }
 
     var body: some View {
-        LiveReadContainer(key: head.artistId, open: { reads.pictures(head.artistId) }) {
+        LiveReadContainer(key: head.personId, open: { reads.pictures(head.personId) }) {
             pictures,
             retryPictures in
             DetailReadContainer(
-                id: BridgePersonEditTextRequest(artistId: head.artistId, language: language),
+                id: BridgePersonEditTextRequest(personId: head.personId, language: language),
                 open: reads.editText
             ) { text, retryText in
                 IosSheet(
@@ -90,9 +90,9 @@ struct PersonEditSheet: View {
         .sheet(item: $presented) { sheet in
             switch sheet {
             case .pictures:
-                PersonPicturesSheet(artistId: head.artistId)
+                PersonPicturesSheet(personId: head.personId)
             case .link(let catalog):
-                PersonLinkSheet(artistId: head.artistId, personName: head.name, catalog: catalog)
+                PersonLinkSheet(personId: head.personId, personName: head.name, catalog: catalog)
             }
         }
     }
@@ -116,7 +116,7 @@ struct PersonEditSheet: View {
                 IosKeptPictures(
                     pictures: pictures.value?.pictures,
                     browse: { presented = .pictures },
-                    add: { AddPictureButton(artistId: head.artistId) }
+                    add: { AddPictureButton(personId: head.personId) }
                 )
                 fields(text.value)
                 IosEditSection(Text("Other names"))
@@ -210,8 +210,8 @@ struct PersonEditSheet: View {
             menus.close()
             return
         }
-        let (sources, artistId) = (sources, head.artistId)
-        menus.open({ try await sources.menus(artistId, language) }) { [messages] in
+        let (sources, personId) = (sources, head.personId)
+        menus.open({ try await sources.menus(personId, language) }) { [messages] in
             messages.show($0)
         }
     }
@@ -268,9 +268,9 @@ struct PersonEditSheet: View {
             dismiss()
             return
         }
-        let (artistId, write) = (head.artistId, writes.edit)
-        messages.perform("edit person \(artistId)") {
-            try await write(artistId, edit)
+        let (personId, write) = (head.personId, writes.edit)
+        messages.perform("edit person \(personId)") {
+            try await write(personId, edit)
         }
         dismiss()
     }

@@ -10,12 +10,12 @@ use super::{
 /// metadata edit ready to apply.
 ///
 /// `tracks` MUST line up with the release's existing tracks in order; edits
-/// cannot add or remove tracks. `album_artist_assignments` is the album's
-/// credit list in order; element *n* is the `album_artists` row at position *n*.
+/// cannot add or remove tracks. `album_person_assignments` is the album's
+/// credit list in order; element *n* is the `album_people` row at position *n*.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseUserEdit {
     pub album_title: String,
-    pub album_artist_assignments: Vec<BridgeCredited>,
+    pub album_person_assignments: Vec<BridgeCredited>,
     pub album_year: Option<i32>,
     pub pressing: BridgePressingEdit,
     pub tracks: Vec<BridgeTrackUserEdit>,
@@ -37,7 +37,7 @@ pub struct BridgePressingEdit {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeTrackUserEdit {
     pub title: String,
-    pub artist_assignments: BridgeTrackArtistAssignments,
+    pub person_assignments: BridgeTrackPersonAssignments,
     /// Which of the folder's audio holds this track's samples. An import's rows
     /// are its track slots, so this is the pairing the user left and the one the
     /// commit writes; a row with no audio is a slot nobody answered and does not
@@ -47,16 +47,16 @@ pub struct BridgeTrackUserEdit {
 }
 
 /// One artist credited on an album or track. Mirror of
-/// `bae_import::ArtistAssignment`: a library artist the person picked,
+/// `bae_import::PersonAssignment`: a library artist the person picked,
 /// or a credit — what a source or the person's typing said, which claims
 /// nothing about the library. How a credit stands to the library comes with
 /// the credit in the field that holds it ([`BridgeArtistField`]).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeArtistAssignment {
+pub enum BridgePersonAssignment {
     /// A library artist, printed by `credit_name` (one of its other printed
     /// names) where the person picked one, else by its own name.
     Picked {
-        artist: BridgeExistingArtist,
+        artist: BridgeExistingPerson,
         credit_name: Option<BridgeCreditName>,
     },
     Credit {
@@ -69,7 +69,7 @@ pub enum BridgeArtistAssignment {
 /// it when another credit follows (`None`: ", ").
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeCredited {
-    pub artist: BridgeArtistAssignment,
+    pub artist: BridgePersonAssignment,
     pub join: Option<String>,
 }
 
@@ -83,19 +83,19 @@ pub struct BridgeCreditName {
 
 /// One of an artist's other printed names with the artist whose row holds
 /// it (the artist, or one merged into it). Mirror of
-/// `bae_records::credits::ArtistCreditName`.
+/// `bae_records::credits::PersonCreditName`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeArtistCreditName {
-    pub artist_id: String,
+pub struct BridgePersonCreditName {
+    pub person_id: String,
     pub credit: BridgeCreditName,
 }
 
 /// One selected artist already in the library. The assignment carries the
-/// fields the editor renders; candidate storage keeps only `artist_id` and
+/// fields the editor renders; candidate storage keeps only `person_id` and
 /// resolves these fields again when it is read.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeExistingArtist {
-    pub artist_id: String,
+pub struct BridgeExistingPerson {
+    pub person_id: String,
     pub name: String,
     pub sort_name: Option<String>,
     pub musicbrainz_artist_id: Option<String>,
@@ -111,18 +111,18 @@ mirror_struct! {
 }
 
 mirror_struct! {
-    BridgeArtistCreditName = bae_records::credits::ArtistCreditName,
+    BridgePersonCreditName = bae_records::credits::PersonCreditName,
     from_core: pub(crate) fn,
-    fields: { artist_id, credit: (BridgeCreditName) },
+    fields: { person_id, credit: (BridgeCreditName) },
 }
 
 mirror_struct! {
-    BridgeExistingArtist = bae_records::ExistingArtist,
+    BridgeExistingPerson = bae_records::ExistingPerson,
     from_core: pub(crate) fn,
     #[cfg(desktop)]
     into_core: pub(crate) fn,
     fields: {
-        artist_id,
+        person_id,
         name,
         sort_name,
         musicbrainz_artist_id,
@@ -143,28 +143,28 @@ pub struct BridgeArtistCredit {
 }
 
 /// How one assigned artist stands to the library: what its badge says.
-/// Mirror of `bae_import::ArtistStanding`.
+/// Mirror of `bae_import::PersonStanding`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeArtistStanding {
+pub enum BridgePersonStanding {
     /// `image` is the library artist's picture.
     Library { image: Option<BridgeImageRef> },
     /// A new artist; `suggested` are the library artists that go by its name,
     /// which the person may pick instead, none when no library artist does.
-    New { suggested: Option<Vec<BridgeSuggestedArtist>> },
+    New { suggested: Option<Vec<BridgeSuggestedPerson>> },
 }
 
 /// One library artist a new credit suggests, with its picture. Mirror of
-/// `bae_import::SuggestedArtist`.
+/// `bae_import::SuggestedPerson`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSuggestedArtist {
-    pub artist: BridgeExistingArtist,
+pub struct BridgeSuggestedPerson {
+    pub artist: BridgeExistingPerson,
     pub image: Option<BridgeImageRef>,
 }
 
 /// How a whole artist field stands to the library. Mirror of
-/// `bae_import::ArtistsStanding`.
+/// `bae_import::PeopleStanding`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeArtistsStanding {
+pub enum BridgePeopleStanding {
     Library,
     New,
     SomeNew { count: u32 },
@@ -175,7 +175,7 @@ pub enum BridgeArtistsStanding {
 /// and the whole field's badge. Mirror of `bae_import::ArtistField`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeArtistField {
-    pub standing: BridgeArtistsStanding,
+    pub standing: BridgePeopleStanding,
     pub credits: Vec<BridgeStandingCredit>,
 }
 
@@ -184,7 +184,7 @@ pub struct BridgeArtistField {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeStandingCredit {
     pub credited: BridgeCredited,
-    pub standing: BridgeArtistStanding,
+    pub standing: BridgePersonStanding,
 }
 
 /// The line a credit list prints: each credit's printed name, with its join,
@@ -197,8 +197,8 @@ pub fn bridge_credit_line(credits: Vec<BridgeCredited>) -> BridgeCreditLine {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeTrackArtistAssignments {
-    AlbumArtists,
+pub enum BridgeTrackPersonAssignments {
+    AlbumPeople,
     Explicit { assignments: Vec<BridgeCredited> },
 }
 
@@ -626,7 +626,7 @@ pub fn bridge_apply_pressing_fact(
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeRawReleaseEdit {
     pub album_title: String,
-    pub album_artist_assignments: Vec<BridgeCredited>,
+    pub album_person_assignments: Vec<BridgeCredited>,
     pub album_year: String,
     pub pressing: BridgeRawPressingEdit,
     pub tracks: Vec<BridgeRawTrackEdit>,
@@ -668,7 +668,7 @@ pub enum BridgeAlbumLine {
     TitleAlone {
         title: String,
     },
-    TitleAndArtists {
+    TitleAndPeople {
         title: String,
         artist_line: BridgeCreditLine,
     },
@@ -681,7 +681,7 @@ mirror_enum! {
     variants: {
         Untitled { artist_line: (opt BridgeCreditLine) },
         TitleAlone { title },
-        TitleAndArtists { title, artist_line: (BridgeCreditLine) },
+        TitleAndPeople { title, artist_line: (BridgeCreditLine) },
     },
 }
 
@@ -764,7 +764,7 @@ pub struct BridgeReleaseEditDraft {
     pub pressing_offers: BridgePressingOffers,
     /// The form's album artists, each with how it stands to the library;
     /// `None` when the form names no album artist.
-    pub album_artists: Option<BridgeArtistField>,
+    pub album_people: Option<BridgeArtistField>,
     pub changed: bool,
     /// The names of the audio files a save reads before it writes, the ones
     /// the form binds CUE sheets' `FILE` lines to, in name order; `None`
@@ -833,7 +833,7 @@ pub struct BridgeRawLabelEdit {
 pub struct BridgeRawTrackEdit {
     pub id: String,
     pub title: String,
-    pub artist_assignments: BridgeTrackArtistAssignments,
+    pub person_assignments: BridgeTrackPersonAssignments,
     /// The audio bound to this row. An editor must carry it through untouched:
     /// dropping it when rebuilding a row from its text fields is what unpairs a
     /// track the user had already paired.
@@ -846,8 +846,8 @@ pub struct BridgeRawTrackEdit {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeValidationReason {
     EmptyAlbumTitle,
-    NoAlbumArtist,
-    EmptyArtistName,
+    NoAlbumPerson,
+    EmptyPersonName,
     InvalidYear,
 }
 
@@ -857,8 +857,8 @@ impl BridgeValidationReason {
     pub(crate) fn loc_key(self) -> &'static str {
         match self {
             Self::EmptyAlbumTitle => "core.import.validation.empty_album_title",
-            Self::NoAlbumArtist => "core.import.validation.no_album_artist",
-            Self::EmptyArtistName => "core.import.validation.empty_artist_name",
+            Self::NoAlbumPerson => "core.import.validation.no_album_person",
+            Self::EmptyPersonName => "core.import.validation.empty_person_name",
             Self::InvalidYear => "core.import.validation.invalid_year",
         }
     }
@@ -870,7 +870,7 @@ mirror_enum! {
     BridgeValidationReason = bae_types::edit_validation::EditValidationError,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
-    variants: { EmptyAlbumTitle, NoAlbumArtist, EmptyArtistName, InvalidYear },
+    variants: { EmptyAlbumTitle, NoAlbumPerson, EmptyPersonName, InvalidYear },
 }
 
 /// Outcome of shaping a raw edit form (`shape_release_edit`). `Valid` carries

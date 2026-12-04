@@ -454,14 +454,14 @@ impl AutomationCandidateEdit {
         let error = form.shape().err().map(|error| error.to_string());
         let bae_import::RawReleaseEdit {
             album_title,
-            album_artist_assignments,
+            album_person_assignments,
             album_year,
             pressing,
             tracks,
         } = form;
         Self {
             album_title,
-            album_artist_assignments: album_artist_assignments
+            album_person_assignments: album_person_assignments
                 .into_iter()
                 .map(AutomationCredited::from_core)
                 .collect(),
@@ -477,8 +477,8 @@ impl AutomationReleaseMetadataEdit {
     pub(crate) fn into_core(self) -> bae_import::ReleaseMetadataEdit {
         bae_import::ReleaseMetadataEdit {
             album_title: self.album_title,
-            album_artist_assignments: self
-                .album_artist_assignments
+            album_person_assignments: self
+                .album_person_assignments
                 .into_iter()
                 .map(AutomationCredited::into_core)
                 .collect(),
@@ -495,8 +495,8 @@ impl AutomationTrackUserEdit {
     pub(crate) fn from_form_row(track: bae_import::RawTrackEdit) -> Self {
         Self {
             title: track.title,
-            artist_assignments: AutomationTrackArtistAssignments::from_core(
-                track.artist_assignments,
+            person_assignments: AutomationTrackPersonAssignments::from_core(
+                track.person_assignments,
             ),
         }
     }
@@ -504,7 +504,7 @@ impl AutomationTrackUserEdit {
     pub(crate) fn into_core(self) -> TrackUserEdit {
         TrackUserEdit {
             title: self.title,
-            artist_assignments: self.artist_assignments.into_core(),
+            person_assignments: self.person_assignments.into_core(),
             // Automation never sets which audio backs a track.
             file: None,
         }
@@ -512,11 +512,11 @@ impl AutomationTrackUserEdit {
 }
 
 mirror_struct! {
-    AutomationExistingArtist = bae_records::ExistingArtist,
+    AutomationExistingPerson = bae_records::ExistingPerson,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     fields: {
-        artist_id,
+        person_id,
         name,
         sort_name,
         musicbrainz_artist_id,
@@ -539,11 +539,11 @@ mirror_struct! {
 }
 
 mirror_enum! {
-    AutomationArtistAssignment = bae_import::ArtistAssignment,
+    AutomationPersonAssignment = bae_import::PersonAssignment,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: {
-        Picked { artist: (AutomationExistingArtist), credit_name: (opt AutomationCreditName) },
+        Picked { artist: (AutomationExistingPerson), credit_name: (opt AutomationCreditName) },
         Credit { credit: (AutomationArtistCredit) },
     },
 }
@@ -552,15 +552,15 @@ mirror_struct! {
     AutomationCredited = bae_import::Credited,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
-    fields: { artist: (AutomationArtistAssignment), join },
+    fields: { artist: (AutomationPersonAssignment), join },
 }
 
 mirror_enum! {
-    AutomationTrackArtistAssignments = bae_import::TrackArtistAssignments,
+    AutomationTrackPersonAssignments = bae_import::TrackPersonAssignments,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: {
-        AlbumArtists,
+        AlbumPeople,
         Explicit(assignments: (each AutomationCredited)),
     },
 }
@@ -578,7 +578,7 @@ pub(super) fn cover_selection(selection: AutomationCoverSelection) -> CoverSelec
 mirror_enum! {
     AutomationPrepareStep = PrepareStep,
     from_core: pub(crate) fn,
-    variants: { Queued, ValidatingSourceFiles, FetchingArtistPictures },
+    variants: { Queued, ValidatingSourceFiles, FetchingPersonPictures },
 }
 
 mirror_enum! {
@@ -668,7 +668,7 @@ impl AutomationTrackDetail {
             id: track.id,
             title: track.title,
             duration_ms: track.duration_ms,
-            artist_names: track.artist_line.plain_text(),
+            person_names: track.artist_line.plain_text(),
             position_text: track.position_text,
             position: AutomationTrackPosition::from_core(track.position),
         }
@@ -765,7 +765,7 @@ impl AutomationAlbumSearchResult {
             id: album.id,
             title: album.title,
             year: album.year,
-            artist_name: album.artist_line.plain_text(),
+            person_name: album.artist_line.plain_text(),
             cover: album.cover.map(AutomationImageRef::from_core),
         }
     }
@@ -780,7 +780,7 @@ impl AutomationTrackSearchResult {
             duration_ms: track.duration_ms,
             album_id: track.display.album_id,
             album_title: track.display.album_title,
-            artist_name: track.display.artist_line.plain_text(),
+            person_name: track.display.artist_line.plain_text(),
         }
     }
 }

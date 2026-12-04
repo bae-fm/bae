@@ -203,7 +203,7 @@ pub struct DbTrackTags {
     pub title: String,
     /// The credits the track shows: its own, else its album's.
     pub artists: Vec<LibraryCredit>,
-    pub album_artists: Vec<LibraryCredit>,
+    pub album_people: Vec<LibraryCredit>,
     pub album_title: String,
     /// The year the album first came out.
     pub album_year: Option<i32>,
@@ -380,7 +380,7 @@ impl TrackTags {
         Ok(DbTrackTags {
             title: self.title,
             artists: super::read::credits_from_json(&shown.credits)?,
-            album_artists: super::read::credits_from_json(&album.credits)?,
+            album_people: super::read::credits_from_json(&album.credits)?,
             album_title: self.album_title,
             album_year: year(self.album_year, "an album's year")?,
             release_year: year(self.release_year, "a release's year")?,

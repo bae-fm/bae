@@ -2,7 +2,7 @@
 //! and each section's window of rows. Every read answers for the person
 //! whatever they did: an artist or composer, or anyone credited on a role.
 //! The works come from a composer page's rows (`composer_detail.sql`), the
-//! albums from the albums an artist's credits list (`album_artist_link`) and
+//! albums from the albums an artist's credits list (`album_person_link`) and
 //! the role sections from the credits of releases and tracks.
 
 use super::*;
@@ -54,7 +54,7 @@ pub fn resolve_person_works_window(read: WindowRead<PersonWork>) -> crate::ListW
 #[derive(Debug, Clone, PartialEq)]
 pub struct PersonHead {
     /// The artist the page shows: the survivor of the asked artist's merges.
-    pub artist: DbArtist,
+    pub artist: DbPerson,
     /// The main picture; `None` when the person has none or its file has
     /// no version yet.
     pub picture: Option<bae_records::ImageRef>,
@@ -126,11 +126,11 @@ coven::read!(
     writer PersonPictures(artist: String),
     r#"
     SELECT kept.*
-    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
-    WHERE kept.picture_artist = (
-              SELECT asked.shown_artist_id
-              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-              WHERE asked.artist_id = :artist)
+    FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
+    WHERE kept.picture_person = (
+              SELECT asked.shown_person_id
+              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+              WHERE asked.person_id = :artist)
     ORDER BY kept.picture_position, kept.picture_id
 "#
 );
@@ -141,12 +141,12 @@ coven::read!(
     writer PersonPicture(artist: String, picture: String),
     r#"
     SELECT kept.*
-    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+    FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
     WHERE kept.picture_id = :picture
-      AND kept.picture_artist = (
-              SELECT asked.shown_artist_id
-              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-              WHERE asked.artist_id = :artist)
+      AND kept.picture_person = (
+              SELECT asked.shown_person_id
+              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+              WHERE asked.person_id = :artist)
 "#
 );
 
@@ -155,11 +155,11 @@ coven::read!(
     writer PersonPicturesCount(artist: String) { pictures: i64 },
     r#"
     SELECT COUNT(*) AS pictures
-    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
-    WHERE kept.picture_artist = (
-              SELECT asked.shown_artist_id
-              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-              WHERE asked.artist_id = :artist)
+    FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
+    WHERE kept.picture_person = (
+              SELECT asked.shown_person_id
+              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+              WHERE asked.person_id = :artist)
 "#
 );
 
@@ -170,11 +170,11 @@ coven::read!(
     r#"
     SELECT EXISTS (
                SELECT 1
-               FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
-               WHERE kept.picture_artist = (
-                         SELECT asked.shown_artist_id
-                         FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-                         WHERE asked.artist_id = :artist)
+               FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
+               WHERE kept.picture_person = (
+                         SELECT asked.shown_person_id
+                         FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+                         WHERE asked.person_id = :artist)
                  AND kept.picture_origin_url = asked_url.value) AS kept
     FROM json_each(:urls) AS asked_url
     ORDER BY asked_url.key
@@ -185,7 +185,7 @@ coven::read!(
 /// there are.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeptPersonPictures {
-    pub pictures: Vec<bae_records::records::artist_pictures::KeptPicture>,
+    pub pictures: Vec<bae_records::records::person_pictures::KeptPicture>,
     pub count: u64,
 }
 
@@ -196,14 +196,14 @@ coven::read!(
     r#"
     SELECT COUNT(*) AS entries
     FROM composer_detail_row AS listing
-    WHERE listing.artist_id = (SELECT asked.shown_artist_id
-              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-              WHERE asked.artist_id = :artist)
+    WHERE listing.person_id = (SELECT asked.shown_person_id
+              FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+              WHERE asked.person_id = :artist)
       AND listing.section = 0
       AND listing.group_id IN (
           SELECT first.group_id
           FROM composer_detail_row AS first
-          WHERE first.artist_id = listing.artist_id AND first.section = 0 AND first.place = 0
+          WHERE first.person_id = listing.person_id AND first.section = 0 AND first.place = 0
           ORDER BY first.group_title_sort_key, first.group_id
           LIMIT :works)
 "#
@@ -217,8 +217,8 @@ coven::read!(
     writer PersonShownTextRow(artist: String, device: String),
     r#"
     SELECT shown.*
-    FROM @bae_records::records::person_edit::ShownArtistText AS shown
-    WHERE shown.text_asked_artist = :artist
+    FROM @bae_records::records::person_edit::ShownPersonText AS shown
+    WHERE shown.text_asked_person = :artist
       AND shown.text_language = COALESCE(
           (SELECT language.language_code
            FROM @bae_members::profiles::library_languages::LibraryLanguage AS language
@@ -255,14 +255,14 @@ coven::read!(
     writer PersonHeadRow(artist: String, also: Option<String>),
     r#"
     SELECT artist.*, names.*, image.*
-    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-    JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-      ON artist.artist_id = asked.shown_artist_id
-    JOIN @bae_records::records::artist_credit_names::ArtistOtherNames AS names
-      ON names.names_artist_id = asked.shown_artist_id
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = asked.shown_artist_id
-    WHERE asked.artist_id = :artist OR asked.artist_id = :also
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = asked.shown_person_id
+    JOIN @bae_records::records::person_credit_names::PersonOtherNames AS names
+      ON names.names_person_id = asked.shown_person_id
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = asked.shown_person_id
+    WHERE asked.person_id = :artist OR asked.person_id = :also
 "#
 );
 
@@ -282,19 +282,19 @@ coven::fragment!(
         item_id: String
     },
     r#"
-    SELECT link.artist_id AS item_holder, 'albums' AS item_kind, NULL AS item_role,
+    SELECT link.person_id AS item_holder, 'albums' AS item_kind, NULL AS item_role,
            NULL AS item_role_words, 0 AS item_rank, link.album_id AS item_id
-    FROM album_artist_link AS link
+    FROM album_person_link AS link
     UNION ALL
-    SELECT listing.artist_id, 'works', NULL, NULL, 1, listing.item_id
+    SELECT listing.person_id, 'works', NULL, NULL, 1, listing.item_id
     FROM composer_detail_row AS listing
     WHERE listing.section = 0 AND listing.place = 0
     UNION ALL
     SELECT edge.shown_band, 'members', NULL, NULL, 2, edge.shown_member
-    FROM @bae_records::records::artist_members::ShownMembership AS edge
+    FROM @bae_records::records::person_members::ShownMembership AS edge
     UNION ALL
     SELECT edge.shown_member, 'member_of', NULL, NULL, 3, edge.shown_band
-    FROM @bae_records::records::artist_members::ShownMembership AS edge
+    FROM @bae_records::records::person_members::ShownMembership AS edge
     UNION ALL
     SELECT held.holder_id, 'role', held.held_role, held.held_role_words, 4 + held.held_rank,
            held.held_album
@@ -341,10 +341,10 @@ coven::read!(
     writer PersonSections(artist: String),
     r#"
     SELECT section.*
-    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+    FROM @bae_records::records::browse_fragments::ShownPerson AS asked
     JOIN @crate::person_page::PersonSectionRow AS section
-      ON section.section_holder = asked.shown_artist_id
-    WHERE asked.artist_id = :artist
+      ON section.section_holder = asked.shown_person_id
+    WHERE asked.person_id = :artist
     ORDER BY section.section_rank, section.section_role, section.section_role_words
 "#
 );
@@ -484,7 +484,7 @@ impl LibraryViews {
         artist: &str,
         picture: &str,
     ) -> coven::LiveQuery<
-        Option<bae_records::records::artist_pictures::KeptPicture>,
+        Option<bae_records::records::person_pictures::KeptPicture>,
         bae_store::DbError,
     > {
         self.store
@@ -704,18 +704,18 @@ fn person_album_window_read(
 
 /// The head of a person as its row's parts read.
 pub(crate) fn person_head_of(
-    artist: bae_records::records::browse_fragments::ArtistRecord,
-    names: bae_records::records::artist_credit_names::ArtistOtherNames,
-    image: Option<bae_records::records::files::ArtistImageVersion>,
+    artist: bae_records::records::browse_fragments::PersonRecord,
+    names: bae_records::records::person_credit_names::PersonOtherNames,
+    image: Option<bae_records::records::files::PersonImageVersion>,
 ) -> Result<PersonHead, DbError> {
     let (other_names, _count) = names.into_names();
-    let artist = artist.into_artist()?;
-    let version = image.and_then(bae_records::records::files::ArtistImageVersion::into_version);
+    let artist = artist.into_person()?;
+    let version = image.and_then(bae_records::records::files::PersonImageVersion::into_version);
     let also_credited_as = (!other_names.is_empty())
         .then(|| other_names.into_iter().map(|name| name.credit).collect());
     let linked = bae_records::linked_records(&artist);
     Ok(PersonHead {
-        picture: bae_records::artist_image_ref(&artist.id, version),
+        picture: bae_records::person_image_ref(&artist.id, version),
         unlinked: bae_catalogs::catalog::LookupCatalog::ALL
             .into_iter()
             .filter(|catalog| linked.iter().all(|record| record.catalog != *catalog))

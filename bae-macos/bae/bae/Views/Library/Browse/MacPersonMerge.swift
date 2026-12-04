@@ -5,7 +5,7 @@ import SwiftUI
 /// everyone bae knows, then, once one is picked, both people and the page
 /// they become, and which of the two names the page keeps.
 struct MacPersonMerge: View {
-    let artistId: String
+    let personId: String
     let personName: String
     let onClose: () -> Void
 
@@ -31,16 +31,16 @@ struct MacPersonMerge: View {
     @State
     private var merging: Task<Void, Never>?
 
-    /// The sheet for the person `artistId` names; `text` and `pickedId` set
+    /// The sheet for the person `personId` names; `text` and `pickedId` set
     /// where the person has got to, for a shot.
     init(
-        artistId: String,
+        personId: String,
         personName: String,
         text: String = "",
         pickedId: String? = nil,
         onClose: @escaping () -> Void
     ) {
-        self.artistId = artistId
+        self.personId = personId
         self.personName = personName
         self.onClose = onClose
         _text = State(initialValue: text)
@@ -85,8 +85,8 @@ struct MacPersonMerge: View {
             }
         }
         .onAppear {
-            search = LiveSearchResults(open: { [reads, artistId] text in
-                reads.mergeFinder(artistId, text)
+            search = LiveSearchResults(open: { [reads, personId] text in
+                reads.mergeFinder(personId, text)
             })
         }
         .onChange(of: text) { _, text in search?.search(text) }
@@ -121,8 +121,8 @@ struct MacPersonMerge: View {
     /// their names; it draws once the preview has answered.
     private func confirm(_ otherId: String) -> some View {
         SubscriptionReader(
-            id: [artistId, otherId],
-            subscribe: { reads.mergePreview(artistId, otherId) },
+            id: [personId, otherId],
+            subscribe: { reads.mergePreview(personId, otherId) },
             content: { preview in
                 if let preview {
                     if let shown = preview {
@@ -191,13 +191,13 @@ struct MacPersonMerge: View {
     }
 
     private func merge(with otherId: String) {
-        let (writes, artistId, uiStore, onClose) = (
-            writes, artistId, uiStore, onClose
+        let (writes, personId, uiStore, onClose) = (
+            writes, personId, uiStore, onClose
         )
         let kept: BridgeKeptName = keepsOtherName ? .other : .this
         merging = Task { @MainActor in
             do {
-                try await writes.merge(artistId, otherId, kept)
+                try await writes.merge(personId, otherId, kept)
                 try Task.checkCancellation()
                 onClose()
             }

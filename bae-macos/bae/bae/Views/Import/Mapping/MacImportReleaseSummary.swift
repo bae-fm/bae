@@ -23,9 +23,9 @@ struct ImportReleaseSummary {
             values.albumTitle.isEmpty
             ? Self.placeholderTitle : values.albumTitle
         artist =
-            values.albumArtistAssignments.isEmpty
+            values.albumPersonAssignments.isEmpty
             ? nil
-            : bridgeCreditLine(credits: values.albumArtistAssignments).text
+            : bridgeCreditLine(credits: values.albumPersonAssignments).text
         let lines = draft.releaseLines
         editionLine =
             lines.map { PressingText.line($0.editionTerms) } ?? ""

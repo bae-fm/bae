@@ -48,7 +48,7 @@ async fn an_albums_place_follows_a_rename_that_moves_its_card() {
 }
 
 /// The second artist of the grouped library.
-const OTHER_ARTIST: &str = "20000000-0000-4000-8000-000000000002";
+const OTHER_PERSON: &str = "20000000-0000-4000-8000-000000000002";
 
 /// Album 0 by the first artist, album 1 by both artists and album 2 by the
 /// second artist, titled in that order: grouped by artist under a title
@@ -56,9 +56,9 @@ const OTHER_ARTIST: &str = "20000000-0000-4000-8000-000000000002";
 /// group, then album 1 and album 2 in the second's.
 async fn shared_album_library() -> (Store, bae_util::test_files::TestFolder) {
     let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
-    let credits: [&[&str]; 3] = [&[ARTIST], &[ARTIST, OTHER_ARTIST], &[OTHER_ARTIST]];
+    let credits: [&[&str]; 3] = [&[ARTIST], &[ARTIST, OTHER_PERSON], &[OTHER_PERSON]];
     let mut library =
-        RecordsFixture::new().artist(ARTIST, "Artist Name A").artist(OTHER_ARTIST, "Artist Name B");
+        RecordsFixture::new().artist(ARTIST, "Artist Name A").artist(OTHER_PERSON, "Artist Name B");
     for (index, artists) in (0..).zip(credits) {
         let release = format!("10000000-0000-4000-8000-{index:012}");
         library = library
@@ -103,15 +103,15 @@ async fn the_albums_between_two_cards_are_those_of_the_cards_between_them() {
     // Grouped, the shared album's card in the second artist's group comes
     // after the first artist's group.
     assert_eq!(
-        between(&db, true, (&shared, Some(OTHER_ARTIST)), (&last, None)).await,
+        between(&db, true, (&shared, Some(OTHER_PERSON)), (&last, None)).await,
         [shared.clone(), last.clone()]
     );
     assert_eq!(
-        between(&db, true, (&first, None), (&shared, Some(OTHER_ARTIST))).await,
+        between(&db, true, (&first, None), (&shared, Some(OTHER_PERSON))).await,
         [first.clone(), shared.clone()]
     );
     assert_eq!(
-        between(&db, true, (&shared, Some(ARTIST)), (&last, Some(OTHER_ARTIST))).await,
+        between(&db, true, (&shared, Some(ARTIST)), (&last, Some(OTHER_PERSON))).await,
         [shared.clone(), last.clone()],
         "an album with two cards between the ends is selected once"
     );

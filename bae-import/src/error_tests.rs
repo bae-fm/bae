@@ -65,7 +65,7 @@ fn musicbrainz_error_is_preserved_unflattened() {
 fn a_refused_credit_shows_its_own_line() {
     use bae_diagnostics::UiErrorCategory as C;
     use bae_records::{IdentityRefusal, IdentityWriteError};
-    let refusal = IdentityRefusal::ArtistGone("gone".to_string());
+    let refusal = IdentityRefusal::PersonGone("gone".to_string());
     let error = ImportError::from(IdentityWriteError::from(refusal));
     assert_eq!(error.category(), C::ChangedMeanwhile, "{error}");
 }

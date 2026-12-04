@@ -16,16 +16,16 @@ fn entered(name: &str) -> bae_store::EnteredName {
 
 /// A library of two artists, `FIRST` sorted as "Name, First", each credited
 /// on an album of its own, `SECOND`'s credit printing "Printed Second".
-async fn two_artists() -> (Records, bae_util::test_files::TestFolder) {
+async fn two_people() -> (Records, bae_util::test_files::TestFolder) {
     let (db, temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
     RecordsFixture::new()
-        .sorted_artist(FIRST, "First Name", "Name, First")
+        .sorted_person(FIRST, "First Name", "Name, First")
         .artist(SECOND, "Second Name")
         .catalog_ids(SECOND, Some("discogs-2"), None)
         .album(FIRST_ALBUM, "First Album", None, &[FIRST])
         .album(SECOND_ALBUM, "Second Album", None, &[SECOND])
-        .edit(|rows| rows.album_artists[1].credit = Some(CreditName::of("Printed Second")))
+        .edit(|rows| rows.album_people[1].credit = Some(CreditName::of("Printed Second")))
         .write(&records)
         .await;
     (records, temp)
@@ -40,13 +40,13 @@ async fn rename(records: &Records, id: &str, name: &str) {
     records.edit_person(id, edit).await.unwrap();
 }
 
-async fn artist(records: &Records, id: &str) -> DbArtist {
-    records.find_artist_by_id(id).await.unwrap().unwrap()
+async fn artist(records: &Records, id: &str) -> DbPerson {
+    records.find_person_by_id(id).await.unwrap().unwrap()
 }
 
 /// The album's one credit: the artist it shows and the name it prints.
 async fn credit(records: &Records, album: &str) -> (String, String) {
-    let credits = records.get_artists_for_album(album).await.unwrap();
+    let credits = records.get_people_for_album(album).await.unwrap();
     let [credit] = credits.as_slice() else { panic!("one credit, got {credits:?}") };
     (credit.artist.id.clone(), credit.printed().to_string())
 }
@@ -56,7 +56,7 @@ async fn credit(records: &Records, album: &str) -> (String, String) {
 /// folded name keeps the sort name.
 #[tokio::test]
 async fn a_new_name_prints_on_its_credits_and_drops_the_old_names_sort_name() {
-    let (records, _temp) = two_artists().await;
+    let (records, _temp) = two_people().await;
 
     rename(&records, FIRST, "FIRST NAME").await;
     let respelled = artist(&records, FIRST).await;
@@ -76,16 +76,16 @@ async fn a_new_name_prints_on_its_credits_and_drops_the_old_names_sort_name() {
 /// own name.
 #[tokio::test]
 async fn a_new_name_that_is_a_printed_name_takes_that_names_credits() {
-    let (records, _temp) = two_artists().await;
+    let (records, _temp) = two_people().await;
 
     rename(&records, SECOND, "printed second").await;
 
-    let credits = records.get_artists_for_album(SECOND_ALBUM).await.unwrap();
+    let credits = records.get_people_for_album(SECOND_ALBUM).await.unwrap();
     assert_eq!(credits[0].credit, None);
     assert_eq!(credits[0].printed(), "printed second");
     let names = records
         .store
-        .read_row(crate::records::artist_credit_names::CreditNameCountParams {})
+        .read_row(crate::records::person_credit_names::CreditNameCountParams {})
         .await
         .unwrap()
         .names;
@@ -98,9 +98,9 @@ async fn a_new_name_that_is_a_printed_name_takes_that_names_credits() {
 /// both shows it, a printed name still printing.
 #[tokio::test]
 async fn a_merge_keeps_the_smaller_id_under_the_kept_name() {
-    let (records, _temp) = two_artists().await;
+    let (records, _temp) = two_people().await;
 
-    records.merge_artists(SECOND, FIRST, KeptName::This).await.unwrap();
+    records.merge_people(SECOND, FIRST, KeptName::This).await.unwrap();
 
     let merged = artist(&records, FIRST).await;
     assert_eq!(
@@ -121,7 +121,7 @@ async fn other_names(records: &Records, artist: &str) -> Vec<String> {
         .store
         .read(move |sql| {
             let statement =
-                crate::records::artist_credit_names::OtherNamesOfArtistParams { artist };
+                crate::records::person_credit_names::OtherNamesOfPersonParams { artist };
             Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names())
         })
         .await
@@ -142,7 +142,7 @@ async fn a_merge_keeps_the_dropped_artists_name_as_an_other_name() {
         .write(&records)
         .await;
 
-    records.merge_artists(FIRST, SECOND, KeptName::This).await.unwrap();
+    records.merge_people(FIRST, SECOND, KeptName::This).await.unwrap();
 
     assert_eq!(
         credit(&records, SECOND_ALBUM).await,
@@ -166,9 +166,9 @@ async fn a_merge_keeps_the_name_of_an_artist_merged_into_the_dropped_one_earlier
         .album(THIRD_ALBUM, "Third Album", None, &[THIRD])
         .write(&records)
         .await;
-    records.merge_artists(SECOND, THIRD, KeptName::This).await.unwrap();
+    records.merge_people(SECOND, THIRD, KeptName::This).await.unwrap();
 
-    records.merge_artists(FIRST, SECOND, KeptName::This).await.unwrap();
+    records.merge_people(FIRST, SECOND, KeptName::This).await.unwrap();
 
     assert_eq!(credit(&records, THIRD_ALBUM).await, (FIRST.to_string(), "Second Name".to_string()));
 }
@@ -186,7 +186,7 @@ async fn a_merge_under_the_dropped_artists_name_adds_no_other_name() {
         .write(&records)
         .await;
 
-    records.merge_artists(SECOND, FIRST, KeptName::This).await.unwrap();
+    records.merge_people(SECOND, FIRST, KeptName::This).await.unwrap();
 
     assert_eq!(
         credit(&records, SECOND_ALBUM).await,
@@ -198,9 +198,9 @@ async fn a_merge_under_the_dropped_artists_name_adds_no_other_name() {
 /// Keeping the survivor's own name keeps its sort name too.
 #[tokio::test]
 async fn keeping_the_survivors_name_keeps_its_sort_name() {
-    let (records, _temp) = two_artists().await;
+    let (records, _temp) = two_people().await;
 
-    records.merge_artists(SECOND, FIRST, KeptName::Other).await.unwrap();
+    records.merge_people(SECOND, FIRST, KeptName::Other).await.unwrap();
 
     let merged = artist(&records, FIRST).await;
     assert_eq!(
@@ -213,18 +213,18 @@ async fn keeping_the_survivors_name_keeps_its_sort_name() {
 /// refused, and an edit of an artist merged away is too; nothing is written.
 #[tokio::test]
 async fn a_merge_or_edit_of_an_artist_not_its_own_is_refused() {
-    let (records, _temp) = two_artists().await;
+    let (records, _temp) = two_people().await;
 
-    let same = records.merge_artists(FIRST, FIRST, KeptName::This).await;
+    let same = records.merge_people(FIRST, FIRST, KeptName::This).await;
     assert!(
-        matches!(&same, Err(WriteError::Refused(ArtistEditRefusal::SameArtist(id))) if id == FIRST),
+        matches!(&same, Err(WriteError::Refused(PersonEditRefusal::SamePerson(id))) if id == FIRST),
         "{same:?}"
     );
 
-    records.merge_artists(FIRST, SECOND, KeptName::This).await.unwrap();
-    let again = records.merge_artists(SECOND, FIRST, KeptName::This).await;
+    records.merge_people(FIRST, SECOND, KeptName::This).await.unwrap();
+    let again = records.merge_people(SECOND, FIRST, KeptName::This).await;
     assert!(
-        matches!(&again, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(id))) if id == SECOND),
+        matches!(&again, Err(WriteError::Refused(PersonEditRefusal::PersonMissing(id))) if id == SECOND),
         "{again:?}"
     );
     let edit = crate::PersonEdit {
@@ -233,7 +233,7 @@ async fn a_merge_or_edit_of_an_artist_not_its_own_is_refused() {
     };
     let edit = records.edit_person(SECOND, edit).await;
     assert!(
-        matches!(&edit, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(id))) if id == SECOND),
+        matches!(&edit, Err(WriteError::Refused(PersonEditRefusal::PersonMissing(id))) if id == SECOND),
         "{edit:?}"
     );
     assert_eq!(artist(&records, SECOND).await.name, "Second Name");
@@ -243,7 +243,7 @@ async fn a_merge_or_edit_of_an_artist_not_its_own_is_refused() {
 /// picked from, and a new name has none.
 #[tokio::test]
 async fn a_save_that_keeps_the_name_keeps_its_source() {
-    let (records, _temp) = two_artists().await;
+    let (records, _temp) = two_people().await;
     let named = crate::PersonEdit {
         name: Some(crate::NameEdit {
             name: entered("Picked Name"),
@@ -254,7 +254,7 @@ async fn a_save_that_keeps_the_name_keeps_its_source() {
     records.edit_person(FIRST, named).await.unwrap();
 
     rename(&records, FIRST, "Picked Name").await;
-    let kept = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
+    let kept = records.find_person_by_id(FIRST).await.unwrap().unwrap();
     assert_eq!(kept.name, "Picked Name");
     let rows = records
         .store

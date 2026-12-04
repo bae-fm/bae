@@ -149,7 +149,7 @@ pub struct BridgeCandidateFiles {
 pub enum BridgePrepareStep {
     Queued,
     ValidatingSourceFiles,
-    FetchingArtistPictures,
+    FetchingPersonPictures,
 }
 
 impl BridgePrepareStep {
@@ -157,7 +157,7 @@ impl BridgePrepareStep {
         match self {
             Self::Queued => "core.import.prepare.queued",
             Self::ValidatingSourceFiles => "core.import.prepare.validating_source_files",
-            Self::FetchingArtistPictures => "core.import.prepare.fetching_artist_pictures",
+            Self::FetchingPersonPictures => "core.import.prepare.fetching_person_pictures",
         }
     }
 }
@@ -192,7 +192,7 @@ mirror_enum! {
     #[cfg(desktop)]
     BridgePrepareStep = bae_import::PrepareStep,
     from_core: fn,
-    variants: { Queued, ValidatingSourceFiles, FetchingArtistPictures },
+    variants: { Queued, ValidatingSourceFiles, FetchingPersonPictures },
 }
 
 mirror_enum! {

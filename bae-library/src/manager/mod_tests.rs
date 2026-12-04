@@ -83,7 +83,7 @@ pub(super) async fn setup_test_manager_with(
     .await;
 
     // Insert the test artist that create_test_album() references
-    let artist = DbArtist {
+    let artist = DbPerson {
         id: bae_util::test_ids::test_uuid("e36744a5-1a36-460f-891c-e7e558034edf"),
         name: "Test Artist".to_string(),
         sort_name: None,
@@ -91,7 +91,7 @@ pub(super) async fn setup_test_manager_with(
         musicbrainz_artist_id: None,
         created_at: UtcDateTime::now(),
     };
-    manager.records().insert_artist(&artist).await.unwrap();
+    manager.records().insert_person(&artist).await.unwrap();
     (TestManager { library: manager, fakes, storage, installation }, temp_dir)
 }
 
@@ -809,7 +809,7 @@ pub(super) fn setup_failure_classes_retain_the_actionable_category() {
 fn a_refused_credit_shows_its_own_line() {
     use bae_diagnostics::UiErrorCategory as C;
     use bae_records::{IdentityRefusal, IdentityWriteError};
-    let refusal = IdentityRefusal::ArtistGone("gone".to_string());
+    let refusal = IdentityRefusal::PersonGone("gone".to_string());
     let error = LibraryError::from(IdentityWriteError::from(refusal));
     assert_eq!(error.category(), C::ChangedMeanwhile, "{error}");
 }

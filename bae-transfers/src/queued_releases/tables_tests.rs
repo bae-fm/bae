@@ -95,7 +95,7 @@ async fn library_of_releases() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
     [RELEASE_B, RELEASE_C, RELEASE_Z]
         .into_iter()
-        .fold(artist_album_release(), |library, release| library.release(ALBUM_A, release))
+        .fold(person_album_release(), |library, release| library.release(ALBUM_A, release))
         .write(&test_records(&db))
         .await;
     (db, tmp)
@@ -419,7 +419,7 @@ async fn the_worker_s_next_look_is_one_statement() {
 #[tokio::test]
 async fn queueing_names_a_release_the_library_lacks() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    artist_album_release().write(&test_records(&db)).await;
+    person_album_release().write(&test_records(&db)).await;
     let entries = vec![download(RELEASE_B), download(RELEASE_A)];
 
     let queued = db.call(move |sql| tables::enqueue_held_releases_on(sql, entries)).await.unwrap();

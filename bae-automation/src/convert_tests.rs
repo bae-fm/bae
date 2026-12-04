@@ -40,8 +40,8 @@ fn a_form_an_import_takes_reads_with_no_error() {
         bae_import::ReleaseUserEdit {
             metadata: bae_import::ReleaseMetadataEdit {
                 album_title: "Album Alpha".to_string(),
-                album_artist_assignments: bae_import::Credited::plain_list([
-                    bae_import::ArtistAssignment::named("Artist Alpha"),
+                album_person_assignments: bae_import::Credited::plain_list([
+                    bae_import::PersonAssignment::named("Artist Alpha"),
                 ]),
                 album_year: Some(1987),
                 pressing: Default::default(),
@@ -65,14 +65,14 @@ mod release_metadata_update_input {
 
     fn edit(
         album_title: &str,
-        album_artist_credit_names: &[&str],
+        album_person_credit_names: &[&str],
     ) -> AutomationReleaseMetadataEdit {
         AutomationReleaseMetadataEdit {
             album_title: album_title.to_string(),
-            album_artist_assignments: album_artist_credit_names
+            album_person_assignments: album_person_credit_names
                 .iter()
                 .map(|name| AutomationCredited {
-                    artist: AutomationArtistAssignment::Credit {
+                    artist: AutomationPersonAssignment::Credit {
                         credit: AutomationArtistCredit {
                             name: (*name).to_string(),
                             sort_name: None,
@@ -112,7 +112,7 @@ mod release_metadata_update_input {
     #[test]
     fn an_artist_less_edit_fails_the_edit_rule() {
         let wire = edit("Album Alpha", &[]).into_core();
-        assert_eq!(wire.validate(), Err(bae_import::EditValidationError::NoAlbumArtist),);
+        assert_eq!(wire.validate(), Err(bae_import::EditValidationError::NoAlbumPerson),);
     }
 
     /// An untrimmed title is trimmed, as the desktop editor does, not refused.
@@ -122,23 +122,23 @@ mod release_metadata_update_input {
         assert_eq!(wire.validate(), Ok(()));
         assert_eq!(wire.album_title, "Album Alpha");
         assert_eq!(
-            wire.album_artist_assignments,
-            bae_import::Credited::plain_list([bae_import::ArtistAssignment::named("Artist Alpha")])
+            wire.album_person_assignments,
+            bae_import::Credited::plain_list([bae_import::PersonAssignment::named("Artist Alpha")])
         );
     }
 
     #[test]
     fn an_existing_artist_keeps_its_library_identity() {
-        let artist = AutomationExistingArtist {
-            artist_id: "00000000-0000-0000-0000-000000000001".to_string(),
+        let artist = AutomationExistingPerson {
+            person_id: "00000000-0000-0000-0000-000000000001".to_string(),
             name: "Artist Alpha".to_string(),
             sort_name: Some("Alpha, Artist".to_string()),
             musicbrainz_artist_id: Some("musicbrainz-artist".to_string()),
             discogs_artist_id: Some("discogs-artist".to_string()),
         };
         let mut edit = edit("Album Alpha", &[]);
-        edit.album_artist_assignments = vec![AutomationCredited {
-            artist: AutomationArtistAssignment::Picked {
+        edit.album_person_assignments = vec![AutomationCredited {
+            artist: AutomationPersonAssignment::Picked {
                 credit_name: None,
                 artist: artist.clone(),
             },
@@ -146,17 +146,17 @@ mod release_metadata_update_input {
         }];
 
         let round_trip =
-            AutomationCredited::from_core(edit.into_core().album_artist_assignments.remove(0));
-        let AutomationArtistAssignment::Picked { credit_name: None, artist: round_trip_artist } =
+            AutomationCredited::from_core(edit.into_core().album_person_assignments.remove(0));
+        let AutomationPersonAssignment::Picked { credit_name: None, artist: round_trip_person } =
             &round_trip.artist
         else {
             panic!("the existing artist remains an existing artist");
         };
-        assert_eq!(round_trip_artist.artist_id, artist.artist_id);
-        assert_eq!(round_trip_artist.name, artist.name);
-        assert_eq!(round_trip_artist.sort_name, artist.sort_name);
-        assert_eq!(round_trip_artist.musicbrainz_artist_id, artist.musicbrainz_artist_id);
-        assert_eq!(round_trip_artist.discogs_artist_id, artist.discogs_artist_id);
+        assert_eq!(round_trip_person.person_id, artist.person_id);
+        assert_eq!(round_trip_person.name, artist.name);
+        assert_eq!(round_trip_person.sort_name, artist.sort_name);
+        assert_eq!(round_trip_person.musicbrainz_artist_id, artist.musicbrainz_artist_id);
+        assert_eq!(round_trip_person.discogs_artist_id, artist.discogs_artist_id);
     }
 
     /// A refused edit reaches the client as `validation`, not `import`.

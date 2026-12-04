@@ -9,32 +9,32 @@ use std::collections::{HashMap, HashSet};
 mod album;
 pub use album::PrimaryReleaseError;
 pub(crate) mod album_identity;
-mod artist;
-pub mod artist_catalog_link;
-pub mod artist_credit_names;
-pub mod artist_edits;
-pub mod artist_members;
-pub mod artist_pictures;
-pub(crate) mod artist_sql;
-pub mod artist_standing;
 pub(crate) mod catalog_rank;
 pub mod credit_rule;
 pub(crate) mod lengths_disagree;
+mod person;
+pub mod person_catalog_link;
+pub mod person_credit_names;
 pub mod person_edit;
-use artist_credit_names::settle_credit_name;
-pub mod artist_resolution;
+pub mod person_edits;
+pub mod person_members;
+pub mod person_pictures;
+pub(crate) mod person_sql;
+pub mod person_standing;
+use person_credit_names::settle_credit_name;
 mod catalog_match;
 mod credit_candidates;
 pub mod label_resolution;
-#[cfg(any(test, feature = "test-utils"))]
-pub use artist_resolution::{credit_artists_checked_on, resolved_in_an_empty_library};
-pub use artist_resolution::{ArtistCredits, GonePicked};
-pub use artist_resolution::{IdentityRefusal, IdentityWriteError};
+pub mod person_resolution;
 use label_resolution::pressing_write;
 pub use label_resolution::{PressingParts, PressingWrite};
+#[cfg(any(test, feature = "test-utils"))]
+pub use person_resolution::{credit_people_checked_on, resolved_in_an_empty_library};
+pub use person_resolution::{GonePicked, PersonCredits};
+pub use person_resolution::{IdentityRefusal, IdentityWriteError};
 // Only the import write resolves credits inside a release's own write.
 #[cfg(desktop)]
-use artist_resolution::relink;
+use person_resolution::relink;
 pub mod files;
 pub use files::{EmbeddedPictureFileRefs, ImageWriteError, ImageWriteRefusal};
 pub mod fragments;

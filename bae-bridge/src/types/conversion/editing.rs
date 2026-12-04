@@ -8,11 +8,11 @@ mirror_struct! {
 }
 
 mirror_enum! {
-    BridgeArtistAssignment = bae_import::ArtistAssignment,
+    BridgePersonAssignment = bae_import::PersonAssignment,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
     variants: {
-        Picked { artist: (BridgeExistingArtist), credit_name: (opt BridgeCreditName) },
+        Picked { artist: (BridgeExistingPerson), credit_name: (opt BridgeCreditName) },
         Credit { credit: (BridgeArtistCredit) },
     },
 }
@@ -21,20 +21,20 @@ mirror_struct! {
     BridgeCredited = bae_import::Credited,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
-    fields: { artist: (BridgeArtistAssignment), join },
+    fields: { artist: (BridgePersonAssignment), join },
 }
 
 mirror_enum! {
-    BridgeArtistStanding = bae_import::ArtistStanding,
+    BridgePersonStanding = bae_import::PersonStanding,
     from_core: fn,
     variants: {
         Library { image: (opt BridgeImageRef) },
-        New { suggested: (opt each BridgeSuggestedArtist) },
+        New { suggested: (opt each BridgeSuggestedPerson) },
     },
 }
 
 mirror_enum! {
-    BridgeArtistsStanding = bae_import::ArtistsStanding,
+    BridgePeopleStanding = bae_import::PeopleStanding,
     from_core: fn,
     variants: {
         Library,
@@ -46,27 +46,27 @@ mirror_enum! {
 mirror_struct! {
     BridgeArtistField = bae_import::ArtistField,
     from_core: pub(crate) fn,
-    fields: { standing: (BridgeArtistsStanding), credits: (each BridgeStandingCredit) },
+    fields: { standing: (BridgePeopleStanding), credits: (each BridgeStandingCredit) },
 }
 
 mirror_struct! {
-    BridgeSuggestedArtist = bae_import::SuggestedArtist,
+    BridgeSuggestedPerson = bae_import::SuggestedPerson,
     from_core: fn,
-    fields: { artist: (BridgeExistingArtist), image: (opt BridgeImageRef) },
+    fields: { artist: (BridgeExistingPerson), image: (opt BridgeImageRef) },
 }
 
 mirror_struct! {
     BridgeStandingCredit = bae_import::StandingCredit,
     from_core: fn,
-    fields: { credited: (BridgeCredited), standing: (BridgeArtistStanding) },
+    fields: { credited: (BridgeCredited), standing: (BridgePersonStanding) },
 }
 
 mirror_enum! {
-    BridgeTrackArtistAssignments = bae_import::TrackArtistAssignments,
+    BridgeTrackPersonAssignments = bae_import::TrackPersonAssignments,
     from_core: pub(super) fn,
     into_core: pub(crate) fn,
     variants: {
-        AlbumArtists,
+        AlbumPeople,
         Explicit(assignments: (each BridgeCredited)),
     },
 }
@@ -77,7 +77,7 @@ mirror_struct! {
     into_core: fn,
     fields: {
         title,
-        artist_assignments: (BridgeTrackArtistAssignments),
+        person_assignments: (BridgeTrackPersonAssignments),
         file: (opt BridgeAudioFile),
     },
 }
@@ -90,8 +90,8 @@ impl BridgeReleaseUserEdit {
         let metadata = edit.metadata;
         Self {
             album_title: metadata.album_title,
-            album_artist_assignments: metadata
-                .album_artist_assignments
+            album_person_assignments: metadata
+                .album_person_assignments
                 .into_iter()
                 .map(BridgeCredited::from_core)
                 .collect(),
@@ -183,7 +183,7 @@ mirror_struct! {
     fields: {
         id,
         title,
-        artist_assignments: (BridgeTrackArtistAssignments),
+        person_assignments: (BridgeTrackPersonAssignments),
         file: (opt BridgeAudioFile),
     },
 }
@@ -203,7 +203,7 @@ mirror_struct! {
     into_core: pub(crate) fn,
     fields: {
         album_title,
-        album_artist_assignments: (each BridgeCredited),
+        album_person_assignments: (each BridgeCredited),
         album_year,
         pressing: (BridgeRawPressingEdit),
         tracks: (each BridgeRawTrackEdit),
@@ -230,7 +230,7 @@ mirror_struct! {
         album: (BridgeDraftAlbum),
         records: (opt each BridgeReleaseRecord),
         pressing_offers: (BridgePressingOffers),
-        album_artists: (opt BridgeArtistField),
+        album_people: (opt BridgeArtistField),
         changed,
         files_to_read,
         deletes_track_data,

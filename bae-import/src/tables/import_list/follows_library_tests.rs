@@ -5,7 +5,7 @@
 
 use crate::tables::import_list::placement::tests::*;
 use crate::tables::import_list::tests::*;
-use bae_records::test_fixtures::artists_apart::{
+use bae_records::test_fixtures::people_apart::{
     meet_musicbrainz_artist, merge_apart, musicbrainz_artist,
 };
 use bae_records::test_fixtures::test_records;
@@ -47,10 +47,10 @@ fn surviving_musicbrainz(than: &str) -> String {
         .expect("some id sorts first")
 }
 
-/// The name each device's library holds for artist `artist_id`.
-async fn artist_name(db: &bae_store::Store, artist_id: &str) -> String {
+/// The name each device's library holds for artist `person_id`.
+async fn person_name(db: &bae_store::Store, person_id: &str) -> String {
     test_records(db)
-        .find_artist_by_id(artist_id)
+        .find_person_by_id(person_id)
         .await
         .unwrap()
         .expect("the library holds the artist")
@@ -73,7 +73,7 @@ fn a_done_row_follows_its_library_album() {
         let records = lib.records();
         meet_musicbrainz_artist(&records, ARTIST_A_MUSICBRAINZ, "Artist A", None).await;
         meet_musicbrainz_artist(&records, ARTIST_B_MUSICBRAINZ, "Artist B", None).await;
-        let (artist_a, artist_b) =
+        let (person_a, person_b) =
             (musicbrainz_artist(ARTIST_A_MUSICBRAINZ), musicbrainz_artist(ARTIST_B_MUSICBRAINZ));
         lib.run(
             lib.scan_dated("Album", 100)
@@ -96,10 +96,10 @@ fn a_done_row_follows_its_library_album() {
         let release_id = lib.release_id("Album");
         let album_id = records.find_release_by_id(&release_id).await.unwrap().unwrap().album_id;
         let credit = |artist: &str, position: u32, credit: Option<&str>, join: Option<&str>| {
-            bae_records::DbAlbumArtist {
+            bae_records::DbAlbumPerson {
                 credit: credit.map(bae_records::credits::CreditName::of),
                 join_phrase: join.map(str::to_string),
-                ..bae_records::DbAlbumArtist::new(
+                ..bae_records::DbAlbumPerson::new(
                     &coven::UuidIds,
                     &album_id,
                     artist,
@@ -108,7 +108,7 @@ fn a_done_row_follows_its_library_album() {
                 )
             }
         };
-        let credited = |credits: Vec<bae_records::DbAlbumArtist>| {
+        let credited = |credits: Vec<bae_records::DbAlbumPerson>| {
             let records = records.clone();
             let release_id = release_id.clone();
             async move {
@@ -116,7 +116,7 @@ fn a_done_row_follows_its_library_album() {
                 for credit in &credits {
                     artists.push(
                         records
-                            .find_artist_by_id(&credit.artist_id)
+                            .find_person_by_id(&credit.person_id)
                             .await
                             .unwrap()
                             .expect("the library holds the credited artist"),
@@ -132,7 +132,7 @@ fn a_done_row_follows_its_library_album() {
                                 rows.credits.push(artist);
                             }
                         }
-                        rows.album_artists = credits;
+                        rows.album_people = credits;
                     })
                     .await
                     .unwrap()
@@ -146,13 +146,13 @@ fn a_done_row_follows_its_library_album() {
             moved_to("Retitled", "")
         );
         assert_eq!(
-            lib.moved_after(credited(vec![credit(&artist_a, 0, None, Some(" & "))])).await,
+            lib.moved_after(credited(vec![credit(&person_a, 0, None, Some(" & "))])).await,
             moved_to("Retitled", "Artist A")
         );
         assert_eq!(
             lib.moved_after(credited(vec![
-                credit(&artist_a, 0, None, Some(" & ")),
-                credit(&artist_b, 1, None, None),
+                credit(&person_a, 0, None, Some(" & ")),
+                credit(&person_b, 1, None, None),
             ]))
             .await,
             moved_to("Retitled", "Artist A, Artist B")
@@ -160,7 +160,7 @@ fn a_done_row_follows_its_library_album() {
         let entered = |name: &str| bae_store::EnteredName::parse(name).unwrap();
         assert_eq!(
             lib.moved_after(async {
-                records.add_artist_credit_name(&artist_b, &entered("Printed B")).await.unwrap()
+                records.add_person_credit_name(&person_b, &entered("Printed B")).await.unwrap()
             })
             .await,
             moves([]),
@@ -168,8 +168,8 @@ fn a_done_row_follows_its_library_album() {
         );
         assert_eq!(
             lib.moved_after(credited(vec![
-                credit(&artist_a, 0, None, Some(" & ")),
-                credit(&artist_b, 1, Some("Printed B"), None),
+                credit(&person_a, 0, None, Some(" & ")),
+                credit(&person_b, 1, Some("Printed B"), None),
             ]))
             .await,
             moved_to("Retitled", "Artist A, Printed B")
@@ -177,8 +177,8 @@ fn a_done_row_follows_its_library_album() {
         assert_eq!(
             lib.moved_after(async {
                 records
-                    .rename_artist_credit_name(
-                        &artist_b,
+                    .rename_person_credit_name(
+                        &person_b,
                         &bae_records::credits::CreditName::of("Printed B").key,
                         &entered("Printed Bee"),
                     )
@@ -202,7 +202,7 @@ fn a_done_row_follows_its_library_album() {
                 devices.resume().await;
                 devices
                     .settle("artist A's new name", async |_, db| {
-                        artist_name(db, &musicbrainz_artist(ARTIST_A_MUSICBRAINZ)).await
+                        person_name(db, &musicbrainz_artist(ARTIST_A_MUSICBRAINZ)).await
                             == "Renamed A"
                     })
                     .await;
@@ -227,7 +227,7 @@ fn a_done_row_follows_its_library_album() {
             "a merged artist prints as the artist it shows as"
         );
         assert_eq!(
-            lib.moved_after(credited(vec![credit(&artist_a, 0, None, None)])).await,
+            lib.moved_after(credited(vec![credit(&person_a, 0, None, None)])).await,
             moved_to("Retitled", "Survivor")
         );
         let other_album = bae_util::test_ids::test_uuid("other album");

@@ -18,12 +18,12 @@ pub fn test_cover_lists(store: &bae_store::Store) -> crate::ReleaseCoverLists {
 
 // Fixture row ids, UUIDs because coven refuses any other synced primary key.
 pub const ALBUM_A: &str = "a67c03ad-425f-45e9-8279-0144c852aaa5";
-pub const ARTIST_A: &str = "d7d8141f-54ff-467d-8b60-4f34a4d2e528";
-pub const ARTIST_ALBUM: &str = "85f70840-aba5-4eb9-8e1a-0d319e53b798";
-pub const ARTIST_B: &str = "38fc314c-c130-4120-8ca9-38b870ccef3a";
-pub const ARTIST_C: &str = "1b4bafc9-0ece-4538-833e-4ff52feb6ef0";
-pub const ARTIST_COMPOSER: &str = "5412b7ad-bdc1-4561-8985-b6d6ef8a2880";
-pub const ARTIST_PRIMARY: &str = "7cdf9a34-0746-472b-8c68-0a669c11f2f1";
+pub const PERSON_A: &str = "d7d8141f-54ff-467d-8b60-4f34a4d2e528";
+pub const PERSON_ALBUM: &str = "85f70840-aba5-4eb9-8e1a-0d319e53b798";
+pub const PERSON_B: &str = "38fc314c-c130-4120-8ca9-38b870ccef3a";
+pub const PERSON_C: &str = "1b4bafc9-0ece-4538-833e-4ff52feb6ef0";
+pub const PERSON_COMPOSER: &str = "5412b7ad-bdc1-4561-8985-b6d6ef8a2880";
+pub const PERSON_PRIMARY: &str = "7cdf9a34-0746-472b-8c68-0a669c11f2f1";
 pub const RELEASE_A: &str = "0252dedb-ee39-4547-8803-438dbeb57a64";
 pub const RELEASE_B: &str = "64e79a1f-404a-4c34-809a-a3cb44bf1942";
 pub const RELEASE_ROLE_A: &str = "9b72bbbf-621e-41ca-8930-1623b643a20d";
@@ -66,7 +66,7 @@ pub async fn write_cover(records: &crate::Records, release: &str, content: &str)
 pub async fn stored_image_version(records: &crate::Records, table: &str, id: &str) -> String {
     let image_type = match table {
         crate::synced::COVER_BROWSE_NAMESPACE => crate::LibraryImageType::Cover,
-        crate::synced::ARTIST_IMAGES_NAMESPACE => crate::LibraryImageType::Artist,
+        crate::synced::PERSON_IMAGES_NAMESPACE => crate::LibraryImageType::Artist,
         other => panic!("{other} holds no library images"),
     };
     let file = records.library_image_file(id, &image_type).await.unwrap().expect("the image row");
@@ -120,10 +120,10 @@ pub async fn album_with_tracks(
 }
 
 /// A credit as a catalog or a file names an artist: `name`, with no sort
-/// name or catalog id, for [`crate::Records::find_or_create_artists`] to
+/// name or catalog id, for [`crate::Records::find_or_create_people`] to
 /// resolve.
-pub fn credit(name: &str) -> crate::DbArtist {
-    crate::DbArtist {
+pub fn credit(name: &str) -> crate::DbPerson {
+    crate::DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -140,22 +140,21 @@ pub async fn delete_release(records: &crate::Records, release_id: &str) {
     records.delete_release_with_cleanup(plan).await.unwrap();
 }
 
-/// `ARTIST_PRIMARY` owning `ALBUM_A`, whose primary release is `RELEASE_A`.
-pub fn artist_album_release() -> library::RecordsFixture {
+/// `PERSON_PRIMARY` owning `ALBUM_A`, whose primary release is `RELEASE_A`.
+pub fn person_album_release() -> library::RecordsFixture {
     library::RecordsFixture::new()
-        .artist(ARTIST_PRIMARY, "Artist Name Primary")
-        .album(ALBUM_A, "Album Title A", Some(2026), &[ARTIST_PRIMARY])
+        .artist(PERSON_PRIMARY, "Artist Name Primary")
+        .album(ALBUM_A, "Album Title A", Some(2026), &[PERSON_PRIMARY])
         .release(ALBUM_A, RELEASE_A)
 }
 
-/// Write [`artist_album_release`] to `store`.
-pub async fn seed_artist_album_release(store: &bae_store::Store) {
-    artist_album_release().write(&test_records(store)).await;
+/// Write [`person_album_release`] to `store`.
+pub async fn seed_person_album_release(store: &bae_store::Store) {
+    person_album_release().write(&test_records(store)).await;
 }
 
 pub mod aggregate_ordering;
 pub mod album_listing;
-pub mod artists_apart;
 pub mod audio;
 pub mod bulk_library;
 pub mod bulk_tracks;
@@ -165,4 +164,5 @@ pub mod labels;
 pub mod library;
 pub mod library_rows;
 pub mod live_query;
+pub mod people_apart;
 pub mod storage_listing;

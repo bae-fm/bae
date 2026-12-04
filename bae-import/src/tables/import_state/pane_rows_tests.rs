@@ -1,9 +1,9 @@
 //! A draft's rows and the artist assignments as stored and read back.
 
 use crate::tables::import_state::tests::*;
-use crate::{ArtistAssignment, RawTrackEdit, TrackArtistAssignments};
+use crate::{PersonAssignment, RawTrackEdit, TrackPersonAssignments};
 use bae_catalogs::credits::ArtistCredit;
-use bae_records::ExistingArtist;
+use bae_records::ExistingPerson;
 use bae_store::test_fixtures::empty_db;
 
 #[tokio::test]
@@ -12,12 +12,12 @@ async fn picked_artist_assignments_resolve_the_canonical_artist_row() {
     let records = bae_records::test_fixtures::test_records(&db);
     let tables = crate::tables::ImportTables::new(db.clone());
     let (_, hash) = stored_pane_candidate(&db).await;
-    let existing = existing_artist();
-    records.insert_artist(&existing).await.unwrap();
+    let existing = existing_person();
+    records.insert_person(&existing).await.unwrap();
 
     let assignments = crate::Credited::plain_list(vec![
-        ArtistAssignment::picked(existing.into()),
-        ArtistAssignment::Credit {
+        PersonAssignment::picked(existing.into()),
+        PersonAssignment::Credit {
             credit: ArtistCredit {
                 credited_as: None,
                 name: "New Artist".to_string(),
@@ -27,23 +27,23 @@ async fn picked_artist_assignments_resolve_the_canonical_artist_row() {
             },
         },
     ]);
-    PaneControls::of_pane_candidate(&db).set_album_artists(&hash, &assignments).await.unwrap();
+    PaneControls::of_pane_candidate(&db).set_album_people(&hash, &assignments).await.unwrap();
 
     let stored = tables.load_import_candidate_pane_rows(&hash).await.unwrap();
-    assert_eq!(stored.draft.album_artist_assignments, assignments);
+    assert_eq!(stored.draft.album_person_assignments, assignments);
 
     let explicit_empty = RawTrackEdit {
         id: "candidate-track-0".to_string(),
         title: "Track Title".to_string(),
-        artist_assignments: TrackArtistAssignments::Explicit(Vec::new()),
+        person_assignments: TrackPersonAssignments::Explicit(Vec::new()),
         file: Some(stored.draft.tracks[0].edit.file.clone()),
     };
     PaneControls::of_pane_candidate(&db).edit_track(&hash, &explicit_empty).await.unwrap();
     assert_eq!(
         tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft.tracks[0]
             .edit
-            .artist_assignments,
-        TrackArtistAssignments::Explicit(Vec::new())
+            .person_assignments,
+        TrackPersonAssignments::Explicit(Vec::new())
     );
 }
 
@@ -53,10 +53,10 @@ async fn a_picked_artist_assignment_to_a_missing_row_is_rejected() {
     let (_, hash) = stored_pane_candidate(&db).await;
 
     let error = PaneControls::of_pane_candidate(&db)
-        .set_album_artists(
+        .set_album_people(
             &hash,
-            &[crate::Credited::plain(ArtistAssignment::picked(ExistingArtist {
-                artist_id: bae_util::test_ids::test_uuid("missing-artist"),
+            &[crate::Credited::plain(PersonAssignment::picked(ExistingPerson {
+                person_id: bae_util::test_ids::test_uuid("missing-artist"),
                 name: "Missing Artist".to_string(),
                 sort_name: None,
                 musicbrainz_artist_id: None,
@@ -135,7 +135,7 @@ fn a_picked_assignment_with_half_a_credit_name_is_unreadable() {
     for (key, name) in [(Some("alias"), None), (None, Some("Alias"))] {
         let stored: super::StoredAssignment = serde_json::from_value(serde_json::json!({
             "kind": "picked",
-            "artist_id": "artist-1",
+            "person_id": "artist-1",
             "name": "Artist",
             "sort_name": null,
             "musicbrainz_artist_id": null,

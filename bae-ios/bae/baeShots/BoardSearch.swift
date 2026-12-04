@@ -17,7 +17,7 @@ enum BoardSearch {
         ],
         artists: [
             BridgeArtistSummary(
-                artistId: BoardLibrary.id("Mara Quill"),
+                personId: BoardLibrary.id("Mara Quill"),
                 name: "Mara Quill",
                 countLine: BridgeCountLabel(key: "core.library.album_count", count: 24),
                 image: BoardArtwork.ref("Mara Quill", type: .artist)

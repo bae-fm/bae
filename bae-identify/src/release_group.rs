@@ -478,7 +478,7 @@ fn build_group(
         bae_types::text_match::squash(title)
     });
     let artists = distinct(members.iter().filter_map(|&at| read(at).artist.clone()), |artist| {
-        bae_types::text_match::artist_name_key(&artist.plain_text())
+        bae_types::text_match::person_name_key(&artist.plain_text())
     });
     let cover_art = bae_catalogs::remote_image::preferred_cover(
         members.iter().filter_map(|&at| read(at).cover_art.clone()),

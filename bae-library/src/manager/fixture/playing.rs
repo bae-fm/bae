@@ -52,7 +52,7 @@ impl LibraryManager {
         &self,
         playing: &FixturePlaying,
         added: time::UtcDateTime,
-        artists: &mut Vec<DbArtist>,
+        artists: &mut Vec<DbPerson>,
     ) -> Result<(SeededAlbum, String), LibraryFixtureError> {
         match &playing.audio {
             #[cfg(desktop)]

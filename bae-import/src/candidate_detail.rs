@@ -220,7 +220,7 @@ pub struct CandidateDraftPane {
     /// The draft's album artists, each with how it stands to the library, as
     /// the pane's live read found them; each mapping row carries its track's
     /// own. `None` when the draft names no album artist.
-    pub album_artists: Option<crate::ArtistField>,
+    pub album_people: Option<crate::ArtistField>,
     pub metadata_draft_is_blank: bool,
     pub metadata_provenance: Option<MetadataProvenance>,
     /// What the candidate is linked to in the catalogs, which Unlink clears.

@@ -27,9 +27,9 @@ impl AppHandle {
             BridgeList::Composers { sort } => {
                 services.composer_list(BridgeList::composer_sort(sort))
             }
-            BridgeList::ComposerPage { artist_id } => services.composer_page_list(artist_id),
-            BridgeList::PersonSection { artist_id, section } => {
-                services.person_section_list(artist_id, section.into_core()?)
+            BridgeList::ComposerPage { person_id } => services.composer_page_list(person_id),
+            BridgeList::PersonSection { person_id, section } => {
+                services.person_section_list(person_id, section.into_core()?)
             }
             BridgeList::Downloads => services.download_list(),
             BridgeList::Upcoming { shuffled } => services.upcoming_list(shuffled),
@@ -40,8 +40,8 @@ impl AppHandle {
             BridgeList::ArtistSearch { text } => {
                 services.artist_search_list(BridgeList::search_query(&text))
             }
-            BridgeList::PersonMerge { artist_id, text } => {
-                services.person_merge_list(artist_id, BridgeList::search_query(&text))
+            BridgeList::PersonMerge { person_id, text } => {
+                services.person_merge_list(person_id, BridgeList::search_query(&text))
             }
             BridgeList::History { member } => {
                 services.history_list(BridgeList::history_filter(member)?)
@@ -72,8 +72,8 @@ impl AppHandle {
             BridgePagedList::Composers { sort } => {
                 services.subscribe_composer_page(&BridgeList::composer_sort(sort), page)
             }
-            BridgePagedList::ComposerPage { artist_id } => {
-                services.subscribe_composer_page_rows(&artist_id, page)
+            BridgePagedList::ComposerPage { person_id } => {
+                services.subscribe_composer_page_rows(&person_id, page)
             }
             BridgePagedList::AlbumTracks { album_id } => {
                 services.subscribe_album_track_page(&album_id, page)
@@ -88,52 +88,52 @@ impl AppHandle {
         crate::screens::list_page(live, self.runtime.clone())
     }
 
-    /// The sections the page of the person `artist_id` has, with their counts
+    /// The sections the page of the person `person_id` has, with their counts
     /// and how many of their tiles or rows the page shows, for a page that
     /// fits `tiles_per_row` tiles in a row.
     pub fn subscribe_person_sections(
         &self,
-        artist_id: String,
+        person_id: String,
         tiles_per_row: u64,
     ) -> Arc<crate::PersonSectionsSubscription> {
         crate::screens::person_sections(
-            self.services.subscribe_person_sections(&artist_id, tiles_per_row),
+            self.services.subscribe_person_sections(&person_id, tiles_per_row),
             self.runtime.clone(),
         )
     }
 
-    /// The pictures kept for the person `artist_id`.
+    /// The pictures kept for the person `person_id`.
     pub fn subscribe_person_pictures(
         &self,
-        artist_id: String,
+        person_id: String,
     ) -> Arc<crate::PersonPicturesSubscription> {
         crate::screens::person_pictures(
-            self.services.subscribe_person_pictures(&artist_id),
+            self.services.subscribe_person_pictures(&person_id),
             self.runtime.clone(),
         )
     }
 
-    /// The picture `picture_id` kept for the person `artist_id`.
+    /// The picture `picture_id` kept for the person `person_id`.
     pub fn subscribe_person_picture(
         &self,
-        artist_id: String,
+        person_id: String,
         picture_id: String,
     ) -> Arc<crate::PersonPictureSubscription> {
         crate::screens::person_picture(
-            self.services.subscribe_person_picture(&artist_id, &picture_id),
+            self.services.subscribe_person_picture(&person_id, &picture_id),
             self.runtime.clone(),
         )
     }
 
     /// Whether the library keeps a copy of the source picture at `url` for the
-    /// person `artist_id`.
+    /// person `person_id`.
     pub fn subscribe_source_picture_kept(
         &self,
-        artist_id: String,
+        person_id: String,
         url: String,
     ) -> Arc<crate::SourcePictureKeptSubscription> {
         crate::screens::source_picture_kept(
-            self.services.subscribe_source_picture_kept(&artist_id, &url),
+            self.services.subscribe_source_picture_kept(&person_id, &url),
             self.runtime.clone(),
         )
     }
@@ -151,16 +151,16 @@ impl AppHandle {
         )
     }
 
-    /// The bio and links the page of the person `artist_id` shows for a
+    /// The bio and links the page of the person `person_id` shows for a
     /// device set to the language `device_language`, a language tag. Fails
     /// for a tag that is no language.
     pub fn subscribe_person_shown_text(
         &self,
-        artist_id: String,
+        person_id: String,
         device_language: String,
     ) -> Result<Arc<crate::PersonShownTextSubscription>, BridgeError> {
         Ok(crate::screens::person_shown_text(
-            self.services.subscribe_person_shown_text(&artist_id, &device_language).map_err(
+            self.services.subscribe_person_shown_text(&person_id, &device_language).map_err(
                 |error| BridgeError::diagnostic(crate::types::BridgeErrorCategory::Config, error),
             )?,
             self.runtime.clone(),
@@ -191,8 +191,8 @@ impl AppHandle {
         let live = match list {
             BridgePagedList::AlbumGrid { .. } => services.subscribe_album_count(false),
             BridgePagedList::Composers { .. } => services.subscribe_composer_count(),
-            BridgePagedList::ComposerPage { artist_id } => services.subscribe_composer_page_count(
-                &artist_id,
+            BridgePagedList::ComposerPage { person_id } => services.subscribe_composer_page_count(
+                &person_id,
                 bae_views::composer_detail::PageParts::Whole,
             ),
             BridgePagedList::AlbumTracks { album_id } => {
@@ -221,12 +221,12 @@ impl AppHandle {
             }
             BridgeList::Artists { .. } => self.services.subscribe_artist_count(),
             BridgeList::Composers { .. } => self.services.subscribe_composer_count(),
-            BridgeList::ComposerPage { artist_id } => self.services.subscribe_composer_page_count(
-                &artist_id,
+            BridgeList::ComposerPage { person_id } => self.services.subscribe_composer_page_count(
+                &person_id,
                 bae_views::composer_detail::PageParts::Whole,
             ),
-            BridgeList::PersonSection { artist_id, section } => {
-                self.services.subscribe_person_section_count(&artist_id, &section.into_core()?)
+            BridgeList::PersonSection { person_id, section } => {
+                self.services.subscribe_person_section_count(&person_id, &section.into_core()?)
             }
             BridgeList::Downloads => self.services.subscribe_download_count(),
             BridgeList::Upcoming { shuffled } => self.services.subscribe_upcoming_count(shuffled),
@@ -239,9 +239,9 @@ impl AppHandle {
             BridgeList::ArtistSearch { text } => {
                 self.services.subscribe_artist_search_count(BridgeList::search_query(&text))
             }
-            BridgeList::PersonMerge { artist_id, text } => self
+            BridgeList::PersonMerge { person_id, text } => self
                 .services
-                .subscribe_person_merge_count(artist_id, BridgeList::search_query(&text)),
+                .subscribe_person_merge_count(person_id, BridgeList::search_query(&text)),
             BridgeList::History { member } => {
                 self.services.subscribe_history_count(BridgeList::history_filter(member)?)
             }

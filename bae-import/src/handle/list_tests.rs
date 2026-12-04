@@ -528,7 +528,7 @@ async fn a_picked_release_is_what_the_row_leads_with() {
     );
     assert_eq!(
         row.reading.album(),
-        Some(&crate::AlbumLine::TitleAndArtists {
+        Some(&crate::AlbumLine::TitleAndPeople {
             title: "Picked Album Title".to_owned(),
             artist_line: bae_types::credits::CreditLine::of_name("Picked Artist Name"),
         })

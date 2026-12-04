@@ -135,7 +135,7 @@ async fn two_credit_mb_release_keeps_both_album_artists() {
     let mut rx = f.handle.subscribe_import(import_id);
     let (_release_id, album_id) = bae_import::test_imports::wait_for_import_complete(&mut rx).await;
 
-    let artists = f.library.records().get_artists_for_album(&album_id).await.unwrap();
+    let artists = f.library.records().get_people_for_album(&album_id).await.unwrap();
     let names: Vec<&str> = artists.iter().map(|a| a.artist.name.as_str()).collect();
     assert_eq!(names, vec!["Artist A", "Artist B"]);
     assert_eq!(artists[1].artist.musicbrainz_artist_id.as_deref(), Some("mb-artist-b"));

@@ -66,7 +66,7 @@ pub struct CreditedName {
     pub join: Option<CreditJoin>,
     /// The artist whose page the name opens, for a line that links its names;
     /// `None` for a line that does not.
-    pub artist_id: Option<String>,
+    pub person_id: Option<String>,
 }
 
 /// A credit list as it prints.
@@ -90,10 +90,10 @@ impl CreditLine {
     ) -> Self {
         let mut names: Vec<CreditedName> = credits
             .into_iter()
-            .map(|(name, join, artist_id)| CreditedName {
+            .map(|(name, join, person_id)| CreditedName {
                 name: name.to_string(),
                 join: join.and_then(CreditJoin::from_stored),
-                artist_id: artist_id.map(str::to_string),
+                person_id: person_id.map(str::to_string),
             })
             .collect();
         if let Some(last) = names.last_mut() {

@@ -221,11 +221,11 @@ async fn a_work_credit_reads_back_with_its_role_and_qualifiers() {
     };
     let mut library = crate::test_fixtures::library::RecordsFixture::new()
         .work(WORK_A, "Work Title")
-        .artist(ARTIST_COMPOSER, "Composer Name");
+        .artist(PERSON_COMPOSER, "Composer Name");
     for kind in CreditRoleKind::ALL {
-        library = library.work_credit(WORK_A, ARTIST_COMPOSER, CreditedAs::of(*kind));
+        library = library.work_credit(WORK_A, PERSON_COMPOSER, CreditedAs::of(*kind));
     }
-    library.work_credit(WORK_A, ARTIST_COMPOSER, stated.clone()).write(&records).await;
+    library.work_credit(WORK_A, PERSON_COMPOSER, stated.clone()).write(&records).await;
 
     let stored = records
         .store

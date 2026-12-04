@@ -16,11 +16,11 @@ async fn library_with_release(root: &TestFolder) -> (Store, String) {
 /// Insert one release of one album and artist into `db`, with no files or
 /// tracks yet, and return its id.
 async fn insert_release(db: &Store) -> String {
-    use bae_records::{DbAlbum, DbArtist, DbRelease};
+    use bae_records::{DbAlbum, DbPerson, DbRelease};
     use time::UtcDateTime;
 
     let records = bae_records::test_fixtures::test_records(db);
-    let artist = DbArtist {
+    let artist = DbPerson {
         id: bae_util::test_ids::test_uuid("artist-1"),
         name: "Test Artist".to_string(),
         sort_name: None,
@@ -28,7 +28,7 @@ async fn insert_release(db: &Store) -> String {
         musicbrainz_artist_id: None,
         created_at: UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     let album = DbAlbum {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         title: "Test Album".to_string(),
@@ -38,7 +38,7 @@ async fn insert_release(db: &Store) -> String {
     };
     records.insert_album(&album).await.unwrap();
     records
-        .insert_album_artist(&bae_records::DbAlbumArtist::new_test(&album.id, &artist.id))
+        .insert_album_person(&bae_records::DbAlbumPerson::new_test(&album.id, &artist.id))
         .await
         .unwrap();
     let release = DbRelease {

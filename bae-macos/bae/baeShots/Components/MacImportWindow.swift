@@ -91,7 +91,7 @@ extension ShotScene {
             PreviewData.candidateItem(
                 PreviewData.boardRow(
                     .lowTideHours,
-                    summary: BridgeAlbumLine.titleAndArtists(
+                    summary: BridgeAlbumLine.titleAndPeople(
                         title: "Low Tide Hours",
                         artistLine: .named("Mara Quill")
                     ),

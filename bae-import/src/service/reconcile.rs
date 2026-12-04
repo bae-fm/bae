@@ -7,22 +7,22 @@
 
 use super::{ImportService, PreparedMetadata};
 
-fn retain_referenced_artists(
-    artists: &mut Vec<bae_records::DbArtist>,
-    new_album: Option<(&bae_records::DbAlbum, &[bae_records::DbAlbumArtist])>,
-    track_artists: &[bae_records::DbTrackArtist],
-    release_artist_roles: &[bae_records::DbReleaseArtistRole],
-    track_artist_roles: &[bae_records::DbTrackArtistRole],
-    work_artists: &[bae_records::DbWorkArtist],
+fn retain_referenced_people(
+    artists: &mut Vec<bae_records::DbPerson>,
+    new_album: Option<(&bae_records::DbAlbum, &[bae_records::DbAlbumPerson])>,
+    track_people: &[bae_records::DbTrackPerson],
+    release_person_roles: &[bae_records::DbReleasePersonRole],
+    track_person_roles: &[bae_records::DbTrackPersonRole],
+    work_people: &[bae_records::DbWorkPerson],
 ) {
-    let album_artists = new_album
+    let album_people = new_album
         .into_iter()
-        .flat_map(|(_, links)| links.iter().map(|link| link.artist_id.as_str()));
-    let referenced: std::collections::HashSet<&str> = album_artists
-        .chain(track_artists.iter().map(|link| link.artist_id.as_str()))
-        .chain(release_artist_roles.iter().map(|role| role.artist_id.as_str()))
-        .chain(track_artist_roles.iter().map(|role| role.artist_id.as_str()))
-        .chain(work_artists.iter().map(|link| link.artist_id.as_str()))
+        .flat_map(|(_, links)| links.iter().map(|link| link.person_id.as_str()));
+    let referenced: std::collections::HashSet<&str> = album_people
+        .chain(track_people.iter().map(|link| link.person_id.as_str()))
+        .chain(release_person_roles.iter().map(|role| role.person_id.as_str()))
+        .chain(track_person_roles.iter().map(|role| role.person_id.as_str()))
+        .chain(work_people.iter().map(|link| link.person_id.as_str()))
         .collect();
     artists.retain(|artist| referenced.contains(artist.id.as_str()));
 }
@@ -45,7 +45,7 @@ impl ImportService {
         parsed: bae_records::ReleaseRows,
         records: Vec<bae_catalogs::records::ReleaseRecord>,
         album_pick: crate::AlbumPick,
-        picked_artists: std::collections::HashSet<String>,
+        picked_people: std::collections::HashSet<String>,
     ) -> Result<PreparedMetadata, crate::ImportError> {
         let bae_records::ReleaseRows {
             album: db_album,
@@ -53,11 +53,11 @@ impl ImportService {
             mediums,
             tracks: track_rows,
             mut artists,
-            mut album_artists,
-            track_artists,
+            mut album_people,
+            track_people,
             work_graph,
-            release_artist_roles,
-            track_artist_roles,
+            release_person_roles,
+            track_person_roles,
         } = parsed;
 
         let album_title = db_album.title.clone();
@@ -72,22 +72,22 @@ impl ImportService {
             db_release.album_id = album_id.clone();
             // The album is already in the library with its own artists;
             // this release's album credits are not written.
-            album_artists.clear();
+            album_people.clear();
         }
         // A new album's id is the commit's to decide, against the library
         // as it stands when the release is written.
 
-        retain_referenced_artists(
+        retain_referenced_people(
             &mut artists,
-            existing_album_id.is_none().then_some((&db_album, album_artists.as_slice())),
-            &track_artists,
-            &release_artist_roles,
-            &track_artist_roles,
-            &work_graph.work_artists,
+            existing_album_id.is_none().then_some((&db_album, album_people.as_slice())),
+            &track_people,
+            &release_person_roles,
+            &track_person_roles,
+            &work_graph.work_people,
         );
-        let picked_artists = artists
+        let picked_people = artists
             .iter()
-            .filter(|artist| picked_artists.contains(&artist.id))
+            .filter(|artist| picked_people.contains(&artist.id))
             .map(|artist| artist.id.clone())
             .collect();
 
@@ -98,13 +98,13 @@ impl ImportService {
             track_rows,
             album_picked_new: album_pick == crate::AlbumPick::New,
             existing_album_id,
-            track_artists,
-            album_artists,
+            track_people,
+            album_people,
             work_graph,
-            release_artist_roles,
-            track_artist_roles,
-            artist_credits: artists,
-            picked_artists,
+            release_person_roles,
+            track_person_roles,
+            person_credits: artists,
+            picked_people,
             records,
             album_title,
         })

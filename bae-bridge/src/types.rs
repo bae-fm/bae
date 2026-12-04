@@ -2,7 +2,6 @@ mod admin_change;
 #[cfg(feature = "cast")]
 mod airplay_code;
 mod album_page;
-mod artist_edit;
 mod configuration;
 #[cfg(desktop)]
 mod conversion;
@@ -27,6 +26,7 @@ mod message;
 mod open_error;
 mod operation_rejection;
 mod pending;
+mod person_edit;
 mod person_merge;
 mod person_page;
 mod person_sources;
@@ -51,7 +51,6 @@ pub use admin_change::*;
 #[cfg(feature = "cast")]
 pub use airplay_code::*;
 pub use album_page::*;
-pub use artist_edit::*;
 pub use configuration::*;
 #[cfg(desktop)]
 pub use cover::*;
@@ -74,6 +73,7 @@ pub use message::*;
 pub use open_error::*;
 pub use operation_rejection::*;
 pub use pending::*;
+pub use person_edit::*;
 pub use person_merge::*;
 pub use person_page::*;
 pub use person_sources::*;

@@ -7,9 +7,9 @@ pub enum EditValidationError {
     #[error("Album title is required")]
     EmptyAlbumTitle,
     #[error("Album must have at least one artist")]
-    NoAlbumArtist,
+    NoAlbumPerson,
     #[error("Artist name is required")]
-    EmptyArtistName,
+    EmptyPersonName,
     #[error("Year must be a number")]
     InvalidYear,
 }

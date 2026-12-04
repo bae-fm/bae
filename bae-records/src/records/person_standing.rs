@@ -10,7 +10,7 @@
 
 coven::fragment!(
     ArtistFieldStanding with raw(part INTEGER, track_id TEXT, position INTEGER, assignment_kind TEXT,
-        artist_id TEXT, name TEXT, sort_name TEXT, musicbrainz_artist_id TEXT,
+        person_id TEXT, name TEXT, sort_name TEXT, musicbrainz_artist_id TEXT,
         discogs_artist_id TEXT, credit_key TEXT, credited_as TEXT, join_phrase TEXT),
         credit_answer(name_key TEXT, mb TEXT, dg TEXT, artist TEXT)
     { part: i64, track_id: Option<String>, field: String },
@@ -19,32 +19,32 @@ coven::fragment!(
             SELECT goes_by.name_key, suggested.id, suggested.name, suggested.sort_name,
                    suggested.musicbrainz_artist_id, suggested.discogs_artist_id,
                    image.version AS image_version
-            FROM @crate::records::credit_rule::ArtistsNamed(names: (
-                     SELECT DISTINCT bae_artist_name_key(typed.name) AS name_key
+            FROM @crate::records::credit_rule::PeopleNamed(names: (
+                     SELECT DISTINCT bae_person_name_key(typed.name) AS name_key
                      FROM raw AS typed
                      WHERE typed.assignment_kind = 'credit'
-                       AND bae_artist_name_key(typed.name) <> '')) AS goes_by
-            JOIN artists AS suggested ON suggested.id = goes_by.artist_id
-            LEFT JOIN @crate::records::files::ArtistImageVersion AS image
+                       AND bae_person_name_key(typed.name) <> '')) AS goes_by
+            JOIN people AS suggested ON suggested.id = goes_by.person_id
+            LEFT JOIN @crate::records::files::PersonImageVersion AS image
                    ON image.id = suggested.id
             ), placed_standing AS (
-            SELECT part, track_id, position, credit, kind, library_artist_id, image_version,
+            SELECT part, track_id, position, credit, kind, library_person_id, image_version,
                 CASE WHEN kind = 'new' THEN (
                     SELECT NULLIF(json_group_array(json_object(
-                        'artist_id', suggestion.id, 'name', suggestion.name,
+                        'person_id', suggestion.id, 'name', suggestion.name,
                         'sort_name', suggestion.sort_name,
                         'musicbrainz_artist_id', suggestion.musicbrainz_artist_id,
                         'discogs_artist_id', suggestion.discogs_artist_id,
                         'image_version', suggestion.image_version)
                         ORDER BY suggestion.name, suggestion.id), '[]')
                     FROM suggestion
-                    WHERE suggestion.name_key = bae_artist_name_key(credit_name))
+                    WHERE suggestion.name_key = bae_person_name_key(credit_name))
                 END AS suggested
                 FROM (
                 SELECT assignment.part, assignment.track_id, assignment.position,
                     assignment.name AS credit_name,
-                    json_object('kind', assignment.assignment_kind, 'artist_id',
-                    assignment.artist_id, 'name', CASE assignment.assignment_kind WHEN 'picked'
+                    json_object('kind', assignment.assignment_kind, 'person_id',
+                    assignment.person_id, 'name', CASE assignment.assignment_kind WHEN 'picked'
                     THEN picked.name WHEN 'credit' THEN assignment.name END, 'sort_name', CASE
                     assignment.assignment_kind WHEN 'picked' THEN picked.sort_name WHEN 'credit'
                     THEN assignment.sort_name END, 'musicbrainz_artist_id', CASE
@@ -57,26 +57,26 @@ coven::fragment!(
                     assignment.join_phrase) AS credit, CASE WHEN assignment.assignment_kind =
                     'picked' THEN 'library' WHEN answer.name_key IS NULL THEN NULL
                     WHEN answer.artist IS NULL THEN 'new' ELSE 'library' END AS kind,
-                    library_artist.id AS library_artist_id,
+                    library_person.id AS library_person_id,
                     library_image.version AS image_version
                 FROM raw AS assignment
-                LEFT JOIN artists AS picked ON picked.id = assignment.artist_id
-                LEFT JOIN artist_credits AS picked_credit ON picked_credit.artist_id =
-                    assignment.artist_id AND picked_credit.name_key = assignment.credit_key
+                LEFT JOIN people AS picked ON picked.id = assignment.person_id
+                LEFT JOIN person_credits AS picked_credit ON picked_credit.person_id =
+                    assignment.person_id AND picked_credit.name_key = assignment.credit_key
                 LEFT JOIN credit_answer AS answer ON assignment.assignment_kind = 'credit' AND
-                    answer.name_key = bae_artist_name_key(assignment.name) AND answer.mb IS
+                    answer.name_key = bae_person_name_key(assignment.name) AND answer.mb IS
                     assignment.musicbrainz_artist_id AND answer.dg IS
                     assignment.discogs_artist_id
-                LEFT JOIN artists AS library_artist ON library_artist.id =
-                    CASE assignment.assignment_kind WHEN 'picked' THEN assignment.artist_id
-                    ELSE json_extract(answer.artist, '$.artist_id') END
-                LEFT JOIN @crate::records::files::ArtistImageVersion AS library_image
-                    ON library_image.id = library_artist.id
+                LEFT JOIN people AS library_person ON library_person.id =
+                    CASE assignment.assignment_kind WHEN 'picked' THEN assignment.person_id
+                    ELSE json_extract(answer.artist, '$.person_id') END
+                LEFT JOIN @crate::records::files::PersonImageVersion AS library_image
+                    ON library_image.id = library_person.id
             )
             ), field_counts AS (
             SELECT part, track_id, COUNT(*) AS total, SUM(kind = 'new') AS new_count,
                 json_group_array(json_object('credit', json(credit), 'kind', kind,
-                'library_artist_id', library_artist_id, 'image_version', image_version,
+                'library_person_id', library_person_id, 'image_version', image_version,
                 'suggested', json(suggested)) ORDER BY position) AS credits
             FROM placed_standing
             GROUP BY part, track_id

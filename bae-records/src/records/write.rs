@@ -13,7 +13,7 @@ coven::fragment!(
 );
 
 coven::write!(
-    InsertArtist(
+    InsertPerson(
         id: &'p str,
         name: &'p str,
         name_key: String,
@@ -23,7 +23,7 @@ coven::write!(
         created_at: String,
     ),
     r#"
-    INSERT INTO artists (
+    INSERT INTO people (
         id, name, name_key, sort_name, discogs_artist_id,
         musicbrainz_artist_id, created_at
     ) VALUES (
@@ -33,11 +33,11 @@ coven::write!(
 "#
 );
 
-pub(super) fn insert_artist_row(conn: &WriteContext<'_>, artist: &DbArtist) -> Result<(), DbError> {
-    conn.run(&InsertArtistParams {
+pub(super) fn insert_person_row(conn: &WriteContext<'_>, artist: &DbPerson) -> Result<(), DbError> {
+    conn.run(&InsertPersonParams {
         id: &artist.id,
         name: &artist.name,
-        name_key: bae_types::text_match::artist_name_key(&artist.name),
+        name_key: bae_types::text_match::person_name_key(&artist.name),
         sort_name: artist.sort_name.as_deref(),
         discogs_artist_id: artist.discogs_artist_id.as_deref(),
         musicbrainz_artist_id: artist.musicbrainz_artist_id.as_deref(),
@@ -48,14 +48,14 @@ pub(super) fn insert_artist_row(conn: &WriteContext<'_>, artist: &DbArtist) -> R
 
 // Give the artist `id` each of these that it has none of.
 coven::write!(
-    FillArtistIds(
+    FillPersonIds(
         id: &'p str,
         discogs_artist_id: Option<&'p str>,
         musicbrainz_artist_id: Option<&'p str>,
         sort_name: Option<&'p str>,
     ),
     r#"
-    UPDATE artists SET
+    UPDATE people SET
         discogs_artist_id = COALESCE(discogs_artist_id, :discogs_artist_id),
         musicbrainz_artist_id = COALESCE(musicbrainz_artist_id, :musicbrainz_artist_id),
         sort_name = COALESCE(sort_name, :sort_name)
@@ -63,14 +63,14 @@ coven::write!(
 "#
 );
 
-pub(super) fn update_artist_external_ids_row(
+pub(super) fn update_person_external_ids_row(
     conn: &WriteContext<'_>,
     id: &str,
     discogs_artist_id: Option<&str>,
     musicbrainz_artist_id: Option<&str>,
     sort_name: Option<&str>,
 ) -> Result<usize, DbError> {
-    Ok(conn.run(&FillArtistIdsParams {
+    Ok(conn.run(&FillPersonIdsParams {
         id,
         discogs_artist_id,
         musicbrainz_artist_id,
@@ -141,9 +141,9 @@ pub fn upsert_album_row(conn: &WriteContext<'_>, album: &DbAlbum) -> Result<(), 
 }
 
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
-pub(super) fn insert_album_artist_row(
+pub(super) fn insert_album_person_row(
     conn: &WriteContext<'_>,
-    aa: &DbAlbumArtist,
+    aa: &DbAlbumPerson,
 ) -> Result<(), DbError> {
     insert_album_credit(conn, aa, &aa.created_at.to_rfc3339())
 }
@@ -532,7 +532,7 @@ pub fn insert_track_row(conn: &WriteContext<'_>, track: &DbTrack) -> Result<(), 
     Ok(())
 }
 
-pub fn insert_track_artist_row(conn: &WriteContext<'_>, ta: &DbTrackArtist) -> Result<(), DbError> {
+pub fn insert_track_person_row(conn: &WriteContext<'_>, ta: &DbTrackPerson) -> Result<(), DbError> {
     insert_track_credit(conn, ta, &ta.created_at.to_rfc3339())
 }
 
@@ -589,16 +589,16 @@ pub fn write_release_records(
 }
 
 coven::write!(
-    ClearAlbumArtists(album_id: &'p str),
-    "DELETE FROM album_artists WHERE album_id = :album_id"
+    ClearAlbumPeople(album_id: &'p str),
+    "DELETE FROM album_people WHERE album_id = :album_id"
 );
 
-/// Make `album_id`'s credit list exactly `artists`. An artist of another
+/// Make `album_id`'s credit list exactly `people`. An artist of another
 /// album is a bug of the caller's, which panics in the store's work.
-pub fn replace_album_artists(
+pub fn replace_album_people(
     conn: &WriteContext<'_>,
     album_id: &str,
-    artists: &[DbAlbumArtist],
+    artists: &[DbAlbumPerson],
     now: &str,
 ) -> Result<(), DbError> {
     if let Some(stray) = artists.iter().find(|aa| aa.album_id != album_id) {
@@ -607,7 +607,7 @@ pub fn replace_album_artists(
             stray.album_id
         );
     }
-    conn.run(&ClearAlbumArtistsParams { album_id })?;
+    conn.run(&ClearAlbumPeopleParams { album_id })?;
     for aa in artists {
         insert_album_credit(conn, aa, now)?;
     }
@@ -616,20 +616,20 @@ pub fn replace_album_artists(
 
 #[cfg(desktop)]
 coven::write!(
-    ClearTrackArtists(track_id: &'p str),
-    "DELETE FROM track_artists WHERE track_id = :track_id"
+    ClearTrackPeople(track_id: &'p str),
+    "DELETE FROM track_people WHERE track_id = :track_id"
 );
 
 #[cfg(desktop)]
-/// Make each track of `track_ids` credit exactly its `artists`. Callers pass
-/// the affected track ids explicitly because `artists` may not cover every
+/// Make each track of `track_ids` credit exactly its `people`. Callers pass
+/// the affected track ids explicitly because `people` may not cover every
 /// track (a track legitimately has no per-track artists when it inherits from
 /// the album). An artist of a track outside `track_ids` is a bug of the
 /// caller's, which panics in the store's work.
-pub(super) fn replace_track_artists(
+pub(super) fn replace_track_people(
     conn: &WriteContext<'_>,
     track_ids: &[&str],
-    artists: &[DbTrackArtist],
+    artists: &[DbTrackPerson],
     now: &str,
 ) -> Result<(), DbError> {
     if let Some(stray) = artists.iter().find(|ta| !track_ids.contains(&ta.track_id.as_str())) {
@@ -639,7 +639,7 @@ pub(super) fn replace_track_artists(
         );
     }
     for track_id in track_ids {
-        conn.run(&ClearTrackArtistsParams { track_id })?;
+        conn.run(&ClearTrackPeopleParams { track_id })?;
         for ta in artists.iter().filter(|ta| ta.track_id == *track_id) {
             insert_track_credit(conn, ta, now)?;
         }
@@ -648,34 +648,34 @@ pub(super) fn replace_track_artists(
 }
 
 coven::write!(
-    InsertAlbumArtist(
+    InsertAlbumPerson(
         id: &'p str,
         album_id: &'p str,
-        artist_id: &'p str,
+        person_id: &'p str,
         position: u32,
         credit_key: Option<String>,
         join_phrase: Option<&'p str>,
         created_at: &'p str,
     ),
     r#"
-    INSERT INTO album_artists
-        (id, album_id, artist_id, position, credit_key, join_phrase, created_at)
-    VALUES (:id, :album_id, :artist_id, :position, :credit_key, :join_phrase, :created_at)
+    INSERT INTO album_people
+        (id, album_id, person_id, position, credit_key, join_phrase, created_at)
+    VALUES (:id, :album_id, :person_id, :position, :credit_key, :join_phrase, :created_at)
 "#
 );
 
 /// Insert `credit` as a place of its album's credit list, made at `created_at`.
 fn insert_album_credit(
     conn: &WriteContext<'_>,
-    credit: &DbAlbumArtist,
+    credit: &DbAlbumPerson,
     created_at: &str,
 ) -> Result<(), DbError> {
     let credit_key =
-        settle_credit_name(conn, &credit.artist_id, credit.credit.as_ref(), created_at)?;
-    conn.run(&InsertAlbumArtistParams {
+        settle_credit_name(conn, &credit.person_id, credit.credit.as_ref(), created_at)?;
+    conn.run(&InsertAlbumPersonParams {
         id: &credit.id,
         album_id: &credit.album_id,
-        artist_id: &credit.artist_id,
+        person_id: &credit.person_id,
         position: credit.position,
         credit_key,
         join_phrase: credit.join_phrase.as_deref(),
@@ -685,34 +685,34 @@ fn insert_album_credit(
 }
 
 coven::write!(
-    InsertTrackArtist(
+    InsertTrackPerson(
         id: &'p str,
         track_id: &'p str,
-        artist_id: &'p str,
+        person_id: &'p str,
         position: u32,
         credit_key: Option<String>,
         join_phrase: Option<&'p str>,
         created_at: &'p str,
     ),
     r#"
-    INSERT INTO track_artists
-        (id, track_id, artist_id, position, credit_key, join_phrase, created_at)
-    VALUES (:id, :track_id, :artist_id, :position, :credit_key, :join_phrase, :created_at)
+    INSERT INTO track_people
+        (id, track_id, person_id, position, credit_key, join_phrase, created_at)
+    VALUES (:id, :track_id, :person_id, :position, :credit_key, :join_phrase, :created_at)
 "#
 );
 
 /// Insert `credit` as a place of its track's credit list, made at `created_at`.
 fn insert_track_credit(
     conn: &WriteContext<'_>,
-    credit: &DbTrackArtist,
+    credit: &DbTrackPerson,
     created_at: &str,
 ) -> Result<(), DbError> {
     let credit_key =
-        settle_credit_name(conn, &credit.artist_id, credit.credit.as_ref(), created_at)?;
-    conn.run(&InsertTrackArtistParams {
+        settle_credit_name(conn, &credit.person_id, credit.credit.as_ref(), created_at)?;
+    conn.run(&InsertTrackPersonParams {
         id: &credit.id,
         track_id: &credit.track_id,
-        artist_id: &credit.artist_id,
+        person_id: &credit.person_id,
         position: credit.position,
         credit_key,
         join_phrase: credit.join_phrase.as_deref(),

@@ -299,9 +299,9 @@ async fn an_artist_cover_art_is_the_artist_image() {
     let image = bae_catalogs::test_image_host::cover_png();
     lib.library
         .manager()
-        .write_test_artist_image(
-            &bae_records::DbArtistImage {
-                artist_id,
+        .write_test_person_image(
+            &bae_records::DbPersonImage {
+                person_id: artist_id,
                 content_type: bae_util::content_type::ContentType::Png,
                 origin_url: None,
             },
@@ -343,7 +343,7 @@ async fn musicbrainz_id_surfaces_when_present() {
     // coven takes only canonical UUIDs on a synced row, so the fixture ids are
     // UUIDs derived from readable monikers.
     let artist_id = bae_util::test_ids::test_uuid("mb-artist-1");
-    let artist = DbArtist {
+    let artist = DbPerson {
         id: artist_id.clone(),
         name: "MB Artist".to_string(),
         sort_name: None,
@@ -351,7 +351,7 @@ async fn musicbrainz_id_surfaces_when_present() {
         musicbrainz_artist_id: Some("mbid-abc-123".to_string()),
         created_at: time::UtcDateTime::now(),
     };
-    library.manager().insert_artist(&artist).await.unwrap();
+    library.manager().insert_person(&artist).await.unwrap();
     let now = time::UtcDateTime::now();
     let album = DbAlbum {
         id: bae_util::test_ids::test_uuid("mb-album-1"),
@@ -392,7 +392,7 @@ async fn musicbrainz_id_surfaces_when_present() {
         .manager()
         .insert_album_with_release_and_tracks(
             &album,
-            &[bae_records::DbAlbumArtist::new_test(&album.id, &artist.id)],
+            &[bae_records::DbAlbumPerson::new_test(&album.id, &artist.id)],
             &release,
             &[medium],
             &[track],
@@ -561,7 +561,7 @@ async fn an_album_prints_its_credit_line_and_lists_every_credited_artist() {
     for (id, name) in [(&artist_a, "Artist A"), (&artist_b, "Artist B")] {
         library
             .manager()
-            .insert_artist(&DbArtist {
+            .insert_person(&DbPerson {
                 id: id.clone(),
                 name: name.to_string(),
                 sort_name: None,
@@ -590,16 +590,16 @@ async fn an_album_prints_its_credit_line_and_lists_every_credited_artist() {
         created_at: now,
     };
     let credits = [
-        bae_records::DbAlbumArtist {
+        bae_records::DbAlbumPerson {
             join_phrase: Some(" & ".to_string()),
-            ..bae_records::DbAlbumArtist::new(&coven::UuidIds, &album.id, &artist_a, 0, now)
+            ..bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, &artist_a, 0, now)
         },
-        bae_records::DbAlbumArtist {
+        bae_records::DbAlbumPerson {
             credit: Some(bae_records::credits::CreditName {
                 key: "b alias".to_string(),
                 name: "B Alias".to_string(),
             }),
-            ..bae_records::DbAlbumArtist::new(&coven::UuidIds, &album.id, &artist_b, 1, now)
+            ..bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, &artist_b, 1, now)
         },
     ];
     library

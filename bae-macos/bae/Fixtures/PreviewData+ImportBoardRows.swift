@@ -118,7 +118,7 @@ extension PreviewData {
             candidateItem(
                 boardRow(
                     .fieldRecordings,
-                    summary: BridgeAlbumLine.titleAndArtists(
+                    summary: BridgeAlbumLine.titleAndPeople(
                         title: "Field Recordings",
                         artistLine: .named("Mara Quill")
                     ),
@@ -171,7 +171,7 @@ extension PreviewData {
             candidateItem(
                 boardRow(
                     .smallHours,
-                    summary: BridgeAlbumLine.titleAndArtists(
+                    summary: BridgeAlbumLine.titleAndPeople(
                         title: "Small Hours",
                         artistLine: .named("Tomas Brell")
                     ),
@@ -198,7 +198,7 @@ extension PreviewData {
     ) -> BridgeTriageRow {
         boardRow(
             .lowTideHours,
-            summary: BridgeAlbumLine.titleAndArtists(
+            summary: BridgeAlbumLine.titleAndPeople(
                 title: "Low Tide Hours",
                 artistLine: .named("Mara Quill")
             ),
@@ -218,7 +218,7 @@ extension PreviewData {
     ) -> BridgeTriageRow {
         boardRow(
             folder.folder,
-            summary: BridgeAlbumLine.titleAndArtists(
+            summary: BridgeAlbumLine.titleAndPeople(
                 title: folder.album,
                 artistLine: .named(folder.artist)
             ),
@@ -244,7 +244,7 @@ extension PreviewData {
             candidateItem(
                 boardRow(
                     .longWeekend,
-                    summary: BridgeAlbumLine.titleAndArtists(
+                    summary: BridgeAlbumLine.titleAndPeople(
                         title: "Long Weekend",
                         artistLine: .named("The Cold Assassins")
                     ),
@@ -262,7 +262,7 @@ extension PreviewData {
     {
         boardRow(
             .paperLanterns,
-            summary: BridgeAlbumLine.titleAndArtists(
+            summary: BridgeAlbumLine.titleAndPeople(
                 title: "Paper Lanterns",
                 artistLine: .named("The Cold Assassins")
             ),

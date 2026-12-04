@@ -265,14 +265,14 @@ mirror_enum! {
 pub enum BridgeLibraryImageType {
     Cover,
     Artist,
-    ArtistPicture,
+    PersonPicture,
 }
 
 mirror_enum! {
     BridgeLibraryImageType = bae_records::LibraryImageType,
     from_core: pub(crate) fn,
     into_core: pub(crate) fn,
-    variants: { Cover, Artist, ArtistPicture },
+    variants: { Cover, Artist, PersonPicture },
 }
 
 /// A reference to a curated library image (a release cover or an artist

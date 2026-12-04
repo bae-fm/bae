@@ -5,7 +5,7 @@ use crate::*;
 
 /// The first 100 rows of the artist list under `sort`, as its window reads
 /// them.
-pub(crate) async fn listed_artists(
+pub(crate) async fn listed_people(
     db: &Store,
     sort: &[ArtistSortCriterion],
 ) -> Vec<DbArtistSummary> {
@@ -20,7 +20,7 @@ pub(crate) async fn listed_artists(
 }
 
 /// How many artists the artist list holds.
-pub(crate) async fn artist_count(db: &Store) -> u64 {
+pub(crate) async fn person_count(db: &Store) -> u64 {
     let length = db.read_row(crate::artist::ArtistListLengthParams {}).await.unwrap();
     crate::list_count(length.entries).unwrap()
 }
@@ -33,12 +33,12 @@ pub(crate) struct PersonPageRead {
     pub album_count: u64,
 }
 
-/// The page of `artist_id`, read through the queries the person page follows.
-pub(crate) async fn person_page(db: &Store, artist_id: &str) -> PersonPageRead {
+/// The page of `person_id`, read through the queries the person page follows.
+pub(crate) async fn person_page(db: &Store, person_id: &str) -> PersonPageRead {
     use crate::person_page::PersonSectionKind;
     let views = LibraryViews::new(db.clone());
     let head = views
-        .subscribe_person_head(Some(artist_id.into()))
+        .subscribe_person_head(Some(person_id.into()))
         .next_inline()
         .await
         .expect("the query stays open")
@@ -46,7 +46,7 @@ pub(crate) async fn person_page(db: &Store, artist_id: &str) -> PersonPageRead {
         .unwrap();
     let albums = views
         .subscribe_person_album_window(
-            artist_id,
+            person_id,
             &PersonSectionKind::Albums,
             ListWindow { from: None, limit: 100 },
         )
@@ -60,7 +60,7 @@ pub(crate) async fn person_page(db: &Store, artist_id: &str) -> PersonPageRead {
         .map(|(album, _key)| album)
         .collect();
     let album_count = views
-        .subscribe_person_album_count(artist_id, &PersonSectionKind::Albums)
+        .subscribe_person_album_count(person_id, &PersonSectionKind::Albums)
         .next_inline()
         .await
         .expect("the query stays open")
@@ -68,11 +68,11 @@ pub(crate) async fn person_page(db: &Store, artist_id: &str) -> PersonPageRead {
     PersonPageRead { head, albums, album_count }
 }
 
-/// The rows of the composer page of `artist_id` from its top, as its window
+/// The rows of the composer page of `person_id` from its top, as its window
 /// reads them.
-pub(crate) async fn composer_page_rows(db: &Store, artist_id: &str) -> Vec<DbComposerDetailRow> {
+pub(crate) async fn composer_page_rows(db: &Store, person_id: &str) -> Vec<DbComposerDetailRow> {
     LibraryViews::new(db.clone())
-        .subscribe_composer_detail_window(artist_id, ListWindow { from: None, limit: 100 })
+        .subscribe_composer_detail_window(person_id, ListWindow { from: None, limit: 100 })
         .next_inline()
         .await
         .expect("the query stays open")

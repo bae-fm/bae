@@ -96,7 +96,7 @@ extension MappingFixtures {
         BridgeRawTrackEdit(
             id: "import-track-\(index)",
             title: title,
-            artistAssignments: .albumArtists,
+            personAssignments: .albumPeople,
             file: file
         )
     }
@@ -311,7 +311,7 @@ extension MappingFixtures {
                             track: BridgeRawTrackEdit(
                                 id: "file-tags-track-\(index - 1)",
                                 title: "Track \(index)",
-                                artistAssignments: .albumArtists,
+                                personAssignments: .albumPeople,
                                 file: .standalone(fileId: "\(index).flac")
                             ),
                             lengthMs: UInt64(200_000 + index * 1000)
@@ -329,7 +329,7 @@ extension MappingFixtures {
 
     static let albumEdit = BridgeRawReleaseEdit(
         albumTitle: "Album Title",
-        albumArtistAssignments: [artistCredit("Artist Name")],
+        albumPersonAssignments: [artistCredit("Artist Name")],
         albumYear: "1987",
         pressing: BridgeRawPressingEdit(
             year: "1996",
@@ -345,7 +345,7 @@ extension MappingFixtures {
 
     static let blankEdit = BridgeRawReleaseEdit(
         albumTitle: "",
-        albumArtistAssignments: [],
+        albumPersonAssignments: [],
         albumYear: "",
         pressing: BridgeRawPressingEdit(
             year: "",
@@ -407,7 +407,7 @@ extension MappingFixtures {
                     metadataDraft: edit,
                     pressingOffers: PreviewData.pressingOffers,
                     releaseLines: nil,
-                    albumArtists: nil,
+                    albumPeople: nil,
                     metadataDraftIsBlank: edit.albumTitle.isEmpty,
                     metadataProvenance: metadataProvenance,
                     releaseLink: releaseLink,

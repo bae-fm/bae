@@ -5,12 +5,12 @@
 use crate::candidate_runtime::IdentificationChange;
 use crate::tables::import_list::placement::tests::*;
 use crate::tables::import_list::tests::*;
-use crate::{ArtistAssignment, CandidateEditField, Credited};
+use crate::{CandidateEditField, Credited, PersonAssignment};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::credits::ArtistCredit;
 use bae_catalogs::search::MetadataResult;
 use bae_identify::TerminalVerdict;
-use bae_records::test_fixtures::artists_apart::{meet_musicbrainz_artist, musicbrainz_artist};
+use bae_records::test_fixtures::people_apart::{meet_musicbrainz_artist, musicbrainz_artist};
 use bae_records::test_fixtures::test_records;
 
 /// The draft counts only while its state describes the folder's current
@@ -58,7 +58,7 @@ const PICKED_MUSICBRAINZ: &str = "picked-artist-mbid";
 /// when that differs, followed by `join`.
 fn credited(name: &str, credited_as: Option<&str>, join: Option<&str>) -> Credited {
     Credited {
-        artist: ArtistAssignment::Credit {
+        artist: PersonAssignment::Credit {
             credit: ArtistCredit {
                 credited_as: credited_as.map(str::to_string),
                 name: name.to_string(),
@@ -71,10 +71,10 @@ fn credited(name: &str, credited_as: Option<&str>, join: Option<&str>) -> Credit
     }
 }
 
-/// The name the library holds for artist `artist_id`.
-async fn artist_name(db: &bae_store::Store, artist_id: &str) -> String {
+/// The name the library holds for artist `person_id`.
+async fn person_name(db: &bae_store::Store, person_id: &str) -> String {
     test_records(db)
-        .find_artist_by_id(artist_id)
+        .find_person_by_id(person_id)
         .await
         .unwrap()
         .expect("the library holds the artist")
@@ -106,9 +106,9 @@ fn the_album_credits_print_as_one_line() {
             shown("First Artist, Printed Second")
         );
         let picked = Credited {
-            artist: ArtistAssignment::Picked {
-                artist: bae_records::ExistingArtist {
-                    artist_id: picked_id.clone(),
+            artist: PersonAssignment::Picked {
+                artist: bae_records::ExistingPerson {
+                    person_id: picked_id.clone(),
                     name: "Picked Artist".to_string(),
                     sort_name: None,
                     musicbrainz_artist_id: Some(PICKED_MUSICBRAINZ.to_string()),
@@ -137,7 +137,7 @@ fn the_album_credits_print_as_one_line() {
                 devices.resume().await;
                 devices
                     .settle("the picked artist's new name", async |_, db| {
-                        artist_name(db, &musicbrainz_artist(PICKED_MUSICBRAINZ)).await
+                        person_name(db, &musicbrainz_artist(PICKED_MUSICBRAINZ)).await
                             == "Renamed Artist"
                     })
                     .await;
@@ -150,7 +150,7 @@ fn the_album_credits_print_as_one_line() {
         let entered = |name: &str| bae_store::EnteredName::parse(name).unwrap();
         assert_eq!(
             lib.moved_after(async {
-                records.add_artist_credit_name(&picked_id, &entered("Other Name")).await.unwrap()
+                records.add_person_credit_name(&picked_id, &entered("Other Name")).await.unwrap()
             })
             .await,
             shown("First Artist, Printed Second, Other Name")
@@ -158,7 +158,7 @@ fn the_album_credits_print_as_one_line() {
         assert_eq!(
             lib.moved_after(async {
                 records
-                    .rename_artist_credit_name(&picked_id, &other_name.key, &entered("Other NAME"))
+                    .rename_person_credit_name(&picked_id, &other_name.key, &entered("Other NAME"))
                     .await
                     .unwrap()
             })
@@ -167,7 +167,7 @@ fn the_album_credits_print_as_one_line() {
         );
         assert_eq!(
             lib.moved_after(async {
-                records.remove_artist_credit_name(&picked_id, &other_name.key).await.unwrap()
+                records.remove_person_credit_name(&picked_id, &other_name.key).await.unwrap()
             })
             .await,
             shown("First Artist, Printed Second, Renamed Artist")
@@ -191,7 +191,7 @@ fn the_album_credits_print_as_one_line() {
                 devices.resume().await;
                 devices
                     .settle("the other artist's new name", async |_, db| {
-                        artist_name(db, &musicbrainz_artist("other-artist-mbid")).await
+                        person_name(db, &musicbrainz_artist("other-artist-mbid")).await
                             == "Still Other"
                     })
                     .await;

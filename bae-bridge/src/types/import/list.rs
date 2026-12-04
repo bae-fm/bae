@@ -321,7 +321,7 @@ pub struct BridgeCandidateDraftPane {
     /// The draft's album artists, each with how it stands to the library, as
     /// the pane's live read found them; each mapping row carries its track's
     /// own. `None` when the draft names no album artist.
-    pub album_artists: Option<crate::types::BridgeArtistField>,
+    pub album_people: Option<crate::types::BridgeArtistField>,
     /// Whether the draft contains no authored or sourced metadata.
     pub metadata_draft_is_blank: bool,
     /// Where the current draft began, absent for direct entry and after clear.

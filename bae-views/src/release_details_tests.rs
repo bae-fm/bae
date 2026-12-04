@@ -403,7 +403,7 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
             .artist_line
             .names()
             .iter()
-            .map(|credited| credited.artist_id.clone())
+            .map(|credited| credited.person_id.clone())
             .collect::<Vec<_>>(),
         vec![Some(id(PIA))]
     );
@@ -495,7 +495,7 @@ async fn a_name_carries_the_artists_main_picture() {
     };
     assert_eq!(musician(&details_of(&db).await).picture, None);
 
-    let version = bae_records::test_fixtures::live_query::write_artist_image(
+    let version = bae_records::test_fixtures::live_query::write_person_image(
         &records,
         &id(PIA),
         "artist image bytes",
@@ -557,7 +557,7 @@ async fn a_credit_carries_the_picture_of_its_first_person_who_has_one() {
     };
     assert_eq!(credit(&details_of(&db).await).picture, None);
 
-    let version = bae_records::test_fixtures::live_query::write_artist_image(
+    let version = bae_records::test_fixtures::live_query::write_person_image(
         &records,
         &id(PIA),
         "artist image bytes",

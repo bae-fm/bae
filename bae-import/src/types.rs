@@ -14,10 +14,10 @@ mod progress;
 pub use progress::*;
 mod candidate_edit_field;
 pub use candidate_edit_field::{CandidateEditField, DraftFieldEdit, PressingFactEdit};
-mod artist_assignment;
-pub use artist_assignment::{
-    credited_line, ArtistAssignment, ArtistField, ArtistStanding, ArtistsStanding, Credited,
-    StandingCredit, SuggestedArtist, TrackArtistAssignments,
+mod person_assignment;
+pub use person_assignment::{
+    credited_line, ArtistField, Credited, PeopleStanding, PersonAssignment, PersonStanding,
+    StandingCredit, SuggestedPerson, TrackPersonAssignments,
 };
 mod raw_release_edit;
 mod release_edit_display;

@@ -682,11 +682,11 @@ Artists credit albums, releases, tracks and works:
 
 | Credit | Table | What it says |
 |---|---|---|
-| An album's artists | `album_artists` | who the album is by, in credit order |
-| A track's artists | `track_artists` | who the track is by, in credit order; a track with none is by the album's artists |
-| A release's roles | `release_artist_roles` | who did what on the release: one of bae's roles (Appendix H) or the catalog's own words, with their qualifiers |
-| A track's roles | `track_artist_roles` | who did what on the track, in the same terms |
-| A work's artists | `work_artists` | who is credited on the work, and in what role: one of bae's roles (Appendix H) or the catalog's own words, with their qualifiers |
+| An album's artists | `album_people` | who the album is by, in credit order |
+| A track's artists | `track_people` | who the track is by, in credit order; a track with none is by the album's artists |
+| A release's roles | `release_person_roles` | who did what on the release: one of bae's roles (Appendix H) or the catalog's own words, with their qualifiers |
+| A track's roles | `track_person_roles` | who did what on the track, in the same terms |
+| A work's artists | `work_people` | who is credited on the work, and in what role: one of bae's roles (Appendix H) or the catalog's own words, with their qualifiers |
 
 An artist row holds a name, a sort name, and the artist's MusicBrainz and
 Discogs ids where known. It carries the person's kept pictures, one of them the main picture (§4.1), and a bio and links for each library language (§5.3).
@@ -735,15 +735,15 @@ identification title search, the folder name of Save as) joins plain names with
 as its own value, ARTIST repeated for the track's credits and ALBUMARTIST
 repeated for the album's, and join nothing. A track's line is its own credits,
 else its album's. Each credit still names its artist, so the artist's page
-lists the album and Subsonic lists every credited artist in `artists` (its
+lists the album and Subsonic lists every credited artist in `people` (its
 one `artistId` is the first credit's).
 
-**An artist's other names.** `artists.name` is the name an artist goes by.
+**An artist's other names.** `people.name` is the name an artist goes by.
 The other names a credit prints for it, a MusicBrainz credit name or a
 Discogs name variation (`anv`) that is not the artist's own (the spaces
 around either aside), on an album or track credit, a role credit (a release's
 or a track's) or a work's artist, are the
-artist's `artist_credits`, keyed by the artist and the folded name: one
+artist's `person_credits`, keyed by the artist and the folded name: one
 printed name of an artist is one row. A credit links one of them,
 or none to print the artist's own name; it is never text. Importing decides
 it once the artist is: a printed name that folds to the artist's own links
@@ -832,7 +832,7 @@ gone, full once the picture and the name are wholly gone. On Android the bar
 does the same, with the tint Material gives a bar once content is under it.
 
 **Band membership.** A band's members and a person's bands are rows between
-two artists, each with what the member plays in the band (`artist_members`).
+two artists, each with what the member plays in the band (`person_members`).
 They sync and show offline like the rest of the page. A catalog states them for
 the person linked to it: MusicBrainz' member-of-band relationships with their
 instruments, else Discogs' members and groups, which name no instrument. Storing
@@ -956,7 +956,7 @@ Merging records that one artist was absorbed into the other; both rows stay, so
 a credit naming the absorbed artist still resolves. Every read shows the
 survivor: the page of an artist merged away, open or opened later, shows the
 artist it merged into. A chain of merges shows its last artist. The artist each artist
-shows as is kept on the device (`artist_shown_as`), written in the same write
+shows as is kept on the device (`person_shown_as`), written in the same write
 as the artist or the merge that decides it. No write deletes a merge; an
 artist a merge names stays while the merge does, and any other artist is
 deleted by the write that leaves nothing crediting it (§2.1), with its other
@@ -3369,7 +3369,7 @@ person. A row references its image by the id of a coven file, the record coven
 keeps of the bytes
 ([coven §17.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#172-files-and-references)):
 `browse_file`, `large_file` and `original_file` of `covers`, the `file` column
-of `release_file_previews` and of `artist_images`, `avatar_id` of `profiles`. A coven file never changes its
+of `release_file_previews` and of `person_images`, `avatar_id` of `profiles`. A coven file never changes its
 bytes, so changing a cover stages new files and points the release's cover row
 at them in one write; the old files go with their last reference, and coven
 deletes their stored bytes once nothing refers to them
@@ -5340,7 +5340,7 @@ with:
   write setting one goes out at once and other devices see the file on its
   uploading device until it is stored; `browse_file` and `large_file` on
   `covers`, `preview_file` on `release_embedded_pictures`, `file` on
-  `release_file_previews` and `artist_images` and
+  `release_file_previews` and `person_images` and
   `avatar_id` on `profiles` are bound, so
   a write setting one goes out only once its file is stored, together with it
   (§4.1): with coven's default limit of 1.5 MiB, except `browse_file` (4 MiB)
@@ -5349,7 +5349,7 @@ with:
 bae declares its kinds of file when the store opens, each a coven
 *namespace* with its kind and this device's cache budget (§4.3):
 `release_files`, the person's own; `cover_browse`, `cover_large`,
-`cover_originals`, `embedded_pictures`, `release_previews`, `artist_images` and `avatars`, bae's own. Each file is downloaded when it is first read.
+`cover_originals`, `embedded_pictures`, `release_previews`, `person_images` and `avatars`, bae's own. Each file is downloaded when it is first read.
 
 Appendix B lists every declaration. Every table bae creates is either
 declared or listed as device-local, so a new table stays on one device only
@@ -7430,20 +7430,20 @@ All sync.
 
 | Table | One row per |
 |---|---|
-| `artists` | artist: name, the source the person picked the name from, folded name, sort name, MusicBrainz and Discogs ids |
-| `artist_credits` | another name a credit prints for an artist, keyed by the artist and the folded name (§2.3) |
-| `artist_merges` | artist absorbed into another (§2.3); the view `merged_artist_survivors` follows each chain to the artist it shows as |
+| `people` | each person a release or work credits: name, the source the person picked the name from, folded name, sort name, MusicBrainz and Discogs ids |
+| `person_credits` | another name a credit prints for an artist, keyed by the artist and the folded name (§2.3) |
+| `person_merges` | artist absorbed into another (§2.3); the view `merged_person_survivors` follows each chain to the artist it shows as |
 | `labels` | record label: name, name key, MusicBrainz and Discogs ids (§2.3) |
 | `label_merges` | label absorbed into another (§2.3); the view `merged_label_survivors` follows each chain to the label it shows as, for the triggers that fill `label_shown_as` |
-| `artist_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
-| `artist_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
-| `artist_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
-| `artist_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
-| `artist_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments, keyed by the band and the member (§2.3). Owned by the records domain |
+| `person_images` | a picture kept for an artist, any number each (§2.3), with its own id: its artist, the coven file it references (`file`), with an index by it, its type, the address of the source picture a Keep or an import copied (none for a picked file) and its place among the artist's pictures. Owned by the records domain, with the artist |
+| `person_main_pictures` | the one kept picture an artist's page shows, keyed by the artist. Owned by the records domain |
+| `person_texts` | an artist's bio in one language: the text and its source (Wikipedia, Discogs or MusicBrainz), and the source the language's links were picked from, keyed by the artist and the language tag. A row exists only while the artist keeps a bio or a link in that language. Owned by the records domain |
+| `person_links` | an artist's links in one language, each a web address with its position. Owned by the records domain |
+| `person_members` | a membership: a band and one of its members, both artists, with what the member plays there as a JSON list of instruments, keyed by the band and the member (§2.3). Owned by the records domain |
 | `albums` | album: title, year, compilation flag |
-| `album_artists` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
+| `album_people` | album's credit, one per place in its list, from position 0: its artist, the other name it prints (none: the artist's own) and what follows it |
 | `works` | MusicBrainz work |
-| `work_artists` | work's credited artist, in order, with the role it holds (a key of bae's list, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
+| `work_people` | work's credited artist, in order, with the role it holds (a key of bae's list, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
 | `work_parts` | work inside a larger work, in order |
 | `releases` | pressing: its album and place in the album's order (§2.1), name, year, country or region, status, packaging, source folder name (its text, escaped as a file's name is, §3.1; never empty), album loudness and peak |
 | `release_labels` | a release's labels: each at its position in the list, the library label it names and the catalog number it gives the pressing, either or both (§2.1) |
@@ -7455,12 +7455,12 @@ All sync.
 | `release_embedded_picture_files` | audio file of the release whose tags hold an embedded picture, keyed by the picture and the release file, with an index by the file; deleting either deletes it |
 | `release_file_previews` | preview of an image file of a release, keyed by the release file: the coven file it references (`file`), with an index by it, and its type; deleting the file deletes it |
 | `release_files` | file of a release: name (its path in the release, each byte of it that isn't UTF-8 escaped, §3.1; none of its `/`-separated names empty), type, the role the scan gave it (audio, and only audio, stating audio facts) and, for a document and only a document, its kind, the audio facts the scan read, and the coven file it references (`file`, required), whose record holds its size and where it is, with an index by it; with an index of each release's files in `natural_order` of their names, id breaking a tie, the order every list of a release's files shows, read from the index; and by content type, name and id breaking a tie, another order a release's file table sorts by, read from its index forward or backward. Its order by size sorts the release's files by their coven files' sizes |
-| `release_artist_roles` | credit on a release, with the role it holds (a key of bae's list, `instrument` with an instrument's id, `voice` with a voice's id, `performer` with the catalog's words for its part, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
+| `release_person_roles` | credit on a release, with the role it holds (a key of bae's list, `instrument` with an instrument's id, `voice` with a voice's id, `performer` with the catalog's words for its part, or `stated` with the catalog's words) and its qualifiers, and the other name it prints (none: the artist's own) |
 | `release_records` | catalog record of a release: pressing or album, key, album key; bae builds its URL from these as it reads the record, from a key it checked before it stored it (§2.5) |
 | `release_mediums` | a release's medium: its position, carrier and number of sides (§2.2) |
 | `tracks` | track: title, place (its medium, side and number, all required), length (required: the import measures every track's audio), the length its source lists (none where the source lists none), playing order |
-| `track_artists` | track's own credit, one per place in its list, from position 0, as an album's |
-| `track_artist_roles` | credit on a track, with its role, qualifiers and printed name as a release's |
+| `track_people` | track's own credit, one per place in its list, from position 0, as an album's |
+| `track_person_roles` | credit on a track, with its role, qualifiers and printed name as a release's |
 | `track_works` | work a track performs, in order |
 | `audio_formats` | track's format, pregap, loudness and peak |
 | `audio_format_segments` | span of a file a track reads: pregap or main, samples and bytes; one main and at most one pregap per format, each kept to one by a unique index |
@@ -7471,7 +7471,7 @@ Beside them, device-local tables:
 
 | Table | One row per |
 |---|---|
-| `artist_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
+| `person_shown_as` | artist, keyed by the artist: the artist it shows as (§2.3) |
 | `label_shown_as` | label, keyed by the label: the label it shows as (§2.3) |
 | `release_storage` | release, keyed by the release: its files' count and size, whether they are uploaded, how many of them this device keeps pinned and whole, how many wait in this device's upload queue and the place of the first, the name of the file whose original failed a move of it, with the text of the error behind that failure when coven kept it, and the name of the file whose missing original a move of it waits for, each from the move's pending record, and the other device that the album and release views name as holding its audio (§4.2) |
 | `name_sort` | one row: the language this device orders names in (`und`, the root order, until the app sets one) and the version of the collation data every stored name key was written with (§2.1) |
@@ -7485,8 +7485,8 @@ What the library lists, bae-views' part, kept by its triggers:
 | `composer_unlinked_credit` | catalog role credit none of its artist's works links (§2.4), keyed by the credit: the artist it shows as and its release |
 | `composer_listing` | artist the composer list shows (§2.4): its name, the name's sort key and its counts of works, releases and unlinked credits. Each way of each of the list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, the descending name in the `descending` collation, with an index that leads with it. A window of the list is a statement for the sort the list sorts by first, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; the sorts after the first are the statement's parameters, which sort only the rows tying on the first |
 | `composer_detail_row` | row of a composer's page (§2.4): a credited work under a work it is part of, a work heading a group, or an unlinked credit under its release, with what the page sorts it by, the sort key of the heading work's title or the release's album title, album and place, and a work's title sort key, a column that is never NULL for each of those that can be, so a window starts at a row by one comparison of row values, a window from the page's top reads from its first row with a statement of its own, and an index of the page's order |
-| `album_listing` | album the grid shows (§2.1), keyed by the album: its title's sort key, year and date added, and its credits' sort names' sort key and ids in credit order. Each way of each of the grid's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it. A window of the grid is a statement for the sort the grid sorts by first, which reads from a row's key in that sort's index, and a window from the grid's top is another, which reads from that index's first row; the sorts after the first are the statement's parameters, which sort only the rows tying on the first; library search (§2.3) reads the albums it finds in title order from the title index and stops at its limit. A write to the table a window sorts, `album_listing` or, grouped by artist, `album_artist_link`, reruns the window only when the written row's value in the column the window sorts by first, before the write or after it, is in the window's range (coven's spec). The count of the rows before a key and the read of the key at a position take no range from any window |
-| `album_artist_link` | album the grid shows and artist its credits show: the artist's sort key from its `artist_listing` row, and the album's title key, year and date added from its `album_listing` row, with generated columns for each way of each sort as `album_listing` has them, one of them the artist's sort key and id as one text, so the grid grouped by artist orders by this table's columns alone. An index leads with each way of the artists, and one holds an artist's page's order: year, an unknown year after every year, then title, then id |
+| `album_listing` | album the grid shows (§2.1), keyed by the album: its title's sort key, year and date added, and its credits' sort names' sort key and ids in credit order. Each way of each of the grid's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it. A window of the grid is a statement for the sort the grid sorts by first, which reads from a row's key in that sort's index, and a window from the grid's top is another, which reads from that index's first row; the sorts after the first are the statement's parameters, which sort only the rows tying on the first; library search (§2.3) reads the albums it finds in title order from the title index and stops at its limit. A write to the table a window sorts, `album_listing` or, grouped by artist, `album_person_link`, reruns the window only when the written row's value in the column the window sorts by first, before the write or after it, is in the window's range (coven's spec). The count of the rows before a key and the read of the key at a position take no range from any window |
+| `album_person_link` | album the grid shows and artist its credits show: the artist's sort key from its `artist_listing` row, and the album's title key, year and date added from its `album_listing` row, with generated columns for each way of each sort as `album_listing` has them, one of them the artist's sort key and id as one text, so the grid grouped by artist orders by this table's columns alone. An index leads with each way of the artists, and one holds an artist's page's order: year, an unknown year after every year, then title, then id |
 | `artist_listing` | artist the artist list shows (§2.1): its name, the sort keys of its name and of its sort name (else name) and how many shown albums credit it, with an index for the sections of the grid grouped by artist. Each way of each of the artist list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, the descending name in the `descending` collation, with an index that leads with it. A window of the list is a statement for the sort the list sorts by first, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; the sorts after the first are the statement's parameters, which sort only the rows tying on the first |
 | `release_listing` | release, keyed by the release: what the Storage manager (§4.2) sorts and filters it by — its album's title key and credit key, its media, when it was added, and from its `release_storage` row its files' count and size, whether they are uploaded and how many are pinned and queued — whether the download queue holds it waiting or downloading, and whether it holds it failed; whether a move of it failed; and where it sorts by storage, worked out from those: a failed download or move, uploading, pinning (a download in the queue), local, pinned, in storage only. Each way of each of the list's sorts is a column that sorts ascending and is never NULL, stored or generated from those, a descending text one in the `descending` collation, with an index that leads with it, alone and under the uploaded filter. A window of the list is a statement for its sort and filter, which reads from a row's key in that sort's index, and a window from the list's top is another, which reads from that index's first row; a searched list's window is a statement that sorts the releases the search finds and reads from a row's key, or from the first of them for a window from the top. The phones' Releases page (§4.2) reads these rows with no index of its own, in one statement for its rows and one for its count and size, each filtered by whether the row's files are all pinned here, and sorted by the album title's key, then when the release was added, then id |
 | `storage_totals` | value of a release's `release_storage` uploaded flag (local, uploaded), keyed by it: how many releases hold it and their files' total size, which the Storage manager (§4.2) reads as its count and total size under the Local and Uploaded filters, and adds up under All, when no search narrows the list |
@@ -7567,7 +7567,7 @@ Keyed by the candidate's content hash.
 | Table | Holds |
 |---|---|
 | `import_candidate_state`, `import_candidate_folder` | the candidate, its revisions, and where it was found, with an index on the candidates a file decision was made for, and one on the folders they were found in |
-| `import_candidate_edit`, `import_candidate_edit_label`, `import_candidate_edit_barcode`, `import_candidate_album_artist_assignment`, `import_candidate_track`, `import_candidate_track_artist_assignment` | the draft's editable fields, its label and barcode rows as typed (a label row with the catalog ids its applied release gave it), each track's place and listed length (§3.6). Each draft row also holds whether the draft is blank and whether it would import. Every state of a folder this device did not import holds a draft row: the scan writes the blank one, and the write that deletes this device's release of the folder writes it again, from the folder's stored audio units; an imported one holds no draft, which the import deleted with its source, cover and link (§3.7) |
+| `import_candidate_edit`, `import_candidate_edit_label`, `import_candidate_edit_barcode`, `import_candidate_album_person_assignment`, `import_candidate_track`, `import_candidate_track_person_assignment` | the draft's editable fields, its label and barcode rows as typed (a label row with the catalog ids its applied release gave it), each track's place and listed length (§3.6). Each draft row also holds whether the draft is blank and whether it would import. Every state of a folder this device did not import holds a draft row: the scan writes the blank one, and the write that deletes this device's release of the folder writes it again, from the folder's stored audio units; an imported one holds no draft, which the import deleted with its source, cover and link (§3.7) |
 | `import_candidate_medium` | the draft's mediums |
 | `import_candidate_track_role`, `import_candidate_release_role`, `import_candidate_work`, `import_candidate_work_credit`, `import_candidate_work_part`, `import_candidate_track_work` | the draft's roles and works, as values, each credit with its role, qualifiers and the name its catalog printed |
 | `import_candidate_sheet_place`, `import_candidate_sheet_reference` | the person's CUE decisions |
@@ -7594,7 +7594,7 @@ Beside the drafts, keyed by a credit's folded name and catalog ids:
 
 | Table | Holds |
 |---|---|
-| `import_credit_resolution`, `import_credit_resolution_artist` | for each distinct artist credit a draft holds, the library artist the rules of §2.3 name for it: none when importing would make a new artist, else one, with the ids and sort name the rules give it. The write that adds or changes a credit, or changes an artist the rules can name for it, stores the answer in the same transaction, whether this device made the write or applied another device's, and the write that removes the last credit holding a key deletes its answer |
+| `import_credit_resolution`, `import_credit_resolution_person` | for each distinct artist credit a draft holds, the library artist the rules of §2.3 name for it: none when importing would make a new artist, else one, with the ids and sort name the rules give it. The write that adds or changes a credit, or changes an artist the rules can name for it, stores the answer in the same transaction, whether this device made the write or applied another device's, and the write that removes the last credit holding a key deletes its answer |
 | `import_credit_resolution_due` | the credits whose answer a transaction's writes may have changed; bae answers each one and empties the table before the transaction commits |
 
 Beside them, keyed by the release an import made:
@@ -7715,11 +7715,11 @@ transfer queues (A.9), so they never sync.
 
 | Table | Identity | Audience | Owner | File |
 |---|---|---|---|---|
-| `artists` | shared key | store | | |
-| `artist_credits` | shared key (artist, folded name) | store | | |
-| `artist_merges` | shared key | store | | |
+| `people` | shared key | store | | |
+| `person_credits` | shared key (artist, folded name) | store | | |
+| `person_merges` | shared key | store | | |
 | `albums` | shared key | store | | |
-| `album_artists` | shared key | store | | |
+| `album_people` | shared key | store | | |
 | `releases` | independent | store | | |
 | `release_records` | shared key | store | | |
 | `release_mediums` | shared key | store | | |
@@ -7730,13 +7730,13 @@ transfer queues (A.9), so they never sync.
 | `release_media` | shared key | store | | |
 | `release_discogs_details` | independent | store | | |
 | `tracks` | independent | store | | |
-| `track_artists` | shared key | store | | |
+| `track_people` | shared key | store | | |
 | `works` | shared key | store | | |
-| `work_artists` | shared key | store | | |
+| `work_people` | shared key | store | | |
 | `work_parts` | shared key | store | | |
 | `track_works` | independent | store | | |
-| `release_artist_roles` | independent | store | | |
-| `track_artist_roles` | independent | store | | |
+| `release_person_roles` | independent | store | | |
+| `track_person_roles` | independent | store | | |
 | `release_files` | independent | store | | `file`, trailing, in `release_files`: the person's own; set by the import; on the importing device only until moved to storage; read on first use |
 | `audio_formats` | independent | store | | |
 | `audio_format_segments` | independent | store | | |
@@ -7748,11 +7748,11 @@ transfer queues (A.9), so they never sync.
 | `release_embedded_pictures` | independent | store | | `original_file`, trailing, in `embedded_pictures`; `preview_file`, bound, in `release_previews`: bae's own; each read on first use |
 | `release_embedded_picture_files` | independent: its picture and audio file | store | | |
 | `release_file_previews` | shared key: the release file | store | | `file`, bound, in `release_previews`: bae's own; read on first use |
-| `artist_images` | independent | store | | `file`, bound, in `artist_images`: bae's own; read on first use; a merge moves the absorbed artist's pictures to the survivor, their rows naming the same files |
-| `artist_main_pictures` | shared key: the artist | store | | |
-| `artist_texts` | shared key: the artist and the language | store | | |
-| `artist_links` | independent | store | | |
-| `artist_members` | shared key: the band and the member | store | | |
+| `person_images` | independent | store | | `file`, bound, in `person_images`: bae's own; read on first use; a merge moves the absorbed artist's pictures to the survivor, their rows naming the same files |
+| `person_main_pictures` | shared key: the artist | store | | |
+| `person_texts` | shared key: the artist and the language | store | | |
+| `person_links` | independent | store | | |
+| `person_members` | shared key: the band and the member | store | | |
 | `profiles` | shared key: the member's `MemberId` | store | yes | `avatar_id`, bound, in `avatars`: bae's own; read on first use |
 | `ratings` | shared key: the person, and the album or track | store | yes | |
 | `rating_systems` | shared key: the library's one row | store | admins only | |

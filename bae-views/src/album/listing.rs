@@ -112,7 +112,7 @@ coven::fragment!(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
     CROSS JOIN @bae_records::records::fragments::AlbumCreditsBeside AS beside
             ON beside.beside_album_id = numbered.album_id
-           AND beside.beside_artist_id = numbered.section_id
+           AND beside.beside_person_id = numbered.section_id
     GROUP BY numbered.section_id
 "#
 );
@@ -135,20 +135,20 @@ coven::read!(
         image_version: Option<String>
     },
     r#"
-    SELECT artist.artist_id, artist.name,
+    SELECT artist.person_id, artist.name,
            SUM(artist.album_count) OVER (
-               ORDER BY artist.sort_name_sort_key, artist.artist_id ROWS UNBOUNDED PRECEDING)
+               ORDER BY artist.sort_name_sort_key, artist.person_id ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
            lines.flags AS artist_lines,
            (SELECT image.version
-            FROM @bae_records::records::files::ArtistImageVersion AS image
-            WHERE image.id = artist.artist_id) AS image_version
+            FROM @bae_records::records::files::PersonImageVersion AS image
+            WHERE image.id = artist.person_id) AS image_version
     FROM artist_listing AS artist
     JOIN @crate::album::listing::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
-           ON lines.lines_artist_id = artist.artist_id
-    ORDER BY artist.sort_name_sort_key, artist.artist_id
+           ON lines.lines_artist_id = artist.person_id
+    ORDER BY artist.sort_name_sort_key, artist.person_id
 "#
 );
 
@@ -165,21 +165,21 @@ coven::read!(
         image_version: Option<String>
     },
     r#"
-    SELECT artist.artist_id, artist.name,
+    SELECT artist.person_id, artist.name,
            SUM(artist.album_count) OVER (
-               ORDER BY artist.sort_name_sort_key DESC, artist.artist_id DESC
+               ORDER BY artist.sort_name_sort_key DESC, artist.person_id DESC
                ROWS UNBOUNDED PRECEDING)
                - artist.album_count AS first_position,
            artist.album_count,
            lines.flags AS artist_lines,
            (SELECT image.version
-            FROM @bae_records::records::files::ArtistImageVersion AS image
-            WHERE image.id = artist.artist_id) AS image_version
+            FROM @bae_records::records::files::PersonImageVersion AS image
+            WHERE image.id = artist.person_id) AS image_version
     FROM artist_listing AS artist
     JOIN @crate::album::listing::ArtistLines(
              first: :first, second: :second, third: :third, fourth: :fourth) AS lines
-           ON lines.lines_artist_id = artist.artist_id
-    ORDER BY artist.sort_name_sort_key DESC, artist.artist_id DESC
+           ON lines.lines_artist_id = artist.person_id
+    ORDER BY artist.sort_name_sort_key DESC, artist.person_id DESC
 "#
 );
 
@@ -196,7 +196,7 @@ pub(crate) fn subscribe_album_sections(
                 rows.into_iter()
                     .map(|row| {
                         section(
-                            row.artist_id,
+                            row.person_id,
                             row.name,
                             row.first_position,
                             row.album_count,
@@ -217,7 +217,7 @@ pub(crate) fn subscribe_album_sections(
 
 /// One artist's section of the grid grouped by artist.
 fn section(
-    artist_id: String,
+    person_id: String,
     name: String,
     first_position: u64,
     album_count: i64,
@@ -225,8 +225,8 @@ fn section(
     image_version: Option<String>,
 ) -> Result<crate::LibraryBrowseSection, DbError> {
     Ok(crate::LibraryBrowseSection {
-        image: bae_records::artist_image_ref(&artist_id, image_version),
-        id: artist_id,
+        image: bae_records::person_image_ref(&person_id, image_version),
+        id: person_id,
         title: name,
         first_position,
         album_count: u64::try_from(album_count)

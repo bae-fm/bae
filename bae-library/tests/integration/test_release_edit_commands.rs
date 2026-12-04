@@ -71,7 +71,7 @@ async fn clearing_empties_the_metadata_and_keeps_the_places() {
     let form = manager.open_release_edit(&imported.release_id).await.unwrap();
     let cleared = manager.clear_release_edit(form.clone()).await.expect("clear the form");
     assert_eq!(cleared.edit.album_title, "");
-    assert!(cleared.edit.album_artist_assignments.is_empty());
+    assert!(cleared.edit.album_person_assignments.is_empty());
     assert_eq!(titles(&cleared), ["", "", ""]);
     assert_eq!(cleared.records, None);
     let places = |form: &bae_import::ReleaseEditForm| {

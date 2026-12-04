@@ -12,8 +12,8 @@ use bae_catalogs::musicbrainz::{
     MbUrlResource, MbWork,
 };
 use bae_import::{
-    ArtistAssignment, CoverSelection, ImportCommand, ImportDestination, ReleaseMetadataEdit,
-    ReleaseUserEdit, ScanEvent, TrackArtistAssignments, TrackUserEdit,
+    CoverSelection, ImportCommand, ImportDestination, PersonAssignment, ReleaseMetadataEdit,
+    ReleaseUserEdit, ScanEvent, TrackPersonAssignments, TrackUserEdit,
 };
 use bae_records::LibraryImageType;
 use bae_types::pressing::ReleaseLabel;
@@ -120,7 +120,7 @@ fn copy_cue_flac_fixture(folder: &bae_util::test_files::TestFolder, dir: &Path) 
 }
 
 /// Per-track tag values for `generate_tagged_album_files` — covers the
-/// fields the file-tag projection reads at import time. `track_artist`
+/// fields the file-tag projection reads at import time. `track_person`
 /// empty rolls up to the album artist in the editor's convention.
 struct TaggedTrack<'a> {
     filename: &'a str,
@@ -135,7 +135,7 @@ fn generate_tagged_album_files(
     folder: &bae_util::test_files::TestFolder,
     dir: &Path,
     album_title: &str,
-    album_artist: &str,
+    album_person: &str,
     year: Option<u16>,
     tracks: &[TaggedTrack<'_>],
 ) {
@@ -152,9 +152,9 @@ fn generate_tagged_album_files(
         let mut tagged = bae_import::test_fixtures::read_tagged(folder, &dest);
         let mut tag = Tag::new(TagType::VorbisComments);
         tag.set_title(t.title.to_string());
-        tag.set_artist(album_artist.to_string());
+        tag.set_artist(album_person.to_string());
         tag.set_album(album_title.to_string());
-        tag.insert_text(ItemKey::AlbumArtist, album_artist.to_string());
+        tag.insert_text(ItemKey::AlbumArtist, album_person.to_string());
         if let Some(y) = year {
             tag.set_date(Timestamp {
                 year: y,
@@ -206,7 +206,7 @@ fn generate_tagged_album_files_with_embedded_cover(
     folder: &bae_util::test_files::TestFolder,
     dir: &Path,
     album_title: &str,
-    album_artist: &str,
+    album_person: &str,
     tracks: &[TaggedTrack<'_>],
 ) {
     use lofty::picture::{MimeType, Picture, PictureType};
@@ -222,9 +222,9 @@ fn generate_tagged_album_files_with_embedded_cover(
         let mut tagged = bae_import::test_fixtures::read_tagged(folder, &dest);
         let mut tag = Tag::new(TagType::VorbisComments);
         tag.set_title(t.title.to_string());
-        tag.set_artist(album_artist.to_string());
+        tag.set_artist(album_person.to_string());
         tag.set_album(album_title.to_string());
-        tag.insert_text(ItemKey::AlbumArtist, album_artist.to_string());
+        tag.insert_text(ItemKey::AlbumArtist, album_person.to_string());
         tag.set_track(t.track_number);
         tag.push_picture(
             Picture::unchecked(embedded_back_jpeg())

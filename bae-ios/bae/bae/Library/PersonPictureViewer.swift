@@ -7,7 +7,7 @@ import SwiftUI
 /// once the library holds a copy. Remove and Use as main close the viewer
 /// as they write, and Keep leaves it open.
 struct PersonPictureViewer: View {
-    let artistId: String
+    let personId: String
     let viewed: PersonPicturesSheet.Viewed
 
     @Environment(PersonEditorReads.self)
@@ -22,7 +22,7 @@ struct PersonPictureViewer: View {
     var body: some View {
         switch viewed {
         case .kept(let pictureId):
-            LiveReadContainer(key: pictureId, open: { reads.picture(artistId, pictureId) }) {
+            LiveReadContainer(key: pictureId, open: { reads.picture(personId, pictureId) }) {
                 state,
                 retry in
                 switch state {
@@ -45,7 +45,7 @@ struct PersonPictureViewer: View {
                 }
             }
         case .source(let source, let url):
-            LiveReadContainer(key: url, open: { reads.sourcePictureKept(artistId, url) }) {
+            LiveReadContainer(key: url, open: { reads.sourcePictureKept(personId, url) }) {
                 state,
                 retry in
                 switch state {
@@ -74,20 +74,20 @@ struct PersonPictureViewer: View {
 
     private func keptViewer(_ picture: BridgePersonPicture) -> some View {
         let pictureId = picture.pictureId
-        let (artistId, remove, setMain) = (artistId, writes.removePicture, writes.setMainPicture)
+        let (personId, remove, setMain) = (personId, writes.removePicture, writes.setMainPicture)
         return viewer(
             from: Text("Kept in your library"),
             actions: [
                 .init(label: Text("Remove")) {
                     dismiss()
-                    messages.perform("remove picture \(pictureId) of person \(artistId)") {
-                        try await remove(artistId, pictureId)
+                    messages.perform("remove picture \(pictureId) of person \(personId)") {
+                        try await remove(personId, pictureId)
                     }
                 },
                 .init(label: Text("Use as main"), off: picture.isMain) {
                     dismiss()
-                    messages.perform("make picture \(pictureId) the main picture of \(artistId)") {
-                        try await setMain(artistId, pictureId)
+                    messages.perform("make picture \(pictureId) the main picture of \(personId)") {
+                        try await setMain(personId, pictureId)
                     }
                 },
             ]
@@ -103,13 +103,13 @@ struct PersonPictureViewer: View {
         url: String,
         isKept: Bool?
     ) -> some View {
-        let (artistId, keep) = (artistId, writes.keepSourcePicture)
+        let (personId, keep) = (personId, writes.keepSourcePicture)
         return viewer(
             from: Text("From \(source.name), not kept"),
             actions: [
                 .init(label: isKept == true ? Text("Kept") : Text("Keep"), off: isKept != false) {
-                    messages.perform("keep a picture of person \(artistId)") {
-                        try await keep(artistId, url)
+                    messages.perform("keep a picture of person \(personId)") {
+                        try await keep(personId, url)
                     }
                 }
             ]

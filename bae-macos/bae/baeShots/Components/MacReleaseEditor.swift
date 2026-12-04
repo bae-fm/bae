@@ -221,7 +221,7 @@ extension ShotScene {
         return ReleaseEditorCard(
             values: { values },
             pressingOffers: draft.pressingOffers,
-            albumArtists: identified ? draft.albumArtists : nil,
+            albumPeople: identified ? draft.albumPeople : nil,
             writer: ReleaseFieldWriter { _, _ in },
             cover: ReleaseCover(
                 content: art.map { .localFile($0.file) },
@@ -311,7 +311,7 @@ extension ShotScene {
             row.listedLength = nil
             if content == .blank {
                 row.track.title = ""
-                row.track.artistAssignments = .explicit(assignments: [])
+                row.track.personAssignments = .explicit(assignments: [])
                 row.artist = .empty
             }
             return row

@@ -46,7 +46,7 @@ FROM blank_draft_candidate;
 -- for the files stating none.
 CREATE VIEW IF NOT EXISTS blank_draft_track AS
 SELECT candidate.content_hash, 'candidate-track-' || unit.position AS track_id,
-       unit.position, '' AS title, 'album_artists' AS artist_assignment_kind,
+       unit.position, '' AS title, 'album_people' AS person_assignment_kind,
        1 + (SELECT COUNT(DISTINCT other.disc) FROM scan_candidate_unit AS other
             WHERE other.watched_folder_path = unit.watched_folder_path
               AND other.candidate_path = unit.candidate_path AND other.disc < unit.disc)
@@ -94,9 +94,9 @@ BEGIN
     SELECT content_hash, position, medium, side_count
     FROM blank_draft_medium WHERE content_hash = NEW.content_hash;
     INSERT INTO import_candidate_track
-        (content_hash, track_id, position, title, artist_assignment_kind, medium, side,
+        (content_hash, track_id, position, title, person_assignment_kind, medium, side,
          track_number, stated_length_ms, file_kind, file_id, sheet_id, slice_index)
-    SELECT content_hash, track_id, position, title, artist_assignment_kind, medium, side,
+    SELECT content_hash, track_id, position, title, person_assignment_kind, medium, side,
            track_number, stated_length_ms, file_kind, file_id, sheet_id, slice_index
     FROM blank_draft_track WHERE content_hash = NEW.content_hash;
     INSERT INTO import_candidate_cover (content_hash, kind, file_id)

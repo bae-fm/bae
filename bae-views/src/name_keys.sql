@@ -9,17 +9,17 @@ CREATE TRIGGER IF NOT EXISTS name_keys_rewritten AFTER UPDATE OF language, data_
 BEGIN
     INSERT INTO album_listing_refresh (album_id) SELECT album_id FROM album_listing;
     UPDATE artist_listing SET
-        name_sort_key = bae_name_key(artists.name, NEW.language),
-        sort_name_sort_key = bae_name_key(COALESCE(artists.sort_name, artists.name), NEW.language)
-    FROM artists WHERE artists.id = artist_listing.artist_id;
-    UPDATE composer_listing SET name_sort_key = bae_name_key(artists.name, NEW.language)
-    FROM artists WHERE artists.id = composer_listing.artist_id;
+        name_sort_key = bae_name_key(people.name, NEW.language),
+        sort_name_sort_key = bae_name_key(COALESCE(people.sort_name, people.name), NEW.language)
+    FROM people WHERE people.id = artist_listing.person_id;
+    UPDATE composer_listing SET name_sort_key = bae_name_key(people.name, NEW.language)
+    FROM people WHERE people.id = composer_listing.person_id;
     UPDATE track_search_entry SET title_sort_key = bae_name_key(tracks.title, NEW.language)
     FROM tracks WHERE tracks.id = track_search_entry.track_id;
     UPDATE work_search_entry SET title_sort_key = bae_name_key(works.title, NEW.language)
     FROM works WHERE works.id = work_search_entry.work_id;
-    INSERT INTO composer_detail_work_refresh (artist_id, work_id)
-    SELECT DISTINCT artist_id, item_id FROM composer_detail_row WHERE section = 0;
+    INSERT INTO composer_detail_work_refresh (person_id, work_id)
+    SELECT DISTINCT person_id, item_id FROM composer_detail_row WHERE section = 0;
     INSERT INTO composer_detail_credit_refresh (credit_id)
     SELECT DISTINCT item_id FROM composer_detail_row WHERE section <> 0;
 END;

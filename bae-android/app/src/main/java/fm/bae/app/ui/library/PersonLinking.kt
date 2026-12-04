@@ -47,13 +47,13 @@ internal fun PersonLinkScreen(
     catalog: BridgeLookupCatalog,
     onClose: () -> Unit,
 ) {
-    var name by remember(head.artistId) { mutableStateOf(head.name) }
-    var searched by remember(head.artistId) { mutableStateOf(head.name) }
+    var name by remember(head.personId) { mutableStateOf(head.name) }
+    var searched by remember(head.personId) { mutableStateOf(head.name) }
     LaunchedEffect(name) {
         delay(SEARCH_DEBOUNCE_MS)
         searched = name
     }
-    val read = rememberCatalogSearch(session, head.artistId, catalog, searched)
+    val read = rememberCatalogSearch(session, head.personId, catalog, searched)
     PersonLinkPage(
         catalog = catalog,
         name = name,
@@ -63,8 +63,8 @@ internal fun PersonLinkScreen(
         onRetry = read::watch,
         onBack = onClose,
         onPick = { match ->
-            session.messages.perform("link ${head.artistId} to ${match.recordId}") {
-                session.appHandle.linkPersonCatalogRecord(head.artistId, catalog, match.recordId)
+            session.messages.perform("link ${head.personId} to ${match.recordId}") {
+                session.appHandle.linkPersonCatalogRecord(head.personId, catalog, match.recordId)
             }
             onClose()
         },
@@ -75,11 +75,11 @@ internal fun PersonLinkScreen(
 @Composable
 private fun rememberCatalogSearch(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     catalog: BridgeLookupCatalog,
     name: String,
 ): SettingsRead<BridgeCatalogSearchState> =
-    rememberPersonRead(session, artistId, "a catalog's artists", listOf(catalog, name)) {
+    rememberPersonRead(session, personId, "a catalog's artists", listOf(catalog, name)) {
         it.catalogArtistSearch(catalog, name)
     }
 

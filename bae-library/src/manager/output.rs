@@ -308,10 +308,10 @@ impl LibraryManager {
         pattern: &bae_preferences::SaveFolderPattern,
     ) -> Result<String, LibraryError> {
         let album = self.records.get_album_for_release(release).await?;
-        let album_artists = self.records.get_artists_for_album(&album.id).await?;
+        let album_people = self.records.get_people_for_album(&album.id).await?;
         let labels = &release.pressing.typed.labels;
         let tags = crate::save::SaveFolderTags {
-            artist: bae_records::credits::library_line(&album_artists).plain_text(),
+            artist: bae_records::credits::library_line(&album_people).plain_text(),
             album_year: album.year,
             release_year: release.shown_year(album.year),
             album: album.title,

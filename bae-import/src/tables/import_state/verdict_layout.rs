@@ -224,7 +224,7 @@ coven::write!(
         agrees_year: bool,
         agrees_country: bool,
         agrees_title: bool,
-        agrees_artist: bool,
+        agrees_person: bool,
         verdict: super::verdict_rows::VerdictId,
         position: i64,
     ),
@@ -233,8 +233,8 @@ coven::write!(
         card = :card, record_order = :record_order, section = :section, row_order = :row_order,
         agrees_disc_id = :agrees_disc_id, agrees_barcode = :agrees_barcode, agrees_catalog =
         :agrees_catalog, agrees_label = :agrees_label, agrees_year = :agrees_year,
-        agrees_country = :agrees_country, agrees_title = :agrees_title, agrees_artist =
-        :agrees_artist
+        agrees_country = :agrees_country, agrees_title = :agrees_title, agrees_person =
+        :agrees_person
     WHERE verdict_id = :verdict AND position = :position
 "#
 );
@@ -274,7 +274,7 @@ pub(super) fn lay_out_matches_on(sql: &WriteContext<'_>, owner: Owner<'_>) -> Re
             agrees_year: agrees.year,
             agrees_country: agrees.country,
             agrees_title: agrees.title,
-            agrees_artist: agrees.artist,
+            agrees_person: agrees.artist,
             verdict,
             position: ordinal_column(index)?,
         })?;

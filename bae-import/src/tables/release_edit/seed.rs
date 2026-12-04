@@ -2,7 +2,7 @@
 //! on: the release's form, tracks and album as the library holds them.
 
 use super::*;
-use crate::{DraftAlbum, RawReleaseEdit, RawTrackEdit, TrackArtistAssignments};
+use crate::{DraftAlbum, RawReleaseEdit, RawTrackEdit, TrackPersonAssignments};
 use bae_records::records::release_edit_rows::EditorReleaseFacts;
 
 /// A release as the editor reads it: its detail, its album's title, year and
@@ -11,14 +11,14 @@ pub struct ReleaseEditContext {
     pub detail: bae_records::DbReleaseDetail,
     pub album_title: String,
     pub album_year: Option<i32>,
-    pub album_artists: Vec<bae_records::credits::LibraryCredit>,
+    pub album_people: Vec<bae_records::credits::LibraryCredit>,
     pub tracks: Vec<bae_records::DbReleaseEditTrack>,
 }
 
 impl From<EditorReleaseFacts> for ReleaseEditContext {
     fn from(facts: EditorReleaseFacts) -> Self {
-        let EditorReleaseFacts { detail, album, album_artists, tracks } = facts;
-        Self { detail, album_title: album.title, album_year: album.year, album_artists, tracks }
+        let EditorReleaseFacts { detail, album, album_people, tracks } = facts;
+        Self { detail, album_title: album.title, album_year: album.year, album_people, tracks }
     }
 }
 
@@ -30,7 +30,7 @@ impl From<EditorReleaseFacts> for ReleaseEditContext {
 pub(crate) fn release_edit_seed(
     context: ReleaseEditContext,
 ) -> Result<ReleaseEditSeed, ReleaseEditLoadError> {
-    let ReleaseEditContext { detail, album_title, album_year, album_artists, tracks } = context;
+    let ReleaseEditContext { detail, album_title, album_year, album_people, tracks } = context;
     #[expect(
         clippy::read_group,
         reason = "kept finding: collects the sheet place of each track's sheet file into a map by file"
@@ -43,10 +43,10 @@ pub(crate) fn release_edit_seed(
     });
     let display = crate::ReleaseEditDisplayContext::from_raw(&detail.files, tracks)?;
     let release = detail.release;
-    let artist_line = bae_records::credits::library_line(&album_artists);
+    let artist_line = bae_records::credits::library_line(&album_people);
     let edit = RawReleaseEdit {
         album_title: album_title.clone(),
-        album_artist_assignments: album_artists
+        album_person_assignments: album_people
             .into_iter()
             .map(crate::Credited::of_library)
             .collect(),
@@ -62,10 +62,10 @@ pub(crate) fn release_edit_seed(
                 RawTrackEdit {
                     id: entry.id.clone(),
                     title: entry.title.clone(),
-                    artist_assignments: if artists.is_empty() {
-                        TrackArtistAssignments::AlbumArtists
+                    person_assignments: if artists.is_empty() {
+                        TrackPersonAssignments::AlbumPeople
                     } else {
-                        TrackArtistAssignments::Explicit(artists)
+                        TrackPersonAssignments::Explicit(artists)
                     },
                     // An edit never binds a library track's audio again.
                     file: None,

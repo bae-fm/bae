@@ -22,14 +22,14 @@
 //! `follows_library`).
 
 mod actions;
-mod artist_standings;
 pub(crate) mod fragments;
 mod pane_read;
+mod person_standings;
 mod row_columns;
 pub mod row_fragments;
 mod top_reads;
 mod window_reads;
-pub(crate) use artist_standings::{artist_field_of_json, ArtistFieldJson};
+pub(crate) use person_standings::{artist_field_of_json, ArtistFieldJson};
 mod counts;
 mod folder_images;
 mod follows_candidates;

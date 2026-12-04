@@ -10,7 +10,7 @@
 //! has a draft row once the scan holds the folder's audio units.
 
 use super::*;
-use crate::{CandidateDraft, CandidateTrack, RawTrackEdit, TrackArtistAssignments};
+use crate::{CandidateDraft, CandidateTrack, RawTrackEdit, TrackPersonAssignments};
 use bae_store::WriteStatements as _;
 
 coven::write!(
@@ -93,7 +93,7 @@ impl StoredBlankTrack {
             RawTrackEdit {
                 id: self.track_id,
                 title: String::new(),
-                artist_assignments: TrackArtistAssignments::AlbumArtists,
+                person_assignments: TrackPersonAssignments::AlbumPeople,
                 file,
             },
             place,
@@ -115,7 +115,7 @@ impl crate::tables::ImportTables {
         };
         Ok(Some(CandidateDraft {
             album_title: row.album_title,
-            album_artist_assignments: Vec::new(),
+            album_person_assignments: Vec::new(),
             album_year: String::new(),
             pressing: crate::RawPressingEdit::from_pressing(&bae_types::pressing::Pressing::blank()),
             mediums: row

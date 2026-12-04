@@ -159,7 +159,7 @@ struct ReleaseEditorCard {
     let pressingOffers: BridgePressingOffers
     /// The album artists, each with its badge, as core's read found them;
     /// `nil` while the album names none.
-    let albumArtists: BridgeArtistField?
+    let albumPeople: BridgeArtistField?
     let writer: ReleaseFieldWriter
     let cover: ReleaseCover
     /// The audio's codec, rate, depth and channels; `nil` where nothing has
@@ -393,7 +393,7 @@ private struct CardHeader: View {
         ReleaseMetadataHeader(
             values: card.values(),
             pressingOffers: card.pressingOffers,
-            albumArtists: card.albumArtists,
+            albumPeople: card.albumPeople,
             writer: card.writer,
             editingCommands: editingCommands,
             artistSearch: artistSearch,

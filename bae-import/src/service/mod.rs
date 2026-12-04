@@ -10,7 +10,7 @@ use bae_diagnostics::TelemetryEvent;
 use {
     crate::types::{ImportPhase, PrepareStep, TrackFile},
     bae_records::{
-        DbAlbum, DbAlbumArtist, DbRelease, DbReleaseArtistRole, DbTrackArtist, DbTrackArtistRole,
+        DbAlbum, DbAlbumPerson, DbRelease, DbReleasePersonRole, DbTrackPerson, DbTrackPersonRole,
         NewReleaseFile, WorkGraphRows,
     },
     std::collections::HashMap,
@@ -21,11 +21,11 @@ use {
 use tokio::sync::mpsc;
 use tracing::{debug, error, info, warn};
 
-pub(crate) mod artist_pictures;
 mod content_type;
 mod cover_image;
 mod file_identity;
 mod format_prep;
+pub(crate) mod person_pictures;
 pub use format_prep::{build_audio_formats, BuiltAudioFormats, CueImageOpener};
 mod embedded_pictures;
 mod importing;
@@ -62,7 +62,7 @@ pub(super) struct ImportFiles<'a> {
 }
 
 /// The release's rows from `reconcile_prepared_release`. Every artist link
-/// names one of `artist_credits`; the commit resolves those to library artists
+/// names one of `person_credits`; the commit resolves those to library artists
 /// in its own transaction.
 struct PreparedMetadata {
     db_album: DbAlbum,
@@ -77,17 +77,17 @@ struct PreparedMetadata {
     /// own id when the library holds its release group's album as the
     /// commit writes it.
     album_picked_new: bool,
-    track_artists: Vec<DbTrackArtist>,
+    track_people: Vec<DbTrackPerson>,
     /// Empty when the release joins an album already in the library.
-    album_artists: Vec<DbAlbumArtist>,
-    /// Works resolved; `work_artists` still name their artist by credit.
+    album_people: Vec<DbAlbumPerson>,
+    /// Works resolved; `work_people` still name their artist by credit.
     work_graph: WorkGraphRows,
-    release_artist_roles: Vec<DbReleaseArtistRole>,
-    track_artist_roles: Vec<DbTrackArtistRole>,
+    release_person_roles: Vec<DbReleasePersonRole>,
+    track_person_roles: Vec<DbTrackPersonRole>,
     /// Every artist the links above name, as the source or the person said.
-    artist_credits: Vec<bae_records::DbArtist>,
+    person_credits: Vec<bae_records::DbPerson>,
     /// The credits that are library artists a person picked.
-    picked_artists: Vec<String>,
+    picked_people: Vec<String>,
     /// One per catalog that describes this release; empty for file metadata and
     /// direct entry.
     records: Vec<bae_catalogs::records::ReleaseRecord>,

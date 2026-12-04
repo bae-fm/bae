@@ -92,7 +92,7 @@ mod artists {
 
     /// One hundred artists, "Artist Name 000" to "Artist Name 099", each
     /// with an album and its release.
-    async fn hundred_artists() -> (Store, bae_util::test_files::TestFolder) {
+    async fn hundred_people() -> (Store, bae_util::test_files::TestFolder) {
         let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
         let mut library = RecordsFixture::new();
         for at in 0..100 {
@@ -176,7 +176,7 @@ mod artists {
 
     /// Write an artist named `name`, with an album and its release, each id
     /// ending in `tail`.
-    async fn write_artist(db: &Store, tail: &str, name: &str) {
+    async fn write_person(db: &Store, tail: &str, name: &str) {
         let artist = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b5e{tail}");
         let album = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b6e{tail}");
         let release = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b7e{tail}");
@@ -195,7 +195,7 @@ mod artists {
     /// further leave it where it is.
     #[tokio::test]
     async fn the_view_keeps_its_window_around_the_rows_on_screen() {
-        let (db, _dir) = hundred_artists().await;
+        let (db, _dir) = hundred_people().await;
         let (view, run) = ListView::open(
             reads(&db, &CancellationToken::new()),
             Visible::new(50, 59),
@@ -212,7 +212,7 @@ mod artists {
         assert_eq!(names(&first), named(40..70));
 
         // "Artist Name 000a" sorts between the first two artists.
-        write_artist(&db, "ff", "Artist Name 000a").await;
+        write_person(&db, "ff", "Artist Name 000a").await;
         let shifted = value_at(&view, 41).await;
         assert_eq!(names(&shifted), named(40..70));
 
@@ -227,7 +227,7 @@ mod artists {
         // window's next value, after an artist written inside it, still
         // starts at 70.
         view.set_visible(Visible::new(81, 90));
-        write_artist(&db, "fe", "Artist Name 075a").await;
+        write_person(&db, "fe", "Artist Name 075a").await;
         let written = "Artist Name 075a".to_string();
         let stayed = tokio::time::timeout(HANG_GUARD, async {
             loop {
@@ -260,7 +260,7 @@ mod artists {
     /// goes on moving it as the screen scrolls.
     #[tokio::test]
     async fn a_larger_window_from_the_same_row_keeps_its_position() {
-        let (db, _dir) = hundred_artists().await;
+        let (db, _dir) = hundred_people().await;
         let (view, run) = ListView::open(
             reads(&db, &CancellationToken::new()),
             Visible::new(50, 59),
@@ -299,7 +299,7 @@ mod artists {
     /// busy.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn cancelling_the_reads_ends_the_view() {
-        let (db, _dir) = hundred_artists().await;
+        let (db, _dir) = hundred_people().await;
         let closing = CancellationToken::new();
         let (view, run) =
             ListView::open(reads(&db, &closing), Visible::new(0, 9), CancellationToken::new());

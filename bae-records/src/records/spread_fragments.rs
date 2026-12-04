@@ -2,27 +2,27 @@
 //! each. The columns are read by the joins' SQL, and no Rust code reads them.
 
 coven::fragment!(
-    ArtistRow,
+    PersonRow,
     r#"
-    SELECT artist.id AS artist_id, artist.name, artist.sort_name, artist.musicbrainz_artist_id,
+    SELECT artist.id AS person_id, artist.name, artist.sort_name, artist.musicbrainz_artist_id,
            artist.discogs_artist_id
-    FROM artists AS artist
+    FROM people AS artist
 "#
 );
 
 coven::fragment!(
-    AlbumArtistRow,
+    AlbumPersonRow,
     r#"
-    SELECT credit.album_id, credit.artist_id, credit.credit_key
-    FROM album_artists AS credit
+    SELECT credit.album_id, credit.person_id, credit.credit_key
+    FROM album_people AS credit
 "#
 );
 
 coven::fragment!(
-    ArtistCreditName,
+    PersonCreditName,
     r#"
-    SELECT credit.artist_id, credit.name_key, credit.name
-    FROM artist_credits AS credit
+    SELECT credit.person_id, credit.name_key, credit.name
+    FROM person_credits AS credit
 "#
 );
 

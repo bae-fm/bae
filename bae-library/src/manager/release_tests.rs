@@ -586,7 +586,7 @@ async fn display_artist_is_set_only_for_a_compilation() {
         album.is_compilation = is_compilation;
         let release = create_test_release(&album.id);
         let track = bae_records::DbTrack::new_test(&release.id, TRACK_A, "Track Title", 1);
-        let guest = DbArtist {
+        let guest = DbPerson {
             id: "75c512c4-41b6-438d-89a6-d5929fa0697d".to_string(),
             name: "Guest Performer".to_string(),
             sort_name: None,
@@ -594,7 +594,7 @@ async fn display_artist_is_set_only_for_a_compilation() {
             musicbrainz_artist_id: None,
             created_at: UtcDateTime::now(),
         };
-        let track_artist = bae_records::DbTrackArtist::new(
+        let track_person = bae_records::DbTrackPerson::new(
             &coven::UuidIds,
             &track.id,
             &guest.id,
@@ -603,9 +603,9 @@ async fn display_artist_is_set_only_for_a_compilation() {
         );
         manager.records.insert_album(&album).await.unwrap();
         insert_release(manager, &release).await;
-        manager.records.insert_artist(&guest).await.unwrap();
+        manager.records.insert_person(&guest).await.unwrap();
         manager.records.insert_track(&track).await.unwrap();
-        manager.records.insert_track_artist(&track_artist).await.unwrap();
+        manager.records.insert_track_person(&track_person).await.unwrap();
 
         let detail =
             views(manager).find_release_detail(&release.id).await.unwrap().expect("detail present");

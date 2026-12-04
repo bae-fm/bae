@@ -19,13 +19,13 @@ fn id(name: &str) -> String {
 async fn served_library() -> (Store, bae_util::test_files::TestFolder) {
     let (db, temp) = temp_db(crate::TEST_SCHEMA).await;
     let records = test_records(&db);
-    let (artist_a, artist_b) = (id("artist-a"), id("artist-b"));
+    let (person_a, person_b) = (id("artist-a"), id("artist-b"));
     let (album_a, album_b) = (id("album-a"), id("album-b"));
     RecordsFixture::new()
-        .artist(&artist_a, "Artist Name A")
-        .artist(&artist_b, "Artist Name B")
-        .album(&album_b, "Album Title B", Some(1999), &[&artist_a])
-        .album(&album_a, "Album Title A", Some(2005), &[&artist_a, &artist_b])
+        .artist(&person_a, "Artist Name A")
+        .artist(&person_b, "Artist Name B")
+        .album(&album_b, "Album Title B", Some(1999), &[&person_a])
+        .album(&album_a, "Album Title A", Some(2005), &[&person_a, &person_b])
         .release(&album_b, &id("b1"))
         .at("2026-02-01T00:00:00Z")
         .release(&album_b, &id("b2"))

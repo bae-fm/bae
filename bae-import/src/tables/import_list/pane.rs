@@ -51,7 +51,7 @@ struct DraftRows {
     failure: Option<crate::ImportFailure>,
     pane_failure: Option<crate::PaneFailure>,
     mapping: super::mapping_rows::MappingRows,
-    album_artists: Option<crate::ArtistField>,
+    album_people: Option<crate::ArtistField>,
     records: Vec<bae_catalogs::records::ReleaseRecord>,
     picked_library_status: Option<LibraryStatus>,
     album: crate::DraftAlbum,
@@ -172,7 +172,7 @@ impl DraftRows {
                     .and_then(|mapping| mapping.mapping)
                     .ok_or_else(|| missing("the mapping"))?,
             ),
-            album_artists: row
+            album_people: row
                 .artist_field
                 .and_then(|field| field.artist_field)
                 .as_deref()
@@ -342,7 +342,7 @@ impl DraftRows {
             failure,
             pane_failure,
             mapping,
-            album_artists,
+            album_people,
             records,
             picked_library_status,
             album,
@@ -390,7 +390,7 @@ impl DraftRows {
             TriageTab::Done => CandidatePanePlacement::Done,
         };
         let super::mapping_rows::MappingRead { table: mapping, track_length_ms, left_out_audio } =
-            mapping.read(album_artists.is_some(), previewed.as_ref())?;
+            mapping.read(album_people.is_some(), previewed.as_ref())?;
         let metadata_draft = draft.release_edit();
         let pane = CandidateDraftPane {
             picked_library_status,
@@ -400,7 +400,7 @@ impl DraftRows {
             release_lines: (!matches!(metadata_provenance, Some(MetadataProvenance::FileMetadata)))
                 .then(|| metadata_draft.pressing.release_lines(track_length_ms)),
             metadata_draft,
-            album_artists,
+            album_people,
             metadata_draft_is_blank: draft_blank,
             metadata_provenance,
             release_link,
@@ -446,7 +446,7 @@ impl ImportTables {
         let request = PaneDraftParams::from(&Some(key.clone()));
         let row = self.store.read_row(request).await?;
         let draft = DraftRows::of(row.draft)?;
-        Ok((draft.mapping, draft.album_artists))
+        Ok((draft.mapping, draft.album_people))
     }
 
     /// The folder that failed validation at the key the read is set to, as

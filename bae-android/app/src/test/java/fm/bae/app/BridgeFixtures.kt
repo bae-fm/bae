@@ -190,11 +190,11 @@ object BridgeFixtures {
         )
 
     fun artistSummary(
-        artistId: String = "artist-1",
+        personId: String = "artist-1",
         name: String = "Artist Name",
     ): BridgeArtistSummary =
         BridgeArtistSummary(
-            artistId = artistId,
+            personId = personId,
             name = name,
             countLine = BridgeCountLabel(key = "core.library.album_count", count = 1uL),
             image = null,
@@ -266,11 +266,11 @@ object BridgeFixtures {
     ): BridgePlaylistDetail = BridgePlaylistDetail(summary = summary, entries = entries, empty = entries.isEmpty())
 
     fun composerSummary(
-        artistId: String = "artist-1",
+        personId: String = "artist-1",
         name: String = "Composer Name",
     ): BridgeComposerSummary =
         BridgeComposerSummary(
-            artistId = artistId,
+            personId = personId,
             name = name,
             countLine = BridgeCountLabel(key = "core.library.work_count", count = 1uL),
             linkedReleaseCount = 1L,

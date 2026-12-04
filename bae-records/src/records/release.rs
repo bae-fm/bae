@@ -11,11 +11,11 @@ pub struct ReleaseMetadataRows {
     pub album: DbAlbum,
     pub release: DbRelease,
     pub track_updates: Vec<(String, DbTrack)>,
-    pub credits: Vec<DbArtist>,
+    pub credits: Vec<DbPerson>,
     /// The credits that are library artists a person picked.
     pub picked: Vec<String>,
-    pub album_artists: Vec<DbAlbumArtist>,
-    pub track_artists: Vec<DbTrackArtist>,
+    pub album_people: Vec<DbAlbumPerson>,
+    pub track_people: Vec<DbTrackPerson>,
 }
 
 /// Whether a release's write writes its album's fields and credits too: not
@@ -176,21 +176,21 @@ pub(super) fn write_release_metadata_on(
         track_updates,
         credits,
         picked,
-        album_artists,
-        track_artists,
+        album_people,
+        track_people,
     } = metadata;
 
     // Decide every credit against the library as it stands now, then insert
     // new artist rows and fill empty source-ID fields on linked artists before
     // the album/track links below point at them.
-    let resolved = ArtistCredits { credits, picked }.resolve_on(tx, gone)?;
+    let resolved = PersonCredits { credits, picked }.resolve_on(tx, gone)?;
     resolved.write_on(tx)?;
-    let (album_artists, track_artists) =
-        resolved.relinked_credit_links(credits, album_artists, track_artists);
+    let (album_people, track_people) =
+        resolved.relinked_credit_links(credits, album_people, track_people);
 
     if album_fields == AlbumFields::Written {
         update_album_fields_on(tx, album)?;
-        replace_album_artists(tx, &album.id, &album_artists, now)?;
+        replace_album_people(tx, &album.id, &album_people, now)?;
     }
 
     match pressing_facts {
@@ -203,7 +203,7 @@ pub(super) fn write_release_metadata_on(
     }
 
     let track_ids: Vec<&str> = track_updates.iter().map(|(id, _)| id.as_str()).collect();
-    replace_track_artists(tx, &track_ids, &track_artists, now)?;
+    replace_track_people(tx, &track_ids, &track_people, now)?;
 
     Ok(())
 }
@@ -242,25 +242,25 @@ impl Records {
     }
 
     /// Test-only: insert an album with its credits, a release, its mediums,
-    /// tracks and track-artist links in one transaction. The `artists` rows
+    /// tracks and track-artist links in one transaction. The `people` rows
     /// the credits name must already exist — insert them first.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn insert_album_with_release_and_tracks(
         &self,
         album: &DbAlbum,
-        album_artists: &[DbAlbumArtist],
+        album_people: &[DbAlbumPerson],
         release: &DbRelease,
         mediums: &[DbReleaseMedium],
         tracks: &[DbTrack],
-        track_artists: &[DbTrackArtist],
+        track_people: &[DbTrackPerson],
     ) -> Result<(), IdentityWriteError> {
-        let (album, album_artists, release, mediums, tracks, track_artists) = (
+        let (album, album_people, release, mediums, tracks, track_people) = (
             album.clone(),
-            album_artists.to_vec(),
+            album_people.to_vec(),
             release.clone(),
             mediums.to_vec(),
             tracks.to_vec(),
-            track_artists.to_vec(),
+            track_people.to_vec(),
         );
         let pressing = PressingParts::new(&*self.ids, self.store.now_utc(), &release.pressing);
         self.store
@@ -268,8 +268,8 @@ impl Records {
                 let tx = &sql;
 
                 insert_album_row(tx, &album)?;
-                for credit in &album_artists {
-                    insert_album_artist_row(tx, credit)?;
+                for credit in &album_people {
+                    insert_album_person_row(tx, credit)?;
                 }
                 insert_release_row(tx, &release, &pressing_write(&pressing))?;
                 for medium in &mediums {
@@ -278,8 +278,8 @@ impl Records {
                 for track in &tracks {
                     insert_track_row(tx, track)?;
                 }
-                for ta in &track_artists {
-                    insert_track_artist_row(tx, ta)?;
+                for ta in &track_people {
+                    insert_track_person_row(tx, ta)?;
                 }
                 Ok::<(), IdentityWriteError>(())
             })
@@ -292,10 +292,10 @@ impl Records {
         release: &DbRelease,
         mediums: &[DbReleaseMedium],
         tracks: &[DbTrack],
-        track_artists: &[DbTrackArtist],
+        track_people: &[DbTrackPerson],
     ) -> Result<(), IdentityWriteError> {
-        let (release, mediums, tracks, track_artists) =
-            (release.clone(), mediums.to_vec(), tracks.to_vec(), track_artists.to_vec());
+        let (release, mediums, tracks, track_people) =
+            (release.clone(), mediums.to_vec(), tracks.to_vec(), track_people.to_vec());
         let pressing = PressingParts::new(&*self.ids, self.store.now_utc(), &release.pressing);
         self.store
             .write(move |sql| {
@@ -308,8 +308,8 @@ impl Records {
                 for track in &tracks {
                     insert_track_row(tx, track)?;
                 }
-                for ta in &track_artists {
-                    insert_track_artist_row(tx, ta)?;
+                for ta in &track_people {
+                    insert_track_person_row(tx, ta)?;
                 }
                 Ok::<(), IdentityWriteError>(())
             })

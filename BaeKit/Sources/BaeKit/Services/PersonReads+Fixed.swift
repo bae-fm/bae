@@ -23,7 +23,7 @@
             return PersonReads(
                 head: {
                     .fixed(answers: answers) { id in
-                        id == head.artistId ? head : nil
+                        id == head.personId ? head : nil
                     }
                 },
                 sections: { _, _ in

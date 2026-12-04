@@ -5,7 +5,7 @@ import SwiftUI
 /// editable in place.
 struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
     let values: BridgeRawReleaseEdit
-    let albumArtists: BridgeArtistField?
+    let albumPeople: BridgeArtistField?
     let writer: ReleaseFieldWriter
     let editingCommands: EditingCommitCommands
     let artistSearch: ArtistSearchOpener
@@ -44,11 +44,11 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
                 onCommit: { await writer.setField(.albumTitle, $0) }
             )
             MacAlbumArtistField(
-                artist: albumArtists.map { .own(field: $0) } ?? .empty,
+                artist: albumPeople.map { .own(field: $0) } ?? .empty,
                 placeholder: String(localized: "Album artist"),
                 artistSearch: artistSearch,
                 onChange: { assignments in
-                    Task { await writer.setAlbumArtists(assignments) }
+                    Task { await writer.setAlbumPeople(assignments) }
                 },
             )
             .themeText(.body)

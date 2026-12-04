@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseDraft<Binding> {
     pub album_title: String,
-    pub album_artist_assignments: Vec<Credited>,
+    pub album_person_assignments: Vec<Credited>,
     pub album_year: String,
     pub pressing: RawPressingEdit,
     /// The mediums the folder's audio is on, in order, as the source read them.
@@ -93,7 +93,7 @@ impl<Binding: TrackBinding> RawTrackEdit<Binding> {
         RawTrackEdit {
             id: self.id.clone(),
             title: self.title.clone(),
-            artist_assignments: self.artist_assignments.clone(),
+            person_assignments: self.person_assignments.clone(),
             file: self.file.form_file(),
         }
     }
@@ -113,7 +113,7 @@ impl<Binding: TrackBinding> ReleaseDraft<Binding> {
     pub fn release_edit(&self) -> RawReleaseEdit {
         RawReleaseEdit {
             album_title: self.album_title.clone(),
-            album_artist_assignments: self.album_artist_assignments.clone(),
+            album_person_assignments: self.album_person_assignments.clone(),
             album_year: self.album_year.clone(),
             pressing: self.pressing.clone(),
             tracks: self.tracks.iter().map(|track| track.edit.as_edit()).collect(),

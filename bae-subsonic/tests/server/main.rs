@@ -16,7 +16,7 @@ use bae_catalogs::discogs::models::DiscogsRelease;
 use bae_import::release_candidate::CandidateSource;
 use bae_import::{ImportCommand, ImportDestination, ReleaseFileScope};
 use bae_preferences::SubsonicCredential;
-use bae_records::{DbAlbum, DbArtist, DbRelease, DbTrack};
+use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 use bae_subsonic::token;
 use bae_util::test_files::TestFolder;
 use serde_json::Value;

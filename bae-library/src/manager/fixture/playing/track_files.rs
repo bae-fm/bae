@@ -14,7 +14,7 @@ impl LibraryManager {
         playing: &FixturePlaying,
         tracks: &[FixturePlayingTrack],
         added: time::UtcDateTime,
-        artists: &mut Vec<DbArtist>,
+        artists: &mut Vec<DbPerson>,
     ) -> Result<(SeededAlbum, String), LibraryFixtureError> {
         let mut seeded = self
             .seeded_album(

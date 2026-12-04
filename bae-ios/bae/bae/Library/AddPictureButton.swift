@@ -8,7 +8,7 @@ private let logger = Logger.bae("AddPictureButton")
 /// The editor's Add picture… button: it opens the system's photo picker, and
 /// the photo the person picks becomes a kept picture of the person.
 struct AddPictureButton: View {
-    let artistId: String
+    let personId: String
 
     @State
     private var isPickerShown = false
@@ -17,22 +17,22 @@ struct AddPictureButton: View {
         IosButton(Text("Add picture…"), kind: .tinted) {
             isPickerShown = true
         }
-        .addsPictures(to: artistId, isPickerShown: $isPickerShown)
+        .addsPictures(to: personId, isPickerShown: $isPickerShown)
     }
 }
 
 extension View {
     /// Shows the system's photo picker while `isPickerShown`, and keeps each
-    /// photo the person picks as a picture of the person `artistId`. A photo
+    /// photo the person picks as a picture of the person `personId`. A photo
     /// the photo library can't hand over is the person's to hear of; core
     /// refuses bytes that are no image.
-    func addsPictures(to artistId: String, isPickerShown: Binding<Bool>) -> some View {
-        modifier(PictureAdding(artistId: artistId, isPickerShown: isPickerShown))
+    func addsPictures(to personId: String, isPickerShown: Binding<Bool>) -> some View {
+        modifier(PictureAdding(personId: personId, isPickerShown: isPickerShown))
     }
 }
 
 private struct PictureAdding: ViewModifier {
-    let artistId: String
+    let personId: String
     @Binding
     var isPickerShown: Bool
 
@@ -74,9 +74,9 @@ private struct PictureAdding: ViewModifier {
                 messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
                 return
             }
-            let (artistId, keepPicture) = (artistId, writes.keepPicture)
-            messages.perform("keep a picture of person \(artistId)") {
-                _ = try await keepPicture(artistId, bytes)
+            let (personId, keepPicture) = (personId, writes.keepPicture)
+            messages.perform("keep a picture of person \(personId)") {
+                _ = try await keepPicture(personId, bytes)
             }
         }
         catch {

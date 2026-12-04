@@ -37,21 +37,21 @@ BEGIN
     SELECT path FROM scan_candidate WHERE content_hash = NEW.content_hash;
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_album_artist_added AFTER INSERT ON import_candidate_album_artist_assignment
+CREATE TRIGGER IF NOT EXISTS import_list_on_album_person_added AFTER INSERT ON import_candidate_album_person_assignment
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT path FROM scan_candidate WHERE content_hash = NEW.content_hash;
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_album_artist_removed AFTER DELETE ON import_candidate_album_artist_assignment
+CREATE TRIGGER IF NOT EXISTS import_list_on_album_person_removed AFTER DELETE ON import_candidate_album_person_assignment
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT path FROM scan_candidate WHERE content_hash = OLD.content_hash;
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_album_artist_changed
-AFTER UPDATE OF assignment_kind, artist_id, name, credit_key, credited_as, join_phrase ON import_candidate_album_artist_assignment
-WHEN (OLD.assignment_kind, OLD.artist_id, OLD.name, OLD.credit_key, OLD.credited_as, OLD.join_phrase) IS NOT (NEW.assignment_kind, NEW.artist_id, NEW.name, NEW.credit_key, NEW.credited_as, NEW.join_phrase)
+CREATE TRIGGER IF NOT EXISTS import_list_on_album_person_changed
+AFTER UPDATE OF assignment_kind, person_id, name, credit_key, credited_as, join_phrase ON import_candidate_album_person_assignment
+WHEN (OLD.assignment_kind, OLD.person_id, OLD.name, OLD.credit_key, OLD.credited_as, OLD.join_phrase) IS NOT (NEW.assignment_kind, NEW.person_id, NEW.name, NEW.credit_key, NEW.credited_as, NEW.join_phrase)
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT path FROM scan_candidate WHERE content_hash = NEW.content_hash;

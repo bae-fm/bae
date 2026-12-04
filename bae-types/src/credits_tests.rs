@@ -13,9 +13,9 @@ fn each_recognized_join_is_typed_and_the_last_prints_none() {
             CreditedName {
                 name: "Artist A".into(),
                 join: Some(CreditJoin::Featuring),
-                artist_id: None
+                person_id: None
             },
-            CreditedName { name: "Artist B".into(), join: None, artist_id: None },
+            CreditedName { name: "Artist B".into(), join: None, person_id: None },
         ]
     );
     assert_eq!(line.plain_text(), "Artist A feat. Artist B");
@@ -108,9 +108,9 @@ fn a_linked_line_keeps_each_names_artist_and_drops_the_last_join() {
             CreditedName {
                 name: "Artist A".into(),
                 join: Some(CreditJoin::Ampersand),
-                artist_id: Some("a".into())
+                person_id: Some("a".into())
             },
-            CreditedName { name: "Artist B".into(), join: None, artist_id: Some("b".into()) },
+            CreditedName { name: "Artist B".into(), join: None, person_id: Some("b".into()) },
         ]
     );
 }

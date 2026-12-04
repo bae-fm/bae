@@ -5,7 +5,7 @@ import SwiftUI
 /// heading with the section's count over its first rows. A heading offers See
 /// all when core says so, which opens the section whole.
 struct PersonSections: View {
-    let artistId: String
+    let personId: String
     let sections: [BridgePersonSection]
 
     @Environment(\.openLibraryRoute)
@@ -14,14 +14,14 @@ struct PersonSections: View {
     var body: some View {
         ForEach(sections, id: \.kind) { section in
             Section {
-                PersonSectionRows(artistId: artistId, kind: section.kind, shown: Int(section.shown))
+                PersonSectionRows(personId: personId, kind: section.kind, shown: Int(section.shown))
             } header: {
                 IosListHeading(
                     Text(verbatim: section.kind.title),
                     pinned: true,
                     count: Int(section.count),
                     seeAll: section.showsSeeAll
-                        ? { open(.personSection(artistId: artistId, kind: section.kind)) } : nil
+                        ? { open(.personSection(personId: personId, kind: section.kind)) } : nil
                 )
             }
         }
@@ -31,7 +31,7 @@ struct PersonSections: View {
 /// One section whole, under its own screen: the section's name and the
 /// person's, over every row of the section.
 struct PersonSectionScreen: View {
-    let artistId: String
+    let personId: String
     let kind: BridgePersonSectionKind
     let back: Text
 
@@ -39,7 +39,7 @@ struct PersonSectionScreen: View {
     private var library
 
     var body: some View {
-        DetailReadContainer(id: artistId, open: library.personReads.head) { state, retry in
+        DetailReadContainer(id: personId, open: library.personReads.head) { state, retry in
             IosScreen(
                 Text("\(kind.title) · \(personName(state))"),
                 back: back
@@ -55,7 +55,7 @@ struct PersonSectionScreen: View {
                             retry: retry
                         )
                     case .read:
-                        PersonSectionRows(artistId: artistId, kind: kind, shown: nil)
+                        PersonSectionRows(personId: personId, kind: kind, shown: nil)
                     }
                 }
             }
@@ -76,7 +76,7 @@ struct PersonSectionScreen: View {
 /// every row when `shown` is nil. A role's or the albums' rows are albums; the
 /// works' rows are works with their parts beneath.
 struct PersonSectionRows: View {
-    let artistId: String
+    let personId: String
     let kind: BridgePersonSectionKind
     let shown: Int?
 
@@ -88,9 +88,9 @@ struct PersonSectionRows: View {
     var body: some View {
         switch kind {
         case .works:
-            PaginatedListContainer(key: artistId) {
+            PaginatedListContainer(key: personId) {
                 PaginatedList(
-                    queries: library.personReads.works(artistId),
+                    queries: library.personReads.works(personId),
                     onError: { [messages] in messages.show($0) }
                 )
             } content: { list in
@@ -99,7 +99,7 @@ struct PersonSectionRows: View {
         case .members, .memberOf:
             PaginatedListContainer(key: kind) {
                 PaginatedList(
-                    queries: library.personReads.members(artistId, kind),
+                    queries: library.personReads.members(personId, kind),
                     onError: { [messages] in messages.show($0) }
                 )
             } content: { list in
@@ -108,7 +108,7 @@ struct PersonSectionRows: View {
         case .albums, .role:
             PaginatedListContainer(key: kind) {
                 PaginatedList(
-                    queries: library.personReads.albums(artistId, kind),
+                    queries: library.personReads.albums(personId, kind),
                     onError: { [messages] in messages.show($0) }
                 )
             } content: { list in
@@ -170,7 +170,7 @@ private struct PersonMemberRows: View {
                         ? nil : ListFormatter.localizedString(byJoining: member.instruments),
                     art: .picture(member.picture.map(ImageContent.libraryImage))
                 ) {
-                    open(.artist(id: member.artistId))
+                    open(.artist(id: member.personId))
                 }
             }
             else {

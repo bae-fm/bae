@@ -186,14 +186,14 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         let crate::types::BridgeListRows::Artists { rows } = value.rows else {
             panic!("the artist list's window holds artists");
         };
-        rows.into_iter().map(|row| (row.artist_id, row.name)).collect::<Vec<_>>()
+        rows.into_iter().map(|row| (row.person_id, row.name)).collect::<Vec<_>>()
     };
     let listed = artists();
     let (first, second) = (listed[0].0.clone(), listed[1].0.clone());
 
     // The finder over everyone shows each person's sections, not a count.
     let people = crate::types::BridgeList::PersonMerge {
-        artist_id: first.clone(),
+        person_id: first.clone(),
         text: "artist name".to_string(),
     };
     let view = handle.handle().subscribe_list_view(people, 0, 9).unwrap();
@@ -202,11 +202,11 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         panic!("the person finder holds merge candidates");
     };
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].found.artist.artist_id, second);
+    assert_eq!(rows[0].found.artist.person_id, second);
     assert!(matches!(rows[0].sections[..], [crate::types::BridgePersonSectionKind::Albums]));
 
     runtime
-        .block_on(Arc::clone(handle.handle()).merge_artists(
+        .block_on(Arc::clone(handle.handle()).merge_people(
             first.clone(),
             second.clone(),
             crate::types::BridgeKeptName::Other,

@@ -6,9 +6,9 @@
 use bae_app::AppServices;
 use bae_import::selection::SingleSelection;
 use bae_import::{
-    Admission, ArtistAssignment, CandidateAction, CandidateKey, CandidateRuntimeChange,
-    CandidateRuntimeSnapshot, FollowedImportList, ImportListItem, ImportListOrder, ImportListRead,
-    ImportListRequest, ImportListView, ImportListViewChange, PendingFilter, TriageTab,
+    Admission, CandidateAction, CandidateKey, CandidateRuntimeChange, CandidateRuntimeSnapshot,
+    FollowedImportList, ImportListItem, ImportListOrder, ImportListRead, ImportListRequest,
+    ImportListView, ImportListViewChange, PendingFilter, PersonAssignment, TriageTab,
 };
 use bae_store::ListWindow;
 use bae_util::test_channels::HANG_GUARD;
@@ -409,9 +409,9 @@ async fn a_bulk_import_starts_the_rows_as_the_list_shows_them() {
     for key in shown_keys(&services, descending()).await {
         services.import_select_candidate_file_tags(key.clone()).await.unwrap();
         services
-            .import_set_candidate_album_artists(
+            .import_set_candidate_album_people(
                 &key,
-                vec![bae_import::Credited::plain(ArtistAssignment::named("Artist Name"))],
+                vec![bae_import::Credited::plain(PersonAssignment::named("Artist Name"))],
             )
             .await
             .unwrap();

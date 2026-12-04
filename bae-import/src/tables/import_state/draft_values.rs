@@ -4,7 +4,7 @@
 //! the roles and works of its release and its tracks.
 
 use crate::tables::draft_rows::decoded;
-use crate::{ArtistAssignment, Credited, RawLabelEdit, RawReleaseEdit};
+use crate::{Credited, PersonAssignment, RawLabelEdit, RawReleaseEdit};
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::credits::{ArtistCredit, CreditedRole};
 use bae_catalogs::works::{GraphWork, WorkCredit, WorkGraph, WorkPart};
@@ -78,19 +78,19 @@ coven::write!(
 );
 
 coven::write!(
-    DeleteAlbumArtistsFrom(content_hash: &'p str, position: i64),
+    DeleteAlbumPeopleFrom(content_hash: &'p str, position: i64),
     r#"
-    DELETE FROM import_candidate_album_artist_assignment
+    DELETE FROM import_candidate_album_person_assignment
     WHERE content_hash = :content_hash AND position >= :position
 "#
 );
 
 coven::write!(
-    UpsertAlbumArtist(
+    UpsertAlbumPerson(
         content_hash: &'p str,
         position: i64,
         assignment_kind: &'static str,
-        artist_id: Option<&'p str>,
+        person_id: Option<&'p str>,
         name: Option<&'p str>,
         sort_name: Option<&'p str>,
         musicbrainz_artist_id: Option<&'p str>,
@@ -100,13 +100,13 @@ coven::write!(
         join_phrase: Option<&'p str>,
     ),
     r#"
-    INSERT INTO import_candidate_album_artist_assignment
-        (content_hash, position, assignment_kind, artist_id, name, sort_name,
+    INSERT INTO import_candidate_album_person_assignment
+        (content_hash, position, assignment_kind, person_id, name, sort_name,
         musicbrainz_artist_id, discogs_artist_id, credit_key, credited_as, join_phrase)
-    VALUES (:content_hash, :position, :assignment_kind, :artist_id, :name, :sort_name,
+    VALUES (:content_hash, :position, :assignment_kind, :person_id, :name, :sort_name,
         :musicbrainz_artist_id, :discogs_artist_id, :credit_key, :credited_as, :join_phrase)
     ON CONFLICT (content_hash, position) DO UPDATE SET
-        assignment_kind = excluded.assignment_kind, artist_id = excluded.artist_id, name =
+        assignment_kind = excluded.assignment_kind, person_id = excluded.person_id, name =
         excluded.name, sort_name = excluded.sort_name, musicbrainz_artist_id =
         excluded.musicbrainz_artist_id, discogs_artist_id = excluded.discogs_artist_id,
         credit_key = excluded.credit_key, credited_as = excluded.credited_as, join_phrase =
@@ -115,12 +115,12 @@ coven::write!(
 );
 
 coven::write!(
-    InsertTrackArtist(
+    InsertTrackPerson(
         content_hash: &'p str,
         track_id: &'p str,
         position: i64,
         assignment_kind: &'static str,
-        artist_id: Option<&'p str>,
+        person_id: Option<&'p str>,
         name: Option<&'p str>,
         sort_name: Option<&'p str>,
         musicbrainz_artist_id: Option<&'p str>,
@@ -130,10 +130,10 @@ coven::write!(
         join_phrase: Option<&'p str>,
     ),
     r#"
-    INSERT INTO import_candidate_track_artist_assignment
-        (content_hash, track_id, position, assignment_kind, artist_id, name, sort_name,
+    INSERT INTO import_candidate_track_person_assignment
+        (content_hash, track_id, position, assignment_kind, person_id, name, sort_name,
         musicbrainz_artist_id, discogs_artist_id, credit_key, credited_as, join_phrase)
-    VALUES (:content_hash, :track_id, :position, :assignment_kind, :artist_id, :name,
+    VALUES (:content_hash, :track_id, :position, :assignment_kind, :person_id, :name,
         :sort_name, :musicbrainz_artist_id, :discogs_artist_id, :credit_key, :credited_as,
         :join_phrase)
 "#
@@ -304,20 +304,20 @@ pub(crate) fn insert_medium_rows(
     Ok(())
 }
 
-pub(crate) fn insert_album_artist_assignments(
+pub(crate) fn insert_album_person_assignments(
     sql: &WriteContext<'_>,
     content_hash: &str,
     assignments: &[Credited],
 ) -> Result<(), DbError> {
     for (position, assignment) in assignments.iter().enumerate() {
-        store_album_artist_assignment(sql, content_hash, position, assignment)?;
+        store_album_person_assignment(sql, content_hash, position, assignment)?;
     }
     Ok(())
 }
 
 /// Rewrite in place each album artist that differs from the one stored at
 /// its position, and delete the stored ones past the last.
-pub(crate) fn store_album_artist_assignments(
+pub(crate) fn store_album_person_assignments(
     sql: &WriteContext<'_>,
     content_hash: &str,
     stored: &[Credited],
@@ -325,14 +325,11 @@ pub(crate) fn store_album_artist_assignments(
 ) -> Result<(), DbError> {
     for (position, assignment) in assignments.iter().enumerate() {
         if stored.get(position) != Some(assignment) {
-            store_album_artist_assignment(sql, content_hash, position, assignment)?;
+            store_album_person_assignment(sql, content_hash, position, assignment)?;
         }
     }
     if stored.len() > assignments.len() {
-        sql.run(&DeleteAlbumArtistsFromParams {
-            content_hash,
-            position: assignments.len() as i64,
-        })?;
+        sql.run(&DeleteAlbumPeopleFromParams { content_hash, position: assignments.len() as i64 })?;
     }
     Ok(())
 }
@@ -342,7 +339,7 @@ pub(crate) fn store_album_artist_assignments(
 /// credit by what it says.
 struct AssignmentRow<'a> {
     assignment_kind: &'static str,
-    artist_id: Option<&'a str>,
+    person_id: Option<&'a str>,
     name: Option<&'a str>,
     sort_name: Option<&'a str>,
     musicbrainz_artist_id: Option<&'a str>,
@@ -356,9 +353,9 @@ impl<'a> AssignmentRow<'a> {
     fn of(credited: &'a Credited) -> Self {
         let join_phrase = credited.join.as_deref();
         match &credited.artist {
-            ArtistAssignment::Picked { artist, credit_name } => Self {
+            PersonAssignment::Picked { artist, credit_name } => Self {
                 assignment_kind: "picked",
-                artist_id: Some(&artist.artist_id),
+                person_id: Some(&artist.person_id),
                 name: None,
                 sort_name: None,
                 musicbrainz_artist_id: None,
@@ -367,9 +364,9 @@ impl<'a> AssignmentRow<'a> {
                 credited_as: None,
                 join_phrase,
             },
-            ArtistAssignment::Credit { credit } => Self {
+            PersonAssignment::Credit { credit } => Self {
                 assignment_kind: "credit",
-                artist_id: None,
+                person_id: None,
                 name: Some(credit.name.as_str()),
                 sort_name: credit.sort_name.as_deref(),
                 musicbrainz_artist_id: credit.musicbrainz_artist_id.as_deref(),
@@ -384,18 +381,18 @@ impl<'a> AssignmentRow<'a> {
 
 /// Make the album artist at `position` `assignment`, in place when one is
 /// there.
-fn store_album_artist_assignment(
+fn store_album_person_assignment(
     sql: &WriteContext<'_>,
     content_hash: &str,
     position: usize,
     assignment: &Credited,
 ) -> Result<(), DbError> {
     let row = AssignmentRow::of(assignment);
-    sql.run(&UpsertAlbumArtistParams {
+    sql.run(&UpsertAlbumPersonParams {
         content_hash,
         position: position as i64,
         assignment_kind: row.assignment_kind,
-        artist_id: row.artist_id,
+        person_id: row.person_id,
         name: row.name,
         sort_name: row.sort_name,
         musicbrainz_artist_id: row.musicbrainz_artist_id,
@@ -407,7 +404,7 @@ fn store_album_artist_assignment(
     Ok(())
 }
 
-pub(crate) fn insert_track_artist_assignments(
+pub(crate) fn insert_track_person_assignments(
     sql: &WriteContext<'_>,
     content_hash: &str,
     track_id: &str,
@@ -415,12 +412,12 @@ pub(crate) fn insert_track_artist_assignments(
 ) -> Result<(), DbError> {
     for (position, assignment) in assignments.iter().enumerate() {
         let row = AssignmentRow::of(assignment);
-        sql.run(&InsertTrackArtistParams {
+        sql.run(&InsertTrackPersonParams {
             content_hash,
             track_id,
             position: position as i64,
             assignment_kind: row.assignment_kind,
-            artist_id: row.artist_id,
+            person_id: row.person_id,
             name: row.name,
             sort_name: row.sort_name,
             musicbrainz_artist_id: row.musicbrainz_artist_id,

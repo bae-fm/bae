@@ -6,7 +6,7 @@
 //! import pane spreads for a draft's credits.
 
 // The artist fields of a form whose album artists and explicit tracks'
-// artists are the JSON arrays `album_artists` (`part` 0) and `track_artists`
+// artists are the JSON arrays `album_people` (`part` 0) and `track_people`
 // (`part` 1, each field with its track's id), each field with how it stands to
 // the library (`field`). A picked artist the library no longer holds is a
 // credit of the values the form holds for it.
@@ -16,7 +16,7 @@
 // picked artist with its values as the library holds them, and its picked
 // credit name while the library holds that one.
 coven::fragment!(
-    FormArtistFields(album_artists: String, track_artists: String) {
+    FormPersonFields(album_people: String, track_people: String) {
         part: i64,
         track_id: Option<String>,
         field: String,
@@ -24,44 +24,44 @@ coven::fragment!(
     },
     r#"
     WITH form_credits(part, json) AS (
-        SELECT 0, :album_artists UNION ALL SELECT 1, :track_artists
+        SELECT 0, :album_people UNION ALL SELECT 1, :track_people
     ),
     form_raw AS (
         SELECT credits.part AS part,
                CASE WHEN credits.part = 1 THEN j.value ->> 'track_id' END AS track_id,
                j.value ->> 'position' AS position,
-               CASE WHEN library_artist.artist_id IS NOT NULL THEN 'picked' ELSE 'credit' END
+               CASE WHEN library_person.person_id IS NOT NULL THEN 'picked' ELSE 'credit' END
                    AS assignment_kind,
-               library_artist.artist_id AS artist_id,
+               library_person.person_id AS person_id,
                j.value ->> 'name' AS name, j.value ->> 'sort_name' AS sort_name,
                j.value ->> 'musicbrainz_artist_id' AS musicbrainz_artist_id,
                j.value ->> 'discogs_artist_id' AS discogs_artist_id,
-               CASE WHEN library_artist.artist_id IS NOT NULL THEN j.value ->> 'credit_key' END
+               CASE WHEN library_person.person_id IS NOT NULL THEN j.value ->> 'credit_key' END
                    AS credit_key,
-               CASE WHEN library_artist.artist_id IS NULL THEN j.value ->> 'credited_as' END
+               CASE WHEN library_person.person_id IS NULL THEN j.value ->> 'credited_as' END
                    AS credited_as,
                j.value ->> 'join_phrase' AS join_phrase
         FROM form_credits AS credits
         JOIN json_each(credits.json) AS j
-        LEFT JOIN @bae_records::records::spread_fragments::ArtistRow AS library_artist
-            ON library_artist.artist_id = j.value ->> 'artist_id'
+        LEFT JOIN @bae_records::records::spread_fragments::PersonRow AS library_person
+            ON library_person.person_id = j.value ->> 'person_id'
     ),
     standing AS (
         SELECT stood.*
-        FROM @bae_records::records::artist_standing::ArtistFieldStanding(
+        FROM @bae_records::records::person_standing::ArtistFieldStanding(
             raw: (SELECT * FROM form_raw),
             credit_answer: (
                 SELECT answer.name_key, answer.musicbrainz_artist_id, answer.discogs_artist_id,
                        answer.artist
                 FROM @bae_records::records::credit_rule::CreditAnswers(credits: (
-                    SELECT DISTINCT bae_artist_name_key(named.name) AS name_key,
+                    SELECT DISTINCT bae_person_name_key(named.name) AS name_key,
                            named.musicbrainz_artist_id, named.discogs_artist_id
                     FROM form_raw AS named
                     WHERE named.assignment_kind = 'credit')) AS answer)) AS stood),
     own AS (
         SELECT assignment.track_id,
                json_group_array(json_object(
-                   'kind', assignment.assignment_kind, 'artist_id', assignment.artist_id,
+                   'kind', assignment.assignment_kind, 'person_id', assignment.person_id,
                    'name', CASE assignment.assignment_kind WHEN 'picked' THEN picked.name
                            ELSE assignment.name END,
                    'sort_name', CASE assignment.assignment_kind
@@ -77,10 +77,10 @@ coven::fragment!(
                    'join_phrase', assignment.join_phrase)
                    ORDER BY assignment.position) AS assignments
         FROM form_raw AS assignment
-        LEFT JOIN @bae_records::records::spread_fragments::ArtistRow AS picked
-               ON picked.artist_id = assignment.artist_id
-        LEFT JOIN @bae_records::records::spread_fragments::ArtistCreditName AS printed
-               ON printed.artist_id = assignment.artist_id
+        LEFT JOIN @bae_records::records::spread_fragments::PersonRow AS picked
+               ON picked.person_id = assignment.person_id
+        LEFT JOIN @bae_records::records::spread_fragments::PersonCreditName AS printed
+               ON printed.person_id = assignment.person_id
               AND printed.name_key = assignment.credit_key
         WHERE assignment.part = 1
         GROUP BY assignment.track_id

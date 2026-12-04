@@ -345,7 +345,7 @@ pub(crate) async fn commit_import(
             None,
             &[],
             &[],
-            crate::tables::NewArtistImages::default(),
+            crate::tables::NewPersonImages::default(),
         )
         .await
         .unwrap();
@@ -378,7 +378,7 @@ fn import_step(column: &str) -> crate::ImportStep {
     match column {
         "queued" => ImportStep::Preparing(PrepareStep::Queued),
         "validating_source_files" => ImportStep::Preparing(PrepareStep::ValidatingSourceFiles),
-        "fetching_artist_pictures" => ImportStep::Preparing(PrepareStep::FetchingArtistPictures),
+        "fetching_person_pictures" => ImportStep::Preparing(PrepareStep::FetchingPersonPictures),
         "reading_files" => ImportStep::Running(ImportPhase::ReadingFiles),
         "measuring_loudness" => ImportStep::Running(ImportPhase::MeasuringLoudness),
         "finalizing" => ImportStep::Running(ImportPhase::Finalizing),

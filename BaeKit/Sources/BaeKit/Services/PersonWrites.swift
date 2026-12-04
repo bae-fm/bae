@@ -7,31 +7,31 @@ public final class PersonWrites: Sendable, Observable {
     /// Change a person's name, other names and per-language texts in one
     /// write.
     public let edit:
-        @Sendable (_ artistId: String, _ edit: BridgePersonEdit) async throws
+        @Sendable (_ personId: String, _ edit: BridgePersonEdit) async throws
             -> Void
     /// Keep the image in `bytes` as a picture of a person; gives the new
     /// picture's id.
     public let keepPicture:
-        @Sendable (_ artistId: String, _ bytes: Data) async throws -> String
+        @Sendable (_ personId: String, _ bytes: Data) async throws -> String
     public let setMainPicture:
-        @Sendable (_ artistId: String, _ pictureId: String) async throws
+        @Sendable (_ personId: String, _ pictureId: String) async throws
             -> Void
     public let removePicture:
-        @Sendable (_ artistId: String, _ pictureId: String) async throws
+        @Sendable (_ personId: String, _ pictureId: String) async throws
             -> Void
     /// Link a person to the record `recordId` in `catalog`.
     public let linkRecord:
         @Sendable (
-            _ artistId: String, _ catalog: BridgeLookupCatalog,
+            _ personId: String, _ catalog: BridgeLookupCatalog,
             _ recordId: String
         ) async throws -> Void
     /// Keep the picture a source shows at `url` for a person.
     public let keepSourcePicture:
-        @Sendable (_ artistId: String, _ url: String) async throws -> Void
+        @Sendable (_ personId: String, _ url: String) async throws -> Void
     /// Merge two people under the name `kept` names.
     public let merge:
         @Sendable (
-            _ artistId: String, _ otherArtistId: String, _ kept: BridgeKeptName
+            _ personId: String, _ otherPersonId: String, _ kept: BridgeKeptName
         ) async throws -> Void
 
     public init(
@@ -79,43 +79,43 @@ public final class PersonWrites: Sendable, Observable {
     /// The writes through `handle`.
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            edit: { try await handle.editPerson(artistId: $0, edit: $1) },
+            edit: { try await handle.editPerson(personId: $0, edit: $1) },
             keepPicture: {
                 try await handle.keepPersonPicture(
-                    artistId: $0,
+                    personId: $0,
                     bytes: $1,
                     originUrl: nil
                 )
             },
             setMainPicture: {
                 try await handle.setMainPersonPicture(
-                    artistId: $0,
+                    personId: $0,
                     pictureId: $1
                 )
             },
             removePicture: {
                 try await handle.removePersonPicture(
-                    artistId: $0,
+                    personId: $0,
                     pictureId: $1
                 )
             },
             linkRecord: {
                 try await handle.linkPersonCatalogRecord(
-                    artistId: $0,
+                    personId: $0,
                     catalog: $1,
                     recordId: $2
                 )
             },
             keepSourcePicture: {
                 _ = try await handle.keepPersonSourcePicture(
-                    artistId: $0,
+                    personId: $0,
                     url: $1
                 )
             },
             merge: {
-                try await handle.mergeArtists(
-                    artistId: $0,
-                    otherArtistId: $1,
+                try await handle.mergePeople(
+                    personId: $0,
+                    otherPersonId: $1,
                     kept: $2
                 )
             }

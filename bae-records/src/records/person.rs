@@ -16,45 +16,45 @@ coven::read!(
 // The artist `artist`'s row; no row when the library holds no such artist.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer OneArtist(artist: String),
+    writer OnePerson(artist: String),
     r#"
     SELECT artist.*
-    FROM @crate::records::browse_fragments::ArtistRecord AS artist
-    WHERE artist.artist_id = :artist
+    FROM @crate::records::browse_fragments::PersonRecord AS artist
+    WHERE artist.person_id = :artist
 "#
 );
 
 impl Records {
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn insert_artist(&self, artist: &DbArtist) -> Result<(), DbError> {
+    pub async fn insert_person(&self, artist: &DbPerson) -> Result<(), DbError> {
         let artist = artist.clone();
-        self.store.call_sql(move |sql| insert_artist_row(&sql, &artist)).await
+        self.store.call_sql(move |sql| insert_person_row(&sql, &artist)).await
     }
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn insert_album_artist(&self, album_artist: &DbAlbumArtist) -> Result<(), DbError> {
-        let album_artist = album_artist.clone();
-        self.store.call_sql(move |sql| insert_album_artist_row(&sql, &album_artist)).await
+    pub async fn insert_album_person(&self, album_person: &DbAlbumPerson) -> Result<(), DbError> {
+        let album_person = album_person.clone();
+        self.store.call_sql(move |sql| insert_album_person_row(&sql, &album_person)).await
     }
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn insert_track_artist(&self, track_artist: &DbTrackArtist) -> Result<(), DbError> {
-        let track_artist = track_artist.clone();
-        self.store.call_sql(move |sql| insert_track_artist_row(&sql, &track_artist)).await
+    pub async fn insert_track_person(&self, track_person: &DbTrackPerson) -> Result<(), DbError> {
+        let track_person = track_person.clone();
+        self.store.call_sql(move |sql| insert_track_person_row(&sql, &track_person)).await
     }
     /// The album's credits in list order, each the artist it shows after
     /// merges; a list naming one artist twice gives it twice.
-    pub async fn get_artists_for_album(
+    pub async fn get_people_for_album(
         &self,
         album_id: &str,
     ) -> Result<Vec<LibraryCredit>, DbError> {
         let album_id = album_id.to_string();
-        self.store.read(move |sql| get_artists_for_album_on(&sql, &album_id)).await
+        self.store.read(move |sql| get_people_for_album_on(&sql, &album_id)).await
     }
     /// The credits the track shows, in list order: its own, else its
     /// album's, each the artist it shows after merges. The rule is
     /// [`super::credit_fragments::TrackCredits`]'s, which every read of a
     /// track's shown credits goes through. None for an unknown track.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn get_shown_artists_for_track(
+    pub async fn get_shown_people_for_track(
         &self,
         track_id: &str,
     ) -> Result<Vec<LibraryCredit>, DbError> {
@@ -74,15 +74,15 @@ impl Records {
     }
     /// Find artist by ID. Caller-provided ID — may not exist.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn find_artist_by_id(&self, artist_id: &str) -> Result<Option<DbArtist>, DbError> {
-        let artist_id = artist_id.to_string();
-        let statement = OneArtistParams { artist: artist_id };
+    pub async fn find_person_by_id(&self, person_id: &str) -> Result<Option<DbPerson>, DbError> {
+        let person_id = person_id.to_string();
+        let statement = OnePersonParams { artist: person_id };
         let row =
             self.store.read(move |sql| bae_store::statement_optional(&sql, &statement)).await?;
-        row.map(|row| row.artist.into_artist()).transpose()
+        row.map(|row| row.artist.into_person()).transpose()
     }
 }
 
 // The id of each artist.
 #[cfg(test)]
-coven::read!(writer ArtistIds, "SELECT artist.id FROM artists AS artist");
+coven::read!(writer PersonIds, "SELECT artist.id FROM people AS artist");

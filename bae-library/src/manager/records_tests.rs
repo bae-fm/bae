@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::manager::tests::*;
-use bae_records::{DbAlbum, DbAlbumArtist, DbRelease};
+use bae_records::{DbAlbum, DbAlbumPerson, DbRelease};
 use time::UtcDateTime;
 
 fn discogs_identity(group: &str, release: &str) -> bae_catalogs::records::ReleaseRecord {
@@ -283,7 +283,7 @@ async fn set_records_to_a_fresh_album_preserves_album_artists() {
     let manager = test.library.manager();
 
     // Two artists so the album's credit list holds two rows.
-    let artist = |id: &str, name: &str| DbArtist {
+    let artist = |id: &str, name: &str| DbPerson {
         id: id.to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -293,8 +293,8 @@ async fn set_records_to_a_fresh_album_preserves_album_artists() {
     };
     let primary = artist("755ab566-9e71-4a7f-88df-fc5f573f882f", "Primary");
     let secondary = artist("1d4f0221-7e2b-4e87-8376-93eaf8998bd7", "Secondary");
-    manager.records.insert_artist(&primary).await.unwrap();
-    manager.records.insert_artist(&secondary).await.unwrap();
+    manager.records.insert_person(&primary).await.unwrap();
+    manager.records.insert_person(&secondary).await.unwrap();
 
     // album_a holds release_alpha and release_beta on g1, with both
     // primary + secondary as album artists. We're going to move
@@ -304,13 +304,13 @@ async fn set_records_to_a_fresh_album_preserves_album_artists() {
     let releases =
         seed_grouped_releases(manager, &album_a, &[("g1", "g1-rel"), ("g1", "g1-rel")]).await;
     let release_alpha = &releases[0];
-    for (position, artist_id) in [(0, &primary.id), (1, &secondary.id)] {
+    for (position, person_id) in [(0, &primary.id), (1, &secondary.id)] {
         manager
             .records
-            .insert_album_artist(&DbAlbumArtist::new(
+            .insert_album_person(&DbAlbumPerson::new(
                 &coven::UuidIds,
                 &album_a.id,
-                artist_id,
+                person_id,
                 position,
                 UtcDateTime::now(),
             ))
@@ -327,8 +327,8 @@ async fn set_records_to_a_fresh_album_preserves_album_artists() {
     assert_ne!(new_album_id, album_a.id);
 
     // The fresh album carries the same credit list as the source, in order.
-    let new_album_artists = manager.records.get_artists_for_album(&new_album_id).await.unwrap();
-    let names: Vec<&str> = new_album_artists.iter().map(|a| a.artist.name.as_str()).collect();
+    let new_album_people = manager.records.get_people_for_album(&new_album_id).await.unwrap();
+    let names: Vec<&str> = new_album_people.iter().map(|a| a.artist.name.as_str()).collect();
     assert_eq!(names, vec!["Primary", "Secondary"]);
 }
 

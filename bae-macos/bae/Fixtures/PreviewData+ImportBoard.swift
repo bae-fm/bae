@@ -196,7 +196,7 @@ extension PreviewData {
 
     static let northboundTitle = "Northbound"
     static let northboundArtist = "Mara Quill"
-    static let northboundSummary = BridgeAlbumLine.titleAndArtists(
+    static let northboundSummary = BridgeAlbumLine.titleAndPeople(
         title: northboundTitle,
         artistLine: .named(northboundArtist)
     )
@@ -224,7 +224,7 @@ extension PreviewData {
     // MARK: - Artists
 
     static func boardArtist(_ name: String) -> BridgeCredited {
-        pickedArtist(name, artistId: "board-artist-\(name)")
+        pickedArtist(name, personId: "board-artist-\(name)")
     }
 
     /// A board draft's album artist `name`, picked from the library, as the
@@ -260,7 +260,7 @@ extension PreviewData {
     ) -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: title,
-            albumArtistAssignments: [boardArtist(artist)],
+            albumPersonAssignments: [boardArtist(artist)],
             albumYear: year,
             pressing: pressing
                 ?? BridgeRawPressingEdit(
@@ -273,7 +273,7 @@ extension PreviewData {
                 BridgeRawTrackEdit(
                     id: $0.id,
                     title: $0.title,
-                    artistAssignments: .albumArtists,
+                    personAssignments: .albumPeople,
                     file: .standalone(fileId: $0.fileId)
                 )
             }

@@ -446,8 +446,8 @@ impl BridgeComposerSummary {
             work_count: _,
             linked_release_count,
         } = s;
-        let bae_records::DbArtist {
-            id: artist_id,
+        let bae_records::DbPerson {
+            id: person_id,
             name,
             // The sort name, per-source dedup ids and the row timestamp don't
             // cross to the UI.
@@ -457,7 +457,7 @@ impl BridgeComposerSummary {
             created_at: _,
         } = artist;
         BridgeComposerSummary {
-            artist_id,
+            person_id,
             name,
             count_line,
             linked_release_count,
@@ -471,8 +471,8 @@ impl BridgeArtistSummary {
         let count_line = crate::types::BridgeCountLabel::from_core(s.count_line());
         // The album count is read as the count line above.
         let bae_views::DbArtistSummary { artist, image, album_count: _ } = s;
-        let bae_records::DbArtist {
-            id: artist_id,
+        let bae_records::DbPerson {
+            id: person_id,
             name,
             // The MB-only sort name, per-source dedup ids, and the row
             // timestamp don't cross to the UI.
@@ -482,7 +482,7 @@ impl BridgeArtistSummary {
             created_at: _,
         } = artist;
         BridgeArtistSummary {
-            artist_id,
+            person_id,
             name,
             count_line,
             image: image.map(crate::types::BridgeImageRef::from_core),
@@ -522,13 +522,13 @@ impl BridgeWorkSummary {
 impl BridgeReleaseRoleSummary {
     pub(super) fn from_core(s: bae_views::DbReleaseRoleSummary) -> Self {
         let bae_views::DbReleaseRoleSummary { role, album } = s;
-        let bae_records::DbReleaseArtistRole {
+        let bae_records::DbReleasePersonRole {
             release_id,
             role,
             source: _,
             credit: _,
             id: _,
-            artist_id: _,
+            person_id: _,
             position: _,
             created_at: _,
         } = role;
@@ -551,9 +551,9 @@ impl BridgeReleaseRoleSummary {
 impl BridgeTrackRoleSummary {
     pub(super) fn from_core(s: bae_views::DbTrackRoleSummary) -> Self {
         let bae_views::DbTrackRoleSummary { role, track, artist } = s;
-        let bae_records::DbTrackArtistRole {
+        let bae_records::DbTrackPersonRole {
             track_id: _,
-            artist_id,
+            person_id,
             role,
             source: _,
             credit: _,
@@ -561,8 +561,8 @@ impl BridgeTrackRoleSummary {
             position: _,
             created_at: _,
         } = role;
-        let bae_records::DbArtist {
-            name: artist_name,
+        let bae_records::DbPerson {
+            name: person_name,
             id: _,
             sort_name: _,
             discogs_artist_id: _,
@@ -571,8 +571,8 @@ impl BridgeTrackRoleSummary {
         } = artist;
         BridgeTrackRoleSummary {
             track: crate::types::BridgeListedTrack::from_core(track),
-            artist_id,
-            artist_name,
+            person_id,
+            person_name,
             role: crate::types::BridgeCreditRole::from_core(role),
         }
     }

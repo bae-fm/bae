@@ -7,7 +7,7 @@ use super::*;
 /// person can use to distinguish otherwise identical names.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArtistSearchResult {
-    pub artist: bae_records::DbArtist,
+    pub artist: bae_records::DbPerson,
     pub image: Option<ImageRef>,
     /// The artist's other printed name that the search text matched, which
     /// explains why the picker found the artist.

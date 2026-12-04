@@ -6,7 +6,7 @@
 //! decides.
 
 use super::*;
-use crate::{DbArtist, IdentityWriteError};
+use crate::{DbPerson, IdentityWriteError};
 use bae_store::test_fixtures::temp_db;
 use time::UtcDateTime;
 
@@ -16,7 +16,7 @@ async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
     temp_db(crate::test_fixtures::TEST_SCHEMA).await
 }
 
-async fn add_artist(
+async fn add_person(
     db: &bae_store::Store,
     id: &str,
     name: &str,
@@ -24,7 +24,7 @@ async fn add_artist(
     musicbrainz_artist_id: Option<&str>,
 ) {
     crate::test_fixtures::test_records(db)
-        .insert_artist(&credit(id, name, discogs_artist_id, musicbrainz_artist_id))
+        .insert_person(&credit(id, name, discogs_artist_id, musicbrainz_artist_id))
         .await
         .unwrap();
 }
@@ -34,8 +34,8 @@ fn credit(
     name: &str,
     discogs_artist_id: Option<&str>,
     musicbrainz_artist_id: Option<&str>,
-) -> DbArtist {
-    DbArtist {
+) -> DbPerson {
+    DbPerson {
         id: id.to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -45,13 +45,11 @@ fn credit(
     }
 }
 
-async fn resolve(db: &bae_store::Store, credits: &[DbArtist]) -> ResolvedArtists {
+async fn resolve(db: &bae_store::Store, credits: &[DbPerson]) -> ResolvedPeople {
     let credits = credits.to_vec();
-    db.read_coven(move |sql| {
-        resolve_artists_on(&sql, &credits, &HashSet::new(), GonePicked::Refuse)
-    })
-    .await
-    .unwrap()
+    db.read_coven(move |sql| resolve_people_on(&sql, &credits, &HashSet::new(), GonePicked::Refuse))
+        .await
+        .unwrap()
 }
 
 /// Resolving a write's credits reads every library artist they can name in
@@ -61,12 +59,12 @@ async fn resolve(db: &bae_store::Store, credits: &[DbArtist]) -> ResolvedArtists
 async fn resolving_credits_reads_their_candidates_in_one_statement() {
     let (db, _tmp) = library().await;
     let various = &crate::VARIOUS_ARTISTS;
-    add_artist(&db, "picked", "Picked Name", None, None).await;
-    add_artist(&db, "first", "Held Name", Some("discogs-1"), None).await;
-    add_artist(&db, "second", "Held Name", Some("discogs-1"), None).await;
-    add_artist(&db, "named", "Artist Name", None, None).await;
-    add_artist(&db, "various", "Various Artists", None, Some(various.musicbrainz)).await;
-    add_artist(&db, "catalogued", "Other Name", Some("discogs-2"), Some("mb-2")).await;
+    add_person(&db, "picked", "Picked Name", None, None).await;
+    add_person(&db, "first", "Held Name", Some("discogs-1"), None).await;
+    add_person(&db, "second", "Held Name", Some("discogs-1"), None).await;
+    add_person(&db, "named", "Artist Name", None, None).await;
+    add_person(&db, "various", "Various Artists", None, Some(various.musicbrainz)).await;
+    add_person(&db, "catalogued", "Other Name", Some("discogs-2"), Some("mb-2")).await;
     let credits = vec![
         credit("picked", "Picked Name", None, None),
         credit("held", "Held Name", Some("discogs-1"), None),
@@ -78,12 +76,12 @@ async fn resolving_credits_reads_their_candidates_in_one_statement() {
 
     let counter = db.track_work_for_test().await.unwrap();
     let resolved = db
-        .read_coven(move |sql| resolve_artists_on(&sql, &credits, &picked, GonePicked::Refuse))
+        .read_coven(move |sql| resolve_people_on(&sql, &credits, &picked, GonePicked::Refuse))
         .await
         .unwrap();
 
     assert_eq!(counter.take().app_read_statements, 1);
-    let new = crate::identity::artist_id(Some("mb-new"), None).unwrap();
+    let new = crate::identity::person_id(Some("mb-new"), None).unwrap();
     assert_eq!(resolved.ids, ["picked", "first", "by-name", "various", new.as_str()]);
     let merged: Vec<&str> =
         resolved.merges.iter().map(|merge| merge.absorbed.id.as_str()).collect();
@@ -93,7 +91,7 @@ async fn resolving_credits_reads_their_candidates_in_one_statement() {
 #[tokio::test]
 async fn a_name_only_credit_is_a_new_artist_even_where_a_library_artist_has_the_name() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", None, None).await;
+    add_person(&db, "library-artist", "Artist Name", None, None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", None, None)]).await;
 
@@ -104,7 +102,7 @@ async fn a_name_only_credit_is_a_new_artist_even_where_a_library_artist_has_the_
 #[tokio::test]
 async fn credits_printing_one_name_in_any_case_or_accent_are_one_new_artist() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", None, None).await;
+    add_person(&db, "library-artist", "Artist Name", None, None).await;
 
     let resolved = resolve(
         &db,
@@ -124,11 +122,11 @@ async fn credits_printing_one_name_in_any_case_or_accent_are_one_new_artist() {
 #[tokio::test]
 async fn a_catalog_id_nobody_holds_makes_a_new_artist_beside_a_library_artist_of_its_name() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", None, None).await;
+    add_person(&db, "library-artist", "Artist Name", None, None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), None)]).await;
 
-    let identity = crate::identity::artist_id(None, Some("discogs-1")).unwrap();
+    let identity = crate::identity::person_id(None, Some("discogs-1")).unwrap();
     assert_eq!(resolved.ids, [identity.as_str()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert!(resolved.external_id_updates.is_empty(), "no library artist takes the id");
@@ -137,11 +135,11 @@ async fn a_catalog_id_nobody_holds_makes_a_new_artist_beside_a_library_artist_of
 #[tokio::test]
 async fn a_library_artist_holding_another_id_of_the_catalog_is_not_the_credit() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", Some("discogs-x"), None).await;
+    add_person(&db, "library-artist", "Artist Name", Some("discogs-x"), None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", Some("discogs-y"), None)]).await;
 
-    let identity = crate::identity::artist_id(None, Some("discogs-y")).unwrap();
+    let identity = crate::identity::person_id(None, Some("discogs-y")).unwrap();
     assert_eq!(resolved.ids, [identity.as_str()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert_eq!(resolved.inserts[0].id, identity);
@@ -150,8 +148,8 @@ async fn a_library_artist_holding_another_id_of_the_catalog_is_not_the_credit() 
 #[tokio::test]
 async fn two_library_artists_of_one_name_do_not_name_the_credit() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Artist Name", None, None).await;
-    add_artist(&db, "second", "Artist Name", Some("discogs-2"), None).await;
+    add_person(&db, "first", "Artist Name", None, None).await;
+    add_person(&db, "second", "Artist Name", Some("discogs-2"), None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", None, None)]).await;
 
@@ -162,8 +160,8 @@ async fn two_library_artists_of_one_name_do_not_name_the_credit() {
 #[tokio::test]
 async fn one_write_makes_one_new_artist_of_two_credits_of_one_name() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Artist Name", None, None).await;
-    add_artist(&db, "second", "Artist Name", None, None).await;
+    add_person(&db, "first", "Artist Name", None, None).await;
+    add_person(&db, "second", "Artist Name", None, None).await;
 
     let resolved = resolve(
         &db,
@@ -181,8 +179,8 @@ async fn one_write_makes_one_new_artist_of_two_credits_of_one_name() {
 #[tokio::test]
 async fn a_catalog_id_wins_over_the_name() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "named", "Artist Name", None, None).await;
-    add_artist(&db, "catalogued", "Other Name", Some("discogs-1"), None).await;
+    add_person(&db, "named", "Artist Name", None, None).await;
+    add_person(&db, "catalogued", "Other Name", Some("discogs-1"), None).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), None)]).await;
 
@@ -192,12 +190,12 @@ async fn a_catalog_id_wins_over_the_name() {
 #[tokio::test]
 async fn an_absorbed_artist_is_not_matched_by_its_name() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Other Name", Some("discogs-1"), None).await;
-    add_artist(&db, "second", "Artist Name", Some("discogs-1"), None).await;
+    add_person(&db, "first", "Other Name", Some("discogs-1"), None).await;
+    add_person(&db, "second", "Artist Name", Some("discogs-1"), None).await;
     // The write crediting the id both hold merges the second into the first,
     // the smaller id.
     let credited = crate::test_fixtures::test_records(&db)
-        .find_or_create_artists(&[credit("merging", "Other Name", Some("discogs-1"), None)])
+        .find_or_create_people(&[credit("merging", "Other Name", Some("discogs-1"), None)])
         .await
         .unwrap();
     assert_eq!(credited, ["first"]);
@@ -212,10 +210,10 @@ async fn an_absorbed_artist_is_not_matched_by_its_name() {
 #[tokio::test]
 async fn a_printed_name_of_a_library_artist_does_not_name_it() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "second", "Other Name", None, None).await;
+    add_person(&db, "second", "Other Name", None, None).await;
     let records = crate::test_fixtures::test_records(&db);
     let printed = bae_store::EnteredName::parse("Printed Name").unwrap();
-    records.add_artist_credit_name("second", &printed).await.unwrap();
+    records.add_person_credit_name("second", &printed).await.unwrap();
 
     let resolved = resolve(&db, &[credit("credit", "Printed Name", None, None)]).await;
 
@@ -235,7 +233,7 @@ async fn a_new_catalog_artist_takes_the_catalog_identity() {
     )
     .await;
 
-    let identity = crate::identity::artist_id(None, Some("discogs-1")).unwrap();
+    let identity = crate::identity::person_id(None, Some("discogs-1")).unwrap();
     assert_eq!(resolved.ids, [identity.clone(), identity.clone()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert_eq!(resolved.inserts[0].discogs_artist_id.as_deref(), Some("discogs-1"));
@@ -248,12 +246,12 @@ async fn a_picked_artist_that_is_gone_refuses_the_write() {
 
     let credits = [credit("gone", "Artist Name", None, None)];
     let error = db
-        .read_coven(move |sql| resolve_artists_on(&sql, &credits, &picked, GonePicked::Refuse))
+        .read_coven(move |sql| resolve_people_on(&sql, &credits, &picked, GonePicked::Refuse))
         .await
         .unwrap_err();
 
     assert!(
-        matches!(&error, IdentityWriteError::Refused(IdentityRefusal::ArtistGone(id)) if id == "gone"),
+        matches!(&error, IdentityWriteError::Refused(IdentityRefusal::PersonGone(id)) if id == "gone"),
         "{error}"
     );
 }
@@ -264,8 +262,8 @@ async fn a_picked_artist_that_is_gone_refuses_the_write() {
 #[tokio::test]
 async fn two_artists_holding_the_credits_two_ids_leave_the_musicbrainz_one() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "by-discogs", "Artist Name", Some("discogs-1"), None).await;
-    add_artist(&db, "by-musicbrainz", "Artist Name", None, Some("mb-1")).await;
+    add_person(&db, "by-discogs", "Artist Name", Some("discogs-1"), None).await;
+    add_person(&db, "by-musicbrainz", "Artist Name", None, Some("mb-1")).await;
 
     let resolved =
         resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), Some("mb-1"))]).await;
@@ -285,7 +283,7 @@ async fn two_artists_holding_the_credits_two_ids_leave_the_musicbrainz_one() {
 #[tokio::test]
 async fn a_musicbrainz_artist_holding_another_discogs_id_is_the_credit() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", Some("discogs-x"), Some("mb-1")).await;
+    add_person(&db, "library-artist", "Artist Name", Some("discogs-x"), Some("mb-1")).await;
 
     let resolved =
         resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), Some("mb-1"))]).await;
@@ -304,12 +302,12 @@ async fn a_musicbrainz_artist_holding_another_discogs_id_is_the_credit() {
 #[tokio::test]
 async fn a_discogs_artist_holding_another_musicbrainz_id_leaves_the_credit_its_musicbrainz_id() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", Some("discogs-1"), Some("mb-2")).await;
+    add_person(&db, "library-artist", "Artist Name", Some("discogs-1"), Some("mb-2")).await;
 
     let resolved =
         resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), Some("mb-1"))]).await;
 
-    let identity = crate::identity::artist_id(Some("mb-1"), None).unwrap();
+    let identity = crate::identity::person_id(Some("mb-1"), None).unwrap();
     assert_eq!(resolved.ids, [identity.as_str()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert_eq!(resolved.inserts[0].musicbrainz_artist_id.as_deref(), Some("mb-1"));
@@ -332,7 +330,7 @@ async fn credits_of_one_write_sharing_a_musicbrainz_id_keep_the_first_discogs_id
     )
     .await;
 
-    let identity = crate::identity::artist_id(Some("mb-1"), None).unwrap();
+    let identity = crate::identity::person_id(Some("mb-1"), None).unwrap();
     assert_eq!(resolved.ids, [identity.as_str(), identity.as_str()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert_eq!(resolved.inserts[0].discogs_artist_id.as_deref(), Some("discogs-1"));
@@ -353,8 +351,8 @@ async fn credits_of_one_write_sharing_a_discogs_id_with_two_musicbrainz_ids_are_
     )
     .await;
 
-    let first = crate::identity::artist_id(Some("mb-1"), None).unwrap();
-    let second = crate::identity::artist_id(Some("mb-2"), None).unwrap();
+    let first = crate::identity::person_id(Some("mb-1"), None).unwrap();
+    let second = crate::identity::person_id(Some("mb-2"), None).unwrap();
     assert_eq!(resolved.ids, [first.as_str(), second.as_str()]);
     let held: Vec<_> = resolved
         .inserts
@@ -373,7 +371,7 @@ async fn credits_of_one_write_sharing_a_discogs_id_with_two_musicbrainz_ids_are_
 async fn a_credit_naming_a_new_artist_by_musicbrainz_and_a_library_artist_by_discogs_is_the_new_one(
 ) {
     let (db, _tmp) = library().await;
-    add_artist(&db, "by-discogs", "Artist Name", Some("discogs-1"), None).await;
+    add_person(&db, "by-discogs", "Artist Name", Some("discogs-1"), None).await;
 
     let resolved = resolve(
         &db,
@@ -384,7 +382,7 @@ async fn a_credit_naming_a_new_artist_by_musicbrainz_and_a_library_artist_by_dis
     )
     .await;
 
-    let identity = crate::identity::artist_id(Some("mb-1"), None).unwrap();
+    let identity = crate::identity::person_id(Some("mb-1"), None).unwrap();
     assert_eq!(resolved.ids, [identity.as_str(), identity.as_str()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert_eq!(resolved.inserts[0].discogs_artist_id.as_deref(), Some("discogs-2"));
@@ -398,7 +396,7 @@ async fn a_credit_naming_a_new_artist_by_musicbrainz_and_a_library_artist_by_dis
 async fn discogs_various_artists_is_the_musicbrainz_one_holding_another_discogs_id() {
     let (db, _tmp) = library().await;
     let various = &crate::VARIOUS_ARTISTS;
-    add_artist(&db, "various", "Various Artists", Some("discogs-1"), Some(various.musicbrainz))
+    add_person(&db, "various", "Various Artists", Some("discogs-1"), Some(various.musicbrainz))
         .await;
 
     let resolved =
@@ -423,12 +421,12 @@ async fn discogs_various_artists_is_the_musicbrainz_one_holding_another_discogs_
 async fn musicbrainz_various_artists_is_not_a_discogs_one_holding_another_musicbrainz_id() {
     let (db, _tmp) = library().await;
     let various = &crate::VARIOUS_ARTISTS;
-    add_artist(&db, "various", "Various Artists", Some(various.discogs), Some("mb-1")).await;
+    add_person(&db, "various", "Various Artists", Some(various.discogs), Some("mb-1")).await;
 
     let resolved =
         resolve(&db, &[credit("credit", "Various Artists", None, Some(various.musicbrainz))]).await;
 
-    let identity = crate::identity::artist_id(Some(various.musicbrainz), None).unwrap();
+    let identity = crate::identity::person_id(Some(various.musicbrainz), None).unwrap();
     assert_eq!(resolved.ids, [identity.as_str()]);
     assert_eq!(resolved.inserts.len(), 1);
     assert_eq!(resolved.inserts[0].discogs_artist_id, None);
@@ -441,8 +439,8 @@ async fn musicbrainz_various_artists_is_not_a_discogs_one_holding_another_musicb
 #[tokio::test]
 async fn a_catalog_id_two_library_artists_hold_merges_them() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Artist Name", Some("discogs-1"), None).await;
-    add_artist(&db, "second", "Artist Name", Some("discogs-1"), Some("mb-2")).await;
+    add_person(&db, "first", "Artist Name", Some("discogs-1"), None).await;
+    add_person(&db, "second", "Artist Name", Some("discogs-1"), Some("mb-2")).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", Some("discogs-1"), None)]).await;
 
@@ -464,20 +462,20 @@ async fn a_merge_points_at_the_smaller_id_whichever_artist_came_first() {
     for order in [["first", "second"], ["second", "first"]] {
         let (db, _tmp) = library().await;
         for id in order {
-            add_artist(&db, id, "Artist Name", Some("discogs-1"), None).await;
+            add_person(&db, id, "Artist Name", Some("discogs-1"), None).await;
         }
 
         crate::test_fixtures::test_records(&db)
-            .find_or_create_artists(&[credit("credit", "Artist Name", Some("discogs-1"), None)])
+            .find_or_create_people(&[credit("credit", "Artist Name", Some("discogs-1"), None)])
             .await
             .unwrap();
 
         let rows = db
-            .read_rows(crate::test_fixtures::library_rows::EveryArtistMergeParams {})
+            .read_rows(crate::test_fixtures::library_rows::EveryPersonMergeParams {})
             .await
             .unwrap();
         let merges: Vec<(String, String)> =
-            rows.into_iter().map(|row| (row.id, row.into_artist_id)).collect();
+            rows.into_iter().map(|row| (row.id, row.into_person_id)).collect();
         assert_eq!(merges, [("second".to_string(), "first".to_string())], "{order:?}");
     }
 }
@@ -487,9 +485,9 @@ async fn a_merge_points_at_the_smaller_id_whichever_artist_came_first() {
 #[tokio::test]
 async fn a_catalog_id_on_its_own_row_and_on_another_artist_merges_them() {
     let (db, _tmp) = library().await;
-    let identity = crate::identity::artist_id(Some("mb-1"), None).unwrap();
-    add_artist(&db, &identity, "Artist Name", None, None).await;
-    add_artist(&db, "filled-in", "Artist Name", None, Some("mb-1")).await;
+    let identity = crate::identity::person_id(Some("mb-1"), None).unwrap();
+    add_person(&db, &identity, "Artist Name", None, None).await;
+    add_person(&db, "filled-in", "Artist Name", None, Some("mb-1")).await;
 
     let resolved = resolve(&db, &[credit("credit", "Artist Name", None, Some("mb-1"))]).await;
 
@@ -503,7 +501,7 @@ async fn read_credit(
     db: &bae_store::Store,
     name: &str,
     discogs_artist_id: Option<&str>,
-) -> Option<crate::ExistingArtist> {
+) -> Option<crate::ExistingPerson> {
     let credit = bae_catalogs::credits::ArtistCredit {
         credited_as: None,
         name: name.to_string(),
@@ -511,11 +509,11 @@ async fn read_credit(
         musicbrainz_artist_id: None,
         discogs_artist_id: discogs_artist_id.map(str::to_string),
     };
-    db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap()
+    db.read(move |sql| credit_people_checked_on(&sql, &credit)).await.unwrap()
 }
 
-fn artist_id(artist: &Option<crate::ExistingArtist>) -> Option<&str> {
-    artist.as_ref().map(|artist| artist.artist_id.as_str())
+fn person_id(artist: &Option<crate::ExistingPerson>) -> Option<&str> {
+    artist.as_ref().map(|artist| artist.person_id.as_str())
 }
 
 #[tokio::test]
@@ -523,17 +521,17 @@ async fn a_read_credit_is_new_until_the_library_holds_an_artist_with_its_id() {
     let (db, _tmp) = library().await;
     assert_eq!(read_credit(&db, "Artist Name", Some("discogs-1")).await, None);
 
-    add_artist(&db, "library-artist", "Ärtist Name", Some("discogs-1"), None).await;
+    add_person(&db, "library-artist", "Ärtist Name", Some("discogs-1"), None).await;
 
     let named = read_credit(&db, "another name", Some("discogs-1")).await;
-    assert_eq!(artist_id(&named), Some("library-artist"), "the id names the library artist");
+    assert_eq!(person_id(&named), Some("library-artist"), "the id names the library artist");
 }
 
 #[tokio::test]
 async fn a_read_credit_with_no_id_is_new_beside_library_artists_of_its_name() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Artist Name", None, None).await;
-    add_artist(&db, "second", "Artist Name", None, Some("mb-2")).await;
+    add_person(&db, "first", "Artist Name", None, None).await;
+    add_person(&db, "second", "Artist Name", None, Some("mb-2")).await;
 
     assert_eq!(read_credit(&db, "Artist Name", None).await, None);
 }
@@ -541,7 +539,7 @@ async fn a_read_credit_with_no_id_is_new_beside_library_artists_of_its_name() {
 #[tokio::test]
 async fn a_read_credit_with_another_catalog_id_than_the_named_artist_is_new() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "library-artist", "Artist Name", Some("discogs-x"), None).await;
+    add_person(&db, "library-artist", "Artist Name", Some("discogs-x"), None).await;
 
     assert_eq!(read_credit(&db, "Artist Name", Some("discogs-y")).await, None);
 }
@@ -551,8 +549,8 @@ async fn a_read_credit_with_another_catalog_id_than_the_named_artist_is_new() {
 #[tokio::test]
 async fn a_read_credit_whose_ids_name_two_artists_is_the_musicbrainz_one() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "by-discogs", "Artist One", Some("discogs-1"), None).await;
-    add_artist(&db, "by-musicbrainz", "Artist Two", None, Some("mb-1")).await;
+    add_person(&db, "by-discogs", "Artist One", Some("discogs-1"), None).await;
+    add_person(&db, "by-musicbrainz", "Artist Two", None, Some("mb-1")).await;
 
     let credit = bae_catalogs::credits::ArtistCredit {
         credited_as: None,
@@ -561,9 +559,9 @@ async fn a_read_credit_whose_ids_name_two_artists_is_the_musicbrainz_one() {
         musicbrainz_artist_id: Some("mb-1".to_string()),
         discogs_artist_id: Some("discogs-1".to_string()),
     };
-    let named = db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap();
+    let named = db.read(move |sql| credit_people_checked_on(&sql, &credit)).await.unwrap();
 
-    assert_eq!(artist_id(&named), Some("by-musicbrainz"), "the MusicBrainz id names the artist");
+    assert_eq!(person_id(&named), Some("by-musicbrainz"), "the MusicBrainz id names the artist");
 }
 
 /// A credit naming Various Artists by one catalog's id, which no artist
@@ -572,10 +570,10 @@ async fn a_read_credit_whose_ids_name_two_artists_is_the_musicbrainz_one() {
 async fn a_read_credit_naming_various_artists_by_one_id_names_the_other_holder() {
     let (db, _tmp) = library().await;
     let va = &crate::VARIOUS_ARTISTS;
-    add_artist(&db, "various", "Various Artists", None, Some(va.musicbrainz)).await;
+    add_person(&db, "various", "Various Artists", None, Some(va.musicbrainz)).await;
 
     let named = read_credit(&db, "Various", Some(va.discogs)).await;
-    assert_eq!(artist_id(&named), Some("various"));
+    assert_eq!(person_id(&named), Some("various"));
     assert_eq!(
         named.as_ref().expect("the id names an artist").discogs_artist_id,
         None,
@@ -589,17 +587,17 @@ async fn a_read_credit_naming_various_artists_by_one_id_names_the_other_holder()
 #[tokio::test]
 async fn a_read_credit_whose_ids_disagree_goes_by_its_musicbrainz_id_alone() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "by-discogs", "Other Name", Some("discogs-1"), Some("mb-other")).await;
-    add_artist(&db, "by-name", "Artist Name", Some("discogs-2"), None).await;
+    add_person(&db, "by-discogs", "Other Name", Some("discogs-1"), Some("mb-other")).await;
+    add_person(&db, "by-name", "Artist Name", Some("discogs-2"), None).await;
 
     let credit = bae_catalogs::credits::ArtistCredit {
         musicbrainz_artist_id: Some("mb-1".to_string()),
         discogs_artist_id: Some("discogs-1".to_string()),
         ..bae_catalogs::credits::ArtistCredit::named("Artist Name")
     };
-    let named = db.read(move |sql| credit_artists_checked_on(&sql, &credit)).await.unwrap();
+    let named = db.read(move |sql| credit_people_checked_on(&sql, &credit)).await.unwrap();
 
-    assert_eq!(artist_id(&named), None, "no artist holds its MusicBrainz id");
+    assert_eq!(person_id(&named), None, "no artist holds its MusicBrainz id");
 }
 
 /// An artist holding a credit's id takes the ids and sort name it lacks
@@ -612,11 +610,11 @@ async fn a_read_credit_whose_id_several_artists_hold_names_them_as_one() {
     let mut second = credit("second", "Artist Two", Some("discogs-1"), Some("mb-2"));
     second.sort_name = Some("Two, Artist".to_string());
     let records = crate::test_fixtures::test_records(&db);
-    records.insert_artist(&first).await.unwrap();
-    records.insert_artist(&second).await.unwrap();
+    records.insert_person(&first).await.unwrap();
+    records.insert_person(&second).await.unwrap();
 
     let named = read_credit(&db, "Artist Name", Some("discogs-1")).await;
-    assert_eq!(artist_id(&named), Some("first"));
+    assert_eq!(person_id(&named), Some("first"));
     assert_eq!(
         named.as_ref().expect("the id names an artist").musicbrainz_artist_id.as_deref(),
         Some("mb-2")
@@ -632,16 +630,16 @@ async fn a_read_credit_whose_id_several_artists_hold_names_them_as_one() {
 #[tokio::test]
 async fn a_read_credit_whose_id_two_artists_hold_is_the_smaller_one() {
     let (db, _tmp) = library().await;
-    add_artist(&db, "first", "Artist One", Some("discogs-1"), None).await;
-    add_artist(&db, "second", "Artist Two", Some("discogs-1"), None).await;
+    add_person(&db, "first", "Artist One", Some("discogs-1"), None).await;
+    add_person(&db, "second", "Artist Two", Some("discogs-1"), None).await;
 
     let named = read_credit(&db, "Artist Name", Some("discogs-1")).await;
-    assert_eq!(artist_id(&named), Some("first"), "one id names one artist");
+    assert_eq!(person_id(&named), Some("first"), "one id names one artist");
 }
 
-fn make_artist(name: &str, discogs_id: Option<&str>, mb_id: Option<&str>) -> DbArtist {
+fn make_person(name: &str, discogs_id: Option<&str>, mb_id: Option<&str>) -> DbPerson {
     let now = UtcDateTime::now();
-    DbArtist {
+    DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -652,8 +650,8 @@ fn make_artist(name: &str, discogs_id: Option<&str>, mb_id: Option<&str>) -> DbA
 }
 
 /// The id a new artist gets: the one its catalog ids name.
-fn catalog_artist_id(artist: &DbArtist) -> String {
-    crate::identity::artist_id(
+fn catalog_artist_id(artist: &DbPerson) -> String {
+    crate::identity::person_id(
         artist.musicbrainz_artist_id.as_deref(),
         artist.discogs_artist_id.as_deref(),
     )
@@ -664,11 +662,11 @@ fn catalog_artist_id(artist: &DbArtist) -> String {
 async fn test_same_discogs_id_reuses_existing() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist One", Some("d123"), None);
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist One", Some("d123"), None);
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("Artist One", Some("d123"), None);
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist One", Some("d123"), None);
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], existing.id);
 }
@@ -677,11 +675,11 @@ async fn test_same_discogs_id_reuses_existing() {
 async fn test_same_mb_id_reuses_existing() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist One", None, Some("mb-abc"));
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist One", None, Some("mb-abc"));
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("Artist One", None, Some("mb-abc"));
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist One", None, Some("mb-abc"));
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], existing.id);
 }
@@ -690,19 +688,19 @@ async fn test_same_mb_id_reuses_existing() {
 async fn one_import_reuses_an_artist_already_waiting_to_be_inserted() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let discogs_credit = make_artist("Artist One", Some("d123"), None);
-    let cross_linked_credit = make_artist("Artist One", Some("d123"), Some("mb-abc"));
+    let discogs_credit = make_person("Artist One", Some("d123"), None);
+    let cross_linked_credit = make_person("Artist One", Some("d123"), Some("mb-abc"));
 
     let resolved = records
-        .find_or_create_artists(&[discogs_credit.clone(), cross_linked_credit.clone()])
+        .find_or_create_people(&[discogs_credit.clone(), cross_linked_credit.clone()])
         .await
         .unwrap();
 
     // The one new artist carries both ids, and its row id is the one its
     // MusicBrainz id names.
-    let artist_id = catalog_artist_id(&cross_linked_credit);
-    assert_eq!(resolved, vec![artist_id.clone(), artist_id.clone()]);
-    let saved = records.find_artist_by_id(&artist_id).await.unwrap().unwrap();
+    let person_id = catalog_artist_id(&cross_linked_credit);
+    assert_eq!(resolved, vec![person_id.clone(), person_id.clone()]);
+    let saved = records.find_person_by_id(&person_id).await.unwrap().unwrap();
     assert_eq!(saved.musicbrainz_artist_id.as_deref(), Some("mb-abc"));
 }
 
@@ -710,29 +708,27 @@ async fn one_import_reuses_an_artist_already_waiting_to_be_inserted() {
 async fn one_import_reuses_an_idless_artist_name_already_waiting_to_be_inserted() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let album_credit = make_artist("Artist Name", None, None);
-    let track_credit = make_artist("Artist Name", None, None);
+    let album_credit = make_person("Artist Name", None, None);
+    let track_credit = make_person("Artist Name", None, None);
 
-    let resolved = records
-        .find_or_create_artists(&[album_credit.clone(), track_credit.clone()])
-        .await
-        .unwrap();
+    let resolved =
+        records.find_or_create_people(&[album_credit.clone(), track_credit.clone()]).await.unwrap();
 
     assert_eq!(resolved, vec![album_credit.id.clone(), album_credit.id.clone()]);
-    assert!(records.find_artist_by_id(&album_credit.id).await.unwrap().is_some());
-    assert!(records.find_artist_by_id(&track_credit.id).await.unwrap().is_none());
+    assert!(records.find_person_by_id(&album_credit.id).await.unwrap().is_some());
+    assert!(records.find_person_by_id(&track_credit.id).await.unwrap().is_none());
 }
 
 #[tokio::test]
 async fn one_import_combines_two_pending_artists_when_a_later_credit_links_them() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let discogs_credit = make_artist("Artist One", Some("d123"), None);
-    let musicbrainz_credit = make_artist("Artist One", None, Some("mb-abc"));
-    let cross_linked_credit = make_artist("Artist One", Some("d123"), Some("mb-abc"));
+    let discogs_credit = make_person("Artist One", Some("d123"), None);
+    let musicbrainz_credit = make_person("Artist One", None, Some("mb-abc"));
+    let cross_linked_credit = make_person("Artist One", Some("d123"), Some("mb-abc"));
 
     let resolved = records
-        .find_or_create_artists(&[
+        .find_or_create_people(&[
             discogs_credit.clone(),
             musicbrainz_credit,
             cross_linked_credit.clone(),
@@ -740,9 +736,9 @@ async fn one_import_combines_two_pending_artists_when_a_later_credit_links_them(
         .await
         .unwrap();
 
-    let artist_id = catalog_artist_id(&cross_linked_credit);
-    assert_eq!(resolved, vec![artist_id.clone(), artist_id.clone(), artist_id.clone()]);
-    let saved = records.find_artist_by_id(&artist_id).await.unwrap().unwrap();
+    let person_id = catalog_artist_id(&cross_linked_credit);
+    assert_eq!(resolved, vec![person_id.clone(), person_id.clone(), person_id.clone()]);
+    let saved = records.find_person_by_id(&person_id).await.unwrap().unwrap();
     assert_eq!(saved.discogs_artist_id.as_deref(), Some("d123"));
     assert_eq!(saved.musicbrainz_artist_id.as_deref(), Some("mb-abc"));
 }
@@ -751,16 +747,16 @@ async fn one_import_combines_two_pending_artists_when_a_later_credit_links_them(
 async fn a_pending_artist_is_folded_into_a_committed_cross_provider_match() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist One", None, Some("mb-abc"));
-    records.insert_artist(&existing).await.unwrap();
-    let discogs_credit = make_artist("Artist One", Some("d123"), None);
-    let cross_linked_credit = make_artist("Artist One", Some("d123"), Some("mb-abc"));
+    let existing = make_person("Artist One", None, Some("mb-abc"));
+    records.insert_person(&existing).await.unwrap();
+    let discogs_credit = make_person("Artist One", Some("d123"), None);
+    let cross_linked_credit = make_person("Artist One", Some("d123"), Some("mb-abc"));
 
     let resolved =
-        records.find_or_create_artists(&[discogs_credit, cross_linked_credit]).await.unwrap();
+        records.find_or_create_people(&[discogs_credit, cross_linked_credit]).await.unwrap();
 
     assert_eq!(resolved, vec![existing.id.clone(), existing.id.clone()]);
-    let saved = records.find_artist_by_id(&existing.id).await.unwrap().unwrap();
+    let saved = records.find_person_by_id(&existing.id).await.unwrap().unwrap();
     assert_eq!(saved.discogs_artist_id.as_deref(), Some("d123"));
     assert_eq!(saved.musicbrainz_artist_id.as_deref(), Some("mb-abc"));
 }
@@ -769,16 +765,16 @@ async fn a_pending_artist_is_folded_into_a_committed_cross_provider_match() {
 async fn one_import_reuses_an_external_id_waiting_to_be_added_to_an_existing_artist() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist One", None, Some("mb-abc"));
-    records.insert_artist(&existing).await.unwrap();
-    let cross_linked_credit = make_artist("Artist One", Some("d123"), Some("mb-abc"));
-    let discogs_credit = make_artist("Artist One", Some("d123"), None);
+    let existing = make_person("Artist One", None, Some("mb-abc"));
+    records.insert_person(&existing).await.unwrap();
+    let cross_linked_credit = make_person("Artist One", Some("d123"), Some("mb-abc"));
+    let discogs_credit = make_person("Artist One", Some("d123"), None);
 
     let resolved =
-        records.find_or_create_artists(&[cross_linked_credit, discogs_credit]).await.unwrap();
+        records.find_or_create_people(&[cross_linked_credit, discogs_credit]).await.unwrap();
 
     assert_eq!(resolved, vec![existing.id.clone(), existing.id.clone()]);
-    let saved = records.find_artist_by_id(&existing.id).await.unwrap().unwrap();
+    let saved = records.find_person_by_id(&existing.id).await.unwrap().unwrap();
     assert_eq!(saved.discogs_artist_id.as_deref(), Some("d123"));
 }
 
@@ -786,14 +782,14 @@ async fn one_import_reuses_an_external_id_waiting_to_be_added_to_an_existing_art
 async fn credits_of_one_write_reuse_an_artist_waiting_to_be_inserted() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let discogs_credit = make_artist("Artist One", Some("d123"), None);
-    let cross_linked_credit = make_artist("Artist One", Some("d123"), Some("mb-abc"));
+    let discogs_credit = make_person("Artist One", Some("d123"), None);
+    let cross_linked_credit = make_person("Artist One", Some("d123"), Some("mb-abc"));
 
     let resolved =
-        records.find_or_create_artists(&[discogs_credit, cross_linked_credit]).await.unwrap();
+        records.find_or_create_people(&[discogs_credit, cross_linked_credit]).await.unwrap();
 
     assert_eq!(resolved, vec![resolved[0].clone(); 2]);
-    let saved = records.find_artist_by_id(&resolved[0]).await.unwrap().unwrap();
+    let saved = records.find_person_by_id(&resolved[0]).await.unwrap().unwrap();
     assert_eq!(saved.musicbrainz_artist_id.as_deref(), Some("mb-abc"));
 }
 
@@ -803,34 +799,34 @@ async fn credits_of_one_write_reuse_an_artist_waiting_to_be_inserted() {
 async fn exact_source_ids_naming_two_artists_credit_the_musicbrainz_one() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let discogs_artist = make_artist("Artist One", Some("d123"), None);
-    let musicbrainz_artist = make_artist("Artist Two", None, Some("mb-abc"));
-    records.insert_artist(&discogs_artist).await.unwrap();
-    records.insert_artist(&musicbrainz_artist).await.unwrap();
+    let discogs_artist = make_person("Artist One", Some("d123"), None);
+    let musicbrainz_artist = make_person("Artist Two", None, Some("mb-abc"));
+    records.insert_person(&discogs_artist).await.unwrap();
+    records.insert_person(&musicbrainz_artist).await.unwrap();
 
-    let incoming = make_artist("Artist Three", Some("d123"), Some("mb-abc"));
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist Three", Some("d123"), Some("mb-abc"));
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved, std::slice::from_ref(&musicbrainz_artist.id));
     for artist in [&discogs_artist, &musicbrainz_artist] {
-        let stored = records.find_artist_by_id(&artist.id).await.unwrap().unwrap();
+        let stored = records.find_person_by_id(&artist.id).await.unwrap().unwrap();
         assert_eq!(
             (stored.discogs_artist_id, stored.musicbrainz_artist_id),
             (artist.discogs_artist_id.clone(), artist.musicbrainz_artist_id.clone())
         );
     }
-    assert!(records.find_artist_by_id(&incoming.id).await.unwrap().is_none());
+    assert!(records.find_person_by_id(&incoming.id).await.unwrap().is_none());
 }
 
 #[tokio::test]
 async fn a_same_name_credit_without_ids_is_a_new_artist() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist One", None, None);
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist One", None, None);
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("artist one", None, None);
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("artist one", None, None);
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], incoming.id);
 }
@@ -839,11 +835,11 @@ async fn a_same_name_credit_without_ids_is_a_new_artist() {
 async fn test_same_name_same_mb_id_reuses() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist Two", None, Some("mb-artist-two"));
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist Two", None, Some("mb-artist-two"));
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("Artist Two", None, Some("mb-artist-two"));
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist Two", None, Some("mb-artist-two"));
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], existing.id);
 }
@@ -852,11 +848,11 @@ async fn test_same_name_same_mb_id_reuses() {
 async fn test_same_name_different_mb_id_creates_new() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist Two", None, Some("mb-artist-two-uk"));
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist Two", None, Some("mb-artist-two-uk"));
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("Artist Two", None, Some("mb-artist-two-ca"));
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist Two", None, Some("mb-artist-two-ca"));
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     // Should create a new artist, not reuse existing
     assert_eq!(resolved[0], catalog_artist_id(&incoming));
@@ -867,11 +863,11 @@ async fn test_same_name_different_mb_id_creates_new() {
 async fn test_same_name_different_discogs_id_creates_new() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist Two", Some("d100"), None);
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist Two", Some("d100"), None);
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("Artist Two", Some("d200"), None);
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist Two", Some("d200"), None);
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], catalog_artist_id(&incoming));
     assert_ne!(resolved[0], existing.id);
@@ -881,14 +877,14 @@ async fn test_same_name_different_discogs_id_creates_new() {
 async fn a_credit_with_an_id_nobody_holds_does_not_take_over_a_library_artist_of_its_name() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
-    let existing = make_artist("Artist One", Some("d456"), None);
-    records.insert_artist(&existing).await.unwrap();
+    let existing = make_person("Artist One", Some("d456"), None);
+    records.insert_person(&existing).await.unwrap();
 
-    let incoming = make_artist("Artist One", None, Some("mb-xyz"));
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("Artist One", None, Some("mb-xyz"));
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], catalog_artist_id(&incoming));
-    let unchanged = records.find_artist_by_id(&existing.id).await.unwrap().unwrap();
+    let unchanged = records.find_person_by_id(&existing.id).await.unwrap().unwrap();
     assert_eq!(unchanged.discogs_artist_id.as_deref(), Some("d456"));
     assert_eq!(unchanged.musicbrainz_artist_id, None);
 }
@@ -898,13 +894,13 @@ async fn test_new_artist_inserts() {
     let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
     let records = crate::test_fixtures::test_records(&db);
 
-    let incoming = make_artist("New Band", Some("d999"), Some("mb-999"));
-    let resolved = records.find_or_create_artists(std::slice::from_ref(&incoming)).await.unwrap();
+    let incoming = make_person("New Band", Some("d999"), Some("mb-999"));
+    let resolved = records.find_or_create_people(std::slice::from_ref(&incoming)).await.unwrap();
 
     assert_eq!(resolved[0], catalog_artist_id(&incoming));
 
     // Verify it's in the DB
-    let saved = records.find_artist_by_id(&resolved[0]).await.unwrap().unwrap();
+    let saved = records.find_person_by_id(&resolved[0]).await.unwrap().unwrap();
     assert_eq!(saved.name, "New Band");
     assert_eq!(saved.discogs_artist_id.as_deref(), Some("d999"));
     assert_eq!(saved.musicbrainz_artist_id.as_deref(), Some("mb-999"));
@@ -925,13 +921,13 @@ fn a_catalog_id_two_devices_gave_two_artists_merges_them() {
 async fn check_two_devices_give_one_artist_id(devices: &bae_store::test_devices::TwoStores) {
     for (id, name) in [("artist-a", "Artist Name A"), ("artist-b", "Artist Name B")] {
         crate::test_fixtures::test_records(devices.a())
-            .insert_artist(&credit(id, name, None, None))
+            .insert_person(&credit(id, name, None, None))
             .await
             .unwrap();
     }
-    devices.converge_rows(|| crate::records::artist::ArtistIdsParams {}).await;
+    devices.converge_rows(|| crate::records::person::PersonIdsParams {}).await;
 
-    crate::test_fixtures::artists_apart::merge_apart(
+    crate::test_fixtures::people_apart::merge_apart(
         devices,
         ("Artist Name A", "Artist Name B"),
         "discogs-1",
@@ -939,7 +935,7 @@ async fn check_two_devices_give_one_artist_id(devices: &bae_store::test_devices:
     .await;
 
     let credited = crate::test_fixtures::test_records(devices.a())
-        .find_or_create_artists(&[credit("credit", "Artist Name", Some("discogs-1"), None)])
+        .find_or_create_people(&[credit("credit", "Artist Name", Some("discogs-1"), None)])
         .await
         .unwrap();
     assert_eq!(credited, ["artist-a"]);
@@ -950,8 +946,8 @@ async fn check_two_devices_give_one_artist_id(devices: &bae_store::test_devices:
     };
     for device in [devices.a(), devices.b()] {
         let read = read.clone();
-        let named = device.read(move |sql| credit_artists_checked_on(&sql, &read)).await.unwrap();
-        assert_eq!(artist_id(&named), Some("artist-a"), "the id names one artist");
+        let named = device.read(move |sql| credit_people_checked_on(&sql, &read)).await.unwrap();
+        assert_eq!(person_id(&named), Some("artist-a"), "the id names one artist");
     }
 }
 
@@ -960,7 +956,7 @@ async fn check_two_devices_give_one_artist_id(devices: &bae_store::test_devices:
 #[test]
 fn a_refusal_keeps_its_type_when_its_rollback_or_cleanup_fails() {
     use coven::WriteFailure;
-    let refused = || IdentityWriteError::from(IdentityRefusal::ArtistGone("gone".to_string()));
+    let refused = || IdentityWriteError::from(IdentityRefusal::PersonGone("gone".to_string()));
 
     let rolled_back = refused().with_rollback(rusqlite::Error::InvalidQuery);
     let IdentityWriteError::Rollback { operation, .. } = &rolled_back else {

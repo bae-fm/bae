@@ -58,7 +58,7 @@ internal class BrowseNodeFactory(
 
     fun composer(composer: BridgeComposerSummary): MediaItem =
         browsable(
-            id = BrowseId.Composer(composer.artistId),
+            id = BrowseId.Composer(composer.personId),
             title = composer.name,
             cover = composer.image,
             mediaType = MediaMetadata.MEDIA_TYPE_ARTIST,

@@ -1,9 +1,9 @@
-//! The rule every write of an artist credit decides by (`artist_resolution`),
+//! The rule every write of an artist credit decides by (`person_resolution`),
 //! as a fragment for the reads that apply it in SQL: a draft's stored answers
 //! and a release editor's form, which no table holds. The lookup the rule
-//! decides by, `ArtistsHoldingIds`, is a fragment the write that decides
+//! decides by, `PeopleHoldingIds`, is a fragment the write that decides
 //! spreads too (`credit_candidates`). A credit with no library artist holding
-//! its ids names none: `ArtistsNamed` finds the library artists of its name,
+//! its ids names none: `PeopleNamed` finds the library artists of its name,
 //! which the artist field suggests and the rule never names.
 
 coven::fragment!(
@@ -42,9 +42,9 @@ coven::fragment!(
     rule_holding AS MATERIALIZED (
         SELECT holding.catalog, holding.catalog_id, a.id, a.name, a.sort_name,
                a.musicbrainz_artist_id AS mb, a.discogs_artist_id AS dg
-        FROM @crate::records::credit_rule::ArtistsHoldingIds(ids: (
+        FROM @crate::records::credit_rule::PeopleHoldingIds(ids: (
             SELECT catalog, catalog_id FROM rule_probe_id)) AS holding
-        JOIN artists AS a ON a.id = holding.artist_id
+        JOIN people AS a ON a.id = holding.person_id
     ),
     rule_held AS MATERIALIZED (
         SELECT catalog, catalog_id, MIN(id) AS id,
@@ -115,7 +115,7 @@ coven::fragment!(
     )
     SELECT c.name_key, c.musicbrainz_artist_id, c.discogs_artist_id,
            CASE WHEN r.id IS NOT NULL THEN json_object(
-               'artist_id', r.id, 'name', r.name, 'sort_name', r.sort_name,
+               'person_id', r.id, 'name', r.name, 'sort_name', r.sort_name,
                'musicbrainz_artist_id', r.artist_mb, 'discogs_artist_id', r.artist_dg)
            END AS artist
     FROM (SELECT DISTINCT name_key, musicbrainz_artist_id, discogs_artist_id FROM credits) AS c
@@ -138,25 +138,25 @@ impl CreditAnswers {
 // filled in or edited since). Each is followed through any merge to the artist
 // it shows as.
 coven::fragment!(
-    ArtistsHoldingIds with ids(catalog TEXT, catalog_id TEXT)
-        { catalog: String, catalog_id: String, artist_id: String },
+    PeopleHoldingIds with ids(catalog TEXT, catalog_id TEXT)
+        { catalog: String, catalog_id: String, person_id: String },
     r#"
-    SELECT DISTINCT held.catalog, held.catalog_id, shown.shown_artist_id AS artist_id
+    SELECT DISTINCT held.catalog, held.catalog_id, shown.shown_person_id AS person_id
     FROM (SELECT asked.catalog, asked.catalog_id, named.id AS named_id
-          FROM ids AS asked JOIN artists AS named
+          FROM ids AS asked JOIN people AS named
               ON asked.catalog = 'musicbrainz'
              AND named.musicbrainz_artist_id = asked.catalog_id
           UNION ALL
           SELECT asked.catalog, asked.catalog_id, named.id
-          FROM ids AS asked JOIN artists AS named
+          FROM ids AS asked JOIN people AS named
               ON asked.catalog = 'discogs' AND named.discogs_artist_id = asked.catalog_id
           UNION ALL
           SELECT asked.catalog, asked.catalog_id, named.id
-          FROM ids AS asked JOIN artists AS named
+          FROM ids AS asked JOIN people AS named
               ON named.id = CASE asked.catalog
-                  WHEN 'musicbrainz' THEN bae_artist_identity(asked.catalog_id, NULL)
-                  ELSE bae_artist_identity(NULL, asked.catalog_id) END) AS held
-    JOIN artist_shown_as AS shown ON shown.artist_id = held.named_id
+                  WHEN 'musicbrainz' THEN bae_person_identity(asked.catalog_id, NULL)
+                  ELSE bae_person_identity(NULL, asked.catalog_id) END) AS held
+    JOIN person_shown_as AS shown ON shown.person_id = held.named_id
 "#
 );
 
@@ -164,17 +164,17 @@ coven::fragment!(
 // its own name or as one of its other printed names; a printed name an
 // absorbed artist held names the artist it shows as.
 coven::fragment!(
-    ArtistsNamed with names(name_key TEXT) { name_key: String, artist_id: String },
+    PeopleNamed with names(name_key TEXT) { name_key: String, person_id: String },
     r#"
-    SELECT asked.name_key, shown.artist_id
+    SELECT asked.name_key, shown.person_id
     FROM names AS asked
-    JOIN artists AS named ON named.name_key = asked.name_key
-    JOIN artist_shown_as AS shown
-        ON shown.artist_id = named.id AND shown.shown_artist_id = named.id
+    JOIN people AS named ON named.name_key = asked.name_key
+    JOIN person_shown_as AS shown
+        ON shown.person_id = named.id AND shown.shown_person_id = named.id
     UNION
-    SELECT asked.name_key, shown.shown_artist_id
+    SELECT asked.name_key, shown.shown_person_id
     FROM names AS asked
-    JOIN artist_credits AS printed ON printed.name_key = asked.name_key
-    JOIN artist_shown_as AS shown ON shown.artist_id = printed.artist_id
+    JOIN person_credits AS printed ON printed.name_key = asked.name_key
+    JOIN person_shown_as AS shown ON shown.person_id = printed.person_id
 "#
 );

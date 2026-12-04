@@ -19,7 +19,7 @@ extension PreviewData {
         standing: .someNew(count: 1),
         credits: [
             BridgeStandingCredit(
-                credited: pickedArtist("Artist Name", artistId: "artist-1"),
+                credited: pickedArtist("Artist Name", personId: "artist-1"),
                 standing: .library(image: nil)
             ),
             BridgeStandingCredit(
@@ -38,7 +38,7 @@ extension PreviewData {
     ) -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "Album Title",
-            albumArtistAssignments: editMetadataAlbumArtists.credits.map(
+            albumPersonAssignments: editMetadataAlbumArtists.credits.map(
                 \.credited
             ),
             albumYear: "1983",
@@ -71,8 +71,8 @@ extension PreviewData {
                     BridgeRawTrackEdit(
                         id: "t-\(n)",
                         title: "Track Title \(n)",
-                        artistAssignments: blankTrackArtists
-                            ? .albumArtists
+                        personAssignments: blankTrackArtists
+                            ? .albumPeople
                             : .explicit(
                                 assignments: [
                                     artistCredit("Track Artist \(n)")
@@ -93,7 +93,7 @@ extension PreviewData {
                 BridgeStandingCredit(
                     credited: pickedArtist(
                         "Artist Name \(n)",
-                        artistId: "artist-\(n)"
+                        personId: "artist-\(n)"
                     ),
                     standing: .library(image: nil)
                 )
@@ -148,14 +148,14 @@ extension PreviewData {
             files: libraryReleaseFiles.map { .file(file: $0) },
             album: .named(
                 albumId: "album-preview",
-                line: .titleAndArtists(
+                line: .titleAndPeople(
                     title: edit.albumTitle,
                     artistLine: .named("Preview Artist")
                 )
             ),
             records: nil,
             pressingOffers: pressingOffers,
-            albumArtists: editMetadataAlbumArtists,
+            albumPeople: editMetadataAlbumArtists,
             changed: false,
             filesToRead: nil,
             deletesTrackData: false,
@@ -198,11 +198,11 @@ extension PreviewData {
 
     static func pickedArtist(
         _ name: String,
-        artistId: String
+        personId: String
     ) -> BridgeCredited {
         .picked(
-            BridgeExistingArtist(
-                artistId: artistId,
+            BridgeExistingPerson(
+                personId: personId,
                 name: name,
                 sortName: nil,
                 musicbrainzArtistId: nil,
@@ -222,8 +222,8 @@ extension PreviewData {
         .fixed(
             [
                 BridgeArtistSearchResult(
-                    artist: BridgeExistingArtist(
-                        artistId: "artist-1",
+                    artist: BridgeExistingPerson(
+                        personId: "artist-1",
                         name: "Artist Name",
                         sortName: "Name, Artist",
                         musicbrainzArtistId: nil,
@@ -233,8 +233,8 @@ extension PreviewData {
                     matchedCreditName: "Artist Alias"
                 ),
                 BridgeArtistSearchResult(
-                    artist: BridgeExistingArtist(
-                        artistId: "artist-2",
+                    artist: BridgeExistingPerson(
+                        personId: "artist-2",
                         name: "Artist Name",
                         sortName: "Name, Artist",
                         musicbrainzArtistId: nil,
@@ -331,7 +331,7 @@ actor PreviewReleaseLibrary {
                 case .album(let albumId):
                     .picked(
                         albumId: albumId,
-                        line: .titleAndArtists(
+                        line: .titleAndPeople(
                             title: "Picked album",
                             artistLine: .named("Preview Artist")
                         )
@@ -344,11 +344,11 @@ actor PreviewReleaseLibrary {
     private static func clear(_ release: inout PreviewReleaseEdit) {
         release.values.albumTitle = ""
         release.values.albumYear = ""
-        release.values.albumArtistAssignments = []
+        release.values.albumPersonAssignments = []
         release.values.tracks = release.values.tracks.map {
             var track = $0
             track.title = ""
-            track.artistAssignments = .albumArtists
+            track.personAssignments = .albumPeople
             return track
         }
     }
@@ -386,9 +386,9 @@ actor PreviewReleaseLibrary {
                     )
                 }
             },
-            setAlbumArtists: { assignments in
+            setAlbumPeople: { assignments in
                 await session.change {
-                    $0.values.albumArtistAssignments = assignments
+                    $0.values.albumPersonAssignments = assignments
                 }
             },
             setTrack: { track in

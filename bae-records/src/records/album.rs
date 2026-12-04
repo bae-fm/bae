@@ -183,9 +183,9 @@ impl Records {
 // The artists the album `:album` credits, as written, in list order.
 #[cfg(test)]
 coven::read!(
-    writer AlbumCreditArtistIds(album: String),
+    writer AlbumCreditPersonIds(album: String),
     r#"
-    SELECT credit.artist_id FROM album_artists AS credit
+    SELECT credit.person_id FROM album_people AS credit
     WHERE credit.album_id = :album ORDER BY credit.position
 "#
 );
@@ -194,7 +194,7 @@ coven::read!(
 #[cfg(test)]
 coven::read!(
     writer AlbumCreditPlaces,
-    "SELECT credit.album_id, credit.artist_id, credit.position FROM album_artists AS credit"
+    "SELECT credit.album_id, credit.person_id, credit.position FROM album_people AS credit"
 );
 
 // An album row, as a bare library's test plants it.

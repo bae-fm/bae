@@ -15,7 +15,7 @@ async fn real_schema_opens_with_the_declarations_and_device_only_files() {
     .await
     .unwrap();
     let records = bae_records::Records::new(sources.store(handle.clone()), sources.ids().clone());
-    let artist = bae_records::DbArtist {
+    let artist = bae_records::DbPerson {
         id: coven::IdSource::new_id(&**sources.ids()).to_string(),
         name: "Schema Artist".into(),
         sort_name: None,
@@ -23,7 +23,7 @@ async fn real_schema_opens_with_the_declarations_and_device_only_files() {
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     let album = bae_records::DbAlbum {
         id: coven::IdSource::new_id(&**sources.ids()).to_string(),
         title: "Schema Album".into(),
@@ -35,7 +35,7 @@ async fn real_schema_opens_with_the_declarations_and_device_only_files() {
         &album.id,
         &coven::IdSource::new_id(&**sources.ids()).to_string(),
     );
-    let credit = bae_records::DbAlbumArtist::new_test(&album.id, &artist.id);
+    let credit = bae_records::DbAlbumPerson::new_test(&album.id, &artist.id);
     records
         .insert_album_with_release_and_tracks(&album, &[credit], &release, &[], &[], &[])
         .await
@@ -87,7 +87,7 @@ async fn upload_cancellation_keeps_the_file_on_this_device_with_its_original() {
     bae_library::test_libraries::connect_storage(library.manager(), library.store(), &storage)
         .await;
     let records = library.records().clone();
-    let artist = bae_records::DbArtist {
+    let artist = bae_records::DbPerson {
         id: coven::IdSource::new_id(&**library.ids()).to_string(),
         name: "Artist".into(),
         sort_name: None,
@@ -95,7 +95,7 @@ async fn upload_cancellation_keeps_the_file_on_this_device_with_its_original() {
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     let album = bae_records::DbAlbum {
         id: coven::IdSource::new_id(&**library.ids()).to_string(),
         title: "Album".into(),
@@ -107,7 +107,7 @@ async fn upload_cancellation_keeps_the_file_on_this_device_with_its_original() {
         &album.id,
         &coven::IdSource::new_id(&**library.ids()).to_string(),
     );
-    let credit = bae_records::DbAlbumArtist::new_test(&album.id, &artist.id);
+    let credit = bae_records::DbAlbumPerson::new_test(&album.id, &artist.id);
     records
         .insert_album_with_release_and_tracks(&album, &[credit], &release, &[], &[], &[])
         .await

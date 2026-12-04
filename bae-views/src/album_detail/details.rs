@@ -6,7 +6,7 @@
 //! fallback.
 
 use bae_records::records::details_rows::{
-    DbDetailsCredit, DbDetailsWork, DbPerson, DbPersonPage, DbTrackRun, DbTrackWork,
+    DbDetailsCredit, DbDetailsWork, DbNamedPerson, DbPersonPage, DbTrackRun, DbTrackWork,
 };
 use bae_records::ImageRef;
 use bae_types::credit_role::{CreditSection, CreditedAs};
@@ -34,12 +34,12 @@ pub struct NameLink {
 }
 
 impl NameLink {
-    fn from_raw(raw: DbPerson) -> Self {
+    fn from_raw(raw: DbNamedPerson) -> Self {
         let link = match raw.page {
-            Some(DbPersonPage::Composer) => PersonLink::Composer(raw.artist_id.clone()),
-            Some(DbPersonPage::Artist) | None => PersonLink::Artist(raw.artist_id.clone()),
+            Some(DbPersonPage::Composer) => PersonLink::Composer(raw.person_id.clone()),
+            Some(DbPersonPage::Artist) | None => PersonLink::Artist(raw.person_id.clone()),
         };
-        let picture = bae_records::artist_image_ref(&raw.artist_id, raw.picture_version);
+        let picture = bae_records::person_image_ref(&raw.person_id, raw.picture_version);
         NameLink { name: raw.name, link, picture }
     }
 }
@@ -90,7 +90,7 @@ pub struct PeopleLine {
 
 impl PeopleLine {
     /// The names `people` hold, or `None` for none.
-    fn of(people: Vec<DbPerson>) -> Option<Self> {
+    fn of(people: Vec<DbNamedPerson>) -> Option<Self> {
         (!people.is_empty())
             .then(|| PeopleLine { people: people.into_iter().map(NameLink::from_raw).collect() })
     }

@@ -15,10 +15,10 @@ coven::fragment!(
     r#"
     SELECT shown.*,
            (SELECT COUNT(*)
-            FROM album_artist_link AS link
+            FROM album_person_link AS link
             JOIN @bae_records::records::fragments::ReleaseAlbum AS held
               ON held.album_id = link.album_id
-            WHERE link.artist_id = shown.listed_id) AS release_count
+            WHERE link.person_id = shown.listed_id) AS release_count
     FROM @crate::artist::ListedArtist AS shown
 "#
 );
@@ -29,8 +29,8 @@ coven::read!(
     r#"
     SELECT served.*
     FROM artist_listing AS listing
-    CROSS JOIN @crate::served::ServedArtist AS served ON served.listed_id = listing.artist_id
-    ORDER BY listing.name_sort_key, listing.artist_id
+    CROSS JOIN @crate::served::ServedArtist AS served ON served.listed_id = listing.person_id
+    ORDER BY listing.name_sort_key, listing.person_id
 "#
 );
 
@@ -44,7 +44,7 @@ coven::read!(
     r#"
     SELECT served.*, release.*
     FROM @crate::served::ServedArtist AS served
-    JOIN album_artist_link AS link ON link.artist_id = served.listed_id
+    JOIN album_person_link AS link ON link.person_id = served.listed_id
     JOIN @bae_records::records::served::ServedRelease AS release
       ON release.served_album_id = link.album_id
     WHERE served.listed_id = :artist
@@ -88,16 +88,16 @@ coven::read!(
 coven::fragment!(
     FoundServedArtists(pattern: Option<String>, offset: i64, limit: i64) { place: i64 },
     r#"
-    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.artist_id) AS place,
+    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            served.*
-    FROM (SELECT listing.artist_id, listing.name_sort_key
+    FROM (SELECT listing.person_id, listing.name_sort_key
           FROM artist_listing AS listing
-          WHERE :pattern IS NULL OR listing.artist_id IN (
-              SELECT matched.artist_id
+          WHERE :pattern IS NULL OR listing.person_id IN (
+              SELECT matched.person_id
               FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS matched)
-          ORDER BY listing.name_sort_key, listing.artist_id
+          ORDER BY listing.name_sort_key, listing.person_id
           LIMIT :limit OFFSET :offset) AS picked
-    CROSS JOIN @crate::served::ServedArtist AS served ON served.listed_id = picked.artist_id
+    CROSS JOIN @crate::served::ServedArtist AS served ON served.listed_id = picked.person_id
 "#
 );
 
@@ -253,13 +253,13 @@ impl LibraryViews {
             .await
     }
 
-    /// The artist `artist_id` with the releases of the albums that credit
+    /// The artist `person_id` with the releases of the albums that credit
     /// it, in its page's order; `None` when the artist list doesn't show it.
     pub async fn served_artist(
         &self,
-        artist_id: &str,
+        person_id: &str,
     ) -> Result<Option<(DbServedArtist, Vec<DbServedRelease>)>, DbError> {
-        let statement = ServedArtistReleasesParams { artist: artist_id.to_string() };
+        let statement = ServedArtistReleasesParams { artist: person_id.to_string() };
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &statement)?))
             .process(|rows| {

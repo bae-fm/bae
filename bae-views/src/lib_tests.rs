@@ -1,5 +1,5 @@
 //! What crosses the views: an album's credits are one ordered list
-//! (`album_artists` from position 0) that every reader of an album's artists
+//! (`album_people` from position 0) that every reader of an album's artists
 //! reads whole, and the paged lists' windows read from a row beside them. The
 //! list-window helpers here serve every list's tests.
 
@@ -9,9 +9,9 @@ use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf, PlanStep};
 use bae_store::test_fixtures::temp_db;
 
-const ARTIST_A: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a01";
-const ARTIST_B: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a02";
-const ARTIST_C: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a03";
+const PERSON_A: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a01";
+const PERSON_B: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a02";
+const PERSON_C: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a03";
 const ARTIST_VARIOUS: &str = "3d0f8a52-6c1e-4b8e-9a51-0f6f1e2c7a04";
 const ALBUM_A: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f01";
 const ALBUM_AB: &str = "5a7c2e10-91b3-4f6d-8e2a-1c0b9d8e7f02";
@@ -28,13 +28,13 @@ async fn credited_library() -> (Store, bae_util::test_files::TestFolder) {
     let compilation_release = "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e04";
     let track_credited = "d4b6f8a0-1c3e-4a5c-9e1a-3c5e7a9c1e01";
     RecordsFixture::new()
-        .artist(ARTIST_A, "Artist A")
-        .artist(ARTIST_B, "Artist B")
-        .artist(ARTIST_C, "Artist C")
+        .artist(PERSON_A, "Artist A")
+        .artist(PERSON_B, "Artist B")
+        .artist(PERSON_C, "Artist C")
         .artist(ARTIST_VARIOUS, "Various Artists")
-        .album(ALBUM_A, "Third", None, &[ARTIST_A])
-        .album(ALBUM_AB, "First", None, &[ARTIST_A, ARTIST_B])
-        .album(ALBUM_AC, "Second", None, &[ARTIST_A, ARTIST_C])
+        .album(ALBUM_A, "Third", None, &[PERSON_A])
+        .album(ALBUM_AB, "First", None, &[PERSON_A, PERSON_B])
+        .album(ALBUM_AC, "Second", None, &[PERSON_A, PERSON_C])
         .album(ALBUM_VARIOUS, "Compilation", None, &[ARTIST_VARIOUS])
         .compilation(ALBUM_VARIOUS)
         .release(ALBUM_A, "9e2d4c6b-8a0f-4e1d-b3c5-7a9b1d3f5e01")
@@ -48,7 +48,7 @@ async fn credited_library() -> (Store, bae_util::test_files::TestFolder) {
                 ("d4b6f8a0-1c3e-4a5c-9e1a-3c5e7a9c1e02", "Track Uncredited"),
             ],
         )
-        .track_credits(track_credited, &[ARTIST_C])
+        .track_credits(track_credited, &[PERSON_C])
         .write(&test_records(&db))
         .await;
     (db, dir)
@@ -285,7 +285,7 @@ async fn a_stacked_artist_sort_pages_windows_counts_and_jumps_in_one_order() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     // By name, then id, the artists run second, fourth, first, third; the
     // second has one album and each other one two.
-    let [first, second, third, fourth] = [ARTIST_A, ARTIST_B, ARTIST_C, ARTIST_VARIOUS];
+    let [first, second, third, fourth] = [PERSON_A, PERSON_B, PERSON_C, ARTIST_VARIOUS];
     RecordsFixture::new()
         .artist(first, "Artist Name B")
         .artist(second, "Artist Name A")

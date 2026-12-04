@@ -19,7 +19,7 @@ fn release_ids(count: usize) -> Vec<String> {
 async fn hold(db: &Store, releases: &[String]) {
     releases
         .iter()
-        .fold(artist_album_release(), |library, release| library.release(ALBUM_A, release))
+        .fold(person_album_release(), |library, release| library.release(ALBUM_A, release))
         .write(&test_records(db))
         .await;
 }

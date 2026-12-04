@@ -7,7 +7,7 @@ use bae_records::test_fixtures::test_records;
 
 async fn text_for(db: &Store, artist: &str, language: Option<&str>) -> Option<PersonEditText> {
     let request = PersonEditTextRequest {
-        artist_id: artist.to_string(),
+        person_id: artist.to_string(),
         language: language.map(str::to_string),
     };
     LibraryViews::new(db.clone())
@@ -102,7 +102,7 @@ async fn the_editor_follows_merges_and_misses_nobody() {
     let edit =
         bae_records::PersonEdit { texts: vec![picked("en", "Words.")], ..Default::default() };
     records.edit_person(PERSON, edit).await.unwrap();
-    records.merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
+    records.merge_people(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
     assert_eq!(text_for(&db, OTHER, None).await.unwrap().text.bio.unwrap().text, "Words.");
     assert!(text_for(&db, "0a1b2c3d-0001-4000-8000-0000000000ff", None).await.is_none());

@@ -157,7 +157,7 @@ internal class LibraryBrowseTree<Owner : Any>(
 
             is BrowseId.Composer -> {
                 pageAt(page, pageSize) { offset ->
-                    composerPageProjection(parentId, id.artistId).rows(offset, pageSize).map(nodes::composerPageRow)
+                    composerPageProjection(parentId, id.personId).rows(offset, pageSize).map(nodes::composerPageRow)
                 }
             }
 
@@ -197,7 +197,7 @@ internal class LibraryBrowseTree<Owner : Any>(
             }
 
             is BrowseId.Composer -> {
-                reportingFailure(onQueryError) { handle.readComposerItem(id.artistId) }?.let(nodes::composer)
+                reportingFailure(onQueryError) { handle.readComposerItem(id.personId) }?.let(nodes::composer)
             }
 
             is BrowseId.Work -> {
@@ -276,7 +276,7 @@ internal class LibraryBrowseTree<Owner : Any>(
             }
 
             is BrowseId.Composer -> {
-                composerPageProjection(parentId, id.artistId).awaitReady()
+                composerPageProjection(parentId, id.personId).awaitReady()
             }
 
             is BrowseId.Album, is BrowseId.Work -> {
@@ -427,16 +427,16 @@ internal class LibraryBrowseTree<Owner : Any>(
             }
         }
 
-    /** [artistId]'s page rows for the composer node [parentId], opened on first use. */
+    /** [personId]'s page rows for the composer node [parentId], opened on first use. */
     private fun composerPageProjection(
         parentId: String,
-        artistId: String,
+        personId: String,
     ): ListProjection<BridgeComposerDetailRow, BridgeComposerDetailRow> =
         synchronized(lock) {
             check(!closed)
             composerPages[parentId] ?: ListProjection(
                 scope,
-                lists.composerPagePages(artistId),
+                lists.composerPagePages(personId),
                 { it },
                 onChanged = { count, isFirst -> if (!isFirst) notifyParent(parentId, count) },
                 onError = onQueryError,

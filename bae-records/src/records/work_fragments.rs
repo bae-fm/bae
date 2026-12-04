@@ -6,19 +6,19 @@
 // order of its first credit, with the page `pages` gives it (none when it has no
 // row there). `[]` for a work with no composer.
 coven::fragment!(
-    WorkComposerPeople on works with pages(artist_id TEXT, page TEXT, picture TEXT) { composers: String },
+    WorkComposerPeople on works with pages(person_id TEXT, page TEXT, picture TEXT) { composers: String },
     r#"
     SELECT COALESCE((
         SELECT json_group_array(json_object(
                    'id', composer.id, 'name', composer.name,
-                   'page', (SELECT page.page FROM pages AS page WHERE page.artist_id = composer.id),
-                   'picture', (SELECT page.picture FROM pages AS page WHERE page.artist_id = composer.id))
+                   'page', (SELECT page.page FROM pages AS page WHERE page.person_id = composer.id),
+                   'picture', (SELECT page.picture FROM pages AS page WHERE page.person_id = composer.id))
                    ORDER BY composer.position)
         FROM (
             SELECT shown.id, shown.name, MIN(writing.position) AS position
-            FROM work_artists AS writing
-            JOIN artist_shown_as AS shown_as ON shown_as.artist_id = writing.artist_id
-            JOIN artists AS shown ON shown.id = shown_as.shown_artist_id
+            FROM work_people AS writing
+            JOIN person_shown_as AS shown_as ON shown_as.person_id = writing.person_id
+            JOIN people AS shown ON shown.id = shown_as.shown_person_id
             WHERE writing.work_id = @parent.id
               AND writing.role IN (SELECT role FROM writing_credit_roles)
             GROUP BY shown.id
@@ -35,7 +35,7 @@ coven::fragment!(
 // them, and none when they are every track: a work performed only through its
 // parts has none. Its composers are [`WorkComposerPeople`].
 coven::fragment!(
-    ReleaseWorks on releases with pages(artist_id TEXT, page TEXT, picture TEXT) { work_rows: String },
+    ReleaseWorks on releases with pages(person_id TEXT, page TEXT, picture TEXT) { work_rows: String },
     r#"
     WITH RECURSIVE shown AS (SELECT @parent.id AS id),
     own_mediums AS (
@@ -110,7 +110,7 @@ coven::fragment!(
 // The works a track performs, as a JSON array of rows in the order the track
 // performs them, each with its composers ([`WorkComposerPeople`]).
 coven::fragment!(
-    TrackWorkRows on tracks with pages(artist_id TEXT, page TEXT, picture TEXT) { work_rows: String },
+    TrackWorkRows on tracks with pages(person_id TEXT, page TEXT, picture TEXT) { work_rows: String },
     r#"
     SELECT COALESCE(json_group_array(json_object(
                'work_id', work.id, 'title', work.title,
@@ -128,7 +128,7 @@ coven::fragment!(
 // and its work rows ([`ReleaseWorks`]), each artist with the page `pages`
 // gives it.
 coven::fragment!(
-    ReleaseSections with pages(artist_id TEXT, page TEXT, picture TEXT) {
+    ReleaseSections with pages(person_id TEXT, page TEXT, picture TEXT) {
         sections_release_id: String,
         credit_rows: String,
         work_rows: String,
@@ -180,7 +180,7 @@ coven::fragment!(
 // ([`TrackWorkRows`]) and the credits that cover it
 // ([`TrackCreditsCovering`](super::credit_fragments::TrackCreditsCovering)).
 coven::fragment!(
-    TrackSections with pages(artist_id TEXT, page TEXT, picture TEXT) {
+    TrackSections with pages(person_id TEXT, page TEXT, picture TEXT) {
         sections_track_id: String,
         track_title: String,
         credit_rows: String,

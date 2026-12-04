@@ -6,7 +6,7 @@
 -- is the title's sort key in the device's language (`name_sort`). The credit
 -- keys sort it by artist: `credit_sort_key` is the key of every credit's shown
 -- artist's sort name (else name), each in credit order, so "A" sorts before
--- "A & B" and "A & B" before "A & C", and `credit_artist_ids` their ids,
+-- "A & B" and "A & B" before "A & C", and `credit_person_ids` their ids,
 -- joined by a separator below every printable character; both NULL for an
 -- album with no credits.
 --
@@ -25,13 +25,13 @@ CREATE TABLE IF NOT EXISTS album_listing (
     year INTEGER,
     created_at TEXT NOT NULL,
     credit_sort_key BLOB,
-    credit_artist_ids TEXT,
+    credit_person_ids TEXT,
     sort_title_back TEXT NOT NULL COLLATE descending
         GENERATED ALWAYS AS (hex(title_sort_key)) VIRTUAL,
     sort_artist TEXT NOT NULL
-        GENERATED ALWAYS AS (COALESCE(hex(credit_sort_key) || '!' || credit_artist_ids, '')) VIRTUAL,
+        GENERATED ALWAYS AS (COALESCE(hex(credit_sort_key) || '!' || credit_person_ids, '')) VIRTUAL,
     sort_artist_back TEXT NOT NULL COLLATE descending
-        GENERATED ALWAYS AS (COALESCE(hex(credit_sort_key) || '!' || credit_artist_ids, '')) VIRTUAL,
+        GENERATED ALWAYS AS (COALESCE(hex(credit_sort_key) || '!' || credit_person_ids, '')) VIRTUAL,
     sort_year INTEGER NOT NULL GENERATED ALWAYS AS (COALESCE(year, 4294967296)) VIRTUAL,
     sort_year_back INTEGER NOT NULL GENERATED ALWAYS AS (-COALESCE(year, 4294967296)) VIRTUAL,
     sort_added_back TEXT NOT NULL COLLATE descending GENERATED ALWAYS AS (created_at) VIRTUAL
@@ -63,36 +63,36 @@ CREATE INDEX IF NOT EXISTS idx_album_listing_added_back ON album_listing (sort_a
 -- albums in the grid's sort. Its other `sort_` columns are those of
 -- `album_listing`. An artist's page reads its albums in its own order from
 -- an index here.
-CREATE TABLE IF NOT EXISTS album_artist_link (
-    artist_id TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS album_person_link (
+    person_id TEXT NOT NULL,
     album_id TEXT NOT NULL REFERENCES album_listing (album_id) ON DELETE CASCADE,
     artist_sort_key BLOB NOT NULL,
     title_sort_key BLOB NOT NULL,
     year INTEGER,
     created_at TEXT NOT NULL,
     sort_artist TEXT NOT NULL
-        GENERATED ALWAYS AS (hex(artist_sort_key) || '!' || artist_id) VIRTUAL,
+        GENERATED ALWAYS AS (hex(artist_sort_key) || '!' || person_id) VIRTUAL,
     sort_artist_back TEXT NOT NULL COLLATE descending
-        GENERATED ALWAYS AS (hex(artist_sort_key) || '!' || artist_id) VIRTUAL,
+        GENERATED ALWAYS AS (hex(artist_sort_key) || '!' || person_id) VIRTUAL,
     sort_title_back TEXT NOT NULL COLLATE descending
         GENERATED ALWAYS AS (hex(title_sort_key)) VIRTUAL,
     sort_year INTEGER NOT NULL GENERATED ALWAYS AS (COALESCE(year, 4294967296)) VIRTUAL,
     sort_year_back INTEGER NOT NULL GENERATED ALWAYS AS (-COALESCE(year, 4294967296)) VIRTUAL,
     sort_added_back TEXT NOT NULL COLLATE descending GENERATED ALWAYS AS (created_at) VIRTUAL,
-    PRIMARY KEY (artist_id, album_id)
+    PRIMARY KEY (person_id, album_id)
 ) STRICT;
 
-CREATE INDEX IF NOT EXISTS idx_album_artist_link_album ON album_artist_link (album_id);
+CREATE INDEX IF NOT EXISTS idx_album_person_link_album ON album_person_link (album_id);
 
 -- One index for each way of the artists, which the grid grouped by artist
 -- sorts by first.
-CREATE INDEX IF NOT EXISTS idx_album_artist_link_artists ON album_artist_link (sort_artist, album_id);
+CREATE INDEX IF NOT EXISTS idx_album_person_link_people ON album_person_link (sort_artist, album_id);
 
-CREATE INDEX IF NOT EXISTS idx_album_artist_link_artists_back ON album_artist_link (sort_artist_back, album_id);
+CREATE INDEX IF NOT EXISTS idx_album_person_link_people_back ON album_person_link (sort_artist_back, album_id);
 
 -- An artist's page reads its albums from this index in its order: year, an
 -- unknown year after every year, then title, then id.
-CREATE INDEX IF NOT EXISTS idx_album_artist_link_artist_page ON album_artist_link (artist_id, sort_year, title_sort_key, album_id);
+CREATE INDEX IF NOT EXISTS idx_album_person_link_person_page ON album_person_link (person_id, sort_year, title_sort_key, album_id);
 
 -- Inserting an album id into `album_listing_refresh` rewrites that album's
 -- row of `album_listing` and its links from the album, its releases and its
@@ -107,21 +107,21 @@ CREATE TRIGGER IF NOT EXISTS album_listing_refresh INSTEAD OF INSERT ON album_li
 BEGIN
     DELETE FROM album_listing WHERE album_id = NEW.album_id
         AND NOT EXISTS (SELECT 1 FROM releases WHERE album_id = NEW.album_id);
-    INSERT INTO album_listing (album_id, title_sort_key, year, created_at, credit_sort_key, credit_artist_ids)
+    INSERT INTO album_listing (album_id, title_sort_key, year, created_at, credit_sort_key, credit_person_ids)
     SELECT album_id, bae_name_key(title, language), year, created_at,
-           bae_name_list_key(credit_sort_names, language), credit_artist_ids
+           bae_name_list_key(credit_sort_names, language), credit_person_ids
     FROM (
         SELECT a.id AS album_id, a.title, a.year, a.created_at,
                (SELECT GROUP_CONCAT(COALESCE(credited.sort_name, credited.name), char(31) ORDER BY credit.position)
-                FROM album_artists credit
-                JOIN artist_shown_as shown ON shown.artist_id = credit.artist_id
-                JOIN artists credited ON credited.id = shown.shown_artist_id
+                FROM album_people credit
+                JOIN person_shown_as shown ON shown.person_id = credit.person_id
+                JOIN people credited ON credited.id = shown.shown_person_id
                 WHERE credit.album_id = a.id) AS credit_sort_names,
                (SELECT GROUP_CONCAT(credited.id, char(31) ORDER BY credit.position)
-                FROM album_artists credit
-                JOIN artist_shown_as shown ON shown.artist_id = credit.artist_id
-                JOIN artists credited ON credited.id = shown.shown_artist_id
-                WHERE credit.album_id = a.id) AS credit_artist_ids
+                FROM album_people credit
+                JOIN person_shown_as shown ON shown.person_id = credit.person_id
+                JOIN people credited ON credited.id = shown.shown_person_id
+                WHERE credit.album_id = a.id) AS credit_person_ids
         FROM albums a
         WHERE a.id = NEW.album_id AND EXISTS (SELECT 1 FROM releases WHERE album_id = a.id)
     ) CROSS JOIN (SELECT language FROM name_sort)
@@ -131,25 +131,25 @@ BEGIN
         year = excluded.year,
         created_at = excluded.created_at,
         credit_sort_key = excluded.credit_sort_key,
-        credit_artist_ids = excluded.credit_artist_ids
+        credit_person_ids = excluded.credit_person_ids
     WHERE album_listing.title_sort_key IS NOT excluded.title_sort_key
        OR album_listing.year IS NOT excluded.year
        OR album_listing.created_at IS NOT excluded.created_at
        OR album_listing.credit_sort_key IS NOT excluded.credit_sort_key
-       OR album_listing.credit_artist_ids IS NOT excluded.credit_artist_ids;
-    DELETE FROM album_artist_link WHERE album_id = NEW.album_id
-        AND artist_id NOT IN (
-            SELECT shown.shown_artist_id FROM album_artists credit
-            JOIN artist_shown_as shown ON shown.artist_id = credit.artist_id
+       OR album_listing.credit_person_ids IS NOT excluded.credit_person_ids;
+    DELETE FROM album_person_link WHERE album_id = NEW.album_id
+        AND person_id NOT IN (
+            SELECT shown.shown_person_id FROM album_people credit
+            JOIN person_shown_as shown ON shown.person_id = credit.person_id
             WHERE credit.album_id = NEW.album_id);
-    INSERT OR IGNORE INTO album_artist_link (artist_id, album_id, artist_sort_key, title_sort_key, year, created_at)
-    SELECT DISTINCT shown.shown_artist_id, listing.album_id,
-           bae_name_key(COALESCE(shown_artist.sort_name, shown_artist.name), language),
+    INSERT OR IGNORE INTO album_person_link (person_id, album_id, artist_sort_key, title_sort_key, year, created_at)
+    SELECT DISTINCT shown.shown_person_id, listing.album_id,
+           bae_name_key(COALESCE(shown_person.sort_name, shown_person.name), language),
            listing.title_sort_key, listing.year, listing.created_at
     FROM album_listing listing
-    JOIN album_artists credit ON credit.album_id = listing.album_id
-    JOIN artist_shown_as shown ON shown.artist_id = credit.artist_id
-    JOIN artists shown_artist ON shown_artist.id = shown.shown_artist_id
+    JOIN album_people credit ON credit.album_id = listing.album_id
+    JOIN person_shown_as shown ON shown.person_id = credit.person_id
+    JOIN people shown_person ON shown_person.id = shown.shown_person_id
     CROSS JOIN (SELECT language FROM name_sort)
     WHERE listing.album_id = NEW.album_id;
 END;
@@ -160,7 +160,7 @@ WHEN OLD.title_sort_key IS NOT NEW.title_sort_key
   OR OLD.year IS NOT NEW.year
   OR OLD.created_at IS NOT NEW.created_at
 BEGIN
-    UPDATE album_artist_link SET title_sort_key = NEW.title_sort_key, year = NEW.year,
+    UPDATE album_person_link SET title_sort_key = NEW.title_sort_key, year = NEW.year,
         created_at = NEW.created_at
     WHERE album_id = NEW.album_id;
 END;
@@ -183,34 +183,34 @@ BEGIN
     INSERT INTO album_listing_refresh (album_id) VALUES (OLD.album_id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS album_credit_added AFTER INSERT ON album_artists
+CREATE TRIGGER IF NOT EXISTS album_credit_added AFTER INSERT ON album_people
 BEGIN
     INSERT INTO album_listing_refresh (album_id) VALUES (NEW.album_id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS album_credit_changed AFTER UPDATE OF artist_id ON album_artists
+CREATE TRIGGER IF NOT EXISTS album_credit_changed AFTER UPDATE OF person_id ON album_people
 BEGIN
     INSERT INTO album_listing_refresh (album_id) VALUES (NEW.album_id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS album_credit_removed AFTER DELETE ON album_artists
+CREATE TRIGGER IF NOT EXISTS album_credit_removed AFTER DELETE ON album_people
 BEGIN
     INSERT INTO album_listing_refresh (album_id) VALUES (OLD.album_id);
 END;
 
 -- An artist's shown artist changing moves every album it is credited on.
-CREATE TRIGGER IF NOT EXISTS album_credit_shown_changed AFTER UPDATE OF shown_artist_id ON artist_shown_as
+CREATE TRIGGER IF NOT EXISTS album_credit_shown_changed AFTER UPDATE OF shown_person_id ON person_shown_as
 BEGIN
     INSERT INTO album_listing_refresh (album_id)
-    SELECT DISTINCT album_id FROM album_artists WHERE artist_id = NEW.artist_id;
+    SELECT DISTINCT album_id FROM album_people WHERE person_id = NEW.person_id;
 END;
 
 -- A renamed artist moves the albums whose credits show it, as
 -- `artist_listing_renamed` (`artist.sql`) moves it in the artist list.
-CREATE TRIGGER IF NOT EXISTS album_listing_artist_renamed AFTER UPDATE OF name, sort_name ON artists
+CREATE TRIGGER IF NOT EXISTS album_listing_artist_renamed AFTER UPDATE OF name, sort_name ON people
 BEGIN
     INSERT INTO album_listing_refresh (album_id)
-    SELECT DISTINCT credit.album_id FROM artist_shown_as shown
-    JOIN album_artists credit ON credit.artist_id = shown.artist_id
-    WHERE shown.shown_artist_id = NEW.id;
+    SELECT DISTINCT credit.album_id FROM person_shown_as shown
+    JOIN album_people credit ON credit.person_id = shown.person_id
+    WHERE shown.shown_person_id = NEW.id;
 END;

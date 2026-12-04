@@ -43,16 +43,16 @@ async fn a_save_is_refused_once_the_release_changed_after_the_editor_opened() {
             mediums: records.get_release_mediums(RELEASE_A).await.unwrap(),
             tracks: Vec::new(),
             artists: Vec::new(),
-            album_artists: Vec::new(),
-            track_artists: Vec::new(),
+            album_people: Vec::new(),
+            track_people: Vec::new(),
             work_graph: WorkGraphRows {
                 works: Vec::new(),
-                work_artists: Vec::new(),
+                work_people: Vec::new(),
                 work_parts: Vec::new(),
                 track_works: Vec::new(),
             },
-            release_artist_roles: Vec::new(),
-            track_artist_roles: Vec::new(),
+            release_person_roles: Vec::new(),
+            track_person_roles: Vec::new(),
         };
         records
             .save_release_edit_atomic(
@@ -83,30 +83,30 @@ async fn a_save_is_refused_once_the_release_changed_after_the_editor_opened() {
 }
 
 /// The id of an artist a form picked that the library no longer holds.
-const GONE_ARTIST: &str = "0b8e2f4a-3c6d-4e1f-9a7b-5d2c8e1f4a3b";
+const GONE_PERSON: &str = "0b8e2f4a-3c6d-4e1f-9a7b-5d2c8e1f4a3b";
 
 /// An editor's fields-only save of release A crediting the album to the
-/// library artist `GONE_ARTIST` the form picked, printed as `credit_name`,
+/// library artist `GONE_PERSON` the form picked, printed as `credit_name`,
 /// with the values the form holds for it.
-async fn save_crediting_a_gone_artist(
+async fn save_crediting_a_gone_person(
     records: &Records,
     credit_name: Option<&str>,
     gone: GonePicks,
 ) -> Result<(), ReleaseEditSaveError> {
     let mut metadata = records.release_metadata_for_test(RELEASE_A).await.unwrap();
     let now = time::UtcDateTime::now();
-    metadata.credits = vec![DbArtist {
-        id: GONE_ARTIST.to_string(),
+    metadata.credits = vec![DbPerson {
+        id: GONE_PERSON.to_string(),
         name: "Departed Artist".to_string(),
         sort_name: Some("Artist, Departed".to_string()),
         discogs_artist_id: None,
         musicbrainz_artist_id: None,
         created_at: now,
     }];
-    metadata.picked = vec![GONE_ARTIST.to_string()];
-    metadata.album_artists = vec![DbAlbumArtist {
+    metadata.picked = vec![GONE_PERSON.to_string()];
+    metadata.album_people = vec![DbAlbumPerson {
         credit: credit_name.map(crate::credits::CreditName::of),
-        ..DbAlbumArtist::new(&coven::UuidIds, ALBUM_A, GONE_ARTIST, 0, now)
+        ..DbAlbumPerson::new(&coven::UuidIds, ALBUM_A, GONE_PERSON, 0, now)
     }];
     records
         .save_release_edit_atomic(
@@ -141,7 +141,7 @@ async fn a_picked_artist_the_library_no_longer_holds_saves_as_a_credit() {
     )
     .await;
 
-    save_crediting_a_gone_artist(
+    save_crediting_a_gone_person(
         &records,
         Some("Departed Alias"),
         GonePicks::Unpick { unpicked: None },
@@ -149,9 +149,9 @@ async fn a_picked_artist_the_library_no_longer_holds_saves_as_a_credit() {
     .await
     .expect("the save writes the credit");
 
-    let credits = records.get_artists_for_album(ALBUM_A).await.unwrap();
+    let credits = records.get_people_for_album(ALBUM_A).await.unwrap();
     let [credit] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
-    assert_eq!(credit.artist.id, GONE_ARTIST, "a new artist under the id the form named");
+    assert_eq!(credit.artist.id, GONE_PERSON, "a new artist under the id the form named");
     assert_eq!(credit.artist.name, "Departed Artist");
     assert_eq!(credit.artist.sort_name.as_deref(), Some("Artist, Departed"));
     assert_eq!(credit.printed(), "Departed Alias", "printed as the form printed it");
@@ -170,17 +170,17 @@ async fn a_save_that_refuses_gone_picks_refuses_a_picked_artist_the_library_no_l
         &[(TRACK_A, "Track Title")],
     )
     .await;
-    let before = records.get_artists_for_album(ALBUM_A).await.unwrap();
+    let before = records.get_people_for_album(ALBUM_A).await.unwrap();
 
-    let refused = save_crediting_a_gone_artist(&records, None, GonePicks::Refuse).await;
+    let refused = save_crediting_a_gone_person(&records, None, GonePicks::Refuse).await;
 
     assert!(
         matches!(
             &refused,
-            Err(WriteError::Refused(ReleaseEditRefusal::Identity(IdentityRefusal::ArtistGone(id))))
-                if id == GONE_ARTIST
+            Err(WriteError::Refused(ReleaseEditRefusal::Identity(IdentityRefusal::PersonGone(id))))
+                if id == GONE_PERSON
         ),
         "{refused:?}"
     );
-    assert_eq!(records.get_artists_for_album(ALBUM_A).await.unwrap(), before);
+    assert_eq!(records.get_people_for_album(ALBUM_A).await.unwrap(), before);
 }

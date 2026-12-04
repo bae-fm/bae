@@ -219,7 +219,7 @@ impl WorkGraphBuilder {
                 && match (&known.artist.musicbrainz_artist_id, &artist.musicbrainz_artist_id) {
                     (Some(known), Some(artist)) => known == artist,
                     (None, None) => {
-                        bae_types::text_match::same_artist_name(&known.artist.name, &artist.name)
+                        bae_types::text_match::same_person_name(&known.artist.name, &artist.name)
                     }
                     (Some(_), None) | (None, Some(_)) => false,
                 }

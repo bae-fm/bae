@@ -7,8 +7,8 @@ use super::*;
 use crate::album_detail::{WorkChild, WorkDetail, WorkReleaseSummary};
 use crate::track_lists::track_ids;
 use bae_records::records::browse_fragments::{WorkReleaseRow, WorkSummary};
-use bae_records::records::files::ArtistImageVersion;
 use bae_records::records::files::CoverVersion;
+use bae_records::records::files::PersonImageVersion;
 use bae_store::statement_optional;
 
 mod list;
@@ -119,13 +119,13 @@ impl LibraryViews {
         self.store.read(move |sql| composer_key_at_on(&sql, &sort, position)).await
     }
 
-    /// The composer `artist_id` as a media browser's item shows it, read
+    /// The composer `person_id` as a media browser's item shows it, read
     /// once; `None` when the composer list doesn't show it.
     pub async fn find_composer_item(
         &self,
-        artist_id: &str,
+        person_id: &str,
     ) -> Result<Option<DbComposerSummary>, DbError> {
-        let statement = ListedComposerByIdParams { artist: artist_id.to_string() };
+        let statement = ListedComposerByIdParams { artist: person_id.to_string() };
         self.store
             .read(move |sql| {
                 statement_optional(&sql, &statement)?
@@ -310,22 +310,22 @@ fn work_detail_rows_of(
 coven::fragment!(
     ListedComposer,
     r#"
-    SELECT listing.artist_id AS listed_id, listing.work_count, listing.linked_release_count, artist.*, image.*
+    SELECT listing.person_id AS listed_id, listing.work_count, listing.linked_release_count, artist.*, image.*
     FROM composer_listing AS listing
-    JOIN @bae_records::records::browse_fragments::ArtistRecord AS artist
-      ON artist.artist_id = listing.artist_id
-    LEFT JOIN @bae_records::records::files::ArtistImageVersion AS image
-           ON image.id = listing.artist_id
+    JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
+      ON artist.person_id = listing.person_id
+    LEFT JOIN @bae_records::records::files::PersonImageVersion AS image
+           ON image.id = listing.person_id
 "#
 );
 
 impl ListedComposer {
     /// The composer as its row shows it.
     pub(crate) fn into_summary(self) -> Result<DbComposerSummary, DbError> {
-        let artist = self.artist.into_artist()?;
-        let version = self.image.and_then(ArtistImageVersion::into_version);
+        let artist = self.artist.into_person()?;
+        let version = self.image.and_then(PersonImageVersion::into_version);
         Ok(DbComposerSummary {
-            image: bae_records::artist_image_ref(&artist.id, version),
+            image: bae_records::person_image_ref(&artist.id, version),
             artist,
             work_count: self.work_count,
             linked_release_count: self.linked_release_count,
@@ -350,16 +350,16 @@ coven::read!(
 coven::fragment!(
     FoundComposers(pattern: Option<String>, limit: i64) { place: i64, listed: i64 },
     r#"
-    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.artist_id) AS place,
+    SELECT ROW_NUMBER() OVER (ORDER BY picked.name_sort_key, picked.person_id) AS place,
            COUNT(*) OVER () AS listed, shown.*
-    FROM (SELECT listing.artist_id, listing.name_sort_key
+    FROM (SELECT listing.person_id, listing.name_sort_key
           FROM composer_listing AS listing
-          WHERE listing.artist_id IN (
-              SELECT matched.artist_id
+          WHERE listing.person_id IN (
+              SELECT matched.person_id
               FROM @crate::album_search::ArtistsFound(pattern: :pattern) AS matched)
-          ORDER BY listing.name_sort_key, listing.artist_id
+          ORDER BY listing.name_sort_key, listing.person_id
           LIMIT :limit) AS picked
-    CROSS JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = picked.artist_id
+    CROSS JOIN @crate::composer::ListedComposer AS shown ON shown.listed_id = picked.person_id
 "#
 );
 

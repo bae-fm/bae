@@ -54,7 +54,7 @@ extension ShotScene {
         let copied = address(.discogs, 3)
         return personPage(
             page,
-            sheet: AnyView(PersonPicturesSheet(artistId: page.head.artistId, viewed: viewed)),
+            sheet: AnyView(PersonPicturesSheet(personId: page.head.personId, viewed: viewed)),
             prepare: { library in
                 library.personEditorReads = .fixed(
                     editText: { _ in nil },
@@ -134,7 +134,7 @@ extension ShotScene {
             page,
             sheet: AnyView(
                 PersonLinkSheet(
-                    artistId: page.head.artistId,
+                    personId: page.head.personId,
                     personName: page.head.name,
                     catalog: .musicBrainz
                 )

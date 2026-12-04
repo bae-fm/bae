@@ -107,7 +107,7 @@ extension ShotScene {
             track: BridgeRawTrackEdit(
                 id: "component-cue-\(position)",
                 title: title,
-                artistAssignments: .albumArtists,
+                personAssignments: .albumPeople,
                 file: .standalone(fileId: container)
             ),
             source: .sheetSlice(

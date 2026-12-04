@@ -84,13 +84,13 @@ impl BridgeReleaseEditForm {
     }
 
     /// The form with `assignments` as its ordered album credits.
-    pub fn with_album_artists(
+    pub fn with_album_people(
         &self,
         assignments: Vec<crate::types::BridgeCredited>,
     ) -> std::sync::Arc<Self> {
         let assignments: Vec<_> =
             assignments.into_iter().map(crate::types::BridgeCredited::into_core).collect();
-        self.changed(|form| form.edit.set_album_artists(assignments))
+        self.changed(|form| form.edit.set_album_people(assignments))
     }
 
     /// The form with one track row's title and artists as the person left

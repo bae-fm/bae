@@ -21,30 +21,30 @@ extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
 public struct PersonReads: Sendable {
     /// The page's header, pointed at each person the page shows in place.
     public let head: @Sendable () -> DetailQuery<BridgePersonHead>
-    /// The sections the page of the person `artistId` has, for a page that
+    /// The sections the page of the person `personId` has, for a page that
     /// fits `tilesPerRow` tiles in a row.
     public let sections:
-        @Sendable (_ artistId: String, _ tilesPerRow: UInt64)
+        @Sendable (_ personId: String, _ tilesPerRow: UInt64)
             -> PulledValues<BridgePersonSections>
-    /// The bio and links the page of the person `artistId` shows on a device
+    /// The bio and links the page of the person `personId` shows on a device
     /// set to the language `deviceLanguage`, a language tag. Fails for a tag
     /// that is no language.
     public let shownText:
-        @Sendable (_ artistId: String, _ deviceLanguage: String) throws
+        @Sendable (_ personId: String, _ deviceLanguage: String) throws
             -> PulledValues<BridgePersonShownText>
-    /// The albums of the section `kind` of the page of `artistId`: its albums
+    /// The albums of the section `kind` of the page of `personId`: its albums
     /// or the albums of one role.
     public let albums:
-        @Sendable (_ artistId: String, _ kind: BridgePersonSectionKind)
+        @Sendable (_ personId: String, _ kind: BridgePersonSectionKind)
             -> BridgeListQueries<BridgeAlbumAppearance>
     /// The people of the section `kind`, Members or Member of, of the page of
-    /// `artistId`.
+    /// `personId`.
     public let members:
-        @Sendable (_ artistId: String, _ kind: BridgePersonSectionKind)
+        @Sendable (_ personId: String, _ kind: BridgePersonSectionKind)
             -> BridgeListQueries<BridgePersonMember>
-    /// The works section of the page of `artistId`, each work with its parts.
+    /// The works section of the page of `personId`, each work with its parts.
     public let works:
-        @Sendable (_ artistId: String) -> BridgeListQueries<BridgePersonWork>
+        @Sendable (_ personId: String) -> BridgeListQueries<BridgePersonWork>
 
     public init(
         head: @escaping @Sendable () -> DetailQuery<BridgePersonHead> = {
@@ -98,7 +98,7 @@ public struct PersonReads: Sendable {
             sections: {
                 PulledValues(
                     handle.subscribePersonSections(
-                        artistId: $0,
+                        personId: $0,
                         tilesPerRow: $1
                     )
                 )
@@ -106,15 +106,15 @@ public struct PersonReads: Sendable {
             shownText: {
                 PulledValues(
                     try handle.subscribePersonShownText(
-                        artistId: $0,
+                        personId: $0,
                         deviceLanguage: $1
                     )
                 )
             },
-            albums: { artistId, kind in
+            albums: { personId, kind in
                 BridgeListQueries(
                     handle: handle,
-                    list: .personSection(artistId: artistId, section: kind)
+                    list: .personSection(personId: personId, section: kind)
                 ) { rows in
                     guard case .albums(let albums) = rows else {
                         preconditionFailure(
@@ -124,10 +124,10 @@ public struct PersonReads: Sendable {
                     return albums
                 }
             },
-            members: { artistId, kind in
+            members: { personId, kind in
                 BridgeListQueries(
                     handle: handle,
-                    list: .personSection(artistId: artistId, section: kind)
+                    list: .personSection(personId: personId, section: kind)
                 ) { rows in
                     guard case .personMembers(let members) = rows else {
                         preconditionFailure(
@@ -137,10 +137,10 @@ public struct PersonReads: Sendable {
                     return members
                 }
             },
-            works: { artistId in
+            works: { personId in
                 BridgeListQueries(
                     handle: handle,
-                    list: .personSection(artistId: artistId, section: .works)
+                    list: .personSection(personId: personId, section: .works)
                 ) { rows in
                     guard case .personWorks(let works) = rows else {
                         preconditionFailure(

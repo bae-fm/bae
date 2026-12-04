@@ -33,68 +33,68 @@ END;
 -- A picked artist's name, or the credit name the draft prints for it; and
 -- the name of an artist an imported release's album credits show as, or a
 -- credit name the album prints.
-CREATE TRIGGER IF NOT EXISTS import_list_on_artist_renamed AFTER UPDATE OF name ON artists
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_renamed AFTER UPDATE OF name ON people
 WHEN OLD.name IS NOT NEW.name
 BEGIN
     INSERT INTO import_list_replace (key)
-    SELECT c.path FROM import_candidate_album_artist_assignment AS a
+    SELECT c.path FROM import_candidate_album_person_assignment AS a
     JOIN scan_candidate AS c ON c.content_hash = a.content_hash
-    WHERE a.artist_id = NEW.id;
+    WHERE a.person_id = NEW.id;
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
     JOIN local_release_origin AS o ON o.release_id = r.id
     JOIN scan_candidate AS c ON c.content_hash = o.content_hash
     WHERE r.album_id IN (
-          SELECT credit.album_id FROM album_artists AS credit
-          JOIN artist_shown_as AS shown_as ON shown_as.artist_id = credit.artist_id
-          WHERE shown_as.shown_artist_id = NEW.id);
+          SELECT credit.album_id FROM album_people AS credit
+          JOIN person_shown_as AS shown_as ON shown_as.person_id = credit.person_id
+          WHERE shown_as.shown_person_id = NEW.id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_artist_credit_added AFTER INSERT ON artist_credits
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_credit_added AFTER INSERT ON person_credits
 BEGIN
     INSERT INTO import_list_replace (key)
-    SELECT c.path FROM import_candidate_album_artist_assignment AS a
+    SELECT c.path FROM import_candidate_album_person_assignment AS a
     JOIN scan_candidate AS c ON c.content_hash = a.content_hash
-    WHERE a.artist_id = NEW.artist_id AND a.credit_key = NEW.name_key;
+    WHERE a.person_id = NEW.person_id AND a.credit_key = NEW.name_key;
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
     JOIN local_release_origin AS o ON o.release_id = r.id
     JOIN scan_candidate AS c ON c.content_hash = o.content_hash
     WHERE r.album_id IN (
-          SELECT credit.album_id FROM album_artists AS credit
-          WHERE credit.artist_id = NEW.artist_id AND credit.credit_key = NEW.name_key);
+          SELECT credit.album_id FROM album_people AS credit
+          WHERE credit.person_id = NEW.person_id AND credit.credit_key = NEW.name_key);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_artist_credit_removed AFTER DELETE ON artist_credits
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_credit_removed AFTER DELETE ON person_credits
 BEGIN
     INSERT INTO import_list_replace (key)
-    SELECT c.path FROM import_candidate_album_artist_assignment AS a
+    SELECT c.path FROM import_candidate_album_person_assignment AS a
     JOIN scan_candidate AS c ON c.content_hash = a.content_hash
-    WHERE a.artist_id = OLD.artist_id AND a.credit_key = OLD.name_key;
+    WHERE a.person_id = OLD.person_id AND a.credit_key = OLD.name_key;
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
     JOIN local_release_origin AS o ON o.release_id = r.id
     JOIN scan_candidate AS c ON c.content_hash = o.content_hash
     WHERE r.album_id IN (
-          SELECT credit.album_id FROM album_artists AS credit
-          WHERE credit.artist_id = OLD.artist_id AND credit.credit_key = OLD.name_key);
+          SELECT credit.album_id FROM album_people AS credit
+          WHERE credit.person_id = OLD.person_id AND credit.credit_key = OLD.name_key);
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_artist_credit_changed
-AFTER UPDATE OF name ON artist_credits
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_credit_changed
+AFTER UPDATE OF name ON person_credits
 WHEN OLD.name IS NOT NEW.name
 BEGIN
     INSERT INTO import_list_replace (key)
-    SELECT c.path FROM import_candidate_album_artist_assignment AS a
+    SELECT c.path FROM import_candidate_album_person_assignment AS a
     JOIN scan_candidate AS c ON c.content_hash = a.content_hash
-    WHERE a.artist_id = NEW.artist_id AND a.credit_key = NEW.name_key;
+    WHERE a.person_id = NEW.person_id AND a.credit_key = NEW.name_key;
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
     JOIN local_release_origin AS o ON o.release_id = r.id
     JOIN scan_candidate AS c ON c.content_hash = o.content_hash
     WHERE r.album_id IN (
-          SELECT credit.album_id FROM album_artists AS credit
-          WHERE credit.artist_id = NEW.artist_id AND credit.credit_key = NEW.name_key);
+          SELECT credit.album_id FROM album_people AS credit
+          WHERE credit.person_id = NEW.person_id AND credit.credit_key = NEW.name_key);
 END;
 
 -- What an imported release's Done row shows of its library album: the
@@ -120,7 +120,7 @@ BEGIN
     WHERE r.id = NEW.id;
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_album_credit_added AFTER INSERT ON album_artists
+CREATE TRIGGER IF NOT EXISTS import_list_on_album_credit_added AFTER INSERT ON album_people
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
@@ -129,7 +129,7 @@ BEGIN
     WHERE r.album_id = NEW.album_id;
 END;
 
-CREATE TRIGGER IF NOT EXISTS import_list_on_album_credit_removed AFTER DELETE ON album_artists
+CREATE TRIGGER IF NOT EXISTS import_list_on_album_credit_removed AFTER DELETE ON album_people
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
@@ -139,9 +139,9 @@ BEGIN
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_list_on_album_credit_changed
-AFTER UPDATE OF artist_id, credit_key, join_phrase ON album_artists
-WHEN (OLD.artist_id, OLD.credit_key, OLD.join_phrase)
-  IS NOT (NEW.artist_id, NEW.credit_key, NEW.join_phrase)
+AFTER UPDATE OF person_id, credit_key, join_phrase ON album_people
+WHEN (OLD.person_id, OLD.credit_key, OLD.join_phrase)
+  IS NOT (NEW.person_id, NEW.credit_key, NEW.join_phrase)
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
@@ -152,14 +152,14 @@ END;
 
 -- A merge changing the artist a credit shows as moves the credits that print
 -- it.
-CREATE TRIGGER IF NOT EXISTS import_list_on_artist_shown_changed
-AFTER UPDATE OF shown_artist_id ON artist_shown_as
-WHEN OLD.shown_artist_id IS NOT NEW.shown_artist_id
+CREATE TRIGGER IF NOT EXISTS import_list_on_person_shown_changed
+AFTER UPDATE OF shown_person_id ON person_shown_as
+WHEN OLD.shown_person_id IS NOT NEW.shown_person_id
 BEGIN
     INSERT INTO import_list_replace (key)
     SELECT c.path FROM releases AS r
     JOIN local_release_origin AS o ON o.release_id = r.id
     JOIN scan_candidate AS c ON c.content_hash = o.content_hash
-    WHERE r.album_id IN (SELECT album_id FROM album_artists WHERE artist_id = NEW.artist_id);
+    WHERE r.album_id IN (SELECT album_id FROM album_people WHERE person_id = NEW.person_id);
 END;
 

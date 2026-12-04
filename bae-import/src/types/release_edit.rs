@@ -40,13 +40,13 @@ impl ReleaseUserEdit {
 /// (that's a re-import, not an edit). An import's tracks are the included audio
 /// units, and metadata application must describe that same ordered list.
 ///
-/// `album_artist_assignments` is the album's credit list in order; element *n*
-/// is the `album_artists` row at position *n*.
+/// `album_person_assignments` is the album's credit list in order; element *n*
+/// is the `album_people` row at position *n*.
 /// Empty is a validation error: every album has at least one artist.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseMetadataEdit {
     pub album_title: String,
-    pub album_artist_assignments: Vec<Credited>,
+    pub album_person_assignments: Vec<Credited>,
     pub album_year: Option<i32>,
     pub pressing: bae_types::pressing::TypedPressing,
     pub tracks: Vec<TrackUserEdit>,
@@ -60,10 +60,10 @@ impl ReleaseMetadataEdit {
     /// writing whatever it was handed. Idempotent.
     pub fn normalized(mut self) -> Self {
         self.album_title = self.album_title.trim().to_string();
-        self.album_artist_assignments = Credited::normalized_list(self.album_artist_assignments);
+        self.album_person_assignments = Credited::normalized_list(self.album_person_assignments);
         for track in &mut self.tracks {
             track.title = track.title.trim().to_string();
-            track.artist_assignments.normalize();
+            track.person_assignments.normalize();
         }
         self
     }
@@ -81,19 +81,19 @@ impl ReleaseMetadataEdit {
         if self.album_title.trim().is_empty() {
             return Err(EditValidationError::EmptyAlbumTitle);
         }
-        if self.album_artist_assignments.is_empty() {
-            return Err(EditValidationError::NoAlbumArtist);
+        if self.album_person_assignments.is_empty() {
+            return Err(EditValidationError::NoAlbumPerson);
         }
         for assignment in
-            self.album_artist_assignments.iter().chain(self.tracks.iter().flat_map(|track| {
-                match &track.artist_assignments {
-                    TrackArtistAssignments::AlbumArtists => [].as_slice(),
-                    TrackArtistAssignments::Explicit(assignments) => assignments.as_slice(),
+            self.album_person_assignments.iter().chain(self.tracks.iter().flat_map(|track| {
+                match &track.person_assignments {
+                    TrackPersonAssignments::AlbumPeople => [].as_slice(),
+                    TrackPersonAssignments::Explicit(assignments) => assignments.as_slice(),
                 }
             }))
         {
             if assignment.artist.is_blank() {
-                return Err(EditValidationError::EmptyArtistName);
+                return Err(EditValidationError::EmptyPersonName);
             }
         }
         Ok(())
@@ -107,7 +107,7 @@ impl ReleaseMetadataEdit {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrackUserEdit {
     pub title: String,
-    pub artist_assignments: TrackArtistAssignments,
+    pub person_assignments: TrackPersonAssignments,
     /// The audio chosen for an import track. Import drafts require it.
     /// The library metadata editor uses `None` because it retains the stored
     /// audio without changing it.
@@ -142,7 +142,7 @@ pub enum AlbumLine {
     TitleAlone {
         title: String,
     },
-    TitleAndArtists {
+    TitleAndPeople {
         title: String,
         artist_line: bae_types::credits::CreditLine,
     },
@@ -156,7 +156,7 @@ impl AlbumLine {
         match (title.is_empty(), artist_line) {
             (true, artist_line) => Self::Untitled { artist_line },
             (false, None) => Self::TitleAlone { title },
-            (false, Some(artist_line)) => Self::TitleAndArtists { title, artist_line },
+            (false, Some(artist_line)) => Self::TitleAndPeople { title, artist_line },
         }
     }
 }
@@ -427,7 +427,7 @@ pub struct ReleaseEditDraft {
     pub pressing_offers: crate::PressingOffers,
     /// The form's album artists, each with how it stands to the library, as
     /// this read found them; `None` when the form names no album artist.
-    pub album_artists: Option<crate::ArtistField>,
+    pub album_people: Option<crate::ArtistField>,
     pub changed: bool,
     /// The names of the audio files a save reads before it writes, the ones
     /// the form binds CUE sheets' `FILE` lines to, in name order; `None`

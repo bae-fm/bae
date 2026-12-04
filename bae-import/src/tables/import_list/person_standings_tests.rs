@@ -5,12 +5,12 @@
 use super::*;
 use crate::identification::tests::fixed_now;
 use crate::tables::import_state::tests::*;
-use crate::{ArtistAssignment, Credited, RawTrackEdit, TrackArtistAssignments};
-use bae_records::{DbArtist, ExistingArtist};
+use crate::{Credited, PersonAssignment, RawTrackEdit, TrackPersonAssignments};
+use bae_records::{DbPerson, ExistingPerson};
 use bae_store::test_fixtures::empty_db;
 
-fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbArtist {
-    DbArtist {
+fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>) -> DbPerson {
+    DbPerson {
         id: id.to_string(),
         name: name.to_string(),
         sort_name: id.len().is_multiple_of(2).then_some(format!("{name}, sorted")),
@@ -39,7 +39,7 @@ async fn fields_of(db: &bae_store::Store) -> (Option<ArtistField>, Option<Artist
 }
 
 /// The field `standing` of `credits`, each beside its artist's standing.
-fn field_of(standing: ArtistsStanding, credits: Vec<(Credited, ArtistStanding)>) -> ArtistField {
+fn field_of(standing: PeopleStanding, credits: Vec<(Credited, PersonStanding)>) -> ArtistField {
     ArtistField {
         standing,
         credits: credits
@@ -65,34 +65,34 @@ async fn each_field_counts_how_its_artists_stand() {
         artist("shared-1", "Shared Name", None, None),
         artist("shared-2", "Shared Name", None, None),
     ] {
-        records.insert_artist(&artist).await.unwrap();
+        records.insert_person(&artist).await.unwrap();
     }
     let (_, hash) = stored_pane_candidate(&db).await;
     let controls = PaneControls::of_pane_candidate(&db);
     let picked = || {
-        Credited::plain(ArtistAssignment::picked(ExistingArtist {
-            artist_id: "library-artist".to_string(),
+        Credited::plain(PersonAssignment::picked(ExistingPerson {
+            person_id: "library-artist".to_string(),
             name: "Library Name".to_string(),
             sort_name: Some("Library Name, sorted".to_string()),
             musicbrainz_artist_id: None,
             discogs_artist_id: None,
         }))
     };
-    let named = |name: &str| Credited::plain(ArtistAssignment::named(name));
+    let named = |name: &str| Credited::plain(PersonAssignment::named(name));
     let held_by_id = || {
-        Credited::plain(ArtistAssignment::Credit {
+        Credited::plain(PersonAssignment::Credit {
             credit: bae_catalogs::credits::ArtistCredit {
                 musicbrainz_artist_id: Some("held-musicbrainz-id".to_string()),
                 ..bae_catalogs::credits::ArtistCredit::named("Another Name")
             },
         })
     };
-    let suggest = |ids: &[&str]| ArtistStanding::New {
+    let suggest = |ids: &[&str]| PersonStanding::New {
         suggested: (!ids.is_empty()).then(|| {
             ids.iter()
-                .map(|id| SuggestedArtist {
-                    artist: ExistingArtist {
-                        artist_id: id.to_string(),
+                .map(|id| SuggestedPerson {
+                    artist: ExistingPerson {
+                        person_id: id.to_string(),
                         name: if id.starts_with("shared") { "Shared Name" } else { "Library Name" }
                             .to_string(),
                         sort_name: id.len().is_multiple_of(2).then_some(format!(
@@ -109,28 +109,28 @@ async fn each_field_counts_how_its_artists_stand() {
     };
     let new = || suggest(&[]);
 
-    let library = || ArtistStanding::Library { image: None };
+    let library = || PersonStanding::Library { image: None };
     for (standing, credits) in [
-        (ArtistsStanding::Library, vec![(picked(), library()), (held_by_id(), library())]),
-        (ArtistsStanding::New, vec![(named("New One"), new())]),
+        (PeopleStanding::Library, vec![(picked(), library()), (held_by_id(), library())]),
+        (PeopleStanding::New, vec![(named("New One"), new())]),
         (
-            ArtistsStanding::SomeNew { count: 2 },
+            PeopleStanding::SomeNew { count: 2 },
             vec![(named("New One"), new()), (named("New Two"), new())],
         ),
         (
-            ArtistsStanding::SomeNew { count: 2 },
+            PeopleStanding::SomeNew { count: 2 },
             vec![
                 (named("library name"), suggest(&["library-artist"])),
                 (named("Shared Name"), suggest(&["shared-1", "shared-2"])),
             ],
         ),
         (
-            ArtistsStanding::SomeNew { count: 1 },
+            PeopleStanding::SomeNew { count: 1 },
             vec![(picked(), library()), (named("New One"), new())],
         ),
     ] {
         let album: Vec<Credited> = credits.iter().map(|(credited, _)| credited.clone()).collect();
-        controls.set_album_artists(&hash, &album).await.unwrap();
+        controls.set_album_people(&hash, &album).await.unwrap();
         let (album_field, track_field) = fields_of(&db).await;
         assert_eq!(album_field, Some(field_of(standing, credits)));
         assert_eq!(track_field, None, "the track takes its album's artists");
@@ -148,18 +148,18 @@ async fn credits_and_suggestions_carry_their_artists_pictures() {
         artist("plain", "Plain Name", None, None),
         artist("suggested", "Suggested Name", None, None),
     ] {
-        records.insert_artist(&artist).await.unwrap();
+        records.insert_person(&artist).await.unwrap();
     }
     for id in ["pictured", "suggested"] {
         records
-            .write_artist_image(&bae_records::DbArtistImage::stored_jpeg(id), b"picture")
+            .write_person_image(&bae_records::DbPersonImage::stored_jpeg(id), b"picture")
             .await
             .unwrap();
     }
     let (_, hash) = stored_pane_candidate(&db).await;
     let picked = |id: &str, name: &str| {
-        Credited::plain(ArtistAssignment::picked(ExistingArtist {
-            artist_id: id.to_string(),
+        Credited::plain(PersonAssignment::picked(ExistingPerson {
+            person_id: id.to_string(),
             name: name.to_string(),
             sort_name: None,
             musicbrainz_artist_id: None,
@@ -167,12 +167,12 @@ async fn credits_and_suggestions_carry_their_artists_pictures() {
         }))
     };
     PaneControls::of_pane_candidate(&db)
-        .set_album_artists(
+        .set_album_people(
             &hash,
             &[
                 picked("pictured", "Pictured Name"),
                 picked("plain", "Plain Name"),
-                Credited::plain(ArtistAssignment::named("suggested name")),
+                Credited::plain(PersonAssignment::named("suggested name")),
             ],
         )
         .await
@@ -183,12 +183,12 @@ async fn credits_and_suggestions_carry_their_artists_pictures() {
     let images: Vec<_> = credits
         .iter()
         .map(|credit| match &credit.standing {
-            ArtistStanding::Library { image } => image.as_ref().map(|image| image.id.as_str()),
-            ArtistStanding::New { .. } => None,
+            PersonStanding::Library { image } => image.as_ref().map(|image| image.id.as_str()),
+            PersonStanding::New { .. } => None,
         })
         .collect();
     assert_eq!(images, [Some("pictured"), None, None]);
-    let ArtistStanding::New { suggested: Some(suggested) } = &credits[2].standing else {
+    let PersonStanding::New { suggested: Some(suggested) } = &credits[2].standing else {
         panic!("the typed name suggests the library artist, got {:?}", credits[2].standing);
     };
     assert_eq!(
@@ -207,7 +207,7 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
     let (_, hash) = stored_pane_candidate(&db).await;
     let controls = PaneControls::of_pane_candidate(&db);
     controls
-        .set_album_artists(&hash, &[Credited::plain(ArtistAssignment::named("Album Artist"))])
+        .set_album_people(&hash, &[Credited::plain(PersonAssignment::named("Album Artist"))])
         .await
         .unwrap();
     let stored =
@@ -218,9 +218,9 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
             &RawTrackEdit {
                 id: stored.draft.tracks[0].edit.id.clone(),
                 title: stored.draft.tracks[0].edit.title.clone(),
-                artist_assignments: TrackArtistAssignments::Explicit(Credited::plain_list([
-                    ArtistAssignment::named("Guest One"),
-                    ArtistAssignment::named("Guest Two"),
+                person_assignments: TrackPersonAssignments::Explicit(Credited::plain_list([
+                    PersonAssignment::named("Guest One"),
+                    PersonAssignment::named("Guest Two"),
                 ])),
                 file: Some(stored.draft.tracks[0].edit.file.clone()),
             },
@@ -229,21 +229,21 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
         .unwrap();
 
     let (album, track) = fields_of(&db).await;
-    let named = |name: &str| Credited::plain(ArtistAssignment::named(name));
+    let named = |name: &str| Credited::plain(PersonAssignment::named(name));
     assert_eq!(
         album,
         Some(field_of(
-            ArtistsStanding::New,
-            vec![(named("Album Artist"), ArtistStanding::New { suggested: None })]
+            PeopleStanding::New,
+            vec![(named("Album Artist"), PersonStanding::New { suggested: None })]
         ))
     );
     assert_eq!(
         track,
         Some(field_of(
-            ArtistsStanding::SomeNew { count: 2 },
+            PeopleStanding::SomeNew { count: 2 },
             vec![
-                (named("Guest One"), ArtistStanding::New { suggested: None }),
-                (named("Guest Two"), ArtistStanding::New { suggested: None })
+                (named("Guest One"), PersonStanding::New { suggested: None }),
+                (named("Guest Two"), PersonStanding::New { suggested: None })
             ]
         ))
     );
@@ -255,7 +255,7 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
 fn a_credit_without_its_suggestions_key_is_unreadable() {
     let field = |credit: &str| {
         format!(
-            r#"{{"kind":"new","count":null,"credits":[{{"credit":{{"kind":"credit","artist_id":null,"name":"Artist Name","sort_name":null,"musicbrainz_artist_id":null,"discogs_artist_id":null,"credit_key":null,"credit_name":null,"credited_as":null,"join_phrase":null}},{credit}}}]}}"#
+            r#"{{"kind":"new","count":null,"credits":[{{"credit":{{"kind":"credit","person_id":null,"name":"Artist Name","sort_name":null,"musicbrainz_artist_id":null,"discogs_artist_id":null,"credit_key":null,"credit_name":null,"credited_as":null,"join_phrase":null}},{credit}}}]}}"#
         )
     };
     assert!(artist_field_of_json(&field(r#""kind":"new","suggested":null"#)).is_ok());
@@ -268,15 +268,15 @@ fn a_credit_without_its_suggestions_key_is_unreadable() {
 fn a_library_credit_without_its_artist_is_unreadable() {
     let field = |credit: &str| {
         format!(
-            r#"{{"kind":"library","count":null,"credits":[{{"credit":{{"kind":"credit","artist_id":null,"name":"Artist Name","sort_name":null,"musicbrainz_artist_id":null,"discogs_artist_id":null,"credit_key":null,"credit_name":null,"credited_as":null,"join_phrase":null}},{credit}}}]}}"#
+            r#"{{"kind":"library","count":null,"credits":[{{"credit":{{"kind":"credit","person_id":null,"name":"Artist Name","sort_name":null,"musicbrainz_artist_id":null,"discogs_artist_id":null,"credit_key":null,"credit_name":null,"credited_as":null,"join_phrase":null}},{credit}}}]}}"#
         )
     };
     assert!(artist_field_of_json(&field(
-        r#""kind":"library","suggested":null,"library_artist_id":"library-artist","image_version":null"#
+        r#""kind":"library","suggested":null,"library_person_id":"library-artist","image_version":null"#
     ))
     .is_ok());
     assert!(artist_field_of_json(&field(
-        r#""kind":"library","suggested":null,"library_artist_id":null,"image_version":null"#
+        r#""kind":"library","suggested":null,"library_person_id":null,"image_version":null"#
     ))
     .is_err());
 }

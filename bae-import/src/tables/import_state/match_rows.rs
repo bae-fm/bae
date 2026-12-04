@@ -212,7 +212,7 @@ coven::write!(
         agrees_year: bool,
         agrees_country: bool,
         agrees_title: bool,
-        agrees_artist: bool,
+        agrees_person: bool,
         source: &'p str,
         release_id: &'p str,
         title: &'p str,
@@ -241,13 +241,13 @@ coven::write!(
     INSERT INTO import_candidate_match
         (verdict_id, search_run, search_state, position, pressing, card, record_order, section,
         row_order, agrees_disc_id, agrees_barcode, agrees_catalog, agrees_label, agrees_year,
-        agrees_country, agrees_title, agrees_artist, source, release_id, title, credits, year,
+        agrees_country, agrees_title, agrees_person, source, release_id, title, credits, year,
         country, region, status, packaging, discogs_details, media_kind, cover_url, cover_label,
         cover_source, cover_standing, source_group_id, album_links, source_tracks_kind,
         source_tracks_count, listing, document_failure, document_failure_status, named_note)
     VALUES (:verdict_id, :search_run, :search_state, :position, :pressing, :card, :record_order,
         :section, :row_order, :agrees_disc_id, :agrees_barcode, :agrees_catalog, :agrees_label,
-        :agrees_year, :agrees_country, :agrees_title, :agrees_artist, :source, :release_id,
+        :agrees_year, :agrees_country, :agrees_title, :agrees_person, :source, :release_id,
         :title, :credits, :year, :country, :region, :status, :packaging, :discogs_details,
         :media_kind, :cover_url, :cover_label, :cover_source, :cover_standing, :source_group_id,
         :album_links, :source_tracks_kind, :source_tracks_count, :listing, :document_failure,
@@ -258,7 +258,7 @@ coven::write!(
         agrees_disc_id = excluded.agrees_disc_id, agrees_barcode = excluded.agrees_barcode,
         agrees_catalog = excluded.agrees_catalog, agrees_label = excluded.agrees_label,
         agrees_year = excluded.agrees_year, agrees_country = excluded.agrees_country,
-        agrees_title = excluded.agrees_title, agrees_artist = excluded.agrees_artist, source =
+        agrees_title = excluded.agrees_title, agrees_person = excluded.agrees_person, source =
         excluded.source, release_id = excluded.release_id, title = excluded.title, credits =
         excluded.credits, year = excluded.year, country = excluded.country, region =
         excluded.region, status = excluded.status, packaging = excluded.packaging,
@@ -437,7 +437,7 @@ pub(super) fn store_match(
             agrees_year: agrees.year,
             agrees_country: agrees.country,
             agrees_title: agrees.title,
-            agrees_artist: agrees.artist,
+            agrees_person: agrees.artist,
             source: result.source.as_str(),
             release_id: &result.release_id,
             title: &result.title,

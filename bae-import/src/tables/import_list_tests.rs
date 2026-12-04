@@ -303,7 +303,7 @@ impl Library {
                         .collect(),
                     bae_store::statement_rows(sql, &test_reads::PlacedTextParams {})?
                         .into_iter()
-                        .map(|row| (row.entry, row.filter_title, row.filter_artists))
+                        .map(|row| (row.entry, row.filter_title, row.filter_people))
                         .collect(),
                 ))
             })

@@ -7,7 +7,7 @@
 
 use super::*;
 use bae_records::{
-    DbAlbum, DbAlbumArtist, DbArtist, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
+    DbAlbum, DbAlbumPerson, DbPerson, DbRelease, DbTrack, NewCover, NewCoverPicture, SeededAlbum,
 };
 
 #[cfg(desktop)]
@@ -38,7 +38,7 @@ pub struct LibraryFixture {
 }
 
 /// One album of a [`LibraryFixture`]: one release of `tracks`, titled in
-/// order, credited to `artists`.
+/// order, credited to `people`.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct FixtureAlbum {
     pub title: String,
@@ -59,7 +59,7 @@ pub enum LibraryFixtureError {
     #[error("parse library fixture {path}: {source}")]
     Parse { path: PathBuf, source: serde_json::Error },
     #[error("the album {album} of the library fixture credits no artist")]
-    NoArtist { album: String },
+    NoPerson { album: String },
     #[error("read the cover {path} of the library fixture: {detail}")]
     Cover { path: PathBuf, detail: String },
     #[error("the library fixture does not hold: {0}")]
@@ -95,7 +95,7 @@ impl LibraryManager {
         let playing = usize::from(fixture.playing.is_some());
         let count = (fixture.albums.len() + playing) as i64;
         let added = |index: usize| now - time::Duration::seconds(count - 1 - index as i64);
-        let mut artists: Vec<DbArtist> = Vec::new();
+        let mut artists: Vec<DbPerson> = Vec::new();
         let mut albums = Vec::with_capacity(count as usize);
         // A fixture of albums with no tracks has no audio to write.
         let silence = if fixture.albums.iter().any(|album| !album.tracks.is_empty()) {
@@ -136,17 +136,17 @@ impl LibraryManager {
     }
 
     /// `album` as the rows its write inserts, with no tracks (the caller lays them over audio), added at `added`, with each
-    /// artist it credits that `artists` does not hold yet added to it.
+    /// artist it credits that `people` does not hold yet added to it.
     async fn seeded_album(
         &self,
         album: &FixtureAlbum,
         added: time::UtcDateTime,
-        artists: &mut Vec<DbArtist>,
+        artists: &mut Vec<DbPerson>,
     ) -> Result<SeededAlbum, LibraryFixtureError> {
         let credited: Vec<String> =
-            album.artists.iter().map(|name| self.fixture_artist(name, added, artists)).collect();
+            album.artists.iter().map(|name| self.fixture_person(name, added, artists)).collect();
         if credited.is_empty() {
-            return Err(LibraryFixtureError::NoArtist { album: album.title.clone() });
+            return Err(LibraryFixtureError::NoPerson { album: album.title.clone() });
         }
         let release_id = self.ids.new_id().to_string();
         let db_album = DbAlbum {
@@ -159,8 +159,8 @@ impl LibraryManager {
         let credits = credited
             .iter()
             .zip(0..)
-            .map(|(artist_id, position)| {
-                DbAlbumArtist::new(&coven::UuidIds, &db_album.id, artist_id, position, added)
+            .map(|(person_id, position)| {
+                DbAlbumPerson::new(&coven::UuidIds, &db_album.id, person_id, position, added)
             })
             .collect();
         // One disc of unstated carrier, its tracks numbered in order.
@@ -196,18 +196,18 @@ impl LibraryManager {
         })
     }
 
-    /// The id of the artist named `name`: the one `artists` holds, or a new
+    /// The id of the artist named `name`: the one `people` holds, or a new
     /// one added to it.
-    fn fixture_artist(
+    fn fixture_person(
         &self,
         name: &str,
         added: time::UtcDateTime,
-        artists: &mut Vec<DbArtist>,
+        artists: &mut Vec<DbPerson>,
     ) -> String {
         if let Some(artist) = artists.iter().find(|artist| artist.name == name) {
             return artist.id.clone();
         }
-        let artist = DbArtist {
+        let artist = DbPerson {
             id: self.ids.new_id().to_string(),
             name: name.to_string(),
             sort_name: None,

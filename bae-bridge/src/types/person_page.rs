@@ -7,7 +7,7 @@ use bae_types::credit_role::CreditedAs;
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonHead {
     /// The artist the page shows: the one the asked artist merged into, if any.
-    pub artist_id: String,
+    pub person_id: String,
     pub name: String,
     /// The main picture; none when the person has none.
     pub picture: Option<crate::types::BridgeImageRef>,
@@ -42,7 +42,7 @@ impl BridgePersonHead {
             unlinked,
         } = head;
         Self {
-            artist_id: artist.id,
+            person_id: artist.id,
             name: artist.name,
             picture: picture.map(crate::types::BridgeImageRef::from_core),
             also_credited_as: also_credited_as.map(|names| {
@@ -191,7 +191,7 @@ impl BridgePersonWork {
 /// what the member plays there.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePersonMember {
-    pub artist_id: String,
+    pub person_id: String,
     pub name: String,
     /// The main picture; none when the person has none, which the row draws
     /// as an empty picture.
@@ -203,7 +203,7 @@ pub struct BridgePersonMember {
 impl BridgePersonMember {
     pub(crate) fn from_core(member: bae_views::person_members::PersonMember) -> Self {
         Self {
-            artist_id: member.artist.id,
+            person_id: member.artist.id,
             name: member.artist.name,
             picture: member.picture.map(crate::types::BridgeImageRef::from_core),
             instruments: member.instruments,
@@ -242,7 +242,7 @@ impl BridgePersonPictures {
 }
 
 impl BridgePersonPicture {
-    pub(crate) fn from_core(picture: bae_records::records::artist_pictures::KeptPicture) -> Self {
+    pub(crate) fn from_core(picture: bae_records::records::person_pictures::KeptPicture) -> Self {
         Self {
             picture_id: picture.picture_id,
             image: picture.image.map(crate::types::BridgeImageRef::from_core),

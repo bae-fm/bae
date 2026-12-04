@@ -30,7 +30,7 @@ pub enum TrackListScope {
     /// The tracks that perform a work.
     Work { work_id: String },
     /// The unlinked track credits of a composer's page.
-    ComposerCredits { artist_id: String },
+    ComposerCredits { person_id: String },
 }
 
 impl LibraryViews {
@@ -63,8 +63,8 @@ impl LibraryViews {
             TrackListScope::Work { work_id } => {
                 self.work_track_range(work_id, anchor, target).await
             }
-            TrackListScope::ComposerCredits { artist_id } => {
-                self.composer_credit_track_range(artist_id, anchor, target).await
+            TrackListScope::ComposerCredits { person_id } => {
+                self.composer_credit_track_range(person_id, anchor, target).await
             }
         }
     }
@@ -89,8 +89,8 @@ impl LibraryViews {
             TrackListScope::History(filter) => self.history_picked_tracks(filter, picked).await,
             TrackListScope::Search(query) => self.search_picked_tracks(&query, picked).await,
             TrackListScope::Work { work_id } => self.work_picked_tracks(work_id, picked).await,
-            TrackListScope::ComposerCredits { artist_id } => {
-                self.composer_credit_picked_tracks(artist_id, picked).await
+            TrackListScope::ComposerCredits { person_id } => {
+                self.composer_credit_picked_tracks(person_id, picked).await
             }
         }
     }

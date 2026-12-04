@@ -8,7 +8,7 @@ public typealias ArtistSearchOpener =
     @Sendable (_ text: String) -> BridgeListQueries<BridgeArtistSearchResult>
 
 extension BridgeArtistSearchResult: Identifiable {
-    public var id: String { artist.artistId }
+    public var id: String { artist.personId }
 }
 
 /// The artists that match an artist search's text, a page at a time.

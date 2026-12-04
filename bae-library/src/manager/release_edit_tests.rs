@@ -314,7 +314,7 @@ async fn a_reidentify_leaves_none_of_the_previous_source_s_roles_or_works() {
     insert_release(manager, &release).await;
     insert_editable_tracks(manager, &release.id, 1).await;
     let track = manager.records.get_tracks_for_release(&release.id).await.unwrap()[0].clone();
-    let composer = DbArtist {
+    let composer = DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: "Composer Name".to_string(),
         sort_name: None,
@@ -322,7 +322,7 @@ async fn a_reidentify_leaves_none_of_the_previous_source_s_roles_or_works() {
         musicbrainz_artist_id: Some("mb-composer-1".to_string()),
         created_at: UtcDateTime::now(),
     };
-    manager.records.insert_artist(&composer).await.unwrap();
+    manager.records.insert_person(&composer).await.unwrap();
     let work = bae_records::DbWork {
         id: bae_records::identity::work_id("mb-work-1"),
         title: "Work Title".to_string(),
@@ -343,10 +343,10 @@ async fn a_reidentify_leaves_none_of_the_previous_source_s_roles_or_works() {
                 UtcDateTime::now(),
             )],
             works: vec![work],
-            track_artist_roles: vec![bae_records::DbTrackArtistRole {
+            track_person_roles: vec![bae_records::DbTrackPersonRole {
                 id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
                 track_id: track.id.clone(),
-                artist_id: composer.id.clone(),
+                person_id: composer.id.clone(),
                 position: 0,
                 source: bae_catalogs::catalog::Catalog::MusicBrainz,
                 role: bae_types::credit_role::CreditedAs::of(
@@ -552,8 +552,8 @@ async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
     let opened_before_write = manager.open_release_edit(&release.id).await.unwrap();
     let mut written = opened_before_write.opened.edit.clone();
     written.album_title = "Written Elsewhere".to_string();
-    written.album_artist_assignments =
-        vec![bae_import::Credited::plain(bae_import::ArtistAssignment::named("Artist Name"))];
+    written.album_person_assignments =
+        vec![bae_import::Credited::plain(bae_import::PersonAssignment::named("Artist Name"))];
     let written = written.shape().unwrap().metadata;
     manager.apply_release_metadata_user_edit(&release.id, &written).await.unwrap();
     assert!(manager
@@ -576,8 +576,8 @@ pub(super) fn titled(
         field: bae_import::CandidateEditField::AlbumTitle,
         value: title.to_string(),
     });
-    form.edit.set_album_artists(vec![bae_import::Credited::plain(
-        bae_import::ArtistAssignment::named("Artist Name"),
+    form.edit.set_album_people(vec![bae_import::Credited::plain(
+        bae_import::PersonAssignment::named("Artist Name"),
     )]);
     form
 }

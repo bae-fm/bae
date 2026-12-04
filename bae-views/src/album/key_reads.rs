@@ -287,7 +287,7 @@ coven::read!(
     ORDER BY entry.sort_artist, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
              entry.fourth_back, entry.album_id
-    LIMIT 1 OFFSET min(:position, (SELECT COUNT(*) FROM album_artist_link AS counted) - 1)
+    LIMIT 1 OFFSET min(:position, (SELECT COUNT(*) FROM album_person_link AS counted) - 1)
 "#
 );
 
@@ -319,6 +319,6 @@ coven::read!(
     ORDER BY entry.sort_artist_back, entry.second, entry.second_back,
              entry.third, entry.third_back, entry.fourth,
              entry.fourth_back, entry.album_id
-    LIMIT 1 OFFSET min(:position, (SELECT COUNT(*) FROM album_artist_link AS counted) - 1)
+    LIMIT 1 OFFSET min(:position, (SELECT COUNT(*) FROM album_person_link AS counted) - 1)
 "#
 );

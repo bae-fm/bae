@@ -20,7 +20,7 @@ pub(crate) struct Placed {
     pub(crate) unit_date: Option<i64>,
     pub(crate) display_path: Option<String>,
     pub(crate) shown_title: Option<String>,
-    pub(crate) shown_artists: Option<String>,
+    pub(crate) shown_people: Option<String>,
 }
 
 /// A placement row's key: its watched folder, what it is, and the release's
@@ -50,7 +50,7 @@ pub(crate) fn found(display_path: &str) -> Placed {
         unit_date: Some(seen()),
         display_path: Some(display_path.to_string()),
         shown_title: Some(last_component(display_path).to_string()),
-        shown_artists: None,
+        shown_people: None,
     }
 }
 
@@ -71,7 +71,7 @@ pub(crate) fn header(name: &str, date: Option<i64>) -> Placed {
         unit_date: date,
         display_path: None,
         shown_title: None,
-        shown_artists: None,
+        shown_people: None,
     }
 }
 
@@ -116,7 +116,7 @@ impl Placed {
     pub(crate) fn shown(self, title: &str, artists: Option<&str>) -> Self {
         Self {
             shown_title: Some(title.to_string()),
-            shown_artists: artists.map(str::to_string),
+            shown_people: artists.map(str::to_string),
             ..self
         }
     }
@@ -190,7 +190,7 @@ impl Library {
                             unit_date: row.unit_date,
                             display_path: row.display_path,
                             shown_title: row.shown_title,
-                            shown_artists: row.shown_artists,
+                            shown_people: row.shown_people,
                         },
                     )
                 });

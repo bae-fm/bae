@@ -318,7 +318,7 @@ extension PreviewData {
         {
             importedBoardItem(
                 folder,
-                summary: .titleAndArtists(
+                summary: .titleAndPeople(
                     title: title,
                     artistLine: .named(artist)
                 ),

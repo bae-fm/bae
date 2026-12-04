@@ -224,7 +224,7 @@ fn without_disc_marker(title: &str) -> &str {
 /// order.
 pub(super) fn same_names(a: &[String], b: &[String]) -> bool {
     a.len() == b.len()
-        && a.iter().zip(b).all(|(a, b)| bae_types::text_match::same_artist_name(a, b))
+        && a.iter().zip(b).all(|(a, b)| bae_types::text_match::same_person_name(a, b))
 }
 
 #[cfg(test)]

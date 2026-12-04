@@ -5,14 +5,14 @@
 use crate::tests::{library, place_of};
 use crate::*;
 use bae_records::test_fixtures::album_listing::*;
-use bae_records::test_fixtures::artists_apart::{
+use bae_records::test_fixtures::library::RecordsFixture;
+use bae_records::test_fixtures::people_apart::{
     meet_musicbrainz_artist, merge_apart, musicbrainz_artist,
 };
-use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::{
-    credit, delete_release, test_records, ARTIST_A, ARTIST_B, ARTIST_C,
+    credit, delete_release, test_records, PERSON_A, PERSON_B, PERSON_C,
 };
-use bae_records::DbArtist;
+use bae_records::DbPerson;
 use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
 use bae_store::{ListWindow, WindowRead};
@@ -35,7 +35,7 @@ async fn album_ids(db: &Store, field: AlbumSortField, direction: SortDirection) 
 
 /// The artist list: each artist's id and album count, by name.
 async fn artists(db: &Store) -> Vec<(String, i64)> {
-    crate::test_artists::listed_artists(db, &[])
+    crate::test_people::listed_people(db, &[])
         .await
         .into_iter()
         .map(|artist| (artist.artist.id, artist.album_count))
@@ -110,7 +110,7 @@ async fn the_grid_count_says_whether_the_grid_groups() {
     }
 }
 
-const SHUFFLE_ARTIST: &str = "1f5e2a30-5b7e-4a52-9c3a-6a0f1d2b3c01";
+const SHUFFLE_PERSON: &str = "1f5e2a30-5b7e-4a52-9c3a-6a0f1d2b3c01";
 const SHUFFLE_ALBUM: &str = "1f5e2a30-5b7e-4a52-9c3a-6a0f1d2b3c02";
 const SHUFFLE_RELEASE: &str = "1f5e2a30-5b7e-4a52-9c3a-6a0f1d2b3c03";
 const SHUFFLE_ALBUM_WITH_TRACK: &str = "1f5e2a30-5b7e-4a52-9c3a-6a0f1d2b3c05";
@@ -128,8 +128,8 @@ async fn the_grid_count_says_whether_the_library_has_a_track_to_shuffle() {
     }
 
     RecordsFixture::new()
-        .artist(SHUFFLE_ARTIST, "Shuffle Artist Name")
-        .album(SHUFFLE_ALBUM, "Shuffle Album Title", Some(2026), &[SHUFFLE_ARTIST])
+        .artist(SHUFFLE_PERSON, "Shuffle Artist Name")
+        .album(SHUFFLE_ALBUM, "Shuffle Album Title", Some(2026), &[SHUFFLE_PERSON])
         .release(SHUFFLE_ALBUM, SHUFFLE_RELEASE)
         .write(&test_records(&db))
         .await;
@@ -140,7 +140,7 @@ async fn the_grid_count_says_whether_the_library_has_a_track_to_shuffle() {
     }
 
     RecordsFixture::new()
-        .album(SHUFFLE_ALBUM_WITH_TRACK, "Shuffle Track Album", Some(2026), &[SHUFFLE_ARTIST])
+        .album(SHUFFLE_ALBUM_WITH_TRACK, "Shuffle Track Album", Some(2026), &[SHUFFLE_PERSON])
         .release(SHUFFLE_ALBUM_WITH_TRACK, SHUFFLE_RELEASE_WITH_TRACK)
         .tracks(SHUFFLE_RELEASE_WITH_TRACK, &[(SHUFFLE_TRACK, "Shuffle Track Title")])
         .write(&test_records(&db))
@@ -192,7 +192,7 @@ async fn album_grid_sorts_by_credits_as_their_artists_change() {
     // A credit naming Alpha by its catalog id, with a sort name, gives Alpha
     // the one it lacks.
     test_records(&db)
-        .link_artist_catalog_record(
+        .link_person_catalog_record(
             ALPHA,
             bae_catalogs::catalog::LookupCatalog::Discogs,
             "discogs-alpha",
@@ -200,7 +200,7 @@ async fn album_grid_sorts_by_credits_as_their_artists_change() {
         .await
         .unwrap();
     test_records(&db)
-        .find_or_create_artists(&[DbArtist {
+        .find_or_create_people(&[DbPerson {
             sort_name: Some("Zulu Sort Name".to_string()),
             discogs_artist_id: Some("discogs-alpha".to_string()),
             ..credit("Artist Name Alpha")
@@ -260,7 +260,7 @@ async fn an_album_leaves_the_lists_with_its_last_release() {
         .await
         .contains(&ALBUM_ONE.to_string()));
     assert_eq!(artists(&db).await, vec![(ALPHA.to_string(), 2), (BRAVO.to_string(), 1)]);
-    assert_eq!(crate::test_artists::artist_count(&db).await, 2);
+    assert_eq!(crate::test_people::person_count(&db).await, 2);
 
     assert!(test_records(&db).find_album_by_id(ALBUM_ONE).await.unwrap().is_none());
 }
@@ -302,9 +302,9 @@ fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
             "the third album credits the survivor twice and lists once"
         );
         assert_eq!(artists(db).await, vec![(ALPHA.to_string(), 3)]);
-        let survivor = crate::test_artists::person_page(db, ALPHA).await;
+        let survivor = crate::test_people::person_page(db, ALPHA).await;
         assert_eq!(survivor.albums.len(), 3);
-        let absorbed = crate::test_artists::person_page(db, BRAVO).await;
+        let absorbed = crate::test_people::person_page(db, BRAVO).await;
         assert_eq!(
             absorbed.head.expect("shown as Alpha").artist.id,
             ALPHA,
@@ -328,14 +328,14 @@ fn grouped_release(index: u32) -> String {
 /// E, each on one release.
 async fn write_grouped(records: &bae_records::Records, third: &str) {
     let mut library = RecordsFixture::new()
-        .sorted_artist(ARTIST_A, "Artist Name A", "Same Sort Name")
-        .sorted_artist(ARTIST_B, "Artist Name B", "Same Sort Name")
-        .sorted_artist(third, "Artist Name C", "Last Artist");
+        .sorted_person(PERSON_A, "Artist Name A", "Same Sort Name")
+        .sorted_person(PERSON_B, "Artist Name B", "Same Sort Name")
+        .sorted_person(third, "Artist Name C", "Last Artist");
     for ((artist, title), index) in [
-        (ARTIST_A, "Album A"),
-        (ARTIST_B, "Album B"),
-        (ARTIST_A, "Album C"),
-        (ARTIST_B, "Album D"),
+        (PERSON_A, "Album A"),
+        (PERSON_B, "Album B"),
+        (PERSON_A, "Album C"),
+        (PERSON_B, "Album D"),
         (third, "Album E"),
     ]
     .into_iter()
@@ -350,7 +350,7 @@ async fn write_grouped(records: &bae_records::Records, third: &str) {
 
 async fn grouped_library() -> (Store, bae_util::test_files::TestFolder) {
     let (db, dir) = temp_db(crate::TEST_SCHEMA).await;
-    write_grouped(&test_records(&db), ARTIST_C).await;
+    write_grouped(&test_records(&db), PERSON_C).await;
     (db, dir)
 }
 
@@ -563,7 +563,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
     let album_id = grouped_album(0);
     let album_id = album_id.as_str();
     let records = test_records(&db);
-    records.credit_album_for_test(album_id, &[ARTIST_A, ARTIST_B]).await.unwrap();
+    records.credit_album_for_test(album_id, &[PERSON_A, PERSON_B]).await.unwrap();
     let sort =
         [AlbumSortCriterion { field: AlbumSortField::Title, direction: SortDirection::Descending }];
     let value = window_under(&db, &sort, true, top(20)).await;
@@ -581,7 +581,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
             appearances.push(section.id.as_str());
         }
     }
-    assert_eq!(appearances.into_iter().collect::<BTreeSet<_>>(), [ARTIST_A, ARTIST_B].into());
+    assert_eq!(appearances.into_iter().collect::<BTreeSet<_>>(), [PERSON_A, PERSON_B].into());
     let views = LibraryViews::new(db.clone());
     let first = place_of(&views, &sort, album_id, true, None).await;
     assert_eq!(
@@ -590,7 +590,7 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
     );
     // Each of its artists' groups holds a card of the album, at its place in
     // that group.
-    for section in sections.iter().filter(|section| [ARTIST_A, ARTIST_B].contains(&&*section.id)) {
+    for section in sections.iter().filter(|section| [PERSON_A, PERSON_B].contains(&&*section.id)) {
         let place = place_of(&views, &sort, album_id, true, Some(&section.id)).await;
         let place = place.expect("the album has a card in each of its artists' groups");
         assert_eq!(place.section_id.as_deref(), Some(section.id.as_str()));
@@ -602,13 +602,13 @@ async fn collaborations_appear_under_each_credit_but_count_once() {
     let counts = counts_of(&db, false).await;
     assert_eq!((counts.albums, counts.rows), (5, 5));
     assert_eq!(flat.rows.iter().filter(|(row, _key)| row.album.id == album_id).count(), 1);
-    records.credit_album_for_test(album_id, &[ARTIST_A]).await.unwrap();
+    records.credit_album_for_test(album_id, &[PERSON_A]).await.unwrap();
     let counts = counts_of(&db, true).await;
     assert_eq!((counts.albums, counts.rows), (5, 5));
     // B's group no longer holds a card of the album, so its place is its
     // first card, in A's group.
-    let place = place_of(&views, &sort, album_id, true, Some(ARTIST_B)).await;
-    assert_eq!(place.and_then(|place| place.section_id).as_deref(), Some(ARTIST_A));
+    let place = place_of(&views, &sort, album_id, true, Some(PERSON_B)).await;
+    assert_eq!(place.and_then(|place| place.section_id).as_deref(), Some(PERSON_A));
 }
 
 /// An album crediting A twice, then B, lists once under each; once A and B
@@ -619,9 +619,9 @@ fn merged_and_repeated_credits_make_one_appearance_per_artist() {
     bae_store::test_devices::run_two_store_test(crate::TEST_SCHEMA, async |devices| {
         let db = devices.a();
         let records = test_records(db);
-        write_grouped(&records, ARTIST_C).await;
+        write_grouped(&records, PERSON_C).await;
         let album_id = grouped_album(0);
-        records.credit_album_for_test(&album_id, &[ARTIST_A, ARTIST_A, ARTIST_B]).await.unwrap();
+        records.credit_album_for_test(&album_id, &[PERSON_A, PERSON_A, PERSON_B]).await.unwrap();
         devices
             .settle("the library", async |_, db| {
                 test_records(db).find_album_by_id(&grouped_album(4)).await.unwrap().is_some()
@@ -645,7 +645,7 @@ fn merged_and_repeated_credits_make_one_appearance_per_artist() {
         assert_eq!(merged.albums, 5);
         let sections = sections_under(db, &[]).await;
         assert_eq!(sections.len(), 2);
-        assert!(sections.iter().all(|section| section.id != ARTIST_A));
+        assert!(sections.iter().all(|section| section.id != PERSON_A));
         let rows = unkeyed(window_under(db, &[], true, top(20)).await);
         assert_eq!(rows.iter().filter(|row| row.album.id == album_id).count(), 1);
     });
@@ -697,7 +697,7 @@ async fn a_selection_is_read_in_the_grids_order() {
 async fn a_grouped_row_names_the_albums_other_credits() {
     let (db, _dir) = grouped_library().await;
     test_records(&db)
-        .credit_album_for_test(&grouped_album(0), &[ARTIST_A, ARTIST_B])
+        .credit_album_for_test(&grouped_album(0), &[PERSON_A, PERSON_B])
         .await
         .unwrap();
     let grouped = window_under(&db, &[], true, top(20)).await;
@@ -718,12 +718,12 @@ async fn a_grouped_row_names_the_albums_other_credits() {
     assert_eq!(
         credited_with,
         [
-            (ARTIST_A, "Album A", Some("Artist Name B".to_string())),
-            (ARTIST_A, "Album C", None),
-            (ARTIST_B, "Album A", Some("Artist Name A".to_string())),
-            (ARTIST_B, "Album B", None),
-            (ARTIST_B, "Album D", None),
-            (ARTIST_C, "Album E", None),
+            (PERSON_A, "Album A", Some("Artist Name B".to_string())),
+            (PERSON_A, "Album C", None),
+            (PERSON_B, "Album A", Some("Artist Name A".to_string())),
+            (PERSON_B, "Album B", None),
+            (PERSON_B, "Album D", None),
+            (PERSON_C, "Album E", None),
         ]
         .into()
     );
@@ -741,7 +741,7 @@ async fn a_grouped_row_names_the_albums_other_credits() {
 async fn a_section_says_for_each_album_whether_its_card_shows_an_artist_line() {
     let (db, _dir) = grouped_library().await;
     test_records(&db)
-        .credit_album_for_test(&grouped_album(0), &[ARTIST_A, ARTIST_B])
+        .credit_album_for_test(&grouped_album(0), &[PERSON_A, PERSON_B])
         .await
         .unwrap();
     for sort in [
@@ -781,9 +781,9 @@ async fn an_artist_section_carries_the_artists_picture() {
     let mut sections = LibraryViews::new(db.clone()).subscribe_album_sections(&[]);
     let initial = sections.next_inline().await.expect("the query stays open").unwrap();
     assert!(initial.iter().all(|section| section.image.is_none()));
-    let version = bae_records::test_fixtures::live_query::write_artist_image(
+    let version = bae_records::test_fixtures::live_query::write_person_image(
         &records,
-        ARTIST_B,
+        PERSON_B,
         "artist image bytes",
     )
     .await;
@@ -796,7 +796,7 @@ async fn an_artist_section_carries_the_artists_picture() {
         .collect::<BTreeSet<_>>();
     assert_eq!(
         images,
-        [(ARTIST_A, None), (ARTIST_B, Some(version.as_str())), (ARTIST_C, None)].into()
+        [(PERSON_A, None), (PERSON_B, Some(version.as_str())), (PERSON_C, None)].into()
     );
 }
 
@@ -817,11 +817,11 @@ async fn every_first_sort_seeks_its_window_through_its_index() {
         (plan_steps::<FlatWindowYearBackParams>, "SEARCH", "idx_album_listing_year_back"),
         (plan_steps::<FlatWindowAddedParams>, "SEARCH", "idx_album_listing_added"),
         (plan_steps::<FlatWindowAddedBackParams>, "SEARCH", "idx_album_listing_added_back"),
-        (plan_steps::<GroupedWindowArtistParams>, "SEARCH", "idx_album_artist_link_artists"),
+        (plan_steps::<GroupedWindowArtistParams>, "SEARCH", "idx_album_person_link_people"),
         (
             plan_steps::<GroupedWindowArtistBackParams>,
             "SEARCH",
-            "idx_album_artist_link_artists_back",
+            "idx_album_person_link_people_back",
         ),
         (plan_steps::<FlatTopTitleParams>, "SCAN", "idx_album_listing_title"),
         (plan_steps::<FlatTopTitleBackParams>, "SCAN", "idx_album_listing_title_back"),
@@ -831,8 +831,8 @@ async fn every_first_sort_seeks_its_window_through_its_index() {
         (plan_steps::<FlatTopYearBackParams>, "SCAN", "idx_album_listing_year_back"),
         (plan_steps::<FlatTopAddedParams>, "SCAN", "idx_album_listing_added"),
         (plan_steps::<FlatTopAddedBackParams>, "SCAN", "idx_album_listing_added_back"),
-        (plan_steps::<GroupedTopArtistParams>, "SCAN", "idx_album_artist_link_artists"),
-        (plan_steps::<GroupedTopArtistBackParams>, "SCAN", "idx_album_artist_link_artists_back"),
+        (plan_steps::<GroupedTopArtistParams>, "SCAN", "idx_album_person_link_people"),
+        (plan_steps::<GroupedTopArtistBackParams>, "SCAN", "idx_album_person_link_people_back"),
     ];
     for &(plan_of, read, index) in windows {
         let steps = unbound_plan_steps(&db, plan_of).await;

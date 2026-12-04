@@ -5,7 +5,7 @@ use super::*;
 use crate::manager::tests::*;
 use bae_util::test_files::TestFolder;
 
-/// One album of a library fixture, credited to `artists`, with no cover.
+/// One album of a library fixture, credited to `people`, with no cover.
 fn fixture_album(title: &str, artists: &[&str], tracks: &[&str]) -> crate::FixtureAlbum {
     crate::FixtureAlbum {
         title: title.to_string(),
@@ -44,12 +44,12 @@ async fn fixture_albums_land_in_the_order_they_were_added() {
         .unwrap();
     let titles: Vec<&str> = newest_first.iter().map(|album| album.title.as_str()).collect();
     assert_eq!(titles, ["Third", "Second", "First"]);
-    let second_artists = manager.get_artists_for_album(&newest_first[1].id).await.unwrap();
-    let first_artists = manager.get_artists_for_album(&newest_first[2].id).await.unwrap();
-    assert_eq!(second_artists[0].artist.id, first_artists[0].artist.id);
+    let second_people = manager.get_people_for_album(&newest_first[1].id).await.unwrap();
+    let first_people = manager.get_people_for_album(&newest_first[2].id).await.unwrap();
+    assert_eq!(second_people[0].artist.id, first_people[0].artist.id);
 
     let third = &newest_first[0];
-    let artists = manager.get_artists_for_album(&third.id).await.unwrap();
+    let artists = manager.get_people_for_album(&third.id).await.unwrap();
     assert_eq!(artists.len(), 1);
     assert_eq!(artists[0].artist.name, "Artist B");
     let release_id = manager.records.get_releases_for_album(&third.id).await.unwrap()[0].id.clone();
@@ -111,7 +111,7 @@ async fn a_fixture_album_credited_to_two_artists_is_listed_under_each() {
         .find(|album| album.title == "Shared Album")
         .expect("the shared album is in the library");
     let credited: Vec<String> = manager
-        .get_artists_for_album(&shared.id)
+        .get_people_for_album(&shared.id)
         .await
         .unwrap()
         .into_iter()
@@ -193,7 +193,7 @@ async fn a_fixture_album_crediting_no_artist_writes_nothing() {
 
     assert!(matches!(
         error,
-        crate::LibraryFixtureError::NoArtist { ref album } if album == "Uncredited Album"
+        crate::LibraryFixtureError::NoPerson { ref album } if album == "Uncredited Album"
     ));
     assert!(views(manager).get_albums(&[]).await.unwrap().is_empty());
 }
@@ -346,7 +346,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
             row("Identified Folder").reading.album(),
             Some(
                 bae_import::AlbumLine::TitleAlone { title }
-                    | bae_import::AlbumLine::TitleAndArtists { title, .. }
+                    | bae_import::AlbumLine::TitleAndPeople { title, .. }
             ) if title == "Identified Folder"
         ),
         "the row shows the draft read from the release"

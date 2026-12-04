@@ -65,7 +65,7 @@ internal fun PersonEditScreen(
     head: BridgePersonHead,
     onClose: () -> Unit,
 ) {
-    val id = head.artistId
+    val id = head.personId
     var draft by remember(id) { mutableStateOf(PersonEditDraft()) }
     var task by remember(id) { mutableStateOf<EditTask>(EditTask.None) }
     var pickedLanguage by remember(id) { mutableStateOf<String?>(null) }
@@ -141,20 +141,20 @@ private class EditReads(
 }
 
 /**
- * The editor's reads for [artistId]: the text of the picked [language] (none until picked: core's first), and the
+ * The editor's reads for [personId]: the text of the picked [language] (none until picked: core's first), and the
  * sources while [asks].
  */
 @Composable
 private fun rememberEditReads(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     language: String?,
     asks: Boolean,
 ): EditReads {
     val texts = session.libraryQueries.personEditText
     val text by texts.state.collectAsState()
-    DisposableEffect(artistId, language, session) {
-        val request = BridgePersonEditTextRequest(artistId, language)
+    DisposableEffect(personId, language, session) {
+        val request = BridgePersonEditTextRequest(personId, language)
         texts.activate(request)
         onDispose { texts.deactivate(request) }
     }
@@ -162,8 +162,8 @@ private fun rememberEditReads(
     return EditReads(
         text = text.answer,
         failedText = (text as? LiveQueryState.Failed)?.let { context.displayError(it.error) },
-        pictures = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) },
-        sources = if (asks) rememberSourcesRead(session, artistId, language) else null,
+        pictures = rememberPersonRead(session, personId, "a person's pictures") { it.personPictures(personId) },
+        sources = if (asks) rememberSourcesRead(session, personId, language) else null,
         retryText = texts::retry,
     )
 }
@@ -383,15 +383,15 @@ private fun LinksField(
 }
 
 /**
- * The read of the source menus of [artistId]'s editor for the library [language] the person picked (none until
+ * The read of the source menus of [personId]'s editor for the library [language] the person picked (none until
  * picked: core's first, as for the text), open while a field's menu is open; a switch of language asks again.
  */
 @Composable
 private fun rememberSourcesRead(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     language: String?,
 ): SettingsRead<BridgePersonSourceMenus> =
-    rememberPersonRead(session, artistId, "a person's source menus", listOf(language)) { library ->
-        library.personSourceMenus(artistId, language)
+    rememberPersonRead(session, personId, "a person's source menus", listOf(language)) { library ->
+        library.personSourceMenus(personId, language)
     }

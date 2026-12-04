@@ -105,8 +105,8 @@ coven::read!(
     writer RoleArtistsOfTrack(track: String) { source: String },
     r#"
     SELECT COALESCE(artist.musicbrainz_artist_id, artist.name) AS source
-    FROM track_artist_roles AS role
-    JOIN artists AS artist ON artist.id = role.artist_id
+    FROM track_person_roles AS role
+    JOIN people AS artist ON artist.id = role.person_id
     WHERE role.track_id = :track ORDER BY role.position
 "#
 );
@@ -142,11 +142,11 @@ coven::read!(
 coven::read!(
     writer TrackCreditRows(track: String) { position: u32 },
     r#"
-    SELECT credit.artist_id, credit.position, credit.join_phrase,
+    SELECT credit.person_id, credit.position, credit.join_phrase,
            credit_name.name_key, credit_name.name
-    FROM track_artists AS credit
-    LEFT JOIN artist_credits AS credit_name
-           ON credit_name.artist_id = credit.artist_id
+    FROM track_people AS credit
+    LEFT JOIN person_credits AS credit_name
+           ON credit_name.person_id = credit.person_id
           AND credit_name.name_key = credit.credit_key
     WHERE credit.track_id = :track
     ORDER BY credit.position
@@ -310,7 +310,7 @@ impl Records {
                         .into_iter()
                         .map(|row| {
                             credit_for_test(
-                                row.artist_id,
+                                row.person_id,
                                 row.position,
                                 row.name_key,
                                 row.name,
@@ -325,7 +325,7 @@ impl Records {
                     .into_iter()
                     .map(|row| {
                         credit_for_test(
-                            row.artist_id,
+                            row.person_id,
                             row.position,
                             row.name_key,
                             row.name,
@@ -338,26 +338,26 @@ impl Records {
             .await?;
         let mut credits = Vec::new();
         let credited = album_credits.iter().chain(track_credits.iter().flat_map(|(_, list)| list));
-        for (artist_id, ..) in credited {
-            credits.push(self.find_artist_by_id(artist_id).await?.expect("a credited artist"));
+        for (person_id, ..) in credited {
+            credits.push(self.find_person_by_id(person_id).await?.expect("a credited artist"));
         }
         let now = self.store.now_utc();
-        let album_artists = album_credits
+        let album_people = album_credits
             .into_iter()
-            .map(|(artist_id, position, credit, join_phrase)| DbAlbumArtist {
+            .map(|(person_id, position, credit, join_phrase)| DbAlbumPerson {
                 credit,
                 join_phrase,
-                ..DbAlbumArtist::new(&coven::UuidIds, &album.id, &artist_id, position, now)
+                ..DbAlbumPerson::new(&coven::UuidIds, &album.id, &person_id, position, now)
             })
             .collect();
-        let track_artists = track_credits
+        let track_people = track_credits
             .into_iter()
             .flat_map(|(track_id, list)| {
-                list.into_iter().map(move |(artist_id, position, credit, join_phrase)| {
-                    DbTrackArtist {
+                list.into_iter().map(move |(person_id, position, credit, join_phrase)| {
+                    DbTrackPerson {
                         credit,
                         join_phrase,
-                        ..DbTrackArtist::new(&coven::UuidIds, &track_id, &artist_id, position, now)
+                        ..DbTrackPerson::new(&coven::UuidIds, &track_id, &person_id, position, now)
                     }
                 })
             })
@@ -369,8 +369,8 @@ impl Records {
             track_updates,
             picked: credits.iter().map(|artist| artist.id.clone()).collect(),
             credits,
-            album_artists,
-            track_artists,
+            album_people,
+            track_people,
         })
     }
 
@@ -388,14 +388,14 @@ impl Records {
         let mediums = self.get_release_mediums(release_id).await?;
         let mut artists = metadata.credits;
         let linked = links
-            .release_artist_roles
+            .release_person_roles
             .iter()
-            .map(|role| &role.artist_id)
-            .chain(links.track_artist_roles.iter().map(|role| &role.artist_id))
-            .chain(links.work_artists.iter().map(|link| &link.artist_id));
-        for artist_id in linked {
-            if !artists.iter().any(|artist| artist.id == *artist_id) {
-                artists.push(self.find_artist_by_id(artist_id).await?.expect("a linked artist"));
+            .map(|role| &role.person_id)
+            .chain(links.track_person_roles.iter().map(|role| &role.person_id))
+            .chain(links.work_people.iter().map(|link| &link.person_id));
+        for person_id in linked {
+            if !artists.iter().any(|artist| artist.id == *person_id) {
+                artists.push(self.find_person_by_id(person_id).await?.expect("a linked artist"));
             }
         }
         let picked = artists.iter().map(|artist| artist.id.clone()).collect();
@@ -418,16 +418,16 @@ impl Records {
                 })
                 .collect(),
             artists,
-            album_artists: metadata.album_artists,
-            track_artists: metadata.track_artists,
+            album_people: metadata.album_people,
+            track_people: metadata.track_people,
             work_graph: WorkGraphRows {
                 works: links.works,
-                work_artists: links.work_artists,
+                work_people: links.work_people,
                 work_parts: links.work_parts,
                 track_works: links.track_works,
             },
-            release_artist_roles: links.release_artist_roles,
-            track_artist_roles: links.track_artist_roles,
+            release_person_roles: links.release_person_roles,
+            track_person_roles: links.track_person_roles,
         };
         self.save_release_edit_atomic(
             ReleaseEditPlan {
@@ -465,7 +465,7 @@ impl Records {
             .await
     }
 
-    /// Credit `album_id` to the library artists `artists`, in that order, as
+    /// Credit `album_id` to the library artists `people`, in that order, as
     /// a person's metadata edit of its first release does, picking each.
     #[cfg(desktop)]
     pub async fn credit_album_for_test(
@@ -476,15 +476,15 @@ impl Records {
         let release = self.edited_release_of_for_test(album_id).await?;
         let mut credited = Vec::new();
         for artist in artists {
-            credited.push(self.find_artist_by_id(artist).await?.expect("a library artist"));
+            credited.push(self.find_person_by_id(artist).await?.expect("a library artist"));
         }
         let now = self.store.now_utc();
         self.save_release_metadata_for_test(&release, |rows| {
-            rows.album_artists = artists
+            rows.album_people = artists
                 .iter()
                 .zip(0..)
                 .map(|(artist, position)| {
-                    DbAlbumArtist::new(&coven::UuidIds, album_id, artist, position, now)
+                    DbAlbumPerson::new(&coven::UuidIds, album_id, artist, position, now)
                 })
                 .collect();
             for artist in credited {
@@ -523,7 +523,7 @@ type CreditForTest = (String, u32, Option<crate::credits::CreditName>, Option<St
 /// One credit as a test writes it back, from the columns of a credit row
 /// and the other printed name it joins.
 fn credit_for_test(
-    artist_id: String,
+    person_id: String,
     position: u32,
     name_key: Option<String>,
     name: Option<String>,
@@ -531,7 +531,7 @@ fn credit_for_test(
 ) -> Result<CreditForTest, DbError> {
     let credit = super::read::joined_credit_name(name_key, name)
         .map_err(|reason| DbError::unreadable("a credit's name", reason))?;
-    Ok((artist_id, position, credit, join_phrase))
+    Ok((person_id, position, credit, join_phrase))
 }
 
 impl crate::test_fixtures::library::LibraryRows {
@@ -557,13 +557,13 @@ impl crate::test_fixtures::library::LibraryRows {
         pressing: &[PressingParts],
     ) -> Result<(), IdentityWriteError> {
         for artist in &self.artists {
-            insert_artist_row(conn, artist)?;
+            insert_person_row(conn, artist)?;
         }
         for album in &self.albums {
             insert_album_row(conn, album)?;
         }
-        for credit in &self.album_artists {
-            insert_album_artist_row(conn, credit)?;
+        for credit in &self.album_people {
+            insert_album_person_row(conn, credit)?;
         }
         for (release, pressing) in self.releases.iter().zip(pressing) {
             insert_release_row(conn, release, &pressing_write(pressing))?;
@@ -574,14 +574,14 @@ impl crate::test_fixtures::library::LibraryRows {
         for track in &self.tracks {
             insert_track_row(conn, track)?;
         }
-        for credit in &self.track_artists {
-            insert_track_artist_row(conn, credit)?;
+        for credit in &self.track_people {
+            insert_track_person_row(conn, credit)?;
         }
         for work in &self.works {
             insert_work_row(conn, work)?;
         }
-        for link in &self.work_artists {
-            insert_work_artist_row(conn, link)?;
+        for link in &self.work_people {
+            insert_work_person_row(conn, link)?;
         }
         for part in &self.work_parts {
             insert_work_part_row(conn, part)?;
@@ -589,11 +589,11 @@ impl crate::test_fixtures::library::LibraryRows {
         for link in &self.track_works {
             insert_track_work_row(conn, link)?;
         }
-        for role in &self.release_artist_roles {
-            insert_release_artist_role_row(conn, role)?;
+        for role in &self.release_person_roles {
+            insert_release_person_role_row(conn, role)?;
         }
-        for role in &self.track_artist_roles {
-            insert_track_artist_role_row(conn, role)?;
+        for role in &self.track_person_roles {
+            insert_track_person_role_row(conn, role)?;
         }
         Ok(())
     }

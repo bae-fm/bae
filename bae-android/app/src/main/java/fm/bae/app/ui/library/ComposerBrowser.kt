@@ -58,7 +58,7 @@ internal fun ComposerListContent(
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             items(
                 count = page.totalCount,
-                key = { index -> page.rowAt(index)?.artistId ?: "composer-slot-$index" },
+                key = { index -> page.rowAt(index)?.personId ?: "composer-slot-$index" },
             ) { index ->
                 page.rowAt(index)?.let { composer ->
                     AndroidLibraryRow(
@@ -66,7 +66,7 @@ internal fun ComposerListContent(
                         subtitle = context.coreString(composer.countLine),
                         art = composer.image,
                         missing = composer.image == null,
-                        onClick = { onSelectComposer(composer.artistId) },
+                        onClick = { onSelectComposer(composer.personId) },
                     )
                 }
             }

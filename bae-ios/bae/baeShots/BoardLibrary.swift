@@ -187,7 +187,7 @@ enum BoardLibrary {
 
     private static func artist(_ name: String, albums: Int) -> BridgeArtistSummary {
         BridgeArtistSummary(
-            artistId: id(name),
+            personId: id(name),
             name: name,
             countLine: albumCount(albums),
             image: BoardArtwork.ref(name, type: .artist)

@@ -46,7 +46,7 @@ struct MacPersonSeeAll: View {
         }
         .readsPersonSection(
             $list,
-            artistId: seeAll.artistId,
+            personId: seeAll.personId,
             kind: seeAll.section,
             reads: library.personReads,
             onError: { [uiStore] in uiStore.showError($0) }

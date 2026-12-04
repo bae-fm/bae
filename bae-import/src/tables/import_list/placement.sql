@@ -96,11 +96,11 @@ CREATE TABLE IF NOT EXISTS import_list_placement (
     -- join as its source stated it, which the apps word.
     shown_credits       TEXT,
     -- Their printed names alone, which is the text the list's filter reads.
-    shown_artists       TEXT,
+    shown_people       TEXT,
     -- The shown text case folded as `bae_fold_case` folds it, which is how
     -- the list's filter folds what is typed into it.
     filter_title        TEXT GENERATED ALWAYS AS (bae_fold_case(shown_title)) STORED,
-    filter_artists      TEXT GENERATED ALWAYS AS (bae_fold_case(shown_artists)) STORED,
+    filter_people      TEXT GENERATED ALWAYS AS (bae_fold_case(shown_people)) STORED,
     -- What a release's commands are decided from, beside what is running for
     -- it: whether it can be acted on at all, whether its last import failed,
     -- whether its draft would import, what its stored lookup came to
@@ -238,7 +238,7 @@ SELECT watched_folder_path, item, key, root_position, tab, pending_state, needs_
        CASE WHEN shown_credits IS NOT NULL THEN
                 COALESCE((SELECT group_concat(shown.value ->> 'name', ', ')
                           FROM json_each(shown_credits) AS shown), '')
-            END AS shown_artists,
+            END AS shown_people,
        actionable, import_failed, draft_valid, lookup, separable
 FROM (
     SELECT judged.*,
@@ -368,11 +368,11 @@ FROM (
                            json_object('name', COALESCE(printed.name, shown.name),
                                        'join', credit.join_phrase)
                            ORDER BY credit.position)
-                    FROM album_artists AS credit
-                    JOIN artist_shown_as AS shown_as ON shown_as.artist_id = credit.artist_id
-                    JOIN artists AS shown ON shown.id = shown_as.shown_artist_id
-                    LEFT JOIN artist_credits AS printed
-                        ON printed.artist_id = credit.artist_id
+                    FROM album_people AS credit
+                    JOIN person_shown_as AS shown_as ON shown_as.person_id = credit.person_id
+                    JOIN people AS shown ON shown.id = shown_as.shown_person_id
+                    LEFT JOIN person_credits AS printed
+                        ON printed.person_id = credit.person_id
                        AND printed.name_key = credit.credit_key
                     WHERE credit.album_id = album.id) AS library_credits,
                    CASE WHEN listed.item = 'candidate' THEN
@@ -398,10 +398,10 @@ FROM (
                                            ELSE COALESCE(a.credited_as, a.name) END,
                                        'join', a.join_phrase)
                            ORDER BY a.position)
-                    FROM import_candidate_album_artist_assignment AS a
-                    LEFT JOIN artists AS artist ON artist.id = a.artist_id
-                    LEFT JOIN artist_credits AS credit
-                        ON credit.artist_id = a.artist_id AND credit.name_key = a.credit_key
+                    FROM import_candidate_album_person_assignment AS a
+                    LEFT JOIN people AS artist ON artist.id = a.person_id
+                    LEFT JOIN person_credits AS credit
+                        ON credit.person_id = a.person_id AND credit.name_key = a.credit_key
                     WHERE a.content_hash = e.content_hash) AS draft_credits
             FROM import_list_listed AS listed
             JOIN scan_candidate AS c
@@ -434,11 +434,11 @@ BEGIN
     INSERT INTO import_list_placement
         (watched_folder_path, item, key, root_position, tab, pending_state, needs_you_reason,
          reason_pressings, error_detail, own_date, upload_position, folder, path_text,
-         has_summary, shown_title, shown_credits, shown_artists, actionable, import_failed, draft_valid, lookup,
+         has_summary, shown_title, shown_credits, shown_people, actionable, import_failed, draft_valid, lookup,
          separable)
     SELECT watched_folder_path, item, key, root_position, tab, pending_state, needs_you_reason,
            reason_pressings, error_detail, own_date, upload_position, folder,
-           coven_path_text(folder), has_summary, shown_title, shown_credits, shown_artists, actionable, import_failed, draft_valid,
+           coven_path_text(folder), has_summary, shown_title, shown_credits, shown_people, actionable, import_failed, draft_valid,
            lookup, separable
     FROM import_list_entry WHERE key = NEW.key
     ON CONFLICT (watched_folder_path, item, key) DO UPDATE SET
@@ -455,7 +455,7 @@ BEGIN
         has_summary = excluded.has_summary,
         shown_title = excluded.shown_title,
         shown_credits = excluded.shown_credits,
-        shown_artists = excluded.shown_artists,
+        shown_people = excluded.shown_people,
         actionable = excluded.actionable,
         import_failed = excluded.import_failed,
         draft_valid = excluded.draft_valid,
@@ -468,7 +468,7 @@ BEGIN
            import_list_placement.upload_position,
            import_list_placement.folder, import_list_placement.has_summary,
            import_list_placement.shown_title, import_list_placement.shown_credits,
-           import_list_placement.shown_artists,
+           import_list_placement.shown_people,
            import_list_placement.actionable, import_list_placement.import_failed,
            import_list_placement.draft_valid, import_list_placement.lookup,
            import_list_placement.separable)
@@ -477,7 +477,7 @@ BEGIN
                 excluded.error_detail, excluded.own_date, excluded.upload_position,
                 excluded.folder,
                 excluded.has_summary, excluded.shown_title, excluded.shown_credits,
-                excluded.shown_artists,
+                excluded.shown_people,
                 excluded.actionable, excluded.import_failed, excluded.draft_valid,
                 excluded.lookup, excluded.separable);
     -- A release that is no longer this item, or no longer listed, goes;

@@ -23,8 +23,8 @@ pub enum BridgeTrackList {
     Search { query: String },
     /// The tracks that perform the work `work_id`.
     Work { work_id: String },
-    /// The unlinked track credits of the composer `artist_id`'s page.
-    ComposerCredits { artist_id: String },
+    /// The unlinked track credits of the composer `person_id`'s page.
+    ComposerCredits { person_id: String },
 }
 
 impl BridgeTrackList {
@@ -43,7 +43,7 @@ impl BridgeTrackList {
                     .ok_or_else(|| BridgeError::config("a blank search lists no tracks"))?,
             ),
             Self::Work { work_id } => TrackListScope::Work { work_id },
-            Self::ComposerCredits { artist_id } => TrackListScope::ComposerCredits { artist_id },
+            Self::ComposerCredits { person_id } => TrackListScope::ComposerCredits { person_id },
         };
         Ok(bae_app::PickList::Scope(scope))
     }

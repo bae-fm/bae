@@ -21,7 +21,7 @@ fn id_for(key: &str) -> String {
 
 /// The artist a catalog names, preferring MusicBrainz. `None` for an artist
 /// known only by name: no catalog id names it, so it gets an independent id.
-pub fn artist_id(
+pub fn person_id(
     musicbrainz_artist_id: Option<&str>,
     discogs_artist_id: Option<&str>,
 ) -> Option<String> {
@@ -72,8 +72,8 @@ pub fn release_record_id(release_id: &str, catalog: Catalog) -> String {
 }
 
 /// One artist's credit at one position on a work.
-pub fn work_artist_id(work_id: &str, artist_id: &str, position: i32) -> String {
-    id_for(&format!("work artist {work_id} {artist_id} {position}"))
+pub fn work_person_id(work_id: &str, person_id: &str, position: i32) -> String {
+    id_for(&format!("work artist {work_id} {person_id} {position}"))
 }
 
 /// A work's membership in a larger work.

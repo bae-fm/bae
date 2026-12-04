@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS release_listing (
     album_id TEXT NOT NULL,
     album_title_sort_key BLOB NOT NULL,
     credit_sort_key BLOB,
-    credit_artist_ids TEXT,
+    credit_person_ids TEXT,
     media_empty INTEGER NOT NULL,
     media_key TEXT,
     created_at TEXT NOT NULL,
@@ -52,9 +52,9 @@ CREATE TABLE IF NOT EXISTS release_listing (
     sort_title_back TEXT COLLATE descending
         GENERATED ALWAYS AS (hex(album_title_sort_key)) VIRTUAL NOT NULL,
     sort_artist TEXT GENERATED ALWAYS AS (
-        COALESCE(hex(credit_sort_key) || '!' || credit_artist_ids, '')) VIRTUAL NOT NULL,
+        COALESCE(hex(credit_sort_key) || '!' || credit_person_ids, '')) VIRTUAL NOT NULL,
     sort_artist_back TEXT COLLATE descending GENERATED ALWAYS AS (
-        COALESCE(hex(credit_sort_key) || '!' || credit_artist_ids, '')) VIRTUAL NOT NULL,
+        COALESCE(hex(credit_sort_key) || '!' || credit_person_ids, '')) VIRTUAL NOT NULL,
     sort_media TEXT
         GENERATED ALWAYS AS (media_empty || COALESCE(media_key, '')) VIRTUAL NOT NULL,
     sort_media_back TEXT COLLATE descending
@@ -152,10 +152,10 @@ CREATE VIEW IF NOT EXISTS release_listing_refresh AS SELECT NULL AS release_id W
 CREATE TRIGGER IF NOT EXISTS release_listing_refresh INSTEAD OF INSERT ON release_listing_refresh
 BEGIN
     INSERT INTO release_listing (
-        release_id, album_id, album_title_sort_key, credit_sort_key, credit_artist_ids,
+        release_id, album_id, album_title_sort_key, credit_sort_key, credit_person_ids,
         media_empty, media_key, created_at, file_count, total_size, stored, pinned_count,
         queued_count, download_queued, download_failed, move_failed)
-    SELECT r.id, r.album_id, album.title_sort_key, album.credit_sort_key, album.credit_artist_ids,
+    SELECT r.id, r.album_id, album.title_sort_key, album.credit_sort_key, album.credit_person_ids,
            media.media_empty,
            media.media_key,
            r.created_at,
@@ -178,7 +178,7 @@ BEGIN
         album_id = excluded.album_id,
         album_title_sort_key = excluded.album_title_sort_key,
         credit_sort_key = excluded.credit_sort_key,
-        credit_artist_ids = excluded.credit_artist_ids,
+        credit_person_ids = excluded.credit_person_ids,
         media_empty = excluded.media_empty,
         media_key = excluded.media_key,
         file_count = excluded.file_count,
@@ -263,10 +263,10 @@ BEGIN
       AND EXISTS (SELECT 1 FROM release_storage storage WHERE storage.release_id = r.id);
 END;
 
-CREATE TRIGGER IF NOT EXISTS release_listing_album_changed AFTER UPDATE OF title_sort_key, credit_sort_key, credit_artist_ids ON album_listing
+CREATE TRIGGER IF NOT EXISTS release_listing_album_changed AFTER UPDATE OF title_sort_key, credit_sort_key, credit_person_ids ON album_listing
 WHEN OLD.title_sort_key IS NOT NEW.title_sort_key
   OR OLD.credit_sort_key IS NOT NEW.credit_sort_key
-  OR OLD.credit_artist_ids IS NOT NEW.credit_artist_ids
+  OR OLD.credit_person_ids IS NOT NEW.credit_person_ids
 BEGIN
     INSERT INTO release_listing_refresh (release_id)
     SELECT id FROM releases WHERE album_id = NEW.album_id;

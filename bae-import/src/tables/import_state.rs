@@ -96,7 +96,7 @@ use failure_rows::load_failure_on;
 pub(super) use file_decision_rows::load_candidate_file_edits_on;
 use file_decision_rows::{delete_file_edits, insert_file_edits, settle_scanned_candidates};
 pub(crate) use import_commit::{
-    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, NewArtistImages,
+    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, NewPersonImages,
 };
 pub use import_commit::{ImportCommitError, ImportCommitRefusal};
 #[cfg(any(test, feature = "test-utils", debug_assertions))]

@@ -4,23 +4,23 @@
 //! are one.
 
 use super::*;
-use bae_records::records::artist_resolution::{relink, relink_album_artists, relink_track_artists};
 use bae_records::records::file_writes::{
     insert_audio_format_row, insert_audio_segment_row, insert_carved_track_row,
     insert_release_file_row, insert_scrub_points_row,
 };
 use bae_records::records::image_writes::{
-    insert_embedded_picture_rows, insert_preview_row, keep_artist_picture_row, stage_cover,
+    insert_embedded_picture_rows, insert_preview_row, keep_person_picture_row, stage_cover,
     stage_embedded_picture, stage_preview, upsert_cover_row,
 };
 use bae_records::records::label_resolution::pressing_write;
+use bae_records::records::person_resolution::{relink, relink_album_people, relink_track_people};
 use bae_records::records::work_writes::{
-    insert_release_artist_role_row, insert_track_artist_role_row, insert_track_work_row,
-    insert_work_artist_row, insert_work_part_row, insert_work_row,
+    insert_release_person_role_row, insert_track_person_role_row, insert_track_work_row,
+    insert_work_part_row, insert_work_person_row, insert_work_row,
 };
 use bae_records::records::write::{
-    insert_release_medium_row, insert_release_row, insert_track_artist_row, insert_track_row,
-    replace_album_artists, upsert_album_row, write_release_records,
+    insert_release_medium_row, insert_release_row, insert_track_person_row, insert_track_row,
+    replace_album_people, upsert_album_row, write_release_records,
 };
 use bae_records::GonePicked;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -305,22 +305,22 @@ pub(crate) enum ImportCommitGuard {
 /// either has or does not, and `Default` is every one of them empty, so a
 /// caller names only the lists it actually fills.
 ///
-/// Every artist link here — `album_artists`, `track_artists`, the role rows and `work_artists` — names its artist by the
+/// Every artist link here — `album_people`, `track_people`, the role rows and `work_people` — names its artist by the
 /// id of one of `artists.credits`. The commit resolves those credits to
 /// library artists inside its own transaction and writes each link to the
 /// artist its credit resolved to.
 #[derive(Default)]
 pub(crate) struct ImportRows<'a> {
     pub mediums: &'a [DbReleaseMedium],
-    pub track_artists: &'a [DbTrackArtist],
-    pub album_artists: &'a [DbAlbumArtist],
+    pub track_people: &'a [DbTrackPerson],
+    pub album_people: &'a [DbAlbumPerson],
     pub works: &'a [DbWork],
-    pub work_artists: &'a [DbWorkArtist],
+    pub work_people: &'a [DbWorkPerson],
     pub work_parts: &'a [DbWorkPart],
     pub track_works: &'a [DbTrackWork],
-    pub release_artist_roles: &'a [DbReleaseArtistRole],
-    pub track_artist_roles: &'a [DbTrackArtistRole],
-    pub artists: bae_records::ArtistCredits<'a>,
+    pub release_person_roles: &'a [DbReleasePersonRole],
+    pub track_person_roles: &'a [DbTrackPersonRole],
+    pub artists: bae_records::PersonCredits<'a>,
     pub audio_formats: &'a [DbAudioFormat],
     pub audio_segments: &'a [DbAudioSegment],
     pub scrub_points: &'a [DbScrubPoints],
@@ -392,12 +392,12 @@ impl Carving {
 /// staged before the transaction's SQL runs, so they are prepared against a
 /// read of the library just before it; the transaction resolves the credits
 /// again and refuses to commit if the new artists it would create are not
-/// exactly `expected_new_artists` — a picture is never left without its
+/// exactly `expected_new_people` — a picture is never left without its
 /// artist, and no new artist misses the picture prepared for it.
 #[derive(Default, Clone, Copy)]
-pub(crate) struct NewArtistImages<'a> {
-    pub expected_new_artists: &'a [String],
-    pub images: &'a [(&'a bae_records::DbArtistImage, &'a [u8])],
+pub(crate) struct NewPersonImages<'a> {
+    pub expected_new_people: &'a [String],
+    pub images: &'a [(&'a bae_records::DbPersonImage, &'a [u8])],
 }
 
 impl ImportTables {
@@ -418,45 +418,45 @@ impl ImportTables {
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],
-        artist_images: NewArtistImages<'_>,
+        person_images: NewPersonImages<'_>,
     ) -> Result<String, ImportCommitError> {
         let album = album.map(|album| (album.row.clone(), album.picked_new));
         let mut release = release.clone();
         let tracks: Vec<DbTrack> = tracks_to_files.iter().map(|tf| tf.db_track.clone()).collect();
         let carving = Carving::of(tracks_to_files)?;
         let mediums = rows.mediums.to_vec();
-        let track_artists = rows.track_artists.to_vec();
-        let album_artists = rows.album_artists.to_vec();
+        let track_people = rows.track_people.to_vec();
+        let album_people = rows.album_people.to_vec();
         let works = rows.works.to_vec();
-        let work_artists = rows.work_artists.to_vec();
+        let work_people = rows.work_people.to_vec();
         let work_parts = rows.work_parts.to_vec();
         let track_works = rows.track_works.to_vec();
-        let release_artist_roles = rows.release_artist_roles.to_vec();
-        let track_artist_roles = rows.track_artist_roles.to_vec();
-        let artist_credits = rows.artists.credits.to_vec();
-        let picked_artists = rows.artists.picked.to_vec();
-        let expected_new_artists: BTreeSet<String> =
-            artist_images.expected_new_artists.iter().cloned().collect();
+        let release_person_roles = rows.release_person_roles.to_vec();
+        let track_person_roles = rows.track_person_roles.to_vec();
+        let person_credits = rows.artists.credits.to_vec();
+        let picked_people = rows.artists.picked.to_vec();
+        let expected_new_people: BTreeSet<String> =
+            person_images.expected_new_people.iter().cloned().collect();
         let audio_formats = rows.audio_formats.to_vec();
         let audio_segments = rows.audio_segments.to_vec();
         let scrub_points = rows.scrub_points.to_vec();
         let cover = cover.cloned();
         let previews = previews.to_vec();
         let embedded_pictures = embedded_pictures.to_vec();
-        let artist_images: Vec<(bae_records::DbArtistImage, Vec<u8>)> = artist_images
+        let person_images: Vec<(bae_records::DbPersonImage, Vec<u8>)> = person_images
             .images
             .iter()
             .map(|(image, bytes)| ((*image).clone(), (*bytes).to_vec()))
             .collect();
-        let artist_picture_ids: Vec<String> =
-            artist_images.iter().map(|_| ids.new_id().to_string()).collect();
+        let person_picture_ids: Vec<String> =
+            person_images.iter().map(|_| ids.new_id().to_string()).collect();
         // The cover's copies and each artist image's bytes are staged as coven
         // files, which the rows then reference.
         let cover_to_stage = cover.clone();
         let previews_to_stage = previews.clone();
         let embedded_to_stage = embedded_pictures.clone();
-        let artist_images_to_stage: Vec<Vec<u8>> =
-            artist_images.iter().map(|(_, bytes)| bytes.clone()).collect();
+        let person_images_to_stage: Vec<Vec<u8>> =
+            person_images.iter().map(|(_, bytes)| bytes.clone()).collect();
         // Each original is staged as a coven file, on this device only or for
         // the cloud as its place says, which its row references.
         let (rows_to_insert, originals): (Vec<NewReleaseFile>, Vec<_>) = files
@@ -474,11 +474,11 @@ impl ImportTables {
             .write_staged(
                 move |w| {
                     let staged_cover = cover_to_stage.as_ref().map(|cover| stage_cover(w, cover));
-                    let artist_files = artist_images_to_stage
+                    let person_files = person_images_to_stage
                         .into_iter()
                         .map(|bytes| {
                             w.put_file(
-                                bae_records::synced::ARTIST_IMAGES_NAMESPACE,
+                                bae_records::synced::PERSON_IMAGES_NAMESPACE,
                                 bytes,
                                 coven::Place::Cloud,
                             )
@@ -492,9 +492,9 @@ impl ImportTables {
                         .iter()
                         .map(|picture| stage_embedded_picture(w, picture))
                         .collect::<Vec<_>>();
-                    Ok((staged_cover, artist_files, preview_files, embedded_files))
+                    Ok((staged_cover, person_files, preview_files, embedded_files))
                 },
-                move |sql, (staged_cover, artist_file_ids, preview_file_ids, embedded_files)| {
+                move |sql, (staged_cover, person_file_ids, preview_file_ids, embedded_files)| {
                     let original_file_ids = originals
                         .into_iter()
                         .map(|(original, place)| {
@@ -528,31 +528,31 @@ impl ImportTables {
                     // links to. New artists go in and linked ones are filled in
                     // before the links below point at them.
                     let credits =
-                        ArtistCredits { credits: &artist_credits, picked: &picked_artists };
+                        PersonCredits { credits: &person_credits, picked: &picked_people };
                     let resolved =
                         credits.resolve_on(tx, GonePicked::Refuse).map_err(commit_error)?;
                     let inserted: BTreeSet<String> =
                         resolved.inserts.iter().map(|artist| artist.id.clone()).collect();
-                    if inserted != expected_new_artists {
+                    if inserted != expected_new_people {
                         return Err(WriteError::Refused(ImportCommitRefusal::LibraryChanged));
                     }
                     resolved.write_on(tx)?;
-                    let artist_ids = resolved.id_map(&artist_credits);
-                    let mut album_artists = relink_album_artists(&album_artists, &artist_ids);
-                    for album_artist in &mut album_artists {
-                        album_artist.album_id = release.album_id.clone();
+                    let person_ids = resolved.id_map(&person_credits);
+                    let mut album_people = relink_album_people(&album_people, &person_ids);
+                    for album_person in &mut album_people {
+                        album_person.album_id = release.album_id.clone();
                     }
-                    let track_artists = relink_track_artists(&track_artists, &artist_ids);
-                    let release_artist_roles =
-                        relink(&release_artist_roles, &artist_ids, "release artist role", |role| {
-                            &mut role.artist_id
+                    let track_people = relink_track_people(&track_people, &person_ids);
+                    let release_person_roles =
+                        relink(&release_person_roles, &person_ids, "release artist role", |role| {
+                            &mut role.person_id
                         });
-                    let track_artist_roles =
-                        relink(&track_artist_roles, &artist_ids, "track artist role", |role| {
-                            &mut role.artist_id
+                    let track_person_roles =
+                        relink(&track_person_roles, &person_ids, "track artist role", |role| {
+                            &mut role.person_id
                         });
-                    let work_artists = relink(&work_artists, &artist_ids, "work artist", |link| {
-                        &mut link.artist_id
+                    let work_people = relink(&work_people, &person_ids, "work artist", |link| {
+                        &mut link.person_id
                     });
 
                     // A new album that takes its release group's id with no
@@ -561,7 +561,7 @@ impl ImportTables {
                     // prepared: the import writes it whole either way.
                     if let Some(album) = &album {
                         upsert_album_row(tx, album)?;
-                        replace_album_artists(tx, &album.id, &album_artists, &now)?;
+                        replace_album_people(tx, &album.id, &album_people, &now)?;
                     }
 
                     insert_release_row(tx, &release, &pressing_write(&pressing))
@@ -582,16 +582,16 @@ impl ImportTables {
                         insert_work_row(tx, work)?;
                     }
 
-                    for work_artist in &work_artists {
-                        insert_work_artist_row(tx, work_artist)?;
+                    for work_person in &work_people {
+                        insert_work_person_row(tx, work_person)?;
                     }
 
                     for work_part in &work_parts {
                         insert_work_part_row(tx, work_part)?;
                     }
 
-                    for role in &release_artist_roles {
-                        insert_release_artist_role_row(tx, role)?;
+                    for role in &release_person_roles {
+                        insert_release_person_role_row(tx, role)?;
                     }
 
                     for medium in &mediums {
@@ -605,16 +605,16 @@ impl ImportTables {
                         insert_track_row(tx, track)?;
                     }
 
-                    for ta in &track_artists {
-                        insert_track_artist_row(tx, ta)?;
+                    for ta in &track_people {
+                        insert_track_person_row(tx, ta)?;
                     }
 
                     for track_work in &track_works {
                         insert_track_work_row(tx, track_work)?;
                     }
 
-                    for role in &track_artist_roles {
-                        insert_track_artist_role_row(tx, role)?;
+                    for role in &track_person_roles {
+                        insert_track_person_role_row(tx, role)?;
                     }
 
                     for (row, file) in rows_to_insert.iter().zip(original_file_ids) {
@@ -666,9 +666,9 @@ impl ImportTables {
                         upsert_cover_row(tx, cover, staged)?;
                     }
                     for (((image, _), file), picture_id) in
-                        artist_images.iter().zip(&artist_file_ids).zip(&artist_picture_ids)
+                        person_images.iter().zip(&person_file_ids).zip(&person_picture_ids)
                     {
-                        keep_artist_picture_row(tx, picture_id, image, file)?;
+                        keep_person_picture_row(tx, picture_id, image, file)?;
                     }
 
                     Ok(release.album_id)
@@ -681,18 +681,18 @@ impl ImportTables {
 impl ImportTables {
     /// Resolve `credits` against the library as it stands, without writing:
     /// what an import committing them now would link and create.
-    pub(crate) async fn resolve_artists(
+    pub(crate) async fn resolve_people(
         &self,
-        credits: &[DbArtist],
+        credits: &[DbPerson],
         picked: &[String],
     ) -> Result<
-        bae_records::records::artist_resolution::ResolvedArtists,
+        bae_records::records::person_resolution::ResolvedPeople,
         bae_records::IdentityWriteError,
     > {
         let (credits, picked) = (credits.to_vec(), picked.to_vec());
         self.store
             .read_coven(move |sql| {
-                ArtistCredits { credits: &credits, picked: &picked }
+                PersonCredits { credits: &credits, picked: &picked }
                     .resolve_on(&sql, GonePicked::Refuse)
             })
             .await

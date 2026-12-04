@@ -240,7 +240,7 @@ internal fun PersonRowContent(
                 art = row.member.picture,
                 missing = row.member.picture == null,
                 inset = true,
-                onClick = { opens.onPerson(row.member.artistId) },
+                onClick = { opens.onPerson(row.member.personId) },
             )
         }
 

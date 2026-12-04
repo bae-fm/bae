@@ -85,9 +85,9 @@ impl ImportingLibrary {
         let key = self.scanned_folder(root, name).await;
         self.import.select_candidate_file_tags(key.clone()).await.unwrap();
         self.import
-            .set_candidate_album_artists(
+            .set_candidate_album_people(
                 &key,
-                vec![bae_import::Credited::plain(bae_import::ArtistAssignment::named(artist))],
+                vec![bae_import::Credited::plain(bae_import::PersonAssignment::named(artist))],
             )
             .await
             .unwrap();
@@ -315,9 +315,9 @@ async fn selected_folders_from_different_roots_import_as_one_release() {
         .unwrap();
     fixture
         .import
-        .set_candidate_album_artists(
+        .set_candidate_album_people(
             &key,
-            vec![bae_import::Credited::plain(bae_import::ArtistAssignment::named(
+            vec![bae_import::Credited::plain(bae_import::PersonAssignment::named(
                 "Combined Artist",
             ))],
         )
@@ -442,8 +442,8 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
 
     let numeric_id =
         || (coven::IdSource::new_id(&coven::UuidIds).as_u128() % u128::from(u64::MAX)) as u64;
-    let album_artist_id = numeric_id();
-    let track_artist_id = numeric_id();
+    let album_person_id = numeric_id();
+    let track_person_id = numeric_id();
     let source_release_id = numeric_id().to_string();
     fakes.seed_discogs_release(
         &source_release_id,
@@ -452,13 +452,13 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
             "title": "Album Title",
             "year": 2020,
             "formats": [{ "name": "CD" }],
-            "artists": [{ "id": album_artist_id, "name": "Album Artist" }],
+            "artists": [{ "id": album_person_id, "name": "Album Artist" }],
             "tracklist": [
                 {
                     "position": "1",
                     "title": "Track One",
                     "duration": "0:01",
-                    "artists": [{ "id": track_artist_id, "name": "Track Artist" }],
+                    "artists": [{ "id": track_person_id, "name": "Track Artist" }],
                 },
                 { "position": "2", "title": "Track Two", "duration": "0:01" },
             ],
@@ -488,8 +488,8 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
         &format!("/discogs-artist-{}.png", coven::IdSource::new_id(&coven::UuidIds)),
         bae_catalogs::test_image_host::cover_png(),
     );
-    fakes.seed_discogs_artist_image(&album_artist_id.to_string(), None);
-    fakes.seed_discogs_artist_image(&track_artist_id.to_string(), Some(picture_url));
+    fakes.seed_discogs_artist_image(&album_person_id.to_string(), None);
+    fakes.seed_discogs_artist_image(&track_person_id.to_string(), Some(picture_url));
 
     fixture.import(&key).await.unwrap_or_else(|error| panic!("import failed: {error}"));
 
@@ -508,7 +508,7 @@ async fn an_imported_artist_is_searchable_with_its_picture() {
     let result = rows
         .into_iter()
         .find(|result| {
-            result.artist.discogs_artist_id.as_deref() == Some(&track_artist_id.to_string())
+            result.artist.discogs_artist_id.as_deref() == Some(&track_person_id.to_string())
         })
         .expect("the track artist is searchable");
     let image = result.image.expect("the searched artist shows its picture");

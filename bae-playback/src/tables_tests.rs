@@ -31,7 +31,7 @@ pub(super) async fn release_db(
     count: usize,
 ) -> (Store, bae_util::test_files::TestFolder, Vec<String>) {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = test_records(&db);
     records
         .insert_release_medium(&bae_records::DbReleaseMedium::new_test(RELEASE_A))
@@ -52,7 +52,7 @@ pub(super) async fn single_track_releases_db(
     count: usize,
 ) -> (Store, bae_util::test_files::TestFolder, Vec<String>) {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
-    seed_artist_album_release(&db).await;
+    seed_person_album_release(&db).await;
     let records = test_records(&db);
     let mut track_ids = Vec::new();
     for index in 0..count {

@@ -5,7 +5,7 @@
 use crate::preparations::{CandidateAsRead, CandidatePreparation};
 use crate::tables::CandidateStateRefusal;
 use crate::tables::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, ImportTables};
-use crate::{CandidateDraft, TrackArtistAssignments};
+use crate::{CandidateDraft, TrackPersonAssignments};
 
 impl ImportTables {
     /// Record the cover the person chose for this candidate, with the bytes
@@ -52,18 +52,18 @@ impl ImportTables {
     /// Replace the candidate's ordered album-artist override. An empty list is
     /// refused because every savable album has an artist; deleting the whole
     /// candidate edit resets the override to its metadata draft.
-    pub async fn set_album_artists_prepared(
+    pub async fn set_album_people_prepared(
         &self,
         candidate_path: &crate::CandidateKey,
         read: &CandidateAsRead,
         assignments: &[crate::Credited],
     ) -> Result<u64, crate::ImportError> {
         if assignments.is_empty() {
-            return Err(crate::EditValidationError::NoAlbumArtist.into());
+            return Err(crate::EditValidationError::NoAlbumPerson.into());
         }
         let assignments = assignments.to_vec();
         self.edit_read_candidate(candidate_path, read, move |prep| {
-            prep.metadata.draft.album_artist_assignments = assignments;
+            prep.metadata.draft.album_person_assignments = assignments;
             Ok(())
         })
         .await
@@ -82,18 +82,18 @@ impl ImportTables {
         .await
     }
 
-    pub async fn set_track_artists_prepared(
+    pub async fn set_track_people_prepared(
         &self,
         candidate_path: &crate::CandidateKey,
         read: &CandidateAsRead,
         track_ids: &[String],
-        assignments: &TrackArtistAssignments,
+        assignments: &TrackPersonAssignments,
     ) -> Result<u64, crate::ImportError> {
         if track_ids.is_empty() {
             return Err(TrackEditRefusal::NoTrackNamed.into());
         }
         self.edit_read_candidate(candidate_path, read, |prep| {
-            fill_track_artists(&mut prep.metadata.draft, track_ids, assignments)
+            fill_track_people(&mut prep.metadata.draft, track_ids, assignments)
         })
         .await
     }
@@ -203,14 +203,14 @@ fn apply_track_edit(
         return Err(TrackEditRefusal::AudioChanged(row.id.clone()).into());
     }
     track.edit.title.clone_from(&row.title);
-    track.edit.artist_assignments.clone_from(&row.artist_assignments);
+    track.edit.person_assignments.clone_from(&row.person_assignments);
     Ok(())
 }
 
-fn fill_track_artists(
+fn fill_track_people(
     draft: &mut CandidateDraft,
     track_ids: &[String],
-    assignments: &TrackArtistAssignments,
+    assignments: &TrackPersonAssignments,
 ) -> Result<(), crate::ImportError> {
     for track_id in track_ids {
         let track = draft
@@ -218,7 +218,7 @@ fn fill_track_artists(
             .iter_mut()
             .find(|track| &track.edit.id == track_id)
             .ok_or_else(|| TrackEditRefusal::NotARow(track_id.clone()))?;
-        track.edit.artist_assignments = assignments.clone();
+        track.edit.person_assignments = assignments.clone();
     }
     Ok(())
 }

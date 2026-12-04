@@ -156,7 +156,7 @@ struct ReleaseEditorView: View {
         return ReleaseEditorCard(
             values: { session.values },
             pressingOffers: draft.pressingOffers,
-            albumArtists: draft.albumArtists,
+            albumPeople: draft.albumPeople,
             writer: session.fieldWriter,
             cover: ReleaseCover(
                 content: draft.cover.map { .libraryImage($0) },

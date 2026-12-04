@@ -1,9 +1,9 @@
 use super::*;
 
-mod artist_credits;
 mod direct_entry;
 mod external;
 mod file_metadata;
+mod person_credits;
 
 /// A Discogs release with rich pressing fields, used to assert that a picked
 /// release seeds them.

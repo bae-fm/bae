@@ -72,18 +72,18 @@ fn reading(album: ArtistCredit, tracks: Vec<TrackValues>) -> ReleaseValues {
 }
 
 /// The library artist each of `rows`' artist rows commits as, by row id.
-async fn library_artists(
+async fn library_people(
     rows: &bae_records::ReleaseRows,
 ) -> std::collections::HashMap<String, String> {
-    committed_artists(rows).await
+    committed_people(rows).await
 }
 
 /// The library artist the album's first credit commits as.
-fn album_artist(
+fn album_person(
     rows: &bae_records::ReleaseRows,
     committed: &std::collections::HashMap<String, String>,
 ) -> String {
-    committed[&rows.album_artists[0].artist_id].clone()
+    committed[&rows.album_people[0].person_id].clone()
 }
 
 /// A Discogs artist credited in a role on the release and in another on a
@@ -105,16 +105,16 @@ async fn one_artist_credited_in_roles_on_the_release_and_a_track_commits_once() 
 
     let rows = committed_rows(values);
 
-    let committed = library_artists(&rows).await;
-    let release_role = &rows.release_artist_roles[0];
-    let track_role = &rows.track_artist_roles[0];
+    let committed = library_people(&rows).await;
+    let release_role = &rows.release_person_roles[0];
+    let track_role = &rows.track_person_roles[0];
     assert_eq!(release_role.role, CreditedAs::of(CreditRoleKind::Composer));
     assert_eq!(track_role.role, CreditedAs::of(CreditRoleKind::Writer));
-    let composer = committed[&release_role.artist_id].clone();
-    assert_eq!(committed[&track_role.artist_id], composer);
-    assert_ne!(album_artist(&rows, &committed), composer);
-    assert!(!rows.album_artists.iter().any(|link| committed[&link.artist_id] == composer));
-    assert!(!rows.track_artists.iter().any(|link| committed[&link.artist_id] == composer));
+    let composer = committed[&release_role.person_id].clone();
+    assert_eq!(committed[&track_role.person_id], composer);
+    assert_ne!(album_person(&rows, &committed), composer);
+    assert!(!rows.album_people.iter().any(|link| committed[&link.person_id] == composer));
+    assert!(!rows.track_people.iter().any(|link| committed[&link.person_id] == composer));
 }
 
 /// A role, track role or work credit names its artist by its own name and
@@ -162,26 +162,26 @@ fn role_and_work_credits_link_the_names_their_catalogs_printed() {
     let name_of = |credit: &Option<bae_records::credits::CreditName>| {
         credit.as_ref().map(|credit| credit.name.clone())
     };
-    assert_eq!(name_of(&rows.release_artist_roles[0].credit).as_deref(), Some("Composer Printed"));
-    assert_eq!(name_of(&rows.track_artist_roles[0].credit).as_deref(), Some("Composer Printed"));
+    assert_eq!(name_of(&rows.release_person_roles[0].credit).as_deref(), Some("Composer Printed"));
+    assert_eq!(name_of(&rows.track_person_roles[0].credit).as_deref(), Some("Composer Printed"));
     assert_eq!(
-        name_of(&rows.work_graph.work_artists[0].credit).as_deref(),
+        name_of(&rows.work_graph.work_people[0].credit).as_deref(),
         Some("Composer Printed")
     );
     let plain = rows
         .artists
         .iter()
-        .find(|artist| artist.id == rows.release_artist_roles[1].artist_id)
+        .find(|artist| artist.id == rows.release_person_roles[1].person_id)
         .expect("a role names its artist row");
     assert_eq!(
-        name_of(&rows.release_artist_roles[1].credit).as_deref(),
+        name_of(&rows.release_person_roles[1].credit).as_deref(),
         Some(plain.name.as_str()),
         "a credit printing the artist's own name links none once written"
     );
     let composer = rows
         .artists
         .iter()
-        .find(|artist| artist.id == rows.release_artist_roles[0].artist_id)
+        .find(|artist| artist.id == rows.release_person_roles[0].person_id)
         .expect("a role names its artist row");
     assert_eq!(composer.name, "Composer Name");
 }
@@ -202,11 +202,11 @@ async fn an_id_less_role_credit_commits_as_the_album_artist_of_its_name() {
 
         let rows = committed_rows(values);
 
-        let committed = library_artists(&rows).await;
+        let committed = library_people(&rows).await;
 
         assert_eq!(
-            committed[&rows.release_artist_roles[0].artist_id],
-            album_artist(&rows, &committed),
+            committed[&rows.release_person_roles[0].person_id],
+            album_person(&rows, &committed),
             "{printed:?} commits as the album artist, not a duplicate"
         );
     }
@@ -227,15 +227,15 @@ async fn id_less_role_credits_of_one_name_commit_as_one_artist() {
 
     let rows = committed_rows(values);
 
-    let committed = library_artists(&rows).await;
+    let committed = library_people(&rows).await;
     let roles: Vec<_> = rows
-        .release_artist_roles
+        .release_person_roles
         .iter()
         .map(|role| {
             let row = rows
                 .artists
                 .iter()
-                .find(|artist| artist.id == role.artist_id)
+                .find(|artist| artist.id == role.person_id)
                 .expect("a role names its artist row");
             assert_eq!(row.name, "Shared Credited Name");
             committed[&row.id].clone()
@@ -265,10 +265,10 @@ async fn a_track_credit_by_the_album_artist_s_id_commits_as_the_album_artist() {
 
     let rows = committed_rows(values);
 
-    let committed = library_artists(&rows).await;
+    let committed = library_people(&rows).await;
     assert!(
-        rows.track_artists.iter().any(|link| link.track_id == rows.tracks[0].id
-            && committed[&link.artist_id] == album_artist(&rows, &committed)),
+        rows.track_people.iter().any(|link| link.track_id == rows.tracks[0].id
+            && committed[&link.person_id] == album_person(&rows, &committed)),
         "the album artist is not duplicated by a track credit"
     );
 }
@@ -304,7 +304,7 @@ fn a_known_musicbrainz_id_keeps_a_same_name_artist_without_one_apart() {
         .find(|artist| artist.musicbrainz_artist_id.is_none())
         .expect("the album artist's row, with no id");
     assert_ne!(album_row.id, composer.id, "the composer is a row of its own");
-    assert!(rows.track_artist_roles.iter().any(|role| role.artist_id == composer.id));
+    assert!(rows.track_person_roles.iter().any(|role| role.person_id == composer.id));
 
     let values = reading(
         artist("Artist Name A", Some("artist-1"), None),
@@ -346,7 +346,7 @@ async fn two_musicbrainz_ids_of_one_name_commit_as_two_artists() {
 
     let rows = committed_rows(values);
 
-    let committed = library_artists(&rows).await;
+    let committed = library_people(&rows).await;
     let named: std::collections::HashSet<_> = rows
         .artists
         .iter()
@@ -385,10 +385,10 @@ fn a_track_s_own_credit_links_to_that_track_only() {
         .find(|artist| artist.musicbrainz_artist_id.as_deref() == Some("artist-guest"))
         .expect("the guest's row");
     assert!(rows
-        .track_artists
+        .track_people
         .iter()
-        .any(|link| link.track_id == rows.tracks[1].id && link.artist_id == guest.id));
-    assert!(!rows.track_artists.iter().any(|link| link.track_id == rows.tracks[0].id));
+        .any(|link| link.track_id == rows.tracks[1].id && link.person_id == guest.id));
+    assert!(!rows.track_people.iter().any(|link| link.track_id == rows.tracks[0].id));
 }
 
 /// A work and its part, each composed by one artist, commit as two work rows
@@ -444,14 +444,14 @@ async fn one_composer_of_a_work_and_its_part_commits_as_one_artist() {
         .work_parts
         .iter()
         .any(|part| part.parent_work_id == parent && part.child_work_id == child));
-    let committed = library_artists(&rows).await;
-    let composer = committed[&graph.work_artists[0].artist_id].clone();
+    let committed = library_people(&rows).await;
+    let composer = committed[&graph.work_people[0].person_id].clone();
     assert_eq!(
-        graph.work_artists.iter().filter(|link| committed[&link.artist_id] == composer).count(),
+        graph.work_people.iter().filter(|link| committed[&link.person_id] == composer).count(),
         2
     );
-    assert!(!rows.album_artists.iter().any(|link| committed[&link.artist_id] == composer));
-    assert!(!rows.track_artists.iter().any(|link| committed[&link.artist_id] == composer));
+    assert!(!rows.album_people.iter().any(|link| committed[&link.person_id] == composer));
+    assert!(!rows.track_people.iter().any(|link| committed[&link.person_id] == composer));
 }
 
 /// The editor seed for a release: its reading's editable values.
@@ -473,13 +473,13 @@ fn seed_carries_every_album_artist() {
 
     let names: Vec<&str> = edit
         .metadata
-        .album_artist_assignments
+        .album_person_assignments
         .iter()
         .map(|assignment| match assignment {
-            crate::Credited { artist: crate::ArtistAssignment::Credit { credit }, .. } => {
+            crate::Credited { artist: crate::PersonAssignment::Credit { credit }, .. } => {
                 credit.name.as_str()
             }
-            crate::Credited { artist: crate::ArtistAssignment::Picked { .. }, .. } => {
+            crate::Credited { artist: crate::PersonAssignment::Picked { .. }, .. } => {
                 panic!("a parsed source artist is not a library selection")
             }
         })
@@ -497,21 +497,21 @@ fn seed_per_track_artist_override() {
     let edit = seed_for(&response);
 
     assert_eq!(
-        edit.metadata.tracks[0].artist_assignments,
-        crate::TrackArtistAssignments::AlbumArtists
+        edit.metadata.tracks[0].person_assignments,
+        crate::TrackPersonAssignments::AlbumPeople
     );
     assert_eq!(
-        edit.metadata.tracks[1].artist_assignments,
-        crate::TrackArtistAssignments::AlbumArtists
+        edit.metadata.tracks[1].person_assignments,
+        crate::TrackPersonAssignments::AlbumPeople
     );
-    let crate::TrackArtistAssignments::Explicit(assignments) =
-        &edit.metadata.tracks[2].artist_assignments
+    let crate::TrackPersonAssignments::Explicit(assignments) =
+        &edit.metadata.tracks[2].person_assignments
     else {
         panic!("the guest credit is explicit")
     };
     assert!(matches!(
         assignments.as_slice(),
-        [crate::Credited { artist: crate::ArtistAssignment::Credit { credit }, .. }]
+        [crate::Credited { artist: crate::PersonAssignment::Credit { credit }, .. }]
             if credit.name == "Guest Artist"
                 && credit.musicbrainz_artist_id.as_deref() == Some("mb-guest")
     ));

@@ -47,8 +47,8 @@ internal class PagedLists(
         pageReads(BridgePagedList.Composers(listOf(sortCriterion)), ::composerRows)
 
     /** One composer's page rows, a page at a time. */
-    internal fun composerPagePages(artistId: String): PageReads<BridgeComposerDetailRow> =
-        pageReads(BridgePagedList.ComposerPage(artistId), ::composerPageRows)
+    internal fun composerPagePages(personId: String): PageReads<BridgeComposerDetailRow> =
+        pageReads(BridgePagedList.ComposerPage(personId), ::composerPageRows)
 
     /** The albums library search lists for [query] as a media browser lists them, in title order. */
     internal fun searchAlbumPages(query: String): PageReads<BridgeAlbumSearchResult> =

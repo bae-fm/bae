@@ -9,11 +9,11 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
     assert_eq!(
         names,
         BTreeSet::from([
-            "artists",
-            "artist_merges",
-            "artist_credits",
+            "people",
+            "person_merges",
+            "person_credits",
             "albums",
-            "album_artists",
+            "album_people",
             "releases",
             "release_records",
             "release_mediums",
@@ -24,13 +24,13 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "label_merges",
             "release_labels",
             "tracks",
-            "track_artists",
+            "track_people",
             "works",
-            "work_artists",
+            "work_people",
             "work_parts",
             "track_works",
-            "release_artist_roles",
-            "track_artist_roles",
+            "release_person_roles",
+            "track_person_roles",
             "release_files",
             "audio_formats",
             "audio_format_segments",
@@ -40,40 +40,40 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             "release_file_previews",
             "release_embedded_pictures",
             "release_embedded_picture_files",
-            "artist_images",
-            "artist_main_pictures",
-            "artist_texts",
-            "artist_links",
-            "artist_members",
+            "person_images",
+            "person_main_pictures",
+            "person_texts",
+            "person_links",
+            "person_members",
         ])
     );
     for table in &tables {
         let shared = matches!(
             table.name(),
-            "artists"
-                | "artist_merges"
-                | "artist_credits"
+            "people"
+                | "person_merges"
+                | "person_credits"
                 | "albums"
                 | "release_records"
                 | "labels"
                 | "label_merges"
                 | "works"
-                | "work_artists"
+                | "work_people"
                 | "work_parts"
                 | "covers"
                 | "release_file_previews"
-                | "artist_main_pictures"
-                | "artist_texts"
-                | "artist_members"
+                | "person_main_pictures"
+                | "person_texts"
+                | "person_members"
         );
         assert_eq!(
             table.identity(),
             if shared { &RowIdentity::SharedKey } else { &RowIdentity::IndependentUuid }
         );
         let keys: &[&str] = match table.name() {
-            "artist_credits" => &["artist_id", "name_key"],
-            "artist_texts" => &["artist_id", "language"],
-            "artist_members" => &["band_id", "member_id"],
+            "person_credits" => &["person_id", "name_key"],
+            "person_texts" => &["person_id", "language"],
+            "person_members" => &["band_id", "member_id"],
             "audio_segment_scrub_points" => &["audio_format_segment_id"],
             "carved_tracks" => &["track_id"],
             "release_embedded_picture_files" => &["picture_id", "release_file_id"],
@@ -95,7 +95,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
         let large_bound = Binding::Bound { limit: 16 * 1024 * 1024 };
         let expected: &[(&str, &Binding, bool)] = match table.name() {
             "release_files" => &[("file", &Binding::Trailing, false)],
-            "artist_images" | "release_file_previews" => &[("file", &bound, false)],
+            "person_images" | "release_file_previews" => &[("file", &bound, false)],
             "release_embedded_pictures" => {
                 &[("preview_file", &bound, false), ("original_file", &Binding::Trailing, false)]
             }
@@ -126,7 +126,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
             (COVER_ORIGINALS_NAMESPACE, &Provenance::AppProvided, 512 * 1024 * 1024),
             (RELEASE_PREVIEWS_NAMESPACE, &Provenance::AppProvided, 1024 * 1024 * 1024),
             (EMBEDDED_PICTURES_NAMESPACE, &Provenance::AppProvided, 512 * 1024 * 1024),
-            (ARTIST_IMAGES_NAMESPACE, &Provenance::AppProvided, 256 * 1024 * 1024),
+            (PERSON_IMAGES_NAMESPACE, &Provenance::AppProvided, 256 * 1024 * 1024),
         ]
     );
     assert_eq!(
@@ -142,7 +142,7 @@ fn library_declarations_match_the_store_audience_and_file_contract() {
 const DEVICE_LOCAL_TABLES: &[&str] = &[
     // The artist each artist shows as, kept from the artists and their
     // merges by local triggers.
-    "artist_shown_as",
+    "person_shown_as",
     // The label each label shows as, kept the same way from the labels and
     // their merges.
     "label_shown_as",

@@ -5,13 +5,13 @@
 //! leaves unstated, keeps the draft's value. Codes compare exactly — a catalog
 //! number by `text_match::catalog_key`, a barcode by
 //! `barcode::comparison_key` — album titles by `text_match::bare_album_title`
-//! squashed, artists by `text_match::same_artist_name`, label names by
+//! squashed, artists by `text_match::same_person_name`, label names by
 //! `text_match::same_label_name`, and track titles position by position by
 //! `text_match::track_title_key`, each draft track by the position of its
 //! audio among the folder's. The tracks agree only where every row lists as
 //! many as the folder has.
 
-use crate::{CandidateDraft, Credited, RawLabelEdit, RawReleaseEdit, TrackArtistAssignments};
+use crate::{CandidateDraft, Credited, RawLabelEdit, RawReleaseEdit, TrackPersonAssignments};
 use bae_types::text_match;
 
 /// What picking one offered row reads onto the folder: its editable fields,
@@ -59,10 +59,10 @@ pub(crate) fn shared_draft(
     }
     if let Some(artists) = agreed(
         offered,
-        |row| (!row.album_artist_assignments.is_empty()).then_some(&row.album_artist_assignments),
-        |a, b| same_artists(a, b),
+        |row| (!row.album_person_assignments.is_empty()).then_some(&row.album_person_assignments),
+        |a, b| same_people(a, b),
     ) {
-        draft.album_artist_assignments = artists.clone();
+        draft.album_person_assignments = artists.clone();
     }
     if let Some(year) = agreed(offered, |row| stated(&row.album_year), |a, b| a == b) {
         draft.album_year = year.to_string();
@@ -134,10 +134,10 @@ pub(crate) fn shared_draft(
             }
             if let Some(artists) = agreed(
                 offered,
-                |row| Some(&row.tracks[position].artist_assignments),
-                |a, b| same_track_artists(a, b),
+                |row| Some(&row.tracks[position].person_assignments),
+                |a, b| same_track_people(a, b),
             ) {
-                edit.artist_assignments = artists.clone();
+                edit.person_assignments = artists.clone();
             }
         }
     }
@@ -202,23 +202,23 @@ fn same_track_title(a: &str, b: &str) -> bool {
 
 /// Whether two readings credit the same artists in the same places, printed
 /// alike: the same artist names, printed names and joins.
-fn same_artists(a: &[Credited], b: &[Credited]) -> bool {
+fn same_people(a: &[Credited], b: &[Credited]) -> bool {
     a.len() == b.len()
         && a.iter().zip(b).all(|(a, b)| {
-            text_match::same_artist_name(a.artist.name(), b.artist.name())
+            text_match::same_person_name(a.artist.name(), b.artist.name())
                 && a.artist.printed() == b.artist.printed()
                 && a.join == b.join
         })
 }
 
-fn same_track_artists(a: &TrackArtistAssignments, b: &TrackArtistAssignments) -> bool {
+fn same_track_people(a: &TrackPersonAssignments, b: &TrackPersonAssignments) -> bool {
     match (a, b) {
-        (TrackArtistAssignments::AlbumArtists, TrackArtistAssignments::AlbumArtists) => true,
-        (TrackArtistAssignments::Explicit(a), TrackArtistAssignments::Explicit(b)) => {
-            same_artists(a, b)
+        (TrackPersonAssignments::AlbumPeople, TrackPersonAssignments::AlbumPeople) => true,
+        (TrackPersonAssignments::Explicit(a), TrackPersonAssignments::Explicit(b)) => {
+            same_people(a, b)
         }
-        (TrackArtistAssignments::AlbumArtists, TrackArtistAssignments::Explicit(_))
-        | (TrackArtistAssignments::Explicit(_), TrackArtistAssignments::AlbumArtists) => false,
+        (TrackPersonAssignments::AlbumPeople, TrackPersonAssignments::Explicit(_))
+        | (TrackPersonAssignments::Explicit(_), TrackPersonAssignments::AlbumPeople) => false,
     }
 }
 

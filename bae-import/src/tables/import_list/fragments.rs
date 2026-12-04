@@ -83,16 +83,16 @@ coven::fragment!(
 // album's, part 0, then each track's that names its own, part 1, each with how
 // its credits stand.
 coven::fragment!(
-    DraftArtistFields with keys(candidate_key BLOB) {
+    DraftPersonFields with keys(candidate_key BLOB) {
         part: i64,
         track_id: Option<String>,
         field: String
     },
     r#"
     SELECT standing.part, standing.track_id, standing.field
-    FROM @bae_records::records::artist_standing::ArtistFieldStanding(
+    FROM @bae_records::records::person_standing::ArtistFieldStanding(
         raw: (SELECT credit.part, credit.track_id, credit.position, credit.assignment_kind,
-                   credit.artist_id, credit.name, credit.sort_name,
+                   credit.person_id, credit.name, credit.sort_name,
                    credit.musicbrainz_artist_id, credit.discogs_artist_id,
                    credit.credit_key, credit.credited_as, credit.join_phrase
                FROM keys
@@ -112,7 +112,7 @@ coven::fragment!(
     SELECT keys.candidate_key AS mapping_key, (
             WITH artist_field AS MATERIALIZED (
             SELECT standing.part, standing.track_id, standing.field
-            FROM @crate::tables::import_list::fragments::DraftArtistFields(
+            FROM @crate::tables::import_list::fragments::DraftPersonFields(
                 keys: (SELECT keys.candidate_key AS candidate_key)) AS standing
             ), candidate AS (
             SELECT scan.content_hash
@@ -353,7 +353,7 @@ coven::fragment!(
     SELECT keys.candidate_key AS artist_field_key, (
             WITH artist_field AS MATERIALIZED (
             SELECT standing.part, standing.track_id, standing.field
-            FROM @crate::tables::import_list::fragments::DraftArtistFields(
+            FROM @crate::tables::import_list::fragments::DraftPersonFields(
                 keys: (SELECT keys.candidate_key AS candidate_key)) AS standing
         ) SELECT field
         FROM artist_field

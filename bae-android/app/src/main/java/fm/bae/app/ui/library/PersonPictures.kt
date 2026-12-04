@@ -49,13 +49,13 @@ private val logger = BaeLogger("bae.PersonPictures")
 internal val PICTURE_TILE = 116.dp
 
 /**
- * The action that adds a picture to [artistId]: it opens the system's photo picker and keeps the picked image, the
+ * The action that adds a picture to [personId]: it opens the system's photo picker and keeps the picked image, the
  * person's first picture becoming their main one. A file that cannot be read is the person's to hear of.
  */
 @Composable
 internal fun rememberPictureAdder(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
 ): () -> Unit {
     val scope = rememberScreenScope()
     val context = LocalContext.current
@@ -66,8 +66,8 @@ internal fun rememberPictureAdder(
             scope.launch {
                 try {
                     val bytes = readPickedImage(context, uri)
-                    session.messages.perform("keep a picture of $artistId") {
-                        session.appHandle.keepPersonPicture(artistId, bytes, null)
+                    session.messages.perform("keep a picture of $personId") {
+                        session.appHandle.keepPersonPicture(personId, bytes, null)
                     }
                 } catch (e: IOException) {
                     logger.error("could not read the picked picture", e)
@@ -79,21 +79,21 @@ internal fun rememberPictureAdder(
 }
 
 /**
- * The pictures screen of the person [artistId]: the pictures kept for them, then each linked source's pictures as it
+ * The pictures screen of the person [personId]: the pictures kept for them, then each linked source's pictures as it
  * answers. The person opens a picture to make a kept one the main picture or remove it, or to keep a source's. Add
  * picture… is in the bar, and Close returns to the editor.
  */
 @Composable
 internal fun PersonPicturesScreen(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     onClose: () -> Unit,
 ) {
-    val read = rememberPersonRead(session, artistId, "a person's pictures") { it.personPictures(artistId) }
+    val read = rememberPersonRead(session, personId, "a person's pictures") { it.personPictures(personId) }
     val sources =
-        rememberPersonRead(session, artistId, "a person's source pictures") { it.personSourcePictures(artistId) }
-    val add = rememberPictureAdder(session, artistId)
-    var opened by remember(artistId) { mutableStateOf<ViewedPicture?>(null) }
+        rememberPersonRead(session, personId, "a person's source pictures") { it.personSourcePictures(personId) }
+    val add = rememberPictureAdder(session, personId)
+    var opened by remember(personId) { mutableStateOf<ViewedPicture?>(null) }
     PersonPicturesPage(
         pictures = read.value,
         failure = { listOf(read.state, sources.state).firstNotNullOfOrNull { it as? LiveValue.Failed } },
@@ -114,7 +114,7 @@ internal fun PersonPicturesScreen(
         },
     )
     opened?.let { viewed ->
-        val kept = (viewed as? ViewedPicture.Source)?.let { rememberKeptRead(session, artistId, it.address) }
+        val kept = (viewed as? ViewedPicture.Source)?.let { rememberKeptRead(session, personId, it.address) }
         PersonPictureViewer(
             viewed = viewed,
             kept = { kept?.state },
@@ -122,7 +122,7 @@ internal fun PersonPicturesScreen(
             onClose = { opened = null },
             onAct = { act ->
                 if (act != PictureAct.KEEP) opened = null
-                session.messages.perform("${act.name} a picture of $artistId") { act.run(session, artistId, viewed) }
+                session.messages.perform("${act.name} a picture of $personId") { act.run(session, personId, viewed) }
             },
         )
     }
@@ -132,11 +132,11 @@ internal fun PersonPicturesScreen(
 @Composable
 private fun rememberKeptRead(
     session: OpenLibrary,
-    artistId: String,
+    personId: String,
     address: String,
 ): SettingsRead<Boolean> =
-    rememberPersonRead(session, artistId, "a person's kept source picture", listOf(address)) {
-        it.keptSourcePicture(artistId, address)
+    rememberPersonRead(session, personId, "a person's kept source picture", listOf(address)) {
+        it.keptSourcePicture(personId, address)
     }
 
 /**

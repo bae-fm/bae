@@ -248,6 +248,6 @@ internal class FakeComposerPage(
 internal class FakeComposerList :
     FakeList<BridgeComposerSummary>(
         emptyList(),
-        idOf = { it.artistId },
+        idOf = { it.personId },
         wrap = { BridgeListRows.Composers(it) },
     )

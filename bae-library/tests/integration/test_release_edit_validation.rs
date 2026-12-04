@@ -7,14 +7,14 @@
 //! `LibraryManager::apply_release_metadata_user_edit`. These tests drive that
 //! write path the way those surfaces do, with no editor in front of it.
 
-use bae_import::{ArtistAssignment, ReleaseMetadataEdit, TrackArtistAssignments, TrackUserEdit};
+use bae_import::{PersonAssignment, ReleaseMetadataEdit, TrackPersonAssignments, TrackUserEdit};
 use bae_library::LibraryError;
-use bae_records::{DbAlbum, DbArtist, DbRelease, DbTrack};
+use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 use time::UtcDateTime;
 
 /// One album, one release, one track — enough for an edit to land on.
 async fn seed(records: &bae_records::Records) -> (String, String) {
-    let artist = DbArtist {
+    let artist = DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: "Original Artist".to_string(),
         sort_name: None,
@@ -51,7 +51,7 @@ async fn seed(records: &bae_records::Records) -> (String, String) {
         stated_length_ms: None,
         created_at: UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     records.insert_album(&album).await.unwrap();
     records.insert_release(&release).await.unwrap();
     records
@@ -64,18 +64,18 @@ async fn seed(records: &bae_records::Records) -> (String, String) {
 
 /// A wire edit built field-for-field, exactly as `bae-automation`'s
 /// `release_user_edit` builds one from an MCP tool call — no shaping, no trimming.
-fn wire_edit(album_title: &str, album_artist_seed_names: &[&str]) -> ReleaseMetadataEdit {
+fn wire_edit(album_title: &str, album_person_seed_names: &[&str]) -> ReleaseMetadataEdit {
     ReleaseMetadataEdit {
         album_title: album_title.to_string(),
-        album_artist_assignments: album_artist_seed_names
+        album_person_assignments: album_person_seed_names
             .iter()
-            .map(|name| bae_import::Credited::plain(ArtistAssignment::named(*name)))
+            .map(|name| bae_import::Credited::plain(PersonAssignment::named(*name)))
             .collect(),
         album_year: None,
         pressing: Default::default(),
         tracks: vec![TrackUserEdit {
             title: "Original Track".to_string(),
-            artist_assignments: TrackArtistAssignments::AlbumArtists,
+            person_assignments: TrackPersonAssignments::AlbumPeople,
             file: None,
         }],
     }
@@ -87,7 +87,7 @@ fn wire_edit(album_title: &str, album_artist_seed_names: &[&str]) -> ReleaseMeta
 /// leaves the stored row untouched.
 #[tokio::test]
 async fn invalid_edits_are_rejected_on_the_write_path() {
-    for (case, album_title, album_artist_seed_names) in [
+    for (case, album_title, album_person_seed_names) in [
         ("an empty album title", "", &["Artist Alpha"][..]),
         ("a whitespace-only album title", "   ", &["Artist Alpha"][..]),
         ("an artist-less album", "Album Alpha", &[][..]),
@@ -101,7 +101,7 @@ async fn invalid_edits_are_rejected_on_the_write_path() {
             .manager()
             .apply_release_metadata_user_edit(
                 &release_id,
-                &wire_edit(album_title, album_artist_seed_names),
+                &wire_edit(album_title, album_person_seed_names),
             )
             .await;
 
@@ -152,7 +152,7 @@ async fn new_artist_names_are_stored_trimmed() {
         .await
         .unwrap();
 
-    let artists = records.get_artists_for_album(&album_id).await.unwrap();
+    let artists = records.get_people_for_album(&album_id).await.unwrap();
     assert!(
         artists.iter().any(|a| a.artist.name == "Artist Alpha"),
         "expected a trimmed artist name, got {:?}",

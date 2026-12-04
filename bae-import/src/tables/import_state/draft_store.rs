@@ -5,10 +5,10 @@
 //! never reads the candidate as having no draft, no title or no artist on its
 //! way from one draft to the next.
 
-use super::draft_values::{insert_barcode_rows, insert_label_rows, store_album_artist_assignments};
+use super::draft_values::{insert_barcode_rows, insert_label_rows, store_album_person_assignments};
 use super::pane_rows::{insert_draft_body, insert_track_rows, store_track_row, EditRow};
 use super::*;
-use crate::{AudioFile, CandidateDraft, CandidateTrack, MetadataAuthor, TrackArtistAssignments};
+use crate::{AudioFile, CandidateDraft, CandidateTrack, MetadataAuthor, TrackPersonAssignments};
 use bae_store::WriteStatements as _;
 
 coven::write!(
@@ -85,11 +85,11 @@ pub(super) fn store_draft(
         sql.run(&DeleteDraftBarcodesParams { content_hash })?;
         insert_barcode_rows(sql, content_hash, &draft.pressing.barcodes)?;
     }
-    store_album_artist_assignments(
+    store_album_person_assignments(
         sql,
         content_hash,
-        &stored.album_artist_assignments,
-        &draft.album_artist_assignments,
+        &stored.album_person_assignments,
+        &draft.album_person_assignments,
     )?;
     let (was, body) = (DraftBody::of(stored), DraftBody::of(draft));
     if was == body {
@@ -122,7 +122,7 @@ pub(super) fn store_draft(
 #[derive(PartialEq)]
 struct TrackRow<'a> {
     title: &'a str,
-    takes_album_artists: bool,
+    takes_album_people: bool,
     place: &'a bae_types::mediums::TrackPlace,
     stated_length_ms: Option<u64>,
     file: &'a AudioFile,
@@ -132,9 +132,9 @@ impl<'a> TrackRow<'a> {
     fn of(track: &'a CandidateTrack) -> Self {
         Self {
             title: &track.edit.title,
-            takes_album_artists: matches!(
-                track.edit.artist_assignments,
-                TrackArtistAssignments::AlbumArtists
+            takes_album_people: matches!(
+                track.edit.person_assignments,
+                TrackPersonAssignments::AlbumPeople
             ),
             place: &track.place,
             stated_length_ms: track.stated_length_ms,
@@ -146,21 +146,21 @@ impl<'a> TrackRow<'a> {
 /// What the rows hanging off a track hold.
 #[derive(PartialEq)]
 struct TrackRows<'a> {
-    artists: &'a TrackArtistAssignments,
+    artists: &'a TrackPersonAssignments,
     roles: &'a [bae_catalogs::credits::CreditedRole],
     works: &'a [String],
 }
 
 impl<'a> TrackRows<'a> {
     fn of(track: &'a CandidateTrack) -> Self {
-        Self { artists: &track.edit.artist_assignments, roles: &track.roles, works: &track.works }
+        Self { artists: &track.edit.person_assignments, roles: &track.roles, works: &track.works }
     }
 }
 
 coven::write!(
-    DeleteTrackArtists(content_hash: &'p str, track_id: &'p str),
+    DeleteTrackPeople(content_hash: &'p str, track_id: &'p str),
     r#"
-    DELETE FROM import_candidate_track_artist_assignment
+    DELETE FROM import_candidate_track_person_assignment
     WHERE content_hash = :content_hash AND track_id = :track_id
 "#
 );
@@ -187,7 +187,7 @@ fn delete_track_rows(
     content_hash: &str,
     track_id: &str,
 ) -> Result<(), DbError> {
-    sql.run(&DeleteTrackArtistsParams { content_hash, track_id })?;
+    sql.run(&DeleteTrackPeopleParams { content_hash, track_id })?;
     sql.run(&DeleteTrackRolesParams { content_hash, track_id })?;
     sql.run(&DeleteTrackWorksParams { content_hash, track_id })?;
     Ok(())

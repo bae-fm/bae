@@ -15,8 +15,8 @@ use bae_util::content_type::ContentType;
 use std::num::NonZeroU32;
 use time::UtcDateTime;
 
-mod artist_identity;
 mod images;
+mod person_identity;
 mod query;
 mod scrub_points;
 // Only an import and an edit applying a catalog's release write a release
@@ -24,8 +24,8 @@ mod scrub_points;
 #[cfg(desktop)]
 mod release_rows;
 
-pub use artist_identity::ExistingArtist;
 pub use images::*;
+pub use person_identity::ExistingPerson;
 pub use query::*;
 #[cfg(desktop)]
 pub use release_rows::{ReleaseRows, TrackRow, WorkGraphRows};
@@ -38,10 +38,10 @@ pub(crate) fn source_ids_are_compatible(left: Option<&str>, right: Option<&str>)
 }
 
 /// An individual artist or band. Linked to albums and tracks through the
-/// `album_artists` / `track_artists` junction tables, so an album or track can
+/// `album_people` / `track_people` junction tables, so an album or track can
 /// credit several artists (collaborations, features, compilations).
 #[derive(Debug, Clone, PartialEq)]
-pub struct DbArtist {
+pub struct DbPerson {
     pub id: String,
     pub name: String,
     /// Sort name for alphabetical ordering (e.g., "Artist Name, The")
@@ -68,12 +68,12 @@ impl VariousArtistsIds {
     }
 }
 
-impl DbArtist {
+impl DbPerson {
     /// True if this artist is the well-known "Various Artists" placeholder of any
     /// metadata source. The destructure is deliberate: adding a `*_artist_id`
-    /// field to `DbArtist` without handling it here is a compile error.
+    /// field to `DbPerson` without handling it here is a compile error.
     pub fn is_various_artists(&self) -> bool {
-        let DbArtist {
+        let DbPerson {
             discogs_artist_id,
             musicbrainz_artist_id,
             id: _,
@@ -92,12 +92,12 @@ impl DbArtist {
 /// An import or edit builds these before its credits are resolved, `credit`
 /// holding the name the credit prints; the write resolves the artist and
 /// keeps `credit` only where it is not the artist's own name, adding it to
-/// the artist's `artist_credits` if it is new there.
+/// the artist's `person_credits` if it is new there.
 #[derive(Debug, Clone)]
-pub struct DbAlbumArtist {
+pub struct DbAlbumPerson {
     pub id: String,
     pub album_id: String,
-    pub artist_id: String,
+    pub person_id: String,
     /// The credit's place in the list, from 0.
     pub position: u32,
     pub credit: Option<crate::credits::CreditName>,
@@ -105,13 +105,13 @@ pub struct DbAlbumArtist {
     pub join_phrase: Option<String>,
     pub created_at: UtcDateTime,
 }
-/// One place in a track's own credit list, as [`DbAlbumArtist`] is for an
+/// One place in a track's own credit list, as [`DbAlbumPerson`] is for an
 /// album's.
 #[derive(Debug, Clone)]
-pub struct DbTrackArtist {
+pub struct DbTrackPerson {
     pub id: String,
     pub track_id: String,
-    pub artist_id: String,
+    pub person_id: String,
     /// The credit's place in the list, from 0.
     pub position: u32,
     pub credit: Option<crate::credits::CreditName>,
@@ -134,15 +134,15 @@ pub struct DbWork {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct DbWorkArtist {
+pub struct DbWorkPerson {
     pub work_id: String,
-    pub artist_id: String,
+    pub person_id: String,
     pub position: i32,
     pub source: Catalog,
     /// What the artist did on the work.
     pub role: bae_types::credit_role::CreditedAs,
     /// The other printed name of the artist's this credit prints, as
-    /// [`DbAlbumArtist::credit`] is.
+    /// [`DbAlbumPerson::credit`] is.
     pub credit: Option<crate::credits::CreditName>,
     pub created_at: UtcDateTime,
 }
@@ -167,31 +167,31 @@ pub struct DbTrackWork {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct DbReleaseArtistRole {
+pub struct DbReleasePersonRole {
     pub id: String,
     pub release_id: String,
-    pub artist_id: String,
+    pub person_id: String,
     pub position: i32,
     pub source: Catalog,
     /// What the artist did.
     pub role: bae_types::credit_role::CreditedAs,
     /// The other printed name of the artist's this credit prints, as
-    /// [`DbAlbumArtist::credit`] is.
+    /// [`DbAlbumPerson::credit`] is.
     pub credit: Option<crate::credits::CreditName>,
     pub created_at: UtcDateTime,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct DbTrackArtistRole {
+pub struct DbTrackPersonRole {
     pub id: String,
     pub track_id: String,
-    pub artist_id: String,
+    pub person_id: String,
     pub position: i32,
     pub source: Catalog,
     /// What the artist did.
     pub role: bae_types::credit_role::CreditedAs,
     /// The other printed name of the artist's this credit prints, as
-    /// [`DbAlbumArtist::credit`] is.
+    /// [`DbAlbumPerson::credit`] is.
     pub credit: Option<crate::credits::CreditName>,
     pub created_at: UtcDateTime,
 }
@@ -249,7 +249,7 @@ pub struct LibraryCheck {
     pub source_group_id: Option<String>,
 }
 
-impl DbArtist {
+impl DbPerson {
     /// A fresh artist row carrying what `credit` says, which the write that
     /// links it resolves to a library artist when it commits.
     pub fn of_credit(
@@ -358,7 +358,7 @@ pub struct DbRelease {
 
 /// A single track on a specific release, not on the logical album — track
 /// listings vary between releases. Track artists are linked through the
-/// `track_artists` junction table, so a track can credit features and artists
+/// `track_people` junction table, so a track can credit features and artists
 /// other than the album's.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrack {
@@ -615,20 +615,20 @@ pub struct DbScrubPoints {
     pub audio_segment_id: String,
     pub points: Vec<ScrubPoint>,
 }
-impl DbAlbumArtist {
-    /// `artist_id` at `position`, printed by its own name, followed by the
+impl DbAlbumPerson {
+    /// `person_id` at `position`, printed by its own name, followed by the
     /// default separator, under a fresh id from `ids`.
     pub fn new(
         ids: &dyn coven::IdSource,
         album_id: &str,
-        artist_id: &str,
+        person_id: &str,
         position: u32,
         now: UtcDateTime,
     ) -> Self {
-        DbAlbumArtist {
+        DbAlbumPerson {
             id: ids.new_id().to_string(),
             album_id: album_id.to_string(),
-            artist_id: artist_id.to_string(),
+            person_id: person_id.to_string(),
             position,
             credit: None,
             join_phrase: None,
@@ -636,26 +636,26 @@ impl DbAlbumArtist {
         }
     }
 
-    /// A test album's one credit: `artist_id` at position 0.
+    /// A test album's one credit: `person_id` at position 0.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn new_test(album_id: &str, artist_id: &str) -> Self {
-        Self::new(&coven::UuidIds, album_id, artist_id, 0, time::UtcDateTime::now())
+    pub fn new_test(album_id: &str, person_id: &str) -> Self {
+        Self::new(&coven::UuidIds, album_id, person_id, 0, time::UtcDateTime::now())
     }
 }
-impl DbTrackArtist {
-    /// `artist_id` at `position`, printed by its own name, followed by the
+impl DbTrackPerson {
+    /// `person_id` at `position`, printed by its own name, followed by the
     /// default separator, under a fresh id from `ids`.
     pub fn new(
         ids: &dyn coven::IdSource,
         track_id: &str,
-        artist_id: &str,
+        person_id: &str,
         position: u32,
         now: UtcDateTime,
     ) -> Self {
-        DbTrackArtist {
+        DbTrackPerson {
             id: ids.new_id().to_string(),
             track_id: track_id.to_string(),
-            artist_id: artist_id.to_string(),
+            person_id: person_id.to_string(),
             position,
             credit: None,
             join_phrase: None,
@@ -664,24 +664,24 @@ impl DbTrackArtist {
     }
 }
 
-impl DbWorkArtist {
+impl DbWorkPerson {
     /// The credit's row id, the same on every device that records it.
     pub fn id(&self) -> String {
-        crate::identity::work_artist_id(&self.work_id, &self.artist_id, self.position)
+        crate::identity::work_person_id(&self.work_id, &self.person_id, self.position)
     }
 
     pub fn new(
         work_id: &str,
-        artist_id: &str,
+        person_id: &str,
         position: i32,
         source: Catalog,
         role: bae_types::credit_role::CreditedAs,
         credit: Option<crate::credits::CreditName>,
         now: UtcDateTime,
     ) -> Self {
-        DbWorkArtist {
+        DbWorkPerson {
             work_id: work_id.to_string(),
-            artist_id: artist_id.to_string(),
+            person_id: person_id.to_string(),
             position,
             source,
             role,
@@ -734,10 +734,10 @@ impl DbTrackWork {
     }
 }
 
-impl DbReleaseArtistRole {
+impl DbReleasePersonRole {
     pub fn new(
         release_id: &str,
-        artist_id: &str,
+        person_id: &str,
         position: i32,
         source: Catalog,
         role: bae_types::credit_role::CreditedAs,
@@ -745,10 +745,10 @@ impl DbReleaseArtistRole {
         id: String,
         now: UtcDateTime,
     ) -> Self {
-        DbReleaseArtistRole {
+        DbReleasePersonRole {
             id,
             release_id: release_id.to_string(),
-            artist_id: artist_id.to_string(),
+            person_id: person_id.to_string(),
             position,
             source,
             role,
@@ -758,10 +758,10 @@ impl DbReleaseArtistRole {
     }
 }
 
-impl DbTrackArtistRole {
+impl DbTrackPersonRole {
     pub fn new(
         track_id: &str,
-        artist_id: &str,
+        person_id: &str,
         position: i32,
         source: Catalog,
         role: bae_types::credit_role::CreditedAs,
@@ -769,10 +769,10 @@ impl DbTrackArtistRole {
         id: String,
         now: UtcDateTime,
     ) -> Self {
-        DbTrackArtistRole {
+        DbTrackPersonRole {
             id,
             track_id: track_id.to_string(),
-            artist_id: artist_id.to_string(),
+            person_id: person_id.to_string(),
             position,
             source,
             role,

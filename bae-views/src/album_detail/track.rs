@@ -127,11 +127,11 @@ impl TrackDetail {
     /// single-artist album the row would only repeat the header, so it shows
     /// none.
     fn from_raw(
-        raw: bae_records::DbTrackWithArtists,
+        raw: bae_records::DbTrackWithPeople,
         is_compilation: bool,
         rating_system: bae_members::profiles::RatingSystem,
     ) -> Self {
-        let artist_line = bae_records::credits::library_line(&raw.shown_artists);
+        let artist_line = bae_records::credits::library_line(&raw.shown_people);
         TrackDetail {
             display_artist: is_compilation.then(|| artist_line.clone()),
             artist_line,

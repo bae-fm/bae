@@ -6,7 +6,7 @@ use super::*;
 #[derive(Debug, Clone, Serialize)]
 pub struct AutomationCandidateEdit {
     pub album_title: String,
-    pub album_artist_assignments: Vec<AutomationCredited>,
+    pub album_person_assignments: Vec<AutomationCredited>,
     /// As typed; empty is unset.
     pub album_year: String,
     pub pressing: bae_import::RawPressingEdit,
@@ -22,7 +22,7 @@ pub struct AutomationCandidateEdit {
 #[serde(deny_unknown_fields)]
 pub struct AutomationReleaseMetadataEdit {
     pub album_title: String,
-    pub album_artist_assignments: Vec<AutomationCredited>,
+    pub album_person_assignments: Vec<AutomationCredited>,
     pub album_year: Option<i32>,
     pub pressing: AutomationTypedPressing,
     pub tracks: Vec<AutomationTrackUserEdit>,
@@ -44,16 +44,16 @@ pub struct AutomationTypedPressing {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct AutomationTrackUserEdit {
     pub title: String,
-    pub artist_assignments: AutomationTrackArtistAssignments,
+    pub person_assignments: AutomationTrackPersonAssignments,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationArtistAssignment {
+pub enum AutomationPersonAssignment {
     /// A library artist, printed by `credit_name` (one of its other printed
     /// names) where one is given, else by its own name.
     Picked {
-        artist: AutomationExistingArtist,
+        artist: AutomationExistingPerson,
         credit_name: Option<AutomationCreditName>,
     },
     Credit {
@@ -65,7 +65,7 @@ pub enum AutomationArtistAssignment {
 /// when another credit follows (`None`: ", ").
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct AutomationCredited {
-    pub artist: AutomationArtistAssignment,
+    pub artist: AutomationPersonAssignment,
     pub join: Option<String>,
 }
 
@@ -77,8 +77,8 @@ pub struct AutomationCreditName {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct AutomationExistingArtist {
-    pub artist_id: String,
+pub struct AutomationExistingPerson {
+    pub person_id: String,
     pub name: String,
     pub sort_name: Option<String>,
     pub musicbrainz_artist_id: Option<String>,
@@ -97,7 +97,7 @@ pub struct AutomationArtistCredit {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", tag = "kind")]
-pub enum AutomationTrackArtistAssignments {
-    AlbumArtists,
+pub enum AutomationTrackPersonAssignments {
+    AlbumPeople,
     Explicit { assignments: Vec<AutomationCredited> },
 }

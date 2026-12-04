@@ -98,7 +98,7 @@ pub(super) async fn candidate_run_start(
         return Err(crate::tables::CandidateStateRefusal::NoDraft(content_hash).into());
     };
     let draft = &stored.preparation.metadata.draft;
-    let artist = crate::credited_line(&draft.album_artist_assignments).plain_text();
+    let artist = crate::credited_line(&draft.album_person_assignments).plain_text();
     let title_search = match &stored.lookup_choices.search_words {
         Some(words) => TitleSearch::of(&words.album, &words.artist),
         None => TitleSearch::of_draft(&draft.album_title, &artist),

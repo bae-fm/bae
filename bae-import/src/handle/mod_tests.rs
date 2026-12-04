@@ -14,7 +14,7 @@ use bae_catalogs::test_releases::seed_mb_release_with_catalog;
 use bae_catalogs::test_releases::seed_mb_release_with_works;
 use bae_identify::AlbumLink;
 use bae_identify::LookupChoiceEdit;
-use bae_records::{DbAlbum, DbArtist, DbRelease};
+use bae_records::{DbAlbum, DbPerson, DbRelease};
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -62,9 +62,9 @@ pub(super) async fn setup_test_import_over(
     (parts, db, temp_dir)
 }
 
-pub(crate) fn make_artist(name: &str, discogs_id: Option<&str>, mb_id: Option<&str>) -> DbArtist {
+pub(crate) fn make_person(name: &str, discogs_id: Option<&str>, mb_id: Option<&str>) -> DbPerson {
     let now = UtcDateTime::now();
-    DbArtist {
+    DbPerson {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -75,10 +75,10 @@ pub(crate) fn make_artist(name: &str, discogs_id: Option<&str>, mb_id: Option<&s
 }
 
 /// An album of its own holding one release of one track, crediting the
-/// library artist `artist_id`, written as the library writes a release.
+/// library artist `person_id`, written as the library writes a release.
 pub(super) async fn insert_library_release(
     db: &Store,
-    artist_id: &str,
+    person_id: &str,
     title: &str,
 ) -> (DbAlbum, DbRelease) {
     let album = DbAlbum::new_test(title, &coven::UuidIds);
@@ -87,7 +87,7 @@ pub(super) async fn insert_library_release(
     bae_records::test_fixtures::test_records(db)
         .insert_album_with_release_and_tracks(
             &album,
-            &[bae_records::DbAlbumArtist::new_test(&album.id, artist_id)],
+            &[bae_records::DbAlbumPerson::new_test(&album.id, person_id)],
             &release,
             &[bae_records::DbReleaseMedium::new_test(&release.id)],
             &[bae_records::DbTrack::new_test(

@@ -118,11 +118,11 @@ coven::read!(
 coven::read!(
     writer AlbumCreditRows(album: String) { position: u32 },
     r#"
-    SELECT credit.artist_id, credit.position, credit.join_phrase,
+    SELECT credit.person_id, credit.position, credit.join_phrase,
            credit_name.name_key, credit_name.name
-    FROM album_artists AS credit
-    LEFT JOIN artist_credits AS credit_name
-           ON credit_name.artist_id = credit.artist_id
+    FROM album_people AS credit
+    LEFT JOIN person_credits AS credit_name
+           ON credit_name.person_id = credit.person_id
           AND credit_name.name_key = credit.credit_key
     WHERE credit.album_id = :album
     ORDER BY credit.position
@@ -196,19 +196,19 @@ pub(super) fn set_records_on(
         if !album_held_on(tx, &album.id)? {
             insert_album_row(tx, album)?;
             let statement = AlbumCreditRowsParams { album: current_album_id.clone() };
-            let source_artists: Vec<DbAlbumArtist> = bae_store::statement_rows(tx, &statement)?
+            let source_artists: Vec<DbAlbumPerson> = bae_store::statement_rows(tx, &statement)?
                 .into_iter()
                 .map(|row| {
                     let credit = super::read::joined_credit_name(row.name_key, row.name)
                         .map_err(|reason| DbError::unreadable("an album credit's name", reason))?;
-                    Ok(DbAlbumArtist {
+                    Ok(DbAlbumPerson {
                         credit,
                         join_phrase: row.join_phrase,
-                        ..DbAlbumArtist::new(ids, &album.id, &row.artist_id, row.position, now_dt)
+                        ..DbAlbumPerson::new(ids, &album.id, &row.person_id, row.position, now_dt)
                     })
                 })
                 .collect::<Result<_, DbError>>()?;
-            replace_album_artists(tx, &album.id, &source_artists, &now)?;
+            replace_album_people(tx, &album.id, &source_artists, &now)?;
         }
     }
 

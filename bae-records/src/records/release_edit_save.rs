@@ -37,7 +37,7 @@ pub enum GonePicks {
     /// holds is refused as [`ReleaseEditRefusal::AlbumGone`]).
     Unpick { unpicked: Option<ReleaseEditPlan> },
     /// The save refuses, writing nothing: as
-    /// [`IdentityRefusal::ArtistGone`] for a picked artist and as
+    /// [`IdentityRefusal::PersonGone`] for a picked artist and as
     /// [`ReleaseEditRefusal::AlbumGone`] for the album, for a caller that
     /// named them itself.
     Refuse,
@@ -194,7 +194,7 @@ impl Records {
         self.store
             .write(move |sql| {
                 inputs_unchanged(&sql)?.map_err(WriteError::Refused)?;
-                let (unpicked, gone_artists) = match gone {
+                let (unpicked, gone_people) = match gone {
                     GonePicks::Unpick { unpicked } => (unpicked, GonePicked::AsCredit),
                     GonePicks::Refuse => (None, GonePicked::Refuse),
                 };
@@ -223,7 +223,7 @@ impl Records {
                         super::release::PressingFactsWrite::Written,
                         &now,
                         &pressing_write(&pressing),
-                        gone_artists,
+                        gone_people,
                     ),
                     ReleaseEditWrite::Applied { rows, picked } => write_applied_rows_on(
                         &sql,
@@ -232,7 +232,7 @@ impl Records {
                         plan.album_fields,
                         &now,
                         &pressing_write(&pressing),
-                        gone_artists,
+                        gone_people,
                     ),
                 }
                 .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
@@ -284,8 +284,8 @@ coven::write!(
 
 #[cfg(desktop)]
 coven::write!(
-    ClearTrackArtistRoles(track_id: &'p str),
-    "DELETE FROM track_artist_roles WHERE track_id = :track_id"
+    ClearTrackPersonRoles(track_id: &'p str),
+    "DELETE FROM track_person_roles WHERE track_id = :track_id"
 );
 
 #[cfg(desktop)]
@@ -296,8 +296,8 @@ coven::write!(
 
 #[cfg(desktop)]
 coven::write!(
-    ClearReleaseArtistRoles(release_id: &'p str),
-    "DELETE FROM release_artist_roles WHERE release_id = :release_id"
+    ClearReleasePersonRoles(release_id: &'p str),
+    "DELETE FROM release_person_roles WHERE release_id = :release_id"
 );
 
 /// Write `rows` over the release they name: its album's fields and credits,
@@ -314,26 +314,26 @@ fn write_applied_rows_on(
     pressing: &super::PressingWrite<'_>,
     gone: GonePicked,
 ) -> Result<(), IdentityWriteError> {
-    let resolved = ArtistCredits { credits: &rows.artists, picked }.resolve_on(tx, gone)?;
+    let resolved = PersonCredits { credits: &rows.artists, picked }.resolve_on(tx, gone)?;
     resolved.write_on(tx)?;
-    let (album_artists, track_artists) =
-        resolved.relinked_credit_links(&rows.artists, &rows.album_artists, &rows.track_artists);
-    let artist_ids = resolved.id_map(&rows.artists);
+    let (album_people, track_people) =
+        resolved.relinked_credit_links(&rows.artists, &rows.album_people, &rows.track_people);
+    let person_ids = resolved.id_map(&rows.artists);
     let release_roles =
-        relink(&rows.release_artist_roles, &artist_ids, "release artist role", |role| {
-            &mut role.artist_id
+        relink(&rows.release_person_roles, &person_ids, "release artist role", |role| {
+            &mut role.person_id
         });
-    let track_roles = relink(&rows.track_artist_roles, &artist_ids, "track artist role", |role| {
-        &mut role.artist_id
+    let track_roles = relink(&rows.track_person_roles, &person_ids, "track artist role", |role| {
+        &mut role.person_id
     });
-    let work_artists = relink(&rows.work_graph.work_artists, &artist_ids, "work artist", |link| {
-        &mut link.artist_id
+    let work_people = relink(&rows.work_graph.work_people, &person_ids, "work artist", |link| {
+        &mut link.person_id
     });
 
     let album = &rows.album;
     if album_fields == AlbumFields::Written {
         super::release::update_album_fields_on(tx, album)?;
-        replace_album_artists(tx, &album.id, &album_artists, now)?;
+        replace_album_people(tx, &album.id, &album_people, now)?;
     }
     super::release::update_release_pressing_on(tx, &rows.release, pressing)?;
 
@@ -378,29 +378,29 @@ fn write_applied_rows_on(
     }
 
     let track_ids: Vec<&str> = rows.tracks.iter().map(|track| track.id.as_str()).collect();
-    replace_track_artists(tx, &track_ids, &track_artists, now)?;
+    replace_track_people(tx, &track_ids, &track_people, now)?;
 
     // What the previous source credited goes whole; the applied one's rows
     // take its place.
     for track_id in &track_ids {
-        tx.run(&ClearTrackArtistRolesParams { track_id })?;
+        tx.run(&ClearTrackPersonRolesParams { track_id })?;
         tx.run(&ClearTrackWorksParams { track_id })?;
     }
-    tx.run(&ClearReleaseArtistRolesParams { release_id })?;
+    tx.run(&ClearReleasePersonRolesParams { release_id })?;
     for work in &rows.work_graph.works {
         insert_work_row(tx, work)?;
     }
-    for work_artist in &work_artists {
-        insert_work_artist_row(tx, work_artist)?;
+    for work_person in &work_people {
+        insert_work_person_row(tx, work_person)?;
     }
     for work_part in &rows.work_graph.work_parts {
         insert_work_part_row(tx, work_part)?;
     }
     for role in &release_roles {
-        insert_release_artist_role_row(tx, role)?;
+        insert_release_person_role_row(tx, role)?;
     }
     for role in &track_roles {
-        insert_track_artist_role_row(tx, role)?;
+        insert_track_person_role_row(tx, role)?;
     }
     for track_work in &rows.work_graph.track_works {
         insert_track_work_row(tx, track_work)?;

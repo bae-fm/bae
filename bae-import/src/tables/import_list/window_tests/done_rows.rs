@@ -3,7 +3,7 @@
 
 use super::*;
 use bae_catalogs::catalog::Catalog;
-use bae_records::test_fixtures::artists_apart::{meet_musicbrainz_artist, musicbrainz_artist};
+use bae_records::test_fixtures::people_apart::{meet_musicbrainz_artist, musicbrainz_artist};
 use bae_records::test_fixtures::write_cover;
 use bae_store::test_fixtures::fixed_now;
 use bae_util::test_channels::HANG_GUARD;
@@ -41,13 +41,13 @@ async fn a_done_row_reads_its_library_release() {
         .expect("the record names a group");
     let release_id = lib.release_id("release");
     let artist = musicbrainz_artist(artist_mbid);
-    let artist_row =
-        records.find_artist_by_id(&artist).await.unwrap().expect("the library holds the artist");
+    let person_row =
+        records.find_person_by_id(&artist).await.unwrap().expect("the library holds the artist");
     records
         .save_release_metadata_for_test(&release_id, |rows| {
             rows.picked.push(artist.clone());
-            rows.credits.push(artist_row);
-            rows.album_artists = vec![bae_records::DbAlbumArtist::new(
+            rows.credits.push(person_row);
+            rows.album_people = vec![bae_records::DbAlbumPerson::new(
                 &coven::UuidIds,
                 &album_id,
                 &artist,
@@ -77,7 +77,7 @@ async fn a_done_row_reads_its_library_release() {
     );
     assert_eq!(
         done.reading.album().cloned(),
-        Some(crate::AlbumLine::TitleAndArtists {
+        Some(crate::AlbumLine::TitleAndPeople {
             title: "Album Title".to_string(),
             artist_line: bae_types::credits::CreditLine::of_name("Artist Name"),
         })
@@ -115,7 +115,7 @@ async fn a_done_row_reads_its_library_release() {
         .result
         .unwrap();
     let artist_line = bae_types::credits::CreditLine::of_name("Artist Name");
-    let line = crate::AlbumLine::TitleAndArtists { title: "Retitled".to_string(), artist_line };
+    let line = crate::AlbumLine::TitleAndPeople { title: "Retitled".to_string(), artist_line };
     assert_eq!(window_rows(&retitled)[0].reading.album(), Some(&line));
 }
 

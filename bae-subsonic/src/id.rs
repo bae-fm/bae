@@ -6,7 +6,7 @@
 //! short prefix, and any handler resolves an id to the entity it names:
 //!
 //! ```text
-//! ar-<artist_uuid>    artist -> DbArtist
+//! ar-<artist_uuid>    artist -> DbPerson
 //! al-<release_uuid>   album  -> DbRelease   (a Subsonic album is a bae release)
 //! tr-<track_uuid>     song   -> DbTrack
 //! ```

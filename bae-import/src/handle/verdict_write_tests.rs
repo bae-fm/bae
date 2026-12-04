@@ -60,8 +60,8 @@ impl Fixture {
             .expect("the scanned candidate is answerable");
         let mut draft = crate::pane::blank_candidate_draft(&candidate.files);
         draft.album_title = "Album".to_string();
-        draft.album_artist_assignments =
-            vec![crate::Credited::plain(crate::ArtistAssignment::Credit {
+        draft.album_person_assignments =
+            vec![crate::Credited::plain(crate::PersonAssignment::Credit {
                 credit: bae_catalogs::credits::ArtistCredit {
                     credited_as: None,
                     name: "Artist".to_string(),

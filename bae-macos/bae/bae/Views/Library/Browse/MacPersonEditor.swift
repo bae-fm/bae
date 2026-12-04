@@ -6,7 +6,7 @@ import SwiftUI
 /// and the catalog records they link to. Save writes the other names the
 /// person changed in one write; pictures write as the person makes them.
 struct MacPersonEditor: View {
-    let artistId: String
+    let personId: String
     let onClose: () -> Void
     /// The library language the fields start in; the library's first when
     /// `nil`.
@@ -39,13 +39,13 @@ struct MacPersonEditor: View {
 
     private static var size: CGSize { CGSize(width: 900, height: 720) }
 
-    /// The editor of the person `artistId`.
+    /// The editor of the person `personId`.
     init(
-        artistId: String,
+        personId: String,
         language: String? = nil,
         onClose: @escaping () -> Void
     ) {
-        self.artistId = artistId
+        self.personId = personId
         self.initialLanguage = language
         self.onClose = onClose
     }
@@ -76,7 +76,7 @@ struct MacPersonEditor: View {
                 ZStack {
                     MacScrim()
                     MacLinkCatalogSheet(
-                        artistId: artistId,
+                        personId: personId,
                         personName: name,
                         catalog: catalog,
                         onClose: { linking = nil }
@@ -84,9 +84,9 @@ struct MacPersonEditor: View {
                 }
             }
         }
-        .task(id: artistId) {
+        .task(id: personId) {
             reader.open(
-                artistId: artistId,
+                personId: personId,
                 language: initialLanguage,
                 reads: reads,
                 head: library.personReads.head,
@@ -104,9 +104,9 @@ struct MacPersonEditor: View {
                 sourcesReader.close()
             }
             else if let language = reader.language {
-                let (sources, artistId) = (sources, artistId)
+                let (sources, personId) = (sources, personId)
                 sourcesReader.open(
-                    { try await sources.menus(artistId, language) },
+                    { try await sources.menus(personId, language) },
                     onError: { [uiStore] in uiStore.showError($0) }
                 )
             }
@@ -117,7 +117,7 @@ struct MacPersonEditor: View {
         MacEditForm {
             MacEditSection("Pictures")
             PersonPicturesReader(
-                artistId: artistId,
+                personId: personId,
                 onBrowse: { browse(head.name) }
             )
             EditTextsReader(reader: reader) { text in
@@ -136,10 +136,10 @@ struct MacPersonEditor: View {
 
     /// Opens the pictures sheet over the editor.
     private func browse(_ name: String) {
-        let artistId = artistId
+        let personId = personId
         uiStore.presentSizedModal { window in
             MacPictureGallery(
-                artistId: artistId,
+                personId: personId,
                 personName: name,
                 window: window,
                 onClose: { uiStore.dismissModal() }
@@ -177,7 +177,7 @@ struct MacPersonEditor: View {
             MacSegmentedControl(
                 selection: Binding(
                     get: { text.language },
-                    set: { reader.showLanguage($0, artistId: artistId) }
+                    set: { reader.showLanguage($0, personId: personId) }
                 ),
                 options: languages.map { (tag: $0.tag, label: $0.name) }
             )
@@ -190,11 +190,11 @@ struct MacPersonEditor: View {
             onClose()
             return
         }
-        let (writes, artistId, uiStore) = (writes, artistId, uiStore)
+        let (writes, personId, uiStore) = (writes, personId, uiStore)
         let onClose = onClose
         saving = Task { @MainActor in
             do {
-                try await writes.edit(artistId, edit)
+                try await writes.edit(personId, edit)
                 try Task.checkCancellation()
                 onClose()
             }
@@ -261,19 +261,19 @@ private struct MenuAsk: Hashable {
 
 /// The kept pictures of one person, read live.
 private struct PersonPicturesReader: View {
-    let artistId: String
+    let personId: String
     let onBrowse: () -> Void
     @Environment(PersonEditorReads.self)
     private var reads
 
     var body: some View {
         SubscriptionReader(
-            id: artistId,
-            subscribe: { reads.pictures(artistId) },
+            id: personId,
+            subscribe: { reads.pictures(personId) },
             content: { pictures in
                 if let pictures {
                     MacKeptPictures(
-                        artistId: artistId,
+                        personId: personId,
                         pictures: pictures.pictures,
                         onBrowse: onBrowse
                     )

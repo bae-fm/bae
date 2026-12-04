@@ -28,7 +28,7 @@ async fn candidates(
     db: &Store,
     text: &str,
     excluding: &str,
-) -> Vec<(DbArtist, Vec<PersonSectionKind>)> {
+) -> Vec<(DbPerson, Vec<PersonSectionKind>)> {
     let read = LibraryViews::new(db.clone())
         .subscribe_artist_search_window(finding(text, excluding), ListWindow::top(10))
         .next_inline()
@@ -139,12 +139,12 @@ async fn the_merged_page_shows_the_survivors_picture_else_the_others() {
     };
     assert_eq!(preview(PERSON, LONE).await, None);
 
-    test_records(&db).keep_artist_picture(LONE, b"picture".to_vec(), None).await.unwrap();
+    test_records(&db).keep_person_picture(LONE, b"picture".to_vec(), None).await.unwrap();
 
     // PERSON has the smaller id but no picture, so LONE's shows; with both
     // having one, the smaller id's does.
     assert_eq!(preview(PERSON, LONE).await.as_deref(), Some(LONE));
-    test_records(&db).keep_artist_picture(PERSON, b"picture".to_vec(), None).await.unwrap();
+    test_records(&db).keep_person_picture(PERSON, b"picture".to_vec(), None).await.unwrap();
     assert_eq!(preview(LONE, PERSON).await.as_deref(), Some(PERSON));
 }
 
@@ -161,7 +161,7 @@ async fn a_missing_person_has_no_preview() {
 #[tokio::test]
 async fn the_merged_page_lists_the_albums_of_both() {
     let (db, _tmp) = seeded_with_lone_person().await;
-    test_records(&db).merge_artists(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
+    test_records(&db).merge_people(PERSON, OTHER, bae_records::KeptName::This).await.unwrap();
 
     let sections = LibraryViews::new(db.clone())
         .subscribe_person_sections(OTHER, 3)

@@ -99,7 +99,7 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
                 .tracks
                 .into_iter()
                 .map(|track| {
-                    Ok(DbTrackWithArtists {
+                    Ok(DbTrackWithPeople {
                         position: track_position_of(
                             &group.side_kind,
                             group.side_ordinal,
@@ -107,7 +107,7 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
                         )
                         .map_err(unreadable)?,
                         artists: credits_of(track.own_credits)?,
-                        shown_artists: credits_of(track.shown_credits)?,
+                        shown_people: credits_of(track.shown_credits)?,
                         works: track
                             .works
                             .into_iter()

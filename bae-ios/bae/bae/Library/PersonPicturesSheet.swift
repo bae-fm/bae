@@ -8,7 +8,7 @@ import SwiftUI
 /// the whole screen, where a kept picture offers Remove and Use as main and
 /// a source's picture offers Keep.
 struct PersonPicturesSheet: View {
-    let artistId: String
+    let personId: String
 
     /// A picture the person opened: one the person keeps, or one a source
     /// shows at an address.
@@ -33,15 +33,15 @@ struct PersonPicturesSheet: View {
     @State
     private var isPickerShown = false
 
-    /// The sheet for the person `artistId`; `viewed` is the picture it
+    /// The sheet for the person `personId`; `viewed` is the picture it
     /// opens on, for a shot.
-    init(artistId: String, viewed: Viewed? = nil) {
-        self.artistId = artistId
+    init(personId: String, viewed: Viewed? = nil) {
+        self.personId = personId
         self._viewed = State(initialValue: viewed)
     }
 
     var body: some View {
-        LiveReadContainer(key: artistId, open: { reads.pictures(artistId) }) { kept, retry in
+        LiveReadContainer(key: personId, open: { reads.pictures(personId) }) { kept, retry in
             IosSheet(
                 Text("Pictures"),
                 end: .taskAndDone(Text("Add picture…")) { isPickerShown = true }
@@ -65,14 +65,14 @@ struct PersonPicturesSheet: View {
                 }
             }
         }
-        .addsPictures(to: artistId, isPickerShown: $isPickerShown)
+        .addsPictures(to: personId, isPickerShown: $isPickerShown)
         .fullScreenCover(item: $viewed) { picture in
-            PersonPictureViewer(artistId: artistId, viewed: picture)
+            PersonPictureViewer(personId: personId, viewed: picture)
         }
-        .task(id: artistId) {
-            let (sources, artistId) = (sources, artistId)
+        .task(id: personId) {
+            let (sources, personId) = (sources, personId)
             answers.open(
-                { try await sources.pictures(artistId) },
+                { try await sources.pictures(personId) },
                 onError: { [messages] in messages.show($0) }
             )
         }

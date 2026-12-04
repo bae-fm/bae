@@ -98,7 +98,7 @@ macro_rules! mirror_into {
 ///     into_core: pub(crate) fn,
 ///     fields: {
 ///         album_title,
-///         album_artist_assignments: (each BridgeArtistAssignment),
+///         album_person_assignments: (each BridgePersonAssignment),
 ///         pressing: (BridgePressingEdit),
 ///     },
 /// }

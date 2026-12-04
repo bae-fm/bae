@@ -14,15 +14,15 @@ const RELEASE_PRIMARY: &str = "2ffa8060-aa00-4147-8ad4-f373ef66c407";
 async fn cover_db() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let artist = bae_records::DbArtist {
-        id: ARTIST_A.to_string(),
+    let artist = bae_records::DbPerson {
+        id: PERSON_A.to_string(),
         name: "Artist Name".to_string(),
         sort_name: None,
         discogs_artist_id: None,
         musicbrainz_artist_id: None,
         created_at: time::UtcDateTime::now(),
     };
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     for (album_id, title, releases) in [
         (ALBUM_NO_PRIMARY, "Album With No Primary", &[RELEASE_LONELY][..]),
         (ALBUM_PRIMARY, "Album With A Primary", &[RELEASE_PRIMARY, RELEASE_OTHER][..]),
@@ -34,7 +34,7 @@ async fn cover_db() -> (Store, bae_util::test_files::TestFolder) {
         };
         records.insert_album(&album).await.unwrap();
         records
-            .insert_album_artist(&bae_records::DbAlbumArtist::new_test(album_id, ARTIST_A))
+            .insert_album_person(&bae_records::DbAlbumPerson::new_test(album_id, PERSON_A))
             .await
             .unwrap();
         for release_id in releases {
@@ -161,8 +161,8 @@ async fn track_infos_follow_the_ids_asked_across_releases_and_leave_out_the_miss
         row
     };
     bae_records::test_fixtures::library::RecordsFixture::new()
-        .artist(ARTIST_A, "Artist Name")
-        .album(INFO_ALBUM, "Album Title", None, &[ARTIST_A])
+        .artist(PERSON_A, "Artist Name")
+        .album(INFO_ALBUM, "Album Title", None, &[PERSON_A])
         .release(INFO_ALBUM, INFO_RECORD)
         .tracks(
             INFO_RECORD,

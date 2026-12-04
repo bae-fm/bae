@@ -219,7 +219,7 @@ impl MappingRows {
     /// stored state that contradicts itself.
     pub(super) fn read(
         &self,
-        has_album_artists: bool,
+        has_album_people: bool,
         previewed: Option<&bae_track_audio::PreviewTarget>,
     ) -> Result<MappingRead, ImportError> {
         let internal = |detail: String| ImportError::Internal { detail };
@@ -231,7 +231,7 @@ impl MappingRows {
             .map(|sides| {
                 sides
                     .into_iter()
-                    .map(|side| track_side(side, has_album_artists, previewed, &mut previous_unit))
+                    .map(|side| track_side(side, has_album_people, previewed, &mut previous_unit))
                     .collect()
             })
             .transpose()?;
@@ -272,7 +272,7 @@ impl MappingRows {
 /// unit the row before this side's first plays.
 fn track_side(
     side: SideJson,
-    has_album_artists: bool,
+    has_album_people: bool,
     previewed: Option<&bae_track_audio::PreviewTarget>,
     previous_unit: &mut Option<u32>,
 ) -> Result<TrackTableSide, ImportError> {
@@ -285,13 +285,7 @@ fn track_side(
             let position =
                 bae_records::records::track_position_of(&side.kind, side.ordinal, row.number)
                     .map_err(unplaced)?;
-            rows.push(table_row(
-                row,
-                position.text(),
-                has_album_artists,
-                previewed,
-                previous_unit,
-            )?);
+            rows.push(table_row(row, position.text(), has_album_people, previewed, previous_unit)?);
         }
         match run.sheet {
             Some(sheet) => runs.push(TrackTableRun::Sheet { sheet: sheet_group(sheet)?, rows }),
@@ -427,7 +421,7 @@ fn reference_options(reference: ReferenceJson) -> Result<SheetReferenceOptions, 
 fn table_row(
     row: RowJson,
     position: String,
-    has_album_artists: bool,
+    has_album_people: bool,
     previewed: Option<&bae_track_audio::PreviewTarget>,
     previous_unit: &mut Option<u32>,
 ) -> Result<TrackTableRow, ImportError> {
@@ -463,7 +457,7 @@ fn table_row(
         artist: crate::TrackArtistDisplay::of(
             &track,
             row.artists.map(super::ArtistFieldJson::field).transpose()?,
-            has_album_artists,
+            has_album_people,
         )
         .map_err(ImportError::Database)?,
         track,
@@ -482,8 +476,8 @@ impl crate::tables::ImportTables {
         &self,
         key: &crate::CandidateKey,
     ) -> Result<Option<crate::LeftOutAudio>, ImportError> {
-        let (mapping, album_artists) = self.load_pane_mapping(key).await?;
-        mapping.read(album_artists.is_some(), None).map(|read| read.left_out_audio)
+        let (mapping, album_people) = self.load_pane_mapping(key).await?;
+        mapping.read(album_people.is_some(), None).map(|read| read.left_out_audio)
     }
 }
 
@@ -493,7 +487,7 @@ impl crate::tables::ImportTables {
         &self,
         key: &crate::CandidateKey,
     ) -> Result<MappingTable, ImportError> {
-        let (mapping, album_artists) = self.load_pane_mapping(key).await?;
-        mapping.read(album_artists.is_some(), None).map(|read| read.table)
+        let (mapping, album_people) = self.load_pane_mapping(key).await?;
+        mapping.read(album_people.is_some(), None).map(|read| read.table)
     }
 }

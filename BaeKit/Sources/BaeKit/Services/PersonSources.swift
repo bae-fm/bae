@@ -7,12 +7,12 @@ public final class PersonSources: Sendable, Observable {
     /// The source menus of the editor of an artist for a library language,
     /// each source's row as it answers.
     public let menus:
-        @Sendable (_ artistId: String, _ language: String) async throws
+        @Sendable (_ personId: String, _ language: String) async throws
             -> PulledValues<BridgePersonSourceMenus>
     /// The pictures the sources of an artist's linked records show, each
     /// section as its source answers.
     public let pictures:
-        @Sendable (_ artistId: String) async throws -> PulledValues<
+        @Sendable (_ personId: String) async throws -> PulledValues<
             BridgePersonSourcePictures
         >
     /// Where a search of the artists `catalog` lists under `name` stands,
@@ -51,18 +51,18 @@ public final class PersonSources: Sendable, Observable {
     /// The reads through `handle`.
     public convenience init(handle: any AppHandleProtocol) {
         self.init(
-            menus: { artistId, language in
+            menus: { personId, language in
                 PulledValues(
                     try await handle.subscribePersonSourceMenus(
-                        artistId: artistId,
+                        personId: personId,
                         language: language
                     )
                 )
             },
-            pictures: { artistId in
+            pictures: { personId in
                 PulledValues(
                     try await handle.subscribePersonSourcePictures(
-                        artistId: artistId
+                        personId: personId
                     )
                 )
             },

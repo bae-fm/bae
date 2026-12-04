@@ -55,7 +55,7 @@ extension PreviewData {
             ),
             live: live,
             importStatus: live.import.map { .importing(step: $0) },
-            albumArtists: boardLibraryArtists(northboundArtist)
+            albumPeople: boardLibraryArtists(northboundArtist)
         )
     }
 
@@ -101,7 +101,7 @@ extension PreviewData {
             ),
             live: live,
             importStatus: live.import.map { .importing(step: $0) },
-            albumArtists: boardLibraryArtists("The Cold Assassins")
+            albumPeople: boardLibraryArtists("The Cold Assassins")
         )
     }
 
@@ -193,14 +193,14 @@ extension PreviewData {
             files: carriedBoardFiles.map { .file(file: $0) },
             album: .named(
                 albumId: boardImported(.northbound).albumId,
-                line: .titleAndArtists(
+                line: .titleAndPeople(
                     title: edit.albumTitle,
                     artistLine: .named(northboundArtist)
                 )
             ),
             records: boardRecords("board-northbound"),
             pressingOffers: pressingOffers,
-            albumArtists: boardLibraryArtists(northboundArtist),
+            albumPeople: boardLibraryArtists(northboundArtist),
             changed: false,
             filesToRead: nil,
             deletesTrackData: false,
@@ -349,12 +349,12 @@ extension PreviewData {
             album: inLibrary
                 ? .named(
                     albumId: "board-0",
-                    line: .titleAndArtists(
+                    line: .titleAndPeople(
                         title: "Low Tide Hours",
                         artistLine: .named("Mara Quill")
                     )
                 ) : .new,
-            albumArtists: inLibrary
+            albumPeople: inLibrary
                 ? boardLibraryArtists("Mara Quill") : nil
         )
     }
@@ -496,7 +496,7 @@ extension PreviewData {
     static func fieldRecordingsEdit() -> BridgeRawReleaseEdit {
         BridgeRawReleaseEdit(
             albumTitle: "Field Recordings",
-            albumArtistAssignments: [boardArtist("Mara Quill")],
+            albumPersonAssignments: [boardArtist("Mara Quill")],
             albumYear: "1979",
             pressing: BridgeRawPressingEdit(
                 year: "1979",
@@ -516,7 +516,7 @@ extension PreviewData {
                     BridgeRawTrackEdit(
                         id: "fr-\(index)",
                         title: entry.title,
-                        artistAssignments: .albumArtists,
+                        personAssignments: .albumPeople,
                         file: .sheetSlice(
                             fileId: fieldRecordingsContainer.fileId,
                             sheetId: "Field Recordings CD1.cue",
@@ -602,7 +602,7 @@ extension PreviewData {
                 records: boardRecords("board-field-recordings")
             ),
             live: BridgeCandidateLiveState(actions: boardDraftActions),
-            albumArtists: boardLibraryArtists("Mara Quill")
+            albumPeople: boardLibraryArtists("Mara Quill")
         )
     }
 
@@ -688,7 +688,7 @@ extension PreviewData {
             cover: boardCover(image),
             session: session,
             live: needsYou(.notFound).paneFixtureState,
-            albumArtists: boardLibraryArtists(found.artist)
+            albumPeople: boardLibraryArtists(found.artist)
         )
     }
 

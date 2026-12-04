@@ -381,7 +381,7 @@ struct MetadataApplicationEditingTests {
             ReleaseMetadataHeader(
                 values: model.edit,
                 pressingOffers: PreviewData.pressingOffers,
-                albumArtists: nil,
+                albumPeople: nil,
                 writer: ReleaseFieldWriter(
                     setField: { field, value in
                         model.commit(field: field, value: value)

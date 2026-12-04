@@ -17,7 +17,7 @@ coven::fragment!(
                                     a_barcode, found.agrees_catalog AS a_catalog,
                                     found.agrees_label AS a_label, found.agrees_year AS a_year,
                                     found.agrees_country AS a_country, found.agrees_title AS
-                                    a_title, found.agrees_artist AS a_artist,
+                                    a_title, found.agrees_person AS a_person,
                                     found.named_note,(EXISTS(
                                 SELECT 1
                                 FROM import_candidate_release_link AS release_link

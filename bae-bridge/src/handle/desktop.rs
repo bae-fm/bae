@@ -564,14 +564,14 @@ forward! {
         }
 
         /// Set the same artist assignments on every named mapping-table row.
-        fn set_candidate_track_artists(
+        fn set_candidate_track_people(
             candidate_key: Vec<u8>,
             track_ids: Vec<String>,
-            assignments: crate::types::BridgeTrackArtistAssignments,
+            assignments: crate::types::BridgeTrackPersonAssignments,
         ) -> () {
             Ok(this
                 .services
-                .import_set_candidate_track_artists(
+                .import_set_candidate_track_people(
                     &candidate_key.into(),
                     track_ids,
                     assignments.into_core(),
@@ -581,13 +581,13 @@ forward! {
 
         /// Replace the candidate's ordered album-artist choices. Existing artists
         /// are carried by library ID; new artists carry their explicit metadata.
-        fn set_candidate_album_artists(
+        fn set_candidate_album_people(
             candidate_key: Vec<u8>,
             assignments: Vec<crate::types::BridgeCredited>,
         ) -> () {
             Ok(this
                 .services
-                .import_set_candidate_album_artists(
+                .import_set_candidate_album_people(
                     &candidate_key.into(),
                     assignments
                         .into_iter()
@@ -599,27 +599,27 @@ forward! {
 
         /// Give an artist another printed name, which credits can then print
         /// for it; a name it already goes by adds nothing.
-        fn add_artist_credit_name(artist_id: String, name: String) -> () {
+        fn add_person_credit_name(person_id: String, name: String) -> () {
             this.services
-                .add_artist_credit_name(&artist_id, &name)
+                .add_person_credit_name(&person_id, &name)
                 .await
                 .map_err(BridgeError::from)
         }
 
         /// Rename one of an artist's other printed names; every credit
         /// printing it prints the new name.
-        fn rename_artist_credit_name(artist_id: String, key: String, name: String) -> () {
+        fn rename_person_credit_name(person_id: String, key: String, name: String) -> () {
             this.services
-                .rename_artist_credit_name(&artist_id, &key, &name)
+                .rename_person_credit_name(&person_id, &key, &name)
                 .await
                 .map_err(BridgeError::from)
         }
 
         /// Remove one of an artist's other printed names; every credit
         /// printing it prints the artist's own name.
-        fn remove_artist_credit_name(artist_id: String, key: String) -> () {
+        fn remove_person_credit_name(person_id: String, key: String) -> () {
             this.services
-                .remove_artist_credit_name(&artist_id, &key)
+                .remove_person_credit_name(&person_id, &key)
                 .await
                 .map_err(BridgeError::from)
         }

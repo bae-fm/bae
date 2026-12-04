@@ -18,7 +18,7 @@ struct ArtistAssignmentsSummaryTests {
                         BridgeStandingCredit(
                             credited: PreviewData.pickedArtist(
                                 "Artist Name",
-                                artistId: "artist-1"
+                                personId: "artist-1"
                             ),
                             standing: .library(image: nil)
                         )
@@ -99,8 +99,8 @@ struct ArtistAssignmentsSummaryTests {
                         BridgeStandingCredit(
                             credited: BridgeCredited(
                                 artist: .picked(
-                                    artist: BridgeExistingArtist(
-                                        artistId: "a-1",
+                                    artist: BridgeExistingPerson(
+                                        personId: "a-1",
                                         name: "First Artist",
                                         sortName: nil,
                                         musicbrainzArtistId: nil,

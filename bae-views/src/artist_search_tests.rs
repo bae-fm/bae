@@ -9,7 +9,7 @@ use super::{
 use crate::LibrarySearchQuery;
 use crate::*;
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::live_query::write_artist_image;
+use bae_records::test_fixtures::live_query::write_person_image;
 use bae_records::test_fixtures::{credit, test_records};
 use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
@@ -165,7 +165,7 @@ async fn a_new_artist_lands_in_the_window_its_range_holds_and_the_count_follows(
     count.next_inline().await.expect("the query stays open").unwrap();
 
     // "Artist Name BB" sorts between B and C.
-    test_records(&db).find_or_create_artists(&[credit("Artist Name BB")]).await.unwrap();
+    test_records(&db).find_or_create_people(&[credit("Artist Name BB")]).await.unwrap();
     // The windows above and below hold what they held, so a rerun of either
     // delivers nothing new; the middle one delivers the artist.
     let middle = tokio::time::timeout(HANG_GUARD, windows[1].next_inline())
@@ -196,7 +196,7 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 3);
     assert!(initial.rows.iter().all(|(row, _key)| row.matched_credit_name.is_none()));
 
-    records.find_or_create_artists(&[credit("Artist Name D")]).await.unwrap();
+    records.find_or_create_people(&[credit("Artist Name D")]).await.unwrap();
     let added = tokio::time::timeout(HANG_GUARD, live.next_inline())
         .await
         .expect("a new match wakes the search")
@@ -207,7 +207,7 @@ async fn artist_search_follows_writes_to_what_it_finds() {
     assert_eq!(count.next_inline().await.expect("the query stays open").unwrap(), 4);
 
     records
-        .add_artist_credit_name(FIRST, &bae_store::EnteredName::parse("Artist Name Alias").unwrap())
+        .add_person_credit_name(FIRST, &bae_store::EnteredName::parse("Artist Name Alias").unwrap())
         .await
         .unwrap();
     let named = tokio::time::timeout(HANG_GUARD, live.next_inline())
@@ -234,14 +234,14 @@ async fn a_found_artist_reads_its_image_and_names_in_its_row() {
     let (db, _tmp) = seeded().await;
     let records = test_records(&db);
     records
-        .add_artist_credit_name(FIRST, &bae_store::EnteredName::parse("Zed Alias").unwrap())
+        .add_person_credit_name(FIRST, &bae_store::EnteredName::parse("Zed Alias").unwrap())
         .await
         .unwrap();
     records
-        .add_artist_credit_name(FIRST, &bae_store::EnteredName::parse("Alpha Alias").unwrap())
+        .add_person_credit_name(FIRST, &bae_store::EnteredName::parse("Alpha Alias").unwrap())
         .await
         .unwrap();
-    let image = write_artist_image(&records, FIRST, "artist image bytes").await;
+    let image = write_person_image(&records, FIRST, "artist image bytes").await;
 
     let found = found(&db, "alias").await;
     let (first, _key) = found

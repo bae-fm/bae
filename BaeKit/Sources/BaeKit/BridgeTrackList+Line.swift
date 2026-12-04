@@ -15,8 +15,8 @@ extension BridgeTrackList {
             person.map { Self.line("history", $0) } ?? "history"
         case .search(let query): Self.line("search", query)
         case .work(let workId): Self.line("work", workId)
-        case .composerCredits(let artistId):
-            Self.line("composerCredits", artistId)
+        case .composerCredits(let personId):
+            Self.line("composerCredits", personId)
         }
     }
 
@@ -34,7 +34,7 @@ extension BridgeTrackList {
         case ("search", 2, let name?): self = .search(query: name)
         case ("work", 2, let name?): self = .work(workId: name)
         case ("composerCredits", 2, let name?):
-            self = .composerCredits(artistId: name)
+            self = .composerCredits(personId: name)
         default: return nil
         }
     }

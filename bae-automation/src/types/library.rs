@@ -91,7 +91,7 @@ pub struct AutomationTrackDetail {
     pub id: String,
     pub title: String,
     pub duration_ms: u64,
-    pub artist_names: String,
+    pub person_names: String,
     pub position_text: String,
     pub position: AutomationTrackPosition,
 }
@@ -170,7 +170,7 @@ pub struct AutomationAlbumSearchResult {
     pub id: String,
     pub title: String,
     pub year: Option<i32>,
-    pub artist_name: String,
+    pub person_name: String,
     pub cover: Option<AutomationImageRef>,
 }
 
@@ -181,5 +181,5 @@ pub struct AutomationTrackSearchResult {
     pub duration_ms: u64,
     pub album_id: String,
     pub album_title: String,
-    pub artist_name: String,
+    pub person_name: String,
 }

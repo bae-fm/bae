@@ -58,7 +58,7 @@ private struct ArtistRows: View {
                 subtitle: artist.countLine.localizedLine,
                 art: .picture(artist.image.map(ImageContent.libraryImage))
             ) {
-                open(.artist(id: artist.artistId))
+                open(.artist(id: artist.personId))
             }
         }
         else {

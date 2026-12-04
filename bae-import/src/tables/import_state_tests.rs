@@ -6,8 +6,8 @@ use crate::tables::tests::*;
 use crate::tables::watched_path::host_root;
 use crate::tables::NewImportCandidateVerdict;
 use crate::{
-    ArtistAssignment, AudioFile, RawPressingEdit, RawReleaseEdit, RawTrackEdit,
-    TrackArtistAssignments,
+    AudioFile, PersonAssignment, RawPressingEdit, RawReleaseEdit, RawTrackEdit,
+    TrackPersonAssignments,
 };
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::credits::ArtistCredit;
@@ -16,7 +16,7 @@ use bae_identify::signals::{BarcodeSignal, DiscIdSignal, PaneSignals, Signals, T
 use bae_identify::{
     DiscIdStepView, Findings, IdentifyRunView, LookupView, NarrowedOut, TerminalVerdict,
 };
-use bae_records::DbArtist;
+use bae_records::DbPerson;
 use bae_store::test_fixtures::empty_db;
 use bae_store::test_fixtures::fixed_now;
 use bae_store::Store;
@@ -268,15 +268,15 @@ pub(crate) fn edited_row(id: &str, title: &str, file: Option<AudioFile>) -> RawT
     RawTrackEdit {
         id: id.to_string(),
         title: title.to_string(),
-        artist_assignments: TrackArtistAssignments::Explicit(vec![crate::Credited::plain(
+        person_assignments: TrackPersonAssignments::Explicit(vec![crate::Credited::plain(
             credit_named("Artist Name"),
         )]),
         file,
     }
 }
 
-pub(crate) fn credit_named(name: &str) -> ArtistAssignment {
-    ArtistAssignment::Credit {
+pub(crate) fn credit_named(name: &str) -> PersonAssignment {
+    PersonAssignment::Credit {
         credit: ArtistCredit {
             credited_as: None,
             name: name.to_string(),
@@ -287,8 +287,8 @@ pub(crate) fn credit_named(name: &str) -> ArtistAssignment {
     }
 }
 
-pub(crate) fn existing_artist() -> DbArtist {
-    DbArtist {
+pub(crate) fn existing_person() -> DbPerson {
+    DbPerson {
         id: bae_util::test_ids::test_uuid("library-artist"),
         name: "Library Artist".to_string(),
         sort_name: Some("Artist, Library".to_string()),
@@ -374,7 +374,7 @@ pub(crate) fn candidate_draft(title: &str, artist: &str) -> crate::CandidateDraf
 pub(crate) fn metadata_draft(title: &str, artist: &str) -> RawReleaseEdit {
     RawReleaseEdit {
         album_title: title.to_string(),
-        album_artist_assignments: if artist.is_empty() {
+        album_person_assignments: if artist.is_empty() {
             Vec::new()
         } else {
             vec![crate::Credited::plain(credit_named(artist))]
@@ -389,7 +389,7 @@ pub(crate) fn metadata_draft(title: &str, artist: &str) -> RawReleaseEdit {
         tracks: vec![RawTrackEdit {
             id: "candidate-track-0".to_string(),
             title: "Track title".to_string(),
-            artist_assignments: TrackArtistAssignments::AlbumArtists,
+            person_assignments: TrackPersonAssignments::AlbumPeople,
             file: Some(AudioFile::Standalone { file_id: "01 Track.flac".into() }),
         }],
     }
@@ -608,13 +608,13 @@ impl PaneControls {
     }
 
     /// Set the album's artists to `assignments`.
-    pub(crate) async fn set_album_artists(
+    pub(crate) async fn set_album_people(
         &self,
         content_hash: &str,
         assignments: &[crate::Credited],
     ) -> Result<u64, crate::ImportError> {
         let read = self.read(content_hash).await;
-        self.preparations.set_album_artists_prepared(&self.key, &read, assignments).await
+        self.preparations.set_album_people_prepared(&self.key, &read, assignments).await
     }
 
     /// Change one row of the mapping table to `row`.

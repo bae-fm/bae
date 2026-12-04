@@ -104,7 +104,7 @@ struct MacPersonMemberRow: View {
                     byJoining: row.instruments
                 ),
                 bleed: true,
-                action: { uiStore.openPerson(row.artistId) }
+                action: { uiStore.openPerson(row.personId) }
             )
         }
         else {

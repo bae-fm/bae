@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// One of an artist's other printed names (`artist_credits`): the folded name
+/// One of an artist's other printed names (`person_credits`): the folded name
 /// that keys it, and the name as printed.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct CreditName {
@@ -14,15 +14,15 @@ pub struct CreditName {
 impl CreditName {
     /// The credit name `name` prints as, keyed by its folded form.
     pub fn of(name: &str) -> Self {
-        Self { key: bae_types::text_match::artist_name_key(name), name: name.to_string() }
+        Self { key: bae_types::text_match::person_name_key(name), name: name.to_string() }
     }
 }
 
 /// One of an artist's other printed names, with the artist whose row holds
 /// it: the artist itself, or one merged into it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ArtistCreditName {
-    pub artist_id: String,
+pub struct PersonCreditName {
+    pub person_id: String,
     pub credit: CreditName,
 }
 
@@ -31,7 +31,7 @@ pub struct ArtistCreditName {
 /// what follows it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LibraryCredit {
-    pub artist: crate::DbArtist,
+    pub artist: crate::DbPerson,
     pub credit: Option<CreditName>,
     pub join: Option<String>,
 }

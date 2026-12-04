@@ -20,7 +20,7 @@ pub const RELEASE_PREVIEWS_NAMESPACE: &str = "release_previews";
 /// which only the viewer reads.
 pub const EMBEDDED_PICTURES_NAMESPACE: &str = "embedded_pictures";
 /// The picture bae keeps for an artist.
-pub const ARTIST_IMAGES_NAMESPACE: &str = "artist_images";
+pub const PERSON_IMAGES_NAMESPACE: &str = "person_images";
 
 /// The largest browse copy a cover row names, in bytes.
 const COVER_BROWSE_LIMIT: u64 = bae_types::picture_step::PictureStep::S768.byte_limit();
@@ -56,7 +56,7 @@ pub fn namespaces() -> Vec<Namespace> {
         Namespace::new(COVER_ORIGINALS_NAMESPACE, Provenance::AppProvided, 512 * 1024 * 1024),
         Namespace::new(RELEASE_PREVIEWS_NAMESPACE, Provenance::AppProvided, 1024 * 1024 * 1024),
         Namespace::new(EMBEDDED_PICTURES_NAMESPACE, Provenance::AppProvided, 512 * 1024 * 1024),
-        Namespace::new(ARTIST_IMAGES_NAMESPACE, Provenance::AppProvided, 256 * 1024 * 1024),
+        Namespace::new(PERSON_IMAGES_NAMESPACE, Provenance::AppProvided, 256 * 1024 * 1024),
     ]
 }
 
@@ -65,12 +65,12 @@ pub fn namespaces() -> Vec<Namespace> {
 /// knows where its bytes are.
 pub fn synced_tables() -> Vec<SyncedTable> {
     vec![
-        SyncedTable::new("artists", RowIdentity::SharedKey),
-        SyncedTable::new("artist_merges", RowIdentity::SharedKey),
-        SyncedTable::new("artist_credits", RowIdentity::SharedKey)
-            .key_columns(["artist_id", "name_key"]),
+        SyncedTable::new("people", RowIdentity::SharedKey),
+        SyncedTable::new("person_merges", RowIdentity::SharedKey),
+        SyncedTable::new("person_credits", RowIdentity::SharedKey)
+            .key_columns(["person_id", "name_key"]),
         SyncedTable::new("albums", RowIdentity::SharedKey),
-        SyncedTable::new("album_artists", RowIdentity::IndependentUuid),
+        SyncedTable::new("album_people", RowIdentity::IndependentUuid),
         SyncedTable::new("releases", RowIdentity::IndependentUuid),
         SyncedTable::new("release_records", RowIdentity::SharedKey),
         SyncedTable::new("release_mediums", RowIdentity::IndependentUuid)
@@ -82,13 +82,13 @@ pub fn synced_tables() -> Vec<SyncedTable> {
         SyncedTable::new("label_merges", RowIdentity::SharedKey),
         SyncedTable::new("release_labels", RowIdentity::IndependentUuid),
         SyncedTable::new("tracks", RowIdentity::IndependentUuid),
-        SyncedTable::new("track_artists", RowIdentity::IndependentUuid),
+        SyncedTable::new("track_people", RowIdentity::IndependentUuid),
         SyncedTable::new("works", RowIdentity::SharedKey),
-        SyncedTable::new("work_artists", RowIdentity::SharedKey),
+        SyncedTable::new("work_people", RowIdentity::SharedKey),
         SyncedTable::new("work_parts", RowIdentity::SharedKey),
         SyncedTable::new("track_works", RowIdentity::IndependentUuid),
-        SyncedTable::new("release_artist_roles", RowIdentity::IndependentUuid),
-        SyncedTable::new("track_artist_roles", RowIdentity::IndependentUuid),
+        SyncedTable::new("release_person_roles", RowIdentity::IndependentUuid),
+        SyncedTable::new("track_person_roles", RowIdentity::IndependentUuid),
         SyncedTable::new("release_files", RowIdentity::IndependentUuid)
             .file_column(FileColumn::new("file")),
         SyncedTable::new("audio_formats", RowIdentity::IndependentUuid),
@@ -115,13 +115,13 @@ pub fn synced_tables() -> Vec<SyncedTable> {
             .file_column(FileColumn::new("original_file")),
         SyncedTable::new("release_embedded_picture_files", RowIdentity::IndependentUuid)
             .key_columns(["picture_id", "release_file_id"]),
-        SyncedTable::new("artist_images", RowIdentity::IndependentUuid)
+        SyncedTable::new("person_images", RowIdentity::IndependentUuid)
             .file_column(FileColumn::new("file").bound()),
-        SyncedTable::new("artist_main_pictures", RowIdentity::SharedKey),
-        SyncedTable::new("artist_texts", RowIdentity::SharedKey)
-            .key_columns(["artist_id", "language"]),
-        SyncedTable::new("artist_links", RowIdentity::IndependentUuid),
-        SyncedTable::new("artist_members", RowIdentity::SharedKey)
+        SyncedTable::new("person_main_pictures", RowIdentity::SharedKey),
+        SyncedTable::new("person_texts", RowIdentity::SharedKey)
+            .key_columns(["person_id", "language"]),
+        SyncedTable::new("person_links", RowIdentity::IndependentUuid),
+        SyncedTable::new("person_members", RowIdentity::SharedKey)
             .key_columns(["band_id", "member_id"]),
     ]
 }

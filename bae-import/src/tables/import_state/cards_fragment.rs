@@ -7,7 +7,7 @@ coven::fragment!(
         members(ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
             section INTEGER, row_order INTEGER, kind TEXT, source TEXT, release_id TEXT,
             a_disc_id INTEGER, a_barcode INTEGER, a_catalog INTEGER, a_label INTEGER,
-            a_year INTEGER, a_country INTEGER, a_title INTEGER, a_artist INTEGER,
+            a_year INTEGER, a_country INTEGER, a_title INTEGER, a_person INTEGER,
             named_note TEXT, chosen INTEGER, pick_being_read INTEGER),
         records(ord INTEGER, record TEXT),
         card_list(list INTEGER)
@@ -31,7 +31,7 @@ coven::fragment!(
                         json_object('disc_id', MAX(r.a_disc_id), 'barcode',
                         MAX(r.a_barcode), 'catalog', MAX(r.a_catalog), 'label',
                         MAX(r.a_label), 'year', MAX(r.a_year), 'country', MAX(r.a_country),
-                        'title', MAX(r.a_title), 'artist', MAX(r.a_artist)) AS agreed
+                        'title', MAX(r.a_title), 'artist', MAX(r.a_person)) AS agreed
                     FROM members AS r
                         JOIN records AS rc ON rc.ord = r.ord
                     GROUP BY r.card, r.pressing, r.kind

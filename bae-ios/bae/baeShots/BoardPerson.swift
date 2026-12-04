@@ -152,7 +152,7 @@ enum BoardPerson {
         -> BridgePersonMember
     {
         BridgePersonMember(
-            artistId: BoardLibrary.id(name),
+            personId: BoardLibrary.id(name),
             name: name,
             picture: picture ? BoardArtwork.ref(name, type: .artist) : nil,
             instruments: [plays]
@@ -201,7 +201,7 @@ enum BoardPerson {
         }
         return Page(
             head: BridgePersonHead(
-                artistId: BoardLibrary.id(name),
+                personId: BoardLibrary.id(name),
                 name: name,
                 picture: BoardArtwork.ref(name, type: .artist),
                 alsoCreditedAs: content.alsoCreditedAs,

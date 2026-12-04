@@ -34,10 +34,10 @@ pub fn insert_work_row(conn: &WriteContext<'_>, work: &DbWork) -> Result<(), DbE
 }
 
 coven::write!(
-    KeepWorkArtist(
+    KeepWorkPerson(
         id: String,
         work_id: &'p str,
-        artist_id: &'p str,
+        person_id: &'p str,
         position: i32,
         source: &'static str,
         role: &'static str,
@@ -47,24 +47,24 @@ coven::write!(
         created_at: &'p str,
     ),
     r#"
-    INSERT OR IGNORE INTO work_artists (
-        id, work_id, artist_id, position, source, role, role_words, qualifiers, credit_key,
+    INSERT OR IGNORE INTO work_people (
+        id, work_id, person_id, position, source, role, role_words, qualifiers, credit_key,
         created_at
     ) VALUES (
-        :id, :work_id, :artist_id, :position, :source, :role, :role_words, :qualifiers,
+        :id, :work_id, :person_id, :position, :source, :role, :role_words, :qualifiers,
         :credit_key, :created_at
     )
 "#
 );
 
-pub fn insert_work_artist_row(conn: &WriteContext<'_>, link: &DbWorkArtist) -> Result<(), DbError> {
+pub fn insert_work_person_row(conn: &WriteContext<'_>, link: &DbWorkPerson) -> Result<(), DbError> {
     let created_at = link.created_at.to_rfc3339();
-    let credit_key = settle_credit_name(conn, &link.artist_id, link.credit.as_ref(), &created_at)?;
+    let credit_key = settle_credit_name(conn, &link.person_id, link.credit.as_ref(), &created_at)?;
     let columns = link.role.columns();
-    conn.run(&KeepWorkArtistParams {
+    conn.run(&KeepWorkPersonParams {
         id: link.id(),
         work_id: &link.work_id,
-        artist_id: &link.artist_id,
+        person_id: &link.person_id,
         position: link.position,
         source: link.source.as_str(),
         role: columns.role,
@@ -132,10 +132,10 @@ pub fn insert_track_work_row(conn: &WriteContext<'_>, link: &DbTrackWork) -> Res
 }
 
 coven::write!(
-    InsertReleaseArtistRole(
+    InsertReleasePersonRole(
         id: &'p str,
         release_id: &'p str,
-        artist_id: &'p str,
+        person_id: &'p str,
         position: i32,
         source: &'static str,
         role: &'static str,
@@ -145,27 +145,27 @@ coven::write!(
         created_at: &'p str,
     ),
     r#"
-    INSERT INTO release_artist_roles (
-        id, release_id, artist_id, position, source, role, role_words, qualifiers,
+    INSERT INTO release_person_roles (
+        id, release_id, person_id, position, source, role, role_words, qualifiers,
         credit_key, created_at
     ) VALUES (
-        :id, :release_id, :artist_id, :position, :source, :role, :role_words, :qualifiers,
+        :id, :release_id, :person_id, :position, :source, :role, :role_words, :qualifiers,
         :credit_key, :created_at
     )
 "#
 );
 
-pub fn insert_release_artist_role_row(
+pub fn insert_release_person_role_row(
     conn: &WriteContext<'_>,
-    role: &DbReleaseArtistRole,
+    role: &DbReleasePersonRole,
 ) -> Result<(), DbError> {
     let created_at = role.created_at.to_rfc3339();
-    let credit_key = settle_credit_name(conn, &role.artist_id, role.credit.as_ref(), &created_at)?;
+    let credit_key = settle_credit_name(conn, &role.person_id, role.credit.as_ref(), &created_at)?;
     let columns = role.role.columns();
-    conn.run(&InsertReleaseArtistRoleParams {
+    conn.run(&InsertReleasePersonRoleParams {
         id: &role.id,
         release_id: &role.release_id,
-        artist_id: &role.artist_id,
+        person_id: &role.person_id,
         position: role.position,
         source: role.source.as_str(),
         role: columns.role,
@@ -178,10 +178,10 @@ pub fn insert_release_artist_role_row(
 }
 
 coven::write!(
-    InsertTrackArtistRole(
+    InsertTrackPersonRole(
         id: &'p str,
         track_id: &'p str,
-        artist_id: &'p str,
+        person_id: &'p str,
         position: i32,
         source: &'static str,
         role: &'static str,
@@ -191,27 +191,27 @@ coven::write!(
         created_at: &'p str,
     ),
     r#"
-    INSERT INTO track_artist_roles (
-        id, track_id, artist_id, position, source, role, role_words, qualifiers,
+    INSERT INTO track_person_roles (
+        id, track_id, person_id, position, source, role, role_words, qualifiers,
         credit_key, created_at
     ) VALUES (
-        :id, :track_id, :artist_id, :position, :source, :role, :role_words, :qualifiers,
+        :id, :track_id, :person_id, :position, :source, :role, :role_words, :qualifiers,
         :credit_key, :created_at
     )
 "#
 );
 
-pub fn insert_track_artist_role_row(
+pub fn insert_track_person_role_row(
     conn: &WriteContext<'_>,
-    role: &DbTrackArtistRole,
+    role: &DbTrackPersonRole,
 ) -> Result<(), DbError> {
     let created_at = role.created_at.to_rfc3339();
-    let credit_key = settle_credit_name(conn, &role.artist_id, role.credit.as_ref(), &created_at)?;
+    let credit_key = settle_credit_name(conn, &role.person_id, role.credit.as_ref(), &created_at)?;
     let columns = role.role.columns();
-    conn.run(&InsertTrackArtistRoleParams {
+    conn.run(&InsertTrackPersonRoleParams {
         id: &role.id,
         track_id: &role.track_id,
-        artist_id: &role.artist_id,
+        person_id: &role.person_id,
         position: role.position,
         source: role.source.as_str(),
         role: columns.role,
@@ -230,7 +230,7 @@ coven::read!(
     writer WorkCreditRoles,
     r#"
     SELECT credit.role, credit.role_words, credit.qualifiers
-    FROM work_artists AS credit ORDER BY credit.position
+    FROM work_people AS credit ORDER BY credit.position
 "#
 );
 

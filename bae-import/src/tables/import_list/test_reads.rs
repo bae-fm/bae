@@ -74,7 +74,7 @@ coven::read!(
 coven::read!(
     writer PlacedText,
     r#"
-    SELECT placed.entry, placed.filter_title, placed.filter_artists
+    SELECT placed.entry, placed.filter_title, placed.filter_people
     FROM import_list_placement AS placed
     WHERE placed.item <> 'group'
     ORDER BY placed.entry
@@ -123,7 +123,7 @@ coven::read!(
         CASE placed.item WHEN 'group' THEN placed.group_date ELSE placed.own_date END
             AS unit_date,
         iif(placed.folder IS NULL, NULL, placed.path_text) AS display_path,
-        placed.shown_title, placed.shown_artists
+        placed.shown_title, placed.shown_people
     FROM import_list_placement AS placed
 "#
 );
@@ -133,7 +133,7 @@ coven::read!(
 coven::read!(
     writer CandidatePlacements,
     r#"
-    SELECT placed.tab, placed.shown_title, placed.shown_artists
+    SELECT placed.tab, placed.shown_title, placed.shown_people
     FROM import_list_placement AS placed
     WHERE placed.item = 'candidate'
 "#
@@ -154,7 +154,7 @@ coven::read!(
     r#"
     SELECT placed.entry, placed.item, placed.key, placed.tab, placed.pending_state,
         placed.pending_entry, placed.needs_you_reason, placed.error_detail, placed.own_date,
-        placed.group_date, placed.upload_position, placed.shown_title, placed.shown_artists,
+        placed.group_date, placed.upload_position, placed.shown_title, placed.shown_people,
         placed.actionable, placed.import_failed, placed.draft_valid, placed.lookup,
         placed.separable
     FROM import_list_placement AS placed

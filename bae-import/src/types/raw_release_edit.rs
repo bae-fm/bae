@@ -22,7 +22,7 @@ pub use bae_types::edit_validation::EditValidationError;
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RawReleaseEdit {
     pub album_title: String,
-    pub album_artist_assignments: Vec<Credited>,
+    pub album_person_assignments: Vec<Credited>,
     pub album_year: String,
     pub pressing: RawPressingEdit,
     pub tracks: Vec<RawTrackEdit>,
@@ -32,7 +32,7 @@ impl RawReleaseEdit {
     /// Whether the editable metadata contains no authored or sourced values.
     pub fn is_blank(&self) -> bool {
         self.album_title.trim().is_empty()
-            && self.album_artist_assignments.is_empty()
+            && self.album_person_assignments.is_empty()
             && self.album_year.trim().is_empty()
             && self.pressing.year.trim().is_empty()
             && self.pressing.labels.iter().all(RawLabelEdit::is_blank)
@@ -40,7 +40,7 @@ impl RawReleaseEdit {
             && self.pressing.facts.is_empty()
             && self.tracks.iter().all(|track| {
                 track.title.trim().is_empty()
-                    && matches!(track.artist_assignments, TrackArtistAssignments::AlbumArtists)
+                    && matches!(track.person_assignments, TrackPersonAssignments::AlbumPeople)
             })
     }
 }
@@ -71,8 +71,8 @@ impl RawReleaseEdit {
     /// Replace the album's ordered credits, each normalized as a stored list
     /// is: names trimmed, each join kept only where it states something, the
     /// last credit's dropped.
-    pub fn set_album_artists(&mut self, assignments: Vec<Credited>) {
-        self.album_artist_assignments = Credited::normalized_list(assignments);
+    pub fn set_album_people(&mut self, assignments: Vec<Credited>) {
+        self.album_person_assignments = Credited::normalized_list(assignments);
     }
 
     /// Put the title and artists of `edited` in the form's row with its id,
@@ -82,10 +82,10 @@ impl RawReleaseEdit {
         let Some(track) = self.tracks.iter_mut().find(|track| track.id == edited.id) else {
             return false;
         };
-        let RawTrackEdit { title, mut artist_assignments, .. } = edited;
-        artist_assignments.normalize();
+        let RawTrackEdit { title, mut person_assignments, .. } = edited;
+        person_assignments.normalize();
         track.title = title;
-        track.artist_assignments = artist_assignments;
+        track.person_assignments = person_assignments;
         true
     }
 }
@@ -213,7 +213,7 @@ impl RawLabelEdit {
 pub struct RawTrackEdit<Audio = Option<AudioFile>> {
     pub id: String,
     pub title: String,
-    pub artist_assignments: TrackArtistAssignments,
+    pub person_assignments: TrackPersonAssignments,
     /// The audio bound to this row, carried through editing untouched, so the
     /// row the editor hands back names the audio it was drawn over.
     pub file: Audio,
@@ -255,7 +255,7 @@ impl RawReleaseEdit {
         let pressing = self.pressing.shape()?;
         let metadata = ReleaseMetadataEdit {
             album_title: self.album_title.clone(),
-            album_artist_assignments: self.album_artist_assignments.clone(),
+            album_person_assignments: self.album_person_assignments.clone(),
             album_year,
             pressing: pressing.typed,
             tracks: self
@@ -263,7 +263,7 @@ impl RawReleaseEdit {
                 .iter()
                 .map(|t| TrackUserEdit {
                     title: t.title.clone(),
-                    artist_assignments: t.artist_assignments.clone(),
+                    person_assignments: t.person_assignments.clone(),
                     file: t.file.clone(),
                 })
                 .collect(),
@@ -290,7 +290,7 @@ impl RawReleaseEdit {
 
         Self {
             album_title: edit.album_title,
-            album_artist_assignments: edit.album_artist_assignments,
+            album_person_assignments: edit.album_person_assignments,
             album_year: edit.album_year.map(|year| year.to_string()).unwrap_or_default(),
             pressing: RawPressingEdit::from_pressing(&pressing),
             tracks,
@@ -302,7 +302,7 @@ impl RawTrackEdit {
     /// Seed one raw editor row from a wire [`TrackUserEdit`], under the row
     /// identity `id`, retaining artist assignments and the audio binding.
     pub fn from_user_edit(edit: TrackUserEdit, id: String) -> Self {
-        Self { id, title: edit.title, artist_assignments: edit.artist_assignments, file: edit.file }
+        Self { id, title: edit.title, person_assignments: edit.person_assignments, file: edit.file }
     }
 }
 

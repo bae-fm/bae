@@ -32,5 +32,5 @@ pub fn seed_release(
         (0..track_ids.len()).map(|index| format!("Track Title {index}")).collect();
     let tracks: Vec<(&str, &str)> =
         track_ids.iter().map(String::as_str).zip(titles.iter().map(String::as_str)).collect();
-    super::artist_album_release().tracks(super::RELEASE_A, &tracks).write_on(conn)
+    super::person_album_release().tracks(super::RELEASE_A, &tracks).write_on(conn)
 }

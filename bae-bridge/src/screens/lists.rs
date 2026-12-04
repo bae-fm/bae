@@ -82,9 +82,9 @@ pulled_read! {
     /// One picture kept for a person, read live; none once the person keeps no
     /// such picture.
     PersonPictureSubscription:
-        bae_store::live_query::LiveValues<Option<bae_records::records::artist_pictures::KeptPicture>>
+        bae_store::live_query::LiveValues<Option<bae_records::records::person_pictures::KeptPicture>>
             => Option<crate::types::BridgePersonPicture>,
-    converted by |picture: Option<bae_records::records::artist_pictures::KeptPicture>| {
+    converted by |picture: Option<bae_records::records::person_pictures::KeptPicture>| {
         picture.map(crate::types::BridgePersonPicture::from_core)
     },
     built by person_picture

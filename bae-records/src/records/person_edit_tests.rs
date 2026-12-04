@@ -2,7 +2,7 @@
 //! links, in one write.
 
 use super::*;
-use crate::records::artist_credit_names::OtherNamesOfArtistParams;
+use crate::records::person_credit_names::OtherNamesOfPersonParams;
 use crate::test_fixtures::library::RecordsFixture;
 
 const PERSON: &str = "1a000000-0000-4000-8000-000000000001";
@@ -43,7 +43,7 @@ async fn credited_person() -> (Records, bae_util::test_files::TestFolder) {
     RecordsFixture::new()
         .artist(PERSON, "Some Name")
         .album(ALBUM, "Album Title", None, &[PERSON])
-        .edit(|rows| rows.album_artists[0].credit = Some(CreditName::of("Alias One")))
+        .edit(|rows| rows.album_people[0].credit = Some(CreditName::of("Alias One")))
         .write(&records)
         .await;
     (records, temp)
@@ -99,14 +99,14 @@ fn rename(to: &str) -> NameChange {
 
 async fn stored(records: &Records, artist: &str) -> Vec<LanguageText> {
     let rows =
-        records.store.read_rows(TextsOfArtistParams { artist: artist.to_string() }).await.unwrap();
+        records.store.read_rows(TextsOfPersonParams { artist: artist.to_string() }).await.unwrap();
     rows.into_iter().map(|row| row.text.into_language()).collect()
 }
 
 async fn link_ids(records: &Records) -> Vec<String> {
     let rows = records
         .store
-        .read_rows(LinkIdsOfArtistParams { artist: PERSON.to_string() })
+        .read_rows(LinkIdsOfPersonParams { artist: PERSON.to_string() })
         .await
         .unwrap();
     rows.into_iter().map(|row| row.id).collect()
@@ -115,7 +115,7 @@ async fn link_ids(records: &Records) -> Vec<String> {
 async fn other_names(records: &Records, artist: &str) -> Vec<String> {
     let rows = records
         .store
-        .read_rows(OtherNamesOfArtistParams { artist: artist.to_string() })
+        .read_rows(OtherNamesOfPersonParams { artist: artist.to_string() })
         .await
         .unwrap();
     rows.into_iter()
@@ -126,7 +126,7 @@ async fn other_names(records: &Records, artist: &str) -> Vec<String> {
 
 /// The names the albums `artist` credits print.
 async fn printed(records: &Records, album: &str) -> Vec<String> {
-    let credits = records.get_artists_for_album(album).await.unwrap();
+    let credits = records.get_people_for_album(album).await.unwrap();
     credits.iter().map(|credit| credit.printed().to_string()).collect()
 }
 
@@ -254,12 +254,12 @@ async fn a_new_bio_with_no_source_is_refused() {
     assert!(
         matches!(
             &refused,
-            Err(WriteError::Refused(ArtistEditRefusal::BioWithoutSource(language)))
+            Err(WriteError::Refused(PersonEditRefusal::BioWithoutSource(language)))
                 if language == "en"
         ),
         "{refused:?}"
     );
-    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+    assert_eq!(records.find_person_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
 }
 
 /// An edit that gives the person what they keep rewrites nothing.
@@ -326,23 +326,23 @@ async fn a_refused_edit_writes_nothing() {
     let bad_link = named(vec![text("en", None, &["not a link"])]);
     assert!(matches!(
         records.edit_person(PERSON, bad_link).await,
-        Err(WriteError::Refused(ArtistEditRefusal::InvalidLink(_)))
+        Err(WriteError::Refused(PersonEditRefusal::InvalidLink(_)))
     ));
     let bad_tag = named(vec![text("not a tag", None, &[])]);
     assert!(matches!(
         records.edit_person(PERSON, bad_tag).await,
-        Err(WriteError::Refused(ArtistEditRefusal::InvalidLanguage(_)))
+        Err(WriteError::Refused(PersonEditRefusal::InvalidLanguage(_)))
     ));
     let twice = named(vec![text("en", None, &[]), text("EN", None, &[])]);
     assert!(matches!(
         records.edit_person(PERSON, twice).await,
-        Err(WriteError::Refused(ArtistEditRefusal::InvalidLanguage(_)))
+        Err(WriteError::Refused(PersonEditRefusal::InvalidLanguage(_)))
     ));
     assert!(matches!(
         records.edit_person(ABSENT, named(vec![])).await,
-        Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(_)))
+        Err(WriteError::Refused(PersonEditRefusal::PersonMissing(_)))
     ));
-    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+    assert_eq!(records.find_person_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
 }
 
 /// The name changes only when the edit gives one.
@@ -352,7 +352,7 @@ async fn an_edit_with_no_name_keeps_the_name() {
 
     records.edit_person(PERSON, PersonEdit::default()).await.unwrap();
 
-    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+    assert_eq!(records.find_person_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
 }
 
 /// The name, the other names and the texts change in one write: a name is
@@ -360,7 +360,7 @@ async fn an_edit_with_no_name_keeps_the_name() {
 #[tokio::test]
 async fn the_name_and_other_names_change_in_the_same_write() {
     let (records, _temp) = credited_person().await;
-    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(
@@ -379,7 +379,7 @@ async fn the_name_and_other_names_change_in_the_same_write() {
         .await
         .unwrap();
 
-    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "New Name");
+    assert_eq!(records.find_person_by_id(PERSON).await.unwrap().unwrap().name, "New Name");
     assert_eq!(other_names(&records, PERSON).await, ["Alias Three", "Alias Uno"]);
     assert_eq!(printed(&records, ALBUM).await, ["Alias Uno"]);
     assert_eq!(stored(&records, PERSON).await.len(), 1);
@@ -390,7 +390,7 @@ async fn the_name_and_other_names_change_in_the_same_write() {
 #[tokio::test]
 async fn an_added_name_the_person_goes_by_adds_nothing() {
     let (records, _temp) = person().await;
-    records.add_artist_credit_name(PERSON, &entered("Alias One")).await.unwrap();
+    records.add_person_credit_name(PERSON, &entered("Alias One")).await.unwrap();
 
     records
         .edit_person(PERSON, names(vec![], &["some name", "alias one", "Alias Two"]))
@@ -405,7 +405,7 @@ async fn an_added_name_the_person_goes_by_adds_nothing() {
 #[tokio::test]
 async fn two_names_trade_places() {
     let (records, _temp) = credited_person().await;
-    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(
@@ -428,7 +428,7 @@ async fn two_names_trade_places() {
 #[tokio::test]
 async fn a_name_takes_the_place_of_one_removed_with_it() {
     let (records, _temp) = credited_person().await;
-    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(
@@ -447,7 +447,7 @@ async fn a_name_takes_the_place_of_one_removed_with_it() {
 #[tokio::test]
 async fn a_name_renamed_to_another_joins_it() {
     let (records, _temp) = credited_person().await;
-    records.add_artist_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
+    records.add_person_credit_name(PERSON, &entered("Alias Two")).await.unwrap();
 
     records
         .edit_person(PERSON, names(vec![("Alias One", rename("alias two"))], &[]))
@@ -492,10 +492,10 @@ async fn a_change_to_a_name_no_longer_held_is_refused() {
     let refused = records.edit_person(PERSON, edit).await;
 
     assert!(
-        matches!(&refused, Err(WriteError::Refused(ArtistEditRefusal::OtherNameMissing { .. }))),
+        matches!(&refused, Err(WriteError::Refused(PersonEditRefusal::OtherNameMissing { .. }))),
         "{refused:?}"
     );
-    assert_eq!(records.find_artist_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
+    assert_eq!(records.find_person_by_id(PERSON).await.unwrap().unwrap().name, "Some Name");
     assert!(other_names(&records, PERSON).await.is_empty());
 }
 
@@ -512,13 +512,13 @@ async fn a_change_reaches_the_names_of_artists_merged_into_the_person() {
         .album(ALBUM, "Album Title", None, &[PERSON])
         .album(merged_album, "Merged Album", None, &[OTHER])
         .edit(|rows| {
-            rows.album_artists[0].credit = Some(CreditName::of("Shared Alias"));
-            rows.album_artists[1].credit = Some(CreditName::of("Shared Alias"));
+            rows.album_people[0].credit = Some(CreditName::of("Shared Alias"));
+            rows.album_people[1].credit = Some(CreditName::of("Shared Alias"));
         })
         .write(&records)
         .await;
-    records.add_artist_credit_name(OTHER, &entered("Only Merged")).await.unwrap();
-    records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
+    records.add_person_credit_name(OTHER, &entered("Only Merged")).await.unwrap();
+    records.merge_people(PERSON, OTHER, crate::KeptName::This).await.unwrap();
     assert_eq!(other_names(&records, PERSON).await, ["Only Merged", "Shared Alias"]);
 
     records
@@ -610,7 +610,7 @@ async fn a_merge_gives_the_survivor_the_texts_it_lacks_in_each_language() {
         .await
         .unwrap();
 
-    records.merge_artists(PERSON, OTHER, crate::KeptName::This).await.unwrap();
+    records.merge_people(PERSON, OTHER, crate::KeptName::This).await.unwrap();
 
     let language = |language: &str,
                     bio: Option<(&str, &str)>,
@@ -751,10 +751,10 @@ async fn a_merge_keeps_the_source_of_the_name_it_keeps() {
         records.edit_person(PERSON, named("Survivor Name", PersonSource::Discogs)).await.unwrap();
         records.edit_person(OTHER, named("Other Name", PersonSource::MusicBrainz)).await.unwrap();
 
-        records.merge_artists(PERSON, OTHER, kept).await.unwrap();
+        records.merge_people(PERSON, OTHER, kept).await.unwrap();
 
         assert_eq!(name_source(&records, PERSON).await.as_deref(), Some(expected.1));
-        let shown = records.find_artist_by_id(PERSON).await.unwrap().unwrap().name;
+        let shown = records.find_person_by_id(PERSON).await.unwrap().unwrap().name;
         assert_eq!(shown, expected.0);
     }
 }

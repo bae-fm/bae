@@ -257,7 +257,7 @@ internal class LibraryQueryStores(
         DetailQueryStore<BridgePersonEditTextRequest, BridgePersonEditText>(
             scope,
             library::personEditText,
-            sameItem = { a, b -> a.artistId == b.artistId },
+            sameItem = { a, b -> a.personId == b.personId },
         )
     val work = DetailQueryStore<String, BridgeWorkDetail>(scope, library::workDetail)
     val playlist = DetailQueryStore<String, BridgePlaylistDetail>(scope, library::playlistDetail)

@@ -518,26 +518,26 @@ async fn storage_page_sort_by_artist_names() {
 
     // Two artists with distinct sort-orderings; ArtistNames sort triggers
     // the `needs_artist_sort_join` branch.
-    for (artist_id, artist_name) in &[
+    for (person_id, person_name) in &[
         ("ba5b6a6c-bc8c-4015-8b3c-03e78dfe28e5", "Zulu"),
         ("f2ad46f1-3a5e-4bb5-807f-5a314ae94f25", "Alpha"),
     ] {
-        let artist = DbArtist {
-            id: artist_id.to_string(),
-            name: artist_name.to_string(),
+        let artist = DbPerson {
+            id: person_id.to_string(),
+            name: person_name.to_string(),
             sort_name: None,
             discogs_artist_id: None,
             musicbrainz_artist_id: None,
             created_at: UtcDateTime::now(),
         };
-        manager.records.insert_artist(&artist).await.unwrap();
+        manager.records.insert_person(&artist).await.unwrap();
         let mut album = create_test_album();
-        album.title = format!("Album by {artist_name}");
+        album.title = format!("Album by {person_name}");
         let release = create_test_release(&album.id);
         manager.records.insert_album(&album).await.unwrap();
         manager
             .records
-            .insert_album_artist(&bae_records::DbAlbumArtist::new_test(&album.id, artist_id))
+            .insert_album_person(&bae_records::DbAlbumPerson::new_test(&album.id, person_id))
             .await
             .unwrap();
         insert_release(manager, &release).await;

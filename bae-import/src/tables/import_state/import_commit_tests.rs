@@ -5,7 +5,7 @@
 use super::*;
 use crate::identification::tests::*;
 use bae_records::test_fixtures::{
-    ALBUM_A, ARTIST_ALBUM, ARTIST_COMPOSER, RELEASE_A, RELEASE_ROLE_A, TRACK_A, TRACK_ROLE_A,
+    ALBUM_A, PERSON_ALBUM, PERSON_COMPOSER, RELEASE_A, RELEASE_ROLE_A, TRACK_A, TRACK_ROLE_A,
     TRACK_WORK_A, WORK_A,
 };
 use bae_store::test_fixtures::temp_db;
@@ -31,8 +31,8 @@ fn scanned_flac() -> crate::folder_scanner::ScannedAudio {
 }
 
 /// A named artist with no external ids and no sort name.
-fn test_artist(id: &str, name: &str, now: time::UtcDateTime) -> DbArtist {
-    DbArtist {
+fn test_person(id: &str, name: &str, now: time::UtcDateTime) -> DbPerson {
+    DbPerson {
         id: id.to_string(),
         name: name.to_string(),
         sort_name: None,
@@ -102,7 +102,7 @@ struct Commit<'a> {
     cover: Option<&'a bae_records::NewCover>,
     previews: &'a [bae_records::NewReleasePreview],
     embedded_pictures: &'a [bae_records::NewEmbeddedPicture],
-    artist_images: crate::tables::NewArtistImages<'a>,
+    person_images: crate::tables::NewPersonImages<'a>,
 }
 
 /// The real guard over a scanned candidate the import has claimed: stored by
@@ -165,7 +165,7 @@ async fn commit_import(db: &Store, release: &DbRelease, commit: Commit<'_>) {
             commit.cover,
             commit.previews,
             commit.embedded_pictures,
-            commit.artist_images,
+            commit.person_images,
         )
         .await
         .unwrap();
@@ -249,7 +249,7 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
             None,
             &[],
             &[],
-            crate::tables::NewArtistImages::default(),
+            crate::tables::NewPersonImages::default(),
         )
         .await
         .expect_err("the final transaction must re-check the queued metadata revision");
@@ -272,7 +272,7 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
 async fn finalize_refuses_an_album_deleted_since_the_import_was_prepared() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    bae_records::test_fixtures::seed_artist_album_release(&db).await;
+    bae_records::test_fixtures::seed_person_album_release(&db).await;
     let guard = claimed_candidate_guard(&db).await;
 
     // The album's only release leaves, and the album with it.
@@ -292,7 +292,7 @@ async fn finalize_refuses_an_album_deleted_since_the_import_was_prepared() {
             None,
             &[],
             &[],
-            crate::tables::NewArtistImages::default(),
+            crate::tables::NewPersonImages::default(),
         )
         .await
         .expect_err("the commit checks the album it files under inside its own write");
@@ -318,18 +318,18 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
     let records = bae_records::test_fixtures::test_records(&db);
     let now = bae_util::timestamp::parse_rfc3339("2026-01-01T00:00:00Z").unwrap();
 
-    let album_artist = test_artist(ARTIST_ALBUM, "Album Artist A", now);
-    let composer = DbArtist {
+    let album_person = test_person(PERSON_ALBUM, "Album Artist A", now);
+    let composer = DbPerson {
         sort_name: Some("Composer Artist A".to_string()),
         musicbrainz_artist_id: Some("mb-artist-composer-a".to_string()),
-        ..test_artist(ARTIST_COMPOSER, "Composer Artist A", now)
+        ..test_person(PERSON_COMPOSER, "Composer Artist A", now)
     };
-    records.insert_artist(&album_artist).await.unwrap();
-    records.insert_artist(&composer).await.unwrap();
+    records.insert_person(&album_person).await.unwrap();
+    records.insert_person(&composer).await.unwrap();
 
     let album = test_album(ALBUM_A, "Album Title A", now);
-    let album_artists =
-        [bae_records::DbAlbumArtist::new(&coven::UuidIds, &album.id, &album_artist.id, 0, now)];
+    let album_people =
+        [bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, &album_person.id, 0, now)];
     let release = DbRelease { ..test_release(RELEASE_A, &album.id, now) };
     let track_files = vec![crate::TrackFile {
         db_track: test_track(TRACK_A, &release.id, "Track Title A", now),
@@ -346,7 +346,7 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
         musicbrainz_work_id: "mb-work-a".to_string(),
         created_at: now,
     }];
-    let work_artists = vec![DbWorkArtist::new(
+    let work_people = vec![DbWorkPerson::new(
         WORK_A,
         &composer.id,
         0,
@@ -363,7 +363,7 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
         TRACK_WORK_A.to_string(),
         now,
     )];
-    let release_roles = vec![DbReleaseArtistRole::new(
+    let release_roles = vec![DbReleasePersonRole::new(
         &release.id,
         &composer.id,
         0,
@@ -376,7 +376,7 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
         RELEASE_ROLE_A.to_string(),
         now,
     )];
-    let track_roles = vec![DbTrackArtistRole::new(
+    let track_roles = vec![DbTrackPersonRole::new(
         TRACK_A,
         &composer.id,
         0,
@@ -387,8 +387,8 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
         now,
     )];
 
-    let credits = [album_artist.clone(), composer.clone()];
-    let picked = [album_artist.id.clone(), composer.id.clone()];
+    let credits = [album_person.clone(), composer.clone()];
+    let picked = [album_person.id.clone(), composer.id.clone()];
     commit_import(
         &db,
         &release,
@@ -396,13 +396,13 @@ async fn finalize_import_persists_composer_work_and_role_rows() {
             album: Some(crate::tables::NewAlbum { row: &album, picked_new: false }),
             track_files: &track_files,
             rows: crate::tables::ImportRows {
-                artists: bae_records::ArtistCredits { credits: &credits, picked: &picked },
+                artists: bae_records::PersonCredits { credits: &credits, picked: &picked },
                 works: &works,
-                work_artists: &work_artists,
+                work_people: &work_people,
                 track_works: &track_works,
-                release_artist_roles: &release_roles,
-                track_artist_roles: &track_roles,
-                album_artists: &album_artists,
+                release_person_roles: &release_roles,
+                track_person_roles: &track_roles,
+                album_people: &album_people,
                 ..Default::default()
             },
             ..Default::default()
@@ -539,25 +539,25 @@ async fn an_import_whose_ids_name_two_library_entries_goes_by_musicbrainz() {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
     let now = bae_util::timestamp::parse_rfc3339("2026-01-01T00:00:00Z").unwrap();
-    let by_discogs = DbArtist {
+    let by_discogs = DbPerson {
         discogs_artist_id: Some("discogs-1".to_string()),
-        ..test_artist("artist-by-discogs", "Artist Name", now)
+        ..test_person("artist-by-discogs", "Artist Name", now)
     };
-    let by_musicbrainz = DbArtist {
+    let by_musicbrainz = DbPerson {
         musicbrainz_artist_id: Some("mb-1".to_string()),
-        ..test_artist("artist-by-musicbrainz", "Artist Name", now)
+        ..test_person("artist-by-musicbrainz", "Artist Name", now)
     };
     for artist in [&by_discogs, &by_musicbrainz] {
-        records.insert_artist(artist).await.unwrap();
+        records.insert_person(artist).await.unwrap();
     }
     use bae_records::test_fixtures::labels::{add_label, label, with_ids};
     add_label(&db, "Label Name", None, Some("7190")).await;
     let label_by_musicbrainz = add_label(&db, "Other Label Name", Some("mb-label"), None).await;
 
-    let incoming = DbArtist {
+    let incoming = DbPerson {
         discogs_artist_id: Some("discogs-1".to_string()),
         musicbrainz_artist_id: Some("mb-1".to_string()),
-        ..test_artist("artist-incoming", "Artist Name", now)
+        ..test_person("artist-incoming", "Artist Name", now)
     };
     let album = test_album(ALBUM_A, "Album Title A", now);
     let mut release = test_release(RELEASE_A, &album.id, now);
@@ -572,10 +572,10 @@ async fn an_import_whose_ids_name_two_library_entries_goes_by_musicbrainz() {
         },
     }];
     let credits = [incoming.clone()];
-    let album_artists =
-        [bae_records::DbAlbumArtist::new(&coven::UuidIds, &album.id, &incoming.id, 0, now)];
-    let track_artists =
-        [bae_records::DbTrackArtist::new(&coven::UuidIds, &track.id, &incoming.id, 0, now)];
+    let album_people =
+        [bae_records::DbAlbumPerson::new(&coven::UuidIds, &album.id, &incoming.id, 0, now)];
+    let track_people =
+        [bae_records::DbTrackPerson::new(&coven::UuidIds, &track.id, &incoming.id, 0, now)];
 
     commit_import(
         &db,
@@ -584,9 +584,9 @@ async fn an_import_whose_ids_name_two_library_entries_goes_by_musicbrainz() {
             album: Some(crate::tables::NewAlbum { row: &album, picked_new: false }),
             track_files: &track_files,
             rows: crate::tables::ImportRows {
-                artists: bae_records::ArtistCredits { credits: &credits, picked: &[] },
-                album_artists: &album_artists,
-                track_artists: &track_artists,
+                artists: bae_records::PersonCredits { credits: &credits, picked: &[] },
+                album_people: &album_people,
+                track_people: &track_people,
                 ..Default::default()
             },
             ..Default::default()
@@ -595,7 +595,7 @@ async fn an_import_whose_ids_name_two_library_entries_goes_by_musicbrainz() {
     .await;
 
     let credited: Vec<String> = records
-        .get_artists_for_album(&album.id)
+        .get_people_for_album(&album.id)
         .await
         .unwrap()
         .into_iter()
@@ -603,7 +603,7 @@ async fn an_import_whose_ids_name_two_library_entries_goes_by_musicbrainz() {
         .collect();
     assert_eq!(credited, std::slice::from_ref(&by_musicbrainz.id));
     for artist in [&by_discogs, &by_musicbrainz] {
-        let stored = records.find_artist_by_id(&artist.id).await.unwrap().unwrap();
+        let stored = records.find_person_by_id(&artist.id).await.unwrap().unwrap();
         assert_eq!(
             (stored.discogs_artist_id, stored.musicbrainz_artist_id),
             (artist.discogs_artist_id.clone(), artist.musicbrainz_artist_id.clone())
@@ -630,12 +630,12 @@ async fn an_import_whose_ids_name_two_library_entries_goes_by_musicbrainz() {
 /// under `album_id`.
 async fn seed_album_with_id(db: &Store, album_id: &str, title: &str) {
     let records = bae_records::test_fixtures::test_records(db);
-    let artist = test_artist(
+    let artist = test_person(
         &coven::IdSource::new_id(&coven::UuidIds).to_string(),
         "Seeded Artist",
         time::UtcDateTime::UNIX_EPOCH,
     );
-    records.insert_artist(&artist).await.unwrap();
+    records.insert_person(&artist).await.unwrap();
     let mut album = DbAlbum::new_test(title, &coven::UuidIds);
     album.id = album_id.to_string();
     let release =
@@ -643,7 +643,7 @@ async fn seed_album_with_id(db: &Store, album_id: &str, title: &str) {
     records
         .insert_album_with_release_and_tracks(
             &album,
-            &[bae_records::DbAlbumArtist::new_test(&album.id, &artist.id)],
+            &[bae_records::DbAlbumPerson::new_test(&album.id, &artist.id)],
             &release,
             &[bae_records::DbReleaseMedium::new_test(&release.id)],
             &[DbTrack::new_test(

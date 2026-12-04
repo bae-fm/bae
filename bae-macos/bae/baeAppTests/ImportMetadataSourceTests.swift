@@ -466,7 +466,7 @@ struct ImportMetadataCardLayoutTests {
             card: ReleaseEditorCard(
                 values: { editValues },
                 pressingOffers: PreviewData.pressingOffers,
-                albumArtists: nil,
+                albumPeople: nil,
                 writer: ReleaseFieldWriter { _, _ in },
                 cover: ReleaseCover(
                     content: nil,

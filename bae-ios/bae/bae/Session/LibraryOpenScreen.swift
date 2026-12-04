@@ -61,8 +61,8 @@ struct LibraryOpenScreen: View {
                 focus: AlbumTrackFocus(releaseId: releaseId, trackId: trackId)
             )
         case .artist(let id), .composer(let id): PersonPageContainer(personId: id, back: back)
-        case .personSection(let artistId, let kind):
-            PersonSectionScreen(artistId: artistId, kind: kind, back: back)
+        case .personSection(let personId, let kind):
+            PersonSectionScreen(personId: personId, kind: kind, back: back)
         case .work(let id): WorkPageContainer(workId: id, back: back)
         case .libraries: LibrariesScreenContainer(back: back)
         case .history: IosHistory(back: back)

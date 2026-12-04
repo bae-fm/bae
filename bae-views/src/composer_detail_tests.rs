@@ -110,7 +110,7 @@ async fn page(db: &Store, artist: &str) -> Vec<(bool, Shown)> {
         CREDIT_ON_TRACK_ONE,
     ];
     let named = |id: &str| *ids.iter().find(|known| **known == id).expect("a fixture id");
-    crate::test_artists::composer_page_rows(db, artist)
+    crate::test_people::composer_page_rows(db, artist)
         .await
         .into_iter()
         .map(|row| {

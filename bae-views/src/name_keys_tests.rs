@@ -81,7 +81,7 @@ async fn the_storage_manager_and_links_follow_the_albums_language() {
     test_records(&db).set_sort_language("sv").await.unwrap();
     let by_title = db.read_rows(crate::name_keys::ListingAlbumsByTitleParams {}).await.unwrap();
     let linked = db
-        .read_rows(crate::name_keys::ArtistLinkAlbumsByTitleParams {
+        .read_rows(crate::name_keys::PersonLinkAlbumsByTitleParams {
             artist: "4309b580-a6bf-455e-92ea-ec58ee7129e7".into(),
         })
         .await

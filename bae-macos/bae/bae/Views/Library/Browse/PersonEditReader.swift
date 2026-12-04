@@ -21,9 +21,9 @@ final class PersonEditReader {
     private var textReader:
         KeyedDetailReader<BridgePersonEditText, BridgePersonEditTextRequest>?
 
-    /// Read the person `artistId`, ending the reads before.
+    /// Read the person `personId`, ending the reads before.
     func open(
-        artistId: String,
+        personId: String,
         language: String? = nil,
         reads: PersonEditorReads,
         head: @escaping @Sendable () -> DetailQuery<BridgePersonHead>,
@@ -35,7 +35,7 @@ final class PersonEditReader {
             onValue: { [weak self] _, head in self?.head = head },
             onError: { _, error in onError(error) }
         )
-        headReader.show(artistId)
+        headReader.show(personId)
         let textReader = KeyedDetailReader<
             BridgePersonEditText, BridgePersonEditTextRequest
         >(
@@ -50,7 +50,7 @@ final class PersonEditReader {
         )
         textReader.show(
             BridgePersonEditTextRequest(
-                artistId: artistId,
+                personId: personId,
                 language: language
             )
         )
@@ -59,10 +59,10 @@ final class PersonEditReader {
     }
 
     /// Show the fields of the library language `tag`.
-    func showLanguage(_ tag: String, artistId: String) {
+    func showLanguage(_ tag: String, personId: String) {
         textReader?
             .show(
-                BridgePersonEditTextRequest(artistId: artistId, language: tag)
+                BridgePersonEditTextRequest(personId: personId, language: tag)
             )
     }
 

@@ -7,7 +7,7 @@ use super::*;
 #[derive(Debug, Clone)]
 pub struct WorkGraphRows {
     pub works: Vec<DbWork>,
-    pub work_artists: Vec<DbWorkArtist>,
+    pub work_people: Vec<DbWorkPerson>,
     pub work_parts: Vec<DbWorkPart>,
     pub track_works: Vec<DbTrackWork>,
 }
@@ -23,12 +23,12 @@ pub struct ReleaseRows {
     /// The release's mediums, in order; each track sits on one.
     pub mediums: Vec<DbReleaseMedium>,
     pub tracks: Vec<TrackRow>,
-    pub artists: Vec<DbArtist>,
-    pub album_artists: Vec<DbAlbumArtist>,
-    pub track_artists: Vec<DbTrackArtist>,
+    pub artists: Vec<DbPerson>,
+    pub album_people: Vec<DbAlbumPerson>,
+    pub track_people: Vec<DbTrackPerson>,
     pub work_graph: WorkGraphRows,
-    pub release_artist_roles: Vec<DbReleaseArtistRole>,
-    pub track_artist_roles: Vec<DbTrackArtistRole>,
+    pub release_person_roles: Vec<DbReleasePersonRole>,
+    pub track_person_roles: Vec<DbTrackPersonRole>,
 }
 
 /// A track row before its audio is bound: every column but the length, which

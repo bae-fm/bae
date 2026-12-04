@@ -9,17 +9,17 @@ import UniformTypeIdentifiers
 final class PictureWriter {
     private var tasks: [Task<Void, Never>] = []
 
-    /// Run `body` on the person `artistId`.
+    /// Run `body` on the person `personId`.
     func write(
         _ writes: PersonWrites,
-        _ artistId: String,
+        _ personId: String,
         _ uiStore: UiStore,
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
         tasks.append(
             Task {
                 do {
-                    try await body(writes, artistId)
+                    try await body(writes, personId)
                 }
                 catch is CancellationError {
                     return
@@ -35,7 +35,7 @@ final class PictureWriter {
     /// `onAdded` gets its id.
     func addPicture(
         _ writes: PersonWrites,
-        _ artistId: String,
+        _ personId: String,
         _ uiStore: UiStore,
         onAdded: @escaping @MainActor (String) -> Void = { _ in }
     ) {
@@ -43,10 +43,10 @@ final class PictureWriter {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        write(writes, artistId, uiStore) { writes, artistId in
+        write(writes, personId, uiStore) { writes, personId in
             onAdded(
                 try await writes.keepPicture(
-                    artistId,
+                    personId,
                     try Data(contentsOf: url)
                 )
             )

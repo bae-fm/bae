@@ -3,7 +3,7 @@
 
 use super::raw_release_edit::trim_to_option;
 use bae_catalogs::credits::{ArtistCredit, SourceCredit};
-use bae_records::ExistingArtist;
+use bae_records::ExistingPerson;
 use serde::{Deserialize, Serialize};
 
 /// One artist credited on an album or track.
@@ -16,8 +16,8 @@ use serde::{Deserialize, Serialize};
 /// list's artist standings), and decided for good inside the write that
 /// commits it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ArtistAssignment {
-    Picked { artist: ExistingArtist, credit_name: Option<bae_records::credits::CreditName> },
+pub enum PersonAssignment {
+    Picked { artist: ExistingPerson, credit_name: Option<bae_records::credits::CreditName> },
     Credit { credit: ArtistCredit },
 }
 
@@ -26,7 +26,7 @@ pub enum ArtistAssignment {
 /// separator).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Credited {
-    pub artist: ArtistAssignment,
+    pub artist: PersonAssignment,
     pub join: Option<String>,
 }
 
@@ -34,7 +34,7 @@ impl Credited {
     /// The draft's credit for `credit`'s place: the source's credit, left to
     /// be resolved when the draft is imported.
     pub fn of_source(credit: SourceCredit) -> Self {
-        Self { artist: ArtistAssignment::Credit { credit: credit.credit }, join: credit.join }
+        Self { artist: PersonAssignment::Credit { credit: credit.credit }, join: credit.join }
     }
 
     /// A credit list as stored: each credit normalized, each join kept only
@@ -56,7 +56,7 @@ impl Credited {
     /// credit name and join it names.
     pub fn of_library(credit: bae_records::credits::LibraryCredit) -> Self {
         Self {
-            artist: ArtistAssignment::Picked {
+            artist: PersonAssignment::Picked {
                 artist: credit.artist.into(),
                 credit_name: credit.credit,
             },
@@ -65,13 +65,13 @@ impl Credited {
     }
 
     /// `artist`, followed by the default separator.
-    pub fn plain(artist: ArtistAssignment) -> Self {
+    pub fn plain(artist: PersonAssignment) -> Self {
         Self { artist, join: None }
     }
 
-    /// A list of `artists` that states no joins.
+    /// A list of `people` that states no joins.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn plain_list(artists: impl IntoIterator<Item = ArtistAssignment>) -> Vec<Self> {
+    pub fn plain_list(artists: impl IntoIterator<Item = PersonAssignment>) -> Vec<Self> {
         artists.into_iter().map(Self::plain).collect()
     }
 }
@@ -85,12 +85,12 @@ pub fn credited_line(credits: &[Credited]) -> bae_types::credits::CreditLine {
 
 /// Whether a track inherits its album artists or has its own ordered credits.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TrackArtistAssignments {
-    AlbumArtists,
+pub enum TrackPersonAssignments {
+    AlbumPeople,
     Explicit(Vec<Credited>),
 }
 
-impl TrackArtistAssignments {
+impl TrackPersonAssignments {
     /// Each credit normalized and the joins kept as stored (see
     /// [`Credited::normalized_list`]). A track with no credits of its own
     /// left takes its album's artists.
@@ -98,14 +98,14 @@ impl TrackArtistAssignments {
         if let Self::Explicit(assignments) = self {
             let normalized = Credited::normalized_list(std::mem::take(assignments));
             *self =
-                if normalized.is_empty() { Self::AlbumArtists } else { Self::Explicit(normalized) };
+                if normalized.is_empty() { Self::AlbumPeople } else { Self::Explicit(normalized) };
         }
     }
 }
 
 /// How one assigned artist stands to the library — what its badge says.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ArtistStanding {
+pub enum PersonStanding {
     /// The artist is in the library: picked there, or credited to one there.
     /// `image` is the artist's picture, none when it has none.
     Library { image: Option<bae_records::ImageRef> },
@@ -113,7 +113,7 @@ pub enum ArtistStanding {
     /// name: only a catalog id names a library artist for a credit.
     /// `suggested` are the library artists that go by its name, which the
     /// person may pick instead; none when no library artist does.
-    New { suggested: Option<Vec<SuggestedArtist>> },
+    New { suggested: Option<Vec<SuggestedPerson>> },
 }
 
 /// One artist field (an album's artists, or a track's own) as the read that
@@ -121,14 +121,14 @@ pub enum ArtistStanding {
 /// library, in the field's order, and how the whole field stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArtistField {
-    pub standing: ArtistsStanding,
+    pub standing: PeopleStanding,
     pub credits: Vec<StandingCredit>,
 }
 
 /// One library artist a new credit suggests, with its picture.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SuggestedArtist {
-    pub artist: ExistingArtist,
+pub struct SuggestedPerson {
+    pub artist: ExistingPerson,
     pub image: Option<bae_records::ImageRef>,
 }
 
@@ -137,13 +137,13 @@ pub struct SuggestedArtist {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StandingCredit {
     pub credited: Credited,
-    pub standing: ArtistStanding,
+    pub standing: PersonStanding,
 }
 
 /// How a whole artist field — an album's artists, or a track's — stands to
 /// the library.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArtistsStanding {
+pub enum PeopleStanding {
     /// Every artist is in the library.
     Library,
     /// The field's one artist is new to it.
@@ -153,14 +153,14 @@ pub enum ArtistsStanding {
     SomeNew { count: u32 },
 }
 
-impl ArtistAssignment {
+impl PersonAssignment {
     /// A credit known only by name: what a person types.
     pub fn named(name: impl Into<String>) -> Self {
         Self::Credit { credit: ArtistCredit::named(name) }
     }
 
     /// A library artist, printed by its own name.
-    pub fn picked(artist: ExistingArtist) -> Self {
+    pub fn picked(artist: ExistingPerson) -> Self {
         Self::Picked { artist, credit_name: None }
     }
 
@@ -178,7 +178,7 @@ impl ArtistAssignment {
     /// The credit name a write's link for this credit names, before the
     /// write resolves its artist: a picked artist's chosen one; for a credit,
     /// the name it prints, which the write keeps only where it is not the
-    /// resolved artist's own (see `bae_records::records::artist_credit_names::settle_credit_name`).
+    /// resolved artist's own (see `bae_records::records::person_credit_names::settle_credit_name`).
     pub fn link_credit(&self) -> Option<bae_records::credits::CreditName> {
         match self {
             Self::Picked { credit_name, .. } => credit_name.clone(),
@@ -193,17 +193,17 @@ impl ArtistAssignment {
         &self,
         ids: &dyn coven::IdSource,
         now: time::UtcDateTime,
-    ) -> bae_records::DbArtist {
+    ) -> bae_records::DbPerson {
         match self {
-            Self::Picked { artist, .. } => bae_records::DbArtist {
-                id: artist.artist_id.clone(),
+            Self::Picked { artist, .. } => bae_records::DbPerson {
+                id: artist.person_id.clone(),
                 name: artist.name.clone(),
                 sort_name: artist.sort_name.clone(),
                 discogs_artist_id: artist.discogs_artist_id.clone(),
                 musicbrainz_artist_id: artist.musicbrainz_artist_id.clone(),
                 created_at: now,
             },
-            Self::Credit { credit } => bae_records::DbArtist::of_credit(credit, ids, now),
+            Self::Credit { credit } => bae_records::DbPerson::of_credit(credit, ids, now),
         }
     }
 
@@ -242,12 +242,12 @@ impl ArtistAssignment {
         }
     }
 
-    /// Whether an album credited to `album_artists` is a compilation: its one
+    /// Whether an album credited to `album_people` is a compilation: its one
     /// credit is the various-artists artist. Every write of an album's credits
     /// derives the flag from them, so it never outlives an edit of them.
-    pub fn credit_a_compilation(album_artists: &[Credited]) -> bool {
+    pub fn credit_a_compilation(album_people: &[Credited]) -> bool {
         matches!(
-            album_artists,
+            album_people,
             [only] if bae_types::text_match::is_various_artists(only.artist.name())
         )
     }
@@ -255,7 +255,7 @@ impl ArtistAssignment {
     pub(crate) fn is_blank(&self) -> bool {
         match self {
             Self::Picked { artist, .. } => {
-                artist.artist_id.trim().is_empty() || artist.name.trim().is_empty()
+                artist.person_id.trim().is_empty() || artist.name.trim().is_empty()
             }
             Self::Credit { credit } => credit.name.trim().is_empty(),
         }

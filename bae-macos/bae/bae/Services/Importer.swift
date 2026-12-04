@@ -63,7 +63,7 @@ private struct ImportOperations: Sendable {
     let readCandidateDocument: @Sendable (Data, String) async throws -> String
     let setCandidatePressingFact:
         @Sendable (Data, BridgePressingFactEdit) async throws -> Void
-    let setCandidateAlbumArtists:
+    let setCandidateAlbumPeople:
         @Sendable (Data, [BridgeCredited]) async throws -> Void
     let setCandidateTrackEdit:
         @Sendable (Data, BridgeRawTrackEdit) async throws -> Void
@@ -232,8 +232,8 @@ extension ImportOperations {
                     fact: $1
                 )
             },
-            setCandidateAlbumArtists: {
-                try await handle.setCandidateAlbumArtists(
+            setCandidateAlbumPeople: {
+                try await handle.setCandidateAlbumPeople(
                     candidateKey: $0,
                     assignments: $1
                 )
@@ -384,7 +384,7 @@ final class Importer: Sendable, Observable {
         setCandidatePressingFact:
             @escaping @Sendable (Data, BridgePressingFactEdit) async throws
             -> Void = { _, _ in },
-        setCandidateAlbumArtists:
+        setCandidateAlbumPeople:
             @escaping @Sendable (Data, [BridgeCredited]) async throws
             -> Void = { _, _ in },
         setCandidateTrackEdit:
@@ -445,7 +445,7 @@ final class Importer: Sendable, Observable {
             setCandidateAlbum: setCandidateAlbum,
             readCandidateDocument: readCandidateDocument,
             setCandidatePressingFact: setCandidatePressingFact,
-            setCandidateAlbumArtists: setCandidateAlbumArtists,
+            setCandidateAlbumPeople: setCandidateAlbumPeople,
             setCandidateTrackEdit: setCandidateTrackEdit,
             startImport: startImport,
             setIdentifyAutomatically: setIdentifyAutomatically,
@@ -722,11 +722,11 @@ extension Importer {
     }
 
     /// Replace the ordered album artists this candidate commits with.
-    func setCandidateAlbumArtists(
+    func setCandidateAlbumPeople(
         _ candidateKey: Data,
         _ assignments: [BridgeCredited]
     ) async throws {
-        try await operations.setCandidateAlbumArtists(candidateKey, assignments)
+        try await operations.setCandidateAlbumPeople(candidateKey, assignments)
     }
 
     /// Record one mapping-table row as the user left it.

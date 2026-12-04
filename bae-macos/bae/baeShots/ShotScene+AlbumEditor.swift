@@ -209,7 +209,7 @@ extension ShotScene {
         pressing.discogsDetailsAreEmpty = false
         release.values.pressing = pressing
         let artist = "Odile Fen"
-        release.values.tracks[1].artistAssignments = .explicit(
+        release.values.tracks[1].personAssignments = .explicit(
             assignments: [PreviewData.boardArtist(artist)]
         )
         if case .track(var row)? = release.draft.sides?[0].runs[1] {
@@ -468,9 +468,9 @@ extension ShotScene {
     private static func person(
         _ name: String,
         id: String
-    ) -> BridgeExistingArtist {
-        BridgeExistingArtist(
-            artistId: id,
+    ) -> BridgeExistingPerson {
+        BridgeExistingPerson(
+            personId: id,
             name: name,
             sortName: nil,
             musicbrainzArtistId: nil,
@@ -491,7 +491,7 @@ extension ShotScene {
                 standing: .library(image: artistImage("Mara Quill"))
             )
         }
-        func added(_ name: String, suggested: [BridgeSuggestedArtist]?)
+        func added(_ name: String, suggested: [BridgeSuggestedPerson]?)
             -> BridgeStandingCredit
         {
             BridgeStandingCredit(
@@ -519,11 +519,11 @@ extension ShotScene {
                     added(
                         "Juno Vale",
                         suggested: [
-                            BridgeSuggestedArtist(
+                            BridgeSuggestedPerson(
                                 artist: person("Juno Vale", id: "juno-vale-1"),
                                 image: artistImage("Juno Vale")
                             ),
-                            BridgeSuggestedArtist(
+                            BridgeSuggestedPerson(
                                 artist: person("Juno Vale", id: "juno-vale-2"),
                                 image: nil
                             ),
@@ -540,7 +540,7 @@ extension ShotScene {
         -> PreviewReleaseEdit
     {
         var release = filledRelease
-        release.draft.albumArtists = artistPickerField(example)
+        release.draft.albumPeople = artistPickerField(example)
         return release
     }
 

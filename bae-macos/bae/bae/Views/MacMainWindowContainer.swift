@@ -313,14 +313,14 @@ extension MacMainWindowContainer {
         )
     }
 
-    private func selectArtist(_ artistId: String) {
+    private func selectArtist(_ personId: String) {
         closeSearchPopover()
-        uiStore.openPerson(artistId)
+        uiStore.openPerson(personId)
     }
 
-    private func selectComposer(_ artistId: String) {
+    private func selectComposer(_ personId: String) {
         closeSearchPopover()
-        uiStore.openPerson(artistId)
+        uiStore.openPerson(personId)
     }
 
     private func selectWork(_ workId: String) {

@@ -2,10 +2,10 @@
 //! add rows under, and how a test checks what moved a live query.
 
 use super::library::RecordsFixture;
-use crate::{DbArtistImage, Records};
+use crate::{DbPersonImage, Records};
 use bae_store::Store;
 
-pub const ARTIST_ID: &str = "96f0ef68-c284-4f74-b3f6-d9a4b48ee6d1";
+pub const PERSON_ID: &str = "96f0ef68-c284-4f74-b3f6-d9a4b48ee6d1";
 pub const ALBUM_ID: &str = "975b724f-fce7-4fdb-85be-9f57fd9ba496";
 pub const RELEASE_ID: &str = "44751464-1552-44be-8c5a-955cc5b61d12";
 pub const OTHER_ALBUM_ID: &str = "5cf43aa4-8374-4ec4-bf08-239685a62f37";
@@ -21,8 +21,8 @@ pub const INSERTED_COMPOSER_WORK_ID: &str = "e1aa84de-4495-499c-92f8-9ff6ccdc59f
 pub async fn live_db(schema: bae_store::Schema) -> (Store, bae_util::test_files::TestFolder) {
     let (db, temp) = bae_store::test_fixtures::temp_db(schema).await;
     RecordsFixture::new()
-        .artist(ARTIST_ID, "Artist Name")
-        .album(ALBUM_ID, "Album Title", None, &[ARTIST_ID])
+        .artist(PERSON_ID, "Artist Name")
+        .album(ALBUM_ID, "Album Title", None, &[PERSON_ID])
         .release(ALBUM_ID, RELEASE_ID)
         .write(&super::test_records(&db))
         .await;
@@ -31,8 +31,8 @@ pub async fn live_db(schema: bae_store::Schema) -> (Store, bae_util::test_files:
 
 /// Store an artist image holding `content` and return the version reads
 /// report for it.
-pub async fn write_artist_image(records: &Records, artist: &str, content: &str) -> String {
+pub async fn write_person_image(records: &Records, artist: &str, content: &str) -> String {
     let bytes = content.as_bytes();
-    records.write_artist_image(&DbArtistImage::stored_jpeg(artist), bytes).await.unwrap();
-    super::stored_image_version(records, crate::synced::ARTIST_IMAGES_NAMESPACE, artist).await
+    records.write_person_image(&DbPersonImage::stored_jpeg(artist), bytes).await.unwrap();
+    super::stored_image_version(records, crate::synced::PERSON_IMAGES_NAMESPACE, artist).await
 }

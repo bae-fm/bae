@@ -1,13 +1,13 @@
 //! The JSON of an artist field's standing, which the reads that spread
-//! `bae_records::records::artist_standing::ArtistFieldStanding` return, as the
+//! `bae_records::records::person_standing::ArtistFieldStanding` return, as the
 //! artist field it decodes to: the field's own standing, and each credit with
 //! how it stands to the library and, for a new one, the library artists that
 //! go by its name.
 
 use super::*;
 use crate::tables::draft_rows::StoredAssignment;
-use crate::{ArtistField, ArtistStanding, ArtistsStanding, StandingCredit, SuggestedArtist};
-use bae_records::ExistingArtist;
+use crate::{ArtistField, PeopleStanding, PersonStanding, StandingCredit, SuggestedPerson};
+use bae_records::ExistingPerson;
 
 /// One credit of a field with its artist's standing, as the standing fragment writes it.
 #[derive(serde::Deserialize)]
@@ -18,19 +18,19 @@ struct StandingCreditJson {
     /// new one no library artist's name matches, else the artists that match.
     /// A credit that lacks the key is unreadable. The fragment writes no
     /// empty list.
-    #[serde(deserialize_with = "Option::<Vec<SuggestedArtistJson>>::deserialize")]
-    suggested: Option<Vec<SuggestedArtistJson>>,
+    #[serde(deserialize_with = "Option::<Vec<SuggestedPersonJson>>::deserialize")]
+    suggested: Option<Vec<SuggestedPersonJson>>,
     /// For a credit in the library: the artist it names, and the version of
     /// the artist's picture.
-    library_artist_id: Option<String>,
+    library_person_id: Option<String>,
     image_version: Option<String>,
 }
 
 /// One suggested library artist, with the version of its picture.
 #[derive(serde::Deserialize)]
-struct SuggestedArtistJson {
+struct SuggestedPersonJson {
     #[serde(flatten)]
-    artist: ExistingArtist,
+    artist: ExistingPerson,
     image_version: Option<String>,
 }
 
@@ -47,9 +47,9 @@ impl ArtistFieldJson {
     pub(crate) fn field(self) -> Result<ArtistField, DbError> {
         let unreadable = |stated: String| DbError::unreadable("an artist field's standing", stated);
         let standing = match (self.kind.as_str(), self.count) {
-            ("library", None) => ArtistsStanding::Library,
-            ("new", None) => ArtistsStanding::New,
-            ("some_new", Some(count)) => ArtistsStanding::SomeNew { count },
+            ("library", None) => PeopleStanding::Library,
+            ("new", None) => PeopleStanding::New,
+            ("some_new", Some(count)) => PeopleStanding::SomeNew { count },
             (kind, count) => {
                 return Err(unreadable(format!("a field standing {kind} of count {count:?}")))
             }
@@ -60,22 +60,22 @@ impl ArtistFieldJson {
             .map(|credit| {
                 let standing = match (credit.kind.as_str(), credit.suggested) {
                     ("library", None) => {
-                        let Some(artist) = credit.library_artist_id else {
+                        let Some(artist) = credit.library_person_id else {
                             return Err(unreadable(
                                 "an artist standing library without its artist".to_string(),
                             ));
                         };
-                        ArtistStanding::Library {
-                            image: bae_records::artist_image_ref(&artist, credit.image_version),
+                        PersonStanding::Library {
+                            image: bae_records::person_image_ref(&artist, credit.image_version),
                         }
                     }
-                    ("new", suggested) => ArtistStanding::New {
+                    ("new", suggested) => PersonStanding::New {
                         suggested: suggested.map(|suggested| {
                             suggested
                                 .into_iter()
-                                .map(|stated| SuggestedArtist {
-                                    image: bae_records::artist_image_ref(
-                                        &stated.artist.artist_id,
+                                .map(|stated| SuggestedPerson {
+                                    image: bae_records::person_image_ref(
+                                        &stated.artist.person_id,
                                         stated.image_version,
                                     ),
                                     artist: stated.artist,
@@ -109,5 +109,5 @@ pub(crate) fn artist_field_of_json(json: &str) -> Result<ArtistField, DbError> {
 }
 
 #[cfg(test)]
-#[path = "artist_standings_tests.rs"]
+#[path = "person_standings_tests.rs"]
 mod tests;

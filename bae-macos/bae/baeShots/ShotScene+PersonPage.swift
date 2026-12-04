@@ -145,7 +145,7 @@ extension ShotScene {
     {
         func head(_ name: String) -> BridgePersonHead {
             BridgePersonHead(
-                artistId: name,
+                personId: name,
                 name: name,
                 picture: name == person.name ? cover(name) : nil,
                 alsoCreditedAs: nil,
@@ -462,7 +462,7 @@ extension ShotScene {
         }
         return PersonReads.fixed(
             head: BridgePersonHead(
-                artistId: person.name,
+                personId: person.name,
                 name: person.name,
                 picture: cover(person.name),
                 alsoCreditedAs: edit == .otherNames
@@ -489,7 +489,7 @@ extension ShotScene {
             members: person.sections.flatMap { $0.members }
                 .map { member in
                     BridgePersonMember(
-                        artistId: member.name,
+                        personId: member.name,
                         name: member.name,
                         picture: cover(member.name),
                         instruments: [member.plays]
@@ -720,7 +720,7 @@ extension ShotScene {
         -> BridgeComposerSummary
     {
         BridgeComposerSummary(
-            artistId: name,
+            personId: name,
             name: name,
             countLine: BridgeCountLabel(
                 key: "core.library.work_count",
@@ -786,7 +786,7 @@ extension ShotScene {
                     bioMenu(shot),
                     at: CGPoint(x: 668, y: 604),
                     over: MacPersonEditor(
-                        artistId: name,
+                        personId: name,
                         language: shot == .svenska ? "sv" : nil,
                         onClose: {}
                     )
@@ -796,7 +796,7 @@ extension ShotScene {
         case .link:
             uiStore.presentModal {
                 MacLinkCatalogSheet(
-                    artistId: name,
+                    personId: name,
                     personName: name,
                     catalog: .musicBrainz,
                     onClose: {}
@@ -805,7 +805,7 @@ extension ShotScene {
         case .pictures(let shot):
             uiStore.presentSizedModal { window in
                 MacPictureGallery(
-                    artistId: name,
+                    personId: name,
                     personName: name,
                     window: window,
                     pick: shot.pick(
@@ -822,7 +822,7 @@ extension ShotScene {
         case .merge:
             uiStore.presentModal {
                 MacPersonMerge(
-                    artistId: name,
+                    personId: name,
                     personName: name,
                     text: "Mara",
                     onClose: {}
@@ -831,7 +831,7 @@ extension ShotScene {
         case .mergeConfirm:
             uiStore.presentModal {
                 MacPersonMerge(
-                    artistId: name,
+                    personId: name,
                     personName: name,
                     pickedId: "Mara Quil",
                     onClose: {}
@@ -873,8 +873,8 @@ extension ShotScene {
     ) -> BridgeMergeCandidate {
         BridgeMergeCandidate(
             found: BridgeArtistSearchResult(
-                artist: BridgeExistingArtist(
-                    artistId: name,
+                artist: BridgeExistingPerson(
+                    personId: name,
                     name: name,
                     sortName: nil,
                     musicbrainzArtistId: nil,

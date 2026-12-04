@@ -16,7 +16,7 @@ struct ReleaseEditFormCommands: Sendable {
     let setBarcodes: @Sendable ([String]) async throws -> BridgeRawReleaseEdit
     let setPressingFact:
         @Sendable (BridgePressingFactEdit) async throws -> BridgeRawReleaseEdit
-    let setAlbumArtists:
+    let setAlbumPeople:
         @Sendable ([BridgeCredited]) async throws -> BridgeRawReleaseEdit
     /// Change one track row's title and artists, by its id.
     let setTrack:
@@ -185,8 +185,8 @@ final class ReleaseMetadataEditSession {
             setPressingFact: { [weak self] fact in
                 await self?.write { try await $0.setPressingFact(fact) }
             },
-            setAlbumArtists: { [weak self] assignments in
-                await self?.write { try await $0.setAlbumArtists(assignments) }
+            setAlbumPeople: { [weak self] assignments in
+                await self?.write { try await $0.setAlbumPeople(assignments) }
             }
         )
     }

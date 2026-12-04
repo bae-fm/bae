@@ -15,20 +15,20 @@ coven::fragment!(
         held_rank: i64
     },
     r#"
-    SELECT shown.shown_artist_id AS holder_id, release.album_id AS held_album,
+    SELECT shown.shown_person_id AS holder_id, release.album_id AS held_album,
            credit.role AS held_role, credit.role_words AS held_role_words,
            CASE section.section WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
                AS held_rank
-    FROM release_artist_roles AS credit
-    JOIN artist_shown_as AS shown ON shown.artist_id = credit.artist_id
+    FROM release_person_roles AS credit
+    JOIN person_shown_as AS shown ON shown.person_id = credit.person_id
     JOIN releases AS release ON release.id = credit.release_id
     JOIN credit_role_sections AS section ON section.role = credit.role
     WHERE credit.role NOT IN (SELECT role FROM writing_credit_roles)
     UNION
-    SELECT shown.shown_artist_id, release.album_id, credit.role, credit.role_words,
+    SELECT shown.shown_person_id, release.album_id, credit.role, credit.role_words,
            CASE section.section WHEN 'musicians' THEN 0 WHEN 'production' THEN 1 ELSE 2 END
-    FROM track_artist_roles AS credit
-    JOIN artist_shown_as AS shown ON shown.artist_id = credit.artist_id
+    FROM track_person_roles AS credit
+    JOIN person_shown_as AS shown ON shown.person_id = credit.person_id
     JOIN tracks AS track ON track.id = credit.track_id
     JOIN releases AS release ON release.id = track.release_id
     JOIN credit_role_sections AS section ON section.role = credit.role

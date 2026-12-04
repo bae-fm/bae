@@ -21,8 +21,8 @@ async fn library() -> (Records, bae_util::test_files::TestFolder) {
 
 /// A credit as MusicBrainz names an artist: by an id, which is what finds the
 /// same artist again (a credit with no catalog id is always a new artist).
-fn credit(name: &str) -> DbArtist {
-    DbArtist {
+fn credit(name: &str) -> DbPerson {
+    DbPerson {
         musicbrainz_artist_id: Some(format!("mb-{}", name.to_lowercase().replace(' ', "-"))),
         ..crate::test_fixtures::credit(name)
     }
@@ -64,7 +64,7 @@ async fn a_band_shows_its_members_and_a_member_shows_its_bands() {
         entries(&records, BAND, true).await,
         [named("Amy Member", &[]), named("Zed Member", &["bass"])]
     );
-    let zed = records.find_or_create_artists(&[credit("Zed Member")]).await.unwrap().remove(0);
+    let zed = records.find_or_create_people(&[credit("Zed Member")]).await.unwrap().remove(0);
     assert_eq!(entries(&records, &zed, false).await, [named("Band Name", &["bass"])]);
     assert_eq!(entries(&records, &zed, true).await, []);
 }
@@ -73,8 +73,8 @@ async fn a_band_shows_its_members_and_a_member_shows_its_bands() {
 async fn a_member_with_no_other_credit_is_an_artist_while_a_membership_names_them() {
     let (records, _temp) = library().await;
     records.set_band_members(BAND, vec![member("Kept Member", &["drums"])]).await.unwrap();
-    let kept = records.find_or_create_artists(&[credit("Kept Member")]).await.unwrap().remove(0);
-    let held = |id: String| super::super::emptied::ArtistIdHeldParams { id };
+    let kept = records.find_or_create_people(&[credit("Kept Member")]).await.unwrap().remove(0);
+    let held = |id: String| super::super::emptied::PersonIdHeldParams { id };
     assert!(records.store.read_row(held(kept.clone())).await.unwrap().held);
     records.set_band_members(BAND, vec![]).await.unwrap();
     assert!(!records.store.read_row(held(kept)).await.unwrap().held);
@@ -96,7 +96,7 @@ async fn storing_members_replaces_the_ones_stored_before() {
         entries(&records, BAND, true).await,
         [named("New", &[]), named("Stays", &["cor anglais", "oboe"])]
     );
-    let old = records.find_or_create_artists(&[credit("Old Member")]).await.unwrap().remove(0);
+    let old = records.find_or_create_people(&[credit("Old Member")]).await.unwrap().remove(0);
     assert_eq!(entries(&records, &old, false).await, []);
 }
 
@@ -104,7 +104,7 @@ async fn storing_members_replaces_the_ones_stored_before() {
 async fn a_member_of_two_bands_stays_when_one_replaces_its_members() {
     let (records, _temp) = library().await;
     records.set_band_members(BAND, vec![member("Both", &["piano"])]).await.unwrap();
-    let both = records.find_or_create_artists(&[credit("Both")]).await.unwrap().remove(0);
+    let both = records.find_or_create_people(&[credit("Both")]).await.unwrap().remove(0);
     records.set_band_members(OTHER_BAND, vec![member("Both", &["organ"])]).await.unwrap();
     assert_eq!(
         entries(&records, &both, false).await,
@@ -119,7 +119,7 @@ async fn a_member_of_two_bands_stays_when_one_replaces_its_members() {
 async fn a_member_stores_its_bands() {
     let (records, _temp) = library().await;
     records.set_band_members(BAND, vec![member("Solo", &["piano"])]).await.unwrap();
-    let solo = records.find_or_create_artists(&[credit("Solo")]).await.unwrap().remove(0);
+    let solo = records.find_or_create_people(&[credit("Solo")]).await.unwrap().remove(0);
     records
         .set_member_bands(
             &solo,
@@ -130,7 +130,7 @@ async fn a_member_stores_its_bands() {
         )
         .await
         .unwrap();
-    let band = records.find_or_create_artists(&[credit("Third Band")]).await.unwrap().remove(0);
+    let band = records.find_or_create_people(&[credit("Third Band")]).await.unwrap().remove(0);
     assert_eq!(entries(&records, &solo, false).await, [named("Third Band", &["organ"])]);
     assert_eq!(entries(&records, &band, true).await, [named("Solo", &["organ"])]);
     assert_eq!(entries(&records, BAND, true).await, []);
@@ -139,7 +139,7 @@ async fn a_member_stores_its_bands() {
 #[tokio::test]
 async fn an_artist_named_as_its_own_member_is_no_member() {
     let (records, _temp) = library().await;
-    let band = records.find_or_create_artists(&[credit("Self Band")]).await.unwrap().remove(0);
+    let band = records.find_or_create_people(&[credit("Self Band")]).await.unwrap().remove(0);
     records.set_band_members(&band, vec![member("Self Band", &["voice"])]).await.unwrap();
     assert_eq!(entries(&records, &band, true).await, []);
 }
@@ -155,11 +155,11 @@ async fn memberships_of_merged_artists_show_as_one_with_both_their_instruments()
         .await
         .unwrap();
     let ids = records
-        .find_or_create_artists(&[credit("First Name"), credit("Second Name")])
+        .find_or_create_people(&[credit("First Name"), credit("Second Name")])
         .await
         .unwrap();
     assert_eq!(entries(&records, BAND, true).await.len(), 2);
-    records.merge_artists(&ids[0], &ids[1], super::artist_edits::KeptName::This).await.unwrap();
+    records.merge_people(&ids[0], &ids[1], super::person_edits::KeptName::This).await.unwrap();
     assert_eq!(entries(&records, BAND, true).await, [named("First Name", &["guitar", "voice"])]);
     let survivor = ids.iter().min().unwrap();
     assert_eq!(
@@ -172,5 +172,5 @@ async fn memberships_of_merged_artists_show_as_one_with_both_their_instruments()
 async fn a_band_the_library_lacks_is_refused() {
     let (records, _temp) = library().await;
     let error = records.set_band_members(ABSENT, vec![member("Anyone", &[])]).await.unwrap_err();
-    assert!(matches!(error, WriteError::Refused(ArtistEditRefusal::ArtistMissing(_))));
+    assert!(matches!(error, WriteError::Refused(PersonEditRefusal::PersonMissing(_))));
 }

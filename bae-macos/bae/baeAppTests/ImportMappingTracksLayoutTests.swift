@@ -200,7 +200,7 @@ extension ImportMappingTracksLayoutTests {
             track: BridgeRawTrackEdit(
                 id: "track-1",
                 title: "Track Title",
-                artistAssignments: .explicit(
+                personAssignments: .explicit(
                     assignments: trackArtists.credits.map(\.credited)
                 ),
                 file: .standalone(fileId: "track.flac")
@@ -257,7 +257,7 @@ extension ImportMappingTracksLayoutTests {
             track: BridgeRawTrackEdit(
                 id: "sheet-track-\(number)",
                 title: "Track Title",
-                artistAssignments: .explicit(
+                personAssignments: .explicit(
                     assignments: trackArtists.credits.map(\.credited)
                 ),
                 file: .sheetSlice(

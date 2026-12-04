@@ -73,16 +73,16 @@ impl LibraryManager {
     /// and artists, release pressing fields, and per-track titles and
     /// artists. A picked
     /// library artist is linked as itself; every other credit is resolved by the
-    /// artist rule (`bae_records::records::artist_resolution`) inside the commit that writes the
-    /// album/release/track rows and replaces the `album_artists` /
-    /// `track_artists` junctions.
+    /// artist rule (`bae_records::records::person_resolution`) inside the commit that writes the
+    /// album/release/track rows and replaces the `album_people` /
+    /// `track_people` junctions.
     ///
     /// Track edits align positionally with the release's existing tracks (the
     /// edit can't add or remove tracks — `tracks.len()` must equal the
     /// release's track count). Album artists and per-track artists are
-    /// positional lists — the order in `album_artist_assignments` and each
+    /// positional lists — the order in `album_person_assignments` and each
     /// track's explicit assignments becomes the `position` column on the
-    /// `album_artists` / `track_artists` rows.
+    /// `album_people` / `track_people` rows.
     ///
     /// The stored catalog release, the release records, and where the draft was
     /// read are deliberately not touched. Identity is orthogonal to metadata;
@@ -99,7 +99,7 @@ impl LibraryManager {
         existing_tracks: &[DbTrack],
         edit: &bae_import::ReleaseUserEdit,
     ) -> Result<bae_records::ReleaseMetadataRows, LibraryError> {
-        use bae_records::{DbAlbumArtist, DbTrackArtist};
+        use bae_records::{DbAlbumPerson, DbTrackPerson};
 
         if existing_tracks.len() != edit.metadata.tracks.len() {
             return Err(LibraryError::TrackCountChanged {
@@ -109,12 +109,12 @@ impl LibraryManager {
         }
 
         let now = bae_store::utc_now(self.clock.as_ref());
-        let mut credits: Vec<DbArtist> = Vec::new();
+        let mut credits: Vec<DbPerson> = Vec::new();
         let mut picked: Vec<String> = Vec::new();
-        let mut credit_of = |assignment: &bae_import::ArtistAssignment| {
+        let mut credit_of = |assignment: &bae_import::PersonAssignment| {
             let credit = assignment.write_row(self.ids.as_ref(), now);
             let id = credit.id.clone();
-            if matches!(assignment, bae_import::ArtistAssignment::Picked { .. }) {
+            if matches!(assignment, bae_import::PersonAssignment::Picked { .. }) {
                 picked.push(id.clone());
             }
             credits.push(credit);
@@ -123,7 +123,7 @@ impl LibraryManager {
 
         let album_credit_ids: Vec<String> = edit
             .metadata
-            .album_artist_assignments
+            .album_person_assignments
             .iter()
             .map(|credited| credit_of(&credited.artist))
             .collect();
@@ -137,8 +137,8 @@ impl LibraryManager {
         let updated_album = DbAlbum {
             title: edit.metadata.album_title.clone(),
             year: edit.metadata.album_year,
-            is_compilation: bae_import::ArtistAssignment::credit_a_compilation(
-                &edit.metadata.album_artist_assignments,
+            is_compilation: bae_import::PersonAssignment::credit_a_compilation(
+                &edit.metadata.album_person_assignments,
             ),
             ..album
         };
@@ -154,29 +154,29 @@ impl LibraryManager {
             })
             .collect();
 
-        let album_artists: Vec<DbAlbumArtist> = album_credit_ids
+        let album_people: Vec<DbAlbumPerson> = album_credit_ids
             .iter()
-            .zip(&edit.metadata.album_artist_assignments)
+            .zip(&edit.metadata.album_person_assignments)
             .zip(0..)
-            .map(|((artist_id, credited), position)| DbAlbumArtist {
+            .map(|((person_id, credited), position)| DbAlbumPerson {
                 credit: credited.artist.link_credit(),
                 join_phrase: credited.join.clone(),
-                ..DbAlbumArtist::new(self.ids.as_ref(), &updated_album.id, artist_id, position, now)
+                ..DbAlbumPerson::new(self.ids.as_ref(), &updated_album.id, person_id, position, now)
             })
             .collect();
 
-        let mut track_artists: Vec<DbTrackArtist> = Vec::new();
+        let mut track_people: Vec<DbTrackPerson> = Vec::new();
         for (existing, track) in existing_tracks.iter().zip(edit.metadata.tracks.iter()) {
-            let bae_import::TrackArtistAssignments::Explicit(assignments) =
-                &track.artist_assignments
+            let bae_import::TrackPersonAssignments::Explicit(assignments) =
+                &track.person_assignments
             else {
                 continue;
             };
             for (credited, position) in assignments.iter().zip(0..) {
-                track_artists.push(DbTrackArtist {
+                track_people.push(DbTrackPerson {
                     credit: credited.artist.link_credit(),
                     join_phrase: credited.join.clone(),
-                    ..DbTrackArtist::new(
+                    ..DbTrackPerson::new(
                         self.ids.as_ref(),
                         &existing.id,
                         &credit_of(&credited.artist),
@@ -193,8 +193,8 @@ impl LibraryManager {
             track_updates,
             credits,
             picked,
-            album_artists,
-            track_artists,
+            album_people,
+            track_people,
         })
     }
 }

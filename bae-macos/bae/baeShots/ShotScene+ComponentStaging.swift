@@ -141,7 +141,7 @@ extension ShotScene {
         albums: UInt64
     ) -> BridgeArtistSummary {
         BridgeArtistSummary(
-            artistId: name,
+            personId: name,
             name: name,
             countLine: BridgeCountLabel(
                 key: "core.library.album_count",
@@ -294,7 +294,7 @@ extension ShotScene {
         position: String,
         title: String,
         seconds: UInt64,
-        artists: BridgeTrackArtistAssignments = .albumArtists,
+        artists: BridgeTrackPersonAssignments = .albumPeople,
         listedSeconds: UInt64? = nil,
         artist: BridgeTrackArtistDisplay = .albumArtist
     ) -> BridgeTrackTableRow {
@@ -302,7 +302,7 @@ extension ShotScene {
             track: BridgeRawTrackEdit(
                 id: "component-\(file)",
                 title: title,
-                artistAssignments: artists,
+                personAssignments: artists,
                 file: .standalone(fileId: file)
             ),
             source: .file(name: file),
@@ -384,7 +384,7 @@ extension ShotScene {
     /// The library album the records name.
     static let libraryAlbum = BridgeDraftAlbum.named(
         albumId: "album-low-tide-hours",
-        line: .titleAndArtists(
+        line: .titleAndPeople(
             title: "Low Tide Hours",
             artistLine: .named("Mara Quill")
         )

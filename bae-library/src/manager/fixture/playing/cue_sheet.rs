@@ -15,7 +15,7 @@ impl LibraryManager {
         playing: &FixturePlaying,
         cue_sheet: &std::path::Path,
         added: time::UtcDateTime,
-        artists: &mut Vec<DbArtist>,
+        artists: &mut Vec<DbPerson>,
     ) -> Result<(SeededAlbum, String), LibraryFixtureError> {
         let invalid = |detail: String| {
             LibraryFixtureError::Invalid(format!(

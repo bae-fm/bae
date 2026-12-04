@@ -44,7 +44,7 @@ fn form_row(id: &str) -> crate::RawTrackEdit {
     crate::RawTrackEdit {
         id: id.to_string(),
         title: format!("Title {id}"),
-        artist_assignments: crate::TrackArtistAssignments::AlbumArtists,
+        person_assignments: crate::TrackPersonAssignments::AlbumPeople,
         file: None,
     }
 }

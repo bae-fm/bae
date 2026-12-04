@@ -50,20 +50,20 @@ internal enum class PictureAct {
 
     suspend fun run(
         session: OpenLibrary,
-        artistId: String,
+        personId: String,
         viewed: ViewedPicture,
     ) {
         when {
             this == USE_AS_MAIN && viewed is ViewedPicture.Kept -> {
-                session.appHandle.setMainPersonPicture(artistId, viewed.picture.pictureId)
+                session.appHandle.setMainPersonPicture(personId, viewed.picture.pictureId)
             }
 
             this == REMOVE && viewed is ViewedPicture.Kept -> {
-                session.appHandle.removePersonPicture(artistId, viewed.picture.pictureId)
+                session.appHandle.removePersonPicture(personId, viewed.picture.pictureId)
             }
 
             this == KEEP && viewed is ViewedPicture.Source -> {
-                session.appHandle.keepPersonSourcePicture(artistId, viewed.address)
+                session.appHandle.keepPersonSourcePicture(personId, viewed.address)
             }
 
             else -> {

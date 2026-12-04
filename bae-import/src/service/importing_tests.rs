@@ -216,8 +216,8 @@ async fn a_failed_import_whose_candidate_changed_meanwhile_files_no_bug_report()
 /// own holding one release of one track, credited to "Picked Artist".
 async fn picked_album(test: &TestService) -> bae_records::DbAlbum {
     let records = bae_records::test_fixtures::test_records(&test.db);
-    let artist = crate::handle::tests::make_artist("Picked Artist", None, None);
-    records.insert_artist(&artist).await.unwrap();
+    let artist = crate::handle::tests::make_person("Picked Artist", None, None);
+    records.insert_person(&artist).await.unwrap();
     let album = bae_records::DbAlbum::new_test("Picked Album", &coven::UuidIds);
     let release = bae_records::DbRelease::new_test(
         &album.id,
@@ -226,7 +226,7 @@ async fn picked_album(test: &TestService) -> bae_records::DbAlbum {
     records
         .insert_album_with_release_and_tracks(
             &album,
-            &[bae_records::DbAlbumArtist::new_test(&album.id, &artist.id)],
+            &[bae_records::DbAlbumPerson::new_test(&album.id, &artist.id)],
             &release,
             &[bae_records::DbReleaseMedium::new_test(&release.id)],
             &[bae_records::DbTrack::new_test(
@@ -334,7 +334,7 @@ async fn candidate_placements(test: &TestService) -> Vec<String> {
                     "{}|{}|{}",
                     row.tab,
                     row.shown_title.unwrap_or_default(),
-                    row.shown_artists.as_deref().unwrap_or("-")
+                    row.shown_people.as_deref().unwrap_or("-")
                 )
             })
             .collect())

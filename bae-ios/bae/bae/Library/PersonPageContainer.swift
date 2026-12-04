@@ -89,7 +89,7 @@ private struct PersonPage: View {
         }
         .sheet(isPresented: isShown(.merging)) {
             if case .read(let head) = state {
-                PersonMergeSheet(artistId: head.artistId, name: head.name)
+                PersonMergeSheet(personId: head.personId, name: head.name)
             }
         }
         .overlay {
@@ -186,12 +186,12 @@ private struct PersonPageReads: View {
 
     var body: some View {
         LiveReadContainer(
-            key: [head.artistId, locale.identifier(.bcp47)],
-            open: { try library.personReads.shownText(head.artistId, locale.identifier(.bcp47)) }
+            key: [head.personId, locale.identifier(.bcp47)],
+            open: { try library.personReads.shownText(head.personId, locale.identifier(.bcp47)) }
         ) { shown, retryShown in
             LiveReadContainer(
-                key: head.artistId,
-                open: { library.personReads.sections(head.artistId, Self.tilesPerRow) }
+                key: head.personId,
+                open: { library.personReads.sections(head.personId, Self.tilesPerRow) }
             ) { sections, retrySections in
                 if let failure = shown.failure ?? sections.failure {
                     DetailReadFailure(
@@ -211,7 +211,7 @@ private struct PersonPageReads: View {
                         openLink: openLink
                     ) {
                         if let sections = sections.value {
-                            PersonSections(artistId: head.artistId, sections: sections.sections)
+                            PersonSections(personId: head.personId, sections: sections.sections)
                         }
                     }
                 }

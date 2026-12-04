@@ -20,8 +20,8 @@ pub enum DbPersonPage {
 /// A name a list shows, with the id of the artist it names and the page the
 /// library has for it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DbPerson {
-    pub artist_id: String,
+pub struct DbNamedPerson {
+    pub person_id: String,
     pub name: String,
     /// `None` when the library has no page for the artist.
     pub page: Option<DbPersonPage>,
@@ -52,7 +52,7 @@ pub struct DbPlacedTrack {
 pub struct DbDetailsCredit {
     pub role: CreditedAs,
     pub section: CreditSection,
-    pub people: Vec<DbPerson>,
+    pub people: Vec<DbNamedPerson>,
     /// The tracks the row covers, in playing order; empty for a row covering
     /// every track.
     pub tracks: Vec<DbPlacedTrack>,
@@ -72,7 +72,7 @@ pub struct DbDetailsWork {
     pub title: String,
     /// How many works it is a part of, among those listed.
     pub depth: u32,
-    pub composers: Vec<DbPerson>,
+    pub composers: Vec<DbNamedPerson>,
     /// The tracks that perform it, in playing order; empty when they are
     /// every track.
     pub tracks: Vec<DbTrackRun>,
@@ -83,11 +83,11 @@ pub struct DbDetailsWork {
 pub struct DbTrackWork {
     pub work_id: String,
     pub title: String,
-    pub composers: Vec<DbPerson>,
+    pub composers: Vec<DbNamedPerson>,
 }
 
 #[derive(serde::Deserialize)]
-struct PersonJson {
+struct NamedPersonJson {
     id: String,
     name: String,
     page: Option<String>,
@@ -108,7 +108,7 @@ struct CreditJson {
     role_words: Option<String>,
     qualifiers: String,
     section: String,
-    people: Vec<PersonJson>,
+    people: Vec<NamedPersonJson>,
     tracks: Option<Vec<PlaceJson>>,
 }
 
@@ -117,7 +117,7 @@ struct WorkJson {
     work_id: String,
     title: String,
     depth: u32,
-    composers: Vec<PersonJson>,
+    composers: Vec<NamedPersonJson>,
     tracks: Vec<PlaceJson>,
 }
 
@@ -125,15 +125,15 @@ struct WorkJson {
 struct TrackWorkJson {
     work_id: String,
     title: String,
-    composers: Vec<PersonJson>,
+    composers: Vec<NamedPersonJson>,
 }
 
-fn persons_of(document: &str, people: Vec<PersonJson>) -> Result<Vec<DbPerson>, DbError> {
+fn persons_of(document: &str, people: Vec<NamedPersonJson>) -> Result<Vec<DbNamedPerson>, DbError> {
     people
         .into_iter()
         .map(|person| {
-            Ok(DbPerson {
-                artist_id: person.id,
+            Ok(DbNamedPerson {
+                person_id: person.id,
                 name: person.name,
                 picture_version: person.picture,
                 page: match person.page.as_deref() {

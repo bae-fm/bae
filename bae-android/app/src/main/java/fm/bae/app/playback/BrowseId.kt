@@ -50,9 +50,9 @@ internal sealed interface BrowseId {
 
     /** One composer. Its children are the composer's works and credited albums. */
     data class Composer(
-        val artistId: String,
+        val personId: String,
     ) : BrowseId {
-        override val mediaId: String get() = "$COMPOSER_PREFIX$artistId"
+        override val mediaId: String get() = "$COMPOSER_PREFIX$personId"
     }
 
     /** One work. Its children are child works and the work's releases. */

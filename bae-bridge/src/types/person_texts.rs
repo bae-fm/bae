@@ -89,19 +89,19 @@ impl BridgePersonBio {
 /// language its fields show, or none for the library's first.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
 pub struct BridgePersonEditTextRequest {
-    pub artist_id: String,
+    pub person_id: String,
     pub language: Option<String>,
 }
 
 impl From<BridgePersonEditTextRequest> for bae_views::person_editor::PersonEditTextRequest {
     fn from(request: BridgePersonEditTextRequest) -> Self {
-        Self { artist_id: request.artist_id, language: request.language }
+        Self { person_id: request.person_id, language: request.language }
     }
 }
 
 impl From<bae_views::person_editor::PersonEditTextRequest> for BridgePersonEditTextRequest {
     fn from(request: bae_views::person_editor::PersonEditTextRequest) -> Self {
-        Self { artist_id: request.artist_id, language: request.language }
+        Self { person_id: request.person_id, language: request.language }
     }
 }
 

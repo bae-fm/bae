@@ -31,7 +31,7 @@ async fn opening_a_library_keeps_its_download_queue() {
     .unwrap();
     let left = sources.store(handle.clone());
     // The queue takes only a release the library holds.
-    bae_records::test_fixtures::artist_album_release()
+    bae_records::test_fixtures::person_album_release()
         .release(bae_records::test_fixtures::ALBUM_A, REL_1)
         .write(&bae_records::test_fixtures::test_records(&left))
         .await;

@@ -66,12 +66,12 @@ internal fun PersonMergeScreen(
     onPick: (BridgeMergeCandidate) -> Unit,
     onBack: () -> Unit,
 ) {
-    var text by remember(person.artistId) { mutableStateOf("") }
+    var text by remember(person.personId) { mutableStateOf("") }
     val found = session.browserPages.personMerge
     val screenRows = rememberScreenRows()
-    LaunchedEffect(found, person.artistId, text) {
+    LaunchedEffect(found, person.personId, text) {
         found.screenRows = screenRows
-        found.activate(PersonMergeSearch(person.artistId, text))
+        found.activate(PersonMergeSearch(person.personId, text))
     }
     DisposableEffect(found) { onDispose(found::deactivate) }
     BackHandler(onBack = onBack)
@@ -144,7 +144,7 @@ internal fun ColumnScope.MergeCandidateRows(
 ) {
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
-        items(count, key = { index -> rowAt(index)?.found?.artist?.artistId ?: "merge-slot-$index" }) { index ->
+        items(count, key = { index -> rowAt(index)?.found?.artist?.personId ?: "merge-slot-$index" }) { index ->
             rowAt(index)?.let { other ->
                 AndroidLibraryRow(
                     title = other.found.artist.name,
@@ -170,8 +170,8 @@ internal fun PersonMergeDialog(
     onMerge: (BridgeKeptName) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var kept by remember(person.artistId, other.found.artist.artistId) { mutableStateOf(BridgeKeptName.THIS) }
-    val read = rememberMergePreview(session, person.artistId, other.found.artist.artistId)
+    var kept by remember(person.personId, other.found.artist.personId) { mutableStateOf(BridgeKeptName.THIS) }
+    val read = rememberMergePreview(session, person.personId, other.found.artist.personId)
     AndroidDialog(
         onDismissRequest = onDismiss,
         personMergeParts(

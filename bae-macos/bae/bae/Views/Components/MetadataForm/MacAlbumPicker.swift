@@ -174,7 +174,7 @@ extension BridgeDraftAlbum {
             switch line {
             case .untitled(let artistLine): artistLine?.text ?? ""
             case .titleAlone(let title): title
-            case .titleAndArtists(let title, let artistLine):
+            case .titleAndPeople(let title, let artistLine):
                 FactList.joined([title, artistLine.text])
             }
         }
