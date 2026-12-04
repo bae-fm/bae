@@ -1,8 +1,8 @@
-  // One picture of a person, as the kept pictures, the picture sheet and the viewer draw it: a square or round tile of the picture (`title`, the person whose picture it stands for; `variant`, 2 to 9, another picture of them), `size` points across (72 unless given), `main` the chip of the page's main picture, `chip` another chip (Kept), `selected` the accent ring.
+  // One picture of a person, as the kept pictures, the picture sheet and the viewer draw it: a square or round tile of the picture (`title`, the person whose picture it stands for; `variant`, 2 to 9, another picture of them), `size` points across (72 unless given), `main` the chip of the page's main picture, `chip` another chip (Kept), `selected` the accent ring, `label` makes the tile a button that VoiceOver reads by that name, as the pictures sheet's tiles are (a click picks the picture).
   function PictureTile(props) {
     var size = Number(props.size || 72);
     var chip = props.main ? 'Main' : props.chip;
-    return h('span', { className: cx('bae-picturetile', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } },
+    return h(props.label ? 'button' : 'span', Object.assign({ className: cx('bae-picturetile', props.label && 'bae-picturetile-btn', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } }, props.label ? { type: 'button', 'aria-label': props.label } : null),
       h(Artwork, { title: props.title, className: 'bae-picturetile-art', round: props.round, radius: 'radius-artwork' }),
       chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main') }, chip) : null);
   }

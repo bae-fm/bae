@@ -11,7 +11,7 @@
       for (var i = 1; i <= n; i++) {
         var v = VARIANTS[(offset + i - 1) % VARIANTS.length];
         var isKept = secName === 'Kept';
-        out.push(h(PictureTile, { key: i, title: title, variant: isKept && i === 1 ? null : (v || '2'), size: 112, main: isKept && i === main, chip: !isKept && copied && copied[0] === secName && Number(copied[1]) === i ? 'Kept' : (isKept && i === kept && props.added ? 'From this Mac' : null), selected: sel[0] === secName && Number(sel[1]) === i }));
+        out.push(h(PictureTile, { key: i, title: title, label: isKept ? 'Kept in your library' : secName, variant: isKept && i === 1 ? null : (v || '2'), size: 112, main: isKept && i === main, chip: !isKept && copied && copied[0] === secName && Number(copied[1]) === i ? 'Kept' : (isKept && i === kept && props.added ? 'From this Mac' : null), selected: sel[0] === secName && Number(sel[1]) === i }));
       }
       return out;
     }

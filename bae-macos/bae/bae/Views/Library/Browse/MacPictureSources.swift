@@ -148,6 +148,10 @@ struct MacPictureSources: View {
                 }
         }
         .buttonStyle(.plain)
+        // A source's tile is named by its source, and its Kept chip is the
+        // value VoiceOver reads after it.
+        .accessibilityLabel(Text(verbatim: source.name))
+        .accessibilityValue(picture.kept ? Text("Kept") : Text(verbatim: ""))
     }
 }
 

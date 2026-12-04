@@ -149,6 +149,19 @@ struct MacPictureGallery: View {
             }
         }
         .buttonStyle(.plain)
+        // The sheet names a kept picture by where it is kept, and its chip
+        // is the value VoiceOver reads after it.
+        .accessibilityLabel(Text("Kept in your library"))
+        .accessibilityValue(keptChip(picture) ?? "")
+    }
+
+    /// The chip a kept tile shows: Main on the main picture, else where an
+    /// added picture came from.
+    private func keptChip(
+        _ picture: BridgePersonPicture
+    ) -> LocalizedStringKey? {
+        if picture.isMain { return "Main" }
+        return added == picture.pictureId ? "From this Mac" : nil
     }
 
     // MARK: - The picked picture
