@@ -55,7 +55,8 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeReleasePlayability
 
-private val COVER_SIZE = 240.dp
+/** The picture of a page head, as the album page and the playlist page draw it. */
+internal val HEAD_PICTURE_SIZE = 240.dp
 private val STAR_SIZE = 12.dp
 
 /**
@@ -87,7 +88,7 @@ internal fun AndroidAlbumHeader(
 ) {
     val album = detail.album
     val opensGallery = galleryItemCount > 0u
-    val coverSize = Modifier.size(COVER_SIZE)
+    val coverSize = Modifier.size(HEAD_PICTURE_SIZE)
 
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Artwork(

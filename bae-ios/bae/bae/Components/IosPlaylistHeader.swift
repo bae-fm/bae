@@ -15,8 +15,6 @@ struct IosPlaylistHeader: View {
     private let cover: BridgePlaylistCover
     private let onPlay: () -> Void
 
-    /// The picture's side, as the album page's cover.
-    private static var pictureSide: CGFloat { 240 }
     /// The owner's picture's side, as the board draws it.
     private static var ownerSide: CGFloat { 16 }
 
@@ -39,7 +37,7 @@ struct IosPlaylistHeader: View {
     var body: some View {
         VStack(spacing: ThemeSpace.inline) {
             PlaylistPicture(cover, cornerRadius: ThemeRadius.cover)
-                .frame(width: Self.pictureSide, height: Self.pictureSide)
+                .frame(width: IosPageHead.pictureSide, height: IosPageHead.pictureSide)
                 .padding(.bottom, ThemeSpace.group)
             Text(verbatim: name)
                 .themeText(.title)

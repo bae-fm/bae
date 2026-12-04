@@ -1,6 +1,12 @@
 import BaeKit
 import SwiftUI
 
+/// What the stacked heads of the album page and the playlist page share.
+enum IosPageHead {
+    /// The picture's side, as the boards draw it.
+    static var pictureSide: CGFloat { 240 }
+}
+
 /// The releases of an album, and the one its page shows.
 struct IosAlbumReleaseChoice {
     /// Each release's name, in the order the menu lists them.
@@ -33,7 +39,7 @@ struct IosAlbumHeader<Actions: View>: View {
     private let actions: Actions
 
     /// The cover's side, as the board draws it.
-    private static var coverSide: CGFloat { 240 }
+    private static var coverSide: CGFloat { IosPageHead.pictureSide }
     /// The rating mark's size, as the board draws it.
     private static var markSize: CGFloat { 13 }
 

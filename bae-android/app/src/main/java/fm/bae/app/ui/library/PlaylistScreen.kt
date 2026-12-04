@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
@@ -33,6 +32,7 @@ import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
+import fm.bae.app.ui.albumdetail.HEAD_PICTURE_SIZE
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -50,8 +50,6 @@ import fm.bae.app.ui.rememberScreenScope
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistSummary
-
-private val HEADER_PICTURE_SIZE = 240.dp
 
 /** A playlist's page: its header with Play, then its tracks in order. */
 @Composable
@@ -219,7 +217,7 @@ internal fun AndroidPlaylistHeader(
         PlaylistPicture(
             cover = summary.cover,
             cornerRadius = ThemeRadius.cover,
-            modifier = Modifier.size(HEADER_PICTURE_SIZE),
+            modifier = Modifier.size(HEAD_PICTURE_SIZE),
         )
         Text(
             text = summary.name,
@@ -244,7 +242,7 @@ internal fun AndroidPlaylistHeader(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) {
-            AndroidButton(onClick = onPlay) { Text(stringResource(R.string.play)) }
+            AndroidButton(onClick = onPlay, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.play)) }
         }
     }
 }
