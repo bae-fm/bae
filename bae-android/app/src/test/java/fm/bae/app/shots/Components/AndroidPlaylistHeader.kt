@@ -5,7 +5,6 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.library.AndroidPlaylistHeader
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCountLabel
 import uniffi.bae_bridge.BridgePersonRef
 import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistSummary
@@ -15,33 +14,27 @@ import uniffi.bae_bridge.BridgeSharing
 class AndroidPlaylistHeaderShots : BaeBoardShot() {
     @Test
     fun androidComponentPlaylistHeaderPlaylist() =
-        component("android.component.playlist-header.playlist") {
-            Header(
-                BridgeFixtures.playlistSummary(name = "Late night", sharing = BridgeSharing.HOUSEHOLD).copy(
-                    owner = BridgePersonRef(person = "person-1", name = "Ana", initials = "A", avatarVersion = null),
-                    cover =
-                        BridgePlaylistCover.Grid(
-                            covers =
-                                listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map {
-                                    PreviewData.imageRef(it)
-                                },
-                        ),
-                ),
-            )
-        }
+        component("android.component.playlist-header.playlist") { Header(playlistHeaderSummary(name = "Late night")) }
 
     @Test
     fun androidComponentPlaylistHeaderLongName() =
         component("android.component.playlist-header.long-name") {
-            Header(
-                BridgeFixtures.playlistSummary(name = "Sunday mornings in the kitchen").copy(
-                    owner = BridgePersonRef(person = "person-2", name = "Ben", initials = "B", avatarVersion = null),
-                    trackCount = BridgeCountLabel(key = "core.library.track_count", count = 1uL),
-                    cover = BridgePlaylistCover.Single(PreviewData.imageRef("Copper Sky")),
-                ),
-            )
+            Header(playlistHeaderSummary(name = "Sunday mornings in the kitchen"))
         }
 }
 
 @Composable
 private fun Header(summary: BridgePlaylistSummary) = Covers { AndroidPlaylistHeader(summary, onPlay = {}) }
+
+/** The preview's playlist, whose rows change only what they are named for. */
+private fun playlistHeaderSummary(name: String) =
+    BridgeFixtures.playlistSummary(name = name, sharing = BridgeSharing.HOUSEHOLD).copy(
+        owner = BridgePersonRef(person = "person-1", name = "Ana", initials = "A", avatarVersion = null),
+        cover =
+            BridgePlaylistCover.Grid(
+                covers =
+                    listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map {
+                        PreviewData.imageRef(it)
+                    },
+            ),
+    )

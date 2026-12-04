@@ -3,11 +3,8 @@ package fm.bae.app.ui.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
@@ -52,7 +51,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistSummary
 
-private val HEADER_PICTURE_SIZE = 96.dp
+private val HEADER_PICTURE_SIZE = 240.dp
 
 /** A playlist's page: its header with Play, then its tracks in order. */
 @Composable
@@ -202,38 +201,49 @@ internal fun PlaylistContent(
     }
 }
 
-/** A playlist page's head: its picture, then its name and facts with Play under them. */
+/**
+ * A playlist page's head, stacked and centred as the album page's: its picture, then its name, its owner on a line
+ * of their own and its facts, with Play across the page.
+ */
 @Composable
 internal fun AndroidPlaylistHeader(
     summary: BridgePlaylistSummary,
     onPlay: () -> Unit,
 ) {
     val context = LocalContext.current
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
         PlaylistPicture(
             cover = summary.cover,
             cornerRadius = ThemeRadius.cover,
             modifier = Modifier.size(HEADER_PICTURE_SIZE),
         )
-        Column {
-            Text(text = summary.name, style = ThemeText.title.style)
-            Text(
-                text =
-                    context.factsLine(
-                        listOfNotNull(
-                            summary.owner.name,
-                            context.coreString(summary.trackCount),
-                            summary.headerSharing?.let { stringResource(it.labelRes()) },
-                        ),
+        Text(
+            text = summary.name,
+            style = ThemeText.hero.style.copy(lineBreak = LineBreak.Heading),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = ThemeSpace.group),
+        )
+        Text(
+            text = summary.owner.name,
+            style = ThemeText.body.style,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text =
+                context.factsLine(
+                    listOfNotNull(
+                        context.coreString(summary.trackCount),
+                        summary.headerSharing?.let { stringResource(it.labelRes()) },
                     ),
-                style = ThemeText.fine.style,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(ThemeSpace.group))
+                ),
+            style = ThemeText.fine.style,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.group)) {
             AndroidButton(onClick = onPlay) { Text(stringResource(R.string.play)) }
         }
     }
