@@ -118,7 +118,7 @@ struct MacPersonEditor: View {
             MacEditSection("Pictures")
             PersonPicturesReader(
                 artistId: artistId,
-                onBrowse: browse
+                onBrowse: { browse(head.name) }
             )
             EditTextsReader(reader: reader) { text in
                 texts(head, text)
@@ -135,13 +135,13 @@ struct MacPersonEditor: View {
     }
 
     /// Opens the pictures sheet over the editor.
-    private func browse() {
-        guard let name = reader.head?.name else { return }
+    private func browse(_ name: String) {
         let artistId = artistId
-        uiStore.presentSizedModal { _ in
+        uiStore.presentSizedModal { window in
             MacPictureGallery(
                 artistId: artistId,
                 personName: name,
+                window: window,
                 onClose: { uiStore.dismissModal() }
             )
             .background(Theme.surfaceElevated)

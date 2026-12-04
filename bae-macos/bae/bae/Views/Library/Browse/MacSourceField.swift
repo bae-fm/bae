@@ -25,9 +25,11 @@ struct MacSourceField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
             Text(label)
+                .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
             HStack(alignment: .top, spacing: ThemeSpace.group) {
                 Text(verbatim: value)
+                    .themeText(.detail)
                     .foregroundStyle(Theme.textPrimary)
                     // The board sets the value's lines at the body's 16
                     // points in the form's 14-point detail lines.

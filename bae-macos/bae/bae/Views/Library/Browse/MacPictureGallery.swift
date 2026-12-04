@@ -10,6 +10,8 @@ struct MacPictureGallery: View {
     let artistId: String
     /// The person's name, which the picked picture shows under it.
     let personName: String
+    /// The window the sheet opens in, which the sheet keeps inside.
+    let window: CGSize
     let onClose: () -> Void
 
     /// A picture the person picked: one the person keeps, or one a source
@@ -48,12 +50,14 @@ struct MacPictureGallery: View {
     init(
         artistId: String,
         personName: String,
+        window: CGSize,
         pick: Pick? = nil,
         added: String? = nil,
         onClose: @escaping () -> Void
     ) {
         self.artistId = artistId
         self.personName = personName
+        self.window = window
         self.onClose = onClose
         _pick = State(initialValue: pick)
         _added = State(initialValue: added)
@@ -80,7 +84,10 @@ struct MacPictureGallery: View {
                 }
             )
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(
+            width: min(Self.size.width, window.width),
+            height: min(Self.size.height, window.height)
+        )
         .task {
             let (sources, artistId) = (sources, artistId)
             reader.open(

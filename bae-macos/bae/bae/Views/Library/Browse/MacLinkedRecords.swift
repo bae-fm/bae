@@ -37,6 +37,7 @@ struct MacLinkedRecords: View {
                         Text(
                             "Link \(bridgeLookupCatalogName(catalog: catalog))…"
                         )
+                        .themeText(.detail)
                         .foregroundStyle(Theme.accent)
                     }
                     .buttonStyle(.plain)
@@ -46,6 +47,7 @@ struct MacLinkedRecords: View {
             Text(
                 "A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz."
             )
+            .themeText(.detail)
             .foregroundStyle(Theme.textTertiary)
         }
     }
@@ -53,8 +55,10 @@ struct MacLinkedRecords: View {
     private func chip(_ record: BridgeLinkedRecord) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
             Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
+                .themeText(.detail)
                 .fontWeight(.medium)
             Text(verbatim: "\(record.recordId) ↗")
+                .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)
         }
         .padding(.leading, ThemeSpace.fieldInset)

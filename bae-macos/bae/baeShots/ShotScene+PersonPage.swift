@@ -771,10 +771,11 @@ extension ShotScene {
                 )
             }
         case .pictures(let shot):
-            uiStore.presentSizedModal { _ in
+            uiStore.presentSizedModal { window in
                 MacPictureGallery(
                     artistId: name,
                     personName: name,
+                    window: window,
                     pick: shot.pick(
                         among: keptPicturesRows(
                             person,
