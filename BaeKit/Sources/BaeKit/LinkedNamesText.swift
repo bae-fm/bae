@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 
 /// The text the viewer's list formatter puts between each two of `count`
@@ -38,6 +39,11 @@ public struct LinkedNamesText: View {
     private let wordColor: Color?
     private let onOpen: (BridgePersonLink) -> Void
 
+    @Environment(BugReports.self)
+    private var bugReports
+
+    private static let logger = Logger.bae("LinkedNames")
+
     /// `linkColor` is the colour of the names that open a page. `wordColor`
     /// is the colour of the lead and the words between names; nil leaves them
     /// in the colour of the text around.
@@ -61,9 +67,16 @@ public struct LinkedNamesText: View {
             .environment(
                 \.openURL,
                 OpenURLAction { url in
-                    // The sentence's own links open their page; any other
-                    // address is not this view's to open.
-                    guard let link = pages[url] else { return .systemAction }
+                    // The sentence made every address in its text, so an
+                    // address with no page is a bug.
+                    guard let link = pages[url] else {
+                        Self.logger.reportBug(
+                            operation: "Open a linked name",
+                            detail: "No page for the address \(url)",
+                            to: bugReports
+                        )
+                        return .handled
+                    }
                     onOpen(link)
                     return .handled
                 }
