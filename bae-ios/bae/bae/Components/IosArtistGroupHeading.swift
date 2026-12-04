@@ -19,7 +19,7 @@ struct IosArtistGroupHeading: View {
         name: String,
         count: String,
         picture: ImageContent?,
-        pinned: Bool = false,
+        pinned: Bool,
         action: @escaping () -> Void
     ) {
         self.name = name
