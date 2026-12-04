@@ -16,10 +16,7 @@ extension ShotScene {
         },
         importRowScene("mac.component.import-row.unidentified") {
             importRow(
-                try listRow(
-                    .untitled07,
-                    live: PreviewData.needsYou(.nothingToLookUp)
-                )
+                try listRow(.untitled07, live: PreviewData.triageLive([]))
             )
         },
         importRowScene("mac.component.import-row.from-a-record") {

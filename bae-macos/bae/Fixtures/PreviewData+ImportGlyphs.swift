@@ -46,10 +46,4 @@ extension PreviewData {
         "Release Folder Fifteen",
         readFromRecord: true
     )
-
-    /// The draft came off the files' own tags rather than any record.
-    static let triageRowNotReadFromRecord = glyphRow(
-        "Release Folder Sixteen",
-        readFromRecord: false
-    )
 }
