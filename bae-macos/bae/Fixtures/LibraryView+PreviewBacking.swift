@@ -48,4 +48,96 @@ extension LibraryView {
                 )
             )
         }
+
+    /// A canned composer library, with a master list and one work's detail
+    /// (releases, recordings), and a `LibraryBrowseSession` that reads it,
+    /// so the work track menu's shot renders the master list
+    /// and detail pane through the production `LibraryView` body. Images are absent, so
+    /// every slot shows the placeholder treatment.
+    @MainActor
+    static func previewComposerBacking(
+        uiStore: UiStore
+    ) -> LibraryBacking {
+        let composers = previewComposers()
+        let work = BridgeWorkSummary(
+            workId: "work-0",
+            title: "Work Title 1",
+            composerNames: "Composer Name 1",
+            linkedReleaseCount: 1,
+            representativeCover: nil,
+        )
+        let workDetail = previewWorkDetail(work: work)
+        let library = Library(
+            composerList: { _ in
+                .fixed(composers, answers: UnansweredCount())
+            },
+            workDetail: {
+                .fixed(answers: UnansweredCount()) { _ in workDetail }
+            },
+            playlists: noPlaylists
+        )
+        let session = LibraryBrowseSession(
+            library: library,
+            uiStore: uiStore
+        )
+        session.selectWork("work-0")
+        return LibraryBacking(library: library, session: session)
+    }
+
+    private static func previewComposers() -> [BridgeComposerSummary] {
+        (0..<14)
+            .map { (index: Int) -> BridgeComposerSummary in
+                BridgeComposerSummary(
+                    artistId: "composer-\(index)",
+                    name: "Composer Name \(index + 1)",
+                    countLine: BridgeCountLabel(
+                        key: "core.library.work_count",
+                        count: UInt64(2 + index % 6)
+                    ),
+                    linkedReleaseCount: Int64(3 + index % 4),
+                    image: nil,
+                )
+            }
+    }
+
+    private static func previewWorkDetail(
+        work: BridgeWorkSummary
+    ) -> BridgeWorkDetail {
+        BridgeWorkDetail(
+            work: work,
+            childWorks: [],
+            releases: (0..<3)
+                .map { (index: Int) -> BridgeWorkReleaseSummary in
+                    BridgeWorkReleaseSummary(
+                        releaseId: "release-\(index)",
+                        albumId: "album-\(index)",
+                        albumTitle: "Album Title \(index + 1)",
+                        name: .named(name: "Album Title \(index + 1)"),
+                        media: bridgeMediaTerms(
+                            media: PreviewData.media(.vinyl, 2)
+                        ),
+                        cover: nil,
+                    )
+                },
+            tracks: (0..<4)
+                .map { (index: Int) -> BridgeListedTrack in
+                    BridgeListedTrack(
+                        trackId: "track-\(index)",
+                        display: BridgeTrackDisplay(
+                            title: "Track Title \(index + 1)",
+                            artistLine: .named("Mara Quill"),
+                            albumId: "album-0",
+                            releaseId: "release-0",
+                            albumTitle: "Album Title 1",
+                            coverImage: nil
+                        ),
+                        durationClock: BridgeDurationClock.length(ms: 180_000),
+                        rating: .hidden
+                    )
+                },
+            childWorkCount: 0,
+            releaseCount: 3,
+            trackCount: 4,
+        )
+    }
 }
