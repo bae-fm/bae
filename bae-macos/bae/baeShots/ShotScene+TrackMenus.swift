@@ -40,7 +40,10 @@ extension ShotScene {
         ) {
             let uiStore = UiStore()
             uiStore.setLibraryBrowserMode(.composers)
-            let backing = LibraryView.previewComposerBacking(uiStore: uiStore)
+            let backing = LibraryView.previewComposerBacking(
+                uiStore: uiStore,
+                workDetail: boardSuiteDetail
+            )
             let images = coverStore()
             let window = ShotScenes.libraryWindow(
                 uiStore: uiStore,
@@ -98,6 +101,70 @@ extension ShotScene {
             .padding(.top, origin.y)
         }
     }
+
+    /// The board's Low Tide Suite: its three parts, the two releases that
+    /// carry it and two of its recordings.
+    private static let boardSuiteDetail = BridgeWorkDetail(
+        work: BridgeWorkSummary(
+            workId: "work-suite",
+            title: "Low Tide Suite",
+            composerNames: "Ada Lindqvist",
+            linkedReleaseCount: 2,
+            representativeCover: cover("Blue Room Sessions")
+        ),
+        childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
+            .map { title in
+                BridgeWorkSummary(
+                    workId: "work-\(title)",
+                    title: title,
+                    composerNames: "Ada Lindqvist",
+                    linkedReleaseCount: 1,
+                    representativeCover: cover("Blue Room Sessions")
+                )
+            },
+        releases: [
+            BridgeWorkReleaseSummary(
+                releaseId: "rel-blue-room",
+                albumId: "album-blue-room",
+                albumTitle: "Blue Room Sessions",
+                name: .described(
+                    year: nil,
+                    media: bridgeMediaTerms(media: PreviewData.media(.cd))
+                ),
+                media: bridgeMediaTerms(media: PreviewData.media(.cd)),
+                cover: cover("Blue Room Sessions")
+            ),
+            BridgeWorkReleaseSummary(
+                releaseId: "rel-glass-harbor",
+                albumId: "album-glass-harbor",
+                albumTitle: "Glass Harbor",
+                name: .named(name: "2014 reissue"),
+                media: bridgeMediaTerms(media: PreviewData.media(.vinyl)),
+                cover: cover("Glass Harbor")
+            ),
+        ],
+        tracks: [
+            ("I. Ebb", 432_000), ("II. Slack Water", 408_000),
+        ]
+        .map { part, ms in
+            BridgeListedTrack(
+                trackId: "track-\(part)",
+                display: BridgeTrackDisplay(
+                    title: "Low Tide Suite: \(part)",
+                    artistLine: .named("Northlight String Quartet"),
+                    albumId: "album-blue-room",
+                    releaseId: "rel-blue-room",
+                    albumTitle: "Blue Room Sessions",
+                    coverImage: cover("Blue Room Sessions")
+                ),
+                durationClock: BridgeDurationClock.length(ms: UInt64(ms)),
+                rating: .hidden
+            )
+        },
+        childWorkCount: 3,
+        releaseCount: 2,
+        trackCount: 2
+    )
 
     /// The playlists a track menu offers to add its track to: none made yet,
     /// so the menu ends in New playlist….
