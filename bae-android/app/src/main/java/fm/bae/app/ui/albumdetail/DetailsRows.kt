@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLinkStyles
@@ -140,7 +141,13 @@ internal fun DetailsRow(
             if (!roleAbove) roleLine()
         }
         tracks?.let {
-            Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+            // After every line of the names, though it stands beside the first lines.
+            Text(
+                text = it,
+                style = ThemeText.detail.style,
+                color = BaeTheme.colors.textTertiary,
+                modifier = Modifier.semantics { traversalIndex = 1f },
+            )
         }
     }
 }
