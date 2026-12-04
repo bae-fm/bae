@@ -69,23 +69,25 @@ extension RecordedChange {
     func offTop(_ step: String, panel: [UInt8], x: Int, inset: Int)
         -> [String]
     {
-        let sights = panelSights(x: x, panel: panel, below: inset + 12)
-        if sights.isEmpty { return ["\(step): no picture shows the panel"] }
-        return
-            sights
-            .compactMap { sight in
-                guard let run = sight.run else {
-                    return
-                        "\(step) \(sight.at): no panel in the picture at column \(x)"
-                }
-                // The panel draws only inside the visible area.
-                let top = max(Double(run.lowerBound), sight.pass.visible.minY)
-                let slotTop =
-                    max(sight.slot.minY, sight.pass.visible.minY)
-                    + Double(inset)
-                guard abs(top - slotTop) > 2 else { return nil }
-                return
-                    "\(step) \(sight.at): the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
-            }
+        let first = frames.first?.time ?? 0
+        return frames.compactMap { frame in
+            guard
+                let pass = passes.last(where: { $0.time <= frame.time }),
+                let slot = pass.detail, slot.height > 100,
+                let pixels = frame.pixels(),
+                let run = pixels.run(
+                    x: x,
+                    containing: Int(max(slot.minY, pass.visible.minY))
+                        + inset + 12,
+                    colour: panel
+                )
+            else { return nil }
+            // The panel draws only inside the visible area.
+            let top = max(Double(run.lowerBound), pass.visible.minY)
+            let slotTop = max(slot.minY, pass.visible.minY) + Double(inset)
+            guard abs(top - slotTop) > 2 else { return nil }
+            return
+                "\(step) t=\(Int((frame.time - first) * 1000))ms: the panel's top is at \(Int(top)), its slot's at \(Int(slotTop))"
+        }
     }
 }

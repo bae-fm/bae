@@ -86,20 +86,17 @@ struct RecordedChange {
         let pass: MotionRecording.Pass
         let slot: CGRect
         /// The panel's rows down the column, nil when the picture does not
-        /// decode or has another colour at the row.
+        /// decode or shows nothing but the page at the row.
         let run: ClosedRange<Int>?
     }
 
     /// Each picture whose pass has a detail slot taller than 100 and the row
-    /// `offset` points below the slot's visible top: the run of the
-    /// panel's colour down column `x` through that row. `panel` is the
-    /// colour at rest; with none, each picture's own colour at the row is the
-    /// panel's, which shows a panel that is still fading in, unless it is
-    /// the colour of the page at the window's left margin, where nothing
-    /// is drawn yet.
-    func panelSights(x: Int, panel: [UInt8]? = nil, below offset: Int)
-        -> [PanelSight]
-    {
+    /// `offset` points below the slot's visible top, within the grid's
+    /// visible area: the run of the panel's colour down column `x` through
+    /// that row. The panel's colour is the picture's own at the row, which
+    /// shows a panel that is still fading in, unless it is the colour of the
+    /// page at the window's left margin, where nothing is drawn yet.
+    func panelSights(x: Int, below offset: Int) -> [PanelSight] {
         let first = frames.first?.time ?? 0
         return frames.compactMap { frame -> PanelSight? in
             guard
@@ -110,19 +107,19 @@ struct RecordedChange {
             // Below the grid's visible area the window draws no panel.
             guard Double(row) < pass.visible.maxY else { return nil }
             let pixels = frame.pixels()
-            var colour = panel
-            if colour == nil, let pixels {
+            var run: ClosedRange<Int>?
+            if let pixels {
                 let own = pixels.colour(x: x, y: row)
                 let page = pixels.colour(x: 8, y: row)
-                if !MotionRecording.Pixels.similar(own, page) { colour = own }
+                if !MotionRecording.Pixels.similar(own, page) {
+                    run = pixels.run(x: x, containing: row, colour: own)
+                }
             }
             return PanelSight(
                 at: "t=\(Int((frame.time - first) * 1000))ms",
                 pass: pass,
                 slot: slot,
-                run: colour.flatMap {
-                    pixels?.run(x: x, containing: row, colour: $0)
-                }
+                run: run
             )
         }
     }
