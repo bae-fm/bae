@@ -1,9 +1,9 @@
 import BaeKit
 import SwiftUI
 
-/// A playlist page's head, laid out as the album page's: its picture beside a
-/// column of its name, the owner on a line of their own, the facts line
-/// (`facts`: its count and length), and Play at the column's foot.
+/// A playlist page's head, stacked and centred as the album page's: its
+/// picture, its name, the owner on a line of their own, the facts line
+/// (`facts`: its count and length), and Play across the page.
 /// `sharing`: on the person's own playlist, who sees it, as a lock (Only me)
 /// or people (Everyone) glyph at the facts line's end; nil on a playlist
 /// someone else shared.
@@ -16,7 +16,7 @@ struct IosPlaylistHeader: View {
     private let onPlay: () -> Void
 
     /// The picture's side, as the album page's cover.
-    private static var pictureSide: CGFloat { 150 }
+    private static var pictureSide: CGFloat { 240 }
     /// The owner's picture's side, as the board draws it.
     private static var ownerSide: CGFloat { 16 }
 
@@ -37,38 +37,38 @@ struct IosPlaylistHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: ThemeSpace.edge) {
+        VStack(spacing: ThemeSpace.inline) {
             PlaylistPicture(cover, cornerRadius: ThemeRadius.cover)
                 .frame(width: Self.pictureSide, height: Self.pictureSide)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: name)
-                    .themeText(.title)
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                HStack(spacing: ThemeSpace.compact) {
-                    Avatar(
-                        initials: owner.initials,
-                        picture: owner.avatarVersion.map { (owner.person, $0) },
-                        size: Self.ownerSide
-                    )
-                    Text(verbatim: owner.name)
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                HStack(spacing: ThemeSpace.compact) {
-                    Text(verbatim: facts)
-                        .lineLimit(1)
-                    if let sharing {
-                        sharingGlyph(sharing)
-                    }
-                }
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
-                Spacer(minLength: ThemeSpace.compact)
-                IosButton(Text("Play"), action: onPlay)
+                .padding(.bottom, ThemeSpace.group)
+            Text(verbatim: name)
+                .themeText(.title)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: ThemeSpace.compact) {
+                Avatar(
+                    initials: owner.initials,
+                    picture: owner.avatarVersion.map { (owner.person, $0) },
+                    size: Self.ownerSide
+                )
+                Text(verbatim: owner.name)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
             }
-            .frame(maxWidth: .infinity, minHeight: Self.pictureSide, alignment: .topLeading)
+            HStack(spacing: ThemeSpace.compact) {
+                Text(verbatim: facts)
+                    .lineLimit(1)
+                if let sharing {
+                    sharingGlyph(sharing)
+                }
+            }
+            .themeText(.detail)
+            .foregroundStyle(Theme.textSecondary)
+            IosButton(Text("Play"), large: true, action: onPlay)
+                .padding(.top, ThemeSpace.group)
         }
+        .frame(maxWidth: .infinity)
         .padding(.top, ThemeSpace.related)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.section)
