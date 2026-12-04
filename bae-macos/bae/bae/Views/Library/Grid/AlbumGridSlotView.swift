@@ -11,8 +11,9 @@ final class AlbumGridSlotView: NSHostingView<AnyView> {
         wantsLayer = true
     }
 
-    /// A slot draws outside its frame: the detail's shadow falls on the rows
-    /// around it. The slot's own SwiftUI clip bounds what it shows.
+    /// A slot draws outside its frame: a card's cover shadow reaches below the
+    /// card, and the open card's ring stands outside its cover. The slot's own
+    /// SwiftUI clip bounds what it shows.
     override var clipsToBounds: Bool {
         get { false }
         set {}
