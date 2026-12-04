@@ -212,7 +212,11 @@ private fun BoxScope.GalleryContent(
             // The cover opens at once, from the copy bae keeps, while core reads the release's pictures.
             val content =
                 remember(releaseId, cover) { ImageContent.ReleaseImage(releaseId, BridgeGallerySource.Cover(cover)) }
-            GalleryImage(content = content, label = "", turn = BridgePictureTurn.FOCUSED)
+            GalleryImage(
+                content = content,
+                label = context.pictureNameText(BridgePictureName.Cover, typeKey),
+                turn = BridgePictureTurn.FOCUSED,
+            )
         }
     }
 }
@@ -411,7 +415,7 @@ private fun GalleryImage(
                 ZoomableGalleryImage(
                     bitmap = shown,
                     content = content,
-                    contentDescription = label.ifEmpty { null },
+                    contentDescription = label,
                     onFailure = { failure = it },
                 )
             }
