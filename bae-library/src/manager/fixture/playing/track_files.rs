@@ -1,7 +1,7 @@
 //! A playing album of one audio file per track, laid out as an import lays
 //! out a folder of track files: each track plays its file whole.
 
-use super::super::track_file::StoredTrackFile;
+use super::super::track_file::TrackFile;
 use super::*;
 use bae_records::SeededAudio;
 
@@ -28,7 +28,6 @@ impl LibraryManager {
                 artists,
             )
             .await?;
-        let release_id = seeded.release.id.clone();
         let mut audio = SeededAudio {
             files: Vec::with_capacity(tracks.len()),
             audio_formats: Vec::with_capacity(tracks.len()),
@@ -44,53 +43,28 @@ impl LibraryManager {
                     track.file.display()
                 ))
             };
-            let number = u32::try_from(index + 1)
-                .ok()
-                .and_then(std::num::NonZeroU32::new)
-                .ok_or_else(|| invalid("is past the last track number"))?;
             let probe = probe_file(&track.file, lease.place().await)
                 .map_err(|error| invalid(&format!("is no audio bae plays: {error}")))?;
             let format = probe.playable_format().ok_or_else(|| invalid("is no audio bae plays"))?;
-            let duration_ms = u64::try_from(probe.duration.as_millis())
-                .map_err(|error| invalid(&format!("plays longer than a track can: {error}")))?;
             let file_name = track
                 .file
                 .file_name()
                 .and_then(|name| name.to_str())
                 .ok_or_else(|| invalid("names no file"))?;
-
-            let db_track = DbTrack {
-                id: self.ids.new_id().to_string(),
-                release_id: release_id.clone(),
-                title: track.title.clone(),
-                medium_id: seeded.medium.id.clone(),
-                side: std::num::NonZeroU8::MIN,
-                track_number: number,
-                duration_ms,
-                stated_length_ms: None,
-                created_at: added,
+            let source = TrackFile {
+                title: &track.title,
+                path: &track.file,
+                file_name,
+                probe: &probe,
+                format: &format,
             };
-            if number.get() == playing.track {
-                current = Some(db_track.id.clone());
-            }
-            let stored = self
-                .store_track_file(
-                    &lease,
-                    &track.file,
-                    &release_id,
-                    &db_track.id,
-                    &probe,
-                    &format,
-                    file_name,
-                    added,
-                )
+            let id = self
+                .lay_track_file(&lease, &mut seeded, &mut audio, index, &source, added)
                 .await
                 .map_err(|detail| invalid(&detail))?;
-            let StoredTrackFile { file, attachment, audio_format, segment } = stored;
-            audio.files.push((file, attachment));
-            audio.audio_formats.push(audio_format);
-            audio.audio_segments.push(segment);
-            seeded.tracks.push(db_track);
+            if index + 1 == playing.track as usize {
+                current = Some(id);
+            }
         }
         let current = current.ok_or_else(|| {
             LibraryFixtureError::Invalid(format!(

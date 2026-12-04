@@ -6,7 +6,7 @@
 use super::*;
 use bae_records::SeededAudio;
 
-use track_file::StoredTrackFile;
+use track_file::TrackFile;
 
 /// A WAV file's bytes: `seconds` of silent stereo 16-bit CD audio.
 pub(super) fn silent_wav(seconds: u32) -> Vec<u8> {
@@ -80,8 +80,6 @@ impl LibraryManager {
         let invalid = |detail: &str| {
             LibraryFixtureError::Invalid(format!("the fixture's silent audio file: {detail}"))
         };
-        let duration_ms = u64::try_from(silence.probe.duration.as_millis())
-            .map_err(|error| invalid(&error.to_string()))?;
         let lease = bae_store::lease_one(&self.files).await;
         let mut audio = SeededAudio {
             files: Vec::with_capacity(titles.len()),
@@ -89,38 +87,17 @@ impl LibraryManager {
             audio_segments: Vec::with_capacity(titles.len()),
         };
         for (index, title) in titles.iter().enumerate() {
-            let number = u32::try_from(index + 1)
-                .ok()
-                .and_then(std::num::NonZeroU32::new)
-                .ok_or_else(|| invalid("is past the last track number"))?;
-            let track = DbTrack {
-                id: self.ids.new_id().to_string(),
-                release_id: seeded.release.id.clone(),
-                title: title.clone(),
-                medium_id: seeded.medium.id.clone(),
-                side: std::num::NonZeroU8::MIN,
-                track_number: number,
-                duration_ms,
-                stated_length_ms: None,
-                created_at: added,
+            let file_name = format!("track-{}.wav", index + 1);
+            let source = TrackFile {
+                title,
+                path: &silence.path,
+                file_name: &file_name,
+                probe: &silence.probe,
+                format: &silence.format,
             };
-            let StoredTrackFile { file, attachment, audio_format, segment } = self
-                .store_track_file(
-                    &lease,
-                    &silence.path,
-                    &seeded.release.id,
-                    &track.id,
-                    &silence.probe,
-                    &silence.format,
-                    &format!("track-{}.wav", number.get()),
-                    added,
-                )
+            self.lay_track_file(&lease, seeded, &mut audio, index, &source, added)
                 .await
                 .map_err(|detail| invalid(&detail))?;
-            audio.files.push((file, attachment));
-            audio.audio_formats.push(audio_format);
-            audio.audio_segments.push(segment);
-            seeded.tracks.push(track);
         }
         seeded.audio = Some(audio);
         Ok(())
