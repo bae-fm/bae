@@ -193,7 +193,7 @@ albums = [
     for index in range(40)
 ]
 with open(sys.argv[1], "w") as file:
-    json.dump({"albums": albums}, file)
+    json.dump({"albums": albums, "watched_folders": []}, file)
 PYTHON
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
