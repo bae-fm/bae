@@ -43,8 +43,9 @@ struct IosListHeading: View {
                     Text("See all")
                         .themeText(.detail)
                         .foregroundStyle(Theme.accent)
-                        .padding(.vertical, ThemeSpace.compact)
-                        .contentShape(.rect)
+                        // The press area reaches past the label, which keeps
+                        // the board's heading height: the area takes no layout.
+                        .contentShape(.rect.inset(by: -ThemeSpace.compact))
                 }
                 .buttonStyle(.plain)
             }
