@@ -14,50 +14,46 @@ struct ImportListSameViewValueTests {
     @MainActor
     @Test("a new value of the same view keeps the selected row and the focus")
     func aNewValueOfTheSameViewKeepsTheSelection() async throws {
-        let uiStore = UiStore()
-        let store = PreviewData.importTabScene().store
-        let selected = PreviewData.triageRowIdentifiedOnline
-        let other = PreviewData.candidateItem(PreviewData.triageRowUnidentified)
-        let source = MutableImportList(items: [
-            PreviewData.candidateItem(selected), other,
-        ])
-        let slot = ImportListSlot(
-            importStore: store,
-            uiStore: uiStore,
-            selection: ImportSelection(),
-            makeHandle: { source.handle }
-        )
-        slot.startLoad()
-        try await Wait.until { slot.list?.row(at: 1) != nil }
-        slot.selection.select([selected.candidateKey])
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore
-        ) { table in
-            #expect(table.selectedRowIndexes == [0])
-            let window = try #require(table.window)
-            let focused = window.firstResponder
-
-            var edited = selected
-            let artistLine = try #require(selected.reading.album?.artistLine)
-            edited.reading = .prefilled(
-                album: .titleAndArtists(
-                    title: "Typed Title",
-                    artistLine: artistLine
-                )
+        try await ImportListHosting.withApp { app in
+            let slot = app.slot
+            // A row with a draft, which typing a title changes.
+            let (position, selected) = try #require(
+                (0..<20)
+                    .compactMap { position in
+                        slot.list?.row(at: position)
+                            .flatMap { item -> (Int, BridgeTriageRow)? in
+                                guard case .candidate(_, let row, _) = item,
+                                    row.reading.album != nil
+                                else { return nil }
+                                return (position, row)
+                            }
+                    }
+                    .first,
+                "a row with a draft among the first rows"
             )
-            await source.replaceItems([
-                PreviewData.candidateItem(edited), other,
-            ])
-            try await Wait.until {
-                slot.list?.row(at: 0) == PreviewData.candidateItem(edited)
-            }
-            try await Wait.untilSteady { table.selectedRowIndexes }
+            let before = try #require(slot.list?.row(at: position))
+            slot.selection.select([selected.candidateKey])
+            try await app.hosting { table in
+                try await Wait.until {
+                    table.selectedRowIndexes == [position]
+                }
+                let window = try #require(table.window)
+                let focused = window.firstResponder
 
-            #expect(table.selectedRowIndexes == [0])
-            #expect(slot.selection.keys == [edited.candidateKey])
-            #expect(window.firstResponder === focused)
+                try await app.service.importer.setCandidateEditField(
+                    selected.candidateKey,
+                    .albumTitle,
+                    "Typed Title"
+                )
+                try await Wait.until {
+                    slot.list?.row(at: position).map { $0 != before } ?? false
+                }
+                try await Wait.untilSteady { table.selectedRowIndexes }
+
+                #expect(table.selectedRowIndexes == [position])
+                #expect(slot.selection.keys == [selected.candidateKey])
+                #expect(window.firstResponder === focused)
+            }
         }
     }
 }

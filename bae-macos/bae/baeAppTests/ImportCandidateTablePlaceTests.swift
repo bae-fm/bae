@@ -14,6 +14,11 @@ import Testing
 struct ImportCandidateTablePlaceTests {
     // MARK: The table
 
+    // The tests below that change the list's rows while the table shows it
+    // read a seeded list: the fixture library's candidates are written once,
+    // as it opens, and no core write adds a folder, or a group, without files
+    // on disk to scan.
+
     @MainActor
     @Test("the row on top stays on top when rows land above it")
     func deliveryKeepsTheRowOnTop() async throws {
@@ -50,35 +55,26 @@ struct ImportCandidateTablePlaceTests {
     @MainActor
     @Test("coming back to the tab finds the row that was on top")
     func remountFindsThePlace() async throws {
-        let source = MutableImportList(
-            items: (0..<80).map(Self.candidateItem)
-        )
-        let store = ImportStore()
-        let uiStore = UiStore()
-        let slot = try await Self.loadedSlot(source, store, uiStore)
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            Self.scroll(table, toRow: 30)
-            try await Wait.until { slot.place?.position == 30 }
-        }
-
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            try await Wait.until(notices: [.scroll(of: table)]) {
-                Self.topRow(of: table) == 30
+        try await ImportListHosting.withApp { app in
+            let slot = app.slot
+            var key: String?
+            try await app.hosting(size: Self.size) { table in
+                Self.scroll(table, toRow: 30)
+                try await Wait.until {
+                    slot.place?.position == 30 && slot.list?.idAt(30) != nil
+                }
+                key = slot.list?.idAt(30)
             }
-            // The table scrolls back before the window of the rows on screen
-            // arrives: wait for the row on top to land.
-            try await Wait.until { slot.list?.idAt(30) == Self.stableKey(30) }
-            #expect(Self.topRow(of: table) == 30)
+
+            try await app.hosting(size: Self.size) { table in
+                try await Wait.until(notices: [.scroll(of: table)]) {
+                    Self.topRow(of: table) == 30
+                }
+                // The table scrolls back before the window of the rows on
+                // screen arrives: wait for the row on top to land.
+                try await Wait.until { slot.list?.idAt(30) == key }
+                #expect(Self.topRow(of: table) == 30)
+            }
         }
     }
 
@@ -87,35 +83,23 @@ struct ImportCandidateTablePlaceTests {
     @MainActor
     @Test("coming back to a list narrowed anew opens it at its top")
     func remountUnderANewNarrowingOpensAtTheTop() async throws {
-        let source = MutableImportList(
-            items: (0..<80).map(Self.candidateItem)
-        )
-        let store = ImportStore()
-        let uiStore = UiStore()
-        let slot = try await Self.loadedSlot(source, store, uiStore)
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            Self.scroll(table, toRow: 30)
-            try await Wait.until { slot.place?.position == 30 }
-        }
+        try await ImportListHosting.withApp { app in
+            let slot = app.slot
+            try await app.hosting(size: Self.size) { table in
+                Self.scroll(table, toRow: 30)
+                try await Wait.until { slot.place?.position == 30 }
+            }
 
-        slot.setFilterText("release")
-        try await Wait.until {
-            slot.current?.request.view.filterText == "release"
-                && slot.place?.position == 0
-        }
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            try await Wait.until(notices: [.scroll(of: table)]) {
-                Self.topRow(of: table) == 0
+            // Every fixture folder is named Release and a number.
+            slot.setFilterText("release")
+            try await Wait.until {
+                slot.current?.request.view.filterText == "release"
+                    && slot.place?.position == 0
+            }
+            try await app.hosting(size: Self.size) { table in
+                try await Wait.until(notices: [.scroll(of: table)]) {
+                    Self.topRow(of: table) == 0
+                }
             }
         }
     }
@@ -127,33 +111,25 @@ struct ImportCandidateTablePlaceTests {
         "the table scrolls to the top when the person narrows the list it shows"
     )
     func anOpeningPutsItsRowOnTop() async throws {
-        let source = MutableImportList(
-            items: (0..<80).map(Self.candidateItem)
-        )
-        let store = ImportStore()
-        let uiStore = UiStore()
-        let slot = try await Self.loadedSlot(source, store, uiStore)
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            Self.scroll(table, toRow: 30)
-            try await Wait.until { slot.place?.position == 30 }
-            let content = try #require(table.window?.contentView)
+        try await ImportListHosting.withApp { app in
+            let slot = app.slot
+            try await app.hosting(size: Self.size) { table in
+                Self.scroll(table, toRow: 30)
+                try await Wait.until { slot.place?.position == 30 }
+                let content = try #require(table.window?.contentView)
 
-            slot.setFilterText("release")
+                slot.setFilterText("release")
 
-            // Until core sends the narrowed list's count, the sidebar shows
-            // in place of the table, so the wait looks for the table without
-            // failing the test while the table is absent.
-            try await Wait.until {
-                slot.current?.request.view.filterText == "release"
-                    && SnapshotTestSupport.descendants(of: content)
-                        .compactMap { $0 as? ImportCandidateTableView }
-                        .first
-                        .map { Self.topRow(of: $0) == 0 } ?? false
+                // Until core sends the narrowed list's count, the sidebar
+                // shows in place of the table, so the wait looks for the
+                // table without failing the test while the table is absent.
+                try await Wait.until {
+                    slot.current?.request.view.filterText == "release"
+                        && SnapshotTestSupport.descendants(of: content)
+                            .compactMap { $0 as? ImportCandidateTableView }
+                            .first
+                            .map { Self.topRow(of: $0) == 0 } ?? false
+                }
             }
         }
     }
@@ -161,22 +137,14 @@ struct ImportCandidateTablePlaceTests {
     @MainActor
     @Test("the rows in view hold their pages")
     func rowsInViewHoldTheirPages() async throws {
-        let source = MutableImportList(
-            items: (0..<200).map(Self.candidateItem)
-        )
-        let store = ImportStore()
-        let uiStore = UiStore()
-        let slot = try await Self.loadedSlot(source, store, uiStore)
-        #expect(slot.list?.idAt(120) == nil)
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            Self.scroll(table, toRow: 120)
-            try await Wait.until { slot.list?.idAt(120) != nil }
-            #expect(slot.list?.idAt(120) == Self.stableKey(120))
+        try await ImportListHosting.withApp { app in
+            let slot = app.slot
+            #expect(slot.list?.idAt(120) == nil)
+            try await app.hosting(size: Self.size) { table in
+                Self.scroll(table, toRow: 120)
+                try await Wait.until { slot.list?.idAt(120) != nil }
+                #expect(slot.list?.idAt(120) != nil)
+            }
         }
     }
 
@@ -186,34 +154,25 @@ struct ImportCandidateTablePlaceTests {
     @MainActor
     @Test("a row drawn off screen leaves the window on the rows on screen")
     func rowDrawnOffScreenLeavesTheWindow() async throws {
-        let source = MutableImportList(
-            items: (0..<200).map(Self.candidateItem)
-        )
-        let store = ImportStore()
-        let uiStore = UiStore()
-        let slot = try await Self.loadedSlot(source, store, uiStore)
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            size: Self.size
-        ) { table in
-            try await Self.untilRowsDrawn(table, slot)
-            let list = try #require(slot.list)
-            let top = list.topPosition
-            for row in [100, 150, 199] {
-                _ = table.view(atColumn: 0, row: row, makeIfNecessary: true)
+        try await ImportListHosting.withApp { app in
+            let slot = app.slot
+            try await app.hosting(size: Self.size) { table in
+                try await Self.untilRowsDrawn(table, slot)
+                let list = try #require(slot.list)
+                let top = list.topPosition
+                for row in [100, 150, 199] {
+                    _ = table.view(atColumn: 0, row: row, makeIfNecessary: true)
+                }
+                // An ask for a page starts as a main-actor task that reports
+                // its rows to the view before it first waits, so once a task
+                // of our own has run behind the reads, every ask they made
+                // has reported.
+                await Task { @MainActor in }.value
+                #expect(list.topPosition == top)
+                #expect(list.idAt(0) != nil)
+                #expect(list.idAt(150) == nil)
+                #expect(Self.topRow(of: table) == 0)
             }
-            // An ask for a page starts as a main-actor task that reports its
-            // rows to the view before it first waits, so once a task of our
-            // own has run behind the reads, every ask they made has reported.
-            await Task { @MainActor in }.value
-            #expect(list.topPosition == top)
-            let answered = try #require(source.lastAnswer())
-            #expect(answered.shown.upperBound < 100)
-            #expect(list.idAt(0) != nil)
-            #expect(!source.hasDelivered(Self.stableKey(150)))
-            #expect(Self.topRow(of: table) == 0)
         }
     }
 

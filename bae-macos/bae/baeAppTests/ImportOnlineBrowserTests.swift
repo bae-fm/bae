@@ -8,45 +8,47 @@ import Testing
 
 @MainActor
 struct ImportOnlineBrowserTests {
+    /// A candidate's detail that core sends again, as it does when
+    /// identification lands, leaves the pane where it was. The fixture
+    /// library has no identification running, so the second value is the one
+    /// a typed title makes.
     @Test
     func automaticIdentificationKeepsTheOpenResultsVisible() async throws {
-        let store = ImportStore()
-        let key = MappingFixtures.candidateKey
-        store.applyCandidateDetail(
-            key: key,
-            detail: MappingFixtures.detail(
-                mapping: nil,
-                edit: MappingFixtures.blankEdit,
-                metadataProvenance: nil,
-                releaseLink: nil,
-                presentation: .findOnline
+        try await ImportListHosting.withApp { app in
+            // The second fixture folder, which no lookup found.
+            app.slot.setFilterText("Release 001")
+            try await Wait.until("the list to narrow to the folder") {
+                app.slot.current?.request.view.filterText == "Release 001"
+                    && app.slot.list?.row(at: 0) != nil
+            }
+            let key = try #require(
+                ImportListHosting.candidateKey(app.slot.list?.row(at: 0))
             )
-        )
-        let candidate = try #require(store.candidate(forKey: key))
-        var moves: [PaneMove] = []
-        let view = ImportOnlineMetadataBrowser(
-            candidateKey: candidate.key,
-            endEditing: {},
-            onMovePane: { moves.append($0) }
-        )
-        // The candidate's detail is the test's, which the fixture library has
-        // no import to give, so the pane reads a store of its own.
-        .environment(store)
-        try await AppHostedWindow.with(
-            view,
-            size: NSSize(width: 800, height: 500)
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            store.applyCandidateDetail(
-                key: key,
-                detail: MappingFixtures.detail(
-                    mapping: nil,
-                    presentation: .findOnline
+            app.slot.selection.select([key])
+            let store = app.service.importStore
+            try await Wait.until("the candidate's detail to arrive") {
+                store.candidate(forKey: key) != nil
+            }
+            var moves: [PaneMove] = []
+            let view = ImportOnlineMetadataBrowser(
+                candidateKey: key,
+                endEditing: {},
+                onMovePane: { moves.append($0) }
+            )
+            try await app.hosting(
+                view,
+                size: NSSize(width: 800, height: 500)
+            ) { _, host in
+                try await SnapshotTestSupport.settle(host)
+                try await app.service.importer.setCandidateEditField(
+                    key,
+                    .albumTitle,
+                    "Typed Title"
                 )
-            )
-            try await SnapshotTestSupport.settle(host)
+                try await SnapshotTestSupport.settle(host)
 
-            #expect(moves.isEmpty)
+                #expect(moves.isEmpty)
+            }
         }
     }
 }

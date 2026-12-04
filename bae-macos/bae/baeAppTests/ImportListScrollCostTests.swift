@@ -5,10 +5,11 @@ import Testing
 
 @testable import bae
 
-/// What scrolling the import list end to end costs, step by step, with every
-/// row kind in one list: Found's rows with covers under folder group headers,
-/// broken folders' rows and Done rows. A measurement, run on demand with
-/// `BAE_MEASURE` set; it prints its numbers and checks nothing.
+/// What scrolling the import list end to end costs, step by step, over the
+/// 200 candidates of the run's fixture library, each in one of Found's
+/// states. A measurement, run on demand with `BAE_MEASURE` set; it prints its
+/// numbers and checks nothing. The fixture library has no group, broken
+/// folder or imported release, so the list draws Found's rows only.
 @MainActor
 @Suite("Import list scroll cost")
 struct ImportListScrollCostTests {
@@ -20,164 +21,15 @@ struct ImportListScrollCostTests {
         .enabled(if: ProcessInfo.processInfo.environment["BAE_MEASURE"] != nil)
     )
     func hostedRows() async throws {
-        let uiStore = UiStore()
-        uiStore.setImportCandidateTab(.pending)
-        let store = PreviewData.importTabScene().store
-        let items = ScrollCostFixture.items()
-        let images = try await ScrollCostFixture.warmedImages(for: items)
-        let slot = ImportListSlot.preview(
-            importStore: store,
-            uiStore: uiStore,
-            items: items
-        )
-        try await ImportListHosting.withList(
-            store: store,
-            slot: slot,
-            uiStore: uiStore,
-            imageStore: images,
-            size: Self.size
-        ) { table in
-            #expect(table.numberOfRows == items.count)
-            ScrollCost.measure(table, named: "hosted rows")
-        }
-    }
-}
-
-/// The rows the measurement scrolls: 30 folder group headers over 200 of
-/// Found's rows with covers, then 40 broken folders' rows and 30 Done rows.
-/// Rows of three tabs in one list is not what a tab shows; it puts every row
-/// kind's drawing in one pass.
-@MainActor
-enum ScrollCostFixture {
-    static let groups = 30
-    static let foundRows = 200
-    static let invalidRows = 40
-    static let doneRows = 30
-    /// How many different covers the rows cycle through.
-    static let coverCount = 24
-
-    static func items() -> [BridgeImportListItem] {
-        foundItems()
-            + (0..<invalidRows).map(invalidItem)
-            + (0..<doneRows).map(doneItem)
-    }
-
-    /// Found's rows under their groups' headers.
-    private static func foundItems() -> [BridgeImportListItem] {
-        let found = [
-            PreviewData.triageRowUnidentified,
-            PreviewData.triageRowPrefilledFromTags,
-            PreviewData.triageRowIdentifiedOnline,
-            PreviewData.triageRowIdentifiedSeveralMatches,
-            PreviewData.triageRowIdentified,
-            PreviewData.triageRowNoMatch,
-            PreviewData.triageRowIdentifying,
-        ]
-        var items: [BridgeImportListItem] = []
-        var row = 0
-        for group in 0..<groups {
-            // The first groups take one row more, so the 200 rows fill all 30.
-            let members =
-                foundRows / groups + (group < foundRows % groups ? 1 : 0)
-            let header = PreviewData.groupHeader(
-                key: BridgeFolderReleaseDecisionKey(
-                    watchedFolderPath: PreviewData.importWatchedFolderPath,
-                    relativeFolder: Data("Collection \(group)".utf8)
-                ),
-                name: "Collection \(group)",
-                entryCount: UInt32(members)
-            )
-            items.append(.groupHeader(header: header))
-            for index in 0..<members {
-                var member = found[row % found.count]
-                member.candidateKey = key("found", row)
-                member.folderName = "Release \(row)"
-                member.cover = cover(row)
-                items.append(
-                    PreviewData.candidateItem(
-                        member,
-                        header: header,
-                        last: index == members - 1
-                    )
-                )
-                row += 1
-            }
-        }
-        return items
-    }
-
-    private static func invalidItem(_ index: Int) -> BridgeImportListItem {
-        var invalid =
-            PreviewData.invalidCandidates[
-                index % PreviewData.invalidCandidates.count
-            ]
-        invalid.candidateKey = key("invalid", index)
-        invalid.folderPath = invalid.candidateKey
-        invalid.sourceFolderName = "Broken \(index)"
-        if invalid.cover != nil {
-            invalid.cover = cover(index)
-        }
-        return PreviewData.invalidItem(invalid)
-    }
-
-    private static func doneItem(_ index: Int) -> BridgeImportListItem {
-        var done = PreviewData.triageRowDoneImported
-        done.candidateKey = key("done", index)
-        done.folderName = "Imported \(index)"
-        done.cover = cover(index)
-        return PreviewData.candidateItem(done)
-    }
-
-    /// An image store already holding every cover the rows draw, decoded at
-    /// the rows' size for both display scales, so no step decodes one.
-    static func warmedImages(
-        for items: [BridgeImportListItem]
-    ) async throws -> ImageStore {
-        let images = PreviewData.artImageStore()
-        let covers = Array(
-            Set(
-                items.compactMap { item -> ImageContent? in
-                    switch item {
-                    case .candidate(_, let row, _):
-                        row.cover.map(ImageContent.init(bridge:))
-                    case .invalid(_, let invalid):
-                        invalid.cover.map(ImageContent.init(bridge:))
-                    case .groupHeader:
-                        nil
-                    }
+        try await ImportListHosting.withApp { app in
+            try await app.hosting(size: Self.size) { table in
+                try await Wait.until("the table to hold every row") {
+                    table.numberOfRows
+                        == ImportListHosting.fixtureCandidateCount
                 }
-            )
-        )
-        for scale: CGFloat in [1, 2] {
-            await images.warm(
-                covers,
-                pointSize: MacImportRow.coverPointSize,
-                displayScale: scale
-            )
-            for cover in covers {
-                try #require(
-                    images.cachedImage(
-                        cover,
-                        pointSize: MacImportRow.coverPointSize,
-                        displayScale: scale
-                    ) != nil,
-                    "\(cover) is decoded before the scroll"
-                )
+                ScrollCost.measure(table, named: "hosted rows")
             }
         }
-        return images
-    }
-
-    private static func key(_ kind: String, _ index: Int) -> Data {
-        Data("/Music/Scroll/\(kind) \(index)".utf8)
-    }
-
-    private static func cover(_ index: Int) -> BridgeCoverImageSource {
-        .local(
-            file: PreviewData.previewArtFile(
-                "Scroll cover \(index % coverCount)"
-            )
-        )
     }
 }
 

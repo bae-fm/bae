@@ -41,7 +41,8 @@
 # window of its own on a virtual display: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
 # a build host only. Before the run this script writes the library the host
-# opens, 40 albums of 8 tracks, the oldest of 60, under /tmp/bae-app-tests.
+# opens, 40 albums of 8 tracks, the oldest of 60, and a watched folder of 200
+# import candidates, under /tmp/bae-app-tests.
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
@@ -171,7 +172,7 @@ if [[ "$ACTION" != test-without-building ]]; then
 fi
 # The `baeApp` scheme starts the host app on a fresh home and the library
 # written here (bae-macos/bae/project.yml): 40 albums of 8 tracks, the oldest of 60, which every
-# grid test reads and none writes.
+# grid test reads and none writes, and a watched folder of 200 import candidates.
 if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeAppTests ]]; then
     rm -rf /tmp/bae-app-tests
     mkdir -p /tmp/bae-app-tests/home
@@ -192,8 +193,29 @@ albums = [
     }
     for index in range(40)
 ]
+# The import list tests read one watched folder of 200 candidates, each
+# state of Found's in turn, with no files on disk: enough rows to page, scroll
+# and select all.
+states = [
+    "not_looked_up",
+    "needs_you",
+    "identified",
+    "unmatched",
+    "lookup_error",
+    "error",
+    "import_error",
+]
+candidates = [
+    {
+        "folder": f"Release {index:03d}",
+        "tracks": ["01 Track.flac", "02 Track.flac"],
+        "state": states[index % len(states)],
+    }
+    for index in range(200)
+]
+watched_folders = [{"path": "/tmp/bae-app-tests/music", "candidates": candidates}]
 with open(sys.argv[1], "w") as file:
-    json.dump({"albums": albums, "watched_folders": []}, file)
+    json.dump({"albums": albums, "watched_folders": watched_folders}, file)
 PYTHON
 fi
 if [[ "$ACTION" != build-for-testing ]]; then

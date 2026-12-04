@@ -18,12 +18,12 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     /// Import-flow session state — folder candidates and the preview audio
     /// state. Mixed-writer: core drives scan/identify and preview state through
     /// retained values; views drive user-set fields (mode, selectedCover).
-    private let importStore: ImportStore
+    let importStore: ImportStore
 
     /// Navigation and selection state — which album is expanded, which release
     /// is selected within each album, scroll-to-album commands. A new library
     /// gets a new `UiStore`.
-    private let uiStore: UiStore
+    let uiStore: UiStore
 
     /// What the main menu's commands for this library act through. It holds
     /// the same service and store instances installed in the view tree.
@@ -33,7 +33,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     private let outputStore = OutputStore()
 
     /// Owns the desktop value subscriptions and their apply wiring.
-    private let desktopSubscriptions: DesktopSubscriptions
+    let desktopSubscriptions: DesktopSubscriptions
 
     /// The library browser's session state (lists, selections, sort criteria).
     /// Construction wires its subscriptions; `wireUp()` starts delivery
@@ -62,7 +62,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     private let albumDetailsReads: AlbumDetailsReads
     private let releaseEditor: ReleaseEditor
     private let artistEditor: ArtistEditor
-    private let importer: Importer
+    let importer: Importer
     private let outputs: Outputs
     private let discogs: Discogs
     private let automation: Automation
