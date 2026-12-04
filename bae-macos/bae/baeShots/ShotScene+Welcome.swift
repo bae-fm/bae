@@ -601,6 +601,7 @@ extension ShotScene {
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },
                 onResetFromCloud: { _ in },
+                onRetry: { _ in },
                 initialMode: .choose,
                 canDeleteActiveLibrary: true
             )

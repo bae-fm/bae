@@ -38,7 +38,7 @@ class ResetOfferedScreenTest {
         val calls = mutableListOf<String>()
         val why =
             ScreenFailure(
-                FailedStep.LIBRARY_OPEN,
+                FailedStep.LibraryOpen("home"),
                 DisplayError("This device cannot sync.", "another copy of this device"),
             )
         compose.setContent {
@@ -55,7 +55,7 @@ class ResetOfferedScreenTest {
             }
         }
 
-        compose.onNodeWithText(compose.activity.coreString(FailedStep.LIBRARY_OPEN.titleKey)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.coreString(FailedStep.LibraryOpen("home").titleKey)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.reset_device)).assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
@@ -72,7 +72,7 @@ class ResetOfferedScreenTest {
         val calls = mutableListOf<String>()
         val why =
             ScreenFailure(
-                FailedStep.LIBRARY_OPEN,
+                FailedStep.LibraryOpen("home"),
                 DisplayError("This device cannot sync.", "another copy of this device"),
             )
         compose.setContent {
@@ -92,7 +92,7 @@ class ResetOfferedScreenTest {
         compose.onNodeWithText(compose.activity.getString(R.string.reset_device)).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText(compose.activity.coreString(FailedStep.DEVICE_RESET.titleKey)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.coreString(FailedStep.DeviceReset.titleKey)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.retry)).assertIsDisplayed()
         assertEquals(emptyList<String>(), calls)
 
@@ -108,7 +108,7 @@ class ResetOfferedScreenTest {
     fun aDamagedLibraryOffersTheResetNotRetry() {
         val why =
             ScreenFailure(
-                FailedStep.LIBRARY_OPEN,
+                FailedStep.LibraryOpen("home"),
                 DisplayError("Something went wrong with the database.", "damaged", offersRetry = false),
             )
         compose.setContent {
@@ -125,7 +125,7 @@ class ResetOfferedScreenTest {
             }
         }
 
-        compose.onNodeWithText(compose.activity.coreString(FailedStep.LIBRARY_OPEN.titleKey)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.coreString(FailedStep.LibraryOpen("home").titleKey)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.library_data_wrong)).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.reset_device)).assertIsDisplayed()
         compose.onAllNodesWithText(compose.activity.getString(R.string.retry)).assertCountEquals(0)

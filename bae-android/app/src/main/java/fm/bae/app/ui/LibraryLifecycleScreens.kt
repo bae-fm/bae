@@ -103,14 +103,14 @@ internal fun ResetOfferedScreen(
             then(prepare())
         } catch (e: BridgeException) {
             logger.error("preparing the device reset for $libraryId failed", e)
-            prepareFailure = errors.display(e)?.let { ScreenFailure(FailedStep.DEVICE_RESET, it) }
+            prepareFailure = errors.display(e)?.let { ScreenFailure(FailedStep.DeviceReset, it) }
         }
     }
     val offer = ErrorAction(stringResource(R.string.reset_device)) { prepared { offered = it } }
     val shown = prepareFailure ?: error
     val reason = shown?.error
     when {
-        shown != null && shown.step == FailedStep.DEVICE_RESET -> {
+        shown != null && shown.step == FailedStep.DeviceReset -> {
             AndroidNotice(
                 title = context.coreString(shown.step.titleKey),
                 advice = null,
@@ -121,7 +121,7 @@ internal fun ResetOfferedScreen(
         }
 
         // After a failed open, the notice names the failed step, says the data is wrong and offers Reset from cloud.
-        shown != null && shown.step == FailedStep.LIBRARY_OPEN -> {
+        shown != null && shown.step is FailedStep.LibraryOpen -> {
             AndroidNotice(
                 title = context.coreString(shown.step.titleKey),
                 advice = stringResource(R.string.library_data_wrong),

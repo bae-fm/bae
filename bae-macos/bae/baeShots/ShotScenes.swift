@@ -23,6 +23,7 @@ enum ShotScenes {
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },
                 onResetFromCloud: { _ in },
+                onRetry: { _ in },
                 loadError: loadError,
                 initialMode: initialMode,
                 canDeleteActiveLibrary: true
@@ -47,6 +48,7 @@ enum ShotScenes {
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },
                 onResetFromCloud: { _ in },
+                onRetry: { _ in },
                 unreadableInstallation: nil,
                 onDiscardInstallation: { _ in },
                 onCreate: {},

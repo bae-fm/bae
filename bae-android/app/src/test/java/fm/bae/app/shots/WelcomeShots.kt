@@ -180,7 +180,7 @@ class WelcomeShots : BaeBoardShot() {
                     libraryId = "home",
                     error =
                         ScreenFailure(
-                            FailedStep.LIBRARY_OPEN,
+                            FailedStep.LibraryOpen("home"),
                             DisplayError("Something went wrong with the database.", "damaged", offersRetry = false),
                         ),
                     lines = testRecoveryLines,

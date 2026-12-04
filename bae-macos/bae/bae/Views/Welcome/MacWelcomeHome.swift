@@ -5,8 +5,9 @@ import SwiftUI
 /// saved in iCloud Keychain, create one, or scan or enter a code that joins
 /// someone's library or adds this Mac to one of the person's own.
 struct MacWelcomeHome<RestoreCodes: View>: View {
-    /// A failed library open or dev reset, shown as a callout under the
-    /// tagline, titled by the step that failed.
+    /// A failed step the app ran for a library, shown as a callout under
+    /// the tagline, titled by the step that failed, with Retry when it
+    /// offers one.
     let loadError: LoadError?
     /// What launch found wrong, shown above `loadError` and never replaced by
     /// it.
@@ -19,6 +20,9 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// Replace this Mac's copy of a library from the cloud: opens the reset
     /// for that library.
     let onResetFromCloud: (String) -> Void
+    /// Run again the step that `loadError` says failed, which its notice
+    /// offers when `LoadError.offersRetry` says so.
+    let onRetry: (LoadError) -> Void
     /// The library whose unfinished join or restore on this Mac can't be
     /// read, listed as a row that offers to discard it.
     let unreadableInstallation: String?
@@ -183,7 +187,9 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                 MacNotice(
                     title: loadError.step.title,
                     advice: loadError.step.advice,
-                    error: loadError.error
+                    error: loadError.error,
+                    action: loadError.offersRetry
+                        ? ErrorAction("Retry") { onRetry(loadError) } : nil
                 )
                 .frame(maxWidth: WelcomeLayout.columnWidth)
             }

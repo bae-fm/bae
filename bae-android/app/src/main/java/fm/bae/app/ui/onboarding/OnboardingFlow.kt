@@ -511,7 +511,7 @@ internal class OnboardingFlow(
      */
     private fun signInUnavailable(oauthAccess: BridgeOAuthAccess?): Boolean {
         if (oauthAccess == null || oauthProvidersError == null) return false
-        error = DisplayError(context.coreString("ui.load_error.sign_in_settings.advice"), oauthProvidersError)
+        error = DisplayError(context.coreString("ui.load_error.sign_in_settings.line"), oauthProvidersError)
         return true
     }
 

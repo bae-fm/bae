@@ -244,7 +244,7 @@ sealed interface AppScreen {
         ): AppScreen =
             when (offer) {
                 OpenFailureOffer.RESET_FROM_CLOUD -> {
-                    ResetOffered(libraryId, ScreenFailure(FailedStep.LIBRARY_OPEN, shown))
+                    ResetOffered(libraryId, ScreenFailure(FailedStep.LibraryOpen(libraryId), shown))
                 }
 
                 OpenFailureOffer.FINISH_REMOVAL -> {
@@ -252,7 +252,7 @@ sealed interface AppScreen {
                 }
 
                 OpenFailureOffer.NOTHING -> {
-                    open?.let(::LibraryOpen) ?: Failed(ScreenFailure(FailedStep.LIBRARY_OPEN, shown))
+                    open?.let(::LibraryOpen) ?: Failed(ScreenFailure(FailedStep.LibraryOpen(libraryId), shown))
                 }
             }
     }
@@ -381,7 +381,7 @@ object AppSessionHolder {
                     if (shown == null) {
                         AppScreen.Onboarding
                     } else {
-                        AppScreen.Failed(ScreenFailure(FailedStep.LIBRARY_LIST, shown))
+                        AppScreen.Failed(ScreenFailure(FailedStep.LibraryList, shown))
                     },
                 )
                 return
@@ -551,12 +551,12 @@ object AppSessionHolder {
                 throw e
             } catch (e: BridgeOpenException) {
                 logger.error("opening the restored library failed", e)
-                showFailedBootstrappedOpen(context, e.failure, onScreen)
+                showFailedBootstrappedOpen(context, library.libraryId(), e.failure, onScreen)
                 return
             } catch (e: BridgeException) {
                 // The library opened, and reading its first values failed.
                 logger.error("opening the restored library failed", e)
-                showFailedBootstrappedOpen(context, e, onScreen)
+                showFailedBootstrappedOpen(context, library.libraryId(), e, onScreen)
                 return
             }
         refreshLibraries(app.host, context)
@@ -566,11 +566,12 @@ object AppSessionHolder {
     }
 
     /**
-     * Show [failure], why opening what a bootstrap produced failed, or the library already open or onboarding when
-     * core says the failure has nothing to show.
+     * Show [failure], why opening [libraryId], which a bootstrap produced, failed, or the library already open or
+     * onboarding when core says the failure has nothing to show.
      */
     private fun showFailedBootstrappedOpen(
         context: Context,
+        libraryId: String,
         failure: BridgeException,
         onScreen: (AppScreen) -> Unit,
     ) {
@@ -579,7 +580,7 @@ object AppSessionHolder {
             if (shown == null) {
                 openOrOnboarding()
             } else {
-                AppScreen.Failed(ScreenFailure(FailedStep.LIBRARY_OPEN, shown))
+                AppScreen.Failed(ScreenFailure(FailedStep.LibraryOpen(libraryId), shown))
             },
         )
     }
@@ -736,7 +737,7 @@ object AppSessionHolder {
             throw e
         } catch (e: BridgeException) {
             logger.error("resetting the device for $libraryId failed", e)
-            onScreen(failed(context.displayError(e)?.let { ScreenFailure(FailedStep.DEVICE_RESET, it) }))
+            onScreen(failed(context.displayError(e)?.let { ScreenFailure(FailedStep.DeviceReset, it) }))
             null
         }
     }
@@ -831,7 +832,7 @@ object AppSessionHolder {
                 onScreen(
                     AppScreen.DeletionUnfinished(
                         libraryId,
-                        ScreenFailure(FailedStep.REMOVAL, context.displayError(e)),
+                        ScreenFailure(FailedStep.Removal, context.displayError(e)),
                     ),
                 )
                 return

@@ -23,7 +23,7 @@ class OpenFailedScreenTest {
     @Test
     fun aFailureAResetLoadsAgainOffersTheResetInPlaceOfRetry() {
         assertEquals(
-            AppScreen.ResetOffered("library", ScreenFailure(FailedStep.LIBRARY_OPEN, damaged)),
+            AppScreen.ResetOffered("library", ScreenFailure(FailedStep.LibraryOpen("library"), damaged)),
             AppScreen.openFailed("library", OpenFailureOffer.RESET_FROM_CLOUD, damaged, open = null),
         )
     }
@@ -32,7 +32,7 @@ class OpenFailedScreenTest {
     @Test
     fun aDamagedLibraryWithNoStorageOffersNoReset() {
         assertEquals(
-            AppScreen.Failed(ScreenFailure(FailedStep.LIBRARY_OPEN, damaged)),
+            AppScreen.Failed(ScreenFailure(FailedStep.LibraryOpen("library"), damaged)),
             AppScreen.openFailed("library", OpenFailureOffer.NOTHING, damaged, open = null),
         )
     }
@@ -40,7 +40,7 @@ class OpenFailedScreenTest {
     @Test
     fun anyOtherFailureIsShownAsItIs() {
         assertEquals(
-            AppScreen.Failed(ScreenFailure(FailedStep.LIBRARY_OPEN, DisplayError("Offline.", "offline"))),
+            AppScreen.Failed(ScreenFailure(FailedStep.LibraryOpen("library"), DisplayError("Offline.", "offline"))),
             AppScreen.openFailed("library", OpenFailureOffer.NOTHING, DisplayError("Offline.", "offline"), open = null),
         )
     }

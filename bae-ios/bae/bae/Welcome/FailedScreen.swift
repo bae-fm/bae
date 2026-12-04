@@ -16,7 +16,7 @@ struct FailedScreen: View {
         NoticeScreen(
             notice: IosNotice(
                 Text(verbatim: failure.step.title),
-                subtitle: advice.map { Text(verbatim: $0) },
+                subtitle: failure.step.line.map { Text(verbatim: $0) },
                 tone: .danger,
                 look: .centered,
                 primary: retry,
@@ -26,13 +26,6 @@ struct FailedScreen: View {
             ),
             details: $details
         )
-    }
-
-    /// What to do next, except after a failed open, which offers Retry in
-    /// place of opening bae again.
-    private var advice: String? {
-        if case .libraryOpen = failure.step { return nil }
-        return failure.step.advice
     }
 
     private var retry: IosNoticeButton? {

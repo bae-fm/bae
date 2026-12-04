@@ -5634,7 +5634,9 @@ not synced." when N is above zero, then "bae did not keep M files that had not
 uploaded." when M is above zero, each with its own plural forms in every
 language. The counts are the edits and files coven's sync state says this
 copy had not sent, and with none unsent the app shows no notice. A reset
-that fails returns to the screen that offers Reset from cloud, saying why. When
+that fails shows "Could not reset from cloud" with *Retry*, which resets
+again: a phone shows it on the screen that offers Reset from cloud, and a Mac
+on its welcome screen. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.
@@ -7081,9 +7083,17 @@ connection.", leaves out "try again", since *Retry* says it.
 A failure while bringing a library up has a step as well as a category: bae
 starting, opening secure storage, reading sign-in settings, listing this
 device's libraries, or opening, resetting, closing or removing one. Each app
-titles the failure by its step and says what to do next for that step, so a
+titles the failure by its step, so a
 keychain that won't open never reads as a library that failed to open; the
-category's line and the detail are what its *Details* opens. A listing fails as a configuration to fix
+category's line and the detail are what its *Details* opens. The notice's
+button is the fix: a failed listing, open or reset offers *Retry*, which runs
+the step again, when its category offers *Retry*, and no line tells the person
+to try again. A step that no button can run again says in a line under its
+title what is wrong, or what the person can do: when bae could not start, "bae
+cannot set itself up on this device."; under "Could not open secure storage",
+"Without it, bae cannot open any library."; and when bae cannot read its
+sign-in settings, "Sign-in unavailable" over "This copy of bae cannot sign in
+to Dropbox or OneDrive. Reinstall bae.". A listing fails as a configuration to fix
 when a folder or a file under it can't be read, as deleting fails when it
 finishes a library's recorded deletion, and as a bug, "Something went wrong",
 when coven's work for it panicked.

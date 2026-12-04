@@ -3,9 +3,10 @@ import SwiftUI
 
 /// Why a step the app runs to open, reset, close or remove a library
 /// failed, and which step it was. Launch's own problems are `LaunchProblems`,
-/// kept apart so neither replaces the other. Each step titles the failure by what failed and says
-/// what the person can do next, wherever the failure shows: the welcome
-/// screen, the Activity panel, or the reset screen.
+/// kept apart so neither replaces the other. Each step titles the failure by what failed, wherever
+/// the failure shows: the welcome screen, the Activity panel, or the reset
+/// screen. The screen's button runs the step again where it can; a step it
+/// can't says what the person can do next.
 struct LoadError: Equatable {
     enum Step: Equatable {
         /// Opening a library. `offersReset` says whether the failure offers
@@ -47,18 +48,15 @@ struct LoadError: Equatable {
             }
         }
 
-        /// What the person can do next. A failed open has none of its own:
-        /// its row offers Retry or Reset from cloud.
+        /// What the person can do next, for a step no button on the screen
+        /// runs again. A failed open's row offers Retry or Reset from cloud,
+        /// and a failed listing or reset offers Retry.
         var advice: String? {
             switch self {
-            case .libraryOpen:
+            case .libraryOpen, .libraryList, .deviceReset:
                 nil
-            case .libraryList:
-                localizedCoreString("ui.load_error.library_list.advice")
             case .restoreClose:
                 localizedCoreString("ui.load_error.restore_close.advice")
-            case .deviceReset:
-                localizedCoreString("ui.load_error.device_reset.advice")
             case .shutdown:
                 localizedCoreString("ui.load_error.shutdown.advice")
             #if BAE_DEV_RESET
@@ -83,6 +81,22 @@ struct LoadError: Equatable {
         self.libraryId = libraryId
     }
 
+    /// Whether the welcome's notice of this failure offers Retry: making
+    /// the same call again can get past it, and the step is one the welcome
+    /// runs again, listing this Mac's libraries or resetting the library it
+    /// names.
+    var offersRetry: Bool {
+        guard error.offersRetry else { return false }
+        switch step {
+        case .libraryList: return true
+        case .deviceReset: return libraryId != nil
+        case .libraryOpen, .restoreClose, .shutdown: return false
+        #if BAE_DEV_RESET
+            case .devReset: return false
+        #endif
+        }
+    }
+
     /// The failure as the Activity panel lists it.
     var problem: AppProblem {
         AppProblem(
@@ -99,10 +113,10 @@ struct LoadError: Equatable {
         self.init(step, error, libraryId: libraryId)
     }
 
-    /// The failed reset, which offers Sign in again when core failed it as
-    /// `BridgeErrorCategory.signedOut`. Fails when core says the error has
-    /// nothing to show: a cancellation.
-    init?(resetFailedWith error: any Error) {
+    /// The failed reset of `libraryId`, which offers Sign in again when core
+    /// failed it as `BridgeErrorCategory.signedOut`. Fails when core says the
+    /// error has nothing to show: a cancellation.
+    init?(resetOf libraryId: String, failedWith error: any Error) {
         guard let shown = DisplayError(error) else { return nil }
         let offersSignIn =
             if case BridgeError.Diagnostic(category: .signedOut, detail: _) =
@@ -113,7 +127,11 @@ struct LoadError: Equatable {
             else {
                 false
             }
-        self.init(.deviceReset(offersSignIn: offersSignIn), shown)
+        self.init(
+            .deviceReset(offersSignIn: offersSignIn),
+            shown,
+            libraryId: libraryId
+        )
     }
 
     /// The failed open of `libraryId`, which offers Reset from cloud when

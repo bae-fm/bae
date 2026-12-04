@@ -80,8 +80,8 @@ class BaeApp : Application() {
         } catch (error: BridgeException) {
             val step =
                 when ((error as? BridgeException.Diagnostic)?.category) {
-                    is BridgeErrorCategory.Keyring -> FailedStep.SECURE_STORAGE
-                    else -> FailedStep.STARTUP
+                    is BridgeErrorCategory.Keyring -> FailedStep.SecureStorage
+                    else -> FailedStep.Startup
                 }
             startupError = StartupError(step, error)
             logger.error("Launch step $step failed", error)

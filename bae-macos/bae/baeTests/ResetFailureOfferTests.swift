@@ -5,13 +5,14 @@ import Testing
 
 /// A reset that failed offers Sign in again when core says the provider
 /// refused the sign-in the reset started from, and offers it for nothing
-/// else.
+/// else. It offers Retry when resetting again can get past the failure.
 struct ResetFailureOfferTests {
     @Test("a reset whose kept sign-in Dropbox refused offers Sign in again")
     func signedOut() throws {
         let failure = try #require(
             LoadError(
-                resetFailedWith: BridgeError.Diagnostic(
+                resetOf: "library",
+                failedWith: BridgeError.Diagnostic(
                     category: .signedOut(provider: .dropbox),
                     detail: "x"
                 )
@@ -24,12 +25,41 @@ struct ResetFailureOfferTests {
     func network() throws {
         let failure = try #require(
             LoadError(
-                resetFailedWith: BridgeError.Diagnostic(
+                resetOf: "library",
+                failedWith: BridgeError.Diagnostic(
                     category: .network,
                     detail: "x"
                 )
             )
         )
         #expect(failure.step == .deviceReset(offersSignIn: false))
+    }
+
+    @Test("a reset that failed on the network offers Retry")
+    func retriesNetwork() throws {
+        let failure = try #require(
+            LoadError(
+                resetOf: "library",
+                failedWith: BridgeError.Diagnostic(
+                    category: .network,
+                    detail: "x"
+                )
+            )
+        )
+        #expect(failure.offersRetry)
+    }
+
+    @Test("a reset that failed on a damaged database offers no Retry")
+    func damagedOffersNoRetry() throws {
+        let failure = try #require(
+            LoadError(
+                resetOf: "library",
+                failedWith: BridgeError.Diagnostic(
+                    category: .databaseDamaged,
+                    detail: "x"
+                )
+            )
+        )
+        #expect(!failure.offersRetry)
     }
 }

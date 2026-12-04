@@ -26,6 +26,6 @@ fun signInSettingsProblem(
     AppProblem(
         id = ActivityProblemId.SIGN_IN_SETTINGS,
         title = context.coreString("ui.load_error.sign_in_settings.title"),
-        advice = context.coreString("ui.load_error.sign_in_settings.advice"),
+        advice = context.coreString("ui.load_error.sign_in_settings.line"),
         error = DisplayError(error),
     )

@@ -20,7 +20,7 @@ public struct LaunchProblems: Equatable, Sendable {
                     "ui.load_error.sign_in_settings.title"
                 ),
                 advice: localizedCoreString(
-                    "ui.load_error.sign_in_settings.advice"
+                    "ui.load_error.sign_in_settings.line"
                 ),
                 error: signInSettings
             )

@@ -419,6 +419,20 @@ extension AppDelegate {
         }
     }
 
+    /// Run again the step whose failure the welcome shows with Retry:
+    /// list this Mac's libraries, as launch does, or reset the library.
+    func retry(_ failure: LoadError) {
+        switch (failure.step, failure.libraryId) {
+        case (.libraryList, _):
+            loadError = nil
+            loadInitialState()
+        case (.deviceReset, let libraryId?):
+            resetDevice(libraryId: libraryId)
+        default:
+            preconditionFailure("only a listing or a reset offers Retry here")
+        }
+    }
+
     /// Leave a reset or a finishing screen without running it.
     func leaveRecovery() {
         loadError = nil
@@ -469,7 +483,10 @@ extension AppDelegate {
                 baeAppLogger.error(
                     "Device reset failed: \(String(reflecting: error))"
                 )
-                self.loadError = LoadError(resetFailedWith: error)
+                self.loadError = LoadError(
+                    resetOf: libraryId,
+                    failedWith: error
+                )
                 self.screen = startedFrom
             }
         }
@@ -538,7 +555,10 @@ extension AppDelegate {
                 baeAppLogger.error(
                     "Finishing the device reset failed: \(String(reflecting: error))"
                 )
-                self.loadError = LoadError(resetFailedWith: error)
+                self.loadError = LoadError(
+                    resetOf: libraryId,
+                    failedWith: error
+                )
                 self.screen = .resetUnfinished(libraryId: libraryId)
             }
         }

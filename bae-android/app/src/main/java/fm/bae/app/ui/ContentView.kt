@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -19,13 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.AppScreen
 import fm.bae.app.AppSessionHolder
 import fm.bae.app.BugReports
+import fm.bae.app.FailedStep
 import fm.bae.app.LibraryListing
 import fm.bae.app.LocalBugReports
 import fm.bae.app.OAuthProviders
@@ -35,11 +34,9 @@ import fm.bae.app.ScreenFailure
 import fm.bae.app.ShortcutAction
 import fm.bae.app.coreString
 import fm.bae.app.data.SessionMessage
-import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidSnackbarOverlay
 import fm.bae.app.ui.components.LaunchProblemBanner
 import fm.bae.app.ui.components.LocalSnackbarLift
-import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.SnackbarLift
 import fm.bae.app.ui.library.LibraryScreen
 import fm.bae.app.ui.onboarding.OnboardingScreen
@@ -204,7 +201,10 @@ private fun AppScreenRouter(
         }
 
         is AppScreen.Failed -> {
-            FailedScreen(failure = current.failure)
+            FailedScreen(
+                failure = current.failure,
+                onRetry = { step -> routing.retry(step) },
+            )
         }
     }
 }
@@ -331,6 +331,25 @@ private class Routing(
     val removalAsks: SendChannel<BridgeLibrary>,
 )
 
+/** Run the step a failure screen shows again: list this device's libraries, or open the library. */
+private fun Routing.retry(step: FailedStep) {
+    scope.launch {
+        when (step) {
+            FailedStep.LibraryList -> {
+                AppSessionHolder.openDiscoveredOrOnboard(context, onScreen)
+            }
+
+            is FailedStep.LibraryOpen -> {
+                AppSessionHolder.openLibrary(context, step.libraryId, onScreen)
+            }
+
+            FailedStep.Startup, FailedStep.SecureStorage, FailedStep.DeviceReset, FailedStep.Removal -> {
+                error("only a listing or an open offers Retry on a failure screen: $step")
+            }
+        }
+    }
+}
+
 /** What the open library's screens ask of the app, each running in the routing's scope and ending in a screen. */
 private fun Routing.sessionActions(
     session: OpenLibrary,
@@ -450,15 +469,5 @@ private suspend fun showMessage(
         )
     if (result == SnackbarResult.ActionPerformed) {
         message.retry?.invoke()
-    }
-}
-
-@Composable
-private fun FailedScreen(failure: ScreenFailure) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(ThemeSpace.page),
-        contentAlignment = Alignment.Center,
-    ) {
-        ScreenFailureNotice(failure)
     }
 }

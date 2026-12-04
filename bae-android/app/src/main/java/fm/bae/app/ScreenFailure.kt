@@ -4,30 +4,34 @@ import uniffi.bae_bridge.BridgeException
 
 /**
  * The step of bringing a library up that failed. A failure screen titles the
- * failure by its step and says what to do next, through shared `ui.load_error`
- * catalog keys.
+ * failure by its step through shared `ui.load_error` catalog keys. A launch
+ * step says what is wrong in a line under the title, since no button can fix
+ * it; every other step's title says what failed and its screen's button is the
+ * fix.
  */
-enum class FailedStep(
+sealed class FailedStep(
     val titleKey: String,
-    val adviceKey: String?,
+    val lineKey: String?,
 ) {
     /** Starting the TLS stack, bae's directory or the host at launch. */
-    STARTUP("ui.load_error.startup.title", "ui.load_error.startup.advice"),
+    data object Startup : FailedStep("ui.load_error.startup.title", "ui.load_error.startup.line")
 
-    /** Opening the keystore every library's keys live in. */
-    SECURE_STORAGE("ui.load_error.secure_storage.title", "ui.load_error.secure_storage.advice"),
+    /** Opening the keystore every library's keys are kept in. */
+    data object SecureStorage : FailedStep("ui.load_error.secure_storage.title", "ui.load_error.secure_storage.line")
 
-    /** Reading which libraries are on this device. */
-    LIBRARY_LIST("ui.load_error.library_list.title", "ui.load_error.library_list.advice"),
+    /** Reading which libraries are on this device, which Retry reads again. */
+    data object LibraryList : FailedStep("ui.load_error.library_list.title", null)
 
-    /** Opening a library. */
-    LIBRARY_OPEN("ui.load_error.library_open.title", "ui.load_error.library_open.advice"),
+    /** Opening the library [libraryId], which Retry opens again. */
+    data class LibraryOpen(
+        val libraryId: String,
+    ) : FailedStep("ui.load_error.library_open.title", null)
 
     /** Resetting this device's copy of a library. */
-    DEVICE_RESET("ui.load_error.device_reset.title", "ui.load_error.device_reset.advice"),
+    data object DeviceReset : FailedStep("ui.load_error.device_reset.title", null)
 
     /** Removing a library from this device. */
-    REMOVAL("ui.load_error.removal.title", null),
+    data object Removal : FailedStep("ui.load_error.removal.title", null)
 }
 
 /**
