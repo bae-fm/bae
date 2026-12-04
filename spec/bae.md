@@ -6818,12 +6818,11 @@ library, the close before restoring or resetting this device's copy, and, on
 Android, the close of the library a newly opened one replaces. Quitting the
 Mac app, and the close after a removal or a failed open, show nothing. A step
 of the close that breaks on a bug is reported as one and fails the close, and
-the steps after it still run. A close the Mac app shows that fails ends the
-library's session anyway, since the library is closed either way: the welcome
-screen shows *Could not close the library* with the failure and "bae closed it
-anyway.". When the close came before restoring this device's copy, the title
-is *Could not close the library to restore it*, and *Restore…* goes on to the
-restore.
+the steps after it still run. Core reports a failed close as a bug. The
+library is closed either way, so the Mac app goes on as after a close that
+succeeded and shows nothing of the failure: it ends the library's session,
+goes on to the restore or reset the close came before, and quits when the
+close came from Quit.
 
 ### 9.2 Reading and watching
 

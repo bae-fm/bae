@@ -68,7 +68,7 @@ struct MainWindowRoot: View {
             onOpenLibrary: appDelegate.openLocalLibrary(id:),
             onFinishReplacement: appDelegate.presentFinishing,
             onResetFromCloud: appDelegate.presentDeviceReset,
-            onFix: appDelegate.fix,
+            onRetry: appDelegate.retry,
             loadError: loadError,
             launchProblems: launchProblems,
             initialMode: appDelegate.welcomeInitialMode ?? .choose,

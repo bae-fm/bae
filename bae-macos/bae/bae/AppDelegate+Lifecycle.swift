@@ -114,9 +114,9 @@ extension AppDelegate {
     /// returned immediately, so the process could exit before the shutdown
     /// task's `persist_playback_state` write landed — losing the resume
     /// position on every quit that raced it. Returning `.terminateLater` here
-    /// and replying only after closing the library succeeds makes Quit wait
-    /// for the save and for the store to close. A failure cancels termination
-    /// and shows why on the welcome screen.
+    /// and replying only after closing the library ends makes Quit wait for
+    /// the save and for the store to close. The library is closed whether or
+    /// not closing it fails, so bae quits either way.
     func applicationShouldTerminate(_ sender: NSApplication)
         -> NSApplication.TerminateReply
     {
@@ -129,15 +129,8 @@ extension AppDelegate {
         // Quitting shows no screen of the close's steps.
         let shutdown = beginLibraryShutdown(appService, showing: nil)
         Task {
-            let result = await shutdown.value
-            let shouldTerminate: Bool
-            switch result {
-            case .completed:
-                shouldTerminate = true
-            case .failed:
-                shouldTerminate = false
-            }
-            sender.reply(toApplicationShouldTerminate: shouldTerminate)
+            await shutdown.value
+            sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
     }

@@ -391,20 +391,8 @@ extension AppDelegate {
         prepareForLibraryShutdown()
         screen = .loading(.closing)
         resetSlot.replace {
-            do {
-                try await self.close(open)
-                self.screen = .restoreRequired(libraryId: libraryId)
-            }
-            catch {
-                baeAppLogger.error(
-                    "Closing the library to restore it failed: \(String(reflecting: error))"
-                )
-                self.loadError = LoadError(
-                    .restoreClose(libraryId: libraryId),
-                    error
-                )
-                self.screen = .home
-            }
+            await self.close(open)
+            self.screen = .restoreRequired(libraryId: libraryId)
         }
     }
 
@@ -422,22 +410,17 @@ extension AppDelegate {
         }
     }
 
-    /// Run the fix of the failure the welcome shows: list this Mac's
-    /// libraries again, as launch does, reset the library again, or go on
-    /// to the restore that a failed close was for.
-    func fix(_ failure: LoadError) {
+    /// Run again the step whose failure the welcome shows with Retry:
+    /// list this Mac's libraries, as launch does, or reset the library.
+    func retry(_ failure: LoadError) {
         switch failure.step {
         case .libraryList:
             loadError = nil
             loadInitialState()
         case .deviceReset(let libraryId, let notice, _):
             resetDevice(libraryId: libraryId, notice: notice)
-        case .restoreClose(let libraryId):
-            presentDeviceRestore(libraryId: libraryId)
         default:
-            preconditionFailure(
-                "only a listing, a reset or a close before a restore has a fix here"
-            )
+            preconditionFailure("only a listing or a reset offers Retry here")
         }
     }
 
@@ -464,7 +447,7 @@ extension AppDelegate {
         resetSlot.replace {
             do {
                 if let open {
-                    try await self.close(open)
+                    await self.close(open)
                     self.screen = .loading(.resetting)
                 }
                 let steps = DeviceResetSteps(
@@ -664,40 +647,26 @@ extension AppDelegate {
     func beginLibraryShutdown(
         _ service: AppService,
         showing closing: LibraryClosingSteps?
-    ) -> Task<LibraryShutdownResult, Never> {
+    ) -> Task<Void, Never> {
         let attempt = shutdownCoordinator.begin(for: service) {
-            try await service.close(showing: closing)
+            await Self.close(service, showing: closing)
         }
         if attempt.started {
             Task { [weak self, service, task = attempt.task] in
-                let result = await task.value
-                self?.finishLibraryShutdown(service, result: result)
+                await task.value
+                self?.finishLibraryShutdown(service)
             }
         }
         return attempt.task
     }
 
-    private func finishLibraryShutdown(
-        _ service: AppService,
-        result: LibraryShutdownResult
-    ) {
+    private func finishLibraryShutdown(_ service: AppService) {
         guard shutdownCoordinator.hasPendingShutdown(for: service) else {
             return
         }
         shutdownCoordinator.finish(for: service)
         closingSteps = nil
-        switch result {
-        case .completed:
-            releaseLibrarySession(service)
-        case .failed(let failure):
-            // The library is closed whether or not closing it failed, so the
-            // session ends either way, showing why.
-            baeAppLogger.error(
-                "Failed to close library: \(failure.diagnostic)"
-            )
-            releaseLibrarySession(service)
-            loadError = failure.displayedError.map { LoadError(.shutdown, $0) }
-        }
+        releaseLibrarySession(service)
     }
 
     func prepareForLibraryShutdown() {
@@ -708,55 +677,40 @@ extension AppDelegate {
     }
 
     /// Close the library another one replaced, off the main actor: releasing
-    /// its handle here would close it on the main thread. Nothing waits on it,
-    /// so a failure is shown on the alert, naming the library.
+    /// its handle here would close it on the main thread. Nothing waits on it.
     private func closeReplaced(_ replaced: AppService) {
-        Task {
-            // The name is read first: it can't be once the library is closed.
-            let name: String
-            do {
-                name = try await replaced.libraryNameStore.current()
-            }
-            catch {
-                baeAppLogger.error(
-                    "Failed to read the name of the library another replaced: \(String(reflecting: error))"
-                )
-                name = replaced.libraryId
-            }
-            do {
-                try await replaced.close(showing: nil)
-            }
-            catch {
-                baeAppLogger.error(
-                    "Failed to close the library another replaced: \(String(reflecting: error))"
-                )
-                guard let failure = DisplayError(error) else { return }
-                uiStore.showError(
-                    DisplayError(
-                        line: localizedCoreString(
-                            "ui.load_error.shutdown.title"
-                        ),
-                        detail: "\(name)\n\(failure.detail ?? failure.line)"
-                    )
-                )
-            }
-        }
+        Task { await Self.close(replaced, showing: nil) }
     }
 
     /// Close `service`'s library, showing its steps on the loading screen,
-    /// and end its session. The library is closed whether or not closing it
-    /// fails, so the session ends either way.
-    private func close(_ service: AppService) async throws {
+    /// and end its session.
+    private func close(_ service: AppService) async {
         let steps = LibraryClosingSteps(
             host: requiredApplicationServices.host,
             bugReporter: bugReports
         )
         closingSteps = steps
-        defer {
-            closingSteps = nil
-            releaseLibrarySession(service)
+        await Self.close(service, showing: steps)
+        closingSteps = nil
+        releaseLibrarySession(service)
+    }
+
+    /// Close `service`'s library, writing its steps to `closing` when a
+    /// screen shows them. The steps after a failed one still run, so the
+    /// library is closed either way, and core reports the failure as the bug
+    /// it is: bae goes on as after any close, and only logs it here.
+    private static func close(
+        _ service: AppService,
+        showing closing: LibraryClosingSteps?
+    ) async {
+        do {
+            try await service.close(showing: closing)
         }
-        try await service.close(showing: steps)
+        catch {
+            baeAppLogger.error(
+                "Closing the library \(service.libraryId) failed: \(String(reflecting: error))"
+            )
+        }
     }
 
     private func releaseLibrarySession(_ service: AppService) {

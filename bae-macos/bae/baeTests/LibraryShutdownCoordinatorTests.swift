@@ -1,18 +1,18 @@
-@testable import bae
 import Testing
+
+@testable import bae
 
 @MainActor
 @Suite("Library shutdown coordinator")
 struct LibraryShutdownCoordinatorTests {
-    @Test("a failed shutdown remains failed for every waiter")
-    func failedShutdownIsShared() async {
+    @Test("every waiter waits on the one shutdown")
+    func shutdownIsShared() async {
         let coordinator = LibraryShutdownCoordinator<TestOwner>()
         let owner = TestOwner()
         let calls = CallCount()
 
         let first = coordinator.begin(for: owner) {
             await calls.increment()
-            throw TestFailure()
         }
         let second = coordinator.begin(for: owner) {
             Issue.record("the shared shutdown operation ran twice")
@@ -20,14 +20,8 @@ struct LibraryShutdownCoordinatorTests {
 
         #expect(first.started)
         #expect(!second.started)
-        guard case .failed = await first.task.value else {
-            Issue.record("the shutdown failure was hidden")
-            return
-        }
-        guard case .failed = await second.task.value else {
-            Issue.record("the second waiter did not receive the failure")
-            return
-        }
+        await first.task.value
+        await second.task.value
         #expect(await calls.value == 1)
     }
 
@@ -45,18 +39,13 @@ struct LibraryShutdownCoordinatorTests {
         #expect(coordinator.hasPendingShutdown(for: firstOwner))
         #expect(!coordinator.hasPendingShutdown(for: secondOwner))
         await gate.open()
-        guard case .completed = await attempt.task.value else {
-            Issue.record("the gated shutdown did not complete")
-            return
-        }
+        await attempt.task.value
         coordinator.finish(for: firstOwner)
         #expect(!coordinator.hasPendingShutdown(for: firstOwner))
     }
 }
 
 private final class TestOwner: @unchecked Sendable {}
-
-private struct TestFailure: Error {}
 
 private actor CallCount {
     private(set) var value = 0

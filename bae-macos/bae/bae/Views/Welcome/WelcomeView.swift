@@ -18,9 +18,9 @@ struct WelcomeView: View {
     /// stopped partway, with the one call that finishes it.
     let onFinishReplacement: (String, BridgeReplacedBy) -> Void
     let onResetFromCloud: (String) -> Void
-    /// Run the fix of `loadError`, which its notice offers when
-    /// `LoadError.fix` names one.
-    let onFix: (LoadError) -> Void
+    /// Run again the step that `loadError` says failed, which its notice
+    /// offers when `LoadError.offersRetry` says so.
+    let onRetry: (LoadError) -> Void
     /// A failed library open or dev reset, shown as the chooser's inline
     /// callout, shown again when Back returns to the chooser from a flow a
     /// menu item opened directly.
@@ -72,7 +72,7 @@ struct WelcomeView: View {
         onOpenLibrary: @escaping (String) -> Void,
         onFinishReplacement: @escaping (String, BridgeReplacedBy) -> Void,
         onResetFromCloud: @escaping (String) -> Void,
-        onFix: @escaping (LoadError) -> Void,
+        onRetry: @escaping (LoadError) -> Void,
         loadError: LoadError? = nil,
         launchProblems: LaunchProblems = .none,
         initialMode: Mode = .choose,
@@ -82,7 +82,7 @@ struct WelcomeView: View {
         self.onOpenLibrary = onOpenLibrary
         self.onFinishReplacement = onFinishReplacement
         self.onResetFromCloud = onResetFromCloud
-        self.onFix = onFix
+        self.onRetry = onRetry
         self.loadError = loadError
         self.launchProblems = launchProblems
         self.canDeleteActiveLibrary = canDeleteActiveLibrary
@@ -126,7 +126,7 @@ struct WelcomeView: View {
                 onOpenLibrary: onOpenLibrary,
                 onFinishReplacement: onFinishReplacement,
                 onResetFromCloud: onResetFromCloud,
-                onFix: onFix,
+                onRetry: onRetry,
                 unreadableInstallation: unreadableInstallation,
                 onDiscardInstallation: discardInstallation,
                 onCreate: { mode = .create },

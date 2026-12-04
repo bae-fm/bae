@@ -20,9 +20,9 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// Replace this Mac's copy of a library from the cloud: opens the reset
     /// for that library.
     let onResetFromCloud: (String) -> Void
-    /// Run the fix of `loadError`, which its notice offers when
-    /// `LoadError.fix` names one.
-    let onFix: (LoadError) -> Void
+    /// Run again the step that `loadError` says failed, which its notice
+    /// offers when `LoadError.offersRetry` says so.
+    let onRetry: (LoadError) -> Void
     /// The library whose unfinished join or restore on this Mac can't be
     /// read, listed as a row that offers to discard it.
     let unreadableInstallation: String?
@@ -185,11 +185,10 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             if let loadError, openFailureInList == nil {
                 MacNotice(
                     title: loadError.step.title,
-                    advice: loadError.step.line,
+                    advice: loadError.step.advice,
                     error: loadError.error,
-                    action: loadError.fix.map { fix in
-                        ErrorAction(verbatim: fix.label) { onFix(loadError) }
-                    }
+                    action: loadError.offersRetry
+                        ? ErrorAction("Retry") { onRetry(loadError) } : nil
                 )
                 .frame(maxWidth: WelcomeLayout.columnWidth)
             }
