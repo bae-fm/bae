@@ -7,11 +7,10 @@ import Testing
 @testable import bae
 
 /// The grid hosted on its own in a window, beside a panel that SwiftUI springs
-/// in and out, so that the grid's width crosses a column count. Outside the
-/// main window the grid lays its columns out for the width it has on each
-/// frame, as the main window's grid does when the person resizes the window:
-/// the suite holds that column change, not the side pane's motion, which
-/// `LibrarySidePaneTests` holds.
+/// in and out, so that the grid's width crosses a column count. The host gives
+/// the grid the width it has on each frame as its resting width, as the main
+/// window does when the person resizes the window: the suite holds that column
+/// change, not the side pane's motion, which `LibrarySidePaneTests` holds.
 ///
 /// Spec, §2.1, *How the album grid moves*: "When the person resizes the
 /// window, the grid changes its columns as the width crosses each column's
@@ -151,6 +150,7 @@ struct AlbumGridResizeTests {
                         .albumExpansionReading(false)
                         .albumExpansionShowing(albumId)
                 }
+                .hostedAsMainContent()
                 .frame(maxWidth: .infinity)
                 // The detail of the album open at host time opens at once,
                 // so no layout read lands partway through its spring; the

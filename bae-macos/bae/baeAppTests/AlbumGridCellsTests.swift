@@ -40,6 +40,7 @@ struct AlbumGridCellsTests {
                 expansionContent: { _ in EmptyView() }
             )
             .transaction { $0.disablesAnimations = true }
+            .hostedAsMainContent()
         }
         defer { hosted.window.close() }
         let tree = try AccessibilityTree.read(

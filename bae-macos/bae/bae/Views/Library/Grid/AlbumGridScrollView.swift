@@ -8,17 +8,15 @@ import SwiftUI
 struct AlbumGridScrollView: NSViewRepresentable {
     let viewport: AlbumGridViewport
     let input: AlbumGridInput
+    /// The window's clock, which drives the grid's motions.
+    let clock: MotionClock
 
     func makeNSView(context: Context) -> AlbumGridNSScrollView {
         let scrollView = AlbumGridNSScrollView()
-        let clock = context.environment.motionClock ?? MotionClock()
         let document = AlbumGridDocumentView(clock: clock)
         document.viewport = viewport
         document.autoresizingMask = [.width]
         scrollView.documentView = document
-        if context.environment.motionClock == nil {
-            clock.attach(to: scrollView)
-        }
         scrollView.attach(viewport)
         return scrollView
     }

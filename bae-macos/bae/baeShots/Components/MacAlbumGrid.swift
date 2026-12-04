@@ -39,6 +39,7 @@ extension ShotScene {
                 ) { _ in
                     EmptyView()
                 }
+                .hostedAsMainContent()
                 // The shot's art store goes in under the preview
                 // environment, which sets a stub one that would hide it. The
                 // grid's slots take both as the host installs them.

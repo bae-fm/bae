@@ -10,9 +10,13 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     private var uiStore
     @Environment(Library.self)
     private var library
-    /// The main window's content as it is once the side pane comes to rest.
+    /// The main window's content as it is once the side pane comes to rest,
+    /// and the window's clock. The grid needs both, so a host outside the
+    /// main window gives them.
     @Environment(\.mainContentRest)
-    private var contentRest
+    private var givenContentRest
+    @Environment(\.motionClock)
+    private var givenClock
     /// The list the library shows, with the order it reads.
     let source: AlbumGridSource
     /// Span the window instead of the capped column; it feeds the column
@@ -152,6 +156,20 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         [closingCard, openCard].compactMap { $0 }
     }
 
+    private var contentRest: MainContentRest {
+        guard let givenContentRest else {
+            preconditionFailure("The album grid has no resting content width")
+        }
+        return givenContentRest
+    }
+
+    private var clock: MotionClock {
+        guard let givenClock else {
+            preconditionFailure("The album grid has no motion clock")
+        }
+        return givenClock
+    }
+
     private var expandedSectionId: String? {
         openPlace?.sectionId
     }
@@ -167,6 +185,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             let _ = connectViewport()
             AlbumGridScrollView(
                 viewport: viewport,
+                clock: clock,
                 input: AlbumGridInput(
                     layout: layout,
                     metrics: metrics,
@@ -198,11 +217,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 screen.fit(list)
             }
             .onChange(of: contentRest, initial: true) { old, new in
-                guard let new else {
-                    columnsWidth = nil
-                    return
-                }
-                if let old, old.sidePaneShown != new.sidePaneShown {
+                if old.sidePaneShown != new.sidePaneShown {
                     moveWithSidePane(to: new.width)
                 }
                 else {

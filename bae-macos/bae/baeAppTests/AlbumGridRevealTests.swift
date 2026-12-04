@@ -125,6 +125,7 @@ struct AlbumGridRevealTests {
                 }
             )
             .transaction { $0.disablesAnimations = true }
+            .hostedAsMainContent()
         }
     }
 
