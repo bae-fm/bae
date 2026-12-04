@@ -298,6 +298,8 @@ targets:
         SWIFT_VERSION: "6.2"
         CODE_SIGN_ENTITLEMENTS: ""
         GENERATE_INFOPLIST_FILE: YES
+        # Waits for the app to open its library before the first test.
+        INFOPLIST_KEY_NSPrincipalClass: AppOpensItsLibrary
   baeUITests:
     type: bundle.ui-testing
     platform: macOS
