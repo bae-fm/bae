@@ -5,9 +5,10 @@ import Testing
 
 @testable import bae
 
-/// The release editor's save, cancel and album pick are local and show no
-/// spinner; applying a catalog release can wait on the network, so the editor
-/// shows the step the apply's row holds to name what it waits on.
+/// The release editor's save shows no spinner while it waits on local work,
+/// and an apply, which can wait on the network, shows the step the apply's
+/// row holds to name what it waits on. The save that reads audio files names
+/// them beside a spinner, which the `mac.album.edit.reading-file` shot shows.
 @MainActor
 @Suite("Release editor waits")
 struct ReleaseEditorWaitTests {
