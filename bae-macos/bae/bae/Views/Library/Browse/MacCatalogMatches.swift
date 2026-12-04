@@ -63,14 +63,31 @@ extension BridgeCatalogSays {
             let begin,
             let end
         ):
-            let years = [begin, end].compactMap { $0 }
-                .joined(separator: "–")
-            let parts = [disambiguation, country, years.isEmpty ? nil : years]
-                .compactMap { $0 }
-            return parts.isEmpty
-                ? nil : ListFormatter.localizedString(byJoining: parts)
+            let years =
+                if let begin, let end {
+                    String(localized: "\(begin) to \(end)")
+                }
+                else {
+                    begin ?? end
+                }
+            return [disambiguation, country, years].compactMap { $0 }
+                .commaJoined
         case .discogs:
             return nil
         }
+    }
+}
+
+extension [String] {
+    /// The parts on one line, each after the last with the catalog's comma;
+    /// `nil` when there are none.
+    var commaJoined: String? {
+        guard var line = first else {
+            return nil
+        }
+        for part in dropFirst() {
+            line = String(localized: "\(line), \(part)")
+        }
+        return line
     }
 }

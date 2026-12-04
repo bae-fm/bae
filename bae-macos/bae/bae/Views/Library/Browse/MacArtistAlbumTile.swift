@@ -16,7 +16,7 @@ struct MacArtistAlbumTile: View {
         guard let line = entry.displayArtistLine else {
             return year
         }
-        return [line.text, year].compactMap { $0 }.joined(separator: ", ")
+        return [line.text, year].compactMap { $0 }.commaJoined
     }
 
     var body: some View {
