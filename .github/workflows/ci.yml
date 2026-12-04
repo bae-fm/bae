@@ -74,7 +74,7 @@ jobs:
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       run: bae-macos/tests/run-isolation.sh
 
-    - name: Run macOS unit tests (baeTests)
+    - name: Run macOS tests (baeTests, baeWindowTests and baeUITests)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       # A UI test waits on an app that never launches until the job's limit.
       timeout-minutes: 30

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Runs the macOS app's tests: with no names and no `--bundle`, the unit tests
-# (baeTests) and the UI tests (baeUITests); with `--bundle` and no names, every
-# test of that bundle alone; with names, only the named Swift test types
-# (`Type` or `Type/test`) of baeTests, or of the bundle `--bundle` names. Fails
+# (baeTests, which open no window, and baeWindowTests, which open or use one)
+# and the UI tests (baeUITests); with `--bundle` and no names, every test of
+# that bundle alone; with names, only the named Swift test types (`Type` or
+# `Type/test`) of baeTests, or of the bundle `--bundle` names. Fails
 # when a name ran no tests: xcodebuild passes a filter that matches nothing, such as a
 # file name.
 #
 # A run builds only the scheme of the bundle it runs: the `bae` scheme (the app,
-# baeTests and baeUITests) in the unsigned tree, or with `--bundle baeShots`
+# baeTests, baeWindowTests and baeUITests) in the unsigned tree, or with `--bundle baeShots`
 # the `baeShots` scheme (the screenshot scenes) in the shots tree
 # (scripts/xcode-trees.sh). Each scheme compiles the app in its own tree, so a
 # run that compiled both would take twice as long as one that compiles the
@@ -35,12 +36,16 @@
 # bae-macos/bae/baeShots through `--run-only` (`.app-build`'s `test mac:shots`
 # line), since the `bae` scheme never runs that bundle and the `macos-tests`
 # step never builds it.
+# `--bundle baeWindowTests` names the tests that open or use a window, which the
+# `bae` scheme builds with baeTests: `builds app-build --test <Class>` runs a
+# class declared under bae-macos/bae/baeWindowTests through it (`.app-build`'s
+# `test mac:window` line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
 # build host only, since the UI tests open the app's windows.
 #
-# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeWindowTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -58,10 +63,11 @@ if [[ "${1:-}" == "--bundle" ]]; then
     BUNDLE_NAMED=true
     case "${2:-}" in
     baeTests) ;;
+    baeWindowTests) BUNDLE_NAME=baeWindowTests ;;
     baeUITests) BUNDLE_NAME=baeUITests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeTests, baeUITests or baeShots" >&2
+        echo "--bundle takes baeTests, baeWindowTests, baeUITests or baeShots" >&2
         exit 2
         ;;
     esac
@@ -94,13 +100,13 @@ for name in "$@"; do
 done
 
 # A run that names its bundle and no tests runs that bundle alone. The
-# `macos-tests-run` step runs the unit-test target only; the UI tests run in CI
+# `macos-tests-run` step runs the two unit-test bundles; the UI tests run in CI
 # and in a plain `test.sh` run (the `macos-tests-all` step).
 if [[ "$ACTION" != build-for-testing && ${#ONLY_TESTING[@]} -eq 0 ]]; then
     if [[ "$BUNDLE_NAMED" == true ]]; then
         ONLY_TESTING=("-only-testing:$BUNDLE_NAME")
     elif [[ "$ACTION" == test-without-building ]]; then
-        ONLY_TESTING=("-only-testing:baeTests")
+        ONLY_TESTING=("-only-testing:baeTests" "-only-testing:baeWindowTests")
     fi
 fi
 
@@ -116,13 +122,13 @@ if [[ "$ACTION" != test-without-building ]]; then
     CONFIGURATION=Debug ./bae-macos/prepare-build.sh
 fi
 
-# The bundle is the first argument: baeTests and baeUITests build and run the
-# `bae` scheme (which holds both) in the unsigned tree, and baeShots the
+# The bundle is the first argument: baeTests, baeWindowTests and baeUITests build
+# and run the `bae` scheme (which holds all three) in the unsigned tree, and baeShots the
 # `baeShots` scheme in the shots tree.
 xcodebuild_tests() {
     local scheme tree
     case "$1" in
-    baeTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
+    baeTests | baeWindowTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeShots) scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}") ;;
     esac
     shift

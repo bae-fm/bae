@@ -61,7 +61,7 @@ The Xcode build runs `build-macos.sh` for the same configuration: Debug builds t
 
 ## Tests
 
-    bae-macos/test.sh             # every baeTests test
+    bae-macos/test.sh             # every baeTests and baeWindowTests test, and the UI tests
     bae-macos/test.sh PlaybackFailureDisplayTests \
         'QueueAdditionTests/addAnswersReachTheBadge()'   # only these
 

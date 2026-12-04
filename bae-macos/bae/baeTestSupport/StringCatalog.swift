@@ -7,7 +7,7 @@ import Testing
 enum StringCatalog {
     private final class BundleToken {}
 
-    /// The bundle of the baeTests target.
+    /// The bundle of the test target that runs this code.
     private static var bundle: Bundle { Bundle(for: BundleToken.self) }
 
     /// The catalog's `strings` table, from `Localizable.xcstrings`.

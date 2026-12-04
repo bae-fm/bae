@@ -247,6 +247,58 @@ targets:
         # the application entitlement file from baeium builds.
         CODE_SIGN_ENTITLEMENTS: ""
         GENERATE_INFOPLIST_FILE: YES
+  # The tests that open or use a window, in their own bundle so that they run
+  # apart from baeTests, the tests that open none. Hosted and built like
+  # baeTests.
+  baeWindowTests:
+    type: bundle.unit-test
+    platform: macOS
+    configFiles:
+      Debug: Features.xcconfig
+      Release: Features.xcconfig
+    sources:
+      - baeWindowTests
+      - baeTestSupport
+      # What the tests share with the shots harness: its waits and its reader
+      # of the accessibility tree, which baeTestSupport extends. `builds shots
+      # harness mac` writes the folder (bae-macos/test.sh, and CI), and a
+      # build of the app alone needs none of it, so the folder is optional.
+      - path: shots-harness
+        optional: true
+        includes:
+          - AccessibilityTree.swift
+          - HangGuard.swift
+          - ShotLog.swift
+          - Wait.swift
+      - Fixtures
+      # The mapping from a scan's name to its picture, shared with the iPhone's
+      # shots.
+      - path: ../../BaeKit/UITestSupport
+        includes:
+          - BoardScan.swift
+      - path: "../../design/system/assets/Artwork"
+        type: folder
+        buildPhase: resources
+      # Source files the tests read from the bundle (StringCatalog): Copy
+      # Files keeps the catalog's JSON, which a resources phase would compile.
+      - path: bae/Localizable.xcstrings
+        buildPhase:
+          copyFiles:
+            destination: resources
+      - path: bae/Views
+        type: folder
+        buildPhase:
+          copyFiles:
+            destination: resources
+    dependencies:
+      - target: bae
+    settings:
+      base:
+        SWIFT_VERSION: "6.2"
+        # Test feature guards match the generated bridge without inheriting
+        # the application entitlement file from baeium builds.
+        CODE_SIGN_ENTITLEMENTS: ""
+        GENERATE_INFOPLIST_FILE: YES
   baeUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -322,6 +374,7 @@ schemes:
       config: Debug
       targets:
         - baeTests
+        - baeWindowTests
         - baeUITests
     profile:
       config: Release
