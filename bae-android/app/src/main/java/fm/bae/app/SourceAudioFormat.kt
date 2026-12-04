@@ -36,8 +36,16 @@ internal fun BridgeAudioFormat.text(
     parts.add(sampleRateText(context, sampleRateHz))
     bitsPerSample?.let { parts.add(bitDepthText(context, it)) }
     parts.add(channelsText(context, channels, audioChannelsKey))
-    return parts.joinToString(context.coreString("core.audio.list_separator"))
+    return parts
+        .map(::nonbreakingAudioFact)
+        .joinToString(context.coreString("core.audio.list_separator"))
 }
+
+/**
+ * A fact with no-break spaces and hyphens, so a line wraps between facts and
+ * never inside one ("44.1 kHz", "16-bit"). Mirrors macOS `nonbreakingAudioFact`.
+ */
+private fun nonbreakingAudioFact(text: String): String = text.replace(' ', '\u00a0').replace('-', '\u2011')
 
 private fun bitDepthText(
     context: Context,
@@ -140,5 +148,5 @@ private fun BridgeSourceAudioDifference.text(
                 channels.map { channelsText(context, it, audioChannelsKey) }
             }
         }
-    return ListFormatter.getInstance(context.currentLocale()).format(values)
+    return ListFormatter.getInstance(context.currentLocale()).format(values.map(::nonbreakingAudioFact))
 }

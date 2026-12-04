@@ -36,7 +36,7 @@ class BridgeFormatTest {
             )
 
         assertEquals(
-            "CUE · FLAC · 44.1 kHz · 16-bit · Stereo",
+            "CUE · FLAC · 44.1\u00a0kHz · 16\u2011bit · Stereo",
             summary.text(context, stereoKey),
         )
     }
@@ -59,7 +59,7 @@ class BridgeFormatTest {
         }
 
         assertEquals(
-            "CUE and track files · 16-bit and 24-bit · Stereo and Mono",
+            "CUE and track\u00a0files · 16\u2011bit and 24\u2011bit · Stereo and Mono",
             summary.text(context, channelsKey),
         )
     }
