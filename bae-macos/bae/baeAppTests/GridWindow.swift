@@ -64,8 +64,15 @@ enum GridHost {
                     contentsOfFile: "/tmp/bae-app-tests/app.log",
                     encoding: .utf8
                 )) ?? "no log"
+            let environment = ProcessInfo.processInfo.environment
+            let home = NSHomeDirectory()
+            let found =
+                (try? FileManager.default.subpathsOfDirectory(
+                    atPath: "/tmp/bae-app-tests/home"
+                ))?
+                .prefix(40).joined(separator: ", ") ?? "none"
             let reason =
-                "\(error); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(log.suffix(4_000))"
+                "\(error); HOME \(environment["HOME"] ?? "unset"), home \(home), BAE_UI_TESTING \(environment["BAE_UI_TESTING"] ?? "unset"), test keyring \(AppRuntime.usesTestKeyring(environment: environment)), files under the test home: \(found); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(log.suffix(4_000))"
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
