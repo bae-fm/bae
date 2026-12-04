@@ -326,7 +326,8 @@
   // A file name cut in the middle when it does not fit, so its start and its end (the extension) both show: the start gives way with an ellipsis, the last ten characters stay.
   function MidCut(props) {
     var t = String(props.text), at = t.length > 10 ? t.length - 10 : 0;
-    return h('span', { style: { display: 'flex', minWidth: 0, whiteSpace: 'pre' } }, h('span', { className: 'bae-ellipsis', style: { flex: '0 1 auto', minWidth: 0 } }, t.slice(0, at)), h('span', { style: { flex: 'none' } }, t.slice(at)));
+    // The drawn halves are hidden from assistive technology; the whole name, which they read as one, is there but takes no room.
+    return h('span', { style: { display: 'flex', minWidth: 0, whiteSpace: 'pre', position: 'relative' } }, h('span', { 'aria-hidden': true, className: 'bae-ellipsis', style: { flex: '0 1 auto', minWidth: 0 } }, t.slice(0, at)), h('span', { 'aria-hidden': true, style: { flex: 'none' } }, t.slice(at)), h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, t));
   }
   // A CUE sheet's caption: the pop-up of which side or disc the sheet is on (Side A on a record or cassette, Disc 1 elsewhere), CUE, the sheet's name (a button that opens it in the viewer), → and the pop-up of the audio its FILE line is bound to.
   function MacImportSheetCaption(props) {
