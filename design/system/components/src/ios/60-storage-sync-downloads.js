@@ -25,10 +25,12 @@
 
   // A transfer in the Activity sheet: `label` and `count` over a bar filled to `progress` (none: a moving bar). `pausable` ends the line in Pause, or Resume while `paused`; `opens`: the row opens a screen when tapped, with a chevron.
   function IosTransferLine(props) {
-    return h('div', { className: 'bae-i-xfer', role: props.opens ? 'button' : null },
-      h('div', { className: 'bae-i-xfer-line' }, h('span', { className: 'bae-i-xfer-label' }, props.label), props.count ? h('span', { className: 'bae-i-xfer-count' }, props.count) : null,
-        props.pausable ? h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': props.paused ? 'Resume' : 'Pause' }, iosGlyph(props.paused ? 'play' : 'pause', 'icon-medium')) : null,
-        props.opens ? h('span', { className: 'bae-i-row-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null),
+    // The label, the count and the chevron are the line's own button when it opens a screen; Pause and the bar stand beside it, as the app draws them, because a button inside a button cannot be tapped on its own.
+    return h('div', { className: 'bae-i-xfer' },
+      h('div', { className: 'bae-i-xfer-line' },
+        h('div', { className: 'bae-i-xfer-tap', role: props.opens ? 'button' : null }, h('span', { className: 'bae-i-xfer-label' }, props.label), props.count ? h('span', { className: 'bae-i-xfer-count' }, props.count) : null,
+          props.opens ? h('span', { className: 'bae-i-row-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null),
+        props.pausable ? h('button', { type: 'button', className: 'bae-i-barbtn', 'aria-label': props.paused ? 'Resume' : 'Pause' }, iosGlyph(props.paused ? 'play' : 'pause', 'icon-medium')) : null),
       h(IosProgress, { name: props.label, value: props.progress }));
   }
 

@@ -20,5 +20,6 @@
 .bae-i-act-cell { position: relative; padding: var(--space-field-inset) var(--space-edge); }
 .bae-i-xfer { display: flex; flex-direction: column; gap: var(--space-compact); }
 .bae-i-xfer-line { display: flex; align-items: center; gap: var(--space-related); min-height: var(--size-lead-ios); }
+.bae-i-xfer-tap { flex: 1; display: flex; align-items: center; gap: var(--space-related); min-width: 0; align-self: stretch; }
 .bae-i-xfer-label { flex: 1; }
 .bae-i-xfer-count { color: var(--text-secondary); }
