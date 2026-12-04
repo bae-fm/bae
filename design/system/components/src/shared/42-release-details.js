@@ -13,6 +13,19 @@
       [fact['Medium'], fact['Length']].filter(Boolean).join(' · '), fact['Audio']].filter(Boolean);
   }
 
+  // A sentence that has names in it ("by A and B"), as a phone draws one text with its names as links inside it: the sentence is one text, and over it, in the same place and font, the names as links (`link` draws one). A sentence that is only one name is the link alone. The words round the names in the layer over it are hidden from the accessibility tree and drawn clear, so that the sentence reads once, as one text, and each name is a link.
+  function linkedSentence(prefix, names, link) {
+    if (!prefix && names.length === 1) return link(names[0]);
+    var words = [prefix || '']; var over = [h('span', { key: 'p', 'aria-hidden': true, className: 'bae-sentence-gap' }, prefix || '')];
+    names.forEach(function (n, j) {
+      var join = j ? ' and ' : '';
+      words.push(join + n);
+      if (join) over.push(h('span', { key: 'g' + j, 'aria-hidden': true, className: 'bae-sentence-gap' }, join));
+      over.push(h(React.Fragment, { key: 'n' + j }, link(n)));
+    });
+    return h('span', { className: 'bae-sentence' }, words.join(''), h('span', { className: 'bae-sentence-over' }, over));
+  }
+
   // A phone album page's details, under its last track (`p`: the platform's parts, `platform`, `Heading` and `Row`; props as `MacReleaseDetails` takes them): the release lines in the detail style, then Musicians as library rows (each person's round picture, their name in the accent over the instrument, the tracks at the row's end), then Works, Production and Other, then the release's links as the person page's link rows. A work reads its title in the accent over "by" and its writers, each in the accent, a part starting where the track titles start; a role reads in grey over the name in the accent; each row's tracks are at its end. A section with nothing in it is left out.
   function phoneReleaseDetails(p, props) {
     var link = function (text) { return h('a', { className: 'bae-pd-link', role: 'link' }, text); };
@@ -23,9 +36,9 @@
     });
     var works = detailEntries(props.works).map(function (e, i) {
       var part = e[0].charAt(0) === '+';
-      var writers = String(e[1] || '').split(' and ').filter(Boolean).map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, link(n))]; });
+      var writers = String(e[1] || '').split(' and ').filter(Boolean);
       return h('div', { key: i, className: cx('bae-pd-row', part && 'bae-pd-part') },
-        h('div', { className: 'bae-pd-text' }, link(part ? e[0].slice(1).trim() : e[0]), writers.length ? h('span', { className: 'bae-pd-sub' }, 'by ', writers) : null), tracks(e[2]));
+        h('div', { className: 'bae-pd-text' }, link(part ? e[0].slice(1).trim() : e[0]), writers.length ? h('span', { className: 'bae-pd-sub' }, p.platform === 'android' ? linkedSentence('by ', writers, link) : ['by ', writers.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, link(n))]; })]) : null), tracks(e[2]));
     });
     var roles = function (text) {
       return detailEntries(text).map(function (e, i) {
@@ -64,7 +77,8 @@
     var works = detailEntries(props.works).map(function (e, i) {
       var part = e[0].charAt(0) === '+';
       var title = part ? e[0].slice(1).trim() : e[0];
-      var composers = String(e[1] || '').split(' and ').filter(Boolean).map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, creditLink(props, n))]; });
+      var names = String(e[1] || '').split(' and ').filter(Boolean);
+      var composers = props.platform === 'android' ? linkedSentence('', names, function (n) { return creditLink(props, n); }) : names.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, creditLink(props, n))]; });
       return creditRow(i, creditLink(props, title), composers, { part: part });
     });
     return h('div', { className: cx('bae-cr', 'bae-cr-' + props.platform, props.narrow && 'bae-cr-narrow') },

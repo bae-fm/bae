@@ -1095,6 +1095,7 @@ instruments, tracks and the words between a work's writers are grey. In a track'
 in its row's own text colour. A link underlines under the pointer.
 On a Mac, VoiceOver reads the sheet's cover and links, then its head, then each
 credits section by its heading, and Done last.
+On Android a credit line that names several people, such as a work's *by* and its writers, is one text with each name a link inside it, so TalkBack reads it as one sentence.
 On Android, TalkBack finds each credits section and the catalog links as a region named by its heading (*Links* for the
 catalog links) and reads each row's names before the tracks it covers.
 

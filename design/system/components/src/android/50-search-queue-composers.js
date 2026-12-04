@@ -5,11 +5,11 @@
       props.count != null ? h('span', { className: 'bae-a-searchsection-n' }, props.count) : null,
       props.seeAll ? h('a', { className: 'bae-a-searchsection-all-link', role: 'link' }, 'See all') : null);
   }
-  // One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows, and the musicians in an album page's credits. `round` draws the picture round, as a person's; `accent` draws the title in the accent, as a name in an album page's credits that opens its page.
+  // One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows, and the musicians in an album page's credits. `round` draws the picture round, as a person's; `accent` draws the title as a link in the accent, as a name in an album page's credits that opens its page.
   function AndroidLibraryRow(props) {
     return h('div', { className: cx('bae-a-librow', props.part && 'bae-a-librow-part', props.inset && 'bae-a-librow-inset') },
       props.noArt ? null : props.covers != null ? h(PlaylistPicture, { covers: props.covers, size: 'size-android-row-artwork' }) : h(Artwork, { title: props.art || props.title, size: 'size-android-row-artwork', radius: 'radius-artwork', round: props.round, missing: props.missing }),
-      h('div', { className: 'bae-a-librow-text' }, h('div', { className: cx('bae-a-librow-title', props.accent && 'bae-accent') }, props.title), props.subtitle ? h('div', { className: 'bae-a-librow-sub' }, props.subtitle) : null),
+      h('div', { className: 'bae-a-librow-text' }, h('div', { className: cx('bae-a-librow-title', props.accent && 'bae-accent') }, props.accent ? h('a', { className: 'bae-pd-link', role: 'link' }, props.title) : props.title), props.subtitle ? h('div', { className: 'bae-a-librow-sub' }, props.subtitle) : null),
       props.trailing ? h('span', { className: 'bae-a-librow-trail' }, props.trailing) : null);
   }
 

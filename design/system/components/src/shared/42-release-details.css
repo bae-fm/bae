@@ -40,3 +40,7 @@
 /* A work's part starts where the album page's track titles start: past the track number's column. */
 .bae-pd-ios .bae-pd-part { padding-left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-related)); }
 .bae-pd-android .bae-pd-part { padding-left: calc(var(--space-edge) + var(--size-android-track-position)); }
+/* A sentence with names in it: one text, with its names as links in a layer over it, in the same place and font. */
+.bae-sentence { display: block; position: relative; }
+.bae-sentence-over { position: absolute; inset: 0; }
+.bae-sentence-gap { color: transparent; }
