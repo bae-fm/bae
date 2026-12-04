@@ -35,26 +35,6 @@ pub enum CatalogSays {
     Discogs { thumbnail: Option<String> },
 }
 
-impl CatalogSays {
-    /// What the catalog says of the artist in words, one entry for each thing:
-    /// MusicBrainz's disambiguation, country and life span ("begin–end");
-    /// Discogs says nothing in words.
-    pub fn parts(self) -> Option<Vec<String>> {
-        match self {
-            Self::MusicBrainz { disambiguation, country, begin, end, .. } => {
-                let years = [begin, end].into_iter().flatten().collect::<Vec<_>>().join("\u{2013}");
-                let parts: Vec<String> =
-                    [disambiguation, country, (!years.is_empty()).then_some(years)]
-                        .into_iter()
-                        .flatten()
-                        .collect();
-                (!parts.is_empty()).then_some(parts)
-            }
-            Self::Discogs { .. } => None,
-        }
-    }
-}
-
 /// Where a search of a catalog's artists stands, as a screen shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CatalogSearchState {

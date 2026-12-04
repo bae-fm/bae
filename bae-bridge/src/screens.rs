@@ -52,22 +52,6 @@ macro_rules! live_query_read {
 
 live_query_read!(LiveValues<T> => T, over [T: Clone + PartialEq + Send + Sync + 'static]);
 
-impl PulledRead for bae_app::PersonSourcePicturesWatch {
-    type Value = bae_app::SourcePictureSections;
-
-    async fn next(&self) -> Result<bae_app::SourcePictureSections, BridgeError> {
-        bae_app::PersonSourcePicturesWatch::next(self).await.map_err(|end| match end {
-            bae_app::PicturesWatchEnd::Ended => BridgeError::Cancelled,
-            bae_app::PicturesWatchEnd::Failed(error) => BridgeError::from(error),
-        })
-    }
-
-    async fn cancel(&self) -> Result<(), BridgeError> {
-        bae_app::PersonSourcePicturesWatch::cancel(self);
-        Ok(())
-    }
-}
-
 impl<W, V> PulledRead for bae_app::WatchedValues<W, V>
 where
     W: Send + Sync + 'static,
