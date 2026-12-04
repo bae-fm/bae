@@ -13,7 +13,7 @@
             languages: [BridgeLibraryLanguage] = [
                 BridgeLibraryLanguage(tag: "en", name: "English")
             ],
-            showsLanguageControl: Bool = false,
+            showsLanguageControl: Bool,
             pictures: [BridgePersonPicture] = [],
             keptSources: Set<String> = [],
             candidates: [BridgeMergeCandidate] = [],

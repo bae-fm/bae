@@ -62,7 +62,7 @@ struct MacArtistAlbumGrid: View {
                         Color.clear.aspectRatio(0.75, contentMode: .fit)
                     }
                 }
-                .task(id: RowLoadID(epoch: epoch, index: index)) {
+                .task(id: RowTaskID(epoch: epoch, index: index)) {
                     await hold(index)
                 }
             }
@@ -79,4 +79,11 @@ struct MacArtistAlbumGrid: View {
             count: columns
         )
     }
+}
+
+/// What a row's load task is keyed on: the list it belongs to and its
+/// position, so a row's load restarts when either changes.
+private struct RowTaskID: Hashable {
+    let epoch: AnyHashable
+    let index: Int
 }

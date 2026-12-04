@@ -4,7 +4,7 @@
     extension PersonReads {
         /// The reads of one person's page over fixed values, for shots and
         /// tests: each Albums or role section lists the tiles `albums` gives
-        /// for it, Members and Member of list `members`, and the Works
+        /// for it, Members and Member of list no one, and the Works
         /// section lists `works`. Debug builds only.
         public static func fixed(
             head: BridgePersonHead,
@@ -16,7 +16,6 @@
             albums:
                 @escaping @Sendable (BridgePersonSectionKind)
                 -> [BridgeAlbumAppearance] = { _ in [] },
-            members: [BridgePersonMember] = [],
             works: [BridgePersonWork] = []
         ) -> PersonReads {
             let answers = UnansweredCount()
@@ -34,7 +33,7 @@
                     .fixed(albums(kind), answers: answers)
                 },
                 members: { _, _ in
-                    .fixed(members, answers: answers)
+                    .fixed([BridgePersonMember](), answers: answers)
                 },
                 works: { _ in
                     .fixed(works, answers: answers)
