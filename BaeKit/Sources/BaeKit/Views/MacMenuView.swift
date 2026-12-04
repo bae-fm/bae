@@ -32,6 +32,22 @@
         static let wordsInset: CGFloat =
             padding + ThemeSpace.related + markWidth + ThemeSpace.compact
 
+        /// A note is its sentence in body type wrapped to the detail width,
+        /// with the board's padding above and below.
+        static func noteHeight(_ words: String) -> CGFloat {
+            let width = detailWidth - 2 * ThemeSpace.related
+            let box = (words as NSString)
+                .boundingRect(
+                    with: CGSize(
+                        width: width,
+                        height: .greatestFiniteMagnitude
+                    ),
+                    options: .usesLineFragmentOrigin,
+                    attributes: [.font: ThemeText.body.nsFont]
+                )
+            return ceil(box.height) + 2 * ThemeSpace.compact
+        }
+
         static func height(of entry: MacMenuEntry) -> CGFloat {
             switch entry {
             case .item(let item):
@@ -40,6 +56,7 @@
                     : item.detail == nil ? itemHeight : detailItemHeight
             case .submenu: itemHeight
             case .header: headerHeight
+            case .note(let words): noteHeight(words)
             case .divider: dividerHeight
             }
         }
@@ -266,6 +283,16 @@
                         maxWidth: .infinity,
                         minHeight: MacMenuMetrics.headerHeight,
                         maxHeight: MacMenuMetrics.headerHeight,
+                        alignment: .leading
+                    )
+            case .note(let words):
+                Text(verbatim: words)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.horizontal, ThemeSpace.related)
+                    .frame(
+                        width: MacMenuMetrics.detailWidth,
+                        height: MacMenuMetrics.noteHeight(words),
                         alignment: .leading
                     )
             case .item(let item):

@@ -50,16 +50,8 @@ struct MacSourceField: View {
         let model = isOpen ? menu() : nil
         return MacPopUpButton(
             label: Text("Source"),
-            selection: Binding(
-                get: { checked },
-                set: { source in
-                    for row in model?.rows ?? [] where row.source == source {
-                        if case .gives(_, let choose) = row.line {
-                            choose()
-                        }
-                    }
-                }
-            ),
+            // Each option runs its own row's choice.
+            selection: Binding(get: { checked }, set: { _ in }),
             // The closed pop-up names the source the value came from.
             placeholder: checked?.name ?? String(localized: "Source"),
             isOpen: $isOpen

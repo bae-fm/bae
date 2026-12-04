@@ -11,6 +11,16 @@ enum SourceMenuLine {
 }
 
 extension SourceMenuLine {
+    /// What choosing the row does: nothing for a row that gives no value.
+    fileprivate var choose: (() -> Void)? {
+        if case .gives(_, let choose) = self {
+            choose
+        }
+        else {
+            nil
+        }
+    }
+
     /// Whether the row gives a value to choose.
     var gives: Bool {
         if case .gives = self {
@@ -114,7 +124,8 @@ extension SourceMenuModel {
                     verbatim: row.source.name,
                     value: Optional(row.source),
                     disabled: !row.line.gives,
-                    detail: row.line.detail(none: none)
+                    detail: row.line.detail(none: none),
+                    choose: row.line.choose
                 )
             )
         }

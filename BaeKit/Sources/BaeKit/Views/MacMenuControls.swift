@@ -223,6 +223,12 @@
             .buttonStyle(.accentPlain)
             .background(MacMenuAnchorView(anchor: anchor))
             .tracksMenuAppearance($appearance)
+            // A caller that sets `isOpen` opens the menu, as a click does.
+            .task(id: isOpen?.wrappedValue) {
+                if isOpen?.wrappedValue == true, session == nil {
+                    open()
+                }
+            }
             .accessibilityRepresentation {
                 Menu {
                 } label: {

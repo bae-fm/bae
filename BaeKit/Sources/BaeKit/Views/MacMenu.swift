@@ -7,6 +7,8 @@
         case divider
         /// A quiet title over the group of items under it.
         case header(String)
+        /// A sentence in body type that wraps, which chooses nothing.
+        case note(String)
         case submenu(String, [MacMenuEntry], MacMenuAccessory?)
 
         /// Whether the highlight can rest on this line.
@@ -14,7 +16,7 @@
             switch self {
             case .item(let item): !item.isDisabled
             case .submenu: true
-            case .divider, .header: false
+            case .divider, .header, .note: false
             }
         }
 
@@ -22,7 +24,7 @@
             switch self {
             case .item(let item): item.title
             case .submenu(let title, _, _): title
-            case .divider, .header: nil
+            case .divider, .header, .note: nil
             }
         }
     }
@@ -282,6 +284,8 @@
         /// What the closed pop-up shows while this option is chosen, when
         /// that is shorter than the option's own words.
         public let closedTitle: String?
+        /// What choosing the option does besides setting the selection.
+        public let choose: (() -> Void)?
         /// The line under the title in the open menu, when the option is
         /// two lines tall.
         public let detail: MacMenuDetail?
@@ -305,8 +309,10 @@
             value: Value,
             disabled: Bool = false,
             closedTitle: String? = nil,
-            detail: MacMenuDetail? = nil
+            detail: MacMenuDetail? = nil,
+            choose: (() -> Void)? = nil
         ) {
+            self.choose = choose
             self.title = title
             self.value = value
             self.isDisabled = disabled
@@ -345,7 +351,7 @@
                 case .divider:
                     entries.append(.divider)
                 case .note(let words):
-                    entries.append(.header(words))
+                    entries.append(.note(words))
                 case .waiting:
                     entries.append(.item(.waiting))
                 case .option(let option):
@@ -358,7 +364,10 @@
                                 checked: isChosen,
                                 disabled: option.isDisabled,
                                 detail: option.detail
-                            ) { select(option.value) }
+                            ) {
+                                option.choose?()
+                                select(option.value)
+                            }
                         )
                     )
                 }

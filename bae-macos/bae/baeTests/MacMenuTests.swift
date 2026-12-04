@@ -83,7 +83,7 @@ struct MacMenuTests {
         ]
         let entries = MacMenu(options, selection: 1) { _ in }.entries
         guard case .item(let first) = entries[0],
-            case .header("Offline") = entries[1],
+            case .note("Offline") = entries[1],
             case .item(let waiting) = entries[2]
         else {
             Issue.record("an item, a quiet line and a waiting item")
@@ -111,6 +111,7 @@ struct MacMenuTests {
         case .item(let item): item.title
         case .divider: "-"
         case .header(let title): "#\(title)"
+        case .note(let words): "\(words)"
         case .submenu(let title, let inside, _):
             ">\(title)[\(inside.map(describe).joined(separator: ","))]"
         }

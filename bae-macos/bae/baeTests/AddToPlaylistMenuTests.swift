@@ -34,6 +34,7 @@ struct AddToPlaylistMenuTests {
             case .submenu(let title, _, _): title
             case .divider: "-"
             case .header(let title): title
+            case .note(let words): words
             }
         }
     }

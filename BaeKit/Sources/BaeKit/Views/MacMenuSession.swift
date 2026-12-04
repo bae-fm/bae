@@ -619,7 +619,7 @@
                 item.action()
             case .submenu:
                 openSubmenu(row, level: level)
-            case .divider, .header:
+            case .divider, .header, .note:
                 break
             }
         }
