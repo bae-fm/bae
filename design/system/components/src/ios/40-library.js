@@ -90,9 +90,9 @@
     return h('div', { className: cx('bae-i-screen', props.dimmed && 'bae-i-screen-dimmed'), style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       h(IosNavBar, { back: props.back || 'Albums', title: props.title, titlePicture: props.titlePicture, titleStrength: props.titleStrength, trailing: more, behind: split.modal }),
-      h('main', { className: 'bae-i-main bae-i-main-home bae-i-libbody', 'aria-hidden': split.modal }, split.content),
+      h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content),
       h(IosNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, elapsed: props.elapsed, duration: props.duration, casting: props.casting, error: props.barError, behind: split.modal }),
-      h('div', { className: 'bae-i-home bae-i-home-over', 'aria-hidden': true }),
+      h('div', { className: 'bae-i-home', 'aria-hidden': true }),
       split.over.length ? split.over : null);
   }
 
