@@ -6,10 +6,12 @@ import UIKit
 /// that set it from a fast stream on each display frame: the fill covers
 /// `share` of the track (0 to 1), or moves across it while `share` is nil.
 /// The track is UIKit's progress view, which VoiceOver reads as a progress
-/// bar, with the board's track and fill drawn in place of UIKit's.
+/// bar, with the board's track and fill drawn in place of UIKit's. The fill
+/// is a layer with only a color and corner radius, which the render server
+/// draws, so a new share changes its width and runs no view layout.
 final class IosBarTrackView: UIProgressView {
     let thickness: CGFloat
-    private let fill = UIView()
+    private let fill = CALayer()
     /// The moving fill's share of the track, how long it takes to cross,
     /// and where it stays with Reduce Motion on, as the board draws them.
     private static var movingWidth: CGFloat { 0.3 }
@@ -40,9 +42,8 @@ final class IosBarTrackView: UIProgressView {
         set { super.accessibilityValue = newValue }
     }
 
-    var accent: UIColor {
-        get { fill.backgroundColor ?? .clear }
-        set { fill.backgroundColor = newValue }
+    var accent: UIColor = .clear {
+        didSet { colorFill() }
     }
 
     /// A track `thickness` points high in `track`'s colour, its ends rounded
@@ -56,9 +57,9 @@ final class IosBarTrackView: UIProgressView {
         clipsToBounds = true
         if rounded {
             layer.cornerRadius = ThemeRadius.bar
-            fill.layer.cornerRadius = ThemeRadius.bar
+            fill.cornerRadius = ThemeRadius.bar
         }
-        addSubview(fill)
+        layer.addSublayer(fill)
     }
 
     @available(*, unavailable)
@@ -76,21 +77,33 @@ final class IosBarTrackView: UIProgressView {
         layOutFill()
     }
 
+    /// The accent, which the view's container sets again for each color
+    /// scheme.
+    private func colorFill() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fill.backgroundColor = accent.resolvedColor(with: traitCollection).cgColor
+        CATransaction.commit()
+    }
+
     /// Fill the track to its share, or move a fill across it while it has
     /// none.
     private func layOutFill() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         let width = bounds.width
         let height = bounds.height
         if let share {
-            fill.layer.removeAnimation(forKey: Self.movingKey)
+            fill.removeAnimation(forKey: Self.movingKey)
             fill.frame = CGRect(x: 0, y: 0, width: width * share, height: height)
             return
         }
         let moving = width * Self.movingWidth
         fill.frame = CGRect(x: 0, y: 0, width: moving, height: height)
         if UIAccessibility.isReduceMotionEnabled {
-            fill.layer.removeAnimation(forKey: Self.movingKey)
-            fill.layer.position.x = width * Self.stillStart + moving / 2
+            fill.removeAnimation(forKey: Self.movingKey)
+            fill.position.x = width * Self.stillStart + moving / 2
             return
         }
         let animation = CABasicAnimation(keyPath: "position.x")
@@ -99,6 +112,6 @@ final class IosBarTrackView: UIProgressView {
         animation.duration = Self.movingDuration
         animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         animation.repeatCount = .infinity
-        fill.layer.add(animation, forKey: Self.movingKey)
+        fill.add(animation, forKey: Self.movingKey)
     }
 }
