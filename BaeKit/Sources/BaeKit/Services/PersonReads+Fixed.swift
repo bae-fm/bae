@@ -22,12 +22,17 @@
             let answers = UnansweredCount()
             return PersonReads(
                 head: {
-                    .fixed(answers: answers) { id in
-                        id == head.artistId ? head : nil
+                    NSLog("fixed person read: head")
+                    return .fixed(answers: answers) { id in
+                        NSLog(
+                            "fixed person read: head of \(id), has \(head.artistId)"
+                        )
+                        return id == head.artistId ? head : nil
                     }
                 },
                 sections: { _, _ in
-                    .fixed(BridgePersonSections(sections: sections))
+                    NSLog("fixed person read: sections")
+                    return .fixed(BridgePersonSections(sections: sections))
                 },
                 shownText: { _, _ in .fixed(shownText) },
                 albums: { _, kind in
