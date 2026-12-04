@@ -13,17 +13,10 @@
       [fact['Medium'], fact['Length']].filter(Boolean).join(' · '), fact['Audio']].filter(Boolean);
   }
 
-  // A sentence that has names in it ("by A and B"), as a phone draws one text with its names as links inside it: the sentence is one text, and over it, in the same place and font, the names as links (`link` draws one). A sentence that is only one name is the link alone. The words round the names in the layer over it are hidden from the accessibility tree and drawn clear, so that the sentence reads once, as one text, and each name is a link.
+  // A sentence that has names in it ("by A and B"), as a phone draws one text with its names as links inside it: `prefix` and the names joined by " and ", each name drawn by `link`. A sentence that is only one name is the link alone.
   function linkedSentence(prefix, names, link) {
     if (!prefix && names.length === 1) return link(names[0]);
-    var words = [prefix || '']; var over = [h('span', { key: 'p', 'aria-hidden': true, className: 'bae-sentence-gap' }, prefix || '')];
-    names.forEach(function (n, j) {
-      var join = j ? ' and ' : '';
-      words.push(join + n);
-      if (join) over.push(h('span', { key: 'g' + j, 'aria-hidden': true, className: 'bae-sentence-gap' }, join));
-      over.push(h(React.Fragment, { key: 'n' + j }, link(n)));
-    });
-    return h('span', { className: 'bae-sentence' }, words.join(''), h('span', { className: 'bae-sentence-over' }, over));
+    return h('span', null, prefix || '', names.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, link(n))]; }));
   }
 
   // A phone album page's details, under its last track (`p`: the platform's parts, `platform`, `Heading` and `Row`; props as `MacReleaseDetails` takes them): the release lines in the detail style, then Musicians as library rows (each person's round picture, their name in the accent over the instrument, the tracks at the row's end), then Works, Production and Other, then the release's links as the person page's link rows. A work reads its title in the accent over "by" and its writers, each in the accent, a part starting where the track titles start; a role reads in grey over the name in the accent; each row's tracks are at its end. A section with nothing in it is left out.
