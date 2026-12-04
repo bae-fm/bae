@@ -4,3 +4,4 @@
 .bae-i-navbar-title-person { display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-libbody .bae-pp-scroll { height: 100%; }
 .bae-pp-ios .bae-pp-src { margin-bottom: 0; }
+.bae-pp-ios .bae-pp-bio-more { margin-top: 0; }
