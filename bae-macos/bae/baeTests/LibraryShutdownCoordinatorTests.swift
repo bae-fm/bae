@@ -1,3 +1,4 @@
+import BaeKit
 import Testing
 
 @testable import bae
@@ -5,23 +6,26 @@ import Testing
 @MainActor
 @Suite("Library shutdown coordinator")
 struct LibraryShutdownCoordinatorTests {
-    @Test("every waiter waits on the one shutdown")
-    func shutdownIsShared() async {
+    @Test("a failed shutdown gives every waiter its failure")
+    func failedShutdownIsShared() async {
         let coordinator = LibraryShutdownCoordinator<TestOwner>()
         let owner = TestOwner()
         let calls = CallCount()
+        let failure = DisplayError(line: "Something went wrong.")
 
         let first = coordinator.begin(for: owner) {
             await calls.increment()
+            return failure
         }
         let second = coordinator.begin(for: owner) {
             Issue.record("the shared shutdown operation ran twice")
+            return nil
         }
 
         #expect(first.started)
         #expect(!second.started)
-        await first.task.value
-        await second.task.value
+        #expect(await first.task.value == failure)
+        #expect(await second.task.value == failure)
         #expect(await calls.value == 1)
     }
 
@@ -34,12 +38,13 @@ struct LibraryShutdownCoordinatorTests {
 
         let attempt = coordinator.begin(for: firstOwner) {
             await gate.wait()
+            return nil
         }
 
         #expect(coordinator.hasPendingShutdown(for: firstOwner))
         #expect(!coordinator.hasPendingShutdown(for: secondOwner))
         await gate.open()
-        await attempt.task.value
+        #expect(await attempt.task.value == nil)
         coordinator.finish(for: firstOwner)
         #expect(!coordinator.hasPendingShutdown(for: firstOwner))
     }

@@ -1,22 +1,25 @@
+import BaeKit
+
 /// Owns the one graceful shutdown allowed for an open library. Close and Quit
-/// may both wait for it, but neither can replace it or run it twice.
+/// may both wait for it, but neither can replace it or run it twice. The
+/// shutdown gives every waiter its failure, none when it succeeded.
 @MainActor
 final class LibraryShutdownCoordinator<Owner: AnyObject> {
     struct Attempt {
-        let task: Task<Void, Never>
+        let task: Task<DisplayError?, Never>
         let started: Bool
     }
 
     private struct PendingShutdown {
         let owner: Owner
-        let task: Task<Void, Never>
+        let task: Task<DisplayError?, Never>
     }
 
     private var pending: PendingShutdown?
 
     func begin(
         for owner: Owner,
-        operation: @MainActor @escaping () async -> Void
+        operation: @MainActor @escaping () async -> DisplayError?
     ) -> Attempt {
         if let pending {
             precondition(

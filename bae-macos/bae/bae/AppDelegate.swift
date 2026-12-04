@@ -391,8 +391,9 @@ extension AppDelegate {
         prepareForLibraryShutdown()
         screen = .loading(.closing)
         resetSlot.replace {
-            await self.close(open)
+            let failure = await self.close(open)
             self.screen = .restoreRequired(libraryId: libraryId)
+            if let failure { self.uiStore.showError(failure) }
         }
     }
 
@@ -447,8 +448,9 @@ extension AppDelegate {
         resetSlot.replace {
             do {
                 if let open {
-                    await self.close(open)
+                    let failure = await self.close(open)
                     self.screen = .loading(.resetting)
+                    if let failure { self.uiStore.showError(failure) }
                 }
                 let steps = DeviceResetSteps(
                     host: host,
@@ -643,30 +645,36 @@ extension AppDelegate {
 
     /// Close `service`'s library once, whoever asks first, writing its steps
     /// to `closing` when a screen shows them.
+    /// The task gives the failure that `finishLibraryShutdown` shows, none
+    /// when the close succeeded.
     @discardableResult
     func beginLibraryShutdown(
         _ service: AppService,
         showing closing: LibraryClosingSteps?
-    ) -> Task<Void, Never> {
+    ) -> Task<DisplayError?, Never> {
         let attempt = shutdownCoordinator.begin(for: service) {
             await Self.close(service, showing: closing)
         }
         if attempt.started {
             Task { [weak self, service, task = attempt.task] in
-                await task.value
-                self?.finishLibraryShutdown(service)
+                let failure = await task.value
+                self?.finishLibraryShutdown(service, failure: failure)
             }
         }
         return attempt.task
     }
 
-    private func finishLibraryShutdown(_ service: AppService) {
+    private func finishLibraryShutdown(
+        _ service: AppService,
+        failure: DisplayError?
+    ) {
         guard shutdownCoordinator.hasPendingShutdown(for: service) else {
             return
         }
         shutdownCoordinator.finish(for: service)
         closingSteps = nil
         releaseLibrarySession(service)
+        if let failure { uiStore.showError(failure) }
     }
 
     func prepareForLibraryShutdown() {
@@ -677,39 +685,49 @@ extension AppDelegate {
     }
 
     /// Close the library another one replaced, off the main actor: releasing
-    /// its handle here would close it on the main thread. Nothing waits on it.
+    /// its handle here would close it on the main thread. Nothing waits on
+    /// it, so a failure shows over the library that replaced it.
     private func closeReplaced(_ replaced: AppService) {
-        Task { await Self.close(replaced, showing: nil) }
+        Task {
+            if let failure = await Self.close(replaced, showing: nil) {
+                uiStore.showError(failure)
+            }
+        }
     }
 
     /// Close `service`'s library, showing its steps on the loading screen,
-    /// and end its session.
-    private func close(_ service: AppService) async {
+    /// and end its session. Gives the failure for the caller to show once it
+    /// has gone on, none when the close succeeded.
+    private func close(_ service: AppService) async -> DisplayError? {
         let steps = LibraryClosingSteps(
             host: requiredApplicationServices.host,
             bugReporter: bugReports
         )
         closingSteps = steps
-        await Self.close(service, showing: steps)
+        let failure = await Self.close(service, showing: steps)
         closingSteps = nil
         releaseLibrarySession(service)
+        return failure
     }
 
     /// Close `service`'s library, writing its steps to `closing` when a
     /// screen shows them. The steps after a failed one still run, so the
     /// library is closed either way, and core reports the failure as the bug
-    /// it is: bae goes on as after any close, and only logs it here.
+    /// it is: bae goes on as after any close, and gives the failure, which
+    /// tells the person something went wrong, for the caller to show there.
     private static func close(
         _ service: AppService,
         showing closing: LibraryClosingSteps?
-    ) async {
+    ) async -> DisplayError? {
         do {
             try await service.close(showing: closing)
+            return nil
         }
         catch {
             baeAppLogger.error(
                 "Closing the library \(service.libraryId) failed: \(String(reflecting: error))"
             )
+            return DisplayError(error)
         }
     }
 

@@ -6818,11 +6818,14 @@ library, the close before restoring or resetting this device's copy, and, on
 Android, the close of the library a newly opened one replaces. Quitting the
 Mac app, and the close after a removal or a failed open, show nothing. A step
 of the close that breaks on a bug is reported as one and fails the close, and
-the steps after it still run. Core reports a failed close as a bug. The
-library is closed either way, so the Mac app goes on as after a close that
-succeeded and shows nothing of the failure: it ends the library's session,
-goes on to the restore or reset the close came before, and quits when the
-close came from Quit.
+the steps after it still run. Core reports as a bug each close that fails,
+including a close of a library that is already closed. The library is closed
+either way, so the Mac app goes on as after a close that succeeded: it ends
+the library's session and goes on to the welcome screen, or to the restore or
+reset the close came before, and there shows an alert with core's line for
+the failure, such as *Something went wrong.*, and the cause behind Details. A
+failed close from Quit stops the quit to show the alert on the welcome
+screen, and the next Quit quits.
 
 ### 9.2 Reading and watching
 
