@@ -48,7 +48,10 @@ struct IosTransferLine: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: spokenLine))
+                    // VoiceOver reads the line first, then its Pause and bar.
+                    .accessibilitySortPriority(1)
                 }
+                .accessibilityElement(children: .contain)
         }
         else {
             line
