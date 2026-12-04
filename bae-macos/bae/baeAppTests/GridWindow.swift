@@ -47,10 +47,15 @@ enum GridHost {
 
     private static var libraryFailure: String?
 
-    /// The open library's services, once the app has opened it. When it does
-    /// not open, the failure says where the app stands and ends with its log,
-    /// and every later test fails with it at once.
+    /// The open library's menu target, once the app has opened it.
     static func library() async throws -> MainAppMenuTarget {
+        try await service().mainAppMenuTarget
+    }
+
+    /// The app's service over the open library, once the app has opened it.
+    /// When it does not open, the failure says where the app stands and ends
+    /// with its log, and every later test fails with it at once.
+    static func service() async throws -> AppService {
         if let libraryFailure { throw LibraryNotOpen(reason: libraryFailure) }
         do {
             try await Wait.until("the app to open its library", within: 30) {
@@ -74,10 +79,10 @@ enum GridHost {
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
-        guard let target = delegate.appService?.mainAppMenuTarget else {
+        guard let service = delegate.appService else {
             preconditionFailure("the library closed while a test began")
         }
-        return target
+        return service
     }
 
     struct LibraryNotOpen: Error, CustomStringConvertible {

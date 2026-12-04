@@ -19,10 +19,7 @@ enum AppHostedView {
         _ body: (NSWindow, NSView) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
-            _ = try await GridHost.library()
-            guard let service = GridHost.delegate.appService else {
-                preconditionFailure("the library closed while a test began")
-            }
+            let service = try await GridHost.service()
             return try await SnapshotTestSupport.withHostedWindow(
                 service.installEnvironment(view),
                 size: size,
