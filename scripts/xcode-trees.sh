@@ -66,6 +66,26 @@ XCODE_MACOS_SHOTS_ARGS=(-derivedDataPath "$XCODE_MACOS_SHOTS_TREE")
 XCODE_MACOS_PACKAGES_ARGS=(-clonedSourcePackagesDirPath "$XCODE_MACOS_PACKAGES")
 XCODE_IOS_ARGS=(-derivedDataPath "$XCODE_IOS_TREE")
 
+# The iOS tree's products: the built apps and tests, and beside them the test
+# plan (`.xctestrun`) that a build for testing writes for each scheme. A run
+# without building reads only this folder, so the builds tool can copy it to
+# another Mac and run the tests there (`.app-build`'s `built ios` line).
+XCODE_IOS_PRODUCTS="$XCODE_IOS_TREE/Build/Products"
+
+# Prints the path of the test plan that a build for testing of the iOS scheme
+# <scheme> wrote for this Mac's simulator SDK, and fails, saying so, when the
+# products folder has none.
+xcode_ios_test_plan() {
+    local sdk plan
+    sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)" || return 1
+    plan="$XCODE_IOS_PRODUCTS/$1_iphonesimulator$sdk-arm64.xctestrun"
+    if [[ ! -f "$plan" ]]; then
+        echo "$plan is missing: build the tests first with bae-ios/test.sh --build-only" >&2
+        return 1
+    fi
+    printf '%s\n' "$plan"
+}
+
 # The cores xcodebuild may use: the cores the builds tool reserved for the step
 # (BUILDS_CORES). Unset, as when the person runs a script by hand, the array is
 # empty and xcodebuild uses every core. Expand it as

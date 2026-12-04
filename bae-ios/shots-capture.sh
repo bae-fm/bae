@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Takes the iOS shots: runs the baeShots UI test, which the `ios-shots-tests`
-# step (bae-ios/test.sh --build-only --bundle baeShots) already compiled, on the
+# step (bae-ios/test.sh --build-only --bundle baeShots) already compiled, from
+# its test plan in the products folder alone (scripts/xcode-trees.sh), on the
 # booted simulator whose id is in BUILDS_SIMULATOR. The script compiles nothing,
 # because the device builds leased for the run would sit idle while it did.
 # One xcodebuild run takes every scene of the run: its CaptureSceneTests
@@ -24,16 +25,12 @@ fi
 cd "$(dirname "$0")/.."
 source scripts/xcode-trees.sh
 
-# Same arguments as the step that compiled the tests, so xcodebuild finds its
-# products.
-xcodebuild_tests() {
-    xcodebuild -project bae-ios/bae/bae.xcodeproj -scheme baeShots -configuration Debug \
-        CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 \
-        "${XCODE_IOS_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "$@"
-}
+# The run reads only the products folder, through the baeShots scheme's test
+# plan, so it needs neither the generated project nor the bridge's framework.
+PLAN="$(xcode_ios_test_plan baeShots)"
 RESULT="$(mktemp -d)/shots.xcresult"
 
-if xcodebuild_tests -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$RESULT" \
+if xcodebuild -xctestrun "$PLAN" -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$RESULT" \
     -only-testing:baeShots/CaptureSceneTests test-without-building; then
     rm -rf "$(dirname "$RESULT")"
 else

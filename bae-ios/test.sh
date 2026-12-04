@@ -9,7 +9,9 @@
 # destination and runs nothing: `.app-build`'s `ios-tests` step.
 #
 # `--run-only` runs the tests a `--build-only` run already built, without
-# compiling anything, on the booted simulator whose id is in BUILDS_SIMULATOR:
+# compiling anything, from the test plan in the products folder alone
+# (scripts/xcode-trees.sh), on the booted simulator whose id is in
+# BUILDS_SIMULATOR:
 # `builds app-build --test <Class>` sets it to the device that builds sets up
 # on the host (`.app-build`'s `simulator ios` line), and CI to the device it
 # creates. A run with no flag builds and then runs on that device too.
@@ -100,7 +102,10 @@ if [[ "$ACTION" != test-without-building ]]; then
     xcodebuild_tests -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build-for-testing
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
-    xcodebuild_tests -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$BUNDLE" \
+    # The run reads only the products folder, through the scheme's test plan,
+    # so it needs neither the generated project nor the bridge's framework.
+    PLAN="$(xcode_ios_test_plan "$SCHEME")"
+    xcodebuild -xctestrun "$PLAN" -destination "id=$BUILDS_SIMULATOR" -resultBundlePath "$BUNDLE" \
         -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
         ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
 fi

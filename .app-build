@@ -21,6 +21,10 @@ here macos
 results mac shots/mac
 results android shots/android bae-android/app/build/test-results
 results ios shots/ios
+# The iOS tests and shots run from the products folder alone (bae-ios/test.sh
+# --run-only, bae-ios/shots-capture.sh), so builds copies only it to the Mac
+# that runs them when the build's host keeps no simulator.
+built ios bae-ios/bae/.build/derivedData/Build/Products
 android build ./bae-android/run.sh
 # What `builds check` builds for a branch: the steps of each rule whose pattern
 # matches a path the branch changes from its merge-base with origin/main. For a
