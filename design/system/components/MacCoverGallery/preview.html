@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=7600 -->
+<!-- @dsCard section="macOS" group="Album page" height=8500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacCoverGallery</title></head>
@@ -17,6 +17,7 @@
     W('Cover no listed picture matches', h('div', { style: { height: 820 } }, h(B.MacCoverGallery, { cover: 'orphan' }))),
     W('No embedded pictures', h('div', { style: { height: 820 } }, h(B.MacCoverGallery, { embedded: '' }))),
     W('Fetching', h('div', { style: { height: 820 } }, h(B.MacCoverGallery, { remote: 'fetching' }))),
+    W('Waiting catalog', h('div', { style: { height: 820 } }, h(B.MacCoverGallery, { remote: 'fetching', catalogs: 'Discogs:' }))),
     W('Fetch failed', h('div', { style: { height: 820 } }, h(B.MacCoverGallery, { remote: 'failed' }))),
     W('No linked release', h('div', { style: { height: 820 } }, h(B.MacCoverGallery, { remote: 'unlinked' })))));
 </script>
