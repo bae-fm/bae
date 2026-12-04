@@ -9,7 +9,7 @@ struct MacPersonLinks: View {
     let open: (BridgeWebLink) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
             if let links {
                 ForEach(links, id: \.url) { link in
                     row(link)
@@ -25,10 +25,10 @@ struct MacPersonLinks: View {
             content: {
                 Button(link.site.name) { open(link) }
                     .buttonStyle(.accentBorderless)
+                    .foregroundStyle(.tint)
                     .accessibilityAddTraits(.isLink)
                     .lineLimit(1)
             }
         )
-        .padding(.top, ThemeSpace.related)
     }
 }

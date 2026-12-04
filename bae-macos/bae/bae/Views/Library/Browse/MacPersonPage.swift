@@ -107,14 +107,17 @@ struct MacPersonPage: View {
                     } action: {
                         columnWidth = $0
                     }
-                    VStack(alignment: .leading, spacing: ThemeSpace.group) {
-                        MacMoreMenu(label: Text("More")) {
-                            PersonMenu(onEdit: edit, onMerge: merge)
-                        }
+                    // The page's menu sits over the sidebar's top right
+                    // corner, level with the first link.
+                    ZStack(alignment: .topTrailing) {
                         MacPersonLinks(
                             links: reader.shownText?.links,
                             open: request
                         )
+                        MacMoreMenu(label: Text("More")) {
+                            PersonMenu(onEdit: edit, onMerge: merge)
+                        }
+                        .offset(y: -6)
                     }
                     .frame(width: Self.sidebarWidth)
                 }
@@ -156,6 +159,7 @@ struct MacPersonPage: View {
                     .themeText(.detail)
                     .foregroundStyle(Theme.textTertiary)
             }
+            .frame(maxWidth: 620, alignment: .leading)
             .padding(.bottom, ThemeSpace.section)
         }
     }

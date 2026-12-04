@@ -42,6 +42,7 @@ struct MacCutText: View {
             if isCut && !expanded {
                 Button("More") { expanded = true }
                     .buttonStyle(.accentBorderless)
+                    .foregroundStyle(.tint)
                     .accessibilityAddTraits(.isLink)
             }
         }
