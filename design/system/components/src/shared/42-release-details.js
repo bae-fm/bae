@@ -31,7 +31,7 @@
       var part = e[0].charAt(0) === '+';
       var writers = String(e[1] || '').split(' and ').filter(Boolean);
       return h('div', { key: i, className: cx('bae-pd-row', part && 'bae-pd-part') },
-        h('div', { className: 'bae-pd-text' }, link(part ? e[0].slice(1).trim() : e[0]), writers.length ? h('span', { className: 'bae-pd-sub' }, p.platform === 'android' ? linkedSentence('by ', writers, link) : ['by ', writers.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, link(n))]; })]) : null), tracks(e[2]));
+        h('div', { className: 'bae-pd-text' }, link(part ? e[0].slice(1).trim() : e[0]), writers.length ? h('span', { className: 'bae-pd-sub' }, linkedSentence('by ', writers, link)) : null), tracks(e[2]));
     });
     var roles = function (text) {
       return detailEntries(text).map(function (e, i) {
@@ -71,7 +71,7 @@
       var part = e[0].charAt(0) === '+';
       var title = part ? e[0].slice(1).trim() : e[0];
       var names = String(e[1] || '').split(' and ').filter(Boolean);
-      var composers = props.platform === 'android' ? linkedSentence('', names, function (n) { return creditLink(props, n); }) : names.map(function (n, j) { return [j ? ' and ' : null, h(React.Fragment, { key: j }, creditLink(props, n))]; });
+      var composers = linkedSentence('', names, function (n) { return creditLink(props, n); });
       return creditRow(i, creditLink(props, title), composers, { part: part });
     });
     return h('div', { className: cx('bae-cr', 'bae-cr-' + props.platform, props.narrow && 'bae-cr-narrow') },

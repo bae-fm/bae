@@ -296,7 +296,7 @@
         var part = e[0].charAt(0) === '+';
         return h('div', { key: i, className: 'bae-m-rd-row' },
           h('span', { className: cx(part && 'bae-m-rd-part') }, creditLink(props, part ? e[0].slice(1).trim() : e[0])),
-          h('span', { className: 'bae-muted' }, e[1] ? ['by ', String(e[1]).split(' and ').map(function (n, j) { return [j ? ' and ' : null, h('span', { key: j }, creditLink(props, n))]; })] : null),
+          h('span', { className: 'bae-muted' }, e[1] ? linkedSentence('by ', String(e[1]).split(' and ').filter(Boolean), function (n) { return creditLink(props, n); }) : null),
           h('span', { className: 'bae-m-tertiary' }, e[2] || ''));
       }))) : null;
     return h('div', { className: 'bae-m-reldet' },
