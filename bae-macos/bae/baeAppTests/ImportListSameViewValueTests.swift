@@ -17,18 +17,8 @@ struct ImportListSameViewValueTests {
         try await ImportListHosting.withApp { app in
             let slot = app.slot
             // A row with a draft, which typing a title changes.
-            var found: (position: Int, row: BridgeTriageRow)?
-            for position in 0..<20 where found == nil {
-                if case .candidate(_, let row, _)? = slot.list?
-                    .row(
-                        at: position
-                    ), row.reading.album != nil
-                {
-                    found = (position, row)
-                }
-            }
             let (position, selected) = try #require(
-                found,
+                ImportListHosting.firstDraftRow(in: slot),
                 "a row with a draft among the first rows"
             )
             let before = try #require(slot.list?.row(at: position))

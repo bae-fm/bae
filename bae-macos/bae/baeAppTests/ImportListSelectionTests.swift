@@ -290,6 +290,21 @@ enum ImportListHosting {
         return row.candidateKey
     }
 
+    /// The first of the list's first twenty rows that reads a draft, which a
+    /// typed title changes, and its position.
+    static func firstDraftRow(
+        in slot: ImportListSlot
+    ) -> (position: Int, row: BridgeTriageRow)? {
+        for position in 0..<20 {
+            if case .candidate(_, let row, _)? = slot.list?.row(at: position),
+                row.reading.album != nil
+            {
+                return (position, row)
+            }
+        }
+        return nil
+    }
+
     /// The app's own import list, on the candidates the run's fixture library
     /// watches, shown on Found with no filter, nothing selected and no place
     /// kept, for the length of `body`. The tests of a run share the app's
