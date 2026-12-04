@@ -703,6 +703,32 @@ extension ShotScene {
         )
     }
 
+    /// The bio field's source menu open, for the states that open it; the app
+    /// shows it in a panel of its own, which a shot does not capture.
+    @ViewBuilder
+    private static func bioMenu(_ shot: EditorShot) -> some View {
+        if shot.opensBioMenu {
+            let model = SourceMenuModel(
+                sourceMenus(shot).bio,
+                pick: { _, _ in }
+            )
+            let menu = MacMenu(
+                SourceMenuModel.popUpEntries(
+                    shot == .loading ? nil : model,
+                    offline: PersonField.bio.offline,
+                    none: PersonField.bio.none
+                ),
+                selection: Optional(BridgePersonSource.wikipedia),
+                select: { _ in }
+            )
+            MacMenuInPlace(
+                { menu.entries },
+                highlighted: shot == .sources ? menu.chosen : nil,
+                isPopUp: true
+            )
+        }
+    }
+
     /// Open `modal` over the page of `person`, as the page's menu opens it.
     private static func present(
         _ modal: PersonModal,
@@ -713,13 +739,17 @@ extension ShotScene {
         switch modal {
         case .editor(let shot):
             uiStore.presentSizedModal { _ in
-                MacPersonEditor(
-                    artistId: name,
-                    language: shot == .svenska ? "sv" : nil,
-                    openField: shot.opensBioMenu ? .bio : nil,
-                    onClose: {}
+                OverWindow.menu(
+                    bioMenu(shot),
+                    at: CGPoint(x: 518, y: 393),
+                    over: MacPersonEditor(
+                        artistId: name,
+                        language: shot == .svenska ? "sv" : nil,
+                        openField: shot.opensBioMenu ? .bio : nil,
+                        onClose: {}
+                    )
+                    .background(Theme.surfaceElevated)
                 )
-                .background(Theme.surfaceElevated)
             }
         case .link:
             uiStore.presentModal {
