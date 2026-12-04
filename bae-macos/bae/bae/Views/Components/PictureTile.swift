@@ -12,7 +12,18 @@ struct PictureTile: View {
     var chip: LocalizedStringKey?
 
     /// The chip the tile shows: Main on the main picture, else `chip`.
-    private var label: LocalizedStringKey? { isMain ? "Main" : chip }
+    private var label: LocalizedStringKey? {
+        Self.chipLabel(isMain: isMain, chip: chip)
+    }
+
+    /// The chip a tile of these values shows, which a button around the tile
+    /// reads to VoiceOver as its value.
+    static func chipLabel(
+        isMain: Bool,
+        chip: LocalizedStringKey?
+    ) -> LocalizedStringKey? {
+        isMain ? "Main" : chip
+    }
 
     var body: some View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
