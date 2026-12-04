@@ -12,7 +12,7 @@ Automatic draws itself from its run's state (`automatic`), as the app's MacFindO
 | `working` | the spinner | the band, then the children |
 | `failed` | the warning glyph | the band, then the children |
 | `failure-lines` | the warning glyph | the band (when the run has one), then a warning line for each reason in `failures` (separated by \|) and Retry |
-| `error` | the warning glyph | the words in `failures` in the warning colour, and Retry |
+| `error` | the warning glyph | a quiet centred notice, "Could not identify this folder.", with Details (the error's words, `failures`, are its alert) and Retry |
 | `nothing-found` | 0 | the band, then No results and Search manually |
 | `no-signals` | a dash | No Disc ID, barcode, or catalog number found (or `sentence`), Search manually and the children |
 | `awaiting-catalog` | a dash | the band, then the children |

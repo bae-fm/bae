@@ -358,8 +358,8 @@
     // Before the run has a band: queued waits on the identification queue, and a folder with nothing to look up offers Search manually.
     if (auto === 'queued') return zone('z', false, [h('span', { key: 'q', className: 'bae-muted' }, 'Queued to be identified'), h(MacButton, { key: 'c', size: 'small' }, 'Cancel')]);
     if (auto === 'no-signals') return zone('z', false, [sentence ? h('span', { key: 't', style: { textAlign: 'center' } }, sentence) : h('span', { key: 't', className: 'bae-muted' }, 'No Disc ID, barcode, or catalog number found'), searchManually('s'), found]);
-    // A run bae broke on its own side: why, in the warning colour, and Retry.
-    if (auto === 'error') return zone('z', false, [h('span', { key: 't', className: 'bae-warning', style: { textAlign: 'center' } }, failures), h(MacButton, { key: 'r', kind: 'primary', size: 'small' }, 'Retry')]);
+    // A run bae broke on its own side: a quiet centred notice with Details, which opens the error's words, and Retry.
+    if (auto === 'error') return h('div', { key: 'z', className: 'bae-m-fo-error' }, h(MacNotice, { layout: 'centered', quiet: true, tone: 'warning', title: 'Could not identify this folder.', secondary: 'Details', action: 'Retry' }));
     return [
       sentence ? h('div', { key: 's' }, sentence) : null,
       sentence ? h('div', { key: 'r', className: 'bae-divider' }) : null,

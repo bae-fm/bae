@@ -216,3 +216,4 @@
 .bae-m-prow-step { grid-column: 1 / -1; margin-top: calc(-1 * var(--space-line)); padding-bottom: var(--space-related); }
 .bae-m-narrowed { display: flex; align-items: center; gap: var(--space-inline); color: var(--text-secondary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-pnote { padding-left: var(--space-related); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-m-fo-error { margin-block: calc(-1 * var(--space-inline)) calc(-1 * var(--space-group)); }
