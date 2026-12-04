@@ -49,6 +49,9 @@ struct IosDetailsSections: View {
                     IosDetailsRowView(row: row)
                 }
             }
+            // The board's region: the heading and the rows under one label.
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: section.title))
         }
     }
 }
@@ -84,7 +87,6 @@ private struct IosDetailsRowView: View {
             }
         }
         .padding(.leading, CGFloat(row.indent) * Self.indentStep)
-        .accessibilityElement(children: .combine)
     }
 
     private func lineView(_ line: IosDetailsLine) -> some View {
@@ -116,6 +118,7 @@ struct IosDetailsLineView: View {
                 words.contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityRemoveTraits(.isButton)
             .accessibilityAddTraits(.isLink)
         }
         else {

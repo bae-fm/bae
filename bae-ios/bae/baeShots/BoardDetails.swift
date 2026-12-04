@@ -155,9 +155,9 @@ enum BoardDetails {
         )
     }
 
-    /// A name with no page, as the boards draw it plain.
+    /// A name whose artist page the library has, as the boards draw it: a link.
     private static func name(_ text: String) -> BridgeNameLink {
-        BridgeNameLink(name: text, link: nil, picture: nil)
+        BridgeNameLink(name: text, link: .artist(id: BoardLibrary.id(text)), picture: nil)
     }
 
     /// A credit of `role` for `person`, covering the tracks of `runs`, each

@@ -66,12 +66,16 @@ struct IosReleaseDetails: View {
                         IosReleaseCreditRow(credit: credit)
                     }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text(verbatim: section.title))
             }
             if !links.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(links, id: \.self) { IosReleaseLinkRow(link: $0) }
                 }
                 .padding(.top, ThemeSpace.section)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("Links"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,6 +186,7 @@ private struct IosReleaseLinkRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
     }
 }
