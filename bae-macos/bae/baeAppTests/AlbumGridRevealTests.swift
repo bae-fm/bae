@@ -377,7 +377,16 @@ extension AlbumGridRevealTests {
         in hosted: HostedAlbumGrid,
         _ stage: Stage
     ) async throws {
-        try await Wait.until {
+        try await Wait.until(
+            """
+            the reveal of \(trackId) to end flashed; revealing \
+            \(String(describing: stage.revealing)), flashed \
+            \(String(describing: stage.flashed)), scrolled to \
+            \(String(describing: hosted.scrollView?.contentView.bounds)), \
+            \(stage.rowFrames.count) rows laid out
+            """,
+            within: 15
+        ) {
             stage.revealing == nil && stage.flashed?.trackId == trackId
         }
         try await hosted.settle()
