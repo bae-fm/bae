@@ -137,9 +137,9 @@
       o.remove ? h(IosMenuItem, { key: 'r', destructive: true }, o.remove) : null);
   }
 
-  // A track's More: the ellipsis at `size` in the button's class, which VoiceOver names `label`, and the track menu (`iosTrackMenu`, given `menu`) under it while `open`.
+  // A track's More: the ellipsis at `size` in the button's class, which VoiceOver names `label`, and the track menu (`iosTrackMenu`, given `menu`) under it while `open`; `menu.hideTrigger` hides the button from the accessibility tree while it is open, as the system hides the screen behind a menu.
   function iosTrackMore(label, className, size, open, menu) {
-    var btn = h('button', { type: 'button', className: className, 'aria-label': label, 'aria-haspopup': 'menu' }, iosGlyph('ellipsis', size));
+    var btn = h('button', { type: 'button', className: className, 'aria-label': label, 'aria-haspopup': 'menu', 'aria-hidden': open && menu && menu.hideTrigger ? true : null }, iosGlyph('ellipsis', size));
     return open ? h('span', { className: 'bae-i-moremenu' }, btn, iosTrackMenu(menu)) : btn;
   }
 

@@ -8,28 +8,30 @@
     function btn(icon, label, size, extra) {
       return h('button', { type: 'button', className: cx('bae-i-fp-btn', extra), 'aria-label': label }, iosGlyph(icon, size));
     }
+    // While the track menu is open iOS hides the player from the accessibility tree and lists only the menu, so each piece of the player but the menu is hidden.
+    var hid = props.menu ? { 'aria-hidden': true } : {};
     return h('div', { role: 'dialog', 'aria-label': 'Now playing', className: 'bae-i-fullplayer' },
-      iosStatusBar(),
+      h('div', Object.assign({ style: { display: 'contents' } }, hid), iosStatusBar()),
       h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
       h('div', { className: 'bae-i-fp-body' },
-        h(Artwork, { title: props.album || props.title, radius: 'radius-cover', missing: props.noCover }),
+        h('div', Object.assign({ style: { display: 'contents' } }, hid), h(Artwork, { title: props.album || props.title, radius: 'radius-cover', missing: props.noCover })),
         h('div', { className: 'bae-i-fp-words' },
-          h('div', { className: 'bae-i-fp-names' },
+          h('div', Object.assign({ className: 'bae-i-fp-names' }, hid),
             h('div', { className: 'bae-i-fp-title' }, props.title),
             props.artist ? h('div', { className: 'bae-i-fp-artist' }, props.artist) : null),
-          props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true, place: { bottom: tokenPoints('size-hit-target-ios'), right: 9 } })),
-        h('div', { className: 'bae-i-fp-seek' },
+          props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true, hideTrigger: true, place: { bottom: tokenPoints('size-hit-target-ios'), right: 9 } })),
+        h('div', Object.assign({ className: 'bae-i-fp-seek' }, hid),
           h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Position', 'aria-valuenow': Math.round(played * 100), 'aria-valuetext': props.elapsed || '0:00' }, h('div', { className: 'bae-i-fp-played', style: { width: (played * 100) + '%' } })),
           h('div', { className: 'bae-i-fp-times' }, h('span', null, props.elapsed || '0:00'), h('span', null, leftText))),
-        h('div', { className: 'bae-i-fp-transport' },
+        h('div', Object.assign({ className: 'bae-i-fp-transport' }, hid),
           btn('previous', 'Previous', 'icon-large'),
           h('button', { type: 'button', className: 'bae-i-fp-btn', 'aria-label': props.playing || props.waiting ? 'Pause' : 'Play' },
             props.waiting ? h(IosSpinner, { size: tokenPoints('icon-large-ios') }) : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
           btn('next', 'Next', 'icon-large')),
-        props.noVolume ? h('div', { className: 'bae-i-fp-novolume' }, 'Volume is set on ' + props.noVolume)
-          : h('div', { className: 'bae-i-fp-volume' }, iosGlyph('speaker', 'icon-small', { className: 'bae-muted' }),
+        props.noVolume ? h('div', Object.assign({ className: 'bae-i-fp-novolume' }, hid), 'Volume is set on ' + props.noVolume)
+          : h('div', Object.assign({ className: 'bae-i-fp-volume' }, hid), iosGlyph('speaker', 'icon-small', { className: 'bae-muted' }),
             h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Volume', 'aria-valuenow': 70, 'aria-valuetext': '70%' }, h('div', { className: 'bae-i-fp-played bae-i-fp-level' }))),
-        h('div', { className: 'bae-i-fp-foot' },
+        h('div', Object.assign({ className: 'bae-i-fp-foot' }, hid),
           btn('airplay', 'Play on…', 'icon-large', props.casting ? 'bae-accent' : 'bae-muted'),
           btn('queue', 'Queue', 'icon-large', 'bae-muted'),
           btn('repeat', 'Repeat', 'icon-large', 'bae-muted'))),
