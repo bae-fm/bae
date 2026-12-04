@@ -350,33 +350,32 @@
             // A proposal that is not a finite width, which SwiftUI makes while
             // it measures, asks for the text on one line.
             let wrapAt = width.flatMap { $0.isFinite ? $0 : nil }
+            let natural = used(in: CGFloat.greatestFiniteMagnitude)
             if oneLine {
                 // The line's own width, cut to the proposal: a measure at
                 // zero width lays out one line, never a letter to a line.
-                textBox.size = NSSize(
-                    width: CGFloat.greatestFiniteMagnitude,
-                    height: CGFloat.greatestFiniteMagnitude
+                let fitted = min(
+                    ceil(natural.width),
+                    max(wrapAt ?? .infinity, 0)
                 )
-                textLayout.ensureLayout(for: textBox)
-                let used = textLayout.usedRect(for: textBox)
-                let fitted = min(ceil(used.width), max(wrapAt ?? .infinity, 0))
-                textBox.size = NSSize(
-                    width: fitted,
-                    height: CGFloat.greatestFiniteMagnitude
-                )
-                textLayout.ensureLayout(for: textBox)
-                return CGSize(width: fitted, height: ceil(used.height))
+                _ = used(in: fitted)
+                return CGSize(width: fitted, height: ceil(natural.height))
             }
+            let wrapped = wrapAt.map(used(in:)) ?? natural
+            return CGSize(
+                width: ceil(wrapped.width),
+                height: ceil(wrapped.height)
+            )
+        }
+
+        /// The area the text takes laid out in a box `width` wide.
+        private func used(in width: CGFloat) -> CGRect {
             textBox.size = NSSize(
-                width: wrapAt ?? CGFloat.greatestFiniteMagnitude,
+                width: width,
                 height: CGFloat.greatestFiniteMagnitude
             )
             textLayout.ensureLayout(for: textBox)
-            let used = textLayout.usedRect(for: textBox)
-            return CGSize(
-                width: ceil(used.width),
-                height: ceil(used.height)
-            )
+            return textLayout.usedRect(for: textBox)
         }
     }
 #endif
