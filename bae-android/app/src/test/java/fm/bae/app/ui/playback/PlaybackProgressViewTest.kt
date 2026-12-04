@@ -107,7 +107,7 @@ class PlaybackProgressViewTest {
     fun aNewPositionLaysNothingOut() {
         val view = laidOutView()
         view.setPosition(SeekBarState(0.20, clock(20_000), clock(240_000), seekable = true))
-        view.layout(0, 0, view.width, view.height)
+        layOut(view)
 
         view.setPosition(SeekBarState(0.21, clock(21_000), clock(240_000), seekable = true))
 

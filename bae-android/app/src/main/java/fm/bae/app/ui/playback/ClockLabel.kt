@@ -17,9 +17,6 @@ private const val TIME_LABEL_TEXT_SIZE_SP = 11f
 /** The label has no clock to fit, so it takes no width. */
 internal const val NO_CLOCK = -1
 
-/** The shape of a clock for a track whose length is unknown: minutes of two digits, no hours. */
-internal const val UNKNOWN_LENGTH_SHAPE = 2
-
 private const val SHAPE_HOURS = 10
 private const val SHORT_MINUTES = 1
 private const val LONG_MINUTES = 2
@@ -56,10 +53,10 @@ private fun widestOf(
 
 /**
  * A time label in the body face, its digits all one width, on one line that hugs the line it labels. Its
- * width fits the widest clock of the track's [clockShape], so it changes with a new track and never with the
- * words of a clock that ticks, and its height is its text's own line, as the board draws it, with no padding
- * for taller glyphs, so new words draw the label again and lay nothing out. [negative] makes room for the
- * minus sign of a remaining time.
+ * width fits the widest clock of the [clockShape] it is given, so it changes when a clock gains a digit
+ * (a new track, or a position that reaches ten minutes or an hour) and not with each tick. Its height is its
+ * text's own line, as the board draws it, with no padding for taller glyphs, so new words draw the label
+ * again and lay nothing out. [negative] makes room for the minus sign of a remaining time.
  */
 internal class ClockLabel(
     context: Context,

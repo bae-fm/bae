@@ -225,10 +225,11 @@ internal class PlaybackProgressView(
 
     /** Shows [state]: each label renders only when its clock changes, and the line moves. */
     fun setPosition(state: SeekBarState) {
-        // Both labels fit the track's length, which changes with the track and not as it plays.
+        // Both labels fit the widest clock either shows, which grows at a digit boundary and not as it ticks.
         val trailing = state.trailing
-        val shape = if (trailing == null) UNKNOWN_LENGTH_SHAPE else clockShape(trailing)
-        val leadingChanged = leadingTextView.show(state.leading, if (state.leading == null) NO_CLOCK else shape)
+        val leading = state.leading
+        val shape = maxOf(leading?.let(::clockShape) ?: NO_CLOCK, trailing?.let(::clockShape) ?: NO_CLOCK)
+        val leadingChanged = leadingTextView.show(leading, if (leading == null) NO_CLOCK else shape)
         val trailingChanged = trailingTextView.show(trailing, if (trailing == null) NO_CLOCK else shape)
         if (leadingChanged || trailingChanged) {
             // The bar's value for a screen reader: the clocks it shows beside it.
