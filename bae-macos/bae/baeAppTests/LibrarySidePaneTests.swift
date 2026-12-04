@@ -15,7 +15,7 @@ import Testing
 /// - no picture of the window shows a card blank;
 /// - the pane closing brings every card back to where it stood.
 @MainActor
-@Suite("The side pane opens and closes")
+@Suite("The side pane's opening and closing")
 struct LibrarySidePaneTests {
     @Test("At the top", arguments: GridWindowSize.allCases)
     func atTheTop(size: GridWindowSize) async throws {

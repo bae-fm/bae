@@ -116,23 +116,31 @@ test-time mac:app 5s 3s
 # for the app's events: a test runs at two window sizes. The tests ran 1.7 to
 # 9.7 s for both sizes, the slowest being the clicks at the pace of a hand,
 # which wait out the gaps between clicks. A suite of four such tests ran up to
-# 28.6 s, and a time applies to suites as well as tests, so each gets 40 s. A word of a grid test's name
-# gives it the time, and a few other tests' names have the same word.
-test-time mac:app Clicks 40s
-test-time mac:app Every 40s
-test-time mac:app panel 40s
-test-time mac:app top 40s
-test-time mac:app middle 40s
-test-time mac:app At 40s
-test-time mac:app From 40s
+# 28.6 s, and a time applies to suites as well as tests, so each gets 40 s.
+# The words are the grid tests' function names and suite names, and no other
+# test's name has them.
+test-time mac:app clicksAsFastAsAHand 40s
+test-time mac:app twoQuickClicks 40s
+test-time mac:app twoVeryQuickClicks 40s
+test-time mac:app clickOnTheCardBeside 40s
+test-time mac:app theCloseButton 40s
+test-time mac:app fromThe 40s
+test-time mac:app anotherAlbum 40s
+test-time mac:app anotherRow 40s
+test-time mac:app oldDetail 40s
+test-time mac:app everyMotion 40s
+test-time mac:app nothingMoves 40s
+test-time mac:app grouping 40s
+test-time mac:app sorting 40s
+test-time mac:app panelStays 40s
+test-time mac:app libraryComes 40s
+test-time mac:app atTheTop 40s
+test-time mac:app inTheMiddle 40s
+test-time mac:app atTheEnd 40s
+test-time mac:app sequence 40s
+test-time mac:app switches 40s
 test-time mac:app Grouping 40s
-test-time mac:app Sorting 40s
-test-time mac:app Another 40s
-test-time mac:app old 40s
-test-time mac:app close 40s
-test-time mac:app Two 40s
-test-time mac:app beside 40s
-test-time mac:app comes 40s
+test-time mac:app pane's 40s
 # Hosts the grid beside a panel and moves the panel in and out four times in
 # each of four scenes. Each move plays the queue panel's real 0.24 s spring,
 # because the grid lays itself out for that spring's frames, and then waits for
