@@ -358,18 +358,6 @@ one year by title.
 On macOS, VoiceOver reads each tile's title, artist line and year in that order
 before moving to the next tile.
 
-On macOS, when the person opens or closes the side pane, the album grid lays
-its columns out for the width it has once the pane stops, as soon as the pane
-starts to move. Every card moves and resizes to its final place on the pane's
-own animation, and the album the person last scrolled to the top keeps its place
-on screen, so that after the pane opens and closes, the grid shows the same
-albums in the same places as before. When the pane stops, the grid scrolls to
-the place of the album it keeps on top in the new columns, in the same frame in
-which its rows take their places. When the grid finds no place for that album,
-it logs a warning that names its slot and leaves the scroll where it is. When
-the person resizes the window, the grid changes its columns as the width
-crosses each column's threshold.
-
 **Names order in the device's language.** Every list that sorts by a name
 (album titles and artists in the grid, the artist and composer lists, a
 composer's page, the Storage manager's album and artist columns, and the
@@ -454,10 +442,132 @@ its year and, when it credits others besides the group's artist, "with"
 them. The groups' headings come from one read that answers every group at
 once, and it also says, for each album of each group, whether the album
 credits others besides the group's artist; the grid's count says that every
-card of the flat grid shows an artist line. A row of cards on the Mac is as tall as its
-tallest card, and the grid takes that from the count and this read, so a row
-stands as tall before its albums load as after, and the rows on screen do not
-change height as the list reads or drops the rows around them.
+card of the flat grid shows an artist line.
+
+**How the album grid moves.** On macOS the album grid's rows change when a
+detail opens, grows, closes or switches, when the list regroups or resorts, when
+the columns change with the side pane or the window's width, when albums come or
+go above the album on top, and when a reveal scrolls to an album.
+
+Whatever changes the album grid's rows (a detail opening, growing, closing or
+switching, a regroup, a resort, a column change, the side pane or a reveal),
+every frame shows the rows and the scroll offset of one layout, and the album or
+detail that the new rows still hold on top stays where it stands on screen, or
+moves only on the change's spring.
+
+Every change of the album grid's rows is one motion. When the change begins, the
+grid works out where every card and detail ends. The scroll offset keeps the
+card or detail that the change holds still where it stands on screen, as far as
+the content's start and end allow. The grid moves whatever the offset cannot
+absorb on the change's own spring, in the same motion. Nothing moves after that
+spring comes to rest: the grid never corrects a card's place, the scroll offset
+or the heading once a change has settled.
+
+When a detail opens, grows, closes or switches, or the side pane opens or
+closes, the grid moves every card and detail from where it stands to where the
+new rows put it, on the change's spring, while the scroll offset stays where it
+is. In the frame in which the spring comes to rest, the grid sets the scroll
+offset to the place the new rows give it, and nothing on screen moves in that
+frame. The grid shows the new rows and scroll offset of a regroup, a resort, a
+column change as the window resizes, albums coming or going above the album on
+top, and a reveal's scroll in one frame. A card moves to another row only when
+the column count changes.
+
+The slot on top is the first card of the top row, or of the row below when more
+than half of the top row is scrolled past, or the open detail while any of it
+covers the top of the view. Once the person scrolls, the grid keeps the slot on
+top where it stands through the next change. A row of cards is as tall as its
+tallest card, and the grid takes that from its count and the groups' read
+(*Browsing*), so a row stands as tall before its albums load as after, and the
+rows on screen do not change height as the list reads or drops the rows around
+them.
+
+When the person opens or closes an album's detail, the grid keeps that album's
+card where it stands on screen, and the rows below the card move with the
+detail. The detail opens once it has read what it shows, and shows as much of
+itself as its row has opened on the detail's spring. Every way of opening or
+closing a detail, such as a click on the card, the detail's close button, a menu
+command, the side pane, or the open album leaving the list, runs on the same
+spring.
+
+When the person opens another album while a detail is open, the old detail
+closes and the new detail opens under the clicked card, both on the same spring,
+and the clicked card stays where it stands on screen. When the new album's card
+is in the old detail's row, the detail's slot stays and shows the new album, and
+its height moves on the spring. When the card is in another row, the old slot
+shrinks while the new one grows, and the rows between them move by the
+difference. When the old detail is above the view, it closes there, and only the
+new detail's opening shows. No detail moves between rows. The old detail keeps
+drawing its album until it has closed, and the new one opens once it has read
+what it shows.
+
+When the open detail lays out at another height after it has opened, its row
+moves to the new height on the detail's spring.
+
+When the person picks another order for the album grid, or turns grouping by
+artist on or off, the grid keeps the album on top where it stands on screen.
+Grouped by artist, the grid keeps that album's card in the same artist's group,
+or else its first card. When the open album's detail is on top, the grid keeps
+the detail where it stands. The grid keeps drawing the old order until it can
+draw the new one this way, and then draws the new order in one frame. When the
+new order doesn't hold the album on top, the grid stays at the same scroll
+offset. When albums come or go above the album on top, the grid keeps that
+album's card where it stands on screen.
+
+When the person resizes the window, the grid changes its columns as the width
+crosses each column's threshold. The grid lays the new columns out in one frame,
+with the card or detail it holds still at the top of the view, so that a width
+that crosses back puts the same card or detail at the top again.
+
+When the person opens or closes the side pane, the album grid lays its columns
+out for the width it has once the pane stops, as soon as the pane starts to
+move. Every card moves and resizes to its final place on the pane's own
+animation, and the album the person last scrolled to the top keeps its place on
+screen, so that after the pane opens and closes, the grid shows the same albums
+in the same places as before. When the pane stops, the grid scrolls to the place
+of the album it keeps on top in the new columns, in the same frame in which its
+rows take their places. When the grid finds no place for that album, it logs a
+warning that names its slot and leaves the scroll where it is. While the pane
+moves, the library's heading above the grid keeps its left edge in line with the
+cards of the first column on every frame.
+
+The album grid keeps an open album's detail associated with the entry the person
+opened. When the grid groups by artist, the association uses that artist's
+group. The grid uses the album's first entry if there is no grouping or the
+group no longer holds the album. A write that moves the entry, such as a new
+title under a title sort, keeps the detail with it. Revealing an album opens it
+and scrolls to the associated entry. A write that moves the entry while the
+reveal waits sends the reveal to its new place. Revealing a track from search,
+Go to album or Go to Now Playing also scrolls that track into view within the
+album and calls attention to it. Unless the album's detail is open already among
+the rows the grid has built around the view, the grid sets the scroll in one
+frame so that the album's card is at the top of the view, as far as the
+content's end allows. For a track, the grid then sets the scroll in one frame so
+that the track's row is in the middle of the view, unless the whole row shows
+already. The person's own scroll, a plain click on a card, or another album
+opening ends a reveal that has not finished.
+
+The library's heading above the grid collapses as the grid scrolls through its
+first 64 points. Once the person's scroll comes to rest, the heading and the
+cards stay where they stand.
+
+When the person leaves the library for another section and comes back, the
+library's first frame shows the album grid as the person left it: the same
+scroll offset, the same open detail and the same collapse of the heading above
+the grid.
+
+A click during a motion starts the next change from where every card and detail
+stands, at the speed the motion gives them, and the clicked card stays where it
+stands on screen. Clicks on one card that come faster than the spring leave the
+grid as the same clicks a second apart leave it: the same scroll offset, the
+same detail and every card in the same place. A toggle of the side pane while
+the pane moves turns the pane from where it stands, at the speed it has.
+
+A motion's spring starts at the frame after the motion's first layout, which
+builds the views the motion moves, so a slow first frame skips no part of the
+spring. From then on the grid draws the motion on every frame the display shows.
+Every frame draws each card in view at the size and place that frame's layout
+gives it, never blank. Every frame draws the open detail only inside its row.
 
 **The person's menu.** Screen readers name the control *Your menu*. The
 control identifies the person by their picture or initials (§5.4), or
@@ -6876,60 +6986,9 @@ screen, the list keeps the top row on screen where it was. When another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has
 until the new rows arrive, so the screen never empties. A list that replaces
 another opens with the screen size of the one it replaces, so the swap happens
-once the new rows fill the screen and no frame shows placeholder rows.
-
-When the person picks another order for the album grid, or turns grouping by
-artist on or off, the grid keeps the album on top where it stands on screen.
-Grouped by artist, the grid keeps that album's card in the same artist's
-group, or else its first card. When the open album's detail is on top, the
-grid keeps the detail where it stands. The grid keeps drawing the old order
-until it can draw the new one this way, and then draws the new order in one
-frame. When the new order doesn't hold the album on top, the grid stays at the
-same scroll offset. Whatever changes the album grid's rows (a detail opening,
-growing, closing or switching, a regroup, a resort, a column change, the side
-pane or a reveal), every frame shows the rows and the scroll offset of one
-layout, and the album or detail that the new rows still hold on top stays where
-it stands on screen, or moves only on the change's spring.
-
-Every change of the album grid's rows is one motion. When the change begins,
-the grid works out where every card and detail ends. The scroll offset keeps the
-card or detail that the change holds still where it stands on screen, as far as
-the content's start and end allow. The grid moves whatever the offset cannot
-absorb on the change's own spring, in the same motion. Nothing moves after that
-spring comes to rest: the grid never corrects a card's place, the scroll offset
-or the heading once a change has settled.
-
-When the person leaves the library for another section and comes back, the
-library's first frame shows the album grid as the person left it: the same
-scroll offset, the same open detail and the same collapse of the heading above
-the grid.
-
-When the person opens or closes an album's detail, the grid keeps that
-album's card where it stands on screen, and the rows below the card move with
-the detail. The detail opens once it has read what it shows, and shows as
-much of itself as its row has opened on the detail's spring. When the person
-opens another album while a detail is open, the old detail closes and the new
-detail opens under the clicked card, both on the same spring, and the clicked
-card stays where it stands on screen. When the new album's card is in the old
-detail's row, the detail's slot stays and shows the new album, and its height
-moves on the spring. When the card is in another row, the old slot shrinks while
-the new one grows, and the rows between them move by the difference. When the
-old detail is above the view, it closes there, and only the new detail's
-opening shows. No detail moves between rows. The old detail keeps drawing its
-album until it has closed, and the new one opens once it has read what it
-shows. Every way of opening or closing a detail, such as a click on the card,
-the detail's close button, a menu command, the side pane, or the open
-album leaving the list, runs on the same spring.
-
-The album grid keeps an open album's detail associated with the entry the
-person opened. When the grid groups by artist, the association uses that
-artist's group. The grid uses the album's first entry if there is no grouping
-or the group no longer holds the album. A write that moves the entry, such as
-a new title under a title sort, keeps the detail with it. Revealing an album
-opens it and scrolls to the associated entry. A write that moves the entry while
-the reveal waits sends the reveal to its new place. Revealing a track from
-search, Go to album or Go to Now Playing also scrolls that track into view
-within the album and calls attention to it.
+once the new rows fill the screen and no frame shows placeholder rows. §2.1
+(*How the album grid moves*) states how the album grid on macOS keeps its place
+as its rows change.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name
