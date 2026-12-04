@@ -10,6 +10,7 @@ import fm.bae.app.FailedStep
 import fm.bae.app.LocaleErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
+import fm.bae.app.ui.FailedScreen
 import fm.bae.app.ui.InProgressScreen
 import fm.bae.app.ui.ResetOfferedScreen
 import fm.bae.app.ui.ResetUnfinishedScreen
@@ -152,6 +153,42 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningFindingLibraries() =
         shot("android.welcome.opening.finding-libraries") {
             ScreenScene { InProgressScreen(AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES)) }
+        }
+
+    /** A library that did not open on the network: the centred notice with Details and Retry. */
+    @Test
+    fun androidWelcomeOpeningFailed() =
+        shot("android.welcome.opening.failed") {
+            ScreenScene {
+                FailedScreen(
+                    failure =
+                        ScreenFailure(
+                            FailedStep.LibraryOpen("home"),
+                            DisplayError("Could not reach the cloud. Check your connection.", "timed out"),
+                        ),
+                    onRetry = {},
+                )
+            }
+        }
+
+    /** bae could not set itself up at launch: the centred notice over its line, with Details and no Retry. */
+    @Test
+    fun androidWelcomeOpeningStartFailed() =
+        shot("android.welcome.opening.start-failed") {
+            ScreenScene {
+                FailedScreen(
+                    failure =
+                        ScreenFailure(
+                            FailedStep.Startup,
+                            DisplayError(
+                                "Something went wrong reading your library.",
+                                "the application folder could not be opened",
+                                offersRetry = false,
+                            ),
+                        ),
+                    onRetry = {},
+                )
+            }
         }
 
     /** Sync found another installation in this device's place: the reset's line, centred, with Reset from cloud…. */
