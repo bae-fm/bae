@@ -24,6 +24,8 @@ struct IosLinkedRecords: View {
                         chip(record)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityRemoveTraits(.isButton)
+                    .accessibilityAddTraits(.isLink)
                 }
                 ForEach(unlinked, id: \.self) { catalog in
                     Button {
