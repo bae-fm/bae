@@ -75,7 +75,7 @@
     return h('div', { className: 'bae-i-pin' },
       h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-i-pin-cells', state === 'off' && 'bae-off') }, cells),
       isError && props.error ? h('div', { className: 'bae-i-pin-note bae-tone-danger' }, props.error) : null,
-      props.waiting ? h('div', { className: 'bae-i-pin-note' }, h(IosSpinner, { label: props.waiting }), h('span', null, props.waiting)) : null);
+      props.waiting ? h('div', { className: 'bae-i-pin-note' }, h(IosSpinner, { label: props.waiting })) : null);
   }
 
   // A pull-down button in a bar, as iOS draws one: the choice it shows (the children) and a chevron after it, in the accent, which opens a menu of the other choices. `tinted`: a pop-up button among words, as the album page's release: a capsule on the accent's tint in the detail size, with the up-down chevron of a choice its menu changes.
