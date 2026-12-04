@@ -56,16 +56,6 @@ impl AppHandle {
         )
     }
 
-    /// The library's languages in order, now and after each change.
-    pub fn subscribe_library_languages(
-        &self,
-    ) -> std::sync::Arc<crate::LibraryLanguagesSubscription> {
-        crate::screens::library_languages(
-            self.services.subscribe_library_languages(),
-            self.runtime.clone(),
-        )
-    }
-
     /// The library's name, now and after each rename.
     pub fn subscribe_library_name(&self) -> std::sync::Arc<crate::LibraryNameSubscription> {
         crate::screens::library_name(self.services.subscribe_library_name(), self.runtime.clone())

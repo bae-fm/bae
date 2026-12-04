@@ -319,7 +319,6 @@ task_types = [
     "bae_bridge::screens::import_list::ImportSummarySubscription",
     "bae_bridge::screens::detail::InvalidCandidateSubscription",
     "bae_bridge::screens::InvitesSubscription",
-    "bae_bridge::screens::LibraryLanguagesSubscription",
     "bae_bridge::screens::LibraryNameSubscription",
     "bae_bridge::screens::search::LibrarySearchSubscription",
     "bae_bridge::screens::lists::ListCountSubscription",

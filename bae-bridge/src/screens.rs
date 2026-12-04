@@ -538,15 +538,6 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// The library's languages in order.
-    LibraryLanguagesSubscription:
-        LiveValues<bae_people::people::LibraryLanguagesSettings>
-            => crate::types::BridgeLibraryLanguages,
-    converted by crate::types::BridgeLibraryLanguages::from_core,
-    built by library_languages
-}
-
-pulled_read! {
     /// The library's name.
     LibraryNameSubscription: LiveValues<String> => String,
     converted by |name: String| name,

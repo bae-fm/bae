@@ -179,7 +179,6 @@ extension PersonPictureSubscription: PulledSubscription {}
 extension SourcePictureKeptSubscription: PulledSubscription {}
 extension CatalogArtistSearchSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}
-extension LibraryLanguagesSubscription: PulledSubscription {}
 extension WorkDetailSubscription: PulledSubscription {}
 extension StorageSelectionSubscription: PulledSubscription {}
 extension StorageQueuesSubscription: PulledSubscription {}

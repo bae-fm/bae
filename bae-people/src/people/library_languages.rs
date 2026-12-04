@@ -8,18 +8,6 @@ use bae_store::WriteStatements;
 /// The language the library's first write sets.
 const FIRST_LANGUAGE: &str = "en";
 
-/// The library's languages in order, as Library settings shows them to this
-/// member.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LibraryLanguagesSettings {
-    /// The languages in the admin's order.
-    pub languages: Vec<LibraryLanguageName>,
-    pub can_change: bool,
-    /// Whether a person editor shows its language control: the library has
-    /// a second language to switch to.
-    pub shows_language_control: bool,
-}
-
 /// A library language: its tag, and its name in its own language, which a
 /// language menu lists ("Svenska").
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -110,43 +98,20 @@ impl LibraryLanguage {
     }
 }
 
-// The library's languages in order, with whether the member using this device
-// may change them and whether there is more than one.
+// The library's languages in the admin's order.
 coven::read!(
-    writer LibraryLanguagesToChange { several: bool },
+    writer LibraryLanguagesInOrder { code: String },
     r#"
-    SELECT language.code, COUNT(*) OVER () > 1 AS several, viewer.*
+    SELECT language.code AS code
     FROM library_languages AS language
-    JOIN @crate::membership::fragments::SelfIsAdmin AS viewer ON 1
     ORDER BY language.position
 "#
 );
 
 impl People {
-    /// The library's languages, live: the first value at once, then one after
-    /// each change, with the permission to change them.
-    pub fn subscribe_library_languages(
-        &self,
-    ) -> coven::LiveQuery<LibraryLanguagesSettings, DbError> {
-        self.inner.store.subscribe(LibraryLanguagesToChangeParams {}).process(|rows| {
-            // The library's first write inserted a language, and every write
-            // leaves at least one.
-            let Some(first) = rows.first() else {
-                return Err(DbError::unreadable("the library's languages", "no language"));
-            };
-            let can_change = first.viewer.self_is_admin;
-            let shows_language_control = first.several;
-            let languages: Vec<LibraryLanguageName> = rows
-                .into_iter()
-                .map(|row| LibraryLanguageName::of(row.code))
-                .collect::<Result<_, DbError>>()?;
-            Ok(LibraryLanguagesSettings { shows_language_control, languages, can_change })
-        })
-    }
-
     /// The library's languages in order, read once.
     pub async fn library_languages(&self) -> Result<Vec<String>, DbError> {
-        let rows = self.inner.store.read_rows(LibraryLanguagesToChangeParams {}).await?;
+        let rows = self.inner.store.read_rows(LibraryLanguagesInOrderParams {}).await?;
         Ok(rows.into_iter().map(|row| row.code).collect())
     }
 

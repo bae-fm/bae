@@ -20,7 +20,7 @@ pub mod playlist_fragments;
 mod profiles;
 pub(crate) use profiles::name_this_person_goes_by;
 pub mod library_languages;
-pub use library_languages::{LibraryLanguageError, LibraryLanguageName, LibraryLanguagesSettings};
+pub use library_languages::{LibraryLanguageError, LibraryLanguageName};
 pub mod rating_systems;
 pub use rating_systems::{
     is_heart, RatedItems, RatingSystem, RatingSystemError, RatingSystems, RatingSystemsSettings,

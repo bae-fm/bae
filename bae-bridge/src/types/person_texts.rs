@@ -180,40 +180,6 @@ impl BridgePersonShownText {
     }
 }
 
-/// A library language: its tag, and its name in its own language, which a
-/// language menu lists ("Svenska").
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeLibraryLanguage {
-    /// The language tag, in its canonical form.
-    pub tag: String,
-    pub name: String,
-}
-
-/// The library's languages in order, which only an admin changes.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeLibraryLanguages {
-    pub languages: Vec<BridgeLibraryLanguage>,
-    /// Whether the member using this device can change the languages.
-    pub can_change: bool,
-    /// Whether a person editor shows its language control, which is while
-    /// the library has more than one language.
-    pub shows_language_control: bool,
-}
-
-impl BridgeLibraryLanguages {
-    pub(crate) fn from_core(settings: bae_people::people::LibraryLanguagesSettings) -> Self {
-        Self {
-            languages: settings
-                .languages
-                .into_iter()
-                .map(|language| BridgeLibraryLanguage { tag: language.tag, name: language.name })
-                .collect(),
-            can_change: settings.can_change,
-            shows_language_control: settings.shows_language_control,
-        }
-    }
-}
-
 /// A change to one of a person's other printed names.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeNameChange {

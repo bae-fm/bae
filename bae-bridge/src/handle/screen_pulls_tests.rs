@@ -96,29 +96,11 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
             shown.tracks == BridgeRatingSystem::Heart && shown.albums == BridgeRatingSystem::Stars
         },
     );
-    // The library starts with English, and its creator, an admin, sets its
-    // languages in an order of their own.
-    use crate::types::{BridgeLibraryLanguage, BridgeLibraryLanguages};
-    let languages = handle.subscribe_library_languages();
-    let english = BridgeLibraryLanguages {
-        languages: vec![BridgeLibraryLanguage { tag: "en".into(), name: "English".into() }],
-        can_change: true,
-        shows_language_control: false,
-    };
-    assert_eq!(pull_until(&handle, || Box::pin(languages.clone().next()), |_| true), english);
+    // Its creator, an admin, sets the library's languages.
     handle
         .runtime
         .block_on(handle.clone().set_library_languages(vec!["ru".into(), "en".into()]))
         .unwrap();
-    pull_until(
-        &handle,
-        || Box::pin(languages.clone().next()),
-        |shown| {
-            let tags: Vec<_> =
-                shown.languages.iter().map(|language| language.tag.as_str()).collect();
-            tags == ["ru", "en"] && shown.shows_language_control
-        },
-    );
     // A person's page shows the bio and links of the device's language, and
     // nothing for a person who keeps none; a tag that is no language fails.
     let shown_text = handle
