@@ -78,6 +78,7 @@ final class AlbumGridNSScrollView: NSScrollView {
     @MainActor
     func attach(_ viewport: AlbumGridViewport) {
         self.viewport = viewport
+        viewport.attached()
         viewport.requestLayout = { [weak self] in
             self?.document?.needsLayout = true
         }

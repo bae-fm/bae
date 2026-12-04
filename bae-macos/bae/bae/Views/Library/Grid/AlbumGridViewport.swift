@@ -185,6 +185,13 @@ final class AlbumGridViewport {
     /// while they turn animations off, as a shot does.
     var animatesChanges = true
 
+    /// A scroll view takes this viewport: the first layout pass of a scroll
+    /// view that starts at the top sets its offset from the viewport's
+    /// state, so that a grid built again stands where the last one stood.
+    func attached() {
+        applyPending = true
+    }
+
     /// Tells the grid that an animated change of `kind` begins, before the
     /// change reaches its rows.
     var beginMotion: (AlbumGridMotion.Kind) -> Void = { _ in }
