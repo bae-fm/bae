@@ -3,6 +3,7 @@ package fm.bae.app.ui.albumdetail
 import android.content.Context
 import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -142,12 +143,9 @@ internal fun DetailsRow(
         }
         tracks?.let {
             // After every line of the names, though it stands beside the first lines.
-            Text(
-                text = it,
-                style = ThemeText.detail.style,
-                color = BaeTheme.colors.textTertiary,
-                modifier = Modifier.semantics { traversalIndex = 1f },
-            )
+            Box(modifier = Modifier.semantics(mergeDescendants = true) { traversalIndex = 1f }) {
+                Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+            }
         }
     }
 }
