@@ -60,7 +60,11 @@
       links.length ? h(p.Heading, { title: 'Links' }) : null,
       links.map(function (l) { return phoneSiteLink(p.platform, l); }));
     if (!props.scrolled) return page;
+    var stuck = pin ? h('div', { className: 'bae-pp-pin' }, h(p.Heading, { title: pin[0], count: pin[1] })) : null;
+    // iOS lists a stuck pinned heading after the rows it covers, so the board puts it after the page in the reading order; it draws at the top either way (`.bae-pp-pin` is absolute).
+    var stuckLast = p.platform === 'ios';
     return h('div', { className: 'bae-pp-scroll' },
-      pin ? h('div', { className: 'bae-pp-pin' }, h(p.Heading, { title: pin[0], count: pin[1] })) : null,
-      h('div', { style: { marginTop: -Number(props.scrolled) } }, page));
+      stuckLast ? null : stuck,
+      h('div', { style: { marginTop: -Number(props.scrolled) } }, page),
+      stuckLast ? stuck : null);
   }
