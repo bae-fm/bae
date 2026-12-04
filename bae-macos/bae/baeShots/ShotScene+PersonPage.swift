@@ -651,9 +651,13 @@ extension ShotScene {
             size: CGSize(width: 1200, height: height)
         )
         return ShotStage(window, images: images) {
-            ((backing.session.artists.list?.positionCount ?? 0) > 0
-                || (backing.session.composers.list?.positionCount ?? 0) > 0)
-                && asked.hasRows
+            let artists = backing.session.artists.list?.positionCount ?? 0
+            let composers = backing.session.composers.list?.positionCount ?? 0
+            let hasRows = asked.hasRows
+            NSLog(
+                "person-page readiness: artists \(artists), composers \(composers), asked tiles \(hasRows)"
+            )
+            return (artists > 0 || composers > 0) && hasRows
         }
     }
 
