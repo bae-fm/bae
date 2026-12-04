@@ -41,17 +41,53 @@
         @ObservationIgnored
         nonisolated(unsafe) var number = 0
 
+        // The facts below are written during a layout pass or a view's
+        // body, where AppKit and SwiftUI track what is read: they are kept
+        // outside the observation, which a write would otherwise tell to
+        // lay the window out again, and each write says it changed them
+        // without reading them.
+        @ObservationIgnored
+        private var storedPasses: [Pass] = []
+        @ObservationIgnored
+        private var storedTicks: [Tick] = []
+        @ObservationIgnored
+        private var storedEvents: [Announcement] = []
+        @ObservationIgnored
+        private var storedFrames: [Frame] = []
+        @ObservationIgnored
+        private var storedTitles: [String: String] = [:]
+
         /// The layout passes of the album grid so far, in order.
-        private(set) var passes: [Pass] = []
+        var passes: [Pass] {
+            access(keyPath: \.passes)
+            return storedPasses
+        }
+
         /// The ticks of the display link so far.
-        private(set) var ticks: [Tick] = []
+        var ticks: [Tick] {
+            access(keyPath: \.ticks)
+            return storedTicks
+        }
+
         /// The events the app has announced, in order.
-        private(set) var events: [Announcement] = []
+        var events: [Announcement] {
+            access(keyPath: \.events)
+            return storedEvents
+        }
+
         /// The pictures of the window written so far, in the order their
         /// files were finished.
-        var frames: [Frame] = []
+        var frames: [Frame] {
+            access(keyPath: \.frames)
+            return storedFrames
+        }
+
         /// The title of each album the grid has drawn, by album id.
-        private(set) var titles: [String: String] = [:]
+        var titles: [String: String] {
+            access(keyPath: \.titles)
+            return storedTitles
+        }
+
         /// Whether the stream of the window's pictures runs.
         var isRecording = false
         /// Why the window is not recorded, when it is not.
@@ -98,26 +134,42 @@
                     height: inWindow.height
                 )
             }
-            passes.append(pass)
+            withMutation(keyPath: \.passes) { storedPasses.append(pass) }
         }
 
         /// Records that a tick of the display link laid the grid out and its
         /// slots under it from `began` until now.
         func tick(began: CFTimeInterval) {
-            ticks.append(
-                Tick(began: began, seconds: CACurrentMediaTime() - began)
+            let tick = Tick(
+                began: began,
+                seconds: CACurrentMediaTime() - began
             )
+            withMutation(keyPath: \.ticks) { storedTicks.append(tick) }
         }
 
         /// Records which title an album's cards show.
         func title(_ title: String, ofAlbum albumId: String) {
-            guard titles[albumId] != title else { return }
-            titles[albumId] = title
+            guard storedTitles[albumId] != title else { return }
+            withMutation(keyPath: \.titles) { storedTitles[albumId] = title }
         }
 
         /// Records that the app announced `event`.
         func announce(_ event: UiTestEvent) {
-            events.append(Announcement(event: event, passes: passes.count))
+            let announcement = Announcement(
+                event: event,
+                passes: storedPasses.count
+            )
+            withMutation(keyPath: \.events) {
+                storedEvents.append(announcement)
+            }
+        }
+
+        /// Records that the picture of the window at `time` is written to
+        /// `file`.
+        func addFrame(time: Double, file: URL) {
+            withMutation(keyPath: \.frames) {
+                storedFrames.append(Frame(time: time, file: file))
+            }
         }
     }
 #endif

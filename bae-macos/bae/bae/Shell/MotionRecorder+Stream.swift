@@ -109,6 +109,14 @@
             catch {
                 log.error("the stream of the window did not stop: \(error)")
             }
+            // The pictures the stream delivered are written before the
+            // recorder's folder goes.
+            await withCheckedContinuation { done in
+                output.async { done.resume() }
+            }
+            await withCheckedContinuation { done in
+                encoder.async(flags: .barrier) { done.resume() }
+            }
         }
 
         /// The stream's settings for the part `shown` of a window on
@@ -212,7 +220,7 @@
                 )
                 Task { @MainActor in
                     if written {
-                        self?.frames.append(Frame(time: time, file: file))
+                        self?.addFrame(time: time, file: file)
                     }
                     else {
                         self?.fail("a picture of the window cannot be written")
