@@ -1,26 +1,6 @@
 import BaeKit
 import SwiftUI
 
-extension BridgeLinkSite {
-    /// The site's name, which a link shows after its mark. Names of sites
-    /// are not translated; Website is the one word.
-    var name: Text {
-        switch self {
-        case .wikipedia: Text(verbatim: "Wikipedia")
-        case .website: Text("Website")
-        case .bandcamp: Text(verbatim: "Bandcamp")
-        case .discogs: Text(verbatim: "Discogs")
-        case .musicBrainz: Text(verbatim: "MusicBrainz")
-        case .youTube: Text(verbatim: "YouTube")
-        case .instagram: Text(verbatim: "Instagram")
-        case .soundCloud: Text(verbatim: "SoundCloud")
-        case .allMusic: Text(verbatim: "AllMusic")
-        case .wikidata: Text(verbatim: "Wikidata")
-        case .facebook: Text(verbatim: "Facebook")
-        }
-    }
-}
-
 /// The mark of the site a person's link goes to, drawn in the secondary text
 /// colour, 18 points across. Any site without a mark of its own draws the
 /// Website's globe.

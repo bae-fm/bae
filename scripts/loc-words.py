@@ -63,7 +63,7 @@ NAMES = {
 }
 # These words are names only inside these phrases: alone they are ordinary
 # words.
-NAME_PHRASES = ("System Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons")
+NAME_PHRASES = ("System Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons")
 PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc", "Commons"}
 
 # Controls a string names by their label: a button whose label is an icon, so

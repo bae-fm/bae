@@ -1,19 +1,6 @@
 import BaeKit
 import SwiftUI
 
-extension BridgePersonSectionKind {
-    /// The section's name, which heads it on the page and on its own screen.
-    var title: Text {
-        switch self {
-        case .albums: Text("Albums")
-        case .works: Text("Works")
-        case .members: Text("Members")
-        case .memberOf: Text("Member of")
-        case .role(let heading, _): Text(verbatim: heading.text)
-        }
-    }
-}
-
 /// The sections a person's page has, in the page's order, each a pinned
 /// heading with the section's count over its first rows. A heading offers See
 /// all when core says so, which opens the section whole.
@@ -30,7 +17,7 @@ struct PersonSections: View {
                 PersonSectionRows(artistId: artistId, kind: section.kind, shown: Int(section.shown))
             } header: {
                 IosListHeading(
-                    section.kind.title,
+                    Text(verbatim: section.kind.title),
                     pinned: true,
                     count: Int(section.count),
                     seeAll: section.showsSeeAll

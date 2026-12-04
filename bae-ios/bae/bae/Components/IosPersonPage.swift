@@ -93,7 +93,7 @@ struct IosPersonPage<Sections: View>: View {
         } label: {
             HStack(spacing: ThemeSpace.group) {
                 SiteMark(site)
-                site.name
+                Text(verbatim: site.name)
                 Spacer(minLength: 0)
             }
             .themeText(.body)
@@ -105,17 +105,6 @@ struct IosPersonPage<Sections: View>: View {
         .buttonStyle(.plain)
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
-    }
-}
-
-extension BridgePersonSource {
-    /// The source's name, as the page's From line gives it.
-    fileprivate var name: String {
-        switch self {
-        case .wikipedia: "Wikipedia"
-        case .discogs: "Discogs"
-        case .musicBrainz: "MusicBrainz"
-        }
     }
 }
 
