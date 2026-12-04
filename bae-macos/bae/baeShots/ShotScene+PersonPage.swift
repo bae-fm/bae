@@ -653,11 +653,7 @@ extension ShotScene {
         return ShotStage(window, images: images) {
             let artists = backing.session.artists.list?.positionCount ?? 0
             let composers = backing.session.composers.list?.positionCount ?? 0
-            let hasRows = asked.hasRows
-            NSLog(
-                "person-page readiness: artists \(artists), composers \(composers), asked tiles \(hasRows)"
-            )
-            return (artists > 0 || composers > 0) && hasRows
+            return (artists > 0 || composers > 0) && asked.hasRows
         }
     }
 

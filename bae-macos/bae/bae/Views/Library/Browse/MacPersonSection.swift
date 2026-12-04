@@ -32,7 +32,9 @@ struct MacPersonSection: View {
 
     @ViewBuilder
     private var rows: some View {
-        Group {
+        // A stack, which is a view while it has no rows: the read below
+        // starts from it, and a conditional with nothing in it would not.
+        VStack(spacing: 0) {
             if let list,
                 section.kind.isWorks || section.kind.isMembers
                     || columns > 0
