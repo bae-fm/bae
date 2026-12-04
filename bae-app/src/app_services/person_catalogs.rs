@@ -10,7 +10,7 @@ use bae_catalogs::providers::CatalogSession;
 use bae_views::person_editor::PersonEditText;
 
 use super::source_pictures_kept::{KeptFlags, KeptFollower};
-use super::sources_watch::SourcesWatch;
+use super::sources_watch::{LibraryRead, SourcesWatch};
 
 /// Why a person's page could not ask the catalogs.
 #[derive(Debug, thiserror::Error)]
@@ -100,10 +100,10 @@ impl AppServices {
         let text = self.inner.manager.values_until_closed(
             self.inner.views.follow_person_edit_text(artist_id, asked.as_deref()),
         );
-        let (states, stop) = self.ask_person_sources(artist_id).await?;
-        Ok(SourcesWatch::new(states, stop, text, |snapshot, text: &Option<PersonEditText>| {
+        self.watch_person_sources(artist_id, text, |snapshot, text: &Option<PersonEditText>| {
             text.as_ref().map(|text| SourceMenus::of(snapshot, &text.text.language))
-        }))
+        })
+        .await
     }
 
     /// The pictures the sources the person `artist_id`'s linked records lead
@@ -117,22 +117,24 @@ impl AppServices {
                 .manager
                 .until_closed(self.inner.views.subscribe_source_pictures_kept(artist_id)),
         );
-        let (states, stop) = self.ask_person_sources(artist_id).await?;
-        Ok(SourcesWatch::new(states, stop, kept, |snapshot, kept: &KeptFlags| {
+        self.watch_person_sources(artist_id, kept, |snapshot, kept: &KeptFlags| {
             Some(SourcePictureSections::of(snapshot, kept))
-        }))
+        })
+        .await
     }
 
     /// Ask the sources the records `artist_id` links lead to what they say of
-    /// the person, bios in each of the library's languages: what they have
-    /// answered so far, and the token that ends the asks.
-    async fn ask_person_sources(
+    /// the person, bios in each of the library's languages, and pull what they
+    /// say together with the live `library` read as `shown` turns them.
+    async fn watch_person_sources<L, V>(
         &self,
         artist_id: &str,
-    ) -> Result<
-        (tokio::sync::watch::Receiver<SourcesSnapshot>, bae_library::CancellationToken),
-        PersonCatalogError,
-    > {
+        library: impl LibraryRead<L> + 'static,
+        shown: impl Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync + 'static,
+    ) -> Result<SourcesWatch<L, V>, PersonCatalogError>
+    where
+        L: Clone + Send + 'static,
+    {
         let linked = self
             .inner
             .views
@@ -160,7 +162,7 @@ impl AppServices {
             async move { session.ask_person_sources(request, &sender).await },
             |_| {},
         )?;
-        Ok((states, stop))
+        Ok(SourcesWatch::new(states, stop, library, shown))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the
