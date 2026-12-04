@@ -15,7 +15,8 @@ struct IosNoticeButton {
 /// what failed whole (`centered`), where the primary button is a tinted one
 /// beside the secondary, or so on the gallery's dark stage
 /// (`centeredOnStage`), in the stage's text colours. `onDismiss` ends the
-/// words in ×.
+/// words in ×. `onOpen` makes a tap on the notice open what it reports; the
+/// words stay text, and Dismiss and the buttons stay buttons of their own.
 struct IosNotice: View {
     private let title: Text
     private let subtitle: Text?
@@ -24,6 +25,7 @@ struct IosNotice: View {
     private let primary: IosNoticeButton?
     private let secondary: IosNoticeButton?
     private let onDismiss: (() -> Void)?
+    private let onOpen: (() -> Void)?
 
     @Environment(\.colorScheme)
     private var colorScheme
@@ -35,7 +37,8 @@ struct IosNotice: View {
         look: NoticeLook = .filled,
         primary: IosNoticeButton? = nil,
         secondary: IosNoticeButton? = nil,
-        onDismiss: (() -> Void)? = nil
+        onDismiss: (() -> Void)? = nil,
+        onOpen: (() -> Void)? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -44,6 +47,7 @@ struct IosNotice: View {
         self.primary = primary
         self.secondary = secondary
         self.onDismiss = onDismiss
+        self.onOpen = onOpen
     }
 
     var body: some View {
@@ -51,7 +55,7 @@ struct IosNotice: View {
             centered
         }
         else {
-            row
+            openableRow
         }
     }
 
@@ -142,6 +146,24 @@ struct IosNotice: View {
             look == .filled ? tone.noticeFill(in: colorScheme) : .clear,
             in: .rect(cornerRadius: ThemeRadius.card)
         )
+    }
+
+    /// The row, with a tap behind it when it opens something, so that the
+    /// words stay text and Dismiss and the buttons stay buttons.
+    @ViewBuilder
+    private var openableRow: some View {
+        if let onOpen {
+            row
+                .background {
+                    Color.clear
+                        .contentShape(.rect)
+                        .onTapGesture(perform: onOpen)
+                }
+                .accessibilityAction(.default, onOpen)
+        }
+        else {
+            row
+        }
     }
 
     /// The glyph, the title with the subtitle under it, and Dismiss.

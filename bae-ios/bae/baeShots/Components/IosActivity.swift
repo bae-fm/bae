@@ -79,7 +79,14 @@ extension ShotScene {
         tone: StatusTone,
         primary: IosNoticeButton? = nil
     ) -> IosNotice {
-        IosNotice(Text(verbatim: title), tone: tone, look: .quiet, primary: primary, onDismiss: {})
+        IosNotice(
+            Text(verbatim: title),
+            tone: tone,
+            look: .quiet,
+            primary: primary,
+            onDismiss: {},
+            onOpen: {}
+        )
     }
 
     /// The transfer line `key` names, its batch `share` done.
