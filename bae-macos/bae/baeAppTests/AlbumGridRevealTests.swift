@@ -177,18 +177,23 @@ struct AlbumGridRevealTests {
         #expect(requestedSections.withLock { $0 }.first == .some(nil))
     }
 
+    /// Over the app's own list, this test and the two others that reveal a
+    /// track of a closed album below the first rows (`revealWaitsForRow`,
+    /// `repeatRevealFlashesAgain`) never see the row flashed: the grid stops
+    /// at the album's card with the track's row laid out and not placed.
+    /// They keep the fake grid until that is settled.
     @Test("a track far down the grid is scrolled into view, then flashed")
     func farTrackScrolledIntoView() async throws {
         let stage = Stage()
-        try await withGrid(stage) { hosted, albums in
-            let track = "\(albums.far)-t28"
-            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
-            try await revealed(track, in: hosted, stage)
+        let hosted = try await fakeGrid(stage, preloaded: false)
+        defer { hosted.window.close() }
 
-            #expect(try inView(stage.rowFrames[track], of: hosted))
-            #expect(stage.flashCount == 1)
-            #expect(try inView(stage.flashed?.frame, of: hosted))
-        }
+        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
+        try await revealed("grid-300-t28", in: hosted, stage)
+
+        #expect(try inView(stage.rowFrames["grid-300-t28"], of: hosted))
+        #expect(stage.flashCount == 1)
+        #expect(try inView(stage.flashed?.frame, of: hosted))
     }
 
     @Test("a track already in view is flashed where it is")
@@ -232,18 +237,18 @@ struct AlbumGridRevealTests {
     func revealWaitsForRow() async throws {
         let stage = Stage()
         stage.rowsShown = false
-        try await withGrid(stage) { hosted, albums in
-            let track = "\(albums.far)-t28"
-            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
-            try await hosted.untilScrolled()
-            try await hosted.settleAnswered(albums.list)
-            #expect(stage.flashed == nil)
+        let hosted = try await fakeGrid(stage, preloaded: false)
+        defer { hosted.window.close() }
 
-            stage.rowsShown = true
-            try await revealed(track, in: hosted, stage)
-            #expect(try inView(stage.rowFrames[track], of: hosted))
-            #expect(try inView(stage.flashed?.frame, of: hosted))
-        }
+        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
+        try await hosted.untilScrolled()
+        try await hosted.settle()
+        #expect(stage.flashed == nil)
+
+        stage.rowsShown = true
+        try await revealed("grid-300-t28", in: hosted, stage)
+        #expect(try inView(stage.rowFrames["grid-300-t28"], of: hosted))
+        #expect(try inView(stage.flashed?.frame, of: hosted))
     }
 
     @Test("closing the album gives up a reveal still waiting for its row")
@@ -292,18 +297,18 @@ extension AlbumGridRevealTests {
     @Test("asking again for a track already shown reveals it again")
     func repeatRevealFlashesAgain() async throws {
         let stage = Stage()
-        try await withGrid(stage) { hosted, albums in
-            let track = "\(albums.far)-t28"
-            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
-            try await revealed(track, in: hosted, stage)
-            hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
-            try await Wait.until { stage.flashed?.flashes == 2 }
-            try await hosted.settleAnswered(albums.list)
+        let hosted = try await fakeGrid(stage, preloaded: false)
+        defer { hosted.window.close() }
 
-            #expect(stage.revealing == nil)
-            #expect(stage.flashCount == 2)
-            #expect(try inView(stage.flashed?.frame, of: hosted))
-        }
+        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
+        try await revealed("grid-300-t28", in: hosted, stage)
+        hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
+        try await Wait.until { stage.flashed?.flashes == 2 }
+        try await hosted.settle()
+
+        #expect(stage.revealing == nil)
+        #expect(stage.flashCount == 2)
+        #expect(try inView(stage.flashed?.frame, of: hosted))
     }
 
     @Test("a reveal of an album the grid has no card of ends where it is")
@@ -368,6 +373,19 @@ extension AlbumGridRevealTests {
         let list: AlbumList
         var first: String { ids[0] }
         var far: String { ids[ids.count * 2 / 3] }
+    }
+
+    /// The grid over a fake list of 600 albums, `grid-0` to `grid-599`.
+    func fakeGrid(_ stage: Stage, preloaded: Bool) async throws
+        -> HostedAlbumGrid
+    {
+        try await HostedAlbumGrid.host(preloaded: preloaded) { list in
+            Harness(
+                stage: stage,
+                source: AlbumGridSource(list: list, sortCriteria: []),
+                state: nil
+            )
+        }
     }
 
     /// Whether `frame`, below the top of the detail, is wholly inside the
