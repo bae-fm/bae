@@ -22,13 +22,20 @@
                     .fixed(answers: answers, editText)
                 },
                 pictures: { _ in
-                    .fixed(
-                        BridgePersonPictures(
-                            pictures: pictures,
-                            count: UInt32(pictures.count)
-                        ),
-                        answers: answers
-                    )
+                    // The read counts in `answers` until it delivers.
+                    answers.change(by: 1)
+                    let answered = FixedAnswer()
+                    return PulledValues(read: {
+                        if answered.take() {
+                            answers.change(by: -1)
+                            return BridgePersonPictures(
+                                pictures: pictures,
+                                count: UInt32(pictures.count)
+                            )
+                        }
+                        try await Task.sleep(for: .seconds(3600))
+                        throw CancellationError()
+                    })
                 },
                 picture: { _, id in
                     .fixed(pictures.first { $0.pictureId == id })
