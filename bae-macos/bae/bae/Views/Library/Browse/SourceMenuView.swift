@@ -63,7 +63,7 @@ extension SourceMenuModel {
                 case .gives(let urls):
                     Row(
                         source: row.source,
-                        state: .gives(value: urls.joined(separator: ", "))
+                        state: .gives(value: urls.commaJoined ?? "")
                     ) { _ in pick(row.source, urls) }
                 case .asking:
                     Row(source: row.source, state: .asking) { _ in }

@@ -666,11 +666,9 @@ extension ShotScene {
                 BridgeLibraryLanguage(tag: "en", name: "English"),
                 BridgeLibraryLanguage(tag: "sv", name: "Svenska"),
             ],
-            showsLanguageControl: true,
             pictures: keptPicturesRows(person, keptPictures),
             keptSources: keptSources,
-            candidates: mergeCandidates,
-            preview: mergePreview(person)
+            merge: (candidates: mergeCandidates, preview: mergePreview(person))
         )
     }
 

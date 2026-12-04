@@ -9,15 +9,13 @@
         public static func fixed(
             editText:
                 @escaping @Sendable (BridgePersonEditTextRequest)
-                -> BridgePersonEditText? = { _ in nil },
-            languages: [BridgeLibraryLanguage] = [
-                BridgeLibraryLanguage(tag: "en", name: "English")
-            ],
-            showsLanguageControl: Bool,
-            pictures: [BridgePersonPicture] = [],
-            keptSources: Set<String> = [],
-            candidates: [BridgeMergeCandidate] = [],
-            preview: BridgeMergePreview? = nil
+                -> BridgePersonEditText?,
+            languages: [BridgeLibraryLanguage],
+            pictures: [BridgePersonPicture],
+            keptSources: Set<String>,
+            merge: (
+                candidates: [BridgeMergeCandidate], preview: BridgeMergePreview?
+            )
         ) -> PersonEditorReads {
             let answers = UnansweredCount()
             return PersonEditorReads(
@@ -29,7 +27,7 @@
                         BridgeLibraryLanguages(
                             languages: languages,
                             canChange: false,
-                            showsLanguageControl: showsLanguageControl
+                            showsLanguageControl: languages.count > 1
                         )
                     )
                 },
@@ -48,9 +46,9 @@
                     .fixed(keptSources.contains(url))
                 },
                 mergeFinder: { _, _ in
-                    .fixed(candidates, answers: answers)
+                    .fixed(merge.candidates, answers: answers)
                 },
-                mergePreview: { _, _ in .fixed(preview) }
+                mergePreview: { _, _ in .fixed(merge.preview) }
             )
         }
     }

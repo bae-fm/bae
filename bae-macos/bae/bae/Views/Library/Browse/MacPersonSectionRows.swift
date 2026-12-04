@@ -16,7 +16,7 @@ struct MacPersonSectionRows: View {
             MacArtistAlbumGrid(
                 positions: shown,
                 columns: columns,
-                epoch: AnyHashable(albums.loadEpoch),
+                epoch: albums.loadEpoch,
                 entry: { albums.row(at: $0) },
                 hold: { await albums.holdPage(containing: $0) }
             )

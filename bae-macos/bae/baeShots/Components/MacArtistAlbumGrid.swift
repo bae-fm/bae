@@ -20,7 +20,7 @@ extension ShotScene {
             MacArtistAlbumGrid(
                 positions: albums.count,
                 columns: MacArtistAlbumGrid.columns(in: wideColumn),
-                epoch: AnyHashable(0),
+                epoch: LoadEpoch(instance: ObjectIdentifier(UiStore.self)),
                 entry: { albums[$0] },
                 hold: { _ in }
             )

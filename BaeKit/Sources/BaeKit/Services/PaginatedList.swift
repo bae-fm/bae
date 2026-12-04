@@ -581,6 +581,10 @@ where Row.ID: Sendable {
 /// new sort or filter restarts each visible row's load.
 public struct LoadEpoch: Hashable {
     public let instance: ObjectIdentifier
+
+    public init(instance: ObjectIdentifier) {
+        self.instance = instance
+    }
 }
 
 // periphery:ignore
