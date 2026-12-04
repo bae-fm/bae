@@ -714,7 +714,7 @@ extension ShotScene {
             )
             let menu = MacMenu(
                 SourceMenuModel.popUpEntries(
-                    shot == .loading ? nil : model,
+                    model,
                     offline: PersonField.bio.offline,
                     none: PersonField.bio.none
                 ),
