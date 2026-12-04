@@ -54,8 +54,8 @@
 .bae-i-track-title, .bae-i-track-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-i-track-sub { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-track-time { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
-/* A track row off the album page: the cover in place of the number, as a library row sets it, 16 points in with 12 between its parts; History's time in a column before the cover, right-aligned, its list's heading set in to the covers' edge. */
-.bae-i-track-listed { gap: var(--space-group); padding: var(--space-compact) var(--space-edge); }
+/* A track row off the album page: the cover in place of the number, as a library row sets it, 16 points in with 12 between its parts; the 52-point minimum height includes the padding, so a row with a 44-point cover is 56 points tall; History's time in a column before the cover, right-aligned, its list's heading set in to the covers' edge. */
+.bae-i-track-listed { box-sizing: border-box; gap: var(--space-group); padding: var(--space-compact) var(--space-edge); }
 .bae-i-track-listed .bae-i-track-tap { gap: var(--space-group); }
 .bae-i-track-listed .bae-i-track-text { padding: 0; }
 .bae-i-track-timecol { flex: none; width: var(--bae-i-leadcol); text-align: end; color: var(--text-secondary); font-variant-numeric: tabular-nums; font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
