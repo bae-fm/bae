@@ -5,7 +5,7 @@
 //! iterates and draws what it gets.
 
 use super::pressing::{localized, verbatim};
-use super::{BridgeCreditRole, BridgeFile, BridgeReleaseRecord};
+use super::{BridgeCreditRole, BridgeReleaseRecord};
 use bae_views::album_detail as core;
 
 /// The page a name opens.
@@ -288,10 +288,6 @@ pub enum BridgeReleaseSection {
     Catalogs {
         records: Vec<BridgeReleaseRecord>,
     },
-    /// The files no track plays from.
-    Files {
-        files: Vec<BridgeFile>,
-    },
 }
 
 impl BridgeReleaseSection {
@@ -303,9 +299,6 @@ impl BridgeReleaseSection {
             core::ReleaseSection::Catalogs { records } => Self::Catalogs {
                 records: records.into_iter().map(BridgeReleaseRecord::from_core).collect(),
             },
-            core::ReleaseSection::Files { files } => {
-                Self::Files { files: files.into_iter().map(BridgeFile::from_core).collect() }
-            }
         }
     }
 }

@@ -422,7 +422,7 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
 }
 
 /// A release that states nothing shows the album's year, and no Release,
-/// Catalogs or Files section beyond what it has.
+/// Catalogs section beyond what it has.
 #[tokio::test]
 async fn a_release_that_states_no_year_shows_the_albums() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;

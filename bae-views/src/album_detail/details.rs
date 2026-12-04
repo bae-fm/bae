@@ -5,7 +5,6 @@
 //! apps iterate and draw: they test no emptiness, join no lists and pick no
 //! fallback.
 
-use super::FileDetail;
 use bae_records::records::details_rows::{
     DbDetailsCredit, DbDetailsWork, DbPerson, DbPersonPage, DbTrackRun, DbTrackWork,
 };
@@ -339,14 +338,10 @@ pub enum ReleaseSection {
     Catalogs {
         records: Vec<bae_catalogs::records::ReleaseRecord>,
     },
-    /// The files no track plays from.
-    Files {
-        files: Vec<FileDetail>,
-    },
 }
 
-/// An album's Details: its title and artist, then the release's facts, catalogs and
-/// files, then its credits and works, each section only when it has rows.
+/// An album's Details: its title and artist, then the release's facts and catalogs,
+/// then its credits and works, each section only when it has rows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseDetails {
     pub release_id: String,
@@ -399,9 +394,6 @@ impl ReleaseDetails {
             (!facts.is_empty()).then_some(ReleaseSection::Release { facts }),
             (!detail.records.is_empty())
                 .then_some(ReleaseSection::Catalogs { records: detail.records }),
-            (!detail.files.others.is_empty()).then(|| ReleaseSection::Files {
-                files: detail.files.others.into_iter().map(FileDetail::from_raw).collect(),
-            }),
         ]
         .into_iter()
         .flatten()

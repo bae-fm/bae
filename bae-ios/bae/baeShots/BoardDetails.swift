@@ -104,13 +104,6 @@ enum BoardDetails {
                     ),
                 ]
             ),
-            .files(
-                files: [
-                    file("Low Tide Hours.log", kind: .ripLog, size: 4_000),
-                    file("Low Tide Hours.cue", kind: .cueSheet, size: 2_000),
-                    file("booklet.pdf", kind: .pdf, size: 3_400_000),
-                ]
-            ),
         ]
     }
 
@@ -208,20 +201,6 @@ enum BoardDetails {
 
     private static func run(_ first: Int, _ last: Int) -> BridgeTrackRun {
         BridgeTrackRun(first: String(first), last: String(last), count: UInt32(last - first + 1))
-    }
-
-    private static func file(_ name: String, kind: BridgeFileKind, size: UInt64) -> BridgeFile {
-        BridgeFile(
-            id: BoardLibrary.id(name),
-            originalFilename: name,
-            name: name,
-            folder: nil,
-            kind: kind,
-            fileSize: size,
-            contentType: "application/octet-stream",
-            isImage: false,
-            audioFormat: nil
-        )
     }
 
     private static func url(_ text: String) -> URL {
