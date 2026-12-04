@@ -74,18 +74,20 @@ struct InlineFieldHeightTests {
     /// made of many hostings rather than one.
     @Test("every field is as tall as its own font, hosting after hosting")
     func everyFieldIsAsTallAsItsOwnFont() async throws {
-        // Title, album year, year and barcode, and a name and a catalog
-        // number per label row.
+        // Title, album year and year, a field per barcode row, and a name
+        // and a catalog number per label row.
         let release = try await OpenedRelease.open()
         defer { release.session.cancelTasks() }
-        let labelRows = release.session.values.pressing.labels.count
+        let pressing = release.session.values.pressing
+        let expectedFields =
+            3 + pressing.barcodes.count + 2 * pressing.labels.count
         for _ in 0..<40 {
             try await withHostedHeader(of: release) { _, host in
                 try await SnapshotTestSupport.settle(host)
                 let fields = SnapshotTestSupport.descendants(of: host)
                     .compactMap { $0 as? NSTextField }
                     .filter(\.isEditable)
-                #expect(fields.count == 4 + 2 * labelRows)
+                #expect(fields.count == expectedFields)
                 for field in fields {
                     #expect(
                         field.frame.height
