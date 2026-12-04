@@ -126,6 +126,65 @@ async fn a_merge_keeps_the_smaller_id_under_the_kept_name() {
     );
 }
 
+/// The artists' printed other names the first artist shows with.
+async fn other_names(records: &Records, artist: &str) -> Vec<String> {
+    let artist = artist.to_string();
+    let (names, _) = records
+        .store
+        .read(move |sql| {
+            let statement =
+                crate::records::artist_credit_names::OtherNamesOfArtistParams { artist };
+            Ok(bae_store::statement_row(&sql, &statement)?.listed.into_names())
+        })
+        .await
+        .unwrap();
+    names.into_iter().map(|name| name.credit.name).collect()
+}
+
+/// A merge keeps the dropped artist's own name as one of the survivor's other
+/// names, and its credits that linked no name keep printing it.
+#[tokio::test]
+async fn a_merge_keeps_the_dropped_artists_name_as_an_other_name() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    RecordsFixture::new()
+        .artist(FIRST, "First Name")
+        .artist(SECOND, "Second Name")
+        .album(SECOND_ALBUM, "Second Album", None, &[SECOND])
+        .write(&records)
+        .await;
+
+    records.merge_artists(FIRST, SECOND, KeptName::This).await.unwrap();
+
+    assert_eq!(
+        credit(&records, SECOND_ALBUM).await,
+        (FIRST.to_string(), "Second Name".to_string())
+    );
+    assert_eq!(other_names(&records, FIRST).await, ["Second Name"]);
+}
+
+/// A merge that keeps the dropped artist's name as the survivor's own adds no
+/// other name.
+#[tokio::test]
+async fn a_merge_under_the_dropped_artists_name_adds_no_other_name() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    RecordsFixture::new()
+        .artist(FIRST, "First Name")
+        .artist(SECOND, "Second Name")
+        .album(SECOND_ALBUM, "Second Album", None, &[SECOND])
+        .write(&records)
+        .await;
+
+    records.merge_artists(SECOND, FIRST, KeptName::This).await.unwrap();
+
+    assert_eq!(
+        credit(&records, SECOND_ALBUM).await,
+        (FIRST.to_string(), "Second Name".to_string())
+    );
+    assert!(other_names(&records, FIRST).await.is_empty());
+}
+
 /// Keeping the survivor's own name keeps its sort name too.
 #[tokio::test]
 async fn keeping_the_survivors_name_keeps_its_sort_name() {

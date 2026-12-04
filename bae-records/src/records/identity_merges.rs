@@ -3,8 +3,9 @@
 //! catalog ids and its bio and links in each language where the survivor has
 //! none, and the absorbed one stays, recorded as merged into the
 //! survivor (`artist_merges`, `label_merges`). Neither row is deleted and no
-//! credit or release label is rewritten: credits and release labels may name
-//! the absorbed one, and every read shows the survivor.
+//! credit or release label changes its artist: credits and release labels may
+//! name the absorbed one, and every read shows the survivor. An absorbed
+//! artist's own name stays printed as one of its other names.
 
 use super::*;
 use bae_store::WriteStatements as _;
@@ -119,12 +120,95 @@ coven::write!(
     "DELETE FROM artist_texts WHERE artist_id = :artist"
 );
 
+// The absorbed artist `from` becomes one of the printed names it keeps, so
+// its credits go on printing it, unless it folds to the survivor `to`'s own
+// name, which prints the same.
+coven::write!(
+    KeepAbsorbedName(to: &'p str, from: &'p str),
+    r#"
+    INSERT INTO artist_credits (artist_id, name_key, name, created_at)
+    SELECT absorbed.id, absorbed.name_key, absorbed.name, absorbed.created_at
+    FROM artists AS absorbed
+    JOIN artists AS survivor ON survivor.id = :to
+    WHERE absorbed.id = :from AND absorbed.name_key <> survivor.name_key
+    ON CONFLICT (artist_id, name_key) DO NOTHING
+"#
+);
+
+// The credits of `album_artists` of the absorbed artist `from` that link no printed
+// name link its own name, which the survivor `to` does not share.
+coven::write!(
+    LinkAbsorbedNameInAlbumArtists(to: &'p str, from: &'p str),
+    r#"
+    UPDATE album_artists
+    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+    WHERE artist_id = :from AND credit_key IS NULL
+      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
+"#
+);
+
+// The credits of `track_artists` of the absorbed artist `from` that link no printed
+// name link its own name, which the survivor `to` does not share.
+coven::write!(
+    LinkAbsorbedNameInTrackArtists(to: &'p str, from: &'p str),
+    r#"
+    UPDATE track_artists
+    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+    WHERE artist_id = :from AND credit_key IS NULL
+      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
+"#
+);
+
+// The credits of `release_artist_roles` of the absorbed artist `from` that link no printed
+// name link its own name, which the survivor `to` does not share.
+coven::write!(
+    LinkAbsorbedNameInReleaseArtistRoles(to: &'p str, from: &'p str),
+    r#"
+    UPDATE release_artist_roles
+    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+    WHERE artist_id = :from AND credit_key IS NULL
+      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
+"#
+);
+
+// The credits of `track_artist_roles` of the absorbed artist `from` that link no printed
+// name link its own name, which the survivor `to` does not share.
+coven::write!(
+    LinkAbsorbedNameInTrackArtistRoles(to: &'p str, from: &'p str),
+    r#"
+    UPDATE track_artist_roles
+    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+    WHERE artist_id = :from AND credit_key IS NULL
+      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
+"#
+);
+
+// The credits of `work_artists` of the absorbed artist `from` that link no printed
+// name link its own name, which the survivor `to` does not share.
+coven::write!(
+    LinkAbsorbedNameInWorkArtists(to: &'p str, from: &'p str),
+    r#"
+    UPDATE work_artists
+    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+    WHERE artist_id = :from AND credit_key IS NULL
+      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
+          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
+"#
+);
+
 /// Merge `merge.absorbed` into `merge.survivor` inside the caller's write.
 /// The survivor keeps the pictures of both, their rows naming the same coven
 /// files, so nothing is uploaded again; its main picture stays, and it takes
 /// the absorbed artist's when it had none. In each language the survivor
 /// keeps its own bio and links, and takes the absorbed artist's bio where it
-/// has no bio and the absorbed artist's links where it has no link.
+/// has no bio and the absorbed artist's links where it has no link. The
+/// absorbed artist's own name becomes one of the survivor's other names, which
+/// its credits that linked none now link, unless it folds to the survivor's
+/// own name.
 pub(crate) fn merge_artist_on(
     conn: &WriteContext<'_>,
     merge: &ArtistMerge<'_>,
@@ -146,6 +230,18 @@ pub(crate) fn merge_artist_on(
     )?;
     // The survivor is an artist this write read, and its id names one row.
     assert_eq!(changed, 1, "an artist merge updates exactly its surviving artist");
+    conn.run(&KeepAbsorbedNameParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&LinkAbsorbedNameInAlbumArtistsParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&LinkAbsorbedNameInTrackArtistsParams { to: merge.survivor, from: merge.absorbed })?;
+    conn.run(&LinkAbsorbedNameInReleaseArtistRolesParams {
+        to: merge.survivor,
+        from: merge.absorbed,
+    })?;
+    conn.run(&LinkAbsorbedNameInTrackArtistRolesParams {
+        to: merge.survivor,
+        from: merge.absorbed,
+    })?;
+    conn.run(&LinkAbsorbedNameInWorkArtistsParams { to: merge.survivor, from: merge.absorbed })?;
     // A chain that ended at the absorbed artist now ends at the survivor.
     conn.run(&MoveArtistMergesParams { survivor: merge.survivor, absorbed: merge.absorbed })?;
     conn.run(&InsertArtistMergeParams { absorbed: merge.absorbed, survivor: merge.survivor })?;

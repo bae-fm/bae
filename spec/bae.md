@@ -632,7 +632,9 @@ printed name of an artist is one row. A credit links one of them,
 or none to print the artist's own name; it is never text. Importing decides
 it once the artist is: a printed name that folds to the artist's own links
 none, any other links that name, added if new. A merged artist's credit
-prints the stored name it links, else the survivor's name. Credits with no
+prints the stored name it links, else the survivor's name. A merge makes the
+dropped artist's own name one of the survivor's other names, unless it folds to
+the name the survivor keeps, and its credits that linked none link it. Credits with no
 catalog id name no library artist: a name never matches an artist, its own or
 another, and the credit makes a new artist (§2.3, *Which artist a credit
 names*). Edit lists the names, and
@@ -752,7 +754,9 @@ kept pictures of both. The survivor's main picture stays its main picture, and a
 survivor with none takes the other's. In each language the survivor keeps
 its own bio and links, and takes the other artist's bio where it has no bio in
 that language and the other artist's links where it has no link in that
-language. The survivor then goes by the kept name, with the sort name of
+language. The dropped artist's own name becomes one of the survivor's other names,
+unless it folds to the kept name, and every credit of the dropped artist
+that linked no other name links it, so the credit goes on printing it. The survivor then goes by the kept name, with the sort name of
 the artist that had that name. A merge of an artist with itself, or of an
 artist deleted or merged away meanwhile, is refused.
 
