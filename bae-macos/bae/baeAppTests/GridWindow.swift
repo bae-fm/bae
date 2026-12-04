@@ -45,16 +45,39 @@ enum GridHost {
         return added
     }
 
-    /// The open library's services, once the app has opened it.
+    private static var libraryFailure: String?
+
+    /// The open library's services, once the app has opened it. When it does
+    /// not open, the failure says where the app stands and ends with its log,
+    /// and every later test fails with it at once.
     static func library() async throws -> MainAppMenuTarget {
-        try await Wait.until("the app to open its library", within: 30) {
-            guard case .home = delegate.screen else { return false }
-            return delegate.appService?.mainAppMenuTarget != nil
+        if let libraryFailure { throw LibraryNotOpen(reason: libraryFailure) }
+        do {
+            try await Wait.until("the app to open its library", within: 30) {
+                guard case .home = delegate.screen else { return false }
+                return delegate.appService?.mainAppMenuTarget != nil
+            }
+        }
+        catch {
+            let log =
+                (try? String(
+                    contentsOfFile: "/tmp/bae-app-tests/app.log",
+                    encoding: .utf8
+                )) ?? "no log"
+            let reason =
+                "\(error); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(log.suffix(4_000))"
+            libraryFailure = reason
+            throw LibraryNotOpen(reason: reason)
         }
         guard let target = delegate.appService?.mainAppMenuTarget else {
             preconditionFailure("the library closed while a test began")
         }
         return target
+    }
+
+    struct LibraryNotOpen: Error, CustomStringConvertible {
+        let reason: String
+        var description: String { reason }
     }
 
     private static var running = false
