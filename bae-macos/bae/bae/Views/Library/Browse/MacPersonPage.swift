@@ -128,6 +128,7 @@ struct MacPersonPage: View {
                             PersonMenu(onEdit: edit, onMerge: merge)
                         }
                         .offset(y: -6)
+                        .accessibilitySortPriority(1)
                     }
                     .frame(width: Self.sidebarWidth)
                     // The board lists the sidebar before the page's text.
@@ -135,6 +136,7 @@ struct MacPersonPage: View {
                     .accessibilitySortPriority(1)
                 }
                 .padding(.trailing, ThemeSpace.edge)
+                .accessibilityElement(children: .contain)
             }
             .reportsHeaderScroll()
         }
