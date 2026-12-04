@@ -1,14 +1,16 @@
-import BaeKit
-import SwiftUI
+import Foundation
+import Observation
 
 /// The live read of a subscription that an async call opens, such as what the
 /// sources a person's records lead to answer or where a catalog's search
 /// stands: it opens the subscription in a task and delivers each value.
 @MainActor
 @Observable
-final class AsyncSubscriptionReader<Value: Sendable> {
+public final class AsyncSubscriptionReader<Value: Sendable> {
     /// The latest value; `nil` until the read delivers its first.
-    private(set) var value: Value?
+    public private(set) var value: Value?
+
+    public init() {}
 
     @ObservationIgnored
     private var stop: (() -> Void)?
@@ -18,7 +20,7 @@ final class AsyncSubscriptionReader<Value: Sendable> {
     /// Read what `subscribe` opens, ending the read before. The value stays
     /// until the new read delivers its first, so a screen keeps drawing the
     /// last answer.
-    func open(
+    public func open(
         _ subscribe: @escaping @Sendable () async throws -> PulledValues<Value>,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
@@ -46,7 +48,7 @@ final class AsyncSubscriptionReader<Value: Sendable> {
     }
 
     /// End the read and forget the value.
-    func close() {
+    public func close() {
         endRead()
         value = nil
     }
