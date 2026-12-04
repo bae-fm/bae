@@ -95,14 +95,12 @@
             )
             try await stream.startCapture()
             self.stream = stream
-            isRecording = true
         }
 
         /// Ends the recording of the window.
         func stop() async {
             guard let stream else { return }
             self.stream = nil
-            isRecording = false
             do {
                 try await stream.stopCapture()
             }

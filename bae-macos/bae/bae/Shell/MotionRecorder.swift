@@ -27,7 +27,7 @@
         let folder: URL
         @ObservationIgnored
         var window: NSWindow?
-        @ObservationIgnored
+        /// The stream of the window's pictures while it runs.
         var stream: SCStream?
         @ObservationIgnored
         let output = DispatchQueue(label: "MotionRecorder.frames")
@@ -89,7 +89,7 @@
         }
 
         /// Whether the stream of the window's pictures runs.
-        var isRecording = false
+        var isRecording: Bool { stream != nil }
         /// Why the window is not recorded, when it is not.
         var failure: String?
 
