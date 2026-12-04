@@ -18,17 +18,17 @@ struct ImportOnlineBrowserTests {
             // A row with a draft, which a typed title changes. The list is
             // not narrowed: a title the filter does not match would drop the
             // row, and the selection with it.
-            let (position, row) = try #require(
+            let (_, row) = try #require(
                 ImportListHosting.firstDraftRow(in: app.slot),
                 "a row with a draft among the first rows"
             )
             let key = row.candidateKey
-            let before = try #require(app.slot.list?.row(at: position))
             app.slot.selection.select([key])
             let store = app.service.importStore
             try await Wait.until("the candidate's detail to arrive") {
                 store.candidate(forKey: key) != nil
             }
+            let detail = store.candidate(forKey: key)
             var moves: [PaneMove] = []
             let view = ImportOnlineMetadataBrowser(
                 candidateKey: key,
@@ -45,11 +45,8 @@ struct ImportOnlineBrowserTests {
                     .albumTitle,
                     "Typed \(UUID().uuidString)"
                 )
-                // The typed title reaches the list's row and the candidate's
-                // detail from the same write: wait for the row.
-                try await Wait.until("the typed title to reach the list") {
-                    app.slot.list?.row(at: position).map { $0 != before }
-                        ?? false
+                try await Wait.until("the new detail to reach the store") {
+                    store.candidate(forKey: key) != detail
                 }
                 try await SnapshotTestSupport.settle(host)
 

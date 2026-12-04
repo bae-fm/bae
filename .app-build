@@ -113,9 +113,11 @@ test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # A window test hosts a view or opens one window of the started bae and answers
 # on the events it waits on, so each takes well under a second; they ran 5 s or
-# less before they moved here. The first test of a run also waits for the app to
-# open its library with the fixture's 200 import candidates, which took 5 to 6 s
-# before that test's own steps, so the limit is 10 s.
+# less before they moved here. Whichever test a run starts with also waits for
+# the app to finish opening its library, which writes the fixture's 200 import
+# candidates through awaited store writes one at a time; that took 5 to 6 s
+# before the test's own steps. Which test starts a run is not known beforehand,
+# so every test gets 10 s.
 test-time mac:app 10s 3s
 test mac:grid ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # Each grid motion test opens a window on the virtual display, builds the
