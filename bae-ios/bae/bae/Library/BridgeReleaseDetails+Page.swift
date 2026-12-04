@@ -46,8 +46,27 @@ extension BridgeReleaseDetails {
         releaseSections.flatMap { section -> [IosReleaseLink] in
             guard case .catalogs(let records) = section else { return [] }
             return records.map {
-                IosReleaseLink(name: bridgeCatalogName(catalog: $0.catalog), url: $0.url)
+                IosReleaseLink(
+                    name: bridgeCatalogName(catalog: $0.catalog),
+                    site: $0.catalog.site,
+                    url: $0.url
+                )
             }
+        }
+    }
+}
+
+extension BridgeCatalog {
+    /// The mark a link to the catalog draws: the catalog's own where the link
+    /// marks have one, else the Website's globe.
+    fileprivate var site: BridgeLinkSite {
+        switch self {
+        case .musicBrainz: .musicBrainz
+        case .discogs: .discogs
+        case .allMusic: .allMusic
+        case .bandcamp: .bandcamp
+        case .wikidata: .wikidata
+        case .appleMusic, .deezer, .genius, .musikSammler, .rateYourMusic, .spotify: .website
         }
     }
 }

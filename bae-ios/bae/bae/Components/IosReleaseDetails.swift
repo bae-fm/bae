@@ -19,9 +19,11 @@ struct IosReleaseCreditsSection: Hashable {
     let rows: [IosReleaseCredit]
 }
 
-/// A link to a site that describes the release: its name and where it goes.
+/// A link to a site that describes the release: its name, the mark of its
+/// site and where it goes.
 struct IosReleaseLink: Hashable {
     let name: String
+    let site: BridgeLinkSite
     let url: URL
 }
 
@@ -172,10 +174,7 @@ private struct IosReleaseLinkRow: View {
             openURL(link.url)
         } label: {
             HStack(spacing: ThemeSpace.group) {
-                Image(systemName: "globe")
-                    .themeIcon(.medium)
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
+                SiteMark(link.site)
                 Text(verbatim: link.name)
                     .themeText(.body)
                     .foregroundStyle(Theme.accent)
