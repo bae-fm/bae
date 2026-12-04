@@ -42,8 +42,15 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
                 }
                 while !changed.woken {
                     // A library that does not open leaves each test to fail
-                    // with the app's log (`GridHost.library`).
-                    guard !deadline.woken else { return }
+                    // with the app's log (`GridHost.library`); the run's own
+                    // log says here how long it waited.
+                    guard !deadline.woken else {
+                        NSLog(
+                            "the app did not open its library in %d s",
+                            Int(Self.seconds)
+                        )
+                        return
+                    }
                     RunLoop.current.run(mode: .default, before: .distantFuture)
                 }
             }
