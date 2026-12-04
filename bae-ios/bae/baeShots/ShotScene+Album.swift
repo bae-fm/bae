@@ -222,14 +222,16 @@ extension BridgeAlbumDetail {
 
 extension UIView {
     /// Whether the page's scroll view, once its content is tall enough, has
-    /// scrolled `points` down: a call that finds it not there scrolls it and
-    /// answers no, so the next call draws.
+    /// scrolled `points` down, or as far as its content allows when that is
+    /// less: a call that finds it not there scrolls it and answers no, so the
+    /// next call draws.
     fileprivate func pageScrolled(by points: CGFloat) -> Bool {
         guard let scroll = tallestScrollView(),
-            scroll.contentSize.height > scroll.bounds.height + points
+            scroll.contentSize.height > scroll.bounds.height
         else { return false }
-        guard scroll.contentOffset.y == points else {
-            scroll.setContentOffset(CGPoint(x: 0, y: points), animated: false)
+        let target = min(points, scroll.contentSize.height - scroll.bounds.height)
+        guard scroll.contentOffset.y == target else {
+            scroll.setContentOffset(CGPoint(x: 0, y: target), animated: false)
             return false
         }
         return true
