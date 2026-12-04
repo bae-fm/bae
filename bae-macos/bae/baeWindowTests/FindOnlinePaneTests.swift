@@ -60,7 +60,10 @@ struct FindOnlinePaneTests {
         )
         #expect(state.needsYou == nil)
         let note = try #require(state.folderCheck?.localizedText)
-        #expect(note.contains("The release lists no tracks"), note)
+        #expect(
+            note.contains("The release lists no tracks"),
+            Comment(rawValue: note)
+        )
     }
 
     /// A folder waiting on the person opens its page with one sentence
@@ -73,7 +76,7 @@ struct FindOnlinePaneTests {
         let matches = BridgeNeedsYouReason.matches(count: 2)
         #expect(
             matches.sentence.localizedCaseInsensitiveContains("could be this"),
-            matches.sentence
+            Comment(rawValue: matches.sentence)
         )
         #expect(
             FindOnlineAutomaticSection.keepOwnDraftTitle(matches)
