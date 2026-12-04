@@ -113,6 +113,9 @@ struct IosTrackMore: View {
                 .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
                 .contentShape(.rect)
         }
+        // iOS opens the menu upward where it fits and then lists its items in
+        // reverse; the spec fixes their order.
+        .menuOrder(.fixed)
         .accessibilityLabel(label)
     }
 }
