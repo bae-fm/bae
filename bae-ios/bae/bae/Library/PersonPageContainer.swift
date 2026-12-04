@@ -23,16 +23,13 @@ struct PersonPageContainer: View {
     }
 }
 
-/// What the page opens over itself: nothing, or one step of an edit or a
-/// merge.
+/// What the page opens over itself: nothing, the editor or the merge.
 private enum PersonTask: Equatable {
     case none
-    /// The Edit artist sheet.
+    /// The Edit sheet.
     case editing
-    /// The sheet that finds the other artist of a merge.
-    case pickingMerge
-    /// The alert that asks which name the merge with `other` keeps.
-    case confirmingMerge(other: BridgeArtistSummary)
+    /// The Merge sheet, which finds the other person and confirms the merge.
+    case merging
 }
 
 /// The page as its header read answered, with what its More menu opens.
@@ -53,8 +50,6 @@ private struct PersonPage: View {
 
     @Environment(\.openURL)
     private var openURL
-    @Environment(Library.self)
-    private var library
     @Environment(SessionMessages.self)
     private var messages
     @Environment(BugReports.self)
@@ -68,7 +63,7 @@ private struct PersonPage: View {
             if case .read = state {
                 IosMoreMenu {
                     Button("Edit…") { task = .editing }
-                    Button("Merge…") { task = .pickingMerge }
+                    Button("Merge…") { task = .merging }
                 }
             }
         } content: {
@@ -89,24 +84,12 @@ private struct PersonPage: View {
         }
         .sheet(isPresented: isShown(.editing)) {
             if case .read(let head) = state {
-                ArtistEditSheet(artistId: head.artistId, name: head.name, picture: head.picture)
+                PersonEditSheet(head: head)
             }
         }
-        .sheet(isPresented: isShown(.pickingMerge)) {
+        .sheet(isPresented: isShown(.merging)) {
             if case .read(let head) = state {
-                ArtistMergeSheet(artistId: head.artistId, name: head.name) { other in
-                    task = .confirmingMerge(other: other)
-                }
-            }
-        }
-        .overlay {
-            if case .read(let head) = state, case .confirmingMerge(let other) = task {
-                ArtistMergeAlert(
-                    name: head.name,
-                    other: other,
-                    isPresented: isShown(task),
-                    onMerge: { merge(head, with: other, keeping: $0) }
-                )
+                PersonMergeSheet(artistId: head.artistId, name: head.name)
             }
         }
         .overlay {
@@ -139,18 +122,6 @@ private struct PersonPage: View {
             get: { task == shown },
             set: { if !$0, task == shown { task = .none } }
         )
-    }
-
-    private func merge(
-        _ head: BridgePersonHead,
-        with other: BridgeArtistSummary,
-        keeping kept: BridgeKeptName
-    ) {
-        let merge = library.artistWrites.merge
-        let (artistId, otherId) = (head.artistId, other.artistId)
-        messages.perform("merge artist \(artistId) with \(otherId)") {
-            try await merge(artistId, otherId, kept)
-        }
     }
 
     /// Open the address `link` goes to. An address core handed over that is no

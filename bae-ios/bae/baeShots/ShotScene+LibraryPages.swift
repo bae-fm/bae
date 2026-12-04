@@ -82,14 +82,20 @@ extension ShotScene {
     }
 
     /// `page`'s person page, opened from `back`, scrolled `scrolled` points
-    /// and with the Open link? question over it when `asking`.
-    private static func personPage(
+    /// and with the Open link? question over it when `asking`, or with the
+    /// sheet `sheet` over it, drawn once `isSheetDrawn` holds. `prepare` sets
+    /// what the scene's sheet reads in the library, before the page opens.
+    static func personPage(
         _ page: BoardPerson.Page,
         back: String = "Artists",
         scrolled: CGFloat = 0,
-        asking: Bool = false
+        asking: Bool = false,
+        sheet: AnyView? = nil,
+        prepare: (ShotLibrary) -> Void = { _ in },
+        isSheetDrawn: @escaping @MainActor (UIView) -> Bool = { _ in true }
     ) -> ShotStage {
         let shot = ShotLibrary(elapsed: 72, track: .glassWeather)
+        prepare(shot)
         let head = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (id: String) in id == page.head.artistId ? page.head : nil
@@ -128,7 +134,18 @@ extension ShotScene {
             )
         )
         shot.playing()
-        let screen = PersonPageContainer(personId: page.head.artistId, back: Text(verbatim: back))
+        let container = PersonPageContainer(
+            personId: page.head.artistId,
+            back: Text(verbatim: back)
+        )
+        if let sheet {
+            return shot.stage(
+                container.sheet(isPresented: .constant(true)) { sheet },
+                isDrawn: { $0.windowPresentsSheets(1) && isSheetDrawn($0) }
+            )
+        }
+        let screen =
+            container
             .overlay {
                 if asking {
                     OpenLinkAlert(

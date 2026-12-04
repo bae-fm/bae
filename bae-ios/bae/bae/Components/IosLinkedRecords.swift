@@ -1,0 +1,62 @@
+import BaeKit
+import SwiftUI
+
+/// The catalog records a person is linked to, last in the editor: a chip for
+/// each record, which opens the record's catalog page, then Link <catalog>…
+/// for a catalog the person has no record in yet (a person links at most one
+/// record in each catalog), and a line that says a wrong link comes from a
+/// release's credit. A linked record cannot be removed here.
+struct IosLinkedRecords: View {
+    let records: [BridgeLinkedRecord]
+    /// The catalogs the person links no record in, which offer Link.
+    let unlinked: [BridgeLookupCatalog]
+    let open: (BridgeLinkedRecord) -> Void
+    let link: (BridgeLookupCatalog) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.group) {
+            FlowLayout(spacing: ThemeSpace.group, rowSpacing: ThemeSpace.group) {
+                ForEach(records, id: \.url) { record in
+                    Button {
+                        open(record)
+                    } label: {
+                        chip(record)
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(unlinked, id: \.self) { catalog in
+                    Button {
+                        link(catalog)
+                    } label: {
+                        Text("Link \(bridgeLookupCatalogName(catalog: catalog))…")
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Text(
+                "A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz."
+            )
+            .themeText(.detail)
+            .foregroundStyle(Theme.textTertiary)
+        }
+    }
+
+    private func chip(_ record: BridgeLinkedRecord) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
+            Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
+                .themeText(.heading)
+            Text(verbatim: record.recordId)
+                .themeText(.detail)
+                .foregroundStyle(Theme.textTertiary)
+            Text(verbatim: "↗")
+                .themeText(.detail)
+                .foregroundStyle(Theme.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, ThemeSpace.compact)
+        .padding(.leading, ThemeSpace.fieldInset)
+        .padding(.trailing, ThemeSpace.related)
+        .background(Theme.well, in: .rect(cornerRadius: ThemeRadius.chip))
+    }
+}

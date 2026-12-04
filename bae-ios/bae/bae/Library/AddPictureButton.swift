@@ -1,0 +1,73 @@
+import BaeKit
+import PhotosUI
+import SwiftUI
+import os.log
+
+private let logger = Logger.bae("AddPictureButton")
+
+/// The editor's Add picture… button: it opens the system's photo picker, and
+/// the photo the person picks becomes a kept picture of the person. A photo
+/// the photo library can't hand over, or whose bytes are no image, is the
+/// person's to hear of.
+struct AddPictureButton: View {
+    let artistId: String
+
+    @Environment(PersonWrites.self)
+    private var writes
+    @Environment(SessionMessages.self)
+    private var messages
+
+    @State
+    private var isPickerShown = false
+    /// The read of the photo the person picked last.
+    @State
+    private var loading: Task<Void, Never>?
+
+    var body: some View {
+        IosButton(Text("Add picture…"), kind: .tinted) {
+            isPickerShown = true
+        }
+        .photosPicker(isPresented: $isPickerShown, selection: picking, matching: .images)
+        .onDisappear { loading?.cancel() }
+    }
+
+    /// The photo picker's selection, which holds nothing: each photo the
+    /// person picks is read as they pick it, the same photo again too, and a
+    /// new pick ends the read of the one before.
+    private var picking: Binding<PhotosPickerItem?> {
+        Binding(
+            get: { nil },
+            set: { item in
+                guard let item else { return }
+                loading?.cancel()
+                loading = Task { await keep(item) }
+            }
+        )
+    }
+
+    private func keep(_ item: PhotosPickerItem) async {
+        do {
+            let bytes = try await item.loadTransferable(type: Data.self)
+            guard !Task.isCancelled else { return }
+            guard let bytes, UIImage(data: bytes) != nil else {
+                logger.error("The picked photo handed over no image")
+                messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
+                return
+            }
+            let (artistId, keepPicture) = (artistId, writes.keepPicture)
+            messages.perform("keep a picture of person \(artistId)") {
+                _ = try await keepPicture(artistId, bytes)
+            }
+        }
+        catch {
+            guard !Task.isCancelled else { return }
+            logger.error("Could not read the picked photo: \(String(reflecting: error))")
+            messages.show(
+                DisplayError(
+                    line: String(localized: "Could not read that picture."),
+                    detail: error.localizedDescription
+                )
+            )
+        }
+    }
+}

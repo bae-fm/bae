@@ -54,6 +54,10 @@ final class ShotLibrary {
     var library = Library()
     /// The reads of the Details page and of a track's Credits.
     var albumDetailsReads = AlbumDetailsReads()
+    /// The reads, writes and sources of a person's editor and merge.
+    var personEditorReads = PersonEditorReads()
+    var personWrites = PersonWrites()
+    var personSources = PersonSources()
     /// The bytes of each release a pin downloads, which a pin control
     /// draws.
     var downloadStore = DownloadStore()
@@ -206,6 +210,9 @@ final class ShotLibrary {
                 .environment(Cast.stub())
                 .environment(library)
                 .environment(albumDetailsReads)
+                .environment(personEditorReads)
+                .environment(personWrites)
+                .environment(personSources)
                 .environment(images)
                 .environment(playbackStore)
                 .environment(castStore)

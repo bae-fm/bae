@@ -15,6 +15,11 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     /// What this iPhone keeps, which Settings and Storage follow.
     let deviceStorage: DeviceStorageStore
     let albumDetailsReads: AlbumDetailsReads
+    /// The reads and writes of a person's editor and merge.
+    let personEditorReads: PersonEditorReads
+    let personWrites: PersonWrites
+    /// What the sources of a person's linked records give the editor.
+    let personSources: PersonSources
     /// What the library's screens do to the session itself.
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
@@ -73,6 +78,9 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         settingsCalls = SettingsCalls(handle: appHandle)
         deviceStorage = DeviceStorageStore(handle: appHandle, showError: { messages.show($0) })
         albumDetailsReads = AlbumDetailsReads(handle: appHandle)
+        personEditorReads = PersonEditorReads(handle: appHandle)
+        personWrites = PersonWrites(handle: appHandle)
+        personSources = PersonSources(handle: appHandle)
         super
             .init(
                 appHandle: appHandle,
@@ -105,6 +113,9 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(settingsCalls)
             .environment(deviceStorage)
             .environment(albumDetailsReads)
+            .environment(personEditorReads)
+            .environment(personWrites)
+            .environment(personSources)
             .environment(\.sessionActions, actions)
     }
 }

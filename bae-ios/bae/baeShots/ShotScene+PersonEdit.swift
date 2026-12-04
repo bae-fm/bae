@@ -1,0 +1,291 @@
+import SwiftUI
+
+@testable import BaeKit
+@testable import baeViews
+
+extension ShotScene {
+    /// A person's editor and merge over the person's page
+    /// (`ios.library.person-edit.`, `ios.library.person.merge`), and the page
+    /// after a merge, as the boards draw them.
+    static let personEditScenes: [ShotScene] = [
+        ShotScene(id: "ios.library.person-edit") { editor() },
+        ShotScene(id: "ios.library.person-edit.loading") { editor(opening: .bio, menu: .loading) },
+        ShotScene(id: "ios.library.person-edit.sources") { editor(opening: .bio, menu: .loaded) },
+        ShotScene(id: "ios.library.person-edit.offline") { editor(opening: .bio, menu: .offline) },
+        ShotScene(id: "ios.library.person-edit.svenska") { editor(language: "sv") },
+        ShotScene(id: "ios.library.person-edit.other-names") { editor(otherNames: true) },
+        ShotScene(id: "ios.library.person.merge") { merger(text: "Mara") },
+        ShotScene(id: "ios.library.person.merge-confirm") { merger(picked: "Mara Quil") },
+        ShotScene(id: "ios.library.person.merged") {
+            personPage(BoardPerson.maraMerged)
+        },
+    ]
+
+    /// What a field's source menu shows in the editor's scene.
+    private enum SourceMenuShot {
+        case loading, loaded, offline
+    }
+
+    /// Juno Vale's editor over her page, with the bio's menu open when
+    /// `opening` is set, in the library language `language`, listing two other
+    /// names when `otherNames`.
+    private static func editor(
+        opening: PersonField? = nil,
+        menu: SourceMenuShot = .loaded,
+        language: String? = nil,
+        otherNames: Bool = false
+    ) -> ShotStage {
+        let page = BoardPerson.juno
+        let head = BridgePersonHead(
+            artistId: page.head.artistId,
+            name: page.head.name,
+            picture: page.head.picture,
+            alsoCreditedAs: otherNames
+                ? [
+                    BridgeCreditName(key: "j-vale", name: "J. Vale"),
+                    BridgeCreditName(key: "juno-v", name: "Juno V."),
+                ] : nil,
+            linked: [
+                BridgeLinkedRecord(
+                    catalog: .discogs,
+                    recordId: "284731",
+                    url: "https://www.discogs.com/artist/284731"
+                )
+            ],
+            unlinked: [.musicBrainz]
+        )
+        let links = page.shownText.links ?? []
+        return personPage(
+            Self.page(page, head: head),
+            sheet: AnyView(PersonEditSheet(head: head, language: language, openField: opening)),
+            prepare: { shot in
+                shot.personEditorReads = .fixed(
+                    editText: {
+                        editText(
+                            bio: page.shownText.bio?.text ?? "",
+                            links: links,
+                            language: $0.language
+                        )
+                    },
+                    pictures: [
+                        BridgePersonPicture(
+                            pictureId: "1",
+                            image: BoardArtwork.ref(head.name, type: .artist),
+                            isMain: true,
+                            originUrl: nil
+                        ),
+                        BridgePersonPicture(
+                            pictureId: "2",
+                            image: BoardArtwork.ref("Glass Weather"),
+                            isMain: false,
+                            originUrl: nil
+                        ),
+                    ],
+                    keptSources: [],
+                    merge: (candidates: [], preview: nil),
+                    answers: shot.answers
+                )
+                let answers = shot.answers
+                let menus = sourceMenus(menu)
+                shot.personSources = PersonSources(
+                    menus: { _, _ in .fixed(menus, answers: answers) }
+                )
+            },
+            isSheetDrawn: { _ in true }
+        )
+    }
+
+    /// `page` with `head` as its header.
+    private static func page(_ page: BoardPerson.Page, head: BridgePersonHead) -> BoardPerson.Page {
+        BoardPerson.Page(
+            head: head,
+            sections: page.sections,
+            shownText: page.shownText,
+            albums: page.albums,
+            people: page.people,
+            works: page.works
+        )
+    }
+
+    /// The bio and links the editor's fields show in a language.
+    nonisolated private static func editText(
+        bio: String,
+        links: [BridgeWebLink],
+        language: String?
+    ) -> BridgePersonEditText {
+        let swedish = language == "sv"
+        return BridgePersonEditText(
+            nameSource: .discogs,
+            linksSource: .discogs,
+            language: swedish ? "sv" : "en",
+            bio: BridgePersonBio(
+                text: swedish
+                    ? "Juno Vale är en sångerska och pianist som skriver långsamma, nära sånger för röst och piano."
+                    : bio,
+                source: .wikipedia
+            ),
+            links: links,
+            languages: [("en", "English"), ("sv", "Svenska")]
+                .map { tag, name in
+                    BridgeEditLanguage(
+                        tag: tag,
+                        name: name,
+                        selected: tag == (swedish ? "sv" : "en")
+                    )
+                }
+        )
+    }
+
+    /// What core hands the editor's source menus: the three sources'
+    /// answers, the sources still being asked, or none reached.
+    private static func sourceMenus(_ shot: SourceMenuShot) -> BridgePersonSourceMenus {
+        let sources: [BridgePersonSource] = [.wikipedia, .discogs, .musicBrainz]
+        switch shot {
+        case .loading:
+            let rows = sources.map { BridgeTextMenuRow(source: $0, state: .asking) }
+            let links = sources.map { BridgeLinksMenuRow(source: $0, state: .asking) }
+            return BridgePersonSourceMenus(
+                name: BridgeTextMenu(rows: rows, unreachable: nil),
+                bio: BridgeTextMenu(rows: rows, unreachable: nil),
+                links: BridgeLinksMenu(rows: links, unreachable: nil)
+            )
+        case .offline:
+            let text = BridgeTextMenu(rows: [], unreachable: [.wikipedia, .discogs])
+            return BridgePersonSourceMenus(
+                name: text,
+                bio: text,
+                links: BridgeLinksMenu(rows: [], unreachable: [.wikipedia, .discogs])
+            )
+        case .loaded:
+            let none = BridgeTextMenu(rows: [], unreachable: nil)
+            return BridgePersonSourceMenus(
+                name: none,
+                bio: BridgeTextMenu(
+                    rows: [
+                        BridgeTextMenuRow(
+                            source: .wikipedia,
+                            state: .gives(
+                                value:
+                                    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
+                            )
+                        ),
+                        BridgeTextMenuRow(
+                            source: .discogs,
+                            state: .gives(
+                                value:
+                                    "Singer and pianist from Bergen. Records for Northlight Recordings."
+                            )
+                        ),
+                        BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
+                    ],
+                    unreachable: nil
+                ),
+                links: BridgeLinksMenu(rows: [], unreachable: nil)
+            )
+        }
+    }
+
+    // MARK: - Merge
+
+    /// Mara Quill's page with the merge sheet over it: the finder with `text`
+    /// typed, or, once `picked` is set, the confirmation of the merge with
+    /// that person.
+    private static func merger(text: String = "", picked: String? = nil) -> ShotStage {
+        let page = BoardPerson.maraGuitarist
+        let name = page.head.name
+        return personPage(
+            page,
+            sheet: AnyView(
+                PersonMergeSheet(
+                    artistId: page.head.artistId,
+                    name: name,
+                    text: text,
+                    picked: picked
+                )
+            ),
+            prepare: { shot in
+                let answers = shot.answers
+                let preview = mergePreview(page)
+                shot.personEditorReads = PersonEditorReads(
+                    mergeFinder: { _, _ in .fixed(mergeCandidates, answers: answers) },
+                    mergePreview: { _, _ in .fixed(preview, answers: answers) }
+                )
+            },
+            isSheetDrawn: { picked != nil || $0.windowHoldsFocus }
+        )
+    }
+
+    /// The people the merge's finder finds for Mara.
+    private static var mergeCandidates: [BridgeMergeCandidate] {
+        [
+            mergeCandidate(
+                "Mara Quil",
+                picture: false,
+                sections: [role("Guitar"), role("Producer")]
+            ),
+            mergeCandidate("Mara Quill Quartet", picture: true, sections: [.albums]),
+        ]
+    }
+
+    private static func role(_ name: String) -> BridgePersonSectionKind {
+        .role(
+            heading: BridgeCreditRole.word(name),
+            role: BridgePersonRoleKey(role: name.lowercased(), roleWords: nil)
+        )
+    }
+
+    private static func mergeCandidate(
+        _ name: String,
+        picture: Bool,
+        sections: [BridgePersonSectionKind]
+    ) -> BridgeMergeCandidate {
+        BridgeMergeCandidate(
+            found: BridgeArtistSearchResult(
+                artist: BridgeExistingArtist(
+                    artistId: BoardLibrary.id(name),
+                    name: name,
+                    sortName: nil,
+                    musicbrainzArtistId: nil,
+                    discogsArtistId: nil
+                ),
+                image: picture ? BoardArtwork.ref(name, type: .artist) : nil,
+                matchedCreditName: nil
+            ),
+            sections: sections
+        )
+    }
+
+    /// What merging Mara Quill and Mara Quil shows: the two people's sections
+    /// and the page they become.
+    private static func mergePreview(_ page: BoardPerson.Page) -> BridgeMergePreview {
+        func head(_ name: String, picture: Bool) -> BridgePersonHead {
+            BridgePersonHead(
+                artistId: BoardLibrary.id(name),
+                name: name,
+                picture: picture ? BoardArtwork.ref(name, type: .artist) : nil,
+                alsoCreditedAs: nil,
+                linked: [],
+                unlinked: []
+            )
+        }
+        func counted(_ sections: [(BridgePersonSectionKind, UInt64)]) -> [BridgeMergeSection] {
+            sections.map { BridgeMergeSection(kind: $0, count: $1) }
+        }
+        return BridgeMergePreview(
+            first: BridgeMergePerson(
+                head: head("Mara Quill", picture: true),
+                sections: counted([(.albums, 24), (.works, 31), (role("Guitar"), 14)])
+            ),
+            second: BridgeMergePerson(
+                head: head("Mara Quil", picture: false),
+                sections: counted([(role("Guitar"), 1), (role("Producer"), 1)])
+            ),
+            merged: BridgeMergedPage(
+                picture: BoardArtwork.ref("Mara Quill", type: .artist),
+                sections: counted([
+                    (.albums, 24), (.works, 31), (role("Guitar"), 15), (role("Producer"), 1),
+                ])
+            )
+        )
+    }
+}

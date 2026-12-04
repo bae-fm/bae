@@ -6,7 +6,7 @@ import Foundation
 /// Lindqvist, a composer; and Northlight String Quartet, a band.
 enum BoardPerson {
     /// The sites the Juno Vale board links, in the board's order.
-    private static let junoSites: [(url: String, site: BridgeLinkSite)] = [
+    static let junoSites: [(url: String, site: BridgeLinkSite)] = [
         ("https://en.wikipedia.org/wiki/Juno_Vale", .wikipedia),
         ("https://junovale.example/", .website),
         ("https://junovale.bandcamp.com/", .bandcamp),
@@ -21,7 +21,7 @@ enum BoardPerson {
     ]
 
     /// What a person's page lists besides the person's name.
-    private struct Content {
+    struct Content {
         let bio: String
         let links: [(url: String, site: BridgeLinkSite)]
         let albums: [BridgeAlbumAppearance]
@@ -32,6 +32,11 @@ enum BoardPerson {
         /// lists only the first five of them.
         var albumCount: Int?
         var workCount: Int?
+        /// How many albums a role section has in all, by role, when the page
+        /// lists only the first of them.
+        var roleCounts: [String: Int] = [:]
+        /// The names the person's credits print besides their own.
+        var alsoCreditedAs: [BridgeCreditName]?
         let roles: [(role: String, albums: [BridgeAlbumAppearance])]
     }
 
@@ -156,7 +161,7 @@ enum BoardPerson {
 
     /// The page of `name`: its header, the sections its albums, works and
     /// roles make, and its bio and links in English.
-    private static func page(_ name: String, _ content: Content) -> Page {
+    static func page(_ name: String, _ content: Content) -> Page {
         let (bio, links, albums) = (content.bio, content.links, content.albums)
         let (works, roles) = (content.works, content.roles)
         var sections: [BridgePersonSection] = []
@@ -191,7 +196,7 @@ enum BoardPerson {
                 heading: BridgeCreditRole.word(role),
                 role: BridgePersonRoleKey(role: role.lowercased(), roleWords: nil)
             )
-            sections.append(section(kind, count: rows.count))
+            sections.append(section(kind, count: content.roleCounts[role] ?? rows.count))
             albumRows[kind] = rows
         }
         return Page(
@@ -199,7 +204,7 @@ enum BoardPerson {
                 artistId: BoardLibrary.id(name),
                 name: name,
                 picture: BoardArtwork.ref(name, type: .artist),
-                alsoCreditedAs: nil,
+                alsoCreditedAs: content.alsoCreditedAs,
                 linked: [],
                 unlinked: []
             ),

@@ -1,0 +1,26 @@
+import BaeKit
+import SwiftUI
+
+/// The person editor's body: its fields, section labels, kept pictures, other
+/// names and linked records in one column, with room for a source menu to
+/// open over it. The sheet scrolls it.
+struct IosEditBody<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.section) {
+            content
+        }
+        .themeText(.body)
+        .foregroundStyle(Theme.textPrimary)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, ThemeSpace.section)
+        .padding(.top, ThemeSpace.group)
+        .padding(.bottom, ThemeSpace.page)
+    }
+}
