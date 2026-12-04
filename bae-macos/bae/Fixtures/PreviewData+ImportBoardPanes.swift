@@ -59,6 +59,82 @@ extension PreviewData {
         )
     }
 
+    /// Long Weekend's draft, read from a release, over the four files of the
+    /// board's sample folder, while its import waits its turn.
+    @MainActor
+    static func longWeekendQueuedCandidate(cover: BridgeMappingImage)
+        -> ImportPaneFixture
+    {
+        let edit = longWeekendEdit()
+        let live = triageLive([], status: .queuedToImport).paneFixtureState
+        return paneFixture(
+            folder: boardFolder(
+                .longWeekend,
+                files: boardFolderFiles(
+                    tracks: northboundTracks,
+                    images: [cover]
+                )
+            ),
+            metadataProvenance: .externalRelease(
+                record: BridgeLookupRef(
+                    catalog: .musicBrainz,
+                    key: "board-long-weekend"
+                )
+            ),
+            releaseLink: boardLink("board-long-weekend"),
+            edit: edit,
+            releaseLines: releaseLines(of: edit, minutes: 18),
+            mapping: BridgeMappingTable(
+                images: [cover],
+                trackSides: boardTrackSides(
+                    northboundTracks,
+                    edit: edit,
+                    artist: .albumArtist
+                ),
+                files: carriedBoardFiles.map { .file(file: $0) },
+                untitledTrackCount: 0
+            ),
+            cover: boardCover(cover),
+            placement: .pending(
+                folderCheck: nil,
+                records: boardRecords("board-long-weekend")
+            ),
+            live: live,
+            importStatus: live.import.map { .importing(step: $0) },
+            albumArtists: boardLibraryArtists("The Cold Assassins")
+        )
+    }
+
+    /// Long Weekend's draft: a CD from Rimfire Records, pressed in the US,
+    /// over the sample folder's four tracks.
+    private static func longWeekendEdit() -> BridgeRawReleaseEdit {
+        boardEdit(
+            title: "Long Weekend",
+            artist: "The Cold Assassins",
+            year: "1976",
+            pressing: BridgeRawPressingEdit(
+                year: "1976",
+                labels: [
+                    .alone(name: "Rimfire Records", catalogNumber: "RF-0207")
+                ],
+                barcodes: [],
+                facts: pressingFacts(
+                    country: "US",
+                    media: media(.cd),
+                    status: .official
+                )
+            ),
+            tracks: northboundTracks.enumerated()
+                .map {
+                    BoardTrackRow(
+                        id: "long-weekend-\($0.offset)",
+                        title: $0.element.title,
+                        fileId: $0.element.file
+                    )
+                }
+        )
+    }
+
     /// Northbound after its import: the release this device made and the
     /// images its scan read.
     @MainActor

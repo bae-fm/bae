@@ -37,6 +37,8 @@ extension PreviewData {
         /// Northbound on the draft of a picked release that has no track for
         /// two of the folder's audio files.
         case northboundAudioLeftOut
+        /// Long Weekend on its draft, its import waiting its turn.
+        case longWeekendQueued
         /// Low Tide Hours, a release the library already holds.
         case lowTideHours
         /// Field Recordings and its CUE sheets.
@@ -98,6 +100,10 @@ extension PreviewData {
                 images: try northboundImages(cover: images.northbound),
                 live: northbound.live.paneFixtureState,
                 leftOutAudio: northboundLeftOutAudio
+            )
+        case .longWeekendQueued:
+            fixture = longWeekendQueuedCandidate(
+                cover: try boardImage("cover.jpg", art: "Long Weekend")
             )
         case .lowTideHours:
             fixture = lowTideHoursCandidate(cover: images.lookup.lowTideHours)

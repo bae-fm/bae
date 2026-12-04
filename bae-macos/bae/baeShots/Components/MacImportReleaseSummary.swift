@@ -42,6 +42,28 @@ extension ShotScene {
                 ])
             )
         },
+        releaseSummaryScene(
+            "mac.component.import-release-summary.codec-differs"
+        ) {
+            releaseSummary(
+                PreviewData.northboundEdit(),
+                provenance: northboundRecord,
+                audio: .mixed(differences: [
+                    .codec(codecs: ["FLAC", "MP3"])
+                ])
+            )
+        },
+        releaseSummaryScene(
+            "mac.component.import-release-summary.bit-depth-differs"
+        ) {
+            releaseSummary(
+                PreviewData.northboundEdit(),
+                provenance: northboundRecord,
+                audio: .mixed(differences: [
+                    .bitDepth(bitsPerSample: [16, 24])
+                ])
+            )
+        },
         releaseSummaryScene("mac.component.import-release-summary.long-values")
         {
             releaseSummary(

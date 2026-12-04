@@ -33,6 +33,14 @@ extension ShotScene {
             )
         },
         component(
+            "mac.component.cover-gallery.waiting-catalog",
+            width: 842,
+            height: 528,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(waitingCatalogGallery(), isLookingUp: true)
+        },
+        component(
             "mac.component.cover-gallery.fetch-failed",
             width: 842,
             height: 528,
@@ -68,6 +76,22 @@ extension ShotScene {
                 )
             }
         )
+    }
+
+    /// The release's image files, and Discogs a section that still waits on
+    /// its list, which this device has not stored.
+    private static func waitingCatalogGallery() -> BridgeReleaseGallery {
+        var gallery = boardReleaseGallery(remotes: [], listed: false)
+        gallery.groups.append(
+            BridgeReleasePictureGroup(
+                kind: .catalog(sourceName: "Discogs"),
+                count: 0,
+                waiting: true,
+                pictures: []
+            )
+        )
+        gallery.pending = []
+        return gallery
     }
 
     private static func coverGallery(

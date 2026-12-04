@@ -64,6 +64,24 @@ extension ShotScene {
             )
         ),
         trackRowScene(
+            "mac.component.import-track-row.cue-track-entry-1",
+            cueTrack(
+                position: "1",
+                title: "Salt Road",
+                startSeconds: 0,
+                seconds: 320
+            )
+        ),
+        trackRowScene(
+            "mac.component.import-track-row.cue-track-entry-42",
+            cueTrack(
+                position: "42",
+                title: "Salt Road",
+                startSeconds: 41,
+                seconds: 320
+            )
+        ),
+        trackRowScene(
             "mac.component.import-track-row.no-artist",
             mappingTrack(
                 file: "03 Salt Road.flac",

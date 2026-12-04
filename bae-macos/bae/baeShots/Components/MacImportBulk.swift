@@ -21,6 +21,39 @@ extension ShotScene {
             ) {
                 importBulk(syncs: true, height: 568)
             },
+            component(
+                "mac.component.import-bulk.two-folders",
+                width: 842,
+                height: 568
+            ) {
+                importBulk(
+                    selection: PreviewData.selectedImportTabPair(),
+                    height: 568
+                )
+            },
+            component(
+                "mac.component.import-bulk.two-folders-combinable",
+                width: 842,
+                height: 568
+            ) {
+                importBulk(
+                    selection: PreviewData.selectedImportTabPair(
+                        combinable: true
+                    ),
+                    height: 568
+                )
+            },
+            component(
+                "mac.component.import-bulk.nothing-offered",
+                width: 842,
+                height: 568
+            ) {
+                let selection = ImportSelection()
+                selection.apply(
+                    BridgeSelectionSummary(count: 2, single: nil, offers: [])
+                )
+                return importBulk(selection: selection, height: 568)
+            },
         ] + importBulkRunningScenes
 
     /// `MacImportBulk` while its Identify action runs, ready once the
@@ -69,7 +102,9 @@ extension ShotScene {
         selection: ImportSelection = ImportSelection(),
         height: CGFloat = 600
     ) -> some View {
-        selection.apply(PreviewData.fiveFolderSelectionSummary)
+        if selection.summary.count == 0 {
+            selection.apply(PreviewData.fiveFolderSelectionSummary)
+        }
         return importStores(
             MacImportBulk(
                 importDestination: .constant(.cloud),

@@ -14,6 +14,44 @@ extension ShotScene {
             importStores(try importRows())
                 .frame(width: 420, alignment: .leading)
         },
+        importRowScene("mac.component.import-row.unidentified") {
+            importRow(
+                try listRow(
+                    .untitled07,
+                    live: PreviewData.needsYou(.nothingToLookUp)
+                )
+            )
+        },
+        importRowScene("mac.component.import-row.from-a-record") {
+            importRow(try lowTideRow(live: PreviewData.triageLive([])))
+        },
+        importRowScene("mac.component.import-row.not-from-a-record") {
+            importRow(
+                try listRow(
+                    .lowTideHours,
+                    title: "Low Tide Hours",
+                    artist: "Mara Quill",
+                    live: PreviewData.triageLive([])
+                )
+            )
+        },
+        importRowScene(
+            "mac.component.import-row.importing",
+            percentFolder: .lowTideHours
+        ) {
+            importRow(
+                try lowTideRow(
+                    live: PreviewData.triageLive(
+                        [],
+                        status: .line(
+                            line: .importing(
+                                step: .running(phase: .measuringLoudness)
+                            )
+                        )
+                    )
+                )
+            )
+        },
         importRowScene("mac.component.import-row.badge-tone-danger") {
             importRow(
                 try lowTideRow(
@@ -153,6 +191,7 @@ extension ShotScene {
     /// One row of the import list in the preview's 420pt column.
     private static func importRowScene(
         _ id: String,
+        percentFolder: PreviewData.BoardFolder = .northbound,
         @ViewBuilder row: @escaping @MainActor () throws -> some View
     ) -> ShotScene {
         component(
@@ -163,7 +202,7 @@ extension ShotScene {
         ) {
             importStores(
                 try row()
-                    .environment(\.importPercents, rowPercents())
+                    .environment(\.importPercents, rowPercents(percentFolder))
                     .frame(width: 420, alignment: .leading)
             )
         }
@@ -177,11 +216,11 @@ extension ShotScene {
         )
     }
 
-    /// The import percents the importing row's bar follows.
-    private static func rowPercents() -> LatestStream<UInt32> {
-        .importPercents(
-            holding: [PreviewData.BoardFolder.northbound.key: 60]
-        )
+    /// The import percents the importing row's bar follows: `folder`'s, at 60.
+    private static func rowPercents(
+        _ folder: PreviewData.BoardFolder = .northbound
+    ) -> LatestStream<UInt32> {
+        .importPercents(holding: [folder.key: 60])
     }
 
     private static func importRows() throws -> some View {
