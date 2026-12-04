@@ -69,8 +69,9 @@ extension ShotScene {
                 grouped: true
             )
         },
-        // The grouped grid scrolled to its foot, its artist's heading
-        // pinned under the bar.
+        // The grouped grid scrolled 89 points, its first artist's heading
+        // pinned under the bar and that artist's first row of tiles below it,
+        // as the board draws it.
         ShotScene(id: "ios.library.albums.grouped-scrolled") {
             albumsScreen(
                 albumsLibrary(
@@ -89,7 +90,7 @@ extension ShotScene {
                     ]
                 ),
                 grouped: true,
-                scrolled: true
+                scrolledBy: 89
             )
         },
         ShotScene(id: "ios.library.artists") {
@@ -339,20 +340,17 @@ extension ShotScene {
     }
 
     /// The library screen on Albums, grouped by artist when `grouped`, and
-    /// scrolled to the grid's foot when `scrolled`, or `scrolledBy` points
-    /// from its top.
+    /// scrolled `scrolledBy` points from its top.
     private static func albumsScreen(
         _ shot: ShotLibrary,
         grouped: Bool = false,
-        scrolled: Bool = false,
         scrolledBy offset: CGFloat = 0,
         isReady: @escaping @MainActor () -> Bool = { true }
     ) -> ShotStage {
         let browse = LibraryBrowse()
         browse.groupByArtist = grouped
         return shot.stage(
-            IosLibraryScreenContainer(browse: browse)
-                .defaultScrollAnchor(scrolled ? .bottom : nil),
+            IosLibraryScreenContainer(browse: browse),
             isReady: isReady,
             isDrawn: { offset == 0 || $0.hasScrolled(to: offset) }
         )
