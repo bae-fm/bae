@@ -455,7 +455,6 @@ schemes:
         HOME: /tmp/bae-app-tests/home
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_CREATE_LIBRARY: "1"
-        BAE_UI_TESTING_NO_MAIN_WINDOW: "1"
         BAE_UI_TESTING_LIBRARY_FIXTURE: /tmp/bae-app-tests/library.json
         BAE_UI_TESTING_LOG: /tmp/bae-app-tests/app.log
       commandLineArguments:
