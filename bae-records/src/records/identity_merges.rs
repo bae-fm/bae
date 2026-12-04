@@ -120,85 +120,91 @@ coven::write!(
     "DELETE FROM artist_texts WHERE artist_id = :artist"
 );
 
-// The absorbed artist `from` becomes one of the printed names it keeps, so
-// its credits go on printing it, unless it folds to the survivor `to`'s own
-// name, which prints the same.
-coven::write!(
-    KeepAbsorbedName(to: &'p str, from: &'p str),
+// The artists shown as the absorbed artist `from`, itself and those merged
+// into it earlier, each with the name its credits that link none print.
+coven::read!(
+    writer ArtistsShownAs(from: String) {
+        artist_id: String,
+        name: String,
+        name_key: String,
+        created_at: String,
+    },
     r#"
-    INSERT INTO artist_credits (artist_id, name_key, name, created_at)
-    SELECT absorbed.id, absorbed.name_key, absorbed.name, absorbed.created_at
-    FROM artists AS absorbed
-    JOIN artists AS survivor ON survivor.id = :to
-    WHERE absorbed.id = :from AND absorbed.name_key <> survivor.name_key
-    ON CONFLICT (artist_id, name_key) DO NOTHING
+    SELECT artist.id AS artist_id, artist.name, artist.name_key, artist.created_at
+    FROM artist_shown_as AS shown
+    JOIN artists AS artist ON artist.id = shown.artist_id
+    WHERE shown.shown_artist_id = :from
+    ORDER BY artist.id
 "#
 );
 
-// The credits of `album_artists` of the absorbed artist `from` that link no printed
-// name link its own name, which the survivor `to` does not share.
+// The credits of `album_artists` of the artist `artist` that link no printed name
+// link the name keyed `key`.
 coven::write!(
-    LinkAbsorbedNameInAlbumArtists(to: &'p str, from: &'p str),
-    r#"
-    UPDATE album_artists
-    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-    WHERE artist_id = :from AND credit_key IS NULL
-      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
-"#
+    LinkNameInAlbumArtists(artist: &'p str, key: &'p str),
+    "UPDATE album_artists SET credit_key = :key WHERE artist_id = :artist AND credit_key IS NULL"
 );
 
-// The credits of `track_artists` of the absorbed artist `from` that link no printed
-// name link its own name, which the survivor `to` does not share.
+// The credits of `track_artists` of the artist `artist` that link no printed name
+// link the name keyed `key`.
 coven::write!(
-    LinkAbsorbedNameInTrackArtists(to: &'p str, from: &'p str),
-    r#"
-    UPDATE track_artists
-    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-    WHERE artist_id = :from AND credit_key IS NULL
-      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
-"#
+    LinkNameInTrackArtists(artist: &'p str, key: &'p str),
+    "UPDATE track_artists SET credit_key = :key WHERE artist_id = :artist AND credit_key IS NULL"
 );
 
-// The credits of `release_artist_roles` of the absorbed artist `from` that link no printed
-// name link its own name, which the survivor `to` does not share.
+// The credits of `release_artist_roles` of the artist `artist` that link no printed name
+// link the name keyed `key`.
 coven::write!(
-    LinkAbsorbedNameInReleaseArtistRoles(to: &'p str, from: &'p str),
-    r#"
-    UPDATE release_artist_roles
-    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-    WHERE artist_id = :from AND credit_key IS NULL
-      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
-"#
+    LinkNameInReleaseArtistRoles(artist: &'p str, key: &'p str),
+    "UPDATE release_artist_roles SET credit_key = :key WHERE artist_id = :artist AND credit_key IS NULL"
 );
 
-// The credits of `track_artist_roles` of the absorbed artist `from` that link no printed
-// name link its own name, which the survivor `to` does not share.
+// The credits of `track_artist_roles` of the artist `artist` that link no printed name
+// link the name keyed `key`.
 coven::write!(
-    LinkAbsorbedNameInTrackArtistRoles(to: &'p str, from: &'p str),
-    r#"
-    UPDATE track_artist_roles
-    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-    WHERE artist_id = :from AND credit_key IS NULL
-      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
-"#
+    LinkNameInTrackArtistRoles(artist: &'p str, key: &'p str),
+    "UPDATE track_artist_roles SET credit_key = :key WHERE artist_id = :artist AND credit_key IS NULL"
 );
 
-// The credits of `work_artists` of the absorbed artist `from` that link no printed
-// name link its own name, which the survivor `to` does not share.
+// The credits of `work_artists` of the artist `artist` that link no printed name
+// link the name keyed `key`.
 coven::write!(
-    LinkAbsorbedNameInWorkArtists(to: &'p str, from: &'p str),
-    r#"
-    UPDATE work_artists
-    SET credit_key = (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-    WHERE artist_id = :from AND credit_key IS NULL
-      AND (SELECT absorbed.name_key FROM artists AS absorbed WHERE absorbed.id = :from)
-          <> (SELECT survivor.name_key FROM artists AS survivor WHERE survivor.id = :to)
-"#
+    LinkNameInWorkArtists(artist: &'p str, key: &'p str),
+    "UPDATE work_artists SET credit_key = :key WHERE artist_id = :artist AND credit_key IS NULL"
 );
+
+/// Make the own name of each artist shown as `absorbed` one of its printed
+/// names, so the credits of each that linked none go on printing it, unless
+/// the name folds to the survivor's own, which prints the same.
+fn keep_names_of_absorbed(
+    conn: &WriteContext<'_>,
+    survivor: &str,
+    absorbed: &str,
+) -> Result<(), DbError> {
+    let kept = super::artist_credit_names::own_name_key_on(conn, survivor)?.unwrap_or_else(|| {
+        panic!("a merge names artist {survivor}, which the write does not hold")
+    });
+    let shown =
+        bae_store::statement_rows(conn, &ArtistsShownAsParams { from: absorbed.to_owned() })?;
+    for artist in shown {
+        let name = crate::credits::CreditName { key: artist.name_key, name: artist.name };
+        let linked = super::artist_credit_names::settle_credit_name_beside(
+            conn,
+            &artist.artist_id,
+            &kept,
+            &name,
+            &artist.created_at,
+        )?;
+        let Some(key) = linked else { continue };
+        let (artist, key) = (artist.artist_id.as_str(), key.as_str());
+        conn.run(&LinkNameInAlbumArtistsParams { artist, key })?;
+        conn.run(&LinkNameInTrackArtistsParams { artist, key })?;
+        conn.run(&LinkNameInReleaseArtistRolesParams { artist, key })?;
+        conn.run(&LinkNameInTrackArtistRolesParams { artist, key })?;
+        conn.run(&LinkNameInWorkArtistsParams { artist, key })?;
+    }
+    Ok(())
+}
 
 /// Merge `merge.absorbed` into `merge.survivor` inside the caller's write.
 /// The survivor keeps the pictures of both, their rows naming the same coven
@@ -206,9 +212,9 @@ coven::write!(
 /// the absorbed artist's when it had none. In each language the survivor
 /// keeps its own bio and links, and takes the absorbed artist's bio where it
 /// has no bio and the absorbed artist's links where it has no link. The
-/// absorbed artist's own name becomes one of the survivor's other names, which
-/// its credits that linked none now link, unless it folds to the survivor's
-/// own name.
+/// own name of the absorbed artist, and of each artist merged into it before,
+/// becomes one of the survivor's other names, which its credits that linked
+/// none now link, unless it folds to the survivor's own name.
 pub(crate) fn merge_artist_on(
     conn: &WriteContext<'_>,
     merge: &ArtistMerge<'_>,
@@ -230,18 +236,7 @@ pub(crate) fn merge_artist_on(
     )?;
     // The survivor is an artist this write read, and its id names one row.
     assert_eq!(changed, 1, "an artist merge updates exactly its surviving artist");
-    conn.run(&KeepAbsorbedNameParams { to: merge.survivor, from: merge.absorbed })?;
-    conn.run(&LinkAbsorbedNameInAlbumArtistsParams { to: merge.survivor, from: merge.absorbed })?;
-    conn.run(&LinkAbsorbedNameInTrackArtistsParams { to: merge.survivor, from: merge.absorbed })?;
-    conn.run(&LinkAbsorbedNameInReleaseArtistRolesParams {
-        to: merge.survivor,
-        from: merge.absorbed,
-    })?;
-    conn.run(&LinkAbsorbedNameInTrackArtistRolesParams {
-        to: merge.survivor,
-        from: merge.absorbed,
-    })?;
-    conn.run(&LinkAbsorbedNameInWorkArtistsParams { to: merge.survivor, from: merge.absorbed })?;
+    keep_names_of_absorbed(conn, merge.survivor, merge.absorbed)?;
     // A chain that ended at the absorbed artist now ends at the survivor.
     conn.run(&MoveArtistMergesParams { survivor: merge.survivor, absorbed: merge.absorbed })?;
     conn.run(&InsertArtistMergeParams { absorbed: merge.absorbed, survivor: merge.survivor })?;

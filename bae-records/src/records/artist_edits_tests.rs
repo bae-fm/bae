@@ -163,6 +163,28 @@ async fn a_merge_keeps_the_dropped_artists_name_as_an_other_name() {
     assert_eq!(other_names(&records, FIRST).await, ["Second Name"]);
 }
 
+/// The credits of an artist merged into the dropped one earlier, whose name
+/// folds to the dropped one's, keep printing their own spelling of it.
+#[tokio::test]
+async fn a_merge_keeps_the_name_of_an_artist_merged_into_the_dropped_one_earlier() {
+    const THIRD: &str = "5e000000-0000-4000-8000-000000000005";
+    const THIRD_ALBUM: &str = "6f000000-0000-4000-8000-000000000006";
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    RecordsFixture::new()
+        .artist(FIRST, "First Name")
+        .artist(SECOND, "Second Name")
+        .artist(THIRD, "SECOND NAME")
+        .album(THIRD_ALBUM, "Third Album", None, &[THIRD])
+        .write(&records)
+        .await;
+    records.merge_artists(SECOND, THIRD, KeptName::This).await.unwrap();
+
+    records.merge_artists(FIRST, SECOND, KeptName::This).await.unwrap();
+
+    assert_eq!(credit(&records, THIRD_ALBUM).await, (FIRST.to_string(), "SECOND NAME".to_string()));
+}
+
 /// A merge that keeps the dropped artist's name as the survivor's own adds no
 /// other name.
 #[tokio::test]

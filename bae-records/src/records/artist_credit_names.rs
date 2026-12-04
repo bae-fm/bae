@@ -66,7 +66,7 @@ coven::write!(
 );
 
 /// [`settle_credit_name`] for an artist whose own name's key is `own`.
-fn settle_credit_name_beside(
+pub(super) fn settle_credit_name_beside(
     conn: &WriteContext<'_>,
     artist_id: &str,
     own: &str,
@@ -98,7 +98,10 @@ coven::read!(
 
 /// The key of `artist_id`'s own name; `None` when the library holds no such
 /// artist.
-fn own_name_key_on(conn: &WriteContext<'_>, artist_id: &str) -> Result<Option<String>, DbError> {
+pub(super) fn own_name_key_on(
+    conn: &WriteContext<'_>,
+    artist_id: &str,
+) -> Result<Option<String>, DbError> {
     let statement = OwnNameKeyParams { artist: artist_id.to_owned() };
     Ok(bae_store::statement_optional(conn, &statement)?.map(|row| row.name_key))
 }
