@@ -219,6 +219,7 @@ with open(sys.argv[1], "w") as file:
 PYTHON
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
+    TESTS_STARTED=$SECONDS
     xcodebuild_tests "$BUNDLE_NAME" -resultBundlePath "$BUNDLE" \
         -test-timeouts-enabled YES -default-test-execution-time-allowance 60 \
         ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
@@ -228,5 +229,18 @@ fi
 if [[ "$ACTION" != build-for-testing && -d "$BUNDLE" ]]; then
     xcrun xcresulttool get test-results tests --path "$BUNDLE" > "$RESULTS/tests.json"
     python3 scripts/xcresult-tests-ran.py "$RESULTS/tests.json" --bundle "$BUNDLE_NAME" "$@" || status=1
+fi
+
+# A person who clicks or types on this Mac while its test windows are open
+# changes what the tests see, and their tests fail for it. macOS counts the
+# time since the last mouse or keyboard input (IOHIDSystem's HIDIdleTime, in
+# nanoseconds); input sent to a window with `sendEvent` does not reset it, but
+# baeUITests moves the real pointer, so its runs get no note.
+if [[ "$ACTION" != build-for-testing && $status -ne 0 && "$BUNDLE_NAME" != baeUITests ]]; then
+    idle_ns=$(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ { print $NF; exit }')
+    ran=$((SECONDS - TESTS_STARTED))
+    if [[ -n "$idle_ns" ]] && ((idle_ns / 1000000000 < ran)); then
+        echo "NOTE: someone used this Mac's mouse or keyboard $((idle_ns / 1000000000)) s ago, during the ${ran} s test run. That input can fail tests that open windows: rerun the failing tests with nobody at the Mac before you treat a failure as a bug." >&2
+    fi
 fi
 exit "$status"
