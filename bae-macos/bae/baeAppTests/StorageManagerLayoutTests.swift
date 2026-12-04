@@ -171,15 +171,17 @@ extension StorageManagerLayoutTests {
             #expect(
                 NSApp.sendAction(action, to: tableView.target, from: tableView)
             )
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(tableScrollView.frame.width < widthBeforeOpening - 100)
+            // The inspector opens once the core has read the selection.
+            try await Wait.untilLaidOut(host) {
+                tableScrollView.frame.width < widthBeforeOpening - 100
+            }
 
             #expect(
                 NSApp.sendAction(action, to: tableView.target, from: tableView)
             )
-            try await SnapshotTestSupport.settle(host)
-            #expect(abs(tableScrollView.frame.width - widthBeforeOpening) <= 1)
+            try await Wait.untilLaidOut(host) {
+                abs(tableScrollView.frame.width - widthBeforeOpening) <= 1
+            }
         }
     }
 
