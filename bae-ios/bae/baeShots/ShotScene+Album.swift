@@ -171,8 +171,9 @@ extension ShotScene {
         )
     }
 
-    /// How far the details boards scroll the album page up.
-    private static var detailsScroll: CGFloat { 245 }
+    /// How far the details board scrolls the album page up, so the release's
+    /// links end above the player bar as the board draws them.
+    private static var detailsScroll: CGFloat { 383 }
 
     /// `details` for Low Tide Hours and the boards' Credits of its fourth
     /// track, as the reads of the album page answer them.
@@ -225,14 +226,16 @@ extension BridgeAlbumDetail {
 
 extension UIView {
     /// Whether the page's scroll view, once its content is tall enough, has
-    /// scrolled `points` down, or as far as its content allows when that is
-    /// less: a call that finds it not there scrolls it and answers no, so the
-    /// next call draws.
+    /// scrolled `points` down, or as far as its content and the room it keeps
+    /// above the mini player allow when that is less: a call that finds it
+    /// not there scrolls it and answers no, so the next call draws.
     fileprivate func pageScrolled(by points: CGFloat) -> Bool {
         guard let scroll = tallestScrollView(),
             scroll.contentSize.height > scroll.bounds.height
         else { return false }
-        let target = min(points, scroll.contentSize.height - scroll.bounds.height)
+        let furthest =
+            scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
+        let target = min(points, furthest)
         guard scroll.contentOffset.y == target else {
             scroll.setContentOffset(CGPoint(x: 0, y: target), animated: false)
             return false
