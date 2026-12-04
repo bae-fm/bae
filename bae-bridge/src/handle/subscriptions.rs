@@ -116,6 +116,18 @@ impl AppHandle {
         )
     }
 
+    /// The picture `picture_id` kept for the person `artist_id`.
+    pub fn subscribe_person_picture(
+        &self,
+        artist_id: String,
+        picture_id: String,
+    ) -> Arc<crate::PersonPictureSubscription> {
+        crate::screens::person_picture(
+            self.services.subscribe_person_picture(&artist_id, &picture_id),
+            self.runtime.clone(),
+        )
+    }
+
     /// Whether the library keeps a copy of the source picture at `url` for the
     /// person `artist_id`.
     pub fn subscribe_source_picture_kept(

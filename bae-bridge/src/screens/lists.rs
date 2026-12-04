@@ -79,6 +79,18 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// One picture kept for a person, read live; none once the person keeps no
+    /// such picture.
+    PersonPictureSubscription:
+        bae_store::live_query::LiveValues<Option<bae_records::records::artist_pictures::KeptPicture>>
+            => Option<crate::types::BridgePersonPicture>,
+    converted by |picture: Option<bae_records::records::artist_pictures::KeptPicture>| {
+        picture.map(crate::types::BridgePersonPicture::from_core)
+    },
+    built by person_picture
+}
+
+pulled_read! {
     /// The bio and links a person's page shows in the language of the device
     /// it opened on, read live.
     PersonShownTextSubscription:

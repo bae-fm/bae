@@ -129,6 +129,21 @@ coven::read!(
 "#
 );
 
+// The picture `picture` kept for the artist `artist` shows as; no row when
+// the artist keeps no such picture.
+coven::read!(
+    writer PersonPicture(artist: String, picture: String),
+    r#"
+    SELECT kept.*
+    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+    WHERE kept.picture_id = :picture
+      AND kept.picture_artist = (
+              SELECT asked.shown_artist_id
+              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+              WHERE asked.artist_id = :artist)
+"#
+);
+
 // How many pictures are kept for the artist `artist` shows as.
 coven::read!(
     writer PersonPicturesCount(artist: String) { pictures: i64 },
@@ -467,6 +482,26 @@ impl LibraryViews {
                 count: list_count(exactly_one::<PersonPicturesCountParams, _>(count)?.pictures)?,
             })
         })
+    }
+
+    /// Follow the picture `picture` kept for `artist`; none once the person
+    /// keeps no such picture.
+    pub fn subscribe_person_picture(
+        &self,
+        artist: &str,
+        picture: &str,
+    ) -> coven::LiveQuery<
+        Option<bae_records::records::artist_pictures::KeptPicture>,
+        bae_store::DbError,
+    > {
+        self.store
+            .subscribe(PersonPictureParams {
+                artist: artist.to_string(),
+                picture: picture.to_string(),
+            })
+            .process(|rows| {
+                Ok(at_most_one::<PersonPictureParams, _>(rows)?.map(|row| row.kept.into_picture()))
+            })
     }
 
     /// Follow the addresses of the source pictures the pictures kept for

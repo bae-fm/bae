@@ -270,6 +270,7 @@ private fun pictureSources() =
                 section(BridgeFetchedSource.COMMONS, DISCOGS_PICTURES.take(3)),
                 section(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES, keptIndex = 2),
             ),
+        asking = null,
         unreachable = null,
     )
 
@@ -277,6 +278,7 @@ private fun pictureSources() =
 private fun unreachablePictures() =
     BridgePersonSourcePictures(
         sections = emptyList(),
+        asking = null,
         unreachable = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
     )
 

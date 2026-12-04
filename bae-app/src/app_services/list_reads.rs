@@ -281,6 +281,19 @@ impl AppServices {
         manager.values_until_closed(self.inner.views.subscribe_person_pictures(artist_id))
     }
 
+    /// The picture `picture_id` kept for the person `artist_id`; none once the
+    /// person keeps no such picture.
+    pub fn subscribe_person_picture(
+        &self,
+        artist_id: &str,
+        picture_id: &str,
+    ) -> bae_store::live_query::LiveValues<Option<bae_records::records::artist_pictures::KeptPicture>>
+    {
+        let manager = &self.inner.manager;
+        manager
+            .values_until_closed(self.inner.views.subscribe_person_picture(artist_id, picture_id))
+    }
+
     /// Whether the library keeps a copy of the source picture at `url` for the
     /// person `artist_id`.
     pub fn subscribe_source_picture_kept(

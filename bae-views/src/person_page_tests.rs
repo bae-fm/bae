@@ -247,6 +247,21 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         ]
     );
     assert!(kept.pictures.iter().all(|picture| picture.image.is_some()));
+    let one = views
+        .subscribe_person_picture(PERSON, &second)
+        .next_inline()
+        .await
+        .unwrap()
+        .unwrap()
+        .expect("the person keeps the picture");
+    assert_eq!((one.picture_id.as_str(), one.is_main), (second.as_str(), false));
+    assert!(views
+        .subscribe_person_picture(PERSON, "no-such-picture")
+        .next_inline()
+        .await
+        .unwrap()
+        .unwrap()
+        .is_none());
     // A source picture is kept once a kept picture copies its address.
     let origins = views.subscribe_person_kept_origins(PERSON).next_inline().await.unwrap().unwrap();
     assert_eq!(origins, ["https://example.test/p.jpg"]);

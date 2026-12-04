@@ -12,6 +12,7 @@ import uniffi.bae_bridge.BridgeMembership
 import uniffi.bae_bridge.BridgeMergePreview
 import uniffi.bae_bridge.BridgePeople
 import uniffi.bae_bridge.BridgePerson
+import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
 import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
@@ -28,6 +29,7 @@ import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PeopleSubscription
+import uniffi.bae_bridge.PersonPictureSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
@@ -97,6 +99,17 @@ internal class FakePersonPicturesSubscription : PersonPicturesSubscription(NoHan
     val pulls = PullChannel<BridgePersonPictures>()
 
     override suspend fun next(): BridgePersonPictures = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** One picture kept for a person, which a test hands the app. */
+internal class FakePersonPictureSubscription : PersonPictureSubscription(NoHandle) {
+    val pulls = PullChannel<BridgePersonPicture?>()
+
+    override suspend fun next(): BridgePersonPicture? = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

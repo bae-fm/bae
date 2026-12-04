@@ -111,7 +111,7 @@ struct MacPictureGallery: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            detail(kept)
+            detail
                 .frame(width: 320)
         }
         .padding(ThemeSpace.section)
@@ -145,15 +145,19 @@ struct MacPictureGallery: View {
     // MARK: - The picked picture
 
     @ViewBuilder
-    private func detail(_ kept: BridgePersonPictures) -> some View {
+    private var detail: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             switch pick {
             case .kept(let pictureId):
-                ForEach(kept.pictures) { picture in
-                    if picture.pictureId == pictureId {
-                        keptDetail(picture)
+                SubscriptionReader(
+                    id: pictureId,
+                    subscribe: { reads.picture(artistId, pictureId) },
+                    content: { picture in
+                        if let picture, let picture {
+                            keptDetail(picture)
+                        }
                     }
-                }
+                )
             case .source(let source, let url):
                 SubscriptionReader(
                     id: url,

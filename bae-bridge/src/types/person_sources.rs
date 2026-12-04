@@ -146,6 +146,9 @@ pub struct BridgePictureSection {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSourcePictures {
     pub sections: Vec<BridgePictureSection>,
+    /// The sources still asked, which the screen names in one line while they
+    /// ask; none when every source has answered.
+    pub asking: Option<Vec<BridgeFetchedSource>>,
     /// None while every source can be reached.
     pub unreachable: Option<Vec<BridgeFetchedSource>>,
 }
@@ -176,6 +179,9 @@ impl BridgePersonSourcePictures {
                     },
                 })
                 .collect(),
+            asking: pictures
+                .asking
+                .map(|sources| sources.into_iter().map(BridgeFetchedSource::from_core).collect()),
             unreachable: pictures
                 .unreachable
                 .map(|sources| sources.into_iter().map(BridgeFetchedSource::from_core).collect()),

@@ -396,6 +396,7 @@ extension ShotScene {
         )
         var pictures = BridgePersonSourcePictures(
             sections: [],
+            asking: nil,
             unreachable: nil
         )
         var search = BridgeCatalogSearchState.searching
@@ -475,16 +476,19 @@ extension ShotScene {
                     BridgePictureSection(source: .commons, state: .asking),
                     BridgePictureSection(source: .discogs, state: .asking),
                 ],
+                asking: [.commons, .discogs],
                 unreachable: nil
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
+                asking: nil,
                 unreachable: [.commons, .discogs]
             )
         default:
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
+                asking: nil,
                 unreachable: nil
             )
         }

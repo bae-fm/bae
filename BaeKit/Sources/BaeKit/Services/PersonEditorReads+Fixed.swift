@@ -41,6 +41,9 @@
                         )
                     )
                 },
+                picture: { _, id in
+                    .fixed(pictures.first { $0.pictureId == id })
+                },
                 sourcePictureKept: { _, url in
                     .fixed(keptSources.contains(url))
                 },

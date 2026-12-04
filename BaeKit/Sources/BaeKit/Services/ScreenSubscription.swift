@@ -175,6 +175,7 @@ extension PersonEditTextSubscription: PulledSubscription {}
 extension PersonSourceMenusSubscription: PulledSubscription {}
 extension PersonSourcePicturesSubscription: PulledSubscription {}
 extension PersonPicturesSubscription: PulledSubscription {}
+extension PersonPictureSubscription: PulledSubscription {}
 extension SourcePictureKeptSubscription: PulledSubscription {}
 extension CatalogArtistSearchSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}

@@ -131,12 +131,14 @@ pub struct PictureSection {
     pub state: PicturesState,
 }
 
-/// The pictures every source that gives pictures shows, and the sources that
-/// could not be reached, which the screen names in one line; none when every
-/// source can be reached.
+/// The pictures every source that gives pictures shows, the sources still
+/// asked, which the screen names in one line while they ask, and the sources
+/// that could not be reached, which it names in one line; each is none when
+/// no source is in that state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePictureSections {
     pub sections: Vec<PictureSection>,
+    pub asking: Option<Vec<FetchedSource>>,
     pub unreachable: Option<Vec<FetchedSource>>,
 }
 
@@ -148,13 +150,17 @@ impl SourcePictureSections {
     /// the addresses the person's kept pictures copy.
     pub fn of(snapshot: &SourcesSnapshot, kept_origins: &[String]) -> Self {
         let mut sections = Vec::new();
+        let mut asking = Vec::new();
         let mut unreachable = Vec::new();
         for (source, state) in &snapshot.sources {
             if !matches!(source, FetchedSource::Discogs | FetchedSource::Commons) {
                 continue;
             }
             let state = match state {
-                SourceState::Asking => PicturesState::Asking,
+                SourceState::Asking => {
+                    asking.push(*source);
+                    PicturesState::Asking
+                }
                 SourceState::NeedsKey => PicturesState::NeedsKey,
                 SourceState::Unreachable => {
                     unreachable.push(*source);
@@ -174,7 +180,11 @@ impl SourcePictureSections {
             };
             sections.push(PictureSection { source: *source, state });
         }
-        Self { sections, unreachable: (!unreachable.is_empty()).then_some(unreachable) }
+        Self {
+            sections,
+            asking: (!asking.is_empty()).then_some(asking),
+            unreachable: (!unreachable.is_empty()).then_some(unreachable),
+        }
     }
 }
 

@@ -7,6 +7,7 @@ import uniffi.bae_bridge.LibraryLanguagesSubscription
 import uniffi.bae_bridge.MergePreviewSubscription
 import uniffi.bae_bridge.PersonEditTextSubscription
 import uniffi.bae_bridge.PersonHeadSubscription
+import uniffi.bae_bridge.PersonPictureSubscription
 import uniffi.bae_bridge.PersonPicturesSubscription
 import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
@@ -23,6 +24,11 @@ internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
     override fun subscribePersonHead(): PersonHeadSubscription = FakePersonHeadSubscription(FakeDetailRead { null })
 
     override fun subscribePersonPictures(artistId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()
+
+    override fun subscribePersonPicture(
+        artistId: String,
+        pictureId: String,
+    ): PersonPictureSubscription = FakePersonPictureSubscription()
 
     override fun subscribeMergePreview(
         firstId: String,

@@ -207,6 +207,18 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
         [PictureSection { source: FetchedSource::Discogs, state: PicturesState::NeedsKey }]
     );
     assert_eq!(waiting.unreachable, Some(vec![FetchedSource::Commons]));
+    assert!(waiting.asking.is_none(), "a source that needs a key or can't be reached isn't asked");
+
+    let asking = SourcePictureSections::of(
+        &snapshot([
+            SourceState::Asking,
+            SourceState::Asking,
+            SourceState::Asking,
+            SourceState::Asking,
+        ]),
+        &[],
+    );
+    assert_eq!(asking.asking, Some(vec![FetchedSource::Discogs, FetchedSource::Commons]));
 
     let offline = SourcePictureSections::of(
         &snapshot([

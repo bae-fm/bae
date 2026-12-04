@@ -19,6 +19,12 @@ public final class PersonEditorReads: Sendable, Observable {
         @Sendable (_ artistId: String) -> PulledValues<
             BridgePersonPictures
         >
+    /// One picture kept for an artist; `nil` once the artist keeps no such
+    /// picture.
+    public let picture:
+        @Sendable (_ artistId: String, _ pictureId: String) -> PulledValues<
+            BridgePersonPicture?
+        >
     /// Whether the library keeps a copy of the source picture at `url` for an
     /// artist.
     public let sourcePictureKept:
@@ -47,6 +53,10 @@ public final class PersonEditorReads: Sendable, Observable {
         pictures:
             @escaping @Sendable (String) -> PulledValues<BridgePersonPictures> =
             { _ in fatalError("Person editor reads are not installed") },
+        picture:
+            @escaping @Sendable (String, String) -> PulledValues<
+                BridgePersonPicture?
+            > = { _, _ in fatalError("Person editor reads are not installed") },
         sourcePictureKept:
             @escaping @Sendable (String, String) -> PulledValues<Bool> = {
                 _,
@@ -65,6 +75,7 @@ public final class PersonEditorReads: Sendable, Observable {
         self.editText = editText
         self.languages = languages
         self.pictures = pictures
+        self.picture = picture
         self.sourcePictureKept = sourcePictureKept
         self.mergeFinder = mergeFinder
         self.mergePreview = mergePreview
@@ -79,6 +90,11 @@ public final class PersonEditorReads: Sendable, Observable {
             },
             pictures: {
                 PulledValues(handle.subscribePersonPictures(artistId: $0))
+            },
+            picture: {
+                PulledValues(
+                    handle.subscribePersonPicture(artistId: $0, pictureId: $1)
+                )
             },
             sourcePictureKept: {
                 PulledValues(
