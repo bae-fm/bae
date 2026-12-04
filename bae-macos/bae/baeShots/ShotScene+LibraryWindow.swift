@@ -128,10 +128,10 @@ extension ShotScene {
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
             },
-            artistDetail: {
-                .fixed(answers: UnansweredCount()) { _ in nil }
-            },
-            playlists: LibraryView.noPlaylists
+            playlists: LibraryView.noPlaylists,
+            personReads: PersonReads(
+                head: { .fixed(answers: UnansweredCount()) { _ in nil } }
+            )
         )
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
         session.start()
