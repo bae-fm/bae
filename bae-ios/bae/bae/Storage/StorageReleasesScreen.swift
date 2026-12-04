@@ -53,26 +53,31 @@ private struct ReleaseList: View {
                 onError: { [messages] in messages.show($0) }
             )
         } content: { list in
-            LibraryListState(
-                list,
-                failed: Text("Could not read the releases"),
-                empty: Text("No releases")
-            ) {
-                VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                if list.initialLoadError == nil, list.count != nil {
                     IosListHeading(Text(verbatim: summary(list)), quiet: true)
+                }
+                LibraryListState(
+                    list,
+                    failed: Text("Could not read the releases"),
+                    empty: Text("No releases")
+                ) {
                     ReleaseRows(list: list)
                 }
             }
         }
     }
 
-    /// "8 releases · 3.1 GB", from the list's count.
+    /// "8 releases · 3.1 GB", from the list's count, which always carries the
+    /// total size.
     private func summary(_ list: PaginatedList<BridgePhoneReleaseRow>) -> String {
         guard let count = list.count else { return "" }
-        let size: String? =
-            if case .storage(let totalSize, _) = count.extra { totalSize.fileSizeText }
-            else { nil }
-        return FactList.joined([String(localized: "\(Int(count.rows)) releases"), size])
+        guard case .storage(let totalSize, _) = count.extra else {
+            preconditionFailure("the release list count carried \(count.extra)")
+        }
+        return FactList.joined([
+            String(localized: "\(Int(count.rows)) releases"), totalSize.fileSizeText,
+        ])
     }
 }
 

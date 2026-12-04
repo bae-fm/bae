@@ -18,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,8 +38,8 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.downloads.ReportVisibleRows
 import fm.bae.app.ui.library.rememberScreenRows
-import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleasePlace
@@ -89,17 +88,12 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
 
         shown == ListPageState.Waiting -> {}
 
-        shown == ListPageState.Counted(0) -> {
-            AndroidContentUnavailable(
-                message = stringResource(R.string.releases_none),
-                modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
-            )
-        }
-
         else -> {
             val listState = rememberLazyListState()
-            ReportVisibleReleases(page, listState)
-            val totalSize = (page.countExtra as? BridgeListCountExtra.Storage)?.totalSize
+            ReportVisibleRows(page, listState)
+            val totalSize =
+                (page.countExtra as? BridgeListCountExtra.Storage)?.totalSize
+                    ?: error("the release list count carried ${page.countExtra}")
             AndroidReleaseList(
                 count = page.totalCount,
                 totalSize = totalSize,
@@ -107,21 +101,6 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
                 listState = listState,
             )
         }
-    }
-}
-
-/** Tells [page] which rows show, so core reads the window around them. The summary line is row 0. */
-@Composable
-private fun ReportVisibleReleases(
-    page: PhoneReleasePageStore,
-    listState: LazyListState,
-) {
-    LaunchedEffect(page, listState) {
-        snapshotFlow {
-            val visible = listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Int }
-            (visible.firstOrNull() ?: 0) to (visible.lastOrNull() ?: 0)
-        }.distinctUntilChanged()
-            .collect { (first, last) -> page.reportVisibleRange(first, last) }
     }
 }
 
@@ -157,7 +136,7 @@ internal fun AndroidStorageReleases(
 @Composable
 internal fun AndroidReleaseList(
     count: Int,
-    totalSize: ULong?,
+    totalSize: ULong,
     row: (Int) -> BridgePhoneReleaseRow?,
     listState: LazyListState,
 ) {
@@ -167,11 +146,19 @@ internal fun AndroidReleaseList(
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
         item(key = "summary") {
             Text(
-                text = context.factsLine(listOf(releases, totalSize?.let(format))),
+                text = context.factsLine(listOf(releases, format(totalSize))),
                 style = ThemeText.fine.style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.inline),
             )
+        }
+        if (count == 0) {
+            item(key = "none") {
+                AndroidContentUnavailable(
+                    message = stringResource(R.string.releases_none),
+                    modifier = Modifier.fillMaxWidth().padding(ThemeSpace.page),
+                )
+            }
         }
         // Keyed by place in the list, which is what the windows read by.
         items(count, key = { index -> index }) { index ->

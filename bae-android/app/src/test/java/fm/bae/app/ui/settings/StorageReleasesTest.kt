@@ -35,6 +35,14 @@ class StorageReleasesTest {
     }
 
     @Test
+    fun anEmptyListKeepsItsCountLineAndSaysThereAreNoReleases() {
+        compose.setContent { TestTheme { Page(emptyList()) } }
+
+        compose.onNodeWithText("0 releases · 0 B").assertExists()
+        compose.onNodeWithText("No releases").assertExists()
+    }
+
+    @Test
     fun theControlAsksForTheFilterTheChosenSegmentNames() {
         val chosen = mutableListOf<Int>()
         compose.setContent { TestTheme { Page(emptyList(), onSelect = chosen::add) } }

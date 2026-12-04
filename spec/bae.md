@@ -3495,7 +3495,7 @@ are in storage and not pinned here, and *On another device* when its files are
 on one other device only (a phone never has a release's files as local). A
 segmented control filters the list: *All*, *Pinned* (the releases this phone
 keeps whole) or *Not pinned* (every other release). Under the control a line
-gives the shown list's count and total size, such as "8 releases · 3.1 GB". The
+gives the shown list's count and total size, such as "8 releases · 3.1 GB". The line shows for an empty list too, and an empty list says it has no releases under it. The
 list sorts by album title and has no text filter and no other sort. Nothing else
 of the Storage manager's columns shows. A
 phone pins and unpins from the album page (§4.3), and its Pinning screen shows
@@ -6864,8 +6864,8 @@ On Android, moving progress bars and the welcome logo hold still when the system
 On Android 12L and earlier, they also hold still during Battery Saver.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
-page, the download queue, the Storage manager, an artist picker's search, the
-queue's upcoming tracks and the import list each sort by terms that end with
+page, the download queue, the Storage manager, the phones' Releases page, an
+artist picker's search, the queue's upcoming tracks and the import list each sort by terms that end with
 a unique one, so every row has one place. A list shows a placeholder at each
 place whose row it hasn't read yet. When rows come or go above the rows on
 screen, the list keeps the top row on screen where it was. When another order,

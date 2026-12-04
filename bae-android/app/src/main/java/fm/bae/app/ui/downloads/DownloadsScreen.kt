@@ -27,6 +27,7 @@ import fm.bae.app.R
 import fm.bae.app.countLabelsText
 import fm.bae.app.data.DownloadPageStore
 import fm.bae.app.data.DownloadStore
+import fm.bae.app.data.ListBrowserPageStore
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.factSeparator
@@ -159,7 +160,7 @@ private fun BoxScope.DownloadsBody(
 
         else -> {
             val listState = rememberLazyListState()
-            ReportVisibleDownloads(page, listState)
+            ReportVisibleRows(page, listState)
             DownloadsList(
                 summary = summary,
                 count = page.totalCount,
@@ -190,8 +191,8 @@ internal fun DownloadsEmpty(modifier: Modifier = Modifier) {
 
 /** Tells [page] which rows show, so core reads the window around them. The summary line is row 0. */
 @Composable
-private fun ReportVisibleDownloads(
-    page: DownloadPageStore,
+internal fun ReportVisibleRows(
+    page: ListBrowserPageStore<*, *>,
     listState: LazyListState,
 ) {
     LaunchedEffect(page, listState) {
