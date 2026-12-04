@@ -2,66 +2,126 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// The app's one progress bar drawing: a rounded hairline track with an accent
-/// fill, kept in AppKit so no progress rendering runs through SwiftUI.
-enum ProgressTrackDrawing {
-    /// Draws the track and, for a positive fraction, an accent fill never
-    /// narrower than its height.
-    static func draw(in bar: NSRect, fraction: Double?, accent: NSColor) {
-        drawTrack(in: bar)
-        guard let fraction else {
-            return
-        }
-        drawFill(in: bar, fraction: fraction, accent: accent)
+/// The app's one progress bar, built from Core Animation layers that draw
+/// nothing themselves: a rounded hairline track, the stretches the caller
+/// names in a lighter accent, and an accent fill. The render server draws each
+/// layer from its color and corner radius, so a new fraction changes the fill
+/// layer's width and nothing draws again. A host view adds `track` to its
+/// layer, places it in `layout()` and sets the colors in `updateLayer()`.
+@MainActor
+final class ProgressTrackLayers {
+    /// The track, and the parent of the spans and the fill.
+    let track = CALayer()
+    private let fill = CALayer()
+    private var spanLayers: [CALayer] = []
+    private var spans: [BridgeTrackSpan] = []
+    /// The spans' color as `applyColors` last resolved it, for span layers
+    /// added after it ran.
+    private var spanColor: CGColor?
+    private var fraction: Double?
+
+    init() {
+        track.masksToBounds = true
+        track.addSublayer(fill)
     }
 
-    /// The empty track.
-    static func drawTrack(in bar: NSRect) {
-        let radius = bar.height / 2
-        NSColor(Theme.hairline).setFill()
-        NSBezierPath(roundedRect: bar, xRadius: radius, yRadius: radius).fill()
-    }
-
-    /// Each of `spans`, fractions of the track from its start, in `color`
-    /// over the track.
-    static func drawSpans(
-        _ spans: [BridgeTrackSpan],
-        in bar: NSRect,
-        color: NSColor
-    ) {
-        let radius = bar.height / 2
-        color.setFill()
-        for span in spans {
-            var stretch = bar
-            stretch.origin.x = bar.minX + bar.width * CGFloat(span.start)
-            stretch.size.width = bar.width * CGFloat(span.end - span.start)
-            NSBezierPath(roundedRect: stretch, xRadius: radius, yRadius: radius)
-                .fill()
+    /// Places the track at `rect` of the host's layer.
+    func place(in rect: CGRect) {
+        withoutAnimation {
+            track.frame = rect
+            track.cornerRadius = rect.height / 2
+            fill.cornerRadius = rect.height / 2
+            placeSpans()
+            placeFill()
         }
     }
 
-    /// An accent fill to `fraction` of the track, never narrower than its
-    /// height; none at zero. The fill draws `fraction` as it comes, with no
+    /// Fills the track to `fraction`, never narrower than its height; no fill
+    /// at zero or for `nil`. The fill takes `fraction` as it comes, with no
     /// clamping: a fraction outside 0 to 1 is a bug in the code that made it.
-    static func drawFill(in bar: NSRect, fraction: Double, accent: NSColor) {
-        let radius = bar.height / 2
-        guard fraction > 0 else {
+    func show(fraction: Double?) {
+        guard fraction != self.fraction else { return }
+        self.fraction = fraction
+        withoutAnimation { placeFill() }
+    }
+
+    /// Shows each of `spans`, fractions of the track from its start, under the
+    /// fill. The layers of earlier spans are reused.
+    func show(spans: [BridgeTrackSpan]) {
+        guard spans != self.spans else { return }
+        self.spans = spans
+        withoutAnimation {
+            while spanLayers.count < spans.count {
+                let layer = CALayer()
+                layer.backgroundColor = spanColor
+                track.insertSublayer(layer, below: fill)
+                spanLayers.append(layer)
+            }
+            while spanLayers.count > spans.count {
+                spanLayers.removeLast().removeFromSuperlayer()
+            }
+            placeSpans()
+        }
+    }
+
+    /// Colors each layer for `appearance`: the hairline track, the spans in
+    /// `spanColor` and the fill in `accent`.
+    func applyColors(
+        accent: NSColor,
+        spanColor: NSColor? = nil,
+        appearance: NSAppearance
+    ) {
+        withoutAnimation {
+            appearance.performAsCurrentDrawingAppearance {
+                track.backgroundColor = NSColor(Theme.hairline).cgColor
+                fill.backgroundColor = accent.cgColor
+                self.spanColor = spanColor?.cgColor
+                for layer in spanLayers {
+                    layer.backgroundColor = self.spanColor
+                }
+            }
+        }
+    }
+
+    private func placeFill() {
+        let bounds = track.bounds
+        guard let fraction, fraction > 0 else {
+            fill.isHidden = true
             return
         }
-        var fill = bar
-        fill.size.width = max(bar.width * CGFloat(fraction), bar.height)
-        let fillPath = NSBezierPath(
-            roundedRect: fill,
-            xRadius: radius,
-            yRadius: radius
+        fill.isHidden = false
+        fill.frame = CGRect(
+            x: 0,
+            y: 0,
+            width: max(bounds.width * CGFloat(fraction), bounds.height),
+            height: bounds.height
         )
-        accent.setFill()
-        fillPath.fill()
+    }
+
+    private func placeSpans() {
+        let bounds = track.bounds
+        for (layer, span) in zip(spanLayers, spans) {
+            layer.cornerRadius = bounds.height / 2
+            layer.frame = CGRect(
+                x: bounds.width * CGFloat(span.start),
+                y: 0,
+                width: bounds.width * CGFloat(span.end - span.start),
+                height: bounds.height
+            )
+        }
+    }
+
+    private func withoutAnimation(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
     }
 }
 
 /// The shared progress bar: a fill for 0...1, or for `nil` a marching pill
-/// animated by Core Animation so nothing ticks the view hierarchy.
+/// animated by Core Animation so nothing ticks the view hierarchy. A new
+/// fraction changes one layer's width (`ProgressTrackLayers`).
 class ProgressTrackNSView: NSView {
     /// Height of the drawn track and of the view, as the design system's
     /// progress bar draws it.
@@ -72,21 +132,19 @@ class ProgressTrackNSView: NSView {
     var progress: Double? {
         didSet {
             if progress != oldValue {
+                bar.show(fraction: progress)
                 updateIndeterminateLayer()
-                needsDisplay = true
             }
         }
     }
 
+    private let bar = ProgressTrackLayers()
     private let indeterminateClip = CALayer()
     private let indeterminatePill = CALayer()
     private static let marchAnimationKey = "march"
 
     var accent: NSColor {
-        didSet {
-            indeterminatePill.backgroundColor = accent.cgColor
-            needsDisplay = true
-        }
+        didSet { needsDisplay = true }
     }
 
     init(
@@ -97,8 +155,9 @@ class ProgressTrackNSView: NSView {
         self.accent = accent
         super.init(frame: .zero)
         wantsLayer = true
+        layer?.addSublayer(bar.track)
+        bar.show(fraction: progress)
 
-        indeterminatePill.backgroundColor = accent.cgColor
         indeterminateClip.masksToBounds = true
         indeterminateClip.addSublayer(indeterminatePill)
     }
@@ -132,16 +191,20 @@ class ProgressTrackNSView: NSView {
         )
     }
 
-    override func draw(_: NSRect) {
-        ProgressTrackDrawing.draw(
-            in: trackRect,
-            fraction: progress,
-            accent: accent
-        )
+    override var wantsUpdateLayer: Bool { true }
+
+    /// Colors the layers; runs when the accent or the appearance changes,
+    /// never for a new fraction.
+    override func updateLayer() {
+        bar.applyColors(accent: accent, appearance: effectiveAppearance)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            indeterminatePill.backgroundColor = accent.cgColor
+        }
     }
 
     override func layout() {
         super.layout()
+        bar.place(in: trackRect)
         updateIndeterminateLayer()
     }
 

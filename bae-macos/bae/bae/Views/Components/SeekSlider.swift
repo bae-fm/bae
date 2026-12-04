@@ -4,8 +4,9 @@ import OSLog
 
 private let seekSliderLogger = Logger.bae("SeekSlider")
 
-/// The seek bar's slim track, which draws its own fill and follows the
-/// pointer itself. It is no `NSSlider`: `NSSliderCell` opens an
+/// The seek bar's slim track, which shows its fill through Core Animation
+/// layers (`ProgressTrackLayers`) and follows the pointer itself. A new value
+/// changes the fill layer's width, and nothing draws again. It is no `NSSlider`: `NSSliderCell` opens an
 /// `NSAnimationContext` group each time it places its bar, and inside a
 /// SwiftUI window that group makes SwiftUI apply its pending updates, which
 /// during playback happens on every frame. Used by `SeekBarNSView`.
@@ -29,20 +30,18 @@ final class SeekSlider: NSControl {
         didSet { needsDisplay = true }
     }
 
-    /// The parts of the track whose bytes are here, drawn lighter under the
+    /// The parts of the track whose bytes are here, shown lighter under the
     /// played part.
     var held: [BridgeTrackSpan] = [] {
-        didSet {
-            if held != oldValue { needsDisplay = true }
-        }
+        didSet { bar.show(spans: held) }
     }
 
     /// The fill's fraction, 0 to 1.
     var value: Double = 0 {
-        didSet {
-            if value != oldValue { needsDisplay = true }
-        }
+        didSet { bar.show(fraction: value) }
     }
+
+    private let bar = ProgressTrackLayers()
 
     var onSeekComplete: ((Double) -> Void)?
     private(set) var isDragging = false
@@ -50,6 +49,9 @@ final class SeekSlider: NSControl {
     init(accent: NSColor) {
         self.accent = accent
         super.init(frame: .zero)
+        wantsLayer = true
+        layer?.addSublayer(bar.track)
+        bar.show(fraction: value)
         setContentHuggingPriority(.defaultHigh, for: .vertical)
     }
 
@@ -76,19 +78,23 @@ final class SeekSlider: NSControl {
         )
     }
 
-    override func draw(_: NSRect) {
-        let track = trackRect
-        ProgressTrackDrawing.drawTrack(in: track)
-        ProgressTrackDrawing.drawSpans(
-            held,
-            in: track,
-            color: accent.withAlphaComponent(CGFloat(ThemeOpacity.tintStrong))
+    override var wantsUpdateLayer: Bool { true }
+
+    /// Colors the layers; runs when the accent or the appearance changes,
+    /// never for a new value.
+    override func updateLayer() {
+        bar.applyColors(
+            accent: accent,
+            spanColor: accent.withAlphaComponent(
+                CGFloat(ThemeOpacity.tintStrong)
+            ),
+            appearance: effectiveAppearance
         )
-        ProgressTrackDrawing.drawFill(
-            in: track,
-            fraction: value,
-            accent: accent
-        )
+    }
+
+    override func layout() {
+        super.layout()
+        bar.place(in: trackRect)
     }
 
     // MARK: - Pointer
