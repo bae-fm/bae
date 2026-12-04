@@ -1,5 +1,9 @@
 import AppKit
+import BaeKit
 import SwiftUI
+import os.log
+
+private let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
 
 /// The animated changes of the grid's document.
 extension AlbumGridDocumentView {
@@ -82,6 +86,9 @@ extension AlbumGridDocumentView {
             // pane that has already come to rest leaves nothing to move, and
             // replaces a motion that still runs.
             guard let paneTrack = clock.paneTrack else {
+                albumGridMotionLogger.warning(
+                    "The pane had come to rest before its motion of the grid's cards began; the cards take their places at once"
+                )
                 motion = nil
                 clock.stopFollowing(self)
                 viewport.endMotion()
