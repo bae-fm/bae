@@ -347,11 +347,11 @@ mixer or another credited person with no album of their own is not on the list,
 and their page opens only from their name in the release's details. On a Mac, a list row, a
 search result and a page header show no count: each section heading of a person's
 page carries its count (§2.3). On Android and iOS, an artist's row in the artist list and in
-search results shows how many albums credit the artist (*24 albums*). On Android, when
+search results shows how many albums credit the artist (*24 albums*). On Android and iOS, when
 the grid is grouped by artist, the heading of the artist whose albums are at the top of the
 screen stays pinned there while those albums scroll, as a slim strip of the artist's picture
 and name with no count; it opens the artist like the full heading, and the full heading's
-place in the grid is unchanged. On iOS the pinned heading is the full heading, with the count. The Albums section of a person's page lists their
+place in the grid is unchanged. The Albums section of a person's page lists their
 albums oldest first, an album of unknown year after every year, and albums of
 one year by title.
 

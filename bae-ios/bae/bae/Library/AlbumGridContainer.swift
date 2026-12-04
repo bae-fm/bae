@@ -55,18 +55,8 @@ private struct AlbumGrid: View {
             if isGrouped {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     ForEach(Array(list.sections.enumerated()), id: \.element.id) { index, section in
-                        Section {
-                            IosAlbumGrid {
-                                tiles(positions(of: index), grouped: true)
-                            }
-                        } header: {
-                            IosArtistGroupHeading(
-                                name: section.title,
-                                count: section.countLine.localizedLine,
-                                picture: section.image.map(ImageContent.libraryImage)
-                            ) {
-                                open(.artist(id: section.id))
-                            }
+                        GroupedSection(section: section) {
+                            tiles(positions(of: index), grouped: true)
                         }
                     }
                 }
@@ -136,5 +126,48 @@ private struct AlbumGrid: View {
             return String(localized: "with \(creditedWith)")
         }
         return String(localized: "\(year) · with \(creditedWith)")
+    }
+}
+
+/// One artist's heading over that artist's tiles. The heading is pinned while
+/// the tiles have scrolled up under its bottom edge.
+private struct GroupedSection<Tiles: View>: View {
+    let section: BridgeLibraryBrowseSection
+    @ViewBuilder
+    let tiles: Tiles
+
+    @Environment(\.openLibraryRoute)
+    private var open
+    /// The heading's bottom edge and the tiles' top edge in the scroll view.
+    @State
+    private var headingBottom: CGFloat = 0
+    @State
+    private var tilesTop: CGFloat = 0
+
+    var body: some View {
+        Section {
+            IosAlbumGrid {
+                tiles
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .scrollView).minY
+            } action: {
+                tilesTop = $0
+            }
+        } header: {
+            IosArtistGroupHeading(
+                name: section.title,
+                count: section.countLine.localizedLine,
+                picture: section.image.map(ImageContent.libraryImage),
+                pinned: tilesTop < headingBottom - 0.5
+            ) {
+                open(.artist(id: section.id))
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .scrollView).maxY
+            } action: {
+                headingBottom = $0
+            }
+        }
     }
 }
