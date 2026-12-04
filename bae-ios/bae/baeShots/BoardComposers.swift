@@ -65,19 +65,19 @@ enum BoardComposers {
                 cover: BoardArtwork.ref("Glass Harbor")
             ),
         ],
-        tracks: ["I. Ebb", "II. Slack Water"]
-            .map {
+        tracks: [("I. Ebb", (7, 12)), ("II. Slack Water", (6, 48))]
+            .map { (part: String, length: (UInt32, UInt32)) in
                 BridgeListedTrack(
-                    trackId: BoardLibrary.id("Low Tide Suite: \($0)"),
+                    trackId: BoardLibrary.id("Low Tide Suite: \(part)"),
                     display: BridgeTrackDisplay(
-                        title: "Low Tide Suite: \($0)",
-                        artistLine: .named("Mara Quill"),
+                        title: "Low Tide Suite: \(part)",
+                        artistLine: .named("Northlight String Quartet"),
                         albumId: BoardLibrary.id("Blue Room Sessions"),
                         releaseId: BoardLibrary.id("Blue Room Sessions release"),
                         albumTitle: "Blue Room Sessions",
                         coverImage: BoardArtwork.ref("Blue Room Sessions")
                     ),
-                    durationClock: BoardLibrary.clock(3, 0),
+                    durationClock: BoardLibrary.clock(length.0, length.1),
                     rating: .hidden
                 )
             },

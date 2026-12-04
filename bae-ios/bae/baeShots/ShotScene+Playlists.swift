@@ -12,8 +12,14 @@ extension ShotScene {
         ShotScene(id: "ios.playlists.list") {
             playlistsScreen()
         },
-        ShotScene(id: "ios.playlists.new-playlist", taps: "New playlist") {
-            playlistsScreen()
+        // The board shows the name Late night typed, so the scene shows the
+        // sheet New playlist opens with that name in its field.
+        ShotScene(id: "ios.playlists.new-playlist") {
+            playlistsScreen(
+                sheet: AnyView(
+                    PlaylistSheet(title: Text("New playlist"), name: "Late night") { _, _ in }
+                )
+            )
         },
         ShotScene(id: "ios.playlists.playlist") {
             lateNight()
@@ -44,12 +50,18 @@ extension ShotScene {
     ]
 
     /// Playlists, opened from Albums, listing the boards' playlists.
-    private static func playlistsScreen() -> ShotStage {
+    /// With `sheet` over it, when the scene shows one.
+    private static func playlistsScreen(sheet: AnyView? = nil) -> ShotStage {
         let shot = ShotLibrary()
         let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
         shot.library = Library(playlists: { playlists })
         shot.playing()
-        return shot.stage(PlaylistsScreenContainer(back: Text("Albums")))
+        let screen = PlaylistsScreenContainer(back: Text("Albums"))
+        guard let sheet else { return shot.stage(screen) }
+        return shot.stage(
+            screen.sheet(isPresented: .constant(true)) { sheet },
+            isDrawn: { $0.windowPresentsSheets(1) }
+        )
     }
 
     /// Late night's page, opened from Playlists.

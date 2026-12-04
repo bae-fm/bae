@@ -82,7 +82,7 @@ enum BoardPerson {
         Content(
             bio:
                 "Mara Quill is a singer, guitarist and songwriter who has made records for more than forty years, alone, with her quartet and with the Northlight String Quartet. She writes most of her songs on a guitar she bought second-hand as a student, and records them in a few takes. Her live shows mix new songs with old ones, and she is known for rewriting a verse on the night. She has produced records for younger singers, and she keeps a small label that releases one album a year, always on vinyl first.",
-            links: Array(junoSites.prefix(4)) + [junoSites[9]],
+            links: [junoSites[0], junoSites[1], junoSites[3], junoSites[4], junoSites[9]],
             albums: [
                 BoardLibrary.album("Driftwood", "Mara Quill", 1972),
                 BoardLibrary.album("Northbound", "Mara Quill", 1974),
@@ -127,7 +127,7 @@ enum BoardPerson {
         "Ada Lindqvist",
         Content(
             bio:
-                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet.",
+                "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet. Her scores are known for their long, slow lines and for leaving room for the players to breathe. She wrote her first quartet for a friend's wedding, and the piece has since been played in more than thirty countries. She also arranges folk songs for strings, and spends part of each year as a guest teacher at a small conservatory by the sea.",
             links: [junoSites[0], junoSites[3], junoSites[4]],
             albums: [],
             works: [
