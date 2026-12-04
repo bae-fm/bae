@@ -49,7 +49,7 @@ struct PlaybackProgressViewTests {
                 for: "track"
             )
             try await Wait.untilText(of: labels, is: ["0:45", "3:00"])
-            #expect(slider.doubleValue == 0.25)
+            #expect(slider.value == 0.25)
         }
     }
 
@@ -227,7 +227,7 @@ struct PlaybackProgressViewTests {
                 )
             )
             try await Wait.untilText(of: labels, is: ["0:45", "3:00"])
-            #expect(slider.doubleValue == 0.25)
+            #expect(slider.value == 0.25)
 
             preview.set(
                 BridgePreviewPosition(
@@ -240,11 +240,11 @@ struct PlaybackProgressViewTests {
             )
             bar.previews.frame()
             #expect(labels.map(\.stringValue) == ["2:00", "4:00"])
-            #expect(slider.doubleValue == 0.5)
+            #expect(slider.value == 0.5)
 
             preview.remove()
             try await Wait.untilText(of: labels, is: ["", ""])
-            #expect(slider.doubleValue == 0)
+            #expect(slider.value == 0)
         }
     }
 }
@@ -299,14 +299,14 @@ struct PreviewSeekBarDropTests {
             preview.set(Self.clip(47_000, progress: 0.26, seeks: 0))
             bar.previews.frame()
             #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
-            #expect(abs(slider.doubleValue - 0.5) < 0.05)
+            #expect(abs(slider.value - 0.5) < 0.05)
 
             preview.set(Self.clip(90_000, progress: 0.5, seeks: 1))
             bar.previews.frame()
             preview.set(Self.clip(91_000, progress: 0.51, seeks: 1))
             bar.previews.frame()
             #expect(labels.map(\.stringValue) == ["1:31", "3:00"])
-            #expect(abs(slider.doubleValue - 0.51) < 0.001)
+            #expect(abs(slider.value - 0.51) < 0.001)
         }
     }
 }
@@ -400,7 +400,7 @@ struct SeekBarDragTests {
             )
             bar.tracks.frame()
             #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
-            #expect(abs(slider.doubleValue - 0.5) < 0.05)
+            #expect(abs(slider.value - 0.5) < 0.05)
 
             positions.set(
                 position(90_000, of: 180_000, progress: 0.5, seeks: 1),
@@ -413,7 +413,7 @@ struct SeekBarDragTests {
             )
             bar.tracks.frame()
             #expect(labels.map(\.stringValue) == ["1:31", "3:00"])
-            #expect(abs(slider.doubleValue - 0.51) < 0.001)
+            #expect(abs(slider.value - 0.51) < 0.001)
         }
     }
 
@@ -542,8 +542,7 @@ struct ProgressStripTests {
 
 @MainActor
 private func clickMiddle(of slider: SeekSlider, in window: NSWindow) throws {
-    let cell = try #require(slider.cell as? NSSliderCell)
-    let rect = cell.barRect(flipped: slider.isFlipped)
+    let rect = slider.trackRect
     let point = slider.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
     try HostedInput.track(slider, at: point)
 }

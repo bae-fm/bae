@@ -4,12 +4,27 @@ import OSLog
 
 private let seekSliderLogger = Logger.bae("SeekSlider")
 
-/// NSSlider subclass that reports drag start/end and jumps to the clicked
-/// position. `mouseDown` blocks until the user releases, so `isDragging` is
-/// accurate. Used by `SeekBarNSView`. The slider's value runs from 0 to 1:
-/// core sends the played fraction, or the person drags to a new one. The cell
-/// draws that value directly as the fill fraction.
-class SeekSlider: NSSlider {
+/// The seek bar's slim track, which draws its own fill and follows the
+/// pointer itself. It is no `NSSlider`: `NSSliderCell` opens an
+/// `NSAnimationContext` group each time it places its bar, and inside a
+/// SwiftUI window that group makes SwiftUI apply its pending updates, which
+/// during playback happens on every frame. Used by `SeekBarNSView`.
+///
+/// The value runs from 0 to 1: core sends the played fraction, or the person
+/// presses or drags to a new one. A press jumps to the pointer, and
+/// `mouseDown` follows the pointer until the release, so `isDragging` is
+/// accurate. The control sends its action when the press starts and on each
+/// move that changes the value, then reports the released value through
+/// `onSeekComplete`.
+final class SeekSlider: NSControl {
+    /// The drawn track's thickness.
+    private static let trackHeight: CGFloat = 5
+    /// The height the control takes, taller than the track so a press near
+    /// the track seeks; the height an `NSSlider` takes.
+    private static let height: CGFloat = 16
+    /// How far one VoiceOver increment or decrement seeks, in percent.
+    private static let accessibilityStep = 5.0
+
     var accent: NSColor {
         didSet { needsDisplay = true }
     }
@@ -22,19 +37,20 @@ class SeekSlider: NSSlider {
         }
     }
 
+    /// The fill's fraction, 0 to 1.
+    var value: Double = 0 {
+        didSet {
+            if value != oldValue { needsDisplay = true }
+        }
+    }
+
     var onSeekComplete: ((Double) -> Void)?
     private(set) var isDragging = false
-
-    override class var cellClass: AnyClass? {
-        get { SlimSeekSliderCell.self }
-        set {}
-    }
 
     init(accent: NSColor) {
         self.accent = accent
         super.init(frame: .zero)
-        minValue = 0
-        maxValue = 1
+        setContentHuggingPriority(.defaultHigh, for: .vertical)
     }
 
     @available(*, unavailable)
@@ -42,52 +58,93 @@ class SeekSlider: NSSlider {
         fatalError()
     }
 
-    override func mouseDown(with event: NSEvent) {
-        // Disabled while the track's length is unknown: there is no position for
-        // a click to seek to.
-        guard isEnabled else { return }
-        // NSSlider's default click-on-track is a page-step increment toward
-        // the click, not a jump-to-click. That moves doubleValue only a tiny
-        // amount, so core treats the result as a same-position seek. Compute
-        // the click position synchronously so click and drag both commit to
-        // the clicked location.
-        if let cell = cell as? NSSliderCell {
-            let point = convert(event.locationInWindow, from: nil)
-            let knobRect = cell.knobRect(flipped: isFlipped)
-            if !knobRect.contains(point) {
-                let barRect = cell.barRect(flipped: isFlipped)
-                if barRect.width > 0 {
-                    // A click past either end of the bar seeks to that end.
-                    let ratio = Double((point.x - barRect.minX) / barRect.width)
-                    doubleValue = max(0, min(1, ratio))
-                }
-            }
-        }
-
-        isDragging = true
-        super.mouseDown(with: event)
-        isDragging = false
-        onSeekComplete?(doubleValue)
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: Self.height)
     }
 
-    /// The slider's frame is taller than the track so a click near the track
-    /// seeks; its accessibility frame is the track the board draws.
-    override func accessibilityFrame() -> NSRect {
-        guard let cell = cell as? SlimSeekSliderCell else {
-            preconditionFailure("SeekSlider's cell is a SlimSeekSliderCell")
+    /// A press in a window that is not key seeks at once, as a player's seek
+    /// bar does.
+    override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
+
+    /// The drawn track, as wide as the control and centred in it.
+    var trackRect: NSRect {
+        NSRect(
+            x: bounds.minX,
+            y: bounds.midY - Self.trackHeight / 2,
+            width: bounds.width,
+            height: Self.trackHeight
+        )
+    }
+
+    override func draw(_: NSRect) {
+        let track = trackRect
+        ProgressTrackDrawing.drawTrack(in: track)
+        ProgressTrackDrawing.drawSpans(
+            held,
+            in: track,
+            color: accent.withAlphaComponent(CGFloat(ThemeOpacity.tintStrong))
+        )
+        ProgressTrackDrawing.drawFill(
+            in: track,
+            fraction: value,
+            accent: accent
+        )
+    }
+
+    // MARK: - Pointer
+
+    override func mouseDown(with event: NSEvent) {
+        guard isEnabled, let window else { return }
+        isDragging = true
+        value = value(at: event)
+        sendAction(action, to: target)
+        while let next = window.nextEvent(
+            matching: [.leftMouseDragged, .leftMouseUp]
+        ) {
+            let moved = value(at: next)
+            if moved != value {
+                value = moved
+                sendAction(action, to: target)
+            }
+            if next.type == .leftMouseUp { break }
         }
+        isDragging = false
+        onSeekComplete?(value)
+    }
+
+    /// The fraction of the track under `event`'s pointer; a pointer past
+    /// either end of the track names that end.
+    private func value(at event: NSEvent) -> Double {
+        let track = trackRect
+        guard track.width > 0 else { return value }
+        let point = convert(event.locationInWindow, from: nil)
+        return max(0, min(1, Double((point.x - track.minX) / track.width)))
+    }
+
+    // MARK: - Accessibility
+
+    override func isAccessibilityElement() -> Bool { true }
+
+    override func accessibilityRole() -> NSAccessibility.Role? { .slider }
+
+    /// The control is taller than the track so a press near the track seeks;
+    /// its accessibility frame is the track the board draws.
+    override func accessibilityFrame() -> NSRect {
         guard let window else {
             seekSliderLogger.debug("No accessibility frame: no window")
             return super.accessibilityFrame()
         }
-        let track = cell.trackRect(in: bounds, flipped: isFlipped)
-        return window.convertToScreen(convert(track, to: nil))
+        return window.convertToScreen(convert(trackRect, to: nil))
     }
 
     /// Screen readers read the position as a whole percent, 0 to 100, as a
     /// player's seek slider says it.
     override func accessibilityValue() -> Any? {
-        Int(AccessibilityPercentage.percent(for: doubleValue))
+        Int(AccessibilityPercentage.percent(for: value))
+    }
+
+    override func accessibilityMinValue() -> Any? {
+        AccessibilityPercentage.range.lowerBound
     }
 
     override func accessibilityMaxValue() -> Any? {
@@ -95,69 +152,45 @@ class SeekSlider: NSSlider {
     }
 
     override func setAccessibilityValue(_ value: Any?) {
-        guard isEnabled else {
-            seekSliderLogger.debug("Ignored a set of the disabled slider")
-            return
-        }
         guard let percent = (value as? NSNumber)?.doubleValue else {
             seekSliderLogger.error(
                 "Ignored a position that is no number: \(String(describing: value))"
             )
             return
         }
-        doubleValue = AccessibilityPercentage.fraction(for: percent)
-        onSeekComplete?(doubleValue)
+        seek(toPercent: percent)
+    }
+
+    override func accessibilityPerformIncrement() -> Bool {
+        seek(
+            toPercent: AccessibilityPercentage.percent(for: value)
+                + Self.accessibilityStep
+        )
+    }
+
+    override func accessibilityPerformDecrement() -> Bool {
+        seek(
+            toPercent: AccessibilityPercentage.percent(for: value)
+                - Self.accessibilityStep
+        )
+    }
+
+    /// Seek to `percent` of the track, as a release there would.
+    @discardableResult
+    private func seek(toPercent percent: Double) -> Bool {
+        guard isEnabled else {
+            seekSliderLogger.debug("Ignored a seek of the disabled slider")
+            return false
+        }
+        value = AccessibilityPercentage.fraction(for: percent)
+        onSeekComplete?(value)
+        return true
     }
 
     /// This slider's current value mapped to a position within `durationMs`,
     /// clamped to the track. Drives the live seek-shot label during a drag;
     /// the actual seek sends the raw ratio to core via `onSeekComplete`.
     func positionMs(forDuration durationMs: UInt64) -> UInt64 {
-        UInt64(max(0, min(1, doubleValue)) * Double(durationMs))
-    }
-}
-
-/// Draws the slim seek track through the shared `ProgressTrackDrawing`, so the
-/// interactive seek bar and every passive bar in the app share one look, and
-/// no knob. `SeekSlider.mouseDown` still relies on this cell's default
-/// `knobRect`/`barRect` geometry for click-to-seek math.
-final class SlimSeekSliderCell: NSSliderCell {
-    private let trackHeight: CGFloat = 5
-
-    /// The drawn track, centred in `rect`.
-    func trackRect(in rect: NSRect, flipped: Bool) -> NSRect {
-        var bar = barRect(flipped: flipped)
-        bar = NSRect(
-            x: bar.minX,
-            y: rect.midY - trackHeight / 2,
-            width: bar.width,
-            height: trackHeight
-        )
-        return bar
-    }
-
-    override func drawBar(inside rect: NSRect, flipped: Bool) {
-        let bar = trackRect(in: rect, flipped: flipped)
-
-        guard let slider = controlView as? SeekSlider else {
-            preconditionFailure("SlimSeekSliderCell belongs to SeekSlider")
-        }
-        ProgressTrackDrawing.drawTrack(in: bar)
-        ProgressTrackDrawing.drawSpans(
-            slider.held,
-            in: bar,
-            color: slider.accent.withAlphaComponent(
-                CGFloat(ThemeOpacity.tintStrong)
-            )
-        )
-        ProgressTrackDrawing.drawFill(
-            in: bar,
-            fraction: doubleValue,
-            accent: slider.accent
-        )
-    }
-
-    override func drawKnob(_: NSRect) {
-        // No visible knob — the slim track shows position by its fill.
+        UInt64(max(0, min(1, value)) * Double(durationMs))
     }
 }

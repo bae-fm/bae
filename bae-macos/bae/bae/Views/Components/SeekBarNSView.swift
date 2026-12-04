@@ -137,7 +137,6 @@ final class SeekBarNSView: NSView {
         elapsedField.translatesAutoresizingMaskIntoConstraints = false
 
         slider = SeekSlider(accent: accent)
-        slider.isContinuous = true
         slider.setAccessibilityLabel(String(localized: "Position"))
         slider.translatesAutoresizingMaskIntoConstraints = false
 
@@ -234,7 +233,7 @@ final class SeekBarNSView: NSView {
         self.position = position
         guard let shown = position else {
             slider.isEnabled = false
-            slider.doubleValue = 0
+            slider.value = 0
             draggingPositionMs = nil
             followed?.dropped = nil
             updateLabels()
@@ -245,7 +244,7 @@ final class SeekBarNSView: NSView {
         }
         slider.isEnabled = shown.durationMs != nil
         if !slider.isDragging {
-            slider.doubleValue = (followed?.dropped ?? shown).progress
+            slider.value = (followed?.dropped ?? shown).progress
         }
         updateLabels()
     }
