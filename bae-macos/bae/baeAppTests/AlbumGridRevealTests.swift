@@ -365,7 +365,12 @@ extension AlbumGridRevealTests {
     struct Albums {
         let ids: [String]
         var first: String { ids[0] }
-        var far: String { ids[ids.count * 2 / 3] }
+        var far: String {
+            ids[
+                Int(ProcessInfo.processInfo.environment["BAE_FAR"] ?? "26")
+                    ?? 26
+            ]
+        }
     }
 
     /// Whether `frame`, below the top of the detail, is wholly inside the
@@ -389,7 +394,10 @@ extension AlbumGridRevealTests {
             \(String(describing: stage.revealing)), flashed \
             \(String(describing: stage.flashed)), scrolled to \
             \(String(describing: hosted.scrollView?.contentView.bounds)), \
-            \(stage.rowFrames.count) rows laid out
+            \(stage.rowFrames.count) rows laid out, document \
+            \(String(describing: hosted.scrollView?.documentView?.frame)), \
+            detail top \(String(describing: hosted.detailTop)), row \
+            \(String(describing: stage.rowFrames[trackId]))
             """,
             within: 15
         ) {
