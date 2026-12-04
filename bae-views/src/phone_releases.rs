@@ -55,6 +55,8 @@ pub struct PhoneReleaseRow {
     pub artist_line: bae_types::credits::CreditLine,
     pub total_size: u64,
     pub place: PhoneReleasePlace,
+    /// The album's cover, its primary release's, or `None` when it has none.
+    pub cover: Option<bae_records::ImageRef>,
 }
 
 /// How many releases the phones' list shows and their files' total size.
@@ -132,6 +134,8 @@ impl LibraryViews {
                 .map(|row| {
                     let album: AlbumSummaryRow = row.album.into_row()?;
                     let album = album.process()?;
+                    let cover =
+                        bae_records::cover_ref(&album.primary_release_id, album.cover_version);
                     Ok(PhoneReleaseRow {
                         release_id: row.listed.phone_release_id,
                         title: album.title,
@@ -142,6 +146,7 @@ impl LibraryViews {
                             },
                         )?,
                         place: place_of(row.listed.place)?,
+                        cover,
                     })
                 })
                 .collect()

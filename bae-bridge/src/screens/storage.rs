@@ -163,6 +163,9 @@ pub struct BridgePhoneReleaseRow {
     /// The total size in bytes of the release's files. The UI formats it.
     pub total_size: u64,
     pub place: BridgePhoneReleasePlace,
+    /// Reference to the album's cover, or `None`. The UI fetches the bytes by
+    /// id and caches under `(id, version)`.
+    pub cover: Option<crate::types::BridgeImageRef>,
 }
 
 /// How many releases the phones' Releases page shows and their files' total
@@ -181,6 +184,7 @@ impl BridgePhoneReleaseRow {
             artist_line: crate::types::BridgeCreditLine::from_core(row.artist_line),
             total_size: row.total_size,
             place: BridgePhoneReleasePlace::from_core(row.place),
+            cover: row.cover.map(crate::types::BridgeImageRef::from_core),
         }
     }
 }
