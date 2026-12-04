@@ -323,7 +323,6 @@ extension LibraryView {
         MacLibraryRowButton(
             picture: summary?.image,
             title: summary?.name,
-            subtitle: summary?.countText,
             selected: summary != nil && selectedId == summary?.id,
             loading: summary == nil,
             action: {

@@ -132,218 +132,6 @@ extension ShotScene {
     ]
 }
 
-/// What a board's person page shows: the person, the people the board's list
-/// names, and the sections with the rows the board draws of each.
-private struct BoardPerson {
-    struct Section {
-        let kind: BridgePersonSectionKind
-        /// The count the heading shows.
-        let count: UInt64
-        /// The tiles the board draws: title, artist line and year.
-        var tiles: [Tile] = []
-        /// The rows the board draws: title, cover and whether a part.
-        var works: [Work] = []
-    }
-
-    struct Tile {
-        let title: String
-        let artist: String?
-        let year: Int32
-
-        init(_ title: String, _ artist: String?, _ year: Int32) {
-            self.title = title
-            self.artist = artist
-            self.year = year
-        }
-    }
-
-    struct Work {
-        let title: String
-        let art: String
-        let part: Bool
-
-        init(_ title: String, _ art: String, _ part: Bool) {
-            self.title = title
-            self.art = art
-            self.part = part
-        }
-    }
-
-    let name: String
-    let bio: String
-    let links: [String]
-    let composer: Bool
-    let list: [String]
-    let sections: [Section]
-}
-
-extension BoardPerson {
-    /// The links as core hands them over: each with the site it classifies
-    /// the address as.
-    fileprivate var webLinks: [BridgeWebLink] {
-        links.map { name in
-            let site: BridgeLinkSite =
-                switch name {
-                case "Wikipedia": .wikipedia
-                case "Wikidata": .wikidata
-                case "Discogs": .discogs
-                case "MusicBrainz": .musicBrainz
-                case "AllMusic": .allMusic
-                case "Bandcamp": .bandcamp
-                case "YouTube": .youTube
-                case "Instagram": .instagram
-                case "SoundCloud": .soundCloud
-                case "Facebook": .facebook
-                default: .website
-                }
-            return BridgeWebLink(
-                url: "https://example.com/\(name)",
-                site: site,
-                opensAtOnce: name != "Website"
-            )
-        }
-    }
-
-    fileprivate static let people = [
-        "Ada Lindqvist", "Juno Vale", "Mara Quill",
-        "Northlight String Quartet", "Odile Fen", "Tomas Brell",
-    ]
-
-    fileprivate static let juno = BoardPerson(
-        name: "Juno Vale",
-        bio:
-            "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since.",
-        links: [
-            "Wikipedia", "Website", "Bandcamp", "Discogs", "MusicBrainz",
-            "YouTube", "Instagram", "SoundCloud", "AllMusic", "Wikidata",
-            "Facebook",
-        ],
-        composer: false,
-        list: people,
-        sections: [
-            Section(
-                kind: .albums,
-                count: 3,
-                tiles: [
-                    Tile("Winter Kitchen", nil, 1998),
-                    Tile("Glass Weather", nil, 2003),
-                    Tile("Midnight Circuit", nil, 2009),
-                ]
-            ),
-            Section(
-                kind: .works,
-                count: 2,
-                works: [
-                    Work("Glass Weather", "Glass Weather", false),
-                    Work("Weather Song", "Glass Weather", false),
-                ]
-            ),
-            Section(
-                kind: .role(
-                    heading: .word("Piano"),
-                    role: BridgePersonRoleKey(role: "piano", roleWords: nil)
-                ),
-                count: 1,
-                tiles: [Tile("Low Tide Hours", "Mara Quill", 1992)]
-            ),
-        ]
-    )
-
-    fileprivate static let mara = BoardPerson(
-        name: "Mara Quill",
-        bio:
-            "Mara Quill is a singer, guitarist and songwriter who has made records for more than forty years, alone, with her quartet and with the Northlight String Quartet.",
-        links: ["Wikipedia", "Website", "Discogs", "MusicBrainz", "Wikidata"],
-        composer: false,
-        list: people,
-        sections: [
-            Section(
-                kind: .albums,
-                count: 24,
-                tiles: [
-                    Tile("Driftwood", nil, 1972), Tile("Northbound", nil, 1974),
-                    Tile("Field Recordings", nil, 1979),
-                    Tile("Tide Table", nil, 1983),
-                    Tile("Slow Harbor", nil, 1986),
-                    Tile("Kitchen Light", nil, 1989),
-                    Tile("Low Tide Hours", nil, 1992),
-                    Tile("Winter Coat", nil, 1995),
-                    Tile("Open Water", nil, 1998),
-                    Tile("Quiet Hours", nil, 2001),
-                ]
-            ),
-            Section(
-                kind: .works,
-                count: 31,
-                works: [
-                    Work("Harbor Lights", "Low Tide Hours", false),
-                    Work("Night Ferry", "Low Tide Hours", false),
-                    Work("Field Song", "Field Recordings", false),
-                    Work("Northbound", "Northbound", false),
-                    Work("Salt Road", "Driftwood", false),
-                ]
-            ),
-            Section(
-                kind: .role(
-                    heading: .word("Guitar"),
-                    role: BridgePersonRoleKey(role: "guitar", roleWords: nil)
-                ),
-                count: 14,
-                tiles: [
-                    Tile("Harbor Bells", "Ines Varga Trio", 1988),
-                    Tile("Copper Sky", "Odile Fen", 1972),
-                    Tile("Glass Harbor", "Ines Varga Trio", 1959),
-                    Tile("Paper Lanterns", "The Cold Assassins", 1971),
-                    Tile("Late Arrivals", "The Cold Assassins", 1974),
-                    Tile("Long Weekend", "The Cold Assassins", 1976),
-                ]
-            ),
-        ]
-    )
-
-    fileprivate static let ada = BoardPerson(
-        name: "Ada Lindqvist",
-        bio:
-            "Ada Lindqvist is a composer and arranger who writes for chamber ensembles and records with the Northlight String Quartet.",
-        links: ["Wikipedia", "Discogs", "MusicBrainz"],
-        composer: true,
-        list: people,
-        sections: [
-            Section(
-                kind: .works,
-                count: 6,
-                works: [
-                    Work("Low Tide Suite", "Blue Room Sessions", false),
-                    Work("I. Ebb", "Blue Room Sessions", true),
-                    Work("II. Slack Water", "Blue Room Sessions", true),
-                    Work("III. Flood", "Blue Room Sessions", true),
-                    Work("Harbor Waltz", "Glass Harbor", false),
-                    Work("Nocturne for Two Pianos", "Small Hours", false),
-                ]
-            ),
-            Section(
-                kind: .role(
-                    heading: .word("Arranger"),
-                    role: BridgePersonRoleKey(role: "arranger", roleWords: nil)
-                ),
-                count: 1,
-                tiles: [Tile("Paper Lanterns", "The Cold Assassins", 1971)]
-            ),
-            Section(
-                kind: .role(
-                    heading: .word("Orchestrator"),
-                    role: BridgePersonRoleKey(
-                        role: "orchestrator",
-                        roleWords: nil
-                    )
-                ),
-                count: 1,
-                tiles: [Tile("Late Arrivals", "The Cold Assassins", 1974)]
-            ),
-        ]
-    )
-}
-
 extension ShotScene {
     private static func mergePreview(_ person: BoardPerson)
         -> BridgeMergePreview
@@ -573,7 +361,10 @@ extension ShotScene {
         _ section: BoardPerson.Section
     ) -> BridgePersonSection {
         let shown = UInt64(
-            section.kind.isWorks ? section.works.count : section.tiles.count
+            section.kind.isWorks
+                ? section.works.count
+                : section.kind.isMembers
+                    ? section.members.count : section.tiles.count
         )
         return BridgePersonSection(
             kind: section.kind,
@@ -629,7 +420,8 @@ extension ShotScene {
     /// The reads of the page the board draws for `person`.
     private static func personPage(
         _ person: BoardPerson,
-        edit: EditorShot? = nil
+        edit: EditorShot? = nil,
+        answers: UnansweredCount
     ) -> PersonReads {
         let tiles = person.sections.map { section in
             (
@@ -666,7 +458,17 @@ extension ShotScene {
                 links: person.links.isEmpty ? nil : person.webLinks
             ),
             albums: { kind in tiles.first { $0.kind == kind }?.albums ?? [] },
-            works: workRows(person)
+            members: person.sections.flatMap { $0.members }
+                .map { member in
+                    BridgePersonMember(
+                        artistId: member.name,
+                        name: member.name,
+                        picture: cover(member.name),
+                        instruments: [member.plays]
+                    )
+                },
+            works: workRows(person),
+            answers: answers
         )
     }
 
@@ -808,6 +610,7 @@ extension ShotScene {
         modal: PersonModal? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
+        let answers = UnansweredCount()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             artists: person.list.map {
@@ -825,7 +628,11 @@ extension ShotScene {
                     image: cover($0)
                 )
             },
-            personReads: personPage(person, edit: modal?.editorShot),
+            personReads: personPage(
+                person,
+                edit: modal?.editorShot,
+                answers: answers
+            ),
             personEditorReads: personEditor(
                 person,
                 keptPictures: modal?.keptPictures ?? 2,
@@ -853,8 +660,9 @@ extension ShotScene {
             size: CGSize(width: 1200, height: height)
         )
         return ShotStage(window, images: images) {
-            (backing.session.artists.list?.positionCount ?? 0) > 0
-                || (backing.session.composers.list?.positionCount ?? 0) > 0
+            ((backing.session.artists.list?.positionCount ?? 0) > 0
+                || (backing.session.composers.list?.positionCount ?? 0) > 0)
+                && answers.value == 0
         }
     }
 

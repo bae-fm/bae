@@ -130,7 +130,12 @@ extension ShotScene {
             },
             playlists: LibraryView.noPlaylists,
             personReads: PersonReads(
-                head: { .fixed(answers: UnansweredCount()) { _ in nil } }
+                head: { .fixed(answers: UnansweredCount()) { _ in nil } },
+                sections: { _, _ in .fixed(BridgePersonSections(sections: []))
+                },
+                shownText: { _, _ in
+                    .fixed(BridgePersonShownText(bio: nil, links: nil))
+                }
             )
         )
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
