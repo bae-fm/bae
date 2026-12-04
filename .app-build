@@ -123,6 +123,13 @@ test mac:grid ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # hand, which wait out the gaps between clicks. A suite of four such tests ran
 # up to 28.6 s, and a time applies to suites as well as tests, so each gets 40 s.
 test-time mac:grid 40s 5s
+# Hosts the grid beside a panel and moves the panel in and out four times in
+# each of four scenes. Each move plays the queue panel's real 0.24 s spring,
+# because the grid lays itself out for that spring's frames, and then waits for
+# the grid to come to rest and reads the accessibility tree; the four moves are
+# the two the behavior needs and the same two again, to show the places repeat.
+# It ran 10 s.
+test-time mac:grid springs 20s
 # Hosts the release header 40 times, because the field height it checks went
 # wrong in a few hostings in a thousand, so fewer hostings would not catch it.
 test-time mac:app hosting 6s
