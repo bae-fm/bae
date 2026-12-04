@@ -97,86 +97,42 @@ extension SourceMenuModel.Row {
     }
 }
 
-/// The menu a field's pop-up opens: a row for each source with its value
-/// under its name, a source with nothing for the field or that needs a key
-/// dimmed, and one line that names the sources core could not reach.
-struct SourceMenuView: View {
-    /// The menu core answers; `nil` until it delivers.
-    let menu: SourceMenuModel?
-    /// The line that names the sources core could not reach.
-    let offline: (String) -> String
-    /// The source the field's value came from, checked.
-    let checked: BridgePersonSource?
-    /// What a dimmed line says for a source that has nothing for the field.
-    let none: LocalizedStringKey
-    /// Called once a row's choice is made.
-    let onChosen: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.compact) {
-            if let menu {
-                ForEach(menu.rows, id: \.source) { row in
-                    line(row)
-                }
-                if let unreachable = menu.unreachable {
-                    Text(verbatim: offline(unreachable.named()))
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-            else {
-                MacSpinner.glyph
-            }
-        }
-        .padding(ThemeSpace.compact)
-        .frame(maxWidth: 360, alignment: .leading)
-    }
-
-    private func line(_ row: SourceMenuModel.Row) -> some View {
-        let isOn = row.source == checked
-        let gives = row.line.gives
-        return Button {
-            if case .gives(_, let choose) = row.line {
-                choose()
-            }
-            onChosen()
-        } label: {
-            VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                Text(verbatim: row.source.name)
-                    .themeText(.rowTitle)
-                    .overlay(alignment: .leading) {
-                        // The check hangs in the margin, so the names share
-                        // one left edge.
-                        Image(systemName: "checkmark")
-                            .themeIcon(.small)
-                            .opacity(isOn ? 1 : 0)
-                            .alignmentGuide(.leading) {
-                                $0[.trailing] + ThemeSpace.inline
-                            }
-                    }
-                detail(row.line)
-            }
-            .foregroundStyle(gives ? Theme.textPrimary : Theme.textTertiary)
-            .padding(.horizontal, ThemeSpace.related)
-            .padding(.vertical, ThemeSpace.compact)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                isOn ? Theme.accentSoft : .clear,
-                in: RoundedRectangle(cornerRadius: ThemeRadius.control)
+extension SourceMenuModel {
+    /// What the pop-up of a field lists: a row for each source with its value
+    /// under its name, a source with nothing for the field or that needs a
+    /// key dimmed, one line that names the sources core could not reach, and
+    /// a spinner until core has answered (`model` is `nil`).
+    static func popUpEntries(
+        _ model: SourceMenuModel?,
+        offline: (String) -> String,
+        none: String
+    ) -> [MacPopUpEntry<BridgePersonSource?>] {
+        guard let model else { return [.waiting] }
+        var entries = model.rows.map { row in
+            MacPopUpEntry.option(
+                MacPopUpOption(
+                    verbatim: row.source.name,
+                    value: Optional(row.source),
+                    disabled: !row.line.gives,
+                    detail: row.line.detail(none: none)
+                )
             )
         }
-        .buttonStyle(.plain)
-        .disabled(!gives)
+        if let unreachable = model.unreachable {
+            entries.append(.note(offline(unreachable.named())))
+        }
+        return entries
     }
+}
 
-    @ViewBuilder
-    private func detail(_ line: SourceMenuLine) -> some View {
-        switch line {
-        case .asking: MacSpinner.glyph
-        case .gives(let shown, _):
-            Text(verbatim: shown).themeText(.body).lineLimit(4)
-        case .nothing: Text(none).themeText(.body)
-        case .needsKey: Text("Needs a key").themeText(.body)
+extension SourceMenuLine {
+    /// The line under the source's name in the menu.
+    fileprivate func detail(none: String) -> MacMenuDetail {
+        switch self {
+        case .asking: .spinner
+        case .gives(let shown, _): .text(shown)
+        case .nothing: .text(none)
+        case .needsKey: .text(String(localized: "Needs a key"))
         }
     }
 }

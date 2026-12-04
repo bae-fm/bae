@@ -18,7 +18,7 @@ struct MacSourceField: View {
     /// it, and the menu checks it.
     var checked: BridgePersonSource?
     /// What a source with nothing for the field says in the menu.
-    var none: LocalizedStringKey
+    var none: String
     @Binding
     var isOpen: Bool
 
@@ -42,42 +42,33 @@ struct MacSourceField: View {
                 }
             }
         }
-        // The menu opens over the fields below it.
-        .overlay(alignment: .bottomTrailing) {
-            if isOpen {
-                SourceMenuView(
-                    menu: menu(),
-                    offline: offline,
-                    checked: checked,
-                    none: none
-                ) {
-                    isOpen = false
-                }
-                .background(
-                    Theme.surfaceElevated,
-                    in: RoundedRectangle(cornerRadius: ThemeRadius.field)
-                )
-                .alignmentGuide(.bottom) { $0[.top] - ThemeSpace.inline }
-            }
-        }
-        .zIndex(isOpen ? 1 : 0)
     }
 
     private var popUp: some View {
-        MacButton(kind: .fieldAction) {
-            isOpen = !isOpen
-        } label: {
-            HStack(spacing: ThemeSpace.inline) {
-                if let checked {
-                    Text(verbatim: checked.name)
+        // The pop-up lists what the sources answer while it is open, and
+        // a spinner until core has answered.
+        let model = isOpen ? menu() : nil
+        return MacPopUpButton(
+            label: Text("Source"),
+            selection: Binding(
+                get: { checked },
+                set: { source in
+                    for row in model?.rows ?? [] where row.source == source {
+                        if case .gives(_, let choose) = row.line {
+                            choose()
+                        }
+                    }
                 }
-                else {
-                    Text("Source")
-                }
-                Image(systemName: "chevron.up.chevron.down")
-                    .themeIcon(.small)
-            }
-            .frame(width: 120)
+            ),
+            placeholder: String(localized: "Source"),
+            isOpen: $isOpen
+        ) {
+            SourceMenuModel.popUpEntries(
+                model,
+                offline: offline,
+                none: none
+            )
         }
+        .frame(width: 120)
     }
 }

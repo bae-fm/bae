@@ -70,6 +70,13 @@
         var entries: [MacMenuEntry] { get }
     }
 
+    /// The second line of a two-line item, under its title.
+    public enum MacMenuDetail: Equatable {
+        case text(String)
+        /// The system spinner, for a value still being read.
+        case spinner
+    }
+
     /// An item that does something when picked. `checked` draws the mark a
     /// pop-up puts on its chosen item and a menu on an option that is on.
     public struct MacMenuItem: MacMenuPart {
@@ -81,6 +88,9 @@
         public let image: AnyView?
         public let isChecked: Bool
         public let isDisabled: Bool
+        /// The line under the title, which makes the item two lines tall;
+        /// `nil` for a one-line item.
+        public let detail: MacMenuDetail?
         public let action: () -> Void
 
         /// A title that is localized.
@@ -103,12 +113,14 @@
             verbatim title: String,
             checked: Bool = false,
             disabled: Bool = false,
+            detail: MacMenuDetail? = nil,
             action: @escaping () -> Void
         ) {
             self.title = title
             self.image = nil
             self.isChecked = checked
             self.isDisabled = disabled
+            self.detail = detail
             self.action = action
         }
 
@@ -124,10 +136,30 @@
             self.image = AnyView(image)
             self.isChecked = checked
             self.isDisabled = false
+            self.detail = nil
             self.action = action
         }
 
         public var entries: [MacMenuEntry] { [.item(self)] }
+
+        /// The line of a menu whose items are still being read: a spinner,
+        /// which chooses nothing.
+        static var waiting: MacMenuItem {
+            MacMenuItem(
+                title: "",
+                image: AnyView(MacSpinner.glyph),
+                isDisabled: true
+            )
+        }
+
+        private init(title: String, image: AnyView, isDisabled: Bool) {
+            self.title = title
+            self.image = image
+            self.isChecked = false
+            self.isDisabled = isDisabled
+            self.detail = nil
+            self.action = {}
+        }
     }
 
     extension MacMenuItem {
@@ -250,6 +282,9 @@
         /// What the closed pop-up shows while this option is chosen, when
         /// that is shorter than the option's own words.
         public let closedTitle: String?
+        /// The line under the title in the open menu, when the option is
+        /// two lines tall.
+        public let detail: MacMenuDetail?
 
         public init(
             _ title: LocalizedStringResource,
@@ -269,19 +304,25 @@
             verbatim title: String,
             value: Value,
             disabled: Bool = false,
-            closedTitle: String? = nil
+            closedTitle: String? = nil,
+            detail: MacMenuDetail? = nil
         ) {
             self.title = title
             self.value = value
             self.isDisabled = disabled
             self.closedTitle = closedTitle
+            self.detail = detail
         }
     }
 
-    /// One line of a pop-up: an option to choose or a divider.
+    /// One line of a pop-up: an option to choose, a divider, or a quiet line
+    /// of words that chooses nothing.
     public enum MacPopUpEntry<Value: Hashable> {
         case option(MacPopUpOption<Value>)
         case divider
+        case note(String)
+        /// A line that shows the spinner while the options are being read.
+        case waiting
     }
 
     /// The menu a pop-up opens: an item for each option, the one `selection`
@@ -303,6 +344,10 @@
                 switch entry {
                 case .divider:
                     entries.append(.divider)
+                case .note(let words):
+                    entries.append(.header(words))
+                case .waiting:
+                    entries.append(.item(.waiting))
                 case .option(let option):
                     let isChosen = option.value == selection
                     if isChosen { chosen = entries.count }
@@ -311,7 +356,8 @@
                             MacMenuItem(
                                 verbatim: option.title,
                                 checked: isChosen,
-                                disabled: option.isDisabled
+                                disabled: option.isDisabled,
+                                detail: option.detail
                             ) { select(option.value) }
                         )
                     )

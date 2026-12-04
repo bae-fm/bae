@@ -12,6 +12,9 @@
         /// An item drawn as an image is its 11-point image and the board's
         /// 3 points of padding above and below it.
         static let imageItemHeight: CGFloat = 17
+        /// An item with a detail line is its title's line and the detail's
+        /// under it.
+        static let detailItemHeight: CGFloat = 40
         static let headerHeight: CGFloat = 22
         static let dividerHeight: CGFloat = 11
         static let markWidth: CGFloat = 11
@@ -30,7 +33,9 @@
         static func height(of entry: MacMenuEntry) -> CGFloat {
             switch entry {
             case .item(let item):
-                item.image == nil ? itemHeight : imageItemHeight
+                item.image != nil
+                    ? imageItemHeight
+                    : item.detail == nil ? itemHeight : detailItemHeight
             case .submenu: itemHeight
             case .header: headerHeight
             case .divider: dividerHeight
@@ -266,6 +271,7 @@
                     index,
                     title: item.title,
                     image: item.image,
+                    detail: item.detail,
                     checked: item.isChecked,
                     disabled: item.isDisabled,
                     submenu: false
@@ -282,10 +288,35 @@
             }
         }
 
+        /// A line's title, with its detail under it when it has one.
+        private func words(_ title: String, _ detail: MacMenuDetail?)
+            -> some View
+        {
+            VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                Text(verbatim: title)
+                    .lineLimit(1)
+                if let detail {
+                    detailLine(detail)
+                }
+            }
+        }
+
+        @ViewBuilder
+        private func detailLine(_ detail: MacMenuDetail) -> some View {
+            switch detail {
+            case .text(let words):
+                Text(verbatim: words)
+                    .lineLimit(1)
+            case .spinner:
+                MacSpinner.glyph
+            }
+        }
+
         private func row(
             _ index: Int,
             title: String,
             image: AnyView? = nil,
+            detail: MacMenuDetail? = nil,
             checked: Bool,
             disabled: Bool,
             submenu: Bool,
@@ -309,8 +340,7 @@
                     image
                 }
                 else {
-                    Text(verbatim: title)
-                        .lineLimit(1)
+                    words(title, detail)
                 }
                 if submenu {
                     // The words end an edge space plus the line's own gap

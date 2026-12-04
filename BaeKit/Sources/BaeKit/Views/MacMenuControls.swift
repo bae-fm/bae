@@ -142,9 +142,16 @@
         @Binding
         var selection: Value
         let options: [MacPopUpEntry<Value>]
+        /// What the closed pop-up says while no option is chosen.
+        let placeholder: String
+        /// True while the menu is open, for a caller that reads what the
+        /// menu lists only then.
+        let isOpen: Binding<Bool>?
 
         @State
         private var anchor = MacMenuAnchor()
+        @State
+        private var session: MacMenuHandle?
         @State
         private var appearance = HostedAppearance(
             tone: .standard,
@@ -168,10 +175,14 @@
         public init(
             label: Text,
             selection: Binding<Value>,
+            placeholder: String = "",
+            isOpen: Binding<Bool>? = nil,
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
             self.label = label
             self._selection = selection
+            self.placeholder = placeholder
+            self.isOpen = isOpen
             self.options = options()
         }
 
@@ -180,10 +191,20 @@
             where option.value == selection {
                 return option.closedTitle ?? option.title
             }
-            return ""
+            return placeholder
         }
 
         public var body: some View {
+            // An open menu shows the options this view has now.
+            session?.update(menu.entries)
+            return button
+        }
+
+        private var menu: MacMenu<Value> {
+            MacMenu(options, selection: selection) { selection = $0 }
+        }
+
+        private var button: some View {
             Button(action: open) {
                 HStack(spacing: ThemeSpace.related) {
                     Text(verbatim: chosenTitle)
@@ -215,16 +236,22 @@
         private func open() {
             guard let window = anchor.window, let frame = anchor.screenFrame
             else { return }
-            let menu = MacMenu(options, selection: selection) {
-                selection = $0
+            let menu = menu
+            session =
+                MacMenuSession.present(
+                    menu.entries,
+                    over: window,
+                    placement: .over(anchor: frame, chosen: menu.chosen),
+                    appearance: appearance,
+                    isPopUp: true
+                ) {
+                    session = nil
+                    isOpen?.wrappedValue = false
+                }
+                .map(MacMenuHandle.init)
+            if session != nil {
+                isOpen?.wrappedValue = true
             }
-            MacMenuSession.present(
-                menu.entries,
-                over: window,
-                placement: .over(anchor: frame, chosen: menu.chosen),
-                appearance: appearance,
-                isPopUp: true
-            )
         }
     }
 

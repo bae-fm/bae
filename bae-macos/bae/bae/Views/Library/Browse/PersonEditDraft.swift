@@ -17,11 +17,11 @@ enum PersonField: Hashable {
     }
 
     /// What a source with nothing for the field says in the field's menu.
-    var none: LocalizedStringKey {
+    var none: String {
         switch self {
-        case .name: "No name"
-        case .bio: "No bio"
-        case .links: "No links"
+        case .name: String(localized: "No name")
+        case .bio: String(localized: "No bio")
+        case .links: String(localized: "No links")
         }
     }
 
