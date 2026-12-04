@@ -154,6 +154,7 @@
                     self?.onOpen(link.page)
                 }
                 element.setAccessibilityRole(.link)
+                element.setAccessibilityEnabled(true)
                 element.setAccessibilityLabel(link.name)
                 element.setAccessibilityParent(self)
                 return element
@@ -178,7 +179,7 @@
             textLayout.ensureLayout(for: textBox)
             let used = textLayout.usedRect(for: textBox)
             return CGSize(
-                width: ceil(wrapAt ?? used.width),
+                width: ceil(used.width),
                 height: ceil(used.height)
             )
         }
