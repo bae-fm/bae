@@ -103,7 +103,7 @@ class PersonBoardShots : BaeBoardShot() {
 
     /** A person with long sections: five rows, and See all in the heading. */
     @Test
-    fun androidLibraryPersonLong() = shot("android.library.person.long", 1500.dp) { ScreenScene { Page(maraQuill) } }
+    fun androidLibraryPersonLong() = shot("android.library.person.long") { ScreenScene { Page(maraQuill) } }
 
     /** The page scrolled until half of the header is gone, the bar's picture and name half shown. */
     @Test
