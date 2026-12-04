@@ -20,7 +20,7 @@ enum IosProgressLook {
 /// and a step starting or ending tells `onStepping`, so SwiftUI swaps what
 /// it shows only then. VoiceOver reads the step's words, then the bar
 /// named by them with its share done, as the board lists them.
-struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
+struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
     private let source: Source
     private let title: (Step) -> String
     private let fraction: (Step) -> Double?
@@ -90,6 +90,7 @@ struct IosProgress<Step: Sendable & Equatable>: UIViewRepresentable {
 /// A step that is only its words and counts nothing.
 struct IosProgressMessage: ProgressStep {
     let title: String
+    var titleKey: String { title }
     var fraction: Double? { nil }
 }
 
@@ -104,7 +105,7 @@ extension IosProgress where Step == IosProgressMessage {
     }
 }
 
-extension IosProgress where Step: ProgressStep {
+extension IosProgress {
     /// A bar that words each step by its own title and counts it by its own
     /// fraction.
     init(
@@ -175,7 +176,7 @@ extension IosProgressLook {
 /// The step's words in body text over the track and its fill in the accent,
 /// or the words alone in secondary detail text, set from the stream on each
 /// display frame by `FrameFollowing`.
-final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
+final class IosProgressUIView<Step: ProgressStep>: UIView {
     private let label = UILabel()
     private let track = IosBarTrackView(thickness: 4)
     private let look: IosProgressLook
@@ -184,6 +185,10 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
         self?.show(step)
     }
     private var title: (Step) -> String = { _ in "" }
+    /// The title key of the step the label words; nil until one is worded or
+    /// after `describe` gives new words. A new count of the same step keeps
+    /// its words, so the view words a step only when its key changes.
+    private var titledKey: Step.TitleKey?
     private var fraction: (Step) -> Double? = { _ in nil }
     var onStepping: (Bool) -> Void = { _ in }
     /// Whether the view shows a step.
@@ -239,6 +244,7 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
     ) {
         self.title = title
         self.fraction = fraction
+        titledKey = nil
     }
 
     /// Follow `steps`, showing at once what it holds. That show tells
@@ -279,8 +285,9 @@ final class IosProgressUIView<Step: Sendable & Equatable>: UIView {
 
     private func show(_ step: Step?) {
         if let step {
-            let words = title(step)
-            if label.text != words {
+            if step.titleKey != titledKey {
+                titledKey = step.titleKey
+                let words = title(step)
                 label.text = words
                 track.accessibilityLabel = words
             }

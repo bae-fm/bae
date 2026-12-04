@@ -3,6 +3,8 @@ import BaeKit
 import SwiftUI
 
 extension BridgeCatalogApplyStep: ProgressStep {
+    /// The step counts nothing, so it is its own key.
+    public var titleKey: Self { self }
     public var title: String {
         bridgeCatalogApplyStepLine(step: self).localizedLine
     }
@@ -33,8 +35,13 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
         view: self
     ) { [weak self] progress in self?.show(progress) }
     var onStepping: (Bool) -> Void = { _ in }
-    /// The words a step shows under.
-    var titled: (Step) -> String = { $0.title }
+    /// The words a step shows under, for each of its title keys.
+    var titled: (Step) -> String = { $0.title } {
+        didSet { titledKey = nil }
+    }
+    /// The title key of the step the label words; nil until one is worded or
+    /// after `titled` changes.
+    private var titledKey: Step.TitleKey?
     /// Whether the line shows a step.
     private(set) var stepping = false
     /// Whether the line is starting to follow a stream, which shows what the
@@ -82,7 +89,9 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
             bar.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            label.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),
+            // The label's width never follows its words, so a new title lays
+            // nothing out.
+            label.widthAnchor.constraint(equalTo: stack.widthAnchor),
             bar.heightAnchor.constraint(equalToConstant: bar.height),
         ])
         isHidden = true
@@ -116,8 +125,9 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
 
     private func show(_ progress: Step?) {
         if let progress {
-            let title = titled(progress)
-            if label.stringValue != title {
+            if progress.titleKey != titledKey {
+                titledKey = progress.titleKey
+                let title = titled(progress)
                 label.stringValue = title
                 bar.setAccessibilityLabel(title)
             }

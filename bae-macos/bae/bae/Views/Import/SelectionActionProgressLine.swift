@@ -10,6 +10,8 @@ final class SelectionActionProgressNSView: NSView {
     private let action: BridgeCandidateAction
     private let label = NSTextField(labelWithString: "")
     private let bar: ProgressTrackNSView
+    /// The folder count the label words; nil until it words one.
+    private var wordedTotal: UInt64?
     private lazy var following = FrameFollowing<BridgeSelectionActionProgress>(
         view: self
     ) { [weak self] progress in self?.show(progress) }
@@ -37,6 +39,9 @@ final class SelectionActionProgressNSView: NSView {
             stack.topAnchor.constraint(equalTo: topAnchor),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor),
             bar.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            // The label's width never follows its words, so a new count lays
+            // nothing out.
+            label.widthAnchor.constraint(equalTo: stack.widthAnchor),
             bar.heightAnchor.constraint(
                 equalToConstant: ProgressTrackNSView.trackHeight
             ),
@@ -58,10 +63,14 @@ final class SelectionActionProgressNSView: NSView {
     }
 
     /// Before the action counts its folders, it names none, and its bar
-    /// moves without a count.
+    /// moves without a count. The label words the count only when it changes.
     private func show(_ progress: BridgeSelectionActionProgress?) {
-        label.stringValue = action.label(count: Int(progress?.total ?? 0))
-        bar.setAccessibilityLabel(label.stringValue)
+        let total = progress?.total ?? 0
+        if total != wordedTotal {
+            wordedTotal = total
+            label.stringValue = action.label(count: Int(total))
+            bar.setAccessibilityLabel(label.stringValue)
+        }
         bar.progress = progress == nil ? 0 : progress?.fraction
     }
 }
