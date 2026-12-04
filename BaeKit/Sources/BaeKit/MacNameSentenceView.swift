@@ -282,7 +282,20 @@
         // VoiceOver reads the sentence as one text, and each link in it as a
         // link of its own that a press opens.
         override func accessibilityRole() -> NSAccessibility.Role? {
-            .staticText
+            soleLink == nil ? .staticText : .link
+        }
+
+        /// The page of a sentence that is one linked name and nothing else,
+        /// which is a link and not a text with a link in it.
+        private var soleLink: BridgePersonLink? {
+            links.count == 1 && links[0].range.length == words.length
+                ? links[0].page : nil
+        }
+
+        override func accessibilityPerformPress() -> Bool {
+            guard let page = soleLink else { return false }
+            onOpen(page)
+            return true
         }
 
         override func accessibilityLabel() -> String? {
@@ -290,6 +303,7 @@
         }
 
         override func accessibilityChildren() -> [Any]? {
+            if soleLink != nil { return [] }
             // The same elements each time, since accessibility keeps hold of
             // the ones it was given.
             for (link, element) in zip(links, linkElements) {
