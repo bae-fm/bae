@@ -65,6 +65,10 @@ struct IosActivityButton: View {
                 }
                 .allowsHitTesting(false)
             }
+            // The button and its spinner read together, before the bar's
+            // other buttons, as the board lists them; read by position, the
+            // spinner would come after them.
+            .accessibilityElement(children: .contain)
         }
     }
 }
