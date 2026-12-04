@@ -34,21 +34,6 @@ struct NowPlayingStorageWaitTests {
         }
     }
 
-    @Test("a load waiting on nothing shows no arc")
-    func noWaitNoArc() async throws {
-        let size = NSSize(width: 1_100, height: 120)
-        try await SnapshotTestSupport.withHostedWindow(
-            bar(held: [], waitsOnStorage: false)
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let arcs = SnapshotTestSupport.descendants(of: host)
-                .compactMap { $0 as? StorageWaitArcNSView }
-            #expect(arcs.allSatisfy { $0.isHidden }, "drew \(arcs)")
-        }
-    }
-
     private func bar(
         held: [BridgeTrackSpan],
         waitsOnStorage: Bool

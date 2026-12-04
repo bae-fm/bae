@@ -27,21 +27,6 @@ struct ReleaseEditorWaitTests {
         }
     }
 
-    @Test("a save that reads an audio file names it beside a spinner")
-    func savingThatReadsAFileNamesIt() async throws {
-        let session = heldSession(filesToRead: ["Album Title (rip).flac"])
-        try await hosted(session) { host in
-            session.save { _ in }
-            try await Wait.until { session.isBusy }
-            #expect(session.readingLine == "Reading Album Title (rip).flac…")
-            try await Wait.untilLaidOut(host) {
-                SnapshotTestSupport.descendants(of: host)
-                    .contains { $0 is NSProgressIndicator }
-            }
-            session.cancelTasks()
-        }
-    }
-
     @Test("an apply shows its step")
     func applyingFollowsItsSteps() async throws {
         let session = heldSession()

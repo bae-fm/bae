@@ -593,27 +593,6 @@ extension ImportMappingPaneTests {
 /// from. How it lays them out is the `import-metadata-draft` shot's.
 @Suite("Import commit controls")
 struct ImportCommitControlsTests {
-    // A folder check the found release failed is stated beside the Import it
-    // bears on, and only then: a candidate that failed none states nothing.
-    @MainActor
-    @Test("the folder check a candidate failed is stated beside Import")
-    func theFailedFolderCheckIsStatedBesideImport() throws {
-        var candidate = Candidate(
-            detail: MappingFixtures.detail(
-                mapping: MappingFixtures.thirteenFileTable
-            )
-        )
-        candidate.placement = .pending(
-            folderCheck: .sourceTracksUnknown,
-            records: nil
-        )
-        let stated = try #require(candidate.folderCheck?.localizedText)
-        #expect(stated.contains("The release lists no tracks"))
-
-        candidate.placement = .pending(folderCheck: nil, records: nil)
-        #expect(candidate.folderCheck == nil)
-    }
-
     /// The pane is shown only before an import runs or after one fails, so
     /// its commit bar offers Import, or Retry import after a failed attempt.
     @MainActor

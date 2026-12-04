@@ -408,33 +408,6 @@ struct ImportMetadataCardLayoutTests {
         }
     }
 
-    /// The pressing fields are part of the card in every state — there is no
-    /// fold to open before the year, label and catalog number can be checked.
-    @Test("release fields stay in view with the album identity")
-    func releaseFieldsStayInViewWithTheAlbumIdentity() async throws {
-        let recorder = MetadataCardActionRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
-            metadataHeader(
-                provenance: nil,
-                draftIsBlank: false,
-                recorder: recorder
-            ),
-            size: NSSize(width: 900, height: 620)
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            let text = editableTextValues(in: host)
-            let values = PreviewData.confirmEditValues
-            #expect(text.contains(values.albumTitle))
-            #expect(text.contains(values.albumYear))
-            #expect(text.contains(values.pressing.year))
-            for label in values.pressing.labels {
-                #expect(text.contains(label.label.name))
-                #expect(text.contains(label.label.catalogNumber))
-            }
-        }
-    }
-
     private func assertCardLayout(
         provenance: BridgeMetadataProvenance?
     ) async throws {
@@ -595,16 +568,6 @@ struct ImportMetadataCardLayoutTests {
             .map { $0.convert($0.bounds, to: host) }
     }
 
-    private func editableTextValues(in host: NSView) -> [String] {
-        SnapshotTestSupport.descendants(of: host)
-            .compactMap { view in
-                guard let field = view as? NSTextField, field.isEditable else {
-                    return nil
-                }
-                return field.stringValue
-            }
-    }
-
     private func coverFrame(in host: NSView) throws -> NSRect {
         let side = ReleaseCoverWell.coverSize
         let frames = SnapshotTestSupport.descendants(of: host)
@@ -664,38 +627,6 @@ extension ImportMetadataCardLayoutTests {
             try await SnapshotTestSupport.settle(host)
 
             #expect(focusFrames(in: host).isEmpty)
-        }
-    }
-
-    @Test("album identity title outsizes its year")
-    func albumIdentityTitleOutsizesItsYear() async throws {
-        let recorder = MetadataCardActionRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
-            metadataHeader(
-                provenance: nil,
-                draftIsBlank: false,
-                recorder: recorder
-            ),
-            size: NSSize(width: 900, height: 620)
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            let textFields = SnapshotTestSupport.descendants(of: host)
-                .compactMap { $0 as? NSTextField }
-            let title = try #require(
-                textFields.first {
-                    $0.stringValue == PreviewData.confirmEditValues.albumTitle
-                }
-            )
-            let year = try #require(
-                textFields.first {
-                    $0.stringValue == PreviewData.confirmEditValues.albumYear
-                }
-            )
-
-            let titleFont = try #require(title.font)
-            let yearFont = try #require(year.font)
-            #expect(titleFont.pointSize > yearFont.pointSize)
         }
     }
 

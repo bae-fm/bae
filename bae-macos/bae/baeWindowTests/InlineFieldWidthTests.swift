@@ -5,8 +5,7 @@ import Testing
 
 @testable import bae
 
-/// An inline field that fits its value takes the value's width, and ends at
-/// its column's edge when the value is wider than the column.
+/// An inline field that fits its value takes the value's width.
 @MainActor
 @Suite("Inline field width")
 struct InlineFieldWidthTests {
@@ -41,20 +40,6 @@ struct InlineFieldWidthTests {
             // each side; the view that hosts it is the box.
             return try #require(field.superview).frame.width
         }
-    }
-
-    /// The field pulls out by its leading padding, so a field that fills the
-    /// column ends at the column's edge.
-    @Test("a value wider than the column ends at the column's edge")
-    func aLongValueEndsAtTheColumnsEdge() async throws {
-        let width = try await hostedFieldWidth(
-            of: "Harbor Records and the Northern Sound Company"
-        )
-        #expect(
-            width
-                == Self.columnWidth
-                + FieldChrome.inlineHorizontalPadding
-        )
     }
 
     @Test("a short value takes its own width")

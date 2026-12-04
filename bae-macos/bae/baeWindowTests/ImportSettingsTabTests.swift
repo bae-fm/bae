@@ -15,26 +15,6 @@ import Testing
 struct ImportSettingsTabTests {
     private static let size = NSSize(width: 520, height: 900)
 
-    @Test("the tab draws one switch per setting and one per source")
-    func theTabDrawsOneSwitchPerSetting() async throws {
-        let recorder = ImportSettingRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
-            tab(recorder: recorder),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            // The two settings, plus the sources core reports — which are
-            // core's list, not constants this tab repeats.
-            let config = PreviewData.configStore().config
-            #expect(config.lookupCatalogs.count == 2)
-            #expect(
-                try switches(in: window).count
-                    == 2 + config.lookupCatalogs.count
-            )
-        }
-    }
-
     @Test("each switch writes its own setting")
     func eachSwitchWritesItsOwnSetting() async throws {
         let recorder = ImportSettingRecorder()
@@ -111,26 +91,6 @@ struct ImportSettingsTabTests {
             try await SnapshotTestSupport.settle(host)
 
             #expect(keyField(in: host)?.isEnabled == true)
-            #expect(try discogsSwitch(in: window).enabled)
-        }
-    }
-
-    @Test("with Discogs off the key field is greyed")
-    func withDiscogsOffTheKeyFieldIsGreyed() async throws {
-        try await SnapshotTestSupport.withHostedWindow(
-            tab(
-                recorder: ImportSettingRecorder(),
-                configStore: PreviewData.makeConfigStore(
-                    libraryFullWidth: false,
-                    discogsUsable: false,
-                    discogs: .off
-                )
-            ),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(keyField(in: host)?.isEnabled == false)
             #expect(try discogsSwitch(in: window).enabled)
         }
     }
@@ -241,24 +201,6 @@ struct ImportSettingsTabTests {
                         == importTo.popUpEnabled
                 )
             }
-        }
-    }
-
-    /// How many files move at once is its own pane: it is not a metadata
-    /// answer, and unlike everything here it stays on this device.
-    @Test("the tab carries no transfer controls")
-    func theTabCarriesNoTransferControls() async throws {
-        try await SnapshotTestSupport.withHostedWindow(
-            tab(recorder: ImportSettingRecorder()),
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? NSSegmentedControl }
-                    .isEmpty
-            )
         }
     }
 

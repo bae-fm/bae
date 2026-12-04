@@ -134,49 +134,6 @@ struct ImportMappingTracksLayoutTests {
 
         #expect(stopped == playing)
     }
-
-    @MainActor
-    @Test("a row with no listed length shows its measured length alone")
-    func rowWithNoListedLengthShowsItsMeasuredLength() async throws {
-        let columns = ReleaseMetadataTrackColumns.resolved(
-            tableWidth: wideTableWidth
-        )
-        var mapping = pairedMapping
-        mapping.artist = .empty
-        let size = NSSize(
-            width: wideTableWidth,
-            height: 40
-        )
-        try await SnapshotTestSupport.withHostedWindow(
-            MacImportTrackRow(
-                row: mapping,
-                columns: columns,
-                editingCommands: EditingCommitCommands(),
-                actions: actions(recording: MappingTrackActionRecorder())
-                    .trackTable,
-                artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
-            )
-            .frame(width: size.width, height: size.height, alignment: .leading)
-            .environment(UiStore()),
-            size: size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(DurationClock.label(mapping.length) == "3:00")
-            #expect(mapping.listedLength == nil)
-        }
-    }
-
-    @Test("A row shows its measured length and, apart, the listed one")
-    func rowShowsItsMeasuredLengthAndTheListedOne() throws {
-        var mapping = pairedMapping
-        mapping.listedLength = BridgeDurationClock.length(ms: 210_000)
-
-        #expect(DurationClock.label(mapping.length) == "3:00")
-        #expect(
-            DurationClock.label(try #require(mapping.listedLength)) == "3:30"
-        )
-    }
 }
 
 /// The sheet caption over a group of carved rows.

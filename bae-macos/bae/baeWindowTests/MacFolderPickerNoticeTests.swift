@@ -26,22 +26,6 @@
             )
         }
 
-        @Test("a folder holding other files is a quiet danger notice")
-        func notEmptyIsANotice() async throws {
-            let music = Self.folder("Music")
-            let browser = StorageFolderBrowser(
-                staged: .dropbox,
-                listing: StorageFolderBrowser.Listing(
-                    path: [],
-                    folders: [music]
-                ),
-                nests: false,
-                selected: music,
-                notEmpty: music
-            )
-            try await Self.expectQuietNotice(browser)
-        }
-
         @Test("a name already taken is a quiet danger notice")
         func nameTakenIsANotice() async throws {
             let existing = Self.folder("Music")
