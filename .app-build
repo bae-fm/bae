@@ -57,6 +57,7 @@ needs-tests bae-macos/bae/bae/Views/Library/Grid/ AlbumGridAnchorTests AlbumGrid
 needs mac macos-tests
 needs mac:shots macos-shots-tests
 needs mac:app macos-app-tests
+needs mac:grid macos-app-tests
 needs ios ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
@@ -68,6 +69,9 @@ sources mac:shots bae-macos/bae/baeShots
 # The tests that open or use a window are in baeAppTests, which the `test mac`
 # line does not run either.
 sources mac:app bae-macos/bae/baeAppTests
+# The grid's motion tests are in a folder of baeAppTests and take their own
+# time limits.
+sources mac:grid bae-macos/bae/baeAppTests/Grid
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
@@ -111,42 +115,14 @@ test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # on the events it waits on, so each takes well under a second; they ran 5 s or
 # less before they moved here.
 test-time mac:app 5s 3s
-# Each grid test opens a window on the virtual display, builds the library in
-# it and waits for the grid's first rows, then clicks and scrolls it and waits
-# for the app's events: a test runs at two window sizes. The tests ran 1.7 to
-# 9.7 s for both sizes, the slowest being the clicks at the pace of a hand,
-# which wait out the gaps between clicks. A suite of four such tests ran up to
-# 28.6 s, and a time applies to suites as well as tests, so each gets 40 s.
-# The words are the grid tests' function names and suite names, and no other
-# test's name has them.
-test-time mac:app clicksAsFastAsAHand 40s
-test-time mac:app twoQuickClicks 40s
-test-time mac:app twoVeryQuickClicks 40s
-test-time mac:app clickOnTheCardBeside 40s
-test-time mac:app theCloseButton 40s
-test-time mac:app fromThe 40s
-test-time mac:app anotherAlbum 40s
-test-time mac:app anotherRow 40s
-test-time mac:app oldDetail 40s
-test-time mac:app everyMotion 40s
-test-time mac:app nothingMoves 40s
-test-time mac:app grouping 40s
-test-time mac:app sorting 40s
-test-time mac:app panelStays 40s
-test-time mac:app libraryComes 40s
-test-time mac:app atTheTop 40s
-test-time mac:app inTheMiddle 40s
-test-time mac:app atTheEnd 40s
-test-time mac:app sequence 40s
-test-time mac:app switches 40s
-test-time mac:app Grouping 40s
-test-time mac:app pane's 40s
-# Hosts the grid beside a panel and moves the panel in and out four times in
-# each of four scenes. Each move plays the queue panel's real 0.24 s spring,
-# because the grid lays itself out for that spring's frames, and then waits for
-# the grid to come to rest and reads the accessibility tree; the four moves are
-# the two the behavior needs and the same two again, to show the places repeat.
-test-time mac:app springs 20s
+test mac:grid ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
+# Each grid motion test opens a window on the virtual display, builds the
+# library in it and waits for the grid's first rows, then clicks and scrolls it
+# and waits for the app's events: a test runs at two window sizes. The tests ran
+# 1.7 to 9.7 s for both sizes, the slowest being the clicks at the pace of a
+# hand, which wait out the gaps between clicks. A suite of four such tests ran
+# up to 28.6 s, and a time applies to suites as well as tests, so each gets 40 s.
+test-time mac:grid 40s 5s
 # Hosts the release header 40 times, because the field height it checks went
 # wrong in a few hostings in a thousand, so fewer hostings would not catch it.
 test-time mac:app hosting 6s
@@ -166,7 +142,7 @@ test-time mac:ui testSearchFieldsTextCopiesWhileResultsArrive 30s
 # display themselves, so builds runs all three only on a build host, where no
 # one sits at the screen, and holds the host's window lock while they run.
 # baeTests opens no window.
-opens-windows mac:app mac:ui mac:shots
+opens-windows mac:app mac:grid mac:ui mac:shots
 # The device type whose screen, 402 by 874 points, is the iOS screen
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
@@ -201,6 +177,7 @@ cores step macos-tests-run 2
 cores test mac 2
 cores test mac:shots 2
 cores test mac:app 2
+cores test mac:grid 2
 cores test mac:ui 2
 cores test ios 2
 cores test ios:shots 2
