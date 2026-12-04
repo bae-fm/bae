@@ -206,8 +206,9 @@ extension ShotScene {
             prepare: { shot in
                 let answers = shot.answers
                 let preview = mergePreview(page)
+                let candidates = mergeCandidates
                 shot.personEditorReads = PersonEditorReads(
-                    mergeFinder: { _, _ in .fixed(mergeCandidates, answers: answers) },
+                    mergeFinder: { _, _ in .fixed(candidates, answers: answers) },
                     mergePreview: { _, _ in .fixed(preview, answers: answers) }
                 )
             },
