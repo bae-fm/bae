@@ -19,7 +19,7 @@
             props.artist ? h('div', { className: 'bae-i-fp-artist' }, props.artist) : null),
           props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true })),
         h('div', { className: 'bae-i-fp-seek' },
-          h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Position', 'aria-valuenow': Math.round(played * 100) }, h('div', { className: 'bae-i-fp-played', style: { width: (played * 100) + '%' } })),
+          h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Position', 'aria-valuenow': Math.round(played * 100), 'aria-valuetext': props.elapsed || '0:00' }, h('div', { className: 'bae-i-fp-played', style: { width: (played * 100) + '%' } })),
           h('div', { className: 'bae-i-fp-times' }, h('span', null, props.elapsed || '0:00'), h('span', null, leftText))),
         h('div', { className: 'bae-i-fp-transport' },
           btn('previous', 'Previous', 'icon-large'),
@@ -28,7 +28,7 @@
           btn('next', 'Next', 'icon-large')),
         props.noVolume ? h('div', { className: 'bae-i-fp-novolume' }, 'Volume is set on ' + props.noVolume)
           : h('div', { className: 'bae-i-fp-volume' }, iosGlyph('speaker', 'icon-small', { className: 'bae-muted' }),
-            h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Volume', 'aria-valuenow': 70 }, h('div', { className: 'bae-i-fp-played bae-i-fp-level' }))),
+            h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Volume', 'aria-valuenow': 70, 'aria-valuetext': '70%' }, h('div', { className: 'bae-i-fp-played bae-i-fp-level' }))),
         h('div', { className: 'bae-i-fp-foot' },
           btn('airplay', 'Play on…', 'icon-large', props.casting ? 'bae-accent' : 'bae-muted'),
           btn('queue', 'Queue', 'icon-large', 'bae-muted'),
