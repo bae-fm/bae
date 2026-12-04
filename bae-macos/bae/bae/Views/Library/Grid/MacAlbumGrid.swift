@@ -358,31 +358,36 @@ extension MacAlbumGrid {
         _ row: PlacedRowFrame?,
         inDetailOf albumId: String
     ) {
-        if row == nil {
+        guard let row else {
             viewport.holdRowBelowContent(nil)
+            takePlacedRow(nil)
+            return
         }
-        let placed = row.flatMap { row -> PlacedTrackRow? in
-            guard
-                let frame = viewport.documentFrame(
-                    of: row,
-                    inDetailOf: albumId
-                )
-            else {
-                albumGridLogger.debug(
-                    "reveal: row \(row.trackId) not placed: its detail is not laid out, or the content height \(String(describing: viewport.contentHeight)) stops short of it"
-                )
-                viewport.holdRowBelowContent(
-                    .init(albumId: albumId, row: row)
-                )
-                return nil
-            }
-            viewport.holdRowBelowContent(nil)
-            return PlacedTrackRow(
-                trackId: row.trackId,
-                frame: frame,
-                scroll: viewport.scroll
+        guard
+            let frame = viewport.documentFrame(of: row, inDetailOf: albumId)
+        else {
+            albumGridLogger.debug(
+                "reveal: row \(row.trackId) not placed: its detail is not laid out, or the content height \(String(describing: viewport.contentHeight)) stops short of it"
             )
+            viewport.holdRowBelowContent(.init(albumId: albumId, row: row))
+            takePlacedRow(nil)
+            return
         }
+        viewport.holdRowBelowContent(nil)
+        takePlacedRow(placedRow(row.trackId, at: frame))
+    }
+
+    /// `trackId`'s row at `frame` in the document, in the scroll as it
+    /// stands.
+    private func placedRow(_ trackId: String, at frame: CGRect)
+        -> PlacedTrackRow
+    {
+        PlacedTrackRow(trackId: trackId, frame: frame, scroll: viewport.scroll)
+    }
+
+    /// The revealed track's row as the detail's layout placed it, or nil
+    /// while it is not placed.
+    private func takePlacedRow(_ placed: PlacedTrackRow?) {
         albumGridLogger.debug(
             "placed row changed: \(String(describing: placed))"
         )
@@ -772,8 +777,8 @@ extension MacAlbumGrid {
     private func connectViewport() {
         viewport.onMove = { move in moved(move) }
         viewport.onPhase = { phase in scrollPhaseChanged(phase) }
-        viewport.onRowRoom = { row in
-            placeRevealedRow(row.row, inDetailOf: row.albumId)
+        viewport.onRowRoom = { row, frame in
+            takePlacedRow(placedRow(row.row.trackId, at: frame))
         }
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.

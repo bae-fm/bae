@@ -161,9 +161,7 @@ final class AlbumGridViewport {
     /// stops short of it: the row is in its detail's slot, and the rows give
     /// the detail the last detail's height until the detail that opens
     /// has laid out.
-    private var rowBelowContent: RowBelowContent?
-    /// The tell of `onRowRoom` that waits for the layout pass to end.
-    private var rowRoomTell: Task<Void, Never>?
+    private var rowAwaitingRoom: RowAwaitingRoom = .none
     /// How far the grid's scroll to the revealed album has come, so the
     /// track's row is measured where that scroll stops, not on the way
     /// there; nil while the grid scrolls for no reveal.
@@ -212,9 +210,9 @@ final class AlbumGridViewport {
     var armMotion: () -> Void = {}
     /// The scroll view moved, whoever moved it.
     var onMove: (AlbumGridScroll) -> Void = { _ in }
-    /// The content has grown to hold the row `holdRowBelowContent` was given:
-    /// the grid places the row again.
-    var onRowRoom: (RowBelowContent) -> Void = { _ in }
+    /// The content has grown to hold the row `holdRowBelowContent` was given,
+    /// which stands at the frame in the document: the grid places the row.
+    var onRowRoom: (RowBelowContent, CGRect) -> Void = { _, _ in }
     /// The scroll view's scroll phase changed.
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
@@ -226,6 +224,15 @@ final class AlbumGridViewport {
     struct RowBelowContent: Equatable {
         let albumId: String
         let row: PlacedRowFrame
+    }
+
+    private enum RowAwaitingRoom {
+        case none
+        /// The row waits for a layout pass that gives the content room.
+        case held(RowBelowContent)
+        /// The content has room; the tell to `onRowRoom` waits for the
+        /// layout pass to end.
+        case telling(RowBelowContent, Task<Void, Never>)
     }
 
     private enum RevealScroll: Equatable {
@@ -587,15 +594,15 @@ extension AlbumGridViewport {
     /// The grid scrolls to the row and asks for a layout pass, which a pass
     /// in progress ignores, so the tell comes after this pass.
     private func tellRowRoom() {
-        guard rowRoomTell == nil, let held = rowBelowContent,
-            documentFrame(of: held.row, inDetailOf: held.albumId) != nil
+        guard case .held(let held) = rowAwaitingRoom,
+            let frame = documentFrame(of: held.row, inDetailOf: held.albumId)
         else { return }
-        rowRoomTell = Task { @MainActor in
+        let tell = Task { @MainActor in
             guard !Task.isCancelled else { return }
-            rowBelowContent = nil
-            rowRoomTell = nil
-            onRowRoom(held)
+            rowAwaitingRoom = .none
+            onRowRoom(held, frame)
         }
+        rowAwaitingRoom = .telling(held, tell)
     }
 
     /// The scroll view's clip view moved to `offset`.
@@ -668,9 +675,10 @@ extension AlbumGridViewport {
     /// layout pass that gives the content room for it tells `onRowRoom`.
     /// Nil when the row is placed, or no reveal waits for it.
     func holdRowBelowContent(_ row: RowBelowContent?) {
-        rowBelowContent = row
-        rowRoomTell?.cancel()
-        rowRoomTell = nil
+        if case .telling(_, let tell) = rowAwaitingRoom {
+            tell.cancel()
+        }
+        rowAwaitingRoom = row.map(RowAwaitingRoom.held) ?? .none
     }
 
     /// `row`'s frame in the document, where `row` stands in the slot of the
