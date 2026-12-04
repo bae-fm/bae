@@ -9,7 +9,7 @@ import uniffi.bae_bridge.PlaylistDetailSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
 
 /** The bridge handle's playlist calls: the list of playlists sends nothing, and no test fakes the rest. */
-internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
+internal abstract class PlaylistFakeAppHandle : StorageFakeAppHandle() {
     override suspend fun appendPickedToPlaylist(
         playlist: String,
         list: BridgeTrackList,

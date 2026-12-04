@@ -248,6 +248,18 @@
     <string name="storage_clear_cache">Clear cache</string>
     <string name="storage_keep_up_to">Keep up to</string>
     <string name="storage_cache_note">bae keeps tracks you played from the cloud, covers and pictures here, and downloads them again when you play or open them.</string>
+    <string name="storage_releases">Releases</string>
+    <string name="releases_filter_all">All</string>
+    <string name="releases_filter_pinned">Pinned</string>
+    <string name="releases_filter_not_pinned">Not pinned</string>
+    <string name="releases_none">No releases</string>
+    <string name="release_place_pinned">Pinned</string>
+    <string name="release_place_in_cloud">In cloud</string>
+    <string name="release_place_on_another_device">On another device</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d release</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Ask before unpinning</string>
     <string name="storage_ask_before_unpinning_note">Unpinning removes a release’s files from this phone at once</string>
     <string name="storage_pinned_note">Pinned releases stay whole on this phone to play offline, and do not count toward the cache.</string>

@@ -17,6 +17,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.library.LibraryDestination
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeDeviceStorage
 
@@ -24,13 +25,14 @@ import uniffi.bae_bridge.BridgeDeviceStorage
 private enum class StorageDialog { KeepUpTo, DeleteBeforeReset }
 
 /**
- * What this phone keeps for the open library, with Clear cache, Keep up to, Ask before unpinning and, while a reset's
- * data is here, its deletion. It follows core's measurement while it shows.
+ * What this phone keeps for the open library, with Clear cache, Keep up to, Releases (which opens the release list),
+ * Ask before unpinning and, while a reset's data is here, its deletion. It follows core's measurement while it shows.
  */
 @Composable
 internal fun StorageScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
+    onPush: (LibraryDestination) -> Unit,
 ) {
     val model = rememberDeviceStorageModel(session)
     val title = stringResource(R.string.settings_storage)
@@ -47,7 +49,7 @@ internal fun StorageScreen(
         }
 
         is LiveValue.Current -> {
-            LoadedStorage(session = session, storage = read.value, onBack = onBack)
+            LoadedStorage(session = session, storage = read.value, onBack = onBack, onPush = onPush)
         }
     }
 }
@@ -57,6 +59,7 @@ private fun LoadedStorage(
     session: OpenLibrary,
     storage: BridgeDeviceStorage,
     onBack: () -> Unit,
+    onPush: (LibraryDestination) -> Unit,
 ) {
     val config by session.configStore.config.collectAsState()
     var dialog by remember { mutableStateOf<StorageDialog?>(null) }
@@ -66,6 +69,7 @@ private fun LoadedStorage(
         onBack = onBack,
         onClearCache = { session.messages.perform("clear cache") { session.appHandle.clearCache() } },
         onKeepUpTo = { dialog = StorageDialog.KeepUpTo },
+        onOpenReleases = { onPush(LibraryDestination.StorageReleases) },
         onAskBeforeUnpinning = { asks ->
             session.messages.perform("set ask before unpinning") { session.appHandle.setAskBeforeUnpinning(asks) }
         },

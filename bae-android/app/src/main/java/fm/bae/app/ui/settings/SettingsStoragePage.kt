@@ -43,6 +43,7 @@ internal fun AndroidSettingsStorage(
     onBack: () -> Unit,
     onClearCache: () -> Unit,
     onKeepUpTo: () -> Unit,
+    onOpenReleases: () -> Unit,
     onAskBeforeUnpinning: (Boolean) -> Unit,
     onDeleteBeforeReset: () -> Unit,
 ) {
@@ -65,7 +66,7 @@ internal fun AndroidSettingsStorage(
                 )
             }
             CacheSection(storage, format, onClearCache, onKeepUpTo)
-            PinnedSection(asksBeforeUnpinning, onAskBeforeUnpinning)
+            PinnedSection(asksBeforeUnpinning, onOpenReleases, onAskBeforeUnpinning)
             storage.beforeReset?.let { BeforeResetSection(format(it), onDeleteBeforeReset) }
         }
     }
@@ -97,14 +98,16 @@ private fun CacheSection(
     AndroidNote(stringResource(R.string.storage_cache_note))
 }
 
-/** The switch that decides whether Unpin asks first. */
+/** The Releases row, which opens the list of releases, and the switch that decides whether Unpin asks first. */
 @Composable
 private fun PinnedSection(
     asksBeforeUnpinning: Boolean,
+    onOpenReleases: () -> Unit,
     onAskBeforeUnpinning: (Boolean) -> Unit,
 ) {
     AndroidSection(stringResource(R.string.storage_kind_pinned))
     AndroidCard {
+        AndroidRow(title = stringResource(R.string.storage_releases), onClick = onOpenReleases)
         val askTitle = stringResource(R.string.storage_ask_before_unpinning)
         AndroidRow(
             title = askTitle,

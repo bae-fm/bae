@@ -122,6 +122,16 @@ class SettingsStorageTest {
     }
 
     @Test
+    fun theReleasesRowOpensTheReleaseList() {
+        var opened = 0
+        compose.setContent { TestTheme { Page(BridgeFixtures.deviceStorage(), onOpenReleases = { opened++ }) } }
+
+        compose.onNodeWithText("Releases").performScrollTo().performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun clearCacheIsOffWhileTheCacheIsEmpty() {
         val empty = BridgeFixtures.deviceStorage().copy(cache = 0uL, canClearCache = false)
         var cleared = 0
@@ -263,6 +273,7 @@ class SettingsStorageTest {
         storage: BridgeDeviceStorage,
         asksBeforeUnpinning: Boolean = true,
         onClearCache: () -> Unit = {},
+        onOpenReleases: () -> Unit = {},
         onAskBeforeUnpinning: (Boolean) -> Unit = {},
     ) = AndroidSettingsStorage(
         storage = storage,
@@ -270,6 +281,7 @@ class SettingsStorageTest {
         onBack = {},
         onClearCache = onClearCache,
         onKeepUpTo = {},
+        onOpenReleases = onOpenReleases,
         onAskBeforeUnpinning = onAskBeforeUnpinning,
         onDeleteBeforeReset = {},
     )

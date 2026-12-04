@@ -12,6 +12,7 @@ import fm.bae.app.ui.settings.LibrarySettingsScreen
 import fm.bae.app.ui.settings.MembersOpening
 import fm.bae.app.ui.settings.MembersScreen
 import fm.bae.app.ui.settings.SettingsScreen
+import fm.bae.app.ui.settings.StorageReleasesScreen
 import fm.bae.app.ui.settings.StorageScreen
 import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
@@ -86,6 +87,9 @@ internal sealed interface LibraryDestination {
 
     /** What this phone keeps for the library: its cache, its pins, and what a reset left. */
     data object Storage : Setting
+
+    /** The library's releases and where this phone keeps each one's files, which the person only reads. */
+    data object StorageReleases : Setting
 
     data object Downloads : LibraryDestination
 
@@ -318,7 +322,11 @@ private fun SettingsDestinationScreen(
         }
 
         LibraryDestination.Storage -> {
-            StorageScreen(session = session, onBack = onBack)
+            StorageScreen(session = session, onBack = onBack, onPush = onPush)
+        }
+
+        LibraryDestination.StorageReleases -> {
+            StorageReleasesScreen(session = session, onBack = onBack)
         }
     }
 }

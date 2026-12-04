@@ -38,6 +38,7 @@ private fun Storage(storage: BridgeDeviceStorage) =
         onBack = {},
         onClearCache = {},
         onKeepUpTo = {},
+        onOpenReleases = {},
         onAskBeforeUnpinning = {},
         onDeleteBeforeReset = {},
     )
