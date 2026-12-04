@@ -481,6 +481,7 @@ extension ShotScene {
         keptPictures: Int = 2,
         keptSources: Set<String> = [],
         asked: AskedReads,
+        picturesAsked: AskedReads,
         answers: UnansweredCount
     ) -> PersonEditorReads {
         PersonEditorReads.fixed(
@@ -491,7 +492,8 @@ extension ShotScene {
             pictures: keptPicturesRows(person, keptPictures),
             keptSources: keptSources,
             merge: (candidates: mergeCandidates, preview: mergePreview(person)),
-            answers: answers
+            answers: answers,
+            onPictures: { picturesAsked.mark() }
         )
     }
 
@@ -626,6 +628,7 @@ extension ShotScene {
         let uiStore = UiStore()
         let asked = AskedReads()
         let editorAsked = AskedReads()
+        let picturesAsked = AskedReads()
         let editorAnswers = UnansweredCount()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
@@ -643,6 +646,7 @@ extension ShotScene {
                 keptPictures: modal?.keptPictures ?? 2,
                 keptSources: modal?.keptSources ?? [],
                 asked: editorAsked,
+                picturesAsked: picturesAsked,
                 answers: editorAnswers
             ),
             personSources: personSources(modal)
@@ -672,7 +676,8 @@ extension ShotScene {
             // An editor scene also waits for the editor's reads to answer.
             let editorShown =
                 modal?.editorShot == nil
-                || (editorAsked.hasRows && editorAnswers.value == 0)
+                || (editorAsked.hasRows && picturesAsked.hasRows
+                    && editorAnswers.value == 0)
             return (artists > 0 || composers > 0) && asked.hasRows
                 && editorShown
         }
