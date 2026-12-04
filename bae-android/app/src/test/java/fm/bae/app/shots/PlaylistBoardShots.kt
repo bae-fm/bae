@@ -152,5 +152,5 @@ class PlaylistBoardShots : BaeBoardShot() {
         }
 }
 
-/** Where the board draws an entry's open menu, from the top of the screen. */
-private val TRACK_MENU_TOP = 462.dp
+/** Where the board draws an entry's open menu, from the top of the screen: over its row, as the row is near the foot. */
+private val TRACK_MENU_TOP = 242.dp
