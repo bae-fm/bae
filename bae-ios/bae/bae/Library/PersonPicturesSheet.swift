@@ -1,0 +1,81 @@
+import BaeKit
+import SwiftUI
+
+/// The person's pictures sheet, which Browse sources… opens: the kept
+/// pictures, then a section for each linked source that shows pictures,
+/// which bae fetches as the sheet opens and never stores. Add picture… is
+/// at the start of the bar and Done at the end. A tap opens a picture over
+/// the whole screen, where a kept picture offers Remove and Use as main and
+/// a source's picture offers Keep.
+struct PersonPicturesSheet: View {
+    let artistId: String
+
+    /// A picture the person opened: one the person keeps, or one a source
+    /// shows at an address.
+    enum Viewed: Hashable, Identifiable {
+        case kept(pictureId: String)
+        case source(BridgeFetchedSource, url: String)
+
+        var id: Self { self }
+    }
+
+    @Environment(PersonEditorReads.self)
+    private var reads
+    @Environment(PersonSources.self)
+    private var sources
+    @Environment(SessionMessages.self)
+    private var messages
+
+    @State
+    private var answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
+    @State
+    private var viewed: Viewed?
+    @State
+    private var isPickerShown = false
+
+    /// The sheet for the person `artistId`; `viewed` is the picture it
+    /// opens on, for a shot.
+    init(artistId: String, viewed: Viewed? = nil) {
+        self.artistId = artistId
+        self._viewed = State(initialValue: viewed)
+    }
+
+    var body: some View {
+        LiveReadContainer(key: artistId, open: { reads.pictures(artistId) }) { kept, retry in
+            IosSheet(
+                Text("Pictures"),
+                end: .taskAndDone(Text("Add picture…")) { isPickerShown = true }
+            ) {
+                ScrollView {
+                    if let failure = kept.failure {
+                        DetailReadFailure(
+                            title: Text("Could not load this person"),
+                            error: failure,
+                            retry: retry
+                        )
+                    }
+                    else {
+                        IosPictureSections(
+                            kept: kept.value,
+                            sources: answers.value,
+                            openKept: { viewed = .kept(pictureId: $0.pictureId) },
+                            openSource: { viewed = .source($0, url: $1.url) }
+                        )
+                    }
+                }
+            }
+        }
+        .addsPictures(to: artistId, isPickerShown: $isPickerShown)
+        .fullScreenCover(item: $viewed) { picture in
+            PersonPictureViewer(artistId: artistId, viewed: picture)
+        }
+        .task(id: artistId) {
+            let (sources, artistId) = (sources, artistId)
+            answers.open(
+                { try await sources.pictures(artistId) },
+                onError: { [messages] in messages.show($0) }
+            )
+        }
+        .onDisappear { answers.close() }
+    }
+}

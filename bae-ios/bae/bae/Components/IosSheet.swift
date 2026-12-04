@@ -8,6 +8,9 @@ enum IosSheetEnd {
     case action(Text, off: Bool, run: () -> Void)
     /// A sheet that only shows something: Done at the end and no Cancel.
     case done
+    /// A sheet that shows something and has one task of its own: the task's
+    /// action at the start, and Done at the end.
+    case taskAndDone(Text, run: () -> Void)
     /// A sheet whose content offers the choices, such as two large buttons:
     /// Cancel alone.
     case cancel
@@ -73,6 +76,13 @@ struct IosSheet<Content: View>: View {
     /// the title.
     private var bar: some View {
         HStack(spacing: 0) {
+            if case .taskAndDone(let label, let run) = end {
+                Button(action: run) {
+                    label.themeText(.body)
+                }
+                .buttonStyle(IosSheetBarButtonStyle())
+                .foregroundStyle(Theme.accent)
+            }
             if end.hasCancel {
                 Button {
                     if let onCancel {
@@ -96,7 +106,7 @@ struct IosSheet<Content: View>: View {
                 .buttonStyle(IosSheetBarButtonStyle())
                 .foregroundStyle(isOff ? Theme.textTertiary : Theme.accent)
                 .disabled(isOff)
-            case .done:
+            case .done, .taskAndDone:
                 Button {
                     dismiss()
                 } label: {
@@ -124,7 +134,7 @@ extension IosSheetEnd {
     fileprivate var hasCancel: Bool {
         switch self {
         case .action, .cancel: true
-        case .done: false
+        case .done, .taskAndDone: false
         }
     }
 }

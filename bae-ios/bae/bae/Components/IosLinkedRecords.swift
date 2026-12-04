@@ -11,6 +11,8 @@ struct IosLinkedRecords: View {
     /// The catalogs the person links no record in, which offer Link.
     let unlinked: [BridgeLookupCatalog]
     let open: (BridgeLinkedRecord) -> Void
+    /// Opens the search of a catalog to link a record of.
+    let link: (BridgeLookupCatalog) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
@@ -24,10 +26,15 @@ struct IosLinkedRecords: View {
                     .buttonStyle(.plain)
                 }
                 ForEach(unlinked, id: \.self) { catalog in
-                    // The catalog search is not built on iOS, so the control is off.
-                    Text("Link \(bridgeLookupCatalogName(catalog: catalog))…")
-                        .foregroundStyle(Theme.accent)
-                        .opacity(ThemeOpacity.off)
+                    Button {
+                        link(catalog)
+                    } label: {
+                        Text("Link \(bridgeLookupCatalogName(catalog: catalog))…")
+                            .foregroundStyle(Theme.accent)
+                            .padding(.vertical, ThemeSpace.compact)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             Text(

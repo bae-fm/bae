@@ -3,5 +3,5 @@ extension ShotScene {
     static let all: [ShotScene] =
         componentScenes + libraryScenes + libraryPageScenes + settingsScenes + welcomeScenes
         + albumScenes + galleryScenes + playlistsScenes + searchScenes + syncScenes + playbackScenes
-        + historyScenes + peopleScenes + personEditScenes
+        + historyScenes + peopleScenes + personEditScenes + personPicturesScenes
 }

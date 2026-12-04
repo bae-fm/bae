@@ -1,0 +1,123 @@
+import BaeKit
+import SwiftUI
+
+/// The sheet **Link <catalog>…** opens in the editor: a field with the
+/// person's name typed in, and under it the artists the catalog lists under
+/// that name, each with what the catalog says of it. The search runs again
+/// when the person pauses typing. Picking an artist links the person to its
+/// record and closes the sheet.
+struct PersonLinkSheet: View {
+    let artistId: String
+    let catalog: BridgeLookupCatalog
+
+    @Environment(PersonSources.self)
+    private var sources
+    @Environment(PersonWrites.self)
+    private var writes
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.debounceClock)
+    private var clock
+    @Environment(\.dismiss)
+    private var dismiss
+
+    @State
+    private var name: String
+    @State
+    private var search = AsyncSubscriptionReader<BridgeCatalogSearchState>()
+    /// Whether the first search has started, which the field's pause delays
+    /// every later one after.
+    @State
+    private var hasSearched = false
+
+    /// The sheet for the person `artistId`, whose name starts the search.
+    init(artistId: String, personName: String, catalog: BridgeLookupCatalog) {
+        self.artistId = artistId
+        self.catalog = catalog
+        self._name = State(initialValue: personName)
+    }
+
+    var body: some View {
+        IosSheet(Text("Link \(bridgeLookupCatalogName(catalog: catalog))"), end: .cancel) {
+            ScrollView {
+                IosSection {
+                    IosList {
+                        IosTextField(
+                            text: $name,
+                            placeholder: Text(verbatim: ""),
+                            title: Text("Name")
+                        )
+                    }
+                }
+                results
+            }
+        }
+        .task(id: name) { await startSearch() }
+        .onDisappear { search.close() }
+    }
+
+    /// The list's place: a spinner while the catalog searches, the artists it
+    /// found, or why it found none.
+    @ViewBuilder
+    private var results: some View {
+        let catalogName = bridgeLookupCatalogName(catalog: catalog)
+        switch search.value {
+        case .none, .searching:
+            IosSpinner(Text("Searching \(catalogName)…"))
+                .padding(ThemeSpace.edge)
+        case .found(let matches):
+            IosSection {
+                IosList {
+                    ForEach(matches, id: \.recordId) { match in
+                        IosLibraryRow(
+                            title: match.name,
+                            subtitle: match.says.line,
+                            art: .none
+                        ) {
+                            link(match)
+                        }
+                    }
+                }
+            }
+        case .needsKey:
+            line(Text("Needs a key"))
+        case .unreachable:
+            line(Text("Cannot be reached"))
+        }
+    }
+
+    private func line(_ words: Text) -> some View {
+        words
+            .themeText(.body)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(ThemeSpace.edge)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func startSearch() async {
+        if hasSearched {
+            do {
+                try await clock.sleep(for: .milliseconds(300))
+            }
+            catch {
+                return
+            }
+        }
+        hasSearched = true
+        let (sources, catalog, name) = (sources, catalog, name)
+        search.open(
+            { try await sources.searchCatalog(catalog, name) },
+            onError: { [messages] in messages.show($0) }
+        )
+    }
+
+    private func link(_ match: BridgeCatalogArtistMatch) {
+        let (artistId, catalog, recordId, linkRecord) = (
+            artistId, catalog, match.recordId, writes.linkRecord
+        )
+        messages.perform("link person \(artistId) to \(recordId)") {
+            try await linkRecord(artistId, catalog, recordId)
+        }
+        dismiss()
+    }
+}

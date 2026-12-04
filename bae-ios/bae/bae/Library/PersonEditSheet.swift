@@ -39,6 +39,17 @@ struct PersonEditSheet: View {
     /// The text in the field that adds an other name.
     @State
     private var typed = ""
+    /// The sheet over the editor, if one is open.
+    @State
+    private var presented: Presented?
+
+    /// A sheet the editor opens over itself.
+    private enum Presented: Hashable, Identifiable {
+        case pictures
+        case link(BridgeLookupCatalog)
+
+        var id: Self { self }
+    }
 
     /// The editor of the person whose page header is `head`; `language` and
     /// `openField` set where the person has got to, for a shot.
@@ -76,6 +87,14 @@ struct PersonEditSheet: View {
             }
         }
         .onDisappear { menus.close() }
+        .sheet(item: $presented) { sheet in
+            switch sheet {
+            case .pictures:
+                PersonPicturesSheet(artistId: head.artistId)
+            case .link(let catalog):
+                PersonLinkSheet(artistId: head.artistId, personName: head.name, catalog: catalog)
+            }
+        }
     }
 
     @ViewBuilder
@@ -96,6 +115,7 @@ struct PersonEditSheet: View {
                 IosEditSection(Text("Pictures"))
                 IosKeptPictures(
                     pictures: pictures.value?.pictures,
+                    browse: { presented = .pictures },
                     add: { AddPictureButton(artistId: head.artistId) }
                 )
                 fields(text.value)
@@ -105,7 +125,8 @@ struct PersonEditSheet: View {
                 IosLinkedRecords(
                     records: head.linked,
                     unlinked: head.unlinked,
-                    open: open
+                    open: open,
+                    link: { presented = .link($0) }
                 )
             }
         }

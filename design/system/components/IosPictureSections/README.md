@@ -2,4 +2,4 @@
 
 The pictures of a person on iOS, in a sheet: a section for the kept pictures and one for each linked source, each heading with its count, three pictures to a row. The sources' pictures are fetched as it opens and never stored. A tap opens a picture (`IosPictureViewer`). `kept`, `main`, `copied`, `added` and `remote` (`fetching`, `offline`) are as `MacPictureGallery`'s.
 
-**In the code:** not built yet.
+**In the code:** iOS: `IosPictureSections` (`bae-ios/bae/bae/Components/IosPictureSections.swift`).

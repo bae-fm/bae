@@ -1,0 +1,114 @@
+import BaeKit
+import SwiftUI
+
+/// A picture of a person opened from the pictures sheet, over the whole
+/// screen. A kept picture offers Remove and Use as main, which the main
+/// picture lacks; a source's picture offers Keep, which reads Kept, off,
+/// once the library holds a copy. Remove and Use as main close the viewer
+/// as they write, and Keep leaves it open.
+struct PersonPictureViewer: View {
+    let artistId: String
+    let viewed: PersonPicturesSheet.Viewed
+
+    @Environment(PersonEditorReads.self)
+    private var reads
+    @Environment(PersonWrites.self)
+    private var writes
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.dismiss)
+    private var dismiss
+
+    var body: some View {
+        switch viewed {
+        case .kept(let pictureId):
+            LiveReadContainer(key: pictureId, open: { reads.picture(artistId, pictureId) }) {
+                state,
+                retry in
+                switch state {
+                case .reading:
+                    viewer(from: Text("Kept in your library"), actions: []) { IosSpinner() }
+                case .failed(let error):
+                    viewer(
+                        from: Text("Kept in your library"),
+                        actions: [.init(label: Text("Retry"), run: retry)]
+                    ) { IosSpinner() }
+                    .task { messages.show(error) }
+                case .read(let picture):
+                    if let picture {
+                        keptViewer(picture)
+                    }
+                    else {
+                        // Another device removed the picture meanwhile.
+                        Color.clear.onAppear { dismiss() }
+                    }
+                }
+            }
+        case .source(let source, let url):
+            LiveReadContainer(key: url, open: { reads.sourcePictureKept(artistId, url) }) {
+                state,
+                retry in
+                sourceViewer(source, url: url, kept: state, retry: retry)
+            }
+        }
+    }
+
+    private func viewer<Picture: View>(
+        from: Text,
+        actions: [IosPictureViewer<Picture>.Action],
+        @ViewBuilder picture: () -> Picture
+    ) -> some View {
+        IosPictureViewer(from: from, actions: actions, onClose: { dismiss() }, picture: picture)
+    }
+
+    private func keptViewer(_ picture: BridgePersonPicture) -> some View {
+        let pictureId = picture.pictureId
+        let (artistId, remove, setMain) = (artistId, writes.removePicture, writes.setMainPicture)
+        return viewer(
+            from: Text("Kept in your library"),
+            actions: [
+                .init(label: Text("Remove")) {
+                    dismiss()
+                    messages.perform("remove picture \(pictureId) of person \(artistId)") {
+                        try await remove(artistId, pictureId)
+                    }
+                },
+                .init(label: Text("Use as main"), off: picture.isMain) {
+                    dismiss()
+                    messages.perform("make picture \(pictureId) the main picture of \(artistId)") {
+                        try await setMain(artistId, pictureId)
+                    }
+                },
+            ]
+        ) {
+            Artwork(picture.image.map(ImageContent.libraryImage), cornerRadius: 0)
+        }
+    }
+
+    private func sourceViewer(
+        _ source: BridgeFetchedSource,
+        url: String,
+        kept: LiveReadState<Bool>,
+        retry: @escaping () -> Void
+    ) -> some View {
+        let (artistId, keep) = (artistId, writes.keepSourcePicture)
+        let isKept = kept.value
+        return viewer(
+            from: Text("From \(source.name), not kept"),
+            actions: kept.failure == nil
+                ? [
+                    .init(label: isKept == true ? Text("Kept") : Text("Keep"), off: isKept != false)
+                    {
+                        messages.perform("keep a picture of person \(artistId)") {
+                            try await keep(artistId, url)
+                        }
+                    }
+                ] : [.init(label: Text("Retry"), run: retry)]
+        ) {
+            IosRemotePicture(address: url, cornerRadius: 0)
+        }
+        .task(id: kept.failure != nil) {
+            if let failure = kept.failure { messages.show(failure) }
+        }
+    }
+}

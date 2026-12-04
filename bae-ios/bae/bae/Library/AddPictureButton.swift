@@ -6,29 +6,49 @@ import os.log
 private let logger = Logger.bae("AddPictureButton")
 
 /// The editor's Add picture… button: it opens the system's photo picker, and
-/// the photo the person picks becomes a kept picture of the person. A photo
-/// the photo library can't hand over is the person's to hear of; core refuses
-/// bytes that are no image.
+/// the photo the person picks becomes a kept picture of the person.
 struct AddPictureButton: View {
     let artistId: String
+
+    @State
+    private var isPickerShown = false
+
+    var body: some View {
+        IosButton(Text("Add picture…"), kind: .tinted) {
+            isPickerShown = true
+        }
+        .addsPictures(to: artistId, isPickerShown: $isPickerShown)
+    }
+}
+
+extension View {
+    /// Shows the system's photo picker while `isPickerShown`, and keeps each
+    /// photo the person picks as a picture of the person `artistId`. A photo
+    /// the photo library can't hand over is the person's to hear of; core
+    /// refuses bytes that are no image.
+    func addsPictures(to artistId: String, isPickerShown: Binding<Bool>) -> some View {
+        modifier(PictureAdding(artistId: artistId, isPickerShown: isPickerShown))
+    }
+}
+
+private struct PictureAdding: ViewModifier {
+    let artistId: String
+    @Binding
+    var isPickerShown: Bool
 
     @Environment(PersonWrites.self)
     private var writes
     @Environment(SessionMessages.self)
     private var messages
 
-    @State
-    private var isPickerShown = false
     /// The read of the photo the person picked last.
     @State
     private var loading: Task<Void, Never>?
 
-    var body: some View {
-        IosButton(Text("Add picture…"), kind: .tinted) {
-            isPickerShown = true
-        }
-        .photosPicker(isPresented: $isPickerShown, selection: picking, matching: .images)
-        .onDisappear { loading?.cancel() }
+    func body(content: Content) -> some View {
+        content
+            .photosPicker(isPresented: $isPickerShown, selection: picking, matching: .images)
+            .onDisappear { loading?.cancel() }
     }
 
     /// The photo picker's selection, which holds nothing: each photo the
