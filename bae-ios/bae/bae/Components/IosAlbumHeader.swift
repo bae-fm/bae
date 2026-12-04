@@ -109,7 +109,7 @@ struct IosAlbumHeader<Actions: View>: View {
     }
 
     private func releaseButton(_ releases: IosAlbumReleaseChoice) -> some View {
-        IosPullDownButton(Text(verbatim: releases.names[releases.shown])) {
+        IosPullDownButton(Text(verbatim: releases.names[releases.shown]), tinted: true) {
             Picker(
                 selection: Binding(get: { releases.shown }, set: releases.pick),
                 label: Text("Release")

@@ -11,6 +11,13 @@ extension ShotScene {
                 Button("Ana") {}
                 Button("Ben") {}
             }
-        }
+        },
+        component("ios.component.pull-down-button.tinted") {
+            IosPullDownButton(Text("Everyone"), tinted: true) {
+                Button("Everyone") {}
+                Button("Ana") {}
+                Button("Ben") {}
+            }
+        },
     ]
 }
