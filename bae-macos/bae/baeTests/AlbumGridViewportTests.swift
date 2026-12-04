@@ -93,7 +93,7 @@ struct AlbumGridViewportRevealTests {
         #expect(viewport.revealedRow(of: "t2") == nil)
         // Laid out on the way to the album, it waits for the scroll to stand
         // at the album.
-        #expect(!viewport.revealScrolls(to: 1400))
+        #expect(!viewport.revealScrolls(to: .position(0), at: 1400))
         #expect(viewport.revealedRow(of: "t1", arrived: true) == nil)
         viewport.scrolled(to: 1400)
         #expect(viewport.revealArrivedInPlace())
@@ -108,21 +108,21 @@ struct AlbumGridViewportRevealTests {
         let viewport = scrolled()
         let row = placedRow(CGRect(x: 0, y: 1100, width: 300, height: 40))
         #expect(!viewport.placeRevealedRow(row))
-        #expect(viewport.revealScrolls(to: 1000))
+        #expect(viewport.revealScrolls(to: .position(0), at: 1000))
         #expect(viewport.revealedRow(of: "t1", arrived: true) == row)
 
         viewport.endRevealScroll()
         #expect(viewport.revealedRow(of: "t1", arrived: true) == nil)
         #expect(!viewport.revealArrivedInPlace())
 
-        #expect(viewport.revealScrolls(to: 1000))
+        #expect(viewport.revealScrolls(to: .position(0), at: 1000))
         #expect(viewport.revealedRow(of: "t1", arrived: true) == row)
     }
 
     @Test("a reveal arrives once the scroll view comes to rest on its album")
     func revealArrivesWhenScrollEnds() {
         let viewport = scrolled()
-        #expect(!viewport.revealScrolls(to: 1400))
+        #expect(!viewport.revealScrolls(to: .position(0), at: 1400))
         #expect(!viewport.setPhase(.decelerating))
         // At the album while the scroll view still moves.
         viewport.scrolled(to: 1400)
@@ -135,13 +135,13 @@ struct AlbumGridViewportRevealTests {
 
     @Test("a reveal whose album the scroll stands at already arrives at once")
     func revealOfAlbumOnTopArrivesAtOnce() {
-        #expect(scrolled().revealScrolls(to: 1000))
+        #expect(scrolled().revealScrolls(to: .position(0), at: 1000))
     }
 
     @Test("a reveal scrolling to its row measures it wherever it is laid out")
     func rowMeasuredThroughItsScroll() {
         let viewport = scrolled()
-        #expect(viewport.revealScrolls(to: 1000))
+        #expect(viewport.revealScrolls(to: .position(0), at: 1000))
         let below = placedRow(CGRect(x: 0, y: 1900, width: 300, height: 40))
         #expect(!viewport.placeRevealedRow(below))
 
