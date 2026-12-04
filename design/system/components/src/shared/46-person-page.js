@@ -41,7 +41,7 @@
     }, [props.text]);
     return [
       h('p', { key: 'text', ref: ref, className: props.className + ' bae-bio-cut' }, props.text),
-      cut[0] ? h('p', { key: 'more', className: props.className + '-more' }, h('a', null, 'More')) : null
+      cut[0] ? h('p', { key: 'more', className: props.className + '-more' }, h('a', { role: 'button' }, 'More')) : null
     ];
   }
 

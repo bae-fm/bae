@@ -6,7 +6,7 @@
   function IosListHeading(props) {
     return h('div', { className: cx('bae-i-listhead', props.lead && 'bae-i-listhead-lead', props.quiet && 'bae-i-listhead-quiet', props.seeAll && 'bae-i-listhead-all') }, props.title,
       props.count != null ? h('span', { className: 'bae-i-listhead-n' }, props.count) : null,
-      props.seeAll ? h('a', { className: 'bae-i-listhead-all-link', role: 'link' }, 'See all') : null);
+      props.seeAll ? h('a', { className: 'bae-i-listhead-all-link', role: 'button' }, 'See all') : null);
   }
 
   // One row of a plain library list, one button that opens what it names, as VoiceOver reads it (its words joined): Search's albums, artists and works, the artist and composer lists, the artist, composer and work pages' rows, the Playlists list. Its cover (or `covers` for a playlist's picture), its `title` over its `subtitle`, and `trailing` at its end; `round` draws the cover as a person's round picture, as the artist and composer lists do; `noArt` drops the cover, `part` sets the row in from its work's row, as a movement under its work. `still` draws a row that opens nothing, as the head of an artist's, composer's or work's page is: no button, its words plain text. `accent` draws the title in the accent, as a name in an album page's credits that opens its page. A track's row is `IosTrackRow`.
