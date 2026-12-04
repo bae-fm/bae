@@ -341,11 +341,9 @@ extension ImportSearchFlowMetadataApplicationTests {
 @MainActor
 @Suite("Metadata application editing")
 struct MetadataApplicationEditingTests {
-    @Test("applying metadata replaces the focused field for every source")
-    func applyingMetadataReplacesTheFocusedFieldForEverySource()
-        async throws
-    {
-        for application in [
+    @Test(
+        "applying metadata replaces the focused field for each source",
+        arguments: [
             MetadataApplication.fileTags,
             .pick(
                 BridgePressingLink(
@@ -365,9 +363,12 @@ struct MetadataApplicationEditingTests {
                     partners: []
                 )
             ),
-        ] {
-            try await assertFocusedFieldIsReplaced(by: application)
-        }
+        ]
+    )
+    func applyingMetadataReplacesTheFocusedField(
+        application: MetadataApplication
+    ) async throws {
+        try await assertFocusedFieldIsReplaced(by: application)
     }
 
     private func assertFocusedFieldIsReplaced(

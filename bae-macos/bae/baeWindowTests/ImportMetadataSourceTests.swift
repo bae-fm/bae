@@ -339,15 +339,14 @@ struct ImportFileTagsRepeatabilityTests {
 @MainActor
 @Suite("Import metadata card layout")
 struct ImportMetadataCardLayoutTests {
-    @Test("source actions lead the card above cover and fields")
-    func sourceActionsLeadTheCardAboveCoverAndFields() async throws {
-        let provenances: [BridgeMetadataProvenance?] = [
-            nil,
-            .fileMetadata,
-        ]
-        for provenance in provenances {
-            try await assertCardLayout(provenance: provenance)
-        }
+    @Test(
+        "source actions lead the card above cover and fields",
+        arguments: [nil, BridgeMetadataProvenance.fileMetadata]
+    )
+    func sourceActionsLeadTheCardAboveCoverAndFields(
+        provenance: BridgeMetadataProvenance?
+    ) async throws {
+        try await assertCardLayout(provenance: provenance)
     }
 
     /// A blank draft keeps its title and album year beside the cover and the
