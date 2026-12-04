@@ -210,7 +210,7 @@ private struct PersonAlbumRows: View {
     private func subtitle(_ album: BridgeAlbum) -> String? {
         let year = album.year.map { PressingText.year($0) }
         guard showsArtists else { return year }
-        return [album.artistLine.text, year].compactMap { $0 }.joined(separator: ", ")
+        return [album.artistLine.text, year].compactMap { $0 }.commaJoined
     }
 }
 

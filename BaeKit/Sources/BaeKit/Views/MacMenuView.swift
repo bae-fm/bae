@@ -12,9 +12,6 @@
         /// An item drawn as an image is its 11-point image and the board's
         /// 3 points of padding above and below it.
         static let imageItemHeight: CGFloat = 17
-        /// An item with a detail line is its title's line and the detail's
-        /// under it.
-        static let detailItemHeight: CGFloat = 40
         /// The widest a detail line is, as the board's source menu is.
         static let detailWidth: CGFloat = 360
         static let headerHeight: CGFloat = 22
@@ -32,10 +29,10 @@
         static let wordsInset: CGFloat =
             padding + ThemeSpace.related + markWidth + ThemeSpace.compact
 
-        /// A note is its sentence in body type wrapped to the detail width,
-        /// with the board's padding above and below.
-        static func noteHeight(_ words: String) -> CGFloat {
-            let width = detailWidth - 2 * ThemeSpace.related
+        /// The height of `words` in body type wrapped to `width`.
+        private static func wrapped(_ words: String, width: CGFloat)
+            -> CGFloat
+        {
             let box = (words as NSString)
                 .boundingRect(
                     with: CGSize(
@@ -45,7 +42,39 @@
                     options: .usesLineFragmentOrigin,
                     attributes: [.font: ThemeText.body.nsFont]
                 )
-            return ceil(box.height) + 2 * ThemeSpace.compact
+            return ceil(box.height)
+        }
+
+        /// A note is its sentence in body type wrapped to the detail width,
+        /// with the board's padding: related above and below, field inset at
+        /// each side.
+        static func noteHeight(_ words: String) -> CGFloat {
+            wrapped(words, width: detailWidth - 2 * ThemeSpace.fieldInset)
+                + 2 * ThemeSpace.related
+        }
+
+        /// The width of a detail line's words.
+        static let detailTextWidth: CGFloat =
+            detailWidth - 2 * ThemeSpace.related - markWidth
+            - ThemeSpace.compact
+
+        /// The most lines a detail's words wrap to.
+        static let detailLines = 4
+
+        /// An item with a detail is its title's line and the detail under
+        /// it: a value wrapped to the detail width, up to four lines.
+        static func detailHeight(_ detail: MacMenuDetail) -> CGFloat {
+            let line = wrapped("Ag", width: detailTextWidth)
+            let under =
+                switch detail {
+                case .spinner: line
+                case .text(let words):
+                    min(
+                        wrapped(words, width: detailTextWidth),
+                        line * CGFloat(detailLines)
+                    )
+                }
+            return 2 * ThemeSpace.compact + line + ThemeSpace.line + under
         }
 
         static func height(of entry: MacMenuEntry) -> CGFloat {
@@ -53,7 +82,7 @@
             case .item(let item):
                 item.image != nil
                     ? imageItemHeight
-                    : item.detail == nil ? itemHeight : detailItemHeight
+                    : item.detail.map(detailHeight) ?? itemHeight
             case .submenu: itemHeight
             case .header: headerHeight
             case .note(let words): noteHeight(words)
@@ -289,7 +318,7 @@
                 Text(verbatim: words)
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
-                    .padding(.horizontal, ThemeSpace.related)
+                    .padding(.horizontal, ThemeSpace.fieldInset)
                     .frame(
                         width: MacMenuMetrics.detailWidth,
                         height: MacMenuMetrics.noteHeight(words),
@@ -337,12 +366,12 @@
         private func detailLine(_ detail: MacMenuDetail) -> some View {
             switch detail {
             case .text(let words):
-                // A long value ends in an ellipsis where a wider menu would
-                // reach past the screen.
+                // A value wraps within the board's menu width and ends in an
+                // ellipsis after four lines.
                 Text(verbatim: words)
-                    .lineLimit(1)
+                    .lineLimit(MacMenuMetrics.detailLines)
                     .frame(
-                        maxWidth: MacMenuMetrics.detailWidth,
+                        width: MacMenuMetrics.detailTextWidth,
                         alignment: .leading
                     )
             case .spinner:
