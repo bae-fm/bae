@@ -122,7 +122,7 @@ final class LibraryBrowseSession {
     /// Storage Manager precedent) and passed down to the grid.
     let albumSelection: AlbumGridSelection
     /// What the album grid keeps while the library is out of view.
-    private(set) var albumGrid = AlbumGridState()
+    var albumGrid = AlbumGridState()
     /// How far the library's header has collapsed, which the library keeps
     /// while it is out of view, so that its first frame draws the header as
     /// it left.
@@ -223,15 +223,6 @@ final class LibraryBrowseSession {
     func start() {
         albums.startLoad()
     }
-
-    #if DEBUG
-        /// Forgets what the album grid kept, as a session that has not shown
-        /// the library does: a grid test starts each window from there.
-        func resetAlbumGridForTesting() {
-            albumGrid = AlbumGridState()
-            headerCollapse.reportScroll(offset: 0)
-        }
-    #endif
 
     func setGroupAlbumsByArtist(_ enabled: Bool) {
         albumGrouping.setByArtist(enabled)

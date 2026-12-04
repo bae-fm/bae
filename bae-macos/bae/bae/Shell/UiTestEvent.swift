@@ -28,10 +28,10 @@
         /// Announces the event once the main loop has finished the pass that
         /// is running, so a test that wakes on it finds the pass the change
         /// drew.
-        func emit() {
+        func emit(to recorder: MotionRecorder?) {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    MotionRecorder.current?.announce(self)
+                    recorder?.announce(self)
                 }
             }
         }

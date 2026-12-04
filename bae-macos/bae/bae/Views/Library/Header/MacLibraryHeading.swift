@@ -87,12 +87,12 @@ struct MacLibraryHeading<Trailing: View>: View {
     private struct HeadingProbe: NSViewRepresentable {
         func makeNSView(context: Context) -> NSView {
             let view = NSView()
-            MotionRecorder.current?.heading = view
+            context.environment.motionRecorder?.heading = view
             return view
         }
 
         func updateNSView(_ view: NSView, context: Context) {
-            MotionRecorder.current?.heading = view
+            context.environment.motionRecorder?.heading = view
         }
     }
 #endif

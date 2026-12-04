@@ -6,8 +6,7 @@
         /// that just ran: the scroll offset, the shift, whether a motion
         /// runs, and each slot's frame in points from the window's top left.
         func recordPass(began: CFTimeInterval) {
-            guard let recorder = MotionRecorder.current, let window,
-                recorder.window === window,
+            guard let recorder, let window,
                 let viewport, let scroll = enclosingScrollView
             else { return }
             func fromTop(_ inWindow: CGRect) -> CGRect {
@@ -59,7 +58,7 @@
             }
             if hasRows, !announcedReady {
                 announcedReady = true
-                UiTestEvent.gridReady.emit()
+                UiTestEvent.gridReady.emit(to: recorder)
             }
         }
     }

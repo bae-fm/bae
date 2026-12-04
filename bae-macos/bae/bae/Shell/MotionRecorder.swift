@@ -15,14 +15,12 @@
     /// grid has drawn. The app reads its own window, which needs no Screen
     /// Recording permission.
     ///
-    /// The views report to the recorder that is `current`: the test makes
-    /// one, sets it, opens its window and has the recorder record it.
+    /// The views report to the recorder their window's environment holds
+    /// (`motionRecorder`): the test makes one, opens its window with it and
+    /// has the recorder record that window.
     @MainActor
     @Observable
     final class MotionRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
-        /// The recorder the views report to; nil records nothing.
-        static var current: MotionRecorder?
-
         @ObservationIgnored
         let folder: URL
         @ObservationIgnored

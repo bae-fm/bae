@@ -154,14 +154,14 @@ final class GridWindow {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let recorder = try MotionRecorder(folder: folder)
-        // The views report to the recorder from their first frame.
-        MotionRecorder.current = recorder
         let delegate = GridHost.delegate
         let controller = MainWindowController(
             appDelegate: delegate,
             library: { [unowned delegate] in
                 delegate.appService?.mainAppMenuTarget
             },
+            // The views report to the recorder from their first frame.
+            motionRecorder: recorder,
             onClose: {}
         )
         guard let window = controller.window else {
@@ -218,7 +218,7 @@ final class GridWindow {
             .sectionShown(section: "import"),
             since: shown
         )
-        session.resetAlbumGridForTesting()
+        session.startGridFromNothing()
         let back = recording.mark()
         uiStore.navigateToLibraryRoot()
         try await recording.waitFor(.gridReady, since: back)
@@ -244,7 +244,6 @@ final class GridWindow {
         // The views leave with the content, so that no grid of a closed
         // window lays out or reports again.
         window.contentViewController = nil
-        MotionRecorder.current = nil
         do {
             try FileManager.default.removeItem(at: folder)
         }
@@ -261,7 +260,7 @@ final class GridWindow {
         if session.albumGrouping.byArtist {
             session.setGroupAlbumsByArtist(false)
         }
-        session.resetAlbumGridForTesting()
+        session.startGridFromNothing()
         // The views of the closed window go before the next window opens.
         do {
             try await Wait.nextIdle(
@@ -281,4 +280,14 @@ final class GridWindow {
     // MARK: Library
 
     var session: LibraryBrowseSession { target.libraryBrowseSession }
+}
+
+extension LibraryBrowseSession {
+    /// Forgets what the album grid and the heading above it kept, as a
+    /// session that has not shown the library does: a grid test starts each
+    /// window from there.
+    func startGridFromNothing() {
+        albumGrid = AlbumGridState()
+        headerCollapse.reportScroll(offset: 0)
+    }
 }

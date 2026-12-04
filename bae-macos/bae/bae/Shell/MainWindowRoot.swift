@@ -8,6 +8,8 @@ struct MainWindowRoot: View {
     let appDelegate: AppDelegate
     /// View ▸ Search, for the title bar's search field.
     let searchFocusRequests: PassthroughSubject<Void, Never>
+    /// The recorder of the window's motion, when a test made one.
+    var motionRecorder: MotionRecorderHandle?
 
     private var applicationServices: ApplicationServices {
         appDelegate.requiredApplicationServices
@@ -53,6 +55,9 @@ struct MainWindowRoot: View {
                 },
                 searchFocusRequests: searchFocusRequests
             )
+        }
+        .layerEnvironment { [motionRecorder] content in
+            content.environment(\.motionRecorder, motionRecorder)
         }
     }
 

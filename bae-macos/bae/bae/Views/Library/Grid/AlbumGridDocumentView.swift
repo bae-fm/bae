@@ -34,6 +34,8 @@ final class AlbumGridDocumentView: NSView {
     private let probes = AlbumGridRowProbes()
     var input: AlbumGridInput?
     var hosted: HostedEnvironment?
+    /// The recorder of the window's motion, when a test made one.
+    var recorder: MotionRecorderHandle?
     /// Counts the inputs the grid took, so that each slot's view is drawn
     /// again once.
     private var inputCount = 0
@@ -100,13 +102,7 @@ final class AlbumGridDocumentView: NSView {
         needsLayout = true
         #if DEBUG
             let began = CACurrentMediaTime()
-            defer {
-                if let recorder = MotionRecorder.current,
-                    recorder.window === window
-                {
-                    recorder.tick(began: began)
-                }
-            }
+            defer { recorder?.tick(began: began) }
         #endif
         layoutSubtreeIfNeeded()
     }

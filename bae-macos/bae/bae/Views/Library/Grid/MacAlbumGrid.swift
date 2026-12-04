@@ -40,6 +40,9 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// Where the header above the grid hears of the grid's scroll.
     @Environment(HeaderCollapse.self)
     private var headerCollapse: HeaderCollapse?
+    /// The recorder of the window's motion, when a test made one.
+    @Environment(\.motionRecorder)
+    private var motionRecorder
     /// The reveal the grid took from `UiStore.albumReveals` and has not
     /// shown yet. It follows where core places the album's card, and ends
     /// once the grid has shown the card or flashed the row, or sooner when
@@ -472,7 +475,7 @@ extension MacAlbumGrid {
         }
         let album = appearance.album
         #if DEBUG
-            MotionRecorder.current?.title(album.title, ofAlbum: albumId)
+            motionRecorder?.title(album.title, ofAlbum: albumId)
         #endif
         let isExpanded =
             uiStore.selectedAlbumId == albumId
@@ -709,7 +712,7 @@ extension MacAlbumGrid {
                 event = .detailSwitched(albumId: now)
             default: return
             }
-            event.emit()
+            event.emit(to: motionRecorder)
         }
     #endif
 
@@ -812,7 +815,7 @@ extension MacAlbumGrid {
         }
         #if DEBUG
             if phase == .idle {
-                UiTestEvent.scrollRested.emit()
+                UiTestEvent.scrollRested.emit(to: motionRecorder)
             }
         #endif
     }

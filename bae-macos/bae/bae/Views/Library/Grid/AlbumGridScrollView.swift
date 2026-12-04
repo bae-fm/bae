@@ -25,6 +25,7 @@ struct AlbumGridScrollView: NSViewRepresentable {
 
     func updateNSView(_ scrollView: AlbumGridNSScrollView, context: Context) {
         scrollView.onEscape = input.onEscape
+        scrollView.document?.recorder = context.environment.motionRecorder
         scrollView.document?
             .take(input, hosted: context.environment.hostedEnvironment)
     }

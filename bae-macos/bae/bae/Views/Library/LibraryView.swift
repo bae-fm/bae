@@ -18,6 +18,8 @@ struct LibraryView: View {
     private var libraryProjections
     /// The header's collapse, fed by the panes' `reportsHeaderScroll`.
     private var headerCollapse: HeaderCollapse { session.headerCollapse }
+    @Environment(\.motionRecorder)
+    private var motionRecorder
     /// The album a grid card's menu asked to delete, while its confirmation
     /// shows.
     @State
@@ -56,7 +58,8 @@ struct LibraryView: View {
         .task { libraryProjections.activatePlaylists() }
         .onAppear {
             #if DEBUG
-                UiTestEvent.sectionShown(section: "library").emit()
+                UiTestEvent.sectionShown(section: "library")
+                    .emit(to: motionRecorder)
             #endif
         }
         .onDisappear { retryRead.cancel() }

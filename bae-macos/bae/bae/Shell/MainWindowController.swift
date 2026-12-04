@@ -25,6 +25,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
     init(
         appDelegate: AppDelegate,
         library: @escaping @MainActor () -> MainAppMenuTarget?,
+        motionRecorder: MotionRecorderHandle? = nil,
         onClose: @escaping () -> Void
     ) {
         self.appDelegate = appDelegate
@@ -35,7 +36,8 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
             .init(
                 content: MainWindowRoot(
                     appDelegate: appDelegate,
-                    searchFocusRequests: searchFocusRequests
+                    searchFocusRequests: searchFocusRequests,
+                    motionRecorder: motionRecorder
                 )
                 .modalWindows(appDelegate.modalWindows),
                 contentSize: MainWindow.sizeOnMainScreen,

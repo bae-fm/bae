@@ -19,6 +19,8 @@ final class MacMainWindowLayoutView: NSView {
 
     private var parts: MacMainWindowParts?
     private var hosted: HostedEnvironment?
+    /// The window's recorder of motion, when a test made one.
+    private var recorder: MotionRecorderHandle?
     /// Whether the side pane is open, or opening.
     private var sidePaneShown = false
     /// How far the pane has come, 0 closed to 1 open, when no motion runs.
@@ -47,11 +49,13 @@ final class MacMainWindowLayoutView: NSView {
     func take(
         _ parts: MacMainWindowParts,
         showSidePane: Bool,
-        hosted: HostedEnvironment
+        hosted: HostedEnvironment,
+        recorder: MotionRecorderHandle?
     ) {
         let first = self.parts == nil
         self.parts = parts
         self.hosted = hosted
+        self.recorder = recorder
         if first {
             sidePaneShown = showSidePane
             paneShare = showSidePane ? 1 : 0
@@ -105,7 +109,7 @@ final class MacMainWindowLayoutView: NSView {
                 // After this frame's layout, which draws the pane at rest.
                 let event: UiTestEvent =
                     sidePaneShown ? .sidePaneOpened : .sidePaneClosed
-                event.emit()
+                event.emit(to: recorder)
             #endif
             return paneShare
         }
@@ -216,7 +220,8 @@ struct MacMainWindowLayout: NSViewRepresentable {
         view.take(
             parts,
             showSidePane: showSidePane,
-            hosted: context.environment.hostedEnvironment
+            hosted: context.environment.hostedEnvironment,
+            recorder: context.environment.motionRecorder
         )
     }
 }
