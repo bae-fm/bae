@@ -209,7 +209,7 @@ final class GridWindow {
         // A grid whose rows were ready when it first laid out keeps an album
         // on top a ring's reach below the start; a test starts as a grid does
         // whose rows arrive after its first layout.
-        session.albumGrid.viewport.resetScrollForTesting()
+        session.albumGrid.startOverForTesting()
         do {
             try await Wait.until("the grid to rest at its start", within: 5) {
                 let last = recording.passes().last
