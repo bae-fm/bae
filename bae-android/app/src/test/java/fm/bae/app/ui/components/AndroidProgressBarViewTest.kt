@@ -8,13 +8,13 @@ import android.provider.Settings
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.graphics.Color
-import androidx.core.view.drawToBitmap
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.setTestBatterySaver
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,7 +23,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowSystemClock
@@ -56,11 +55,11 @@ class AndroidProgressBarViewTest {
 
             bar.showMoving()
             assertEquals(0L, ShadowChoreographer.getNextVsyncTimeNanos())
+            assertFalse(bar.isCrossing)
         }
     }
 
     @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun anAttachedBarFollowsAnimatorScaleChangesFromOffTheMainThread() {
         Robolectric.buildActivity(Activity::class.java).setup().use { activity ->
             val bar = AndroidProgressBarView(activity.get())
@@ -71,22 +70,24 @@ class AndroidProgressBarViewTest {
 
             setTestAnimatorScale(0f)
             bar.showMoving()
-            val rest = bar.drawToBitmap()
+            val rest = bar.crossingOffset
+            assertFalse(bar.isCrossing)
 
             changeScaleOffMain(1f)
             drawNextFrame(main)
             drawNextFrame(main)
-            assertFalse(rest.sameAs(bar.drawToBitmap()))
+            assertTrue(bar.isCrossing)
+            assertNotEquals(rest, bar.crossingOffset)
 
             changeScaleOffMain(0f)
             main.idle()
-            assertTrue(rest.sameAs(bar.drawToBitmap()))
+            assertFalse(bar.isCrossing)
+            assertEquals(rest, bar.crossingOffset, 0f)
         }
     }
 
     @Test
     @Config(sdk = [32], application = Application::class)
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun anOlderAndroidBarResumesWhenTheSettingArrivesBeforeTheAnimatorScale() {
         Robolectric.buildActivity(Activity::class.java).setup().use { activity ->
             val bar = AndroidProgressBarView(activity.get())
@@ -99,7 +100,7 @@ class AndroidProgressBarViewTest {
             setTestAnimatorScale(0f)
             Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
             bar.showMoving()
-            val rest = bar.drawToBitmap()
+            val rest = bar.crossingOffset
 
             Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
             // The Robolectric settings shadow applies both changes at once. Deliver the system's scale later.
@@ -110,13 +111,12 @@ class AndroidProgressBarViewTest {
             drawNextFrame(main)
             drawNextFrame(main)
 
-            assertFalse(rest.sameAs(bar.drawToBitmap()))
+            assertNotEquals(rest, bar.crossingOffset)
         }
     }
 
     @Test
     @Config(sdk = [32], application = Application::class)
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun anOlderAndroidBarFollowsBatterySaverChanges() {
         Robolectric.buildActivity(Activity::class.java).setup().use { controller ->
             val activity = controller.get()
@@ -129,20 +129,40 @@ class AndroidProgressBarViewTest {
 
             setTestBatterySaver(activity, true)
             bar.showMoving()
-            val rest = bar.drawToBitmap()
+            val rest = bar.crossingOffset
             drawNextFrame(main)
             drawNextFrame(main)
-            assertTrue(rest.sameAs(bar.drawToBitmap()))
+            assertEquals(rest, bar.crossingOffset, 0f)
 
             setTestBatterySaver(activity, false)
             drawNextFrame(main)
             drawNextFrame(main)
-            assertFalse(rest.sameAs(bar.drawToBitmap()))
+            assertNotEquals(rest, bar.crossingOffset)
 
             setTestBatterySaver(activity, true)
             main.idle()
-            assertTrue(rest.sameAs(bar.drawToBitmap()))
+            assertEquals(rest, bar.crossingOffset, 0f)
         }
+    }
+
+    /** A new fraction moves the filled part and the rest of the track, and asks for no layout. */
+    @Test
+    fun aFractionMovesThePartsWithoutALayout() {
+        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication())
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
+
+        bar.showFraction(0.25f)
+        assertEquals(50f, bar.filledEdge, 0.01f)
+        assertTrue(bar.restEdge > 50f)
+        bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
+
+        bar.showFraction(0.5f)
+        assertEquals(100f, bar.filledEdge, 0.01f)
+        assertFalse(bar.isLayoutRequested)
     }
 
     private fun attach(
