@@ -16,3 +16,11 @@ public enum TransferThroughput {
         )
     }
 }
+
+extension ShownFileSize {
+    /// How a rate of `bytesPerSecond` shows; a zero or unknown rate shows
+    /// nothing rather than a stalled speed.
+    public static func rate(bytesPerSecond: UInt64?) -> ShownFileSize? {
+        bytesPerSecond.flatMap { $0 > 0 ? ShownFileSize(bytes: $0) : nil }
+    }
+}

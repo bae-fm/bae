@@ -33,7 +33,9 @@ final class TransferReadoutNSView: NSView {
         guard let self else { return }
         show(
             bytes: bytesText.text(for: transfer?.bar.shownBytes),
-            detail: rateText.text(for: Self.shownRate(transfer?.throughputBps)),
+            detail: rateText.text(
+                for: .rate(bytesPerSecond: transfer?.throughputBps)
+            ),
             fraction: transfer?.bar.fraction
         )
     }
@@ -43,7 +45,9 @@ final class TransferReadoutNSView: NSView {
         guard let self else { return }
         show(
             bytes: bytesText.text(for: progress?.shownBytes),
-            detail: rateText.text(for: Self.shownRate(progress?.throughputBps)),
+            detail: rateText.text(
+                for: .rate(bytesPerSecond: progress?.throughputBps)
+            ),
             fraction: progress?.fraction
         )
     }
@@ -156,11 +160,6 @@ final class TransferReadoutNSView: NSView {
         uploads.stop()
         pins.stop()
         movesToThisDevice.stop()
-    }
-
-    /// A zero or unknown rate shows nothing rather than a stalled speed.
-    private static func shownRate(_ rate: UInt64?) -> ShownFileSize? {
-        rate.flatMap { $0 > 0 ? ShownFileSize(bytes: $0) : nil }
     }
 
     private func show(bytes: String, detail: String, fraction: Double?) {

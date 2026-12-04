@@ -26,7 +26,7 @@ struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
     }
 
     func makeUIView(context _: Context) -> IosFollowingTextView<Value, Shown> {
-        IosFollowingTextView()
+        IosFollowingTextView(shown: shown, text: text)
     }
 
     func updateUIView(
@@ -62,11 +62,11 @@ final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
     UIView
 {
     private let label = UILabel()
-    private var shown: ((Value?) -> Shown)?
-    private var text = ShownText<Shown> { _, _ in "" }
+    private var shown: (Value?) -> Shown
+    private var text: ShownText<Shown>
     private lazy var following = FrameFollowing<Value>(view: self) {
         [weak self] value in
-        guard let self, let shown else { return }
+        guard let self else { return }
         let words = text.text(for: shown(value))
         if label.text != words {
             label.text = words
@@ -87,7 +87,12 @@ final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
         label.font.lineHeight.rounded(.up)
     }
 
-    init() {
+    init(
+        shown: @escaping (Value?) -> Shown,
+        text: @escaping (Shown, Locale) -> String
+    ) {
+        self.shown = shown
+        self.text = ShownText(render: text)
         super.init(frame: .zero)
         label.font = ThemeText.detail.uiFont
         label.textColor = UIColor(Theme.textSecondary)

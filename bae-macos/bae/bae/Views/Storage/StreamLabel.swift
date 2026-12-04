@@ -90,13 +90,8 @@ final class StreamLabelNSView: NSTextField {
         }
     }
 
-    /// A zero or unknown rate shows nothing rather than a stalled speed.
     private func showRate(_ rate: UInt64?) {
-        show(
-            rateText.text(
-                for: rate.flatMap { $0 > 0 ? ShownFileSize(bytes: $0) : nil }
-            )
-        )
+        show(rateText.text(for: .rate(bytesPerSecond: rate)))
     }
 }
 
