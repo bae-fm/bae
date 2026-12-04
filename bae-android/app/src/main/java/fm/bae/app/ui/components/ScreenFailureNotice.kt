@@ -8,13 +8,14 @@ import fm.bae.app.coreString
 
 /**
  * A failure as a screen shows it: what failed, the line that says what is wrong when the step has one, and the
- * error behind Details. [action] is the screen's fix, when it has one.
+ * error behind Details, drawn in [look]. [action] is the screen's fix, when it has one.
  */
 @Composable
 fun ScreenFailureNotice(
     failure: ScreenFailure,
     modifier: Modifier = Modifier,
     action: ErrorAction? = null,
+    look: NoticeLook = NoticeLook.FILLED,
 ) {
     val context = LocalContext.current
     AndroidNotice(
@@ -23,5 +24,6 @@ fun ScreenFailureNotice(
         error = failure.error,
         modifier = modifier,
         action = action,
+        look = look,
     )
 }

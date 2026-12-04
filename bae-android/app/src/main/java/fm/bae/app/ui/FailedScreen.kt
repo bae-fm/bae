@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.FailedStep
 import fm.bae.app.ScreenFailure
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.retryAction
 
@@ -36,6 +37,6 @@ internal fun FailedScreen(
         modifier = Modifier.fillMaxSize().padding(ThemeSpace.page),
         contentAlignment = Alignment.Center,
     ) {
-        ScreenFailureNotice(failure, action = retry)
+        ScreenFailureNotice(failure, action = retry, look = NoticeLook.CENTERED)
     }
 }
