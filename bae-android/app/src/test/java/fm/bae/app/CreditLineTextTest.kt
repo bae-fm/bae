@@ -32,7 +32,7 @@ class CreditLineTextTest {
     }
 
     private fun line(vararg names: Pair<String, BridgeCreditJoin?>) =
-        BridgeCreditLine(names.map { (name, join) -> BridgeCreditedName(name, join) })
+        BridgeCreditLine(names.map { (name, join) -> BridgeCreditedName(name, join, null) })
 
     @Test
     fun aRecognizedJoinIsWordedAndAPlainRunIsAList() {

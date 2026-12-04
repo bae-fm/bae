@@ -10,8 +10,12 @@ fn each_recognized_join_is_typed_and_the_last_prints_none() {
     assert_eq!(
         line.names(),
         [
-            CreditedName { name: "Artist A".into(), join: Some(CreditJoin::Featuring) },
-            CreditedName { name: "Artist B".into(), join: None },
+            CreditedName {
+                name: "Artist A".into(),
+                join: Some(CreditJoin::Featuring),
+                artist_id: None
+            },
+            CreditedName { name: "Artist B".into(), join: None, artist_id: None },
         ]
     );
     assert_eq!(line.plain_text(), "Artist A feat. Artist B");
@@ -90,4 +94,23 @@ fn removing_the_last_credit_drops_its_neighbours_join() {
 fn a_line_reads_back_from_its_stored_form() {
     let line = line([("A", Some(" feat. ")), ("B", Some(" / ")), ("C", Some(", ")), ("D", None)]);
     assert_eq!(CreditLine::from_stored_credits(&line.to_stored_credits()), line);
+}
+
+#[test]
+fn a_linked_line_keeps_each_names_artist_and_drops_the_last_join() {
+    let line = CreditLine::from_linked([
+        ("Artist A", Some(" & "), Some("a")),
+        ("Artist B", Some(" & "), Some("b")),
+    ]);
+    assert_eq!(
+        line.names(),
+        [
+            CreditedName {
+                name: "Artist A".into(),
+                join: Some(CreditJoin::Ampersand),
+                artist_id: Some("a".into())
+            },
+            CreditedName { name: "Artist B".into(), join: None, artist_id: Some("b".into()) },
+        ]
+    );
 }

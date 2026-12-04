@@ -64,6 +64,9 @@ impl CreditJoin {
 pub struct CreditedName {
     pub name: String,
     pub join: Option<CreditJoin>,
+    /// The artist whose page the name opens, for a line that links its names;
+    /// `None` for a line that does not.
+    pub artist_id: Option<String>,
 }
 
 /// A credit list as it prints.
@@ -77,11 +80,20 @@ impl CreditLine {
     /// source stored after it (`None` where it states none). The last
     /// credit's join is dropped: nothing follows it.
     pub fn from_stored<'a>(credits: impl IntoIterator<Item = (&'a str, Option<&'a str>)>) -> Self {
+        Self::from_linked(credits.into_iter().map(|(name, join)| (name, join, None)))
+    }
+
+    /// The line of `credits` as `from_stored` makes it, each name also with
+    /// the id of the artist whose page it opens.
+    pub fn from_linked<'a>(
+        credits: impl IntoIterator<Item = (&'a str, Option<&'a str>, Option<&'a str>)>,
+    ) -> Self {
         let mut names: Vec<CreditedName> = credits
             .into_iter()
-            .map(|(name, join)| CreditedName {
+            .map(|(name, join, artist_id)| CreditedName {
                 name: name.to_string(),
                 join: join.and_then(CreditJoin::from_stored),
+                artist_id: artist_id.map(str::to_string),
             })
             .collect();
         if let Some(last) = names.last_mut() {

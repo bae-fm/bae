@@ -52,6 +52,8 @@ extension BridgeCreditLine {
 extension BridgeCreditLine {
     /// A line of one name, for a fixture or a preview.
     public static func named(_ name: String) -> BridgeCreditLine {
-        BridgeCreditLine(names: [BridgeCreditedName(name: name, join: nil)])
+        BridgeCreditLine(names: [
+            BridgeCreditedName(name: name, join: nil, link: nil)
+        ])
     }
 }

@@ -397,6 +397,15 @@ async fn the_header_and_the_facts_that_have_values_come_from_the_read() {
     let names: Vec<&str> =
         details.artist_line.names().iter().map(|credited| credited.name.as_str()).collect();
     assert_eq!(names, vec!["Pia Player"]);
+    assert_eq!(
+        details
+            .artist_line
+            .names()
+            .iter()
+            .map(|credited| credited.artist_id.clone())
+            .collect::<Vec<_>>(),
+        vec![Some(id(PIA))]
+    );
     let [ReleaseSection::Release { facts }] = details.release_sections.as_slice() else {
         panic!("only Release has rows: {:?}", details.release_sections);
     };

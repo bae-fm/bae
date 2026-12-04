@@ -63,4 +63,4 @@ private fun Context.joinedCredits(
     }
 
 /** A line of one name, for a preview or a fixture. */
-fun creditLineNamed(name: String): BridgeCreditLine = BridgeCreditLine(listOf(BridgeCreditedName(name, null)))
+fun creditLineNamed(name: String): BridgeCreditLine = BridgeCreditLine(listOf(BridgeCreditedName(name, null, null)))

@@ -6,7 +6,9 @@ struct CreditLineTextTests {
         -> BridgeCreditLine
     {
         BridgeCreditLine(
-            names: names.map { BridgeCreditedName(name: $0.0, join: $0.1) }
+            names: names.map {
+                BridgeCreditedName(name: $0.0, join: $0.1, link: nil)
+            }
         )
     }
 

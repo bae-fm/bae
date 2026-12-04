@@ -49,3 +49,14 @@ pub fn library_line(credits: &[LibraryCredit]) -> bae_types::credits::CreditLine
         credits.iter().map(|credit| (credit.printed(), credit.join.as_deref())),
     )
 }
+
+/// The line `credits` print, each name linked to the artist it credits. Only an
+/// album's own artists have an artist page to open, so only an album's line
+/// takes this.
+pub fn linked_library_line(credits: &[LibraryCredit]) -> bae_types::credits::CreditLine {
+    bae_types::credits::CreditLine::from_linked(
+        credits.iter().map(|credit| {
+            (credit.printed(), credit.join.as_deref(), Some(credit.artist.id.as_str()))
+        }),
+    )
+}

@@ -341,8 +341,7 @@ impl BridgeAlbumDetail {
     pub(crate) fn from_core(detail: bae_views::album_detail::AlbumDetail) -> Self {
         let bae_views::album_detail::AlbumDetail {
             album,
-            // The credits' names arrive as the `artist_line`; no surface
-            // links them from the album detail.
+            // The credits' names arrive, linked, as the `artist_line`.
             artists: _,
             artist_line,
             releases,

@@ -875,6 +875,30 @@ async fn an_album_no_one_rated_shows_no_ratings() {
     );
 }
 
+/// The album's artist line names the id of each artist it credits, which the
+/// apps link to the artist's page.
+#[tokio::test]
+async fn the_album_detail_artist_line_names_each_artist_it_credits() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    RecordsFixture::new()
+        .artist(ARTIST_ALBUM, "Album Artist A")
+        .album(ALBUM_A, "Album Title A", None, &[ARTIST_ALBUM])
+        .release(ALBUM_A, RELEASE_A)
+        .tracks(RELEASE_A, &[(TRACK_A, "Track A")])
+        .write(&test_records(&db))
+        .await;
+
+    let detail = crate::LibraryViews::new(db).find_album_detail(ALBUM_A).await.unwrap().unwrap();
+
+    let linked: Vec<(&str, Option<&str>)> = detail
+        .artist_line
+        .names()
+        .iter()
+        .map(|credited| (credited.name.as_str(), credited.artist_id.as_deref()))
+        .collect();
+    assert_eq!(linked, [("Album Artist A", Some(ARTIST_ALBUM))]);
+}
+
 /// Searching with a limit keeps the first results in title order, tracks and
 /// works included: the same ones the unlimited search lists first.
 #[tokio::test]

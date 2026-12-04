@@ -402,7 +402,7 @@ impl ReleaseDetails {
             release_id: release.id,
             album_id: release.album_id,
             title: album.title,
-            artist_line: bae_records::credits::library_line(artists),
+            artist_line: bae_records::credits::linked_library_line(artists),
             cover,
             head,
             release_sections,

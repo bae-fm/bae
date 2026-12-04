@@ -311,7 +311,7 @@ pub fn resolve_album_detail_projection(
 /// Resolve a raw `DbAlbumDetail` into the display-ready `AlbumDetail`: joins artist names, formats labels,
 /// groups tracks by side, and builds galleries.
 fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail {
-    let artist_line = bae_records::credits::library_line(&raw.artists);
+    let artist_line = bae_records::credits::linked_library_line(&raw.artists);
     let primary_release_id = raw.primary_release_id;
 
     let cover = bae_records::cover_ref(&primary_release_id, raw.primary_cover_version);

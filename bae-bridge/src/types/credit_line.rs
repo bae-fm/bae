@@ -25,6 +25,9 @@ pub enum BridgeCreditJoin {
 pub struct BridgeCreditedName {
     pub name: String,
     pub join: Option<BridgeCreditJoin>,
+    /// The artist's page, on an album's line and the Details head's; `None`
+    /// on any other line.
+    pub link: Option<super::BridgePersonLink>,
 }
 
 /// A credit line. The apps join each run of names with no join between them
@@ -54,9 +57,10 @@ impl BridgeCreditLine {
                 .names()
                 .iter()
                 .cloned()
-                .map(|CreditedName { name, join }| BridgeCreditedName {
+                .map(|CreditedName { name, join, artist_id }| BridgeCreditedName {
                     name,
                     join: join.map(BridgeCreditJoin::from_core),
+                    link: artist_id.map(|id| super::BridgePersonLink::Artist { id }),
                 })
                 .collect(),
         }
