@@ -63,7 +63,7 @@ struct ResetFailureOfferTests {
                 )
             )
         )
-        #expect(failure.offersRetry)
+        #expect(failure.fix == .retry)
     }
 
     @Test("a reset that failed on a damaged database offers no Retry")
@@ -78,6 +78,6 @@ struct ResetFailureOfferTests {
                 )
             )
         )
-        #expect(!failure.offersRetry)
+        #expect(failure.fix == nil)
     }
 }

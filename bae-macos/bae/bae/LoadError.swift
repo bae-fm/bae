@@ -15,8 +15,9 @@ struct LoadError: Equatable {
         case libraryOpen(libraryId: String, offersReset: Bool)
         /// Reading which libraries are on this Mac.
         case libraryList
-        /// Closing the open library to restore it over this Mac's copy.
-        case restoreClose
+        /// Closing the open library `libraryId` to restore it over this
+        /// Mac's copy.
+        case restoreClose(libraryId: String)
         /// Resetting this Mac's copy of the library `libraryId`, which shows
         /// `notice` once it opens: core's word on what a reset of a copy
         /// behind another installation did not keep, none for a reset the
@@ -50,17 +51,18 @@ struct LoadError: Equatable {
             }
         }
 
-        /// What the person can do next, for a step no button on the screen
-        /// runs again. A failed open's row offers Retry or Reset from cloud,
-        /// and a failed listing or reset offers Retry.
-        var advice: String? {
+        /// What is wrong, for a step whose title doesn't say it all: a close
+        /// that failed still closed the library. A failed open's row offers
+        /// Retry or Reset from cloud, and a failed listing or reset offers
+        /// Retry, under their titles alone.
+        var line: String? {
             switch self {
             case .libraryOpen, .libraryList, .deviceReset:
                 nil
             case .restoreClose:
-                localizedCoreString("ui.load_error.restore_close.advice")
+                localizedCoreString("ui.load_error.restore_close.line")
             case .shutdown:
-                localizedCoreString("ui.load_error.shutdown.advice")
+                localizedCoreString("ui.load_error.shutdown.line")
             #if BAE_DEV_RESET
                 case .devReset:
                     String(
@@ -80,15 +82,40 @@ struct LoadError: Equatable {
         self.error = error
     }
 
-    /// Whether the welcome's notice of this failure offers Retry: making
-    /// the same call again can get past it, and the step is one the welcome
-    /// runs again, listing this Mac's libraries or resetting the library.
-    var offersRetry: Bool {
+    /// What the button on the welcome's notice of this failure does.
+    enum Fix: Equatable {
+        /// Run the failed step again: list this Mac's libraries, or reset
+        /// the library.
+        case retry
+        /// Go on to the restore that the failed close was for: the library
+        /// is closed all the same.
+        case restore
+
+        /// The button's words.
+        var label: String {
+            switch self {
+            case .retry: String(localized: "Retry")
+            case .restore:
+                String(
+                    localized: "Restore…",
+                    comment:
+                        "Welcome notice button after closing the library to restore it failed: opens the restore of the library"
+                )
+            }
+        }
+    }
+
+    /// The welcome notice's fix for this failure, none when no button can
+    /// fix it: a listing or a reset offers Retry when making the same call
+    /// again can get past the failure, and a failed close before a restore
+    /// goes on to the restore.
+    var fix: Fix? {
         switch step {
-        case .libraryList, .deviceReset: return error.offersRetry
-        case .libraryOpen, .restoreClose, .shutdown: return false
+        case .libraryList, .deviceReset: error.offersRetry ? .retry : nil
+        case .restoreClose: .restore
+        case .libraryOpen, .shutdown: nil
         #if BAE_DEV_RESET
-            case .devReset: return false
+            case .devReset: nil
         #endif
         }
     }
@@ -98,7 +125,7 @@ struct LoadError: Equatable {
         AppProblem(
             id: .libraryLoad,
             title: step.title,
-            advice: step.advice,
+            advice: step.line,
             error: error
         )
     }

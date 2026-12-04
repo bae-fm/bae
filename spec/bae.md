@@ -6820,8 +6820,10 @@ Mac app, and the close after a removal or a failed open, show nothing. A step
 of the close that breaks on a bug is reported as one and fails the close, and
 the steps after it still run. A close the Mac app shows that fails ends the
 library's session anyway, since the library is closed either way: the welcome
-screen shows *Could not close the library* with the failure and says the
-session ended anyway.
+screen shows *Could not close the library* with the failure and "bae closed it
+anyway.". When the close came before restoring this device's copy, the title
+is *Could not close the library to restore it*, and *Restore…* goes on to the
+restore.
 
 ### 9.2 Reading and watching
 

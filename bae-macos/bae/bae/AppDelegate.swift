@@ -399,7 +399,10 @@ extension AppDelegate {
                 baeAppLogger.error(
                     "Closing the library to restore it failed: \(String(reflecting: error))"
                 )
-                self.loadError = LoadError(.restoreClose, error)
+                self.loadError = LoadError(
+                    .restoreClose(libraryId: libraryId),
+                    error
+                )
                 self.screen = .home
             }
         }
@@ -419,17 +422,22 @@ extension AppDelegate {
         }
     }
 
-    /// Run again the step whose failure the welcome shows with Retry:
-    /// list this Mac's libraries, as launch does, or reset the library.
-    func retry(_ failure: LoadError) {
+    /// Run the fix of the failure the welcome shows: list this Mac's
+    /// libraries again, as launch does, reset the library again, or go on
+    /// to the restore that a failed close was for.
+    func fix(_ failure: LoadError) {
         switch failure.step {
         case .libraryList:
             loadError = nil
             loadInitialState()
         case .deviceReset(let libraryId, let notice, _):
             resetDevice(libraryId: libraryId, notice: notice)
+        case .restoreClose(let libraryId):
+            presentDeviceRestore(libraryId: libraryId)
         default:
-            preconditionFailure("only a listing or a reset offers Retry here")
+            preconditionFailure(
+                "only a listing, a reset or a close before a restore has a fix here"
+            )
         }
     }
 
