@@ -258,6 +258,10 @@ targets:
       Release: Features.xcconfig
     sources:
       - baeWindowTests
+      # The overloads of the grid's cells that take one open card, which
+      # baeTests shares.
+      - baeTests/AlbumGridCells+Open.swift
+      - baeTests/AlbumGridLayout+Open.swift
       - baeTestSupport
       # What the tests share with the shots harness: its waits and its reader
       # of the accessibility tree, which baeTestSupport extends. `builds shots
