@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Runs the macOS app's tests: with no names, the unit tests (baeTests) and the UI
-# tests (baeUITests); with names, only the named Swift test types (`Type` or
-# `Type/test`) of baeTests, or of the bundle `--bundle` names. Fails when a
-# name ran no tests: xcodebuild passes a filter that matches nothing, such as a
+# Runs the macOS app's tests: with no names and no `--bundle`, the unit tests
+# (baeTests) and the UI tests (baeUITests); with `--bundle` and no names, every
+# test of that bundle alone; with names, only the named Swift test types
+# (`Type` or `Type/test`) of baeTests, or of the bundle `--bundle` names. Fails
+# when a name ran no tests: xcodebuild passes a filter that matches nothing, such as a
 # file name.
 #
 # A run builds only the scheme of the bundle it runs: the `bae` scheme (the app,
@@ -52,7 +53,9 @@ elif [[ "${1:-}" == "--run-only" ]]; then
 fi
 
 BUNDLE_NAME=baeTests
+BUNDLE_NAMED=false
 if [[ "${1:-}" == "--bundle" ]]; then
+    BUNDLE_NAMED=true
     case "${2:-}" in
     baeTests) ;;
     baeUITests) BUNDLE_NAME=baeUITests ;;
@@ -90,10 +93,15 @@ for name in "$@"; do
     ONLY_TESTING+=("-only-testing:$BUNDLE_NAME/$name")
 done
 
-# The `macos-tests-run` step runs the unit-test target only; the UI tests run in
-# CI and in a plain `test.sh` run (the `macos-tests-all` step).
-if [[ "$ACTION" == test-without-building && ${#ONLY_TESTING[@]} -eq 0 ]]; then
-    ONLY_TESTING=("-only-testing:baeTests")
+# A run that names its bundle and no tests runs that bundle alone. The
+# `macos-tests-run` step runs the unit-test target only; the UI tests run in CI
+# and in a plain `test.sh` run (the `macos-tests-all` step).
+if [[ "$ACTION" != build-for-testing && ${#ONLY_TESTING[@]} -eq 0 ]]; then
+    if [[ "$BUNDLE_NAMED" == true ]]; then
+        ONLY_TESTING=("-only-testing:$BUNDLE_NAME")
+    elif [[ "$ACTION" == test-without-building ]]; then
+        ONLY_TESTING=("-only-testing:baeTests")
+    fi
 fi
 
 RESULTS="$(mktemp -d)"
