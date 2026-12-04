@@ -31,12 +31,16 @@ struct IosAlbumTile: View {
                 Artwork(cover, cornerRadius: ThemeRadius.cover, dimmed: isUnplayable)
                     .padding(.bottom, ThemeSpace.compact)
                 VStack(alignment: .leading, spacing: 0) {
+                    // Each line takes the role, so each is the board's line
+                    // high: the role's spare height goes around the Text it
+                    // sets, not once around the pair.
                     Text(verbatim: title)
+                        .themeText(.detail)
                         .foregroundStyle(Theme.textPrimary)
                     Text(verbatim: line)
+                        .themeText(.detail)
                         .foregroundStyle(Theme.textSecondary)
                 }
-                .themeText(.detail)
                 .lineLimit(1)
                 .opacity(isUnplayable ? ThemeOpacity.dimmed : 1)
             }
