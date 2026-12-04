@@ -159,7 +159,11 @@ struct WelcomeHome: View {
                 IosNotice(
                     Text("Could not load your libraries"),
                     subtitle: Text(verbatim: failure.line),
-                    tone: .danger
+                    tone: .danger,
+                    primary: failure.offersRetry
+                        ? IosNoticeButton(label: Text("Retry")) {
+                            Task { await listings.loadLocalLibraries(from: setup) }
+                        } : nil
                 )
                 .padding(.bottom, ThemeSpace.related)
             }

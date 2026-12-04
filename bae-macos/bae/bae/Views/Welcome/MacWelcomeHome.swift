@@ -208,7 +208,14 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                                     "Could not list the libraries on this Mac"
                             ),
                             advice: nil,
-                            error: failure
+                            error: failure,
+                            action: failure.retryAction {
+                                Task {
+                                    await listings.loadLocalLibraries(
+                                        from: setup
+                                    )
+                                }
+                            }
                         )
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                     }

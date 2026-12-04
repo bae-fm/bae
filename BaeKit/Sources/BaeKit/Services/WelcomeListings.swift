@@ -50,7 +50,8 @@ public final class WelcomeListings {
         await load(from: setup)
     }
 
-    private func loadLocalLibraries(from setup: LibrarySetup) async {
+    /// Read the libraries on this device, again after a failed read.
+    public func loadLocalLibraries(from setup: LibrarySetup) async {
         do {
             let discovered = try await setup.listLibraries()
             try Task.checkCancellation()
