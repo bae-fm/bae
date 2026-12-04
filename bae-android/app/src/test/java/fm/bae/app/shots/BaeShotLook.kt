@@ -2,7 +2,6 @@ package fm.bae.app.shots
 
 import android.graphics.Rect
 import android.view.View
-import android.widget.SeekBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -13,7 +12,7 @@ import builds.shots.settle
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
 import fm.bae.app.ui.LocalNowMs
-import fm.bae.app.ui.playback.SeekLineDrawable
+import fm.bae.app.ui.playback.SeekLineView
 import kotlin.math.roundToInt
 
 /** How bae draws its views in a shot. */
@@ -36,7 +35,7 @@ internal object BaeShotLook : ShotLook {
 
     /** A seek line's box is the line the board draws as the bar's track, centred in the view's touch height and inside its thumb padding. */
     override fun drawnBox(view: View): Rect {
-        val line = (view as? SeekBar)?.progressDrawable as? SeekLineDrawable ?: return super.drawnBox(view)
+        val line = view as? SeekLineView ?: return super.drawnBox(view)
         val height = (line.look.lineHeightDp * view.resources.displayMetrics.density).roundToInt()
         val top = (view.height - height) / 2
         return Rect(view.paddingStart, top, view.width - view.paddingEnd, top + height)

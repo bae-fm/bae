@@ -1,7 +1,6 @@
 package fm.bae.app.ui.playback
 
 import android.view.ViewGroup
-import android.widget.SeekBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,8 +34,6 @@ import fm.bae.app.ui.components.IconTone
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private const val VOLUME_STEPS = 1_000
-
 /**
  * The volume slider: the full player's seek line, drawn the same way, at [value] (0 to 1), a gap of
  * [ThemeSpace.related] to each side. It reports the level under the finger as it moves,
@@ -60,42 +57,21 @@ internal fun AndroidVolumeSlider(
         modifier = modifier.fillMaxWidth().padding(horizontal = ThemeSpace.related - thumbHalf),
         factory = { context ->
             val density = context.resources.displayMetrics.density
-            val look = SeekLineLook.LARGE
-            SeekBar(context).apply {
-                max = VOLUME_STEPS
-                thumb = null
-                progressDrawable = SeekLineDrawable(density, look)
-                val thumbHalf = look.thumbHalfPx(density)
-                setPaddingRelative(thumbHalf, 0, thumbHalf, 0)
+            SeekLineView(context, SeekLineLook.LARGE).apply {
                 layoutParams =
                     ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         (look.touchHeightDp * density).roundToInt(),
                     )
-                setOnSeekBarChangeListener(
-                    object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(
-                            seekBar: SeekBar,
-                            progress: Int,
-                            fromUser: Boolean,
-                        ) {
-                            if (fromUser) onValueChangeNow(progress.toFloat() / VOLUME_STEPS)
-                        }
-
-                        override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
-
-                        override fun onStopTrackingTouch(seekBar: SeekBar) = onValueChangeFinishedNow()
-                    },
-                )
+                onTrackedTo = { onValueChangeNow(fraction.toFloat()) }
+                onTrackingStopped = { onValueChangeFinishedNow() }
             }
         },
-        update = { bar ->
-            bar.contentDescription = label
-            val line = bar.progressDrawable as SeekLineDrawable
+        update = { line ->
+            line.contentDescription = label
             line.accent = colors.primary.toArgb()
-            line.track = colors.primary.copy(alpha = ThemeOpacity.tintStrong).toArgb()
-            val level = (value.coerceIn(0f, 1f) * VOLUME_STEPS).roundToInt()
-            if (bar.progress != level) bar.progress = level
+            line.trackColor = colors.primary.copy(alpha = ThemeOpacity.tintStrong).toArgb()
+            line.fraction = value.toDouble()
         },
     )
 }

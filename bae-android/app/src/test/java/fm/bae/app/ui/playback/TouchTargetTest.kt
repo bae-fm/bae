@@ -66,7 +66,7 @@ class TouchTargetTest {
                     AndroidSeekBar(
                         position = positions.source(KEY),
                         buffered = null,
-                        state = { SeekBarState(it?.progress ?: 0.0, "", "", seekable = true) },
+                        state = { SeekBarState(it?.progress ?: 0.0, null, null, seekable = true) },
                         onSeekRatio = { ratios += it },
                         onToggleRemaining = {},
                     )

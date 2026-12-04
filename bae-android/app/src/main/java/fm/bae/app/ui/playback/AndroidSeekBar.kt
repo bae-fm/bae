@@ -1,13 +1,10 @@
 package fm.bae.app.ui.playback
 
 import android.content.Context
-import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.SeekBar
-import android.widget.TextView
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -16,25 +13,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
-import fm.bae.app.clockText
-import fm.bae.app.currentLocale
 import fm.bae.app.playback.BaeCorePlayer
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.fastvalues.FrameFollowing
 import fm.bae.fastvalues.LatestSource
+import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.BridgeTrackPosition
 import uniffi.bae_bridge.bridgeSeekBar
-
-private const val SEEK_BAR_MAX = 10_000
-private const val TIME_LABEL_TEXT_SIZE_SP = 11f
 
 /** The space between a time label and the bar. */
 private const val TIME_LABEL_GAP_DP = 8
@@ -42,27 +34,28 @@ private const val TIME_LABEL_GAP_DP = 8
 /** The space above the row, which both looks keep, in dp. */
 private const val ROW_TOP_DP = 4
 
-/** What the seek bar draws: the [0,1] slider fraction and the two time labels core
- *  picks, and whether it takes a seek — not while the track's length is unknown,
- *  when no fill points at a position. */
+/**
+ * What the seek bar shows: the [0,1] slider fraction and the two clocks core picks, and whether it takes
+ * a seek — not while the track's length is unknown, when no fill points at a position.
+ */
 internal data class SeekBarState(
     val progress: Double,
-    val leading: String,
-    val trailing: String,
+    val leading: BridgeDurationClock?,
+    val trailing: BridgeDurationClock?,
     val seekable: Boolean,
 )
 
-/** The bar's state for [position], with empty labels when nothing is playing. */
-internal fun Context.seekBarState(
+/** The bar's state for [position], with no clocks when nothing is playing. */
+internal fun seekBarState(
     position: BridgeTrackPosition?,
     showRemaining: Boolean,
 ): SeekBarState {
-    position ?: return SeekBarState(0.0, "", "", seekable = false)
+    position ?: return SeekBarState(0.0, null, null, seekable = false)
     val clocks = bridgeSeekBar(position.positionMs, position.durationMs, showRemaining)
     return SeekBarState(
         progress = position.progress,
-        leading = clockText(clocks.leading, currentLocale()),
-        trailing = clocks.trailing?.let { clockText(it, currentLocale()) } ?: "",
+        leading = clocks.leading,
+        trailing = clocks.trailing,
         seekable = position.durationMs != null,
     )
 }
@@ -80,7 +73,6 @@ fun AndroidSeekBarContainer(
     perform: (operation: String, action: suspend () -> Unit) -> Unit = session.messages::perform,
     look: SeekLineLook = SeekLineLook.BAR,
 ) {
-    val context = LocalContext.current
     val config by session.configStore.config.collectAsState()
     val showRemaining = config.showRemainingTime
     val nowPlaying by player.nowPlaying.collectAsState()
@@ -88,7 +80,7 @@ fun AndroidSeekBarContainer(
         position = nowPlaying?.let { player.trackPositions.source(it.trackId) },
         // The large line shows no held parts, so it follows none.
         buffered = if (look == SeekLineLook.BAR) nowPlaying?.let { player.trackBuffered.source(it.trackId) } else null,
-        state = { context.seekBarState(it, showRemaining) },
+        state = { seekBarState(it, showRemaining) },
         // Core seeks, and sends the seek's target as the track's position once it accepts it.
         onSeekRatio = { ratio -> session.appHandle.seekByRatio(ratio) },
         // The config subscription re-renders the bar.
@@ -156,60 +148,36 @@ private fun Modifier.seekRowLayout(look: SeekLineLook): Modifier =
         }
     }
 
-private fun TextView.showText(text: String) {
-    if (this.text.toString() != text) {
-        this.text = text
-    }
-}
+/** The widest clock a leading label shows: an hour or more, with the minus sign of the remaining time. */
+private val WIDEST_LEADING = BridgeDurationClock(negative = true, hours = 1uL, minutes = 0u, seconds = 0u)
+
+/** The widest clock the trailing label shows, the track's length. */
+private val WIDEST_TRAILING = BridgeDurationClock(negative = false, hours = 1uL, minutes = 0u, seconds = 0u)
 
 internal class PlaybackProgressView(
     context: Context,
     look: SeekLineLook = SeekLineLook.BAR,
 ) : LinearLayout(context) {
-    internal val leadingTextView: TextView = timeLabel()
-
-    private val line = SeekLineDrawable(resources.displayMetrics.density, look)
-
-    /** The parts of the track whose bytes are here, drawn under the played part. */
-    internal val heldRanges: HeldRangesDrawable = line.heldRanges
-    internal val seekBar: SeekBar =
-        SeekBar(context).apply {
-            max = SEEK_BAR_MAX
+    internal val leadingTextView = ClockLabel(context, WIDEST_LEADING)
+    internal val trailingTextView = ClockLabel(context, WIDEST_TRAILING)
+    internal val seekLine: SeekLineView =
+        SeekLineView(context, look).apply {
             contentDescription = context.getString(R.string.seek_position)
-            // The line draws its own thumb; the bar draws only the line.
-            thumb = null
-            progressDrawable = line
-            setOnSeekBarChangeListener(
-                object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(
-                        seekBar: SeekBar,
-                        progress: Int,
-                        fromUser: Boolean,
-                    ) {
-                        if (isDragging) showShown()
-                    }
-
-                    override fun onStartTrackingTouch(seekBar: SeekBar) {
-                        beginTracking()
-                    }
-
-                    override fun onStopTrackingTouch(seekBar: SeekBar) {
-                        finishTracking()
-                    }
-                },
-            )
+            onTrackingStarted = { beginTracking() }
+            onTrackedTo = { if (isDragging) showShown() }
+            onTrackingStopped = { finishTracking() }
         }
-    internal val trailingTextView: TextView = timeLabel()
 
     var onSeekRatio: (Double) -> Unit = {}
     var onToggleRemaining: () -> Unit = {}
 
     private var isDragging = false
     private val following = FrameFollowing<BridgeTrackPosition>(this) { show(it) }
-    private val bufferedFollowing = FrameFollowing<BridgeTrackBuffered>(this) { heldRanges.show(it?.ranges.orEmpty()) }
+    private val bufferedFollowing =
+        FrameFollowing<BridgeTrackBuffered>(this) { seekLine.showHeld(it?.ranges.orEmpty()) }
 
-    /** What the bar draws of a position. [bind] sets it. */
-    private var state: (BridgeTrackPosition?) -> SeekBarState = { SeekBarState(0.0, "", "", seekable = false) }
+    /** What the bar shows of a position. [bind] sets it. */
+    private var state: (BridgeTrackPosition?) -> SeekBarState = { SeekBarState(0.0, null, null, seekable = false) }
 
     /** What the stream last said; null while it holds nothing. */
     private var position: BridgeTrackPosition? = null
@@ -238,9 +206,8 @@ internal class PlaybackProgressView(
         // The line runs to the labels, a gap from them: only the thumb's half, which it draws
         // past either end of the line, pads the bar, and the gap is what that leaves.
         val thumbHalf = look.thumbHalfPx(resources.displayMetrics.density)
-        seekBar.setPaddingRelative(thumbHalf, 0, thumbHalf, 0)
         addView(
-            seekBar,
+            seekLine,
             LayoutParams(0, dp(look.touchHeightDp.toInt()), 1f).apply {
                 marginStart = dp(TIME_LABEL_GAP_DP) - thumbHalf
                 marginEnd = dp(TIME_LABEL_GAP_DP) - thumbHalf
@@ -255,31 +222,29 @@ internal class PlaybackProgressView(
         track: Int,
         text: Int,
     ) {
-        line.accent = accent
-        heldRanges.color = held
-        line.track = track
+        seekLine.accent = accent
+        seekLine.heldColor = held
+        seekLine.trackColor = track
         leadingTextView.setTextColor(text)
         trailingTextView.setTextColor(text)
     }
 
-    // A label is set at every position tick and its text changes at most once
-    // a second, so it is written only when it changes.
+    /** Shows [state]: each label renders only when its clock changes, and the line moves. */
     fun setPosition(state: SeekBarState) {
-        leadingTextView.showText(state.leading)
-        trailingTextView.showText(state.trailing)
-        // The bar's value for a screen reader: the clocks it shows beside it.
-        val spoken = listOf(state.leading, state.trailing).filter { it.isNotEmpty() }.joinToString(", ")
-        if (ViewCompat.getStateDescription(seekBar)?.toString() != spoken) {
-            ViewCompat.setStateDescription(seekBar, spoken)
+        val leadingChanged = leadingTextView.show(state.leading)
+        val trailingChanged = trailingTextView.show(state.trailing)
+        if (leadingChanged || trailingChanged) {
+            // The bar's value for a screen reader: the clocks it shows beside it.
+            val clocks = listOf(leadingTextView.text, trailingTextView.text)
+            val words = clocks.filter { it.isNotEmpty() }.joinToString(", ")
+            ViewCompat.setStateDescription(seekLine, words)
         }
-        seekBar.isEnabled = state.seekable
-        if (!isDragging) {
-            seekBar.progress = progressToSeekBar(state.progress)
-        }
+        seekLine.isEnabled = state.seekable
+        if (!isDragging) seekLine.fraction = state.progress
     }
 
     /**
-     * Draw [position] and the parts of its track [buffered] holds from now
+     * Show [position] and the parts of its track [buffered] holds from now
      * on, or nothing, through [state]. The same streams already followed
      * change nothing.
      */
@@ -304,7 +269,7 @@ internal class PlaybackProgressView(
         }
         if (buffered == null) {
             bufferedFollowing.stop()
-            heldRanges.show(emptyList())
+            seekLine.showHeld(emptyList())
         } else {
             bufferedFollowing.follow(buffered)
         }
@@ -323,11 +288,9 @@ internal class PlaybackProgressView(
      * until playback takes the seek, else the stream's position.
      */
     private fun showShown() {
-        val shown = if (isDragging) positionAt(draggedRatio()) ?: position else dropped ?: position
+        val shown = if (isDragging) positionAt(seekLine.fraction) ?: position else dropped ?: position
         setPosition(state(shown))
     }
-
-    private fun draggedRatio(): Double = seekBar.progress.toDouble() / seekBar.max.toDouble()
 
     /** The stream's position moved to [ratio] of its track; null while the length is unknown. */
     private fun positionAt(ratio: Double): BridgeTrackPosition? {
@@ -341,33 +304,12 @@ internal class PlaybackProgressView(
     }
 
     internal fun finishTracking() {
-        val ratio = draggedRatio()
+        val ratio = seekLine.fraction
         dropped = positionAt(ratio)
         isDragging = false
         showShown()
         onSeekRatio(ratio)
     }
-
-    /** A time label in the body face, its digits all one width so the clock doesn't jostle as it ticks. */
-    private fun timeLabel(): TextView =
-        TextView(context).apply {
-            typeface = Typeface.DEFAULT
-            fontFeatureSettings = "tnum"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_LABEL_TEXT_SIZE_SP)
-            // The line is the text's own height, as the board draws it, with no padding for taller glyphs.
-            includeFontPadding = false
-            layoutParams =
-                LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                )
-        }
-
-    private fun progressToSeekBar(progress: Double): Int =
-        progress
-            .coerceIn(0.0, 1.0)
-            .times(seekBar.max.toDouble())
-            .toInt()
 
     private fun dp(value: Int): Int =
         TypedValue

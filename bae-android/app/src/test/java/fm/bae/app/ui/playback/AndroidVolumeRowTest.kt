@@ -1,9 +1,10 @@
 package fm.bae.app.ui.playback
 
 import android.app.Application
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.SeekBar
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,7 +21,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeRemotePlayback
@@ -85,28 +85,38 @@ class AndroidVolumeRowTest {
             }
         }
         compose.waitForIdle()
-        val bar = checkNotNull(seekBarIn(root)) { "the volume row draws a seek bar" }
-        val listener = shadowOf(bar).onSeekBarChangeListener
+        val line = checkNotNull(seekLineIn(root)) { "the volume row draws a seek line" }
 
         compose.runOnUiThread {
-            listener.onStartTrackingTouch(bar)
-            bar.progress = 300
-            listener.onProgressChanged(bar, 300, true)
-            listener.onStopTrackingTouch(bar)
+            touch(line, MotionEvent.ACTION_DOWN, 0.3)
+            touch(line, MotionEvent.ACTION_UP, 0.3)
         }
         compose.waitForIdle()
-        assertEquals(listOf(0.3f), sets)
-        assertEquals("the dragged level shows until the call that sets it returns", 300, bar.progress)
+        assertEquals(listOf(0.3f), sets.map { Math.round(it * 100) / 100f })
+        assertEquals("the dragged level shows until the call that sets it returns", 0.3, line.fraction, 0.01)
 
         stored.complete(Unit)
         compose.waitForIdle()
-        assertEquals("the stored level shows once the call that sets it returns", 700, bar.progress)
+        assertEquals("the stored level shows once the call that sets it returns", 0.7, line.fraction, 0.01)
     }
 
-    private fun seekBarIn(view: View): SeekBar? =
+    /** A touch of [action] on [line], [fraction] of the way along its track. */
+    private fun touch(
+        line: SeekLineView,
+        action: Int,
+        fraction: Double,
+    ) {
+        val x = line.paddingLeft + fraction * (line.width - line.paddingLeft - line.paddingRight)
+        val now = SystemClock.uptimeMillis()
+        val event = MotionEvent.obtain(now, now, action, x.toFloat(), line.height / 2f, 0)
+        line.dispatchTouchEvent(event)
+        event.recycle()
+    }
+
+    private fun seekLineIn(view: View): SeekLineView? =
         when (view) {
-            is SeekBar -> view
-            is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { seekBarIn(view.getChildAt(it)) }
+            is SeekLineView -> view
+            is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { seekLineIn(view.getChildAt(it)) }
             else -> null
         }
 }

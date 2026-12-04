@@ -1,10 +1,7 @@
 package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import fm.bae.app.clockText
 import fm.bae.app.creditLineNamed
-import fm.bae.app.currentLocale
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.playback.library
 import fm.bae.app.ui.PreviewData
@@ -75,15 +72,14 @@ internal class PlayerStaging(
     /** The seek row, with its clocks as the bar's words give them. */
     @Composable
     fun SeekRow(look: SeekLineLook = SeekLineLook.BAR) {
-        val locale = LocalContext.current.currentLocale()
         AndroidSeekBar(
             position = positions,
             buffered = buffered,
             state = { shown ->
                 SeekBarState(
                     progress = shown?.progress ?: 0.0,
-                    leading = clockText(clock(shown?.positionMs ?: 0L), locale),
-                    trailing = clockText(clock(durationMs), locale),
+                    leading = clock(shown?.positionMs ?: 0L),
+                    trailing = clock(durationMs),
                     seekable = true,
                 )
             },
