@@ -113,8 +113,10 @@ test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # A window test hosts a view or opens one window of the started bae and answers
 # on the events it waits on, so each takes well under a second; they ran 5 s or
-# less before they moved here.
-test-time mac:app 5s 3s
+# less before they moved here. The first test of a run also waits for the app to
+# open its library with the fixture's 200 import candidates, which took 5 to 6 s
+# before that test's own steps, so the limit is 10 s.
+test-time mac:app 10s 3s
 test mac:grid ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
 # Each grid motion test opens a window on the virtual display, builds the
 # library in it and waits for the grid's first rows, then clicks and scrolls it
@@ -133,10 +135,6 @@ test-time mac:grid springs 20s
 # Hosts the release header 40 times, because the field height it checks went
 # wrong in a few hostings in a thousand, so fewer hostings would not catch it.
 test-time mac:app hosting 6s
-# The first test of a run, which may be this one, also waits for the app to open
-# its library and for the import list to read the fixture's 200 candidates, which
-# took 5.0 s before the test began; its own steps took 0.2 s.
-test-time mac:app aNewValueOfTheSameViewKeepsTheSelection 8s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A UI test launches the app and its library (a few seconds), then each click
 # and typed key waits for the app to answer. The 14 tests ran 9 s on average
