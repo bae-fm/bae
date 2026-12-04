@@ -11,6 +11,7 @@ import SwiftUI
 /// `content` also gets the `id` the value answers, which is the last `id`
 /// the reader asked for only once the new read has delivered: a caller that
 /// draws the value with what it was asked for draws that, not the new `id`.
+/// The two come together or not at all.
 struct SubscriptionReader<
     ID: Hashable,
     Source: PulledSubscription,
@@ -19,9 +20,9 @@ struct SubscriptionReader<
     let id: ID
     let subscribe: () -> Source?
     /// Whether the last value stays until the new subscription delivers.
-    var keepsLast = false
+    let keepsLast: Bool
     @ViewBuilder
-    let content: (Source.Value?, ID?) -> Content
+    let content: ((id: ID, value: Source.Value)?) -> Content
 
     @Environment(UiStore.self)
     private var uiStore: UiStore?
@@ -34,8 +35,9 @@ struct SubscriptionReader<
     init(
         id: ID,
         subscribe: @escaping () -> Source?,
-        keepsLast: Bool = false,
-        @ViewBuilder content: @escaping (Source.Value?, ID?) -> Content
+        keepsLast: Bool,
+        @ViewBuilder content:
+            @escaping ((id: ID, value: Source.Value)?) -> Content
     ) {
         self.id = id
         self.subscribe = subscribe
@@ -49,11 +51,13 @@ struct SubscriptionReader<
         subscribe: @escaping () -> Source?,
         @ViewBuilder content: @escaping (Source.Value?) -> Content
     ) {
-        self.init(id: id, subscribe: subscribe) { value, _ in content(value) }
+        self.init(id: id, subscribe: subscribe, keepsLast: false) {
+            content($0?.value)
+        }
     }
 
     var body: some View {
-        content(latest?.value, latest?.id)
+        content(latest)
             .task(id: id) {
                 if !keepsLast { latest = nil }
                 subscription = nil

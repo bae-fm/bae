@@ -14,17 +14,9 @@ struct MacPictureGallery: View {
 
     /// A picture the person picked: one the person keeps, or one a source
     /// shows at an address.
-    enum Pick {
+    enum Pick: Hashable {
         case kept(pictureId: String)
         case source(BridgeFetchedSource, String)
-
-        /// What tells the pick apart from the others.
-        var key: String {
-            switch self {
-            case .kept(let pictureId): "kept-\(pictureId)"
-            case .source(let source, let url): "\(source.name)-\(url)"
-            }
-        }
     }
 
     @Environment(PersonEditorReads.self)
@@ -119,12 +111,6 @@ struct MacPictureGallery: View {
 
     private static let detailSize: CGFloat = 300
 
-    /// A source picture: where it is from and its address.
-    private struct SourceKey: Hashable {
-        let source: BridgeFetchedSource
-        let url: String
-    }
-
     // MARK: - Tiles
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
@@ -140,7 +126,7 @@ struct MacPictureGallery: View {
             .overlay {
                 Circle().strokeBorder(Theme.accent, lineWidth: 2)
                     .opacity(
-                        pick?.key == Pick.kept(pictureId: picture.pictureId).key
+                        pick == Pick.kept(pictureId: picture.pictureId)
                             ? 1 : 0
                     )
             }
@@ -159,8 +145,8 @@ struct MacPictureGallery: View {
                     id: pictureId,
                     subscribe: { reads.picture(artistId, pictureId) },
                     keepsLast: true,
-                    content: { picture, _ in
-                        if let picture, let picture {
+                    content: { answer in
+                        if let picture = answer?.value, let picture {
                             keptDetail(picture)
                         }
                     }
@@ -169,16 +155,14 @@ struct MacPictureGallery: View {
                 // The last pick stays, with its own flag, until the new pick's
                 // flag answers.
                 SubscriptionReader(
-                    id: SourceKey(source: source, url: url),
+                    id: Pick.source(source, url),
                     subscribe: { reads.sourcePictureKept(artistId, url) },
                     keepsLast: true,
-                    content: { kept, answered in
-                        if let kept, let answered {
-                            sourceDetail(
-                                answered.source,
-                                url: answered.url,
-                                kept: kept
-                            )
+                    content: { answer in
+                        if let answer,
+                            case .source(let source, let url) = answer.id
+                        {
+                            sourceDetail(source, url: url, kept: answer.value)
                         }
                     }
                 )
