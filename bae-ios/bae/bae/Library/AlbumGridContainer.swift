@@ -150,8 +150,9 @@ private struct GroupedSection<Tiles: View>: View {
                 tiles
             }
             // The board's grid sits one space lower under the heading,
-            // whose own padding the grid's cancels there.
-            .padding(.top, ThemeSpace.related)
+            // whose own padding the grid's cancels there, and leaves one
+            // space above the next artist's heading.
+            .padding(.vertical, ThemeSpace.related)
             .onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .scrollView).minY
             } action: {
