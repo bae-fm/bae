@@ -164,7 +164,7 @@ async fn a_merge_keeps_the_dropped_artists_name_as_an_other_name() {
 }
 
 /// The credits of an artist merged into the dropped one earlier, whose name
-/// folds to the dropped one's, keep printing their own spelling of it.
+/// folds to the dropped one's, keep printing it.
 #[tokio::test]
 async fn a_merge_keeps_the_name_of_an_artist_merged_into_the_dropped_one_earlier() {
     const THIRD: &str = "5e000000-0000-4000-8000-000000000005";
@@ -182,7 +182,7 @@ async fn a_merge_keeps_the_name_of_an_artist_merged_into_the_dropped_one_earlier
 
     records.merge_artists(FIRST, SECOND, KeptName::This).await.unwrap();
 
-    assert_eq!(credit(&records, THIRD_ALBUM).await, (FIRST.to_string(), "SECOND NAME".to_string()));
+    assert_eq!(credit(&records, THIRD_ALBUM).await, (FIRST.to_string(), "Second Name".to_string()));
 }
 
 /// A merge that keeps the dropped artist's name as the survivor's own adds no

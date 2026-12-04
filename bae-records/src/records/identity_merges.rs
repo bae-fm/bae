@@ -121,7 +121,8 @@ coven::write!(
 );
 
 // The artists shown as the absorbed artist `from`, itself and those merged
-// into it earlier, each with the name its credits that link none print.
+// into it earlier, each with the name of `from`, which their credits that link
+// none print.
 coven::read!(
     writer ArtistsShownAs(from: String) {
         artist_id: String,
@@ -130,11 +131,11 @@ coven::read!(
         created_at: String,
     },
     r#"
-    SELECT artist.id AS artist_id, artist.name, artist.name_key, artist.created_at
+    SELECT shown.artist_id, absorbed.name, absorbed.name_key, absorbed.created_at
     FROM artist_shown_as AS shown
-    JOIN artists AS artist ON artist.id = shown.artist_id
+    JOIN artists AS absorbed ON absorbed.id = :from
     WHERE shown.shown_artist_id = :from
-    ORDER BY artist.id
+    ORDER BY shown.artist_id
 "#
 );
 
@@ -173,9 +174,10 @@ coven::write!(
     "UPDATE work_artists SET credit_key = :key WHERE artist_id = :artist AND credit_key IS NULL"
 );
 
-/// Make the own name of each artist shown as `absorbed` one of its printed
-/// names, so the credits of each that linked none go on printing it, unless
-/// the name folds to the survivor's own, which prints the same.
+/// Make the name of `absorbed` one of the printed names of each artist shown
+/// as it, itself and those merged into it earlier, so the credits of each
+/// that linked none go on printing it, unless it folds to the survivor's own
+/// name, which prints the same.
 fn keep_names_of_absorbed(
     conn: &WriteContext<'_>,
     survivor: &str,
@@ -212,9 +214,9 @@ fn keep_names_of_absorbed(
 /// the absorbed artist's when it had none. In each language the survivor
 /// keeps its own bio and links, and takes the absorbed artist's bio where it
 /// has no bio and the absorbed artist's links where it has no link. The
-/// own name of the absorbed artist, and of each artist merged into it before,
-/// becomes one of the survivor's other names, which its credits that linked
-/// none now link, unless it folds to the survivor's own name.
+/// name of the absorbed artist becomes one of the printed names of each artist
+/// shown as it, which their credits that linked none now link, unless it folds
+/// to the survivor's own name.
 pub(crate) fn merge_artist_on(
     conn: &WriteContext<'_>,
     merge: &ArtistMerge<'_>,
