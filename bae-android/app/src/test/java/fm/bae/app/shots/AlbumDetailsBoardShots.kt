@@ -39,14 +39,14 @@ import uniffi.bae_bridge.BridgeWorksHeading
 /** The shots of the album page scrolled to its details and of a track's Credits, which draw what core gives, as the boards do. */
 class AlbumDetailsBoardShots : BaeBoardShot() {
     @Test
-    fun androidAlbumCredits() = shot("android.album.credits", DETAILS_BOARD) { AlbumPageAtDetails(boardAlbum(), creditedDetails()) }
+    fun androidAlbumCredits() = shot("android.album.credits") { AlbumPageAtDetails(boardAlbum(), creditedDetails()) }
 
     @Test
-    fun androidAlbumCreditsNone() = shot("android.album.credits.none", DETAILS_BOARD) { AlbumPageAtDetails(boardAlbum(), releaseDetails()) }
+    fun androidAlbumCreditsNone() = shot("android.album.credits.none") { AlbumPageAtDetails(boardAlbum(), releaseDetails()) }
 
     @Test
     fun androidAlbumTrackCredits() =
-        shot("android.album.track-credits", TALL_BOARD) {
+        shot("android.album.track-credits") {
             val detail = boardAlbum()
             val track = detail.shownRelease.tracks[3]
             val credits =
@@ -88,9 +88,6 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
 }
 
 private val opens = noDetailsOpens
-
-/** The height of the credits boards, which draw the page scrolled to its details. */
-private val DETAILS_BOARD = 1560.dp
 
 private fun person(name: String) = BridgeNameLink(name, BridgePersonLink.Artist("art-$name"), null)
 

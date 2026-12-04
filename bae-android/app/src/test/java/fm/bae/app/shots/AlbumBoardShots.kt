@@ -141,9 +141,6 @@ class AlbumBoardShots : BaeBoardShot() {
         }
 }
 
-/** The height of the boards whose screens hold the ten tracks and what follows them, in dp. */
-internal val TALL_BOARD = 1160.dp
-
 private val ALBUM_MENU_TOP = 48.dp
 
 /** A file of the release's folder, without audio or image content. */

@@ -99,7 +99,7 @@ class PersonBoardShots : BaeBoardShot() {
 
     /** A person with albums, works and a role, and every site's mark among their links. */
     @Test
-    fun androidLibraryPerson() = shot("android.library.person", PERSON_BOARD) { ScreenScene { Page(junoVale) } }
+    fun androidLibraryPerson() = shot("android.library.person") { ScreenScene { Page(junoVale) } }
 
     /** A person with long sections: five rows, and See all in the heading. */
     @Test
@@ -108,29 +108,29 @@ class PersonBoardShots : BaeBoardShot() {
     /** The page scrolled until half of the header is gone, the bar's picture and name half shown. */
     @Test
     fun androidLibraryPersonScrolledHalf() =
-        shot("android.library.person.scrolled-half", SCROLLED_BOARD) { ScreenScene { Page(junoVale, scrolled = 118, strength = 0.5f) } }
+        shot("android.library.person.scrolled-half") { ScreenScene { Page(junoVale, scrolled = 118, strength = 0.5f) } }
 
     /** The page scrolled until the header is gone, the bar's picture and name fully shown. */
     @Test
     fun androidLibraryPersonScrolled() =
-        shot("android.library.person.scrolled", SCROLLED_BOARD) { ScreenScene { Page(junoVale, scrolled = 236, strength = 1f) } }
+        shot("android.library.person.scrolled") { ScreenScene { Page(junoVale, scrolled = 236, strength = 1f) } }
 
     /** The page scrolled to the Works section, whose heading stays under the bar. */
     @Test
     fun androidLibraryPersonScrolledPinned() =
-        shot("android.library.person.scrolled-pinned", SCROLLED_BOARD) { ScreenScene { Page(junoVale, scrolled = 600, strength = 1f) } }
+        shot("android.library.person.scrolled-pinned") { ScreenScene { Page(junoVale, scrolled = 600, strength = 1f) } }
 
     /** A composer's page: the Works section with its parts indented, then the other roles. */
     @Test
     fun androidLibraryPersonComposer() =
-        shot("android.library.person.composer", PERSON_BOARD) {
+        shot("android.library.person.composer") {
             ScreenScene { Page(adaLindqvist, back = R.string.back_to_composers) }
         }
 
     /** The question a link to another site asks before it opens. */
     @Test
     fun androidLibraryPersonLinkAsk() =
-        shot("android.library.person.link-ask", DIALOG_BOARD) {
+        shot("android.library.person.link-ask") {
             InPlaceDialogScene(behind = { Page(junoVale) }) {
                 openLinkParts(url = "https://junovale.example/", onOpen = {}, onDismiss = {})
             }
@@ -138,7 +138,7 @@ class PersonBoardShots : BaeBoardShot() {
 
     /** A band's page: its members first, each with what they play, then its albums and role. */
     @Test
-    fun androidLibraryPersonBand() = shot("android.library.person.band", PERSON_BOARD) { ScreenScene { Page(northlight) } }
+    fun androidLibraryPersonBand() = shot("android.library.person.band") { ScreenScene { Page(northlight) } }
 
     /** The merge screen with "Mara" typed: the people it finds, each with the sections its page has. */
     @Test
@@ -161,7 +161,7 @@ class PersonBoardShots : BaeBoardShot() {
     /** The merge dialog over the page: the two people, the page they become, and which name the page keeps. */
     @Test
     fun androidLibraryPersonMergeConfirm() =
-        shot("android.library.person.merge-confirm", DIALOG_BOARD) {
+        shot("android.library.person.merge-confirm") {
             Covers {
                 InPlaceDialogScene(behind = { Page(maraQuill) }) {
                     personMergeParts(
@@ -179,12 +179,12 @@ class PersonBoardShots : BaeBoardShot() {
 
     /** The page after the merge: the merged person, with the sections of both. */
     @Test
-    fun androidLibraryPersonMerged() = shot("android.library.person.merged", PERSON_BOARD) { ScreenScene { Page(maraMerged) } }
+    fun androidLibraryPersonMerged() = shot("android.library.person.merged") { ScreenScene { Page(maraMerged) } }
 
     /** The page when bae cannot read the person: the centred notice with its details and Retry. */
     @Test
     fun androidLibraryPersonFailed() =
-        shot("android.library.person.failed", DIALOG_BOARD) {
+        shot("android.library.person.failed") {
             ScreenScene {
                 AndroidDetailScreen(
                     onBack = {},
@@ -203,10 +203,6 @@ class PersonBoardShots : BaeBoardShot() {
             }
         }
 }
-
-private val PERSON_BOARD = 1640.dp
-private val SCROLLED_BOARD = 874.dp
-private val DIALOG_BOARD = 916.dp
 
 /** The track the boards play in the bar under a person's page, 1:12 into 4:41. */
 private val playingGlassWeather =

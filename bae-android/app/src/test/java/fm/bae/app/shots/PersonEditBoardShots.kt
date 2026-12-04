@@ -62,45 +62,44 @@ import uniffi.bae_bridge.BridgeWebLink
 class PersonEditBoardShots : BaeBoardShot() {
     /** The editor of a person with two kept pictures, a bio, links and a linked record. */
     @Test
-    fun androidLibraryPersonEdit() = shot("android.library.person-edit", EDIT_BOARD) { Covers { ScreenScene { Editor() } } }
+    fun androidLibraryPersonEdit() = shot("android.library.person-edit") { Covers { ScreenScene { Editor() } } }
 
     /** The editor of a person with two other names. */
     @Test
     fun androidLibraryPersonEditOtherNames() =
-        shot("android.library.person-edit.other-names", EDIT_BOARD) {
+        shot("android.library.person-edit.other-names") {
             Covers { ScreenScene { Editor(otherNames = listOf("J. Vale", "Juno V.")) } }
         }
 
     /** The editor with the bio's menu open on every source's answer. */
     @Test
     fun androidLibraryPersonEditSources() =
-        shot("android.library.person-edit.sources", EDIT_BOARD) {
+        shot("android.library.person-edit.sources") {
             Covers { ScreenScene { EditorWithMenu(sources(asking = false)) } }
         }
 
     /** The editor with the bio's menu open while each source is still answering. */
     @Test
     fun androidLibraryPersonEditLoading() =
-        shot("android.library.person-edit.loading", EDIT_BOARD) {
+        shot("android.library.person-edit.loading") {
             Covers { ScreenScene { EditorWithMenu(sources(asking = true)) } }
         }
 
     /** The editor with the bio's menu open while no source can be reached. */
     @Test
     fun androidLibraryPersonEditOffline() =
-        shot("android.library.person-edit.offline", EDIT_BOARD) {
+        shot("android.library.person-edit.offline") {
             Covers { ScreenScene { EditorWithMenu(unreachableMenu()) } }
         }
 
     /** The pictures screen: the kept pictures and each source's. */
     @Test
-    fun androidLibraryPersonPictures() =
-        shot("android.library.person-pictures", EDIT_BOARD) { Covers { ScreenScene { Pictures(pictureSources()) } } }
+    fun androidLibraryPersonPictures() = shot("android.library.person-pictures") { Covers { ScreenScene { Pictures(pictureSources()) } } }
 
     /** A kept picture open over the pictures screen. */
     @Test
     fun androidLibraryPersonPicturesKeptOpen() =
-        shot("android.library.person-pictures.kept-open", EDIT_BOARD) {
+        shot("android.library.person-pictures.kept-open") {
             Covers {
                 ScreenScene {
                     Pictures(pictureSources())
@@ -118,7 +117,7 @@ class PersonEditBoardShots : BaeBoardShot() {
     /** A source's picture open over the pictures screen, with Keep. */
     @Test
     fun androidLibraryPersonPicturesSourceOpen() =
-        shot("android.library.person-pictures.source-open", EDIT_BOARD) {
+        shot("android.library.person-pictures.source-open") {
             Covers {
                 ScreenScene {
                     Pictures(pictureSources())
@@ -136,14 +135,14 @@ class PersonEditBoardShots : BaeBoardShot() {
     /** The pictures screen with no source reachable: only the kept pictures show. */
     @Test
     fun androidLibraryPersonPicturesOffline() =
-        shot("android.library.person-pictures.offline", EDIT_BOARD) {
+        shot("android.library.person-pictures.offline") {
             Covers { ScreenScene { Pictures(unreachablePictures()) } }
         }
 
     /** The screen that links a MusicBrainz record, with the artists the search found. */
     @Test
     fun androidLibraryPersonLink() =
-        shot("android.library.person.link", EDIT_BOARD) {
+        shot("android.library.person.link") {
             Covers {
                 ScreenScene {
                     PersonLinkPage(
@@ -160,8 +159,6 @@ class PersonEditBoardShots : BaeBoardShot() {
             }
         }
 }
-
-private val EDIT_BOARD = 916.dp
 
 /** Where the bio's menu opens on the editor board, under the bio's label. */
 private val BIO_MENU_TOP = 412.dp
