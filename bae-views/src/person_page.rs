@@ -524,16 +524,7 @@ impl LibraryViews {
                 artist: artist.to_string(),
                 urls: serde_json::json!([url]).to_string(),
             })
-            .process(|rows| {
-                // The read has one row for the one address it is asked about.
-                let [row] = rows.as_slice() else {
-                    return Err(bae_store::DbError::unreadable(
-                        "a source picture's kept flag",
-                        format!("{} rows for one address", rows.len()),
-                    ));
-                };
-                Ok(row.kept)
-            })
+            .process(|rows| Ok(exactly_one::<SourcePicturesKeptParams, _>(rows)?.kept))
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to
