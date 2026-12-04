@@ -16,7 +16,7 @@ struct NowPlayingStorageWaitTests {
         let held = [BridgeTrackSpan(start: 0, end: 0.08)]
         let size = NSSize(width: 1_100, height: 120)
         try await SnapshotTestSupport.withHostedWindow(
-            bar(held: held, waitsOnStorage: true)
+            bar(held: held)
                 .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in
@@ -34,10 +34,7 @@ struct NowPlayingStorageWaitTests {
         }
     }
 
-    private func bar(
-        held: [BridgeTrackSpan],
-        waitsOnStorage: Bool
-    ) -> some View {
+    private func bar(held: [BridgeTrackSpan]) -> some View {
         NowPlayingBarFixture.make(
             settings: PlaybackSettings(
                 volume: 0.7,
@@ -50,7 +47,7 @@ struct NowPlayingStorageWaitTests {
                     durationMs: 200_000
                 ),
                 held: held,
-                waitsOnStorage: waitsOnStorage
+                waitsOnStorage: true
             )
         )
         .environment(ImageStore.stub())

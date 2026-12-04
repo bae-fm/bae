@@ -6,10 +6,8 @@ import Testing
 @testable import bae
 
 /// The release editor's save, cancel and album pick are local and show no
-/// spinner, except a save that reads the audio files the form binds CUE
-/// sheets to, which names them beside one; applying a catalog release can
-/// wait on the network, so the editor shows the step the apply's row holds
-/// to name what it waits on.
+/// spinner; applying a catalog release can wait on the network, so the editor
+/// shows the step the apply's row holds to name what it waits on.
 @MainActor
 @Suite("Release editor waits")
 struct ReleaseEditorWaitTests {
@@ -43,12 +41,9 @@ struct ReleaseEditorWaitTests {
     }
 
     /// A session whose save and apply never finish, so the editor stays on
-    /// its wait, and whose save reads `filesToRead` first.
-    private func heldSession(
-        filesToRead: [String]? = nil
-    ) -> ReleaseMetadataEditSession {
-        var release = PreviewData.releaseEdit(trackCount: 2)
-        release.draft.filesToRead = filesToRead
+    /// its wait.
+    private func heldSession() -> ReleaseMetadataEditSession {
+        let release = PreviewData.releaseEdit(trackCount: 2)
         let values = release.values
         let held = ReleaseEditFormCommands(
             setField: { _, _ in values },
