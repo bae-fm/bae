@@ -29,6 +29,9 @@ struct MacSourceField: View {
             HStack(alignment: .top, spacing: ThemeSpace.group) {
                 Text(verbatim: value)
                     .foregroundStyle(Theme.textPrimary)
+                    // The board sets the value's lines at the body's 16
+                    // points in the form's 14-point detail lines.
+                    .lineSpacing(2)
                     .padding(.top, ThemeSpace.compact)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)

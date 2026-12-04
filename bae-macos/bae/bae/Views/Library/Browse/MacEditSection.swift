@@ -19,6 +19,9 @@ struct MacEditSection<Control: View>: View {
             control()
             Spacer(minLength: 0)
         }
+        // A label stands `compact` below the field above it, the language
+        // control `group`.
+        .padding(.top, title == nil ? ThemeSpace.group : ThemeSpace.compact)
         .accessibilityAddTraits(.isHeader)
     }
 }
