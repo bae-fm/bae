@@ -28,7 +28,7 @@ struct IosLinkedRecords: View {
                     Button {
                         link(catalog)
                     } label: {
-                        Text("Link \(bridgeLookupCatalogName(catalog: catalog))…")
+                        Text("Link \(catalog.name)…")
                             .foregroundStyle(Theme.accent)
                     }
                     .buttonStyle(.plain)
@@ -44,7 +44,7 @@ struct IosLinkedRecords: View {
 
     private func chip(_ record: BridgeLinkedRecord) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
-            Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
+            Text(verbatim: record.catalog.name)
                 .themeText(.heading)
             Text(verbatim: record.recordId)
                 .themeText(.detail)
