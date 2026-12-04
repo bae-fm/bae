@@ -17,12 +17,14 @@
       h('div', { className: 'bae-a-othernames-list' }, list(props.names).join(' · ')));
   }
 
-  // A playlist page's head: its picture (`covers`), its name over the owner, track count and sharing (`facts`), and Play under them. The playlist's options are the ⋮ of the screen's top bar.
+  // A playlist page's head, stacked and centred as the album page's: the 240dp picture (`covers`), the name, the owner (`owner`) on a line of their own, the facts (`facts`: track count and who sees it) under it, and Play across the page. The playlist's options are the ⋮ of the screen's top bar.
   function AndroidPlaylistHeader(props) {
     return h('div', { className: 'bae-a-plhead' },
-      h('div', { className: 'bae-a-plhead-top' }, h(PlaylistPicture, { covers: props.covers, size: 96, radius: 'radius-cover' }),
-        h('div', null, h('div', { className: 'bae-a-plhead-name' }, props.name), h('div', { className: 'bae-a-fine bae-muted' }, props.facts),
-          h('div', { className: 'bae-a-plhead-actions' }, h(AndroidButton, null, 'Play')))));
+      h('div', { className: 'bae-a-plhead-picture' }, h(PlaylistPicture, { covers: props.covers, size: 240, radius: 'radius-cover' })),
+      h('div', { className: 'bae-a-plhead-name' }, props.name),
+      h('div', { className: 'bae-a-plhead-owner' }, props.owner),
+      h('div', { className: 'bae-a-fine bae-muted' }, props.facts),
+      h('div', { className: 'bae-a-plhead-actions' }, h(AndroidButton, null, 'Play')));
   }
 
   // The Pinning screen's choice of how many releases pin at once: Pins at once over one button per number up to `limit` (6 unless given), `selected` checked.

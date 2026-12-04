@@ -46,15 +46,14 @@
       h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44 })));
   }
 
-  // A playlist page's head: its 150-point picture (`covers`) beside a column of its name, the owner on a line of their own (`owner`), the facts line (`count` and `length`), and Play at the column's foot. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing. The playlist's options are in the bar's More menu.
+  // A playlist page's head, stacked and centred as the album page's: the 240-point picture (`covers`), the name, the owner on a line of their own (`owner`), the facts line (`count` and `length`), and Play across the page. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing. The playlist's options are in the bar's More menu.
   function IosPlaylistHeader(props) {
     var shared = props.sharing ? h('span', { className: 'bae-i-plhead-sharing', role: 'img', 'aria-label': props.sharing }, iosGlyph(props.sharing === 'Everyone' ? 'people' : 'lock', 'icon-small')) : null;
     return h('div', { className: 'bae-i-plhead' },
-      h(PlaylistPicture, { covers: props.covers, size: 150, radius: 'radius-cover' }),
-      h('div', { className: 'bae-i-plhead-text' },
-        h('div', { className: 'bae-i-plhead-name' }, props.name),
-        h('div', { className: 'bae-i-plhead-owner' }, h(Avatar, { name: props.owner, size: 16 }), h('span', null, props.owner)),
-        h('div', { className: 'bae-i-plhead-fact' }, [props.count, props.length].join(' · '), shared),
-        h('div', { className: 'bae-i-plhead-actions' }, h(IosButton, null, 'Play'))));
+      h('div', { className: 'bae-i-plhead-picture' }, h(PlaylistPicture, { covers: props.covers, size: 240, radius: 'radius-cover' })),
+      h('div', { className: 'bae-i-plhead-name' }, props.name),
+      h('div', { className: 'bae-i-plhead-owner' }, h(Avatar, { name: props.owner, size: 16 }), h('span', null, props.owner)),
+      h('div', { className: 'bae-i-plhead-fact' }, [props.count, props.length].join(' · '), shared),
+      h('div', { className: 'bae-i-plhead-actions' }, h(IosButton, { large: true }, 'Play')));
   }
 

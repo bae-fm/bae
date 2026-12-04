@@ -1,9 +1,11 @@
 .bae-a-othernames { padding: 0 var(--space-edge) var(--space-related); }
 .bae-a-othernames-head { padding: 0 0 var(--space-inline); }
 .bae-a-othernames-list { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
-.bae-a-plhead-top { display: flex; gap: var(--space-edge); padding: var(--space-edge); align-items: center; }
-.bae-a-plhead-name { font: var(--type-android-title-weight) var(--type-android-title-size)/var(--type-android-title-line-height) var(--font-android); }
-.bae-a-plhead-actions { margin-top: var(--space-group); }
+.bae-a-plhead { display: flex; flex-direction: column; align-items: center; gap: var(--space-inline); padding: var(--space-edge); text-align: center; }
+.bae-a-plhead-picture { display: flex; margin-bottom: var(--space-group); }
+.bae-a-plhead-name { font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; text-wrap: balance; }
+.bae-a-plhead-owner { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-plhead-actions { align-self: stretch; display: flex; flex-direction: column; margin-top: var(--space-group); }
 .bae-a-pinsum { padding: var(--space-related) var(--space-edge); display: flex; flex-direction: column; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-a-gallery-caption { padding: var(--space-related) var(--space-edge) var(--space-compact); text-align: center; background: var(--backdrop); color: var(--on-fill); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-a-lightbox { width: 412px; height: 916px; background: var(--backdrop); color: var(--on-fill); position: relative; display: flex; align-items: center; justify-content: center; font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }

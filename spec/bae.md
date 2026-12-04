@@ -4199,6 +4199,9 @@ of its tracks in its order (§7.1), from the entry picked, from the first, or
 shuffled; one with no entries plays nothing, and a picked entry the playlist
 no longer holds plays nothing, shuffled or not. On macOS a playlist's page has
 Play, and Shuffle in its ⋯ menu.
+On Android and iOS the playlist page's head is stacked and centred as the album
+page's is: the picture, then the name, the owner and the facts, with Play across
+the page under them.
 
 The Playlists list shows every playlist the person can see, by name: their
 own and the household ones others made, never another person's private ones
