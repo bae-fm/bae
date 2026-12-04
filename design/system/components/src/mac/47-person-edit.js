@@ -1,4 +1,4 @@
-  // A person's field in the editor: its label, its value as text the person can't type into, and the source it came from as a pop-up beside it. Opening the pop-up (`menu`) asks every linked source for its value as it is now: `loading` shows each source with a spinner until it answers, `loaded` shows each source's value (`sources`, `Wikipedia:value|Discogs:value`; a source with nothing for the field has no value and shows dimmed with `none`, such as No bio), and `offline` says bae can't reach the sources (`offline`) and nothing else. `selected` is the source the value came from, checked in the loaded menu. Picking a source fills the field with its value; there is no Edited choice.
+  // A person's field in the editor: its label, its value as text the person can't type into, and the source it came from as a pop-up beside it. Opening the pop-up (`menu`) asks every linked source for its value as it is now: `loading` shows each source with a spinner until it answers, `loaded` shows each source's value (`sources`, `Wikipedia:value|Discogs:value`; a source with nothing for the field has no value and shows dimmed with `none`, such as No bio), and `offline` says bae can't reach the sources (`offline`) and nothing else. `selected` is the source the value came from, checked in the loaded menu with the system's checkmark beside its row. Picking a source fills the field with its value; there is no Edited choice.
   function MacSourceField(props) {
     var sources = String(props.sources || '').split('|').filter(Boolean).map(function (s) { var at = s.indexOf(':'); return { name: at < 0 ? s : s.slice(0, at), value: at < 0 ? '' : s.slice(at + 1) }; });
     var menu = null;
@@ -6,8 +6,10 @@
     else if (props.menu) menu = h('div', { className: 'bae-m-srcmenu', role: 'menu' }, sources.map(function (s) {
       var on = props.menu === 'loaded' && s.name === props.source;
       return h('div', { key: s.name, role: 'menuitem', className: cx('bae-m-srcmenu-item', on && 'bae-m-srcmenu-on', props.menu === 'loaded' && !s.value && 'bae-m-srcmenu-none') },
-        h('b', null, (on ? '✓ ' : '') + s.name),
-        props.menu === 'loading' ? h('span', { className: 'bae-m-srcmenu-wait' }, h(MacSpinner)) : h('span', null, s.value || props.none));
+        h('span', { className: 'bae-m-menu-check', 'aria-hidden': true }, on ? h(Glyph, { set: 'mac', name: 'checkmark', size: 'chip' }) : null),
+        h('div', { className: 'bae-m-srcmenu-text' },
+          h('b', null, s.name),
+          props.menu === 'loading' ? h('span', { className: 'bae-m-srcmenu-wait' }, h(MacSpinner)) : h('span', null, s.value || props.none)));
     }));
     return h('div', { className: 'bae-m-srcfield' },
       h('div', { className: 'bae-m-srcfield-label' }, props.label),
