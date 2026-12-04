@@ -265,9 +265,12 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
     // A source picture is kept once a kept picture copies its address.
     let asked =
         vec!["https://example.test/q.jpg".to_string(), "https://example.test/p.jpg".to_string()];
-    let event =
-        views.subscribe_source_pictures_kept(PERSON, asked.clone()).next_inline().await.unwrap();
-    assert_eq!(event.request, asked);
+    let mut query = views.subscribe_source_pictures_kept(PERSON);
+    query.requests().set(asked.clone()).unwrap();
+    let mut event = query.next_inline().await.unwrap();
+    while event.request != asked {
+        event = query.next_inline().await.unwrap();
+    }
     assert_eq!(
         event.result.unwrap(),
         [

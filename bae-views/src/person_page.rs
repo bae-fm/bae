@@ -175,21 +175,6 @@ coven::read!(
 "#
 );
 
-// Whether a picture kept for the artist `artist` shows as copies the source
-// picture at `url`; no row for an artist the library doesn't hold.
-coven::read!(
-    writer SourcePictureKept(artist: String, url: String) { kept: bool },
-    r#"
-    SELECT EXISTS (
-               SELECT 1
-               FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
-               WHERE kept.picture_artist = asked.shown_artist_id
-                 AND kept.picture_origin_url = :url) AS kept
-    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-    WHERE asked.artist_id = :artist
-"#
-);
-
 /// The pictures kept for a person, in the order they were kept, and how many
 /// there are.
 #[derive(Debug, Clone, PartialEq)]
@@ -506,17 +491,17 @@ impl LibraryViews {
             })
     }
 
-    /// Follow, for the source pictures at the addresses `initial` lists,
+    /// Follow, for the source pictures at the addresses the request lists,
     /// whether a picture kept for `artist` copies each, in the list's order.
-    /// The caller moves to other addresses through the request handle.
+    /// It starts with no address; the caller moves it to others through the
+    /// request handle.
     pub fn subscribe_source_pictures_kept(
         &self,
         artist: &str,
-        initial: Vec<String>,
     ) -> coven::ReconfigurableLiveQuery<Vec<String>, Vec<(String, bool)>, bae_store::DbError> {
         let artist = artist.to_string();
         self.store
-            .subscribe_reconfigurable(initial, move |urls| {
+            .subscribe_reconfigurable(Vec::new(), move |urls| {
                 Ok(SourcePicturesKeptParams {
                     artist: artist.clone(),
                     urls: serde_json::json!(urls).to_string(),
@@ -535,10 +520,11 @@ impl LibraryViews {
         url: &str,
     ) -> coven::LiveQuery<bool, bae_store::DbError> {
         self.store
-            .subscribe(SourcePictureKeptParams { artist: artist.to_string(), url: url.to_string() })
-            .process(|rows| {
-                Ok(at_most_one::<SourcePictureKeptParams, _>(rows)?.is_some_and(|row| row.kept))
+            .subscribe(SourcePicturesKeptParams {
+                artist: artist.to_string(),
+                urls: serde_json::json!([url]).to_string(),
             })
+            .process(|rows| Ok(rows.first().is_some_and(|row| row.kept)))
     }
 
     /// Follow the bio and links `artist`'s page shows for a device set to

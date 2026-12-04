@@ -9,7 +9,7 @@ use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
 use bae_views::person_editor::PersonEditText;
 
-use super::pictures_watch::PicturesWatch;
+use super::source_pictures_kept::{KeptFlags, KeptFollower};
 use super::sources_watch::SourcesWatch;
 
 /// Why a person's page could not ask the catalogs.
@@ -44,7 +44,7 @@ pub type PersonSourceMenusWatch = SourcesWatch<Option<PersonEditText>, SourceMen
 /// The pictures the sources of a person show, each with whether a picture kept
 /// for the person copies it: pulled as the sources answer and as the person's
 /// kept pictures change, ended as the menus are.
-pub type PersonSourcePicturesWatch = super::pictures_watch::PicturesWatch;
+pub type PersonSourcePicturesWatch = SourcesWatch<KeptFlags, SourcePictureSections>;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
 pub type CatalogSearchWatch = crate::WatchedValues<CatalogSearchState, CatalogSearchState>;
@@ -112,12 +112,15 @@ impl AppServices {
         &self,
         artist_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
-        let kept = self
-            .inner
-            .manager
-            .until_closed(self.inner.views.subscribe_source_pictures_kept(artist_id, Vec::new()));
+        let kept = KeptFollower::new(
+            self.inner
+                .manager
+                .until_closed(self.inner.views.subscribe_source_pictures_kept(artist_id)),
+        );
         let (states, stop) = self.ask_person_sources(artist_id).await?;
-        Ok(PicturesWatch::new(states, stop, kept))
+        Ok(SourcesWatch::new(states, stop, kept, |snapshot, kept: &KeptFlags| {
+            Some(SourcePictureSections::of(snapshot, kept))
+        }))
     }
 
     /// Ask the sources the records `artist_id` links lead to what they say of

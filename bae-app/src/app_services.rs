@@ -934,8 +934,7 @@ mod person_catalogs;
 pub use person_catalogs::{
     CatalogSearchWatch, PersonCatalogError, PersonSourceMenusWatch, PersonSourcePicturesWatch,
 };
-mod pictures_watch;
-pub use pictures_watch::PicturesWatch;
+mod source_pictures_kept;
 mod sources_watch;
 pub use sources_watch::SourcesWatch;
 mod person_source_menus;
