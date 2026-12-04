@@ -75,6 +75,9 @@ final class IosSeekLineView: UIView {
     /// Each time's text, which renders again only when its clock changes.
     private var playedText = ShownText.clock()
     private var remainingText = ShownText.clock()
+    /// The played time the slider element last said; the element moves with
+    /// it, once a second, never on every frame.
+    private var spokenPlayed: String?
     private lazy var following = FrameFollowing<BridgeTrackPosition>(
         view: self
     ) { [weak self] position in
@@ -184,11 +187,13 @@ final class IosSeekLineView: UIView {
         redraw()
     }
 
+    /// Moves the fill, and sets each label and the slider element only when
+    /// the words they show change.
     private func redraw() {
         guard let position else {
             line.share = 0
-            elapsed.text = ""
-            left.text = ""
+            show(played: "", remaining: "")
+            spokenPlayed = nil
             slider.value = 0
             slider.accessibilityValue = nil
             return
@@ -212,10 +217,21 @@ final class IosSeekLineView: UIView {
             )
             .leading
         )
-        elapsed.text = played
-        left.text = position.durationMs == nil ? "" : remaining
-        slider.value = Float(line.share ?? 0)
-        slider.accessibilityValue = played
+        show(played: played, remaining: position.durationMs == nil ? "" : remaining)
+        if played != spokenPlayed {
+            spokenPlayed = played
+            slider.value = Float(line.share ?? 0)
+            slider.accessibilityValue = played
+        }
+    }
+
+    private func show(played: String, remaining: String) {
+        if elapsed.text != played {
+            elapsed.text = played
+        }
+        if left.text != remaining {
+            left.text = remaining
+        }
     }
 
     /// The time under the finger while it drags.
