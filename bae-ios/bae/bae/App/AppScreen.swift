@@ -90,6 +90,8 @@ enum Recovery {
 enum FailedStep: Equatable {
     /// Building bae's directory or the host at launch.
     case startup
+    /// Opening the keychain every library's keys are kept in, at launch.
+    case secureStorage
     /// Reading which libraries are on this iPhone.
     case libraryList
     /// Opening the library, which Retry opens again.
@@ -103,6 +105,8 @@ enum FailedStep: Equatable {
     var title: String {
         switch self {
         case .startup: localizedCoreString("ui.load_error.startup.title")
+        case .secureStorage:
+            localizedCoreString("ui.load_error.secure_storage.title")
         case .libraryList:
             localizedCoreString("ui.load_error.library_list.title")
         case .libraryOpen:
@@ -114,12 +118,14 @@ enum FailedStep: Equatable {
     }
 
     /// What is wrong and what the person can do, in the person's language,
-    /// for the step no button can run again: bae couldn't set itself up at
-    /// launch. Every other step's title says what failed, its Details why,
-    /// and its screen's button is the fix.
+    /// for the launch steps no button can run again: bae couldn't set itself
+    /// up, or couldn't open its secure storage. Every other step's title says
+    /// what failed, its Details why, and its screen's button is the fix.
     var line: String? {
         switch self {
         case .startup: localizedCoreString("ui.load_error.startup.line")
+        case .secureStorage:
+            localizedCoreString("ui.load_error.secure_storage.line")
         case .libraryList, .libraryOpen, .deviceReset, .removal: nil
         }
     }

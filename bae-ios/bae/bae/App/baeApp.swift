@@ -66,7 +66,18 @@ struct BaeApp: App {
         }
         catch {
             logger.error("Launch stopped at startup: \(String(reflecting: error))")
-            return .failed(DisplayError(error))
+            // A keychain that won't open stops the launch as its own step, so
+            // it never reads as bae failing to set itself up.
+            let step: FailedStep =
+                if case BridgeError.Diagnostic(category: .keyring, detail: _) =
+                    error
+                {
+                    .secureStorage
+                }
+                else {
+                    .startup
+                }
+            return .failed(ScreenFailure(step: step, error: DisplayError(error)))
         }
         var signInSettings: DisplayError?
         #if BAE_OAUTH_PROVIDERS
@@ -94,7 +105,7 @@ struct BaeApp: App {
     ) throws -> BridgeHost {
         #if DEBUG
         if AppRuntime.isUITesting(environment: environment) {
-            return BaeHost.withTestKeyring(
+            return try BaeHost.startWithTestKeyring(
                 diagnostics: diagnostics,
                 appDir: try BridgeAppDir.temporary()
             )
@@ -104,7 +115,7 @@ struct BaeApp: App {
         // iOS app processes have no home directory of their own to put it
         // under. Building it creates it.
         let appDir = try BridgeAppDir(home: dataDirectory().path)
-        return BaeHost.make(diagnostics: diagnostics, appDir: appDir)
+        return try BaeHost.start(diagnostics: diagnostics, appDir: appDir)
     }
 
     /// The app's Application Support directory, which bae's directory is

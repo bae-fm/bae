@@ -1,8 +1,9 @@
 import BaeKit
 import SwiftUI
 
-/// What stopped the app getting further: bae could not start, could not
-/// list this iPhone's libraries, or a library did not open. A listing or an
+/// What stopped the app getting further: bae could not start or open its
+/// secure storage, could not list this iPhone's libraries, or a library did
+/// not open. A listing or an
 /// open offers Retry when making the same call again can get past the
 /// failure, and Details shows the causes.
 struct FailedScreen: View {
@@ -33,7 +34,7 @@ struct FailedScreen: View {
         switch failure.step {
         case .libraryOpen, .libraryList:
             return IosNoticeButton(label: Text("Retry"), action: onRetry)
-        case .startup, .deviceReset, .removal:
+        case .startup, .secureStorage, .deviceReset, .removal:
             return nil
         }
     }

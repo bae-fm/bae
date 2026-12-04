@@ -117,10 +117,10 @@ final class AppSessionHolder {
             )
             launchProblems = problems
             screen = .loading(.findingLibraries)
-        case .failed(let error):
+        case .failed(let failure):
             ready = nil
             launchProblems = .none
-            screen = .failed(ScreenFailure(step: .startup, error: error))
+            screen = .failed(failure)
         }
     }
 
@@ -274,7 +274,7 @@ final class AppSessionHolder {
             openLibrary(libraryId)
         case .libraryList:
             Task { await openDiscoveredOrOnboard() }
-        case .startup, .deviceReset, .removal:
+        case .startup, .secureStorage, .deviceReset, .removal:
             preconditionFailure("only an open or a listing offers Retry here")
         }
     }

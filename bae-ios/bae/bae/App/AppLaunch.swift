@@ -4,9 +4,9 @@ import BaeKit
 /// wrong that no library changes, or why bae could not start.
 enum AppLaunch {
     case ready(BridgeHost, LaunchProblems)
-    /// Building bae's directory or the host failed; none when core says the
-    /// failure has nothing to show.
-    case failed(DisplayError?)
+    /// Building bae's directory or the host failed, at the step the failure
+    /// names: opening the keychain, or another start-up step.
+    case failed(ScreenFailure)
 }
 
 /// What a launch that brought the host up gives the screens: the host,

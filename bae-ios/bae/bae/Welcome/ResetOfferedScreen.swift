@@ -59,7 +59,7 @@ struct ResetOfferedScreen: View {
                 primary: offer,
                 secondary: detailsButton
             )
-        case .startup, .libraryList, .removal, nil:
+        case .startup, .secureStorage, .libraryList, .removal, nil:
             return IosNotice(
                 Text(
                     verbatim: localizedCoreString(
