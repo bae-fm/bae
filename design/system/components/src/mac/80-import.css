@@ -205,6 +205,9 @@
 .bae-m-isummary-artist { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-isummary-facts { padding-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-isummary-audio { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
+/* The plain words VoiceOver speaks, laid over the line drawn with no-break characters: the board's reader names the line by its text. */
+.bae-m-isummary-audio-spoken { position: relative; }
+.bae-m-isummary-spoken { position: absolute; inset: 0; color: transparent; pointer-events: none; user-select: none; }
 .bae-m-answer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-line); }
 .bae-m-answer-sub { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-srcline { display: flex; align-items: center; gap: var(--space-compact); padding-left: var(--space-group); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
