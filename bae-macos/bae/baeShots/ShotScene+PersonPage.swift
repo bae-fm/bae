@@ -741,7 +741,7 @@ extension ShotScene {
             uiStore.presentSizedModal { _ in
                 OverWindow.menu(
                     bioMenu(shot),
-                    at: CGPoint(x: 518, y: 393),
+                    at: CGPoint(x: 668, y: 604),
                     over: MacPersonEditor(
                         artistId: name,
                         language: shot == .svenska ? "sv" : nil,
