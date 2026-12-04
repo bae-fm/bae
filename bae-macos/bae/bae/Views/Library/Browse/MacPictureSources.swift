@@ -50,6 +50,7 @@ struct MacPictureSources: View {
 
     var body: some View {
         if let pictures = reader.value {
+            fetchingLine(pictures.sections)
             ForEach(pictures.sections, id: \.source) { section in
                 self.section(section)
             }
@@ -69,12 +70,39 @@ struct MacPictureSources: View {
         }
     }
 
+    /// One line with a spinner naming the sources still asked; nothing when
+    /// every source has answered.
+    @ViewBuilder
+    private func fetchingLine(_ sections: [BridgePictureSection]) -> some View {
+        let asking = sections.compactMap { section -> BridgeFetchedSource? in
+            if case .asking = section.state {
+                section.source
+            }
+            else {
+                nil
+            }
+        }
+        if !asking.isEmpty {
+            HStack(spacing: ThemeSpace.related) {
+                MacSpinner()
+                Text(
+                    verbatim: String(
+                        localized:
+                            "Fetching pictures from \(asking.named(.and))…"
+                    )
+                )
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
     @ViewBuilder
     private func section(_ section: BridgePictureSection) -> some View {
         let title = Text(verbatim: section.source.name)
         switch section.state {
         case .asking:
-            PictureSection(title: title) { MacSpinner() }
+            EmptyView()
         case .needsKey:
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 title.themeText(.rowTitle)

@@ -15,13 +15,13 @@ struct MacPictureGallery: View {
     /// A picture the person picked: one the person keeps, or one a source
     /// shows at an address.
     enum Pick {
-        case kept(BridgePersonPicture)
+        case kept(pictureId: String)
         case source(BridgeFetchedSource, String)
 
         /// What tells the pick apart from the others.
         var key: String {
             switch self {
-            case .kept(let picture): "kept-\(picture.pictureId)"
+            case .kept(let pictureId): "kept-\(pictureId)"
             case .source(let source, let url): "\(source.name)-\(url)"
             }
         }
@@ -111,7 +111,7 @@ struct MacPictureGallery: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            detail
+            detail(kept)
                 .frame(width: 320)
         }
         .padding(ThemeSpace.section)
@@ -123,7 +123,7 @@ struct MacPictureGallery: View {
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
         Button {
-            pick = .kept(picture)
+            pick = .kept(pictureId: picture.pictureId)
         } label: {
             PictureTile(
                 image: picture.image,
@@ -133,7 +133,10 @@ struct MacPictureGallery: View {
             )
             .overlay {
                 Circle().strokeBorder(Theme.accent, lineWidth: 2)
-                    .opacity(pick?.key == Pick.kept(picture).key ? 1 : 0)
+                    .opacity(
+                        pick?.key == Pick.kept(pictureId: picture.pictureId).key
+                            ? 1 : 0
+                    )
             }
         }
         .buttonStyle(.plain)
@@ -142,11 +145,15 @@ struct MacPictureGallery: View {
     // MARK: - The picked picture
 
     @ViewBuilder
-    private var detail: some View {
+    private func detail(_ kept: BridgePersonPictures) -> some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             switch pick {
-            case .kept(let picture):
-                keptDetail(picture)
+            case .kept(let pictureId):
+                ForEach(kept.pictures) { picture in
+                    if picture.pictureId == pictureId {
+                        keptDetail(picture)
+                    }
+                }
             case .source(let source, let url):
                 SubscriptionReader(
                     id: url,

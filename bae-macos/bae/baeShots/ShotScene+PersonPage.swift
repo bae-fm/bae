@@ -763,9 +763,9 @@ extension ShotScene {
         {
             switch self {
             case .sources: .source(.discogs, Self.address(.discogs, 1))
-            case .kept: .kept(kept[1])
-            case .fetching, .offline: .kept(kept[0])
-            case .added: .kept(kept[2])
+            case .kept: .kept(pictureId: kept[1].pictureId)
+            case .fetching, .offline: .kept(pictureId: kept[0].pictureId)
+            case .added: .kept(pictureId: kept[2].pictureId)
             }
         }
 
