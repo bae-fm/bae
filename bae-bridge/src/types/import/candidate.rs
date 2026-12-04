@@ -118,7 +118,7 @@ pub enum BridgeFileRole {
 /// "Discogs".
 ///
 /// A brand name, so it is not translated and needs no catalog key.
-#[cfg_attr(desktop, uniffi::export)]
+#[uniffi::export]
 pub fn bridge_lookup_catalog_name(catalog: crate::types::BridgeLookupCatalog) -> String {
     catalog.into_core().display_name().to_string()
 }
