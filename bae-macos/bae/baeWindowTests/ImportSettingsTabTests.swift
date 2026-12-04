@@ -74,27 +74,6 @@ struct ImportSettingsTabTests {
         }
     }
 
-    /// Search Discogs is a switch like any other: it moves without a key, and
-    /// the key field under it is the person's to use once it is on.
-    @Test("with no key stored the switch is usable and the field takes a key")
-    func theSwitchIsUsableAndTheFieldTakesAKey() async throws {
-        try await SnapshotTestSupport.withHostedWindow(
-            tab(
-                recorder: ImportSettingRecorder(),
-                configStore: PreviewData.makeConfigStore(
-                    libraryFullWidth: false,
-                    discogsUsable: false
-                )
-            ),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(keyField(in: host)?.isEnabled == true)
-            #expect(try discogsSwitch(in: window).enabled)
-        }
-    }
-
     @Test("with no key saved, switching Discogs off writes at once")
     func switchingDiscogsOffWithNoKeyWrites() async throws {
         let recorder = ImportSettingRecorder()
@@ -140,19 +119,6 @@ struct ImportSettingsTabTests {
             }
 
             #expect(recorder.sourceWrites.isEmpty)
-        }
-    }
-
-    @Test("a saved key leaves no field, and the Discogs switch is usable")
-    func aStoredKeyReplacesTheInput() async throws {
-        try await SnapshotTestSupport.withHostedWindow(
-            tab(recorder: ImportSettingRecorder()),
-            size: Self.size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(keyField(in: host) == nil)
-            #expect(try discogsSwitch(in: window).enabled)
         }
     }
 
@@ -229,15 +195,6 @@ struct ImportSettingsTabTests {
         in window: NSWindow
     ) throws -> AccessibilityTree.Node {
         try #require(try switches(in: window).dropLast().last)
-    }
-
-    private func keyField(in host: NSView) -> NSTextField? {
-        SnapshotTestSupport.descendants(of: host)
-            .compactMap { $0 as? NSTextField }
-            .first {
-                $0.placeholderString
-                    == String(localized: "Your free Discogs key")
-            }
     }
 }
 

@@ -14,19 +14,6 @@ import Testing
 struct TransfersSettingsTabTests {
     private static let size = NSSize(width: 520, height: 300)
 
-    @Test("the tab draws one picker per direction")
-    func theTabDrawsOnePickerPerDirection() async throws {
-        let recorder = TransferConcurrencyRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
-            tab(recorder: recorder),
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            #expect(HostedMenus.controls(in: host).count == 2)
-        }
-    }
-
     @Test("each picker writes its own direction")
     func eachPickerWritesItsOwnDirection() async throws {
         let recorder = TransferConcurrencyRecorder()

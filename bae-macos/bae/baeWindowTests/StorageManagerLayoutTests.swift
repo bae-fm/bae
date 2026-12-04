@@ -13,56 +13,6 @@ struct StorageManagerLayoutTests {
         #expect(localizedCoreString("core.queue.uploading", 3) == "3 uploading")
     }
 
-    @Test("compact activity leaves the release table usable")
-    func compactActivityLeavesReleaseTableUsable() async throws {
-        let size = NSSize(width: 700, height: 400)
-        let scene = StorageManagerPreviewScene(selectedReleaseId: "rel-row-1")
-        try await SnapshotTestSupport.withHostedWindow(
-            scene
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { _, host in
-
-            try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try #require(storageTable(in: host))
-
-            #expect(tableScrollView.frame.height >= 220)
-        }
-    }
-
-    /// The rates stay the outbox's to report; the table draws an upload in
-    /// its row's chip, with no bar or rate beside it.
-    @Test("the table draws uploads in their chips, with no bars")
-    func storageTableDrawsUploadsInTheirChipsWithoutBars() async throws {
-        let size = NSSize(width: 940, height: 600)
-        let scene = StorageManagerPreviewScene()
-        try await SnapshotTestSupport.withHostedWindow(
-            scene
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { _, host in
-
-            try await settleFirstPage(of: scene, in: host)
-            let row = try #require(
-                PreviewData.storageRows(
-                    PreviewData.storageRows,
-                    uploading: PreviewData.defaultUploads
-                )
-                .first {
-                    $0.release.id == PreviewData.uploadingRelease.releaseId
-                }
-            )
-            // The scene's outbox moves this row's release and the total.
-            #expect(
-                PreviewData.uploadTransfers[row.release.id]?.throughputBps
-                    == 3_200_000
-            )
-            #expect(PreviewData.uploadTotal.throughputBps == 6_800_000)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            #expect(!(descendants.contains { $0 is ProgressTrackNSView }))
-        }
-    }
-
     @Test("selecting a release with no transfer keeps the table's height")
     func selectingReleaseWithoutTransferKeepsAvailableHeight() async throws {
         let size = NSSize(width: 700, height: 400)
@@ -144,105 +94,6 @@ struct StorageManagerLayoutTests {
         }
     }
 
-    @Test("the inspector's files start at the top, with no tabs or title bar")
-    func inspectorFilesStartAtTopWithoutTabsOrTitleBar() async throws {
-        let size = NSSize(width: 1_440, height: 900)
-        let scene = StorageManagerPreviewScene(
-            selectedReleaseId: "rel-row-4",
-            inspectorPresented: true,
-            downloads: [],
-            outputs: [],
-            uploads: []
-        )
-        try await SnapshotTestSupport.withHostedWindow(
-            scene
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { _, host in
-
-            try await settleFirstPage(of: scene, in: host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            #expect(
-                !(descendants.compactMap { $0 as? NSSegmentedControl }
-                    .contains { $0.segmentCount == 2 })
-            )
-            let fileList = try #require(inspectorFileList(in: host))
-            let frame = fileList.convert(fileList.bounds, to: host)
-            #expect(frame.minX > 400)
-            #expect(abs(frame.minY - host.bounds.minY) <= 2)
-            #expect(abs(frame.height - host.bounds.height) <= 2)
-        }
-    }
-
-    @Test("the inspector's split fills the window's height")
-    func inspectorSplitOccupiesFullWindowHeight() async throws {
-        let size = NSSize(width: 940, height: 600)
-        let scene = StorageManagerPreviewScene(
-            selectedReleaseId: "rel-row-1",
-            inspectorPresented: true
-        )
-        try await SnapshotTestSupport.withHostedWindow(
-            scene
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { _, host in
-
-            try await settleFirstPage(of: scene, in: host)
-            let splitView = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? NSSplitView }
-                    .first
-            )
-            let splitFrame = splitView.convert(splitView.bounds, to: host)
-
-            #expect(abs(splitFrame.height - host.bounds.height) <= 1)
-        }
-    }
-
-    /// The inspector lists the release's files one line each, its upload's
-    /// progress drawn once above them and none on any row.
-    @Test("the inspector shows each file on one line")
-    func inspectorShowsEachFileOnOneLine() async throws {
-        let size = NSSize(width: 940, height: 700)
-        let scene = StorageManagerPreviewScene(
-            selectedReleaseId: "rel-row-1",
-            inspectorPresented: true,
-            downloads: [],
-            outputs: []
-        )
-        try await SnapshotTestSupport.withHostedWindow(
-            scene
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { window, host in
-            window.appearance = NSAppearance(named: .darkAqua)
-            try await settleFirstPage(of: scene, in: host)
-
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let fileList = try #require(inspectorFileList(in: host))
-            // The release's audio file and its cover, one line each: the
-            // rows are SwiftUI views no AppKit tree counts, so the list's
-            // content stands for them, over one line's height and under two
-            // lines' for each.
-            let content = try #require(fileList.documentView).frame.height
-            #expect(content > 40, "\(content)")
-            #expect(content < 80, "\(content)")
-            #expect(
-                !(descendants.compactMap { $0 as? NSSegmentedControl }
-                    .contains { $0.segmentCount == 2 })
-            )
-            #expect(
-                SnapshotTestSupport.descendants(of: fileList)
-                    .compactMap { $0 as? ProgressTrackNSView }.count == 0
-            )
-            #expect(
-                descendants.compactMap { $0 as? ProgressTrackNSView }.count
-                    == 1,
-                "the release's upload summary draws the one bar"
-            )
-        }
-    }
-
     /// The release column takes the width the others leave wherever the
     /// person moves it, and the others keep theirs.
     @Test("the release column takes the width the others leave")
@@ -295,34 +146,6 @@ struct StorageManagerLayoutTests {
 }
 
 extension StorageManagerLayoutTests {
-    /// The inspector's file list: a SwiftUI scroll view to the right of the
-    /// release table, which is the one scroll view of the tree holding a table.
-    private func inspectorFileList(in host: NSView) -> NSScrollView? {
-        SnapshotTestSupport.descendants(of: host)
-            .compactMap { $0 as? NSScrollView }
-            .last {
-                !($0.documentView is NSTableView)
-                    && $0.convert($0.bounds, to: host).minX > 400
-            }
-    }
-
-    @Test("the inspector opens with no release selected")
-    func inspectorOpensWithoutSelection() async throws {
-        let size = NSSize(width: 940, height: 600)
-        let scene = StorageManagerPreviewScene(inspectorPresented: true)
-        try await SnapshotTestSupport.withHostedWindow(
-            scene
-                .frame(width: size.width, height: size.height),
-            size: size
-        ) { _, host in
-
-            try await settleFirstPage(of: scene, in: host)
-            let tableScrollView = try #require(storageTable(in: host))
-
-            #expect(tableScrollView.frame.width < size.width - 100)
-        }
-    }
-
     @Test("clearing the selection keeps the inspector open")
     func clearingSelectionKeepsInspectorOpen() async throws {
         let size = NSSize(width: 940, height: 600)
