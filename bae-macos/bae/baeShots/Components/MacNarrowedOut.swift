@@ -17,7 +17,7 @@ extension ShotScene {
         isExpanded: Bool
     ) -> ShotScene {
         component(id, width: 344, height: 40) {
-            NarrowedOutDisclosure(
+            MacNarrowedOut(
                 count: 3,
                 isExpanded: .constant(isExpanded)
             )

@@ -4,7 +4,7 @@ import SwiftUI
 /// The line closing a list whose agreement set rows aside: closed, it counts
 /// them; open, every one of them is on its album's card above it, and it
 /// offers to put them away again.
-struct NarrowedOutDisclosure: View {
+struct MacNarrowedOut: View {
     let count: UInt32
     @Binding
     var isExpanded: Bool

@@ -95,15 +95,18 @@ struct AlbumSectionHeading: View {
     }
 }
 
-/// A line closing a result list: what is not in it, and why. Sits where the
-/// next group would be, in the same indent as the pressing rows' text.
-struct MissingSourceNote: View {
+/// A line of words under a found pressing's row, set in to where the row's
+/// text starts: why the release was not picked, or what a source left out.
+struct MacPressingNote: View {
     let text: String
+    /// Whether the note says why the release found was not picked, in the
+    /// warning colour; without it the note is tertiary.
+    var warning = false
 
     var body: some View {
         Text(text)
             .themeText(.detail)
-            .foregroundStyle(Theme.textTertiary)
+            .foregroundStyle(warning ? Theme.warning : Theme.textTertiary)
             .padding(.leading, MacReleaseGroup.rowTextInset)
     }
 }

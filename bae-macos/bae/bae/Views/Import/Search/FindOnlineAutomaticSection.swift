@@ -171,7 +171,7 @@ struct FindOnlineAutomaticSection: View {
                 if state.needsYou == nil,
                     let folderCheck = state.folderCheck?.localizedText
                 {
-                    FolderCheckNote(text: folderCheck)
+                    MacPressingNote(text: folderCheck, warning: true)
                 }
                 // Right under the offered rows, above the ones agreement set
                 // aside: the answer for a person who cannot tell them apart.
@@ -182,7 +182,7 @@ struct FindOnlineAutomaticSection: View {
                     state.failureLines?.missingSearches ?? [],
                     id: \.self
                 ) {
-                    MissingSourceNote(text: Self.missingText($0))
+                    MacPressingNote(text: Self.missingText($0))
                 }
                 keepOwnDraft
                     .padding(.leading, ThemeSpace.group)
@@ -287,7 +287,7 @@ struct FindOnlineAutomaticSection: View {
     @ViewBuilder
     private var narrowedOut: some View {
         if state.narrowedOutCount > 0 {
-            NarrowedOutDisclosure(
+            MacNarrowedOut(
                 count: state.narrowedOutCount,
                 isExpanded: $narrowedOutExpanded
             )
@@ -338,18 +338,5 @@ private struct NeedsYouSentence: View {
             // child sits an inline space down, and a group space follows it.
             .padding(.top, ThemeSpace.inline)
             .padding(.bottom, ThemeSpace.group)
-    }
-}
-
-/// Why the release found was not picked for the folder: the check against the
-/// folder it failed, under its row.
-struct FolderCheckNote: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .themeText(.detail)
-            .foregroundStyle(Theme.warning)
-            .padding(.leading, MacReleaseGroup.rowTextInset)
     }
 }
