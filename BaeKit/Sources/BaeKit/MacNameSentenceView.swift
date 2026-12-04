@@ -350,10 +350,10 @@
             // A proposal that is not a finite width, which SwiftUI makes while
             // it measures, asks for the text on one line.
             let wrapAt = width.flatMap { $0.isFinite ? $0 : nil }
-            let natural = used(in: CGFloat.greatestFiniteMagnitude)
             if oneLine {
                 // The line's own width, cut to the proposal: a measure at
                 // zero width lays out one line, never a letter to a line.
+                let natural = used(in: CGFloat.greatestFiniteMagnitude)
                 let fitted = min(
                     ceil(natural.width),
                     max(wrapAt ?? .infinity, 0)
@@ -361,7 +361,7 @@
                 _ = used(in: fitted)
                 return CGSize(width: fitted, height: ceil(natural.height))
             }
-            let wrapped = wrapAt.map(used(in:)) ?? natural
+            let wrapped = used(in: wrapAt ?? CGFloat.greatestFiniteMagnitude)
             return CGSize(
                 width: ceil(wrapped.width),
                 height: ceil(wrapped.height)
