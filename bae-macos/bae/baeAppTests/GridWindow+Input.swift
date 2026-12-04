@@ -111,12 +111,13 @@ extension GridWindow {
         let box = scrollView.convert(scrollView.bounds, to: nil)
         let primary = try #require(NSScreen.screens.first).frame
         let frame = window.frame
+        let before = scrollView.contentView.bounds.origin.y
         // The middle of the grid, in the display coordinates of a CGEvent.
         let location = CGPoint(
             x: frame.minX + box.midX,
             y: primary.maxY - frame.minY - box.midY
         )
-        for (phase, moved) in [(1, delta), (4, 0)] {
+        for (phase, moved) in [(1, 0.0), (2, delta), (4, 0.0)] {
             try autoreleasepool {
                 let wheel = try #require(
                     CGEvent(
@@ -146,12 +147,22 @@ extension GridWindow {
                 // the grid under the pointer.
                 if event.window === window {
                     window.sendEvent(event)
+                    try #require(
+                        phase != 2 || scrolled(by: scrollView, from: before),
+                        "the wheel sent to the window did not move the grid: offset \(scrollView.contentView.bounds.origin.y), event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)"
+                    )
                 }
                 else {
                     scrollView.scrollWheel(with: event)
                 }
             }
         }
+    }
+
+    private func scrolled(by scrollView: NSScrollView, from before: Double)
+        -> Bool
+    {
+        scrollView.contentView.bounds.origin.y != before
     }
 
     private func findScrollView(in view: NSView?) -> AlbumGridNSScrollView? {
