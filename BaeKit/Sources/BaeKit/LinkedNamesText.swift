@@ -4,15 +4,21 @@ import SwiftUI
 /// items, in order. The formatter joins one private-use character per item,
 /// and the text between two of them is the separator.
 public enum ListSeparators {
-    public static func between(_ count: Int) -> [String] {
-        guard count > 1 else { return [] }
-        let marks = (0..<count)
+    /// One private-use character for each of `count` items, which no text
+    /// holds: stand-ins for items inside text a formatter words.
+    static func markers(_ count: Int) -> [String] {
+        (0..<count)
             .map { index in
                 guard let scalar = Unicode.Scalar(0xE000 + index) else {
                     preconditionFailure("No private-use character for \(index)")
                 }
                 return String(Character(scalar))
             }
+    }
+
+    public static func between(_ count: Int) -> [String] {
+        guard count > 1 else { return [] }
+        let marks = markers(count)
         var rest = Substring(ListFormatter.localizedString(byJoining: marks))
         var separators: [String] = []
         for mark in marks {
@@ -46,7 +52,7 @@ struct NameSentence {
     /// The names of a credit line, each with the page its link opens, and
     /// the line's joins worded as the line words them.
     init(line: BridgeCreditLine) {
-        runs = line.linkedRuns.map { Run(text: $0.text, page: $0.page) }
+        runs = line.linkedRuns
     }
 
     /// `lead` is a word before the names, such as "by".

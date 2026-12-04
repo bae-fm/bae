@@ -12,14 +12,9 @@ extension BridgeCreditLine {
     /// The line as runs of text, each name that opens a page carrying its
     /// page: the joined text of the line with each name drawn as a marker
     /// character that no text holds, which is then replaced by the name.
-    var linkedRuns: [(text: String, page: BridgePersonLink?)] {
-        let markers = names.indices.map { index in
-            guard let scalar = Unicode.Scalar(0xE000 + index) else {
-                preconditionFailure("No private-use character for \(index)")
-            }
-            return String(Character(scalar))
-        }
-        var runs: [(text: String, page: BridgePersonLink?)] = []
+    var linkedRuns: [NameSentence.Run] {
+        let markers = ListSeparators.markers(names.count)
+        var runs: [NameSentence.Run] = []
         var words = ""
         for character in Self.text(of: markers, joins: names.map(\.join)) {
             guard let index = markers.firstIndex(of: String(character)) else {
@@ -27,13 +22,15 @@ extension BridgeCreditLine {
                 continue
             }
             if !words.isEmpty {
-                runs.append((words, nil))
+                runs.append(.init(text: words, page: nil))
                 words = ""
             }
-            runs.append((names[index].name, names[index].link))
+            runs.append(
+                .init(text: names[index].name, page: names[index].link)
+            )
         }
         if !words.isEmpty {
-            runs.append((words, nil))
+            runs.append(.init(text: words, page: nil))
         }
         return runs
     }
