@@ -53,16 +53,23 @@ private struct ReleaseList: View {
                 onError: { [messages] in messages.show($0) }
             )
         } content: { list in
-            VStack(spacing: 0) {
-                if list.initialLoadError == nil, list.count != nil {
+            if list.initialLoadError == nil, list.count?.rows == 0 {
+                VStack(spacing: 0) {
                     IosListHeading(Text(verbatim: summary(list)), quiet: true)
+                    IosContentUnavailable(Text("No releases"))
+                        .padding(.top, ThemeSpace.edge)
                 }
+            }
+            else {
                 LibraryListState(
                     list,
                     failed: Text("Could not read the releases"),
                     empty: Text("No releases")
                 ) {
-                    ReleaseRows(list: list)
+                    VStack(spacing: 0) {
+                        IosListHeading(Text(verbatim: summary(list)), quiet: true)
+                        ReleaseRows(list: list)
+                    }
                 }
             }
         }

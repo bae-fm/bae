@@ -14,10 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,7 +25,6 @@ import fm.bae.app.R
 import fm.bae.app.countLabelsText
 import fm.bae.app.data.DownloadPageStore
 import fm.bae.app.data.DownloadStore
-import fm.bae.app.data.ListBrowserPageStore
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.factSeparator
@@ -39,8 +36,8 @@ import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.library.ReportVisibleRows
 import fm.bae.app.ui.library.rememberScreenRows
-import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeQueueWait
@@ -187,21 +184,6 @@ internal fun DownloadsEmpty(modifier: Modifier = Modifier) {
         message = stringResource(R.string.pinning_empty),
         modifier = modifier.padding(ThemeSpace.page),
     )
-}
-
-/** Tells [page] which rows show, so core reads the window around them. The summary line is row 0. */
-@Composable
-internal fun ReportVisibleRows(
-    page: ListBrowserPageStore<*, *>,
-    listState: LazyListState,
-) {
-    LaunchedEffect(page, listState) {
-        snapshotFlow {
-            val visible = listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Int }
-            (visible.firstOrNull() ?: 0) to (visible.lastOrNull() ?: 0)
-        }.distinctUntilChanged()
-            .collect { (first, last) -> page.reportVisibleRange(first, last) }
-    }
 }
 
 /** The queue's counts, then what holds it back, joined with the catalog's fact separator. */

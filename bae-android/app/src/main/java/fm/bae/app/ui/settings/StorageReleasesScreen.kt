@@ -38,7 +38,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.downloads.ReportVisibleRows
+import fm.bae.app.ui.library.ReportVisibleRows
 import fm.bae.app.ui.library.rememberScreenRows
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
