@@ -9,6 +9,7 @@ use bae_catalogs::person_sources::{PersonSourcesRequest, SourcesSnapshot};
 use bae_catalogs::providers::CatalogSession;
 use bae_views::person_editor::PersonEditText;
 
+use super::pictures_watch::PicturesWatch;
 use super::sources_watch::SourcesWatch;
 
 /// Why a person's page could not ask the catalogs.
@@ -43,7 +44,7 @@ pub type PersonSourceMenusWatch = SourcesWatch<Option<PersonEditText>, SourceMen
 /// The pictures the sources of a person show, each with whether a picture kept
 /// for the person copies it: pulled as the sources answer and as the person's
 /// kept pictures change, ended as the menus are.
-pub type PersonSourcePicturesWatch = SourcesWatch<Vec<String>, SourcePictureSections>;
+pub type PersonSourcePicturesWatch = super::pictures_watch::PicturesWatch;
 
 /// Where a search of a catalog's artists stands, pulled as it changes.
 pub type CatalogSearchWatch = crate::WatchedValues<CatalogSearchState, CatalogSearchState>;
@@ -99,10 +100,10 @@ impl AppServices {
         let text = self.inner.manager.values_until_closed(
             self.inner.views.follow_person_edit_text(artist_id, asked.as_deref()),
         );
-        self.watch_person_sources(artist_id, text, |snapshot, text: &Option<PersonEditText>| {
+        let (states, stop) = self.ask_person_sources(artist_id).await?;
+        Ok(SourcesWatch::new(states, stop, text, |snapshot, text: &Option<PersonEditText>| {
             text.as_ref().map(|text| SourceMenus::of(snapshot, &text.text.language))
-        })
-        .await
+        }))
     }
 
     /// The pictures the sources the person `artist_id`'s linked records lead
@@ -114,25 +115,21 @@ impl AppServices {
         let kept = self
             .inner
             .manager
-            .values_until_closed(self.inner.views.subscribe_person_kept_origins(artist_id));
-        self.watch_person_sources(artist_id, kept, |snapshot, origins: &Vec<String>| {
-            Some(SourcePictureSections::of(snapshot, origins))
-        })
-        .await
+            .until_closed(self.inner.views.subscribe_source_pictures_kept(artist_id, Vec::new()));
+        let (states, stop) = self.ask_person_sources(artist_id).await?;
+        Ok(PicturesWatch::new(states, stop, kept))
     }
 
     /// Ask the sources the records `artist_id` links lead to what they say of
-    /// the person, bios in each of the library's languages, and pull what they
-    /// say together with the live `library` read as `shown` turns them.
-    async fn watch_person_sources<L, V>(
+    /// the person, bios in each of the library's languages: what they have
+    /// answered so far, and the token that ends the asks.
+    async fn ask_person_sources(
         &self,
         artist_id: &str,
-        library: bae_store::live_query::LiveValues<L>,
-        shown: impl Fn(&SourcesSnapshot, &L) -> Option<V> + Send + Sync + 'static,
-    ) -> Result<SourcesWatch<L, V>, PersonCatalogError>
-    where
-        L: Clone + PartialEq + Send + 'static,
-    {
+    ) -> Result<
+        (tokio::sync::watch::Receiver<SourcesSnapshot>, bae_library::CancellationToken),
+        PersonCatalogError,
+    > {
         let linked = self
             .inner
             .views
@@ -160,7 +157,7 @@ impl AppServices {
             async move { session.ask_person_sources(request, &sender).await },
             |_| {},
         )?;
-        Ok(SourcesWatch::new(states, stop, library, shown))
+        Ok((states, stop))
     }
 
     /// Search `catalog` for the artists listed under `name`, which the

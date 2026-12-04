@@ -171,7 +171,7 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             ..SourceValues::default()
         })
     };
-    let kept = ["https://img.test/two.jpg".to_string()];
+    let kept = [("https://img.test/two.jpg".to_string(), true)];
     let shown = SourcePictureSections::of(
         &snapshot([
             pictures(&["https://never.test/shown.jpg"]),

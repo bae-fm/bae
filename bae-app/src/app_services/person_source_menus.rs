@@ -143,12 +143,26 @@ pub struct SourcePictureSections {
 }
 
 impl SourcePictureSections {
+    /// The addresses of the pictures `snapshot` shows, in the order of its
+    /// sections.
+    pub fn addresses(snapshot: &SourcesSnapshot) -> Vec<String> {
+        Self::of(snapshot, &[])
+            .sections
+            .into_iter()
+            .flat_map(|section| match section.state {
+                PicturesState::Pictures(pictures) => {
+                    pictures.into_iter().map(|picture| picture.url).collect()
+                }
+                PicturesState::Asking | PicturesState::NeedsKey => Vec::new(),
+            })
+            .collect()
+    }
+
     /// The sections `snapshot` gives: Discogs and Wikimedia Commons, which
     /// are the sources with pictures, each while it asks, when it needs the
     /// key, or when it shows a picture; a source that answered with none has
-    /// no section. A picture is kept when its address is in `kept_origins`,
-    /// the addresses the person's kept pictures copy.
-    pub fn of(snapshot: &SourcesSnapshot, kept_origins: &[String]) -> Self {
+    /// no section. A picture is kept when `kept` says so of its address.
+    pub fn of(snapshot: &SourcesSnapshot, kept: &[(String, bool)]) -> Self {
         let mut sections = Vec::new();
         let mut asking = Vec::new();
         let mut unreachable = Vec::new();
@@ -175,7 +189,7 @@ impl SourcePictureSections {
                         .pictures
                         .iter()
                         .map(|url| SourcePicture {
-                            kept: kept_origins.contains(url),
+                            kept: kept.iter().any(|(asked, kept)| asked == url && *kept),
                             url: url.clone(),
                         })
                         .collect(),

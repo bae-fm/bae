@@ -157,19 +157,21 @@ coven::read!(
 "#
 );
 
-// The addresses of the source pictures that the pictures kept for the artist
-// `artist` shows as copy, in the order they were kept.
+// For each address in the JSON list `urls`, in its order, whether a picture
+// kept for the artist `artist` copies the source picture at it.
 coven::read!(
-    writer PersonKeptOrigins(artist: String) { origin: String },
+    writer SourcePicturesKept(artist: String, urls: String) { kept: bool },
     r#"
-    SELECT kept.picture_origin_url AS origin
-    FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
-    WHERE kept.picture_artist = (
-              SELECT asked.shown_artist_id
-              FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-              WHERE asked.artist_id = :artist)
-      AND kept.picture_origin_url IS NOT NULL
-    ORDER BY kept.picture_position, kept.picture_id
+    SELECT EXISTS (
+               SELECT 1
+               FROM @bae_records::records::artist_pictures::KeptArtistPicture AS kept
+               WHERE kept.picture_artist = (
+                         SELECT asked.shown_artist_id
+                         FROM @bae_records::records::browse_fragments::ShownArtist AS asked
+                         WHERE asked.artist_id = :artist)
+                 AND kept.picture_origin_url = asked_url.value) AS kept
+    FROM json_each(:urls) AS asked_url
+    ORDER BY asked_url.key
 "#
 );
 
@@ -504,15 +506,25 @@ impl LibraryViews {
             })
     }
 
-    /// Follow the addresses of the source pictures the pictures kept for
-    /// `artist` copy.
-    pub fn subscribe_person_kept_origins(
+    /// Follow, for the source pictures at the addresses `initial` lists,
+    /// whether a picture kept for `artist` copies each, in the list's order.
+    /// The caller moves to other addresses through the request handle.
+    pub fn subscribe_source_pictures_kept(
         &self,
         artist: &str,
-    ) -> coven::LiveQuery<Vec<String>, bae_store::DbError> {
+        initial: Vec<String>,
+    ) -> coven::ReconfigurableLiveQuery<Vec<String>, Vec<(String, bool)>, bae_store::DbError> {
+        let artist = artist.to_string();
         self.store
-            .subscribe(PersonKeptOriginsParams { artist: artist.to_string() })
-            .process(|rows| Ok(rows.into_iter().map(|row| row.origin).collect()))
+            .subscribe_reconfigurable(initial, move |urls| {
+                Ok(SourcePicturesKeptParams {
+                    artist: artist.clone(),
+                    urls: serde_json::json!(urls).to_string(),
+                })
+            })
+            .process(|urls, rows| {
+                Ok(urls.iter().cloned().zip(rows.into_iter().map(|row| row.kept)).collect())
+            })
     }
 
     /// Follow whether a picture kept for `artist` copies the source picture at

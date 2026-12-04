@@ -263,8 +263,18 @@ async fn the_kept_pictures_list_in_order_with_the_main_one_marked() {
         .unwrap()
         .is_none());
     // A source picture is kept once a kept picture copies its address.
-    let origins = views.subscribe_person_kept_origins(PERSON).next_inline().await.unwrap().unwrap();
-    assert_eq!(origins, ["https://example.test/p.jpg"]);
+    let asked =
+        vec!["https://example.test/q.jpg".to_string(), "https://example.test/p.jpg".to_string()];
+    let event =
+        views.subscribe_source_pictures_kept(PERSON, asked.clone()).next_inline().await.unwrap();
+    assert_eq!(event.request, asked);
+    assert_eq!(
+        event.result.unwrap(),
+        [
+            ("https://example.test/q.jpg".to_string(), false),
+            ("https://example.test/p.jpg".to_string(), true)
+        ]
+    );
     let is_kept = |url: &'static str| {
         let views = views.clone();
         async move {
