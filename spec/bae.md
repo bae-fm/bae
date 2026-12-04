@@ -344,9 +344,14 @@ other credits, those besides that artist, when there are any. The artist
 list shows each person an album's credits show who has albums of their own,
 sorted by name or album count, ties going by name and then id. A producer, a
 mixer or another credited person with no album of their own is not on the list,
-and their page opens only from their name in the release's details. A list row, a search
-result and a page header show no count: each section heading of a person's page
-carries its count (§2.3). The Albums section of a person's page lists their
+and their page opens only from their name in the release's details. On a Mac, a list row, a
+search result and a page header show no count: each section heading of a person's
+page carries its count (§2.3). On Android and iOS, an artist's row in the artist list and in
+search results shows how many albums credit the artist (*4 albums*). On Android and iOS, when
+the grid is grouped by artist, the heading of the artist whose albums are at the top of the
+screen stays pinned there while those albums scroll, as a slim strip of the artist's picture
+and name with no count; it opens the artist like the full heading, and the full heading's
+place in the grid is unchanged. The Albums section of a person's page lists their
 albums oldest first, an album of unknown year after every year, and albums of
 one year by title.
 
@@ -1117,8 +1122,9 @@ nothing is not on the list. A merged artist's works and credits count under
 the artist it shows as. Each row counts the artist's works, the releases a
 track of which performs one of them, and the unlinked writing credits; the
 list sorts by name, works or releases, ties going by name, then id. A
-composer's row and search result show no count; the Works heading of the
-composer's page carries it.
+composer's row on a Mac, and a composer's search result on a Mac, show no count; the Works heading of the
+composer's page carries it. On Android and iOS a composer's row and search result show the
+work count (*1 work*).
 
 **A composer's page** is the person's page (§2.3). Its Works section lists
 the works the person wrote, and each other role they hold, such as arranger or
