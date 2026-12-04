@@ -29,9 +29,6 @@ struct MacPersonEditor: View {
         AsyncSubscriptionReader<BridgePersonSourceMenus>()
     @State
     private var openField: PersonField?
-    /// Whether the pictures sheet shows over the editor.
-    @State
-    private var browsing = false
     /// The catalog the open Link sheet searches.
     @State
     private var linking: BridgeLookupCatalog?
@@ -87,16 +84,6 @@ struct MacPersonEditor: View {
                 }
             }
         }
-        .overlay {
-            if browsing, let name = reader.head?.name {
-                MacPictureGallery(
-                    artistId: artistId,
-                    personName: name,
-                    onClose: { browsing = false }
-                )
-                .background(Theme.surfaceElevated)
-            }
-        }
         .task(id: artistId) {
             reader.open(
                 artistId: artistId,
@@ -131,7 +118,7 @@ struct MacPersonEditor: View {
             MacEditSection("Pictures")
             PersonPicturesReader(
                 artistId: artistId,
-                onBrowse: { browsing = true }
+                onBrowse: browse
             )
             EditTextsReader(reader: reader) { text in
                 texts(head, text)
@@ -144,6 +131,20 @@ struct MacPersonEditor: View {
                 unlinked: head.unlinked,
                 onLink: { linking = $0 }
             )
+        }
+    }
+
+    /// Opens the pictures sheet over the editor.
+    private func browse() {
+        guard let name = reader.head?.name else { return }
+        let artistId = artistId
+        uiStore.presentSizedModal { _ in
+            MacPictureGallery(
+                artistId: artistId,
+                personName: name,
+                onClose: { uiStore.dismissModal() }
+            )
+            .background(Theme.surfaceElevated)
         }
     }
 

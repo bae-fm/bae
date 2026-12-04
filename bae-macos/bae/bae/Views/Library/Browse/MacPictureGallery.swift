@@ -80,6 +80,7 @@ struct MacPictureGallery: View {
                 }
             )
         }
+        .frame(width: Self.size.width, height: Self.size.height)
         .task {
             let (sources, artistId) = (sources, artistId)
             reader.open(
@@ -116,6 +117,9 @@ struct MacPictureGallery: View {
     }
 
     private static let detailSize: CGFloat = 300
+
+    /// The sheet's size, as the board draws it.
+    private static var size: CGSize { CGSize(width: 1100, height: 760) }
 
     // MARK: - Tiles
 
