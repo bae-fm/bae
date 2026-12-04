@@ -72,7 +72,7 @@ struct RecordedChange {
             .map {
                 let top = GridMotionChecks.topCard($0)
                 return
-                    "\(String(format: "%.3f", $0.time)) offset \($0.offset) content \($0.content) anchor \($0.anchor) top \(top.map { "\($0.value.minY)" } ?? "none")"
+                    "\(String(format: "%.3f", $0.time)) offset \($0.offset) content \($0.content) anchor \($0.anchor) top \(top.map { "\($0.frame.minY)" } ?? "none")"
             }
             .joined(separator: " | ")
     }
