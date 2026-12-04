@@ -48,25 +48,10 @@ extension BridgeReleaseDetails {
             return records.map {
                 IosReleaseLink(
                     name: bridgeCatalogName(catalog: $0.catalog),
-                    site: $0.catalog.site,
+                    site: bridgeCatalogSite(catalog: $0.catalog),
                     url: $0.url
                 )
             }
-        }
-    }
-}
-
-extension BridgeCatalog {
-    /// The mark a link to the catalog draws: the catalog's own where the link
-    /// marks have one, else the Website's globe.
-    fileprivate var site: BridgeLinkSite {
-        switch self {
-        case .musicBrainz: .musicBrainz
-        case .discogs: .discogs
-        case .allMusic: .allMusic
-        case .bandcamp: .bandcamp
-        case .wikidata: .wikidata
-        case .appleMusic, .deezer, .genius, .musikSammler, .rateYourMusic, .spotify: .website
         }
     }
 }
