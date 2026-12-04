@@ -127,15 +127,12 @@ extension SnapshotTestSupport {
         line: UInt = #line,
         _ condition: @MainActor () -> Bool
     ) async throws {
-        let end = ContinuousClock.now.advanced(by: HangGuard.duration)
-        while true {
-            if autoreleasepool(invoking: condition) { return }
-            try await Wait.nextIdle(
-                before: end,
-                file: file,
-                line: line
-            )
-        }
+        try await Wait.untilIdle(
+            before: ContinuousClock.now.advanced(by: HangGuard.duration),
+            file: file,
+            line: line,
+            condition
+        )
     }
 
     /// Return once `window` has a sheet attached, or none, as `attached`

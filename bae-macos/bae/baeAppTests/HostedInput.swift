@@ -95,6 +95,8 @@ enum HostedInput {
     /// The keys the tests press: what each types and which key it is.
     enum Key {
         case `return`, escape, space, leftArrow, rightArrow, downArrow
+        /// The keys the main menu's shortcuts and the search field are sent.
+        case a, l, one, two, slash, delete
 
         var characters: String {
             switch self {
@@ -116,6 +118,12 @@ enum HostedInput {
                     utf16CodeUnits: [UInt16(NSDownArrowFunctionKey)],
                     count: 1
                 )
+            case .a: "a"
+            case .l: "l"
+            case .one: "1"
+            case .two: "2"
+            case .slash: "/"
+            case .delete: "\u{7f}"
             }
         }
 
@@ -127,6 +135,12 @@ enum HostedInput {
             case .leftArrow: 123
             case .rightArrow: 124
             case .downArrow: 125
+            case .a: 0
+            case .l: 37
+            case .one: 18
+            case .two: 19
+            case .slash: 44
+            case .delete: 51
             }
         }
     }

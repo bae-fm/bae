@@ -69,18 +69,8 @@ enum GridHost {
             }
         }
         catch {
-            let log: String
-            do {
-                log = try String(
-                    contentsOfFile: "/tmp/bae-app-tests/app.log",
-                    encoding: .utf8
-                )
-            }
-            catch {
-                log = "no log: \(error)"
-            }
             let reason =
-                "\(error); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(log.suffix(4_000))"
+                "\(error); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(GridWindow.appLogEnd(4_000))"
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
@@ -291,6 +281,22 @@ final class GridWindow {
                 error,
                 "the closed window's views did not go within 5 s"
             )
+        }
+    }
+
+    /// The last `count` characters of the log the app writes for the run.
+    static func appLogEnd(_ count: Int) -> String {
+        do {
+            return String(
+                try String(
+                    contentsOfFile: "/tmp/bae-app-tests/app.log",
+                    encoding: .utf8
+                )
+                .suffix(count)
+            )
+        }
+        catch {
+            return "no log: \(error)"
         }
     }
 

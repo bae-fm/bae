@@ -38,17 +38,23 @@
 # `--bundle baeAppTests` names the tests that open or use a window (the album
 # grid's motion tests, and the focus, key, click, menu and accessibility tests),
 # which run inside one fully started bae of the `baeApp` scheme, each in a
-# window of its own on a virtual display: `builds app-build --test <Class>` runs a class declared under
+# window of its own on a virtual display: `builds app-build --test <Class>` runs
+# a class declared under
 # bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
 # a build host only. Before the run this script writes the library the host
-# opens, 40 albums of 8 tracks, the oldest of 60, and a watched folder of 200
-# import candidates, under /tmp/bae-app-tests.
+# opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of 60, and
+# a watched folder of 200 import candidates.
+# `--bundle baeAppPlayingTests` and `--bundle baeAppClosingTests` name the tests
+# that need a bae of their own: the first opens on a library playing an album
+# and restores its playback (the `baeAppPlaying` scheme and the `test
+# mac:app-playing` line), the second closes its library (the `baeApp` scheme and
+# the `test mac:app-closing` line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
 # build host only, since the UI tests open the app's windows.
 #
-# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -67,10 +73,12 @@ if [[ "${1:-}" == "--bundle" ]]; then
     case "${2:-}" in
     baeTests) ;;
     baeAppTests) BUNDLE_NAME=baeAppTests ;;
+    baeAppPlayingTests) BUNDLE_NAME=baeAppPlayingTests ;;
+    baeAppClosingTests) BUNDLE_NAME=baeAppClosingTests ;;
     baeUITests) BUNDLE_NAME=baeUITests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeTests, baeAppTests, baeUITests or baeShots" >&2
+        echo "--bundle takes baeTests, baeAppTests, baeAppPlayingTests, baeAppClosingTests, baeUITests or baeShots" >&2
         exit 2
         ;;
     esac
@@ -132,7 +140,8 @@ xcodebuild_tests() {
     local scheme tree
     case "$1" in
     baeTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
-    baeAppTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
+    baeAppTests | baeAppClosingTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
+    baeAppPlayingTests) scheme=baeAppPlaying tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeShots) scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}") ;;
     esac
     shift
@@ -162,8 +171,10 @@ status=0
 if [[ "$ACTION" != test-without-building ]]; then
     if [[ "$BUNDLE_NAME" == baeShots ]]; then
         xcodebuild_tests baeShots build-for-testing
-    elif [[ "$BUNDLE_NAME" == baeAppTests ]]; then
+    elif [[ "$BUNDLE_NAME" == baeApp*Tests ]]; then
+        # Both schemes of the started bae, since each runs the bundles it names.
         xcodebuild_tests baeAppTests build-for-testing
+        xcodebuild_tests baeAppPlayingTests build-for-testing
     else
         rm -rf "$UI_TEST_RUNNER"
         xcodebuild_tests baeTests build-for-testing
@@ -171,14 +182,22 @@ if [[ "$ACTION" != test-without-building ]]; then
     fi
 fi
 # The `baeApp` scheme starts the host app on a fresh home and the library
-# written here (bae-macos/bae/project.yml): 40 albums of 8 tracks, the oldest of 60, which every
-# grid test reads and none writes, and a watched folder of 200 import candidates.
-if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeAppTests ]]; then
+# written here (bae-macos/bae/project.yml), which the bundle's tests read and
+# none writes, but the playing bundle's Previous test, which moves playback and
+# so leaves its other tests to read the playing track from the bar: 40 albums of
+# 8 tracks, the oldest of 60. The bundle that plays an
+# album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
+# which has two seconds of pregap and follows a track of three. The others add
+# a watched folder of 200 import candidates, each stored state in turn.
+if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
     rm -rf /tmp/bae-app-tests
     mkdir -p /tmp/bae-app-tests/home
-    python3 - /tmp/bae-app-tests/library.json <<'PYTHON'
+    python3 - /tmp/bae-app-tests "$BUNDLE_NAME" <<'PYTHON'
 import json
 import sys
+import wave
+
+root, bundle = sys.argv[1], sys.argv[2]
 
 albums = [
     {
@@ -213,9 +232,50 @@ candidates = [
     }
     for index in range(200)
 ]
-watched_folders = [{"path": "/tmp/bae-app-tests/music", "candidates": candidates}]
-with open(sys.argv[1], "w") as file:
-    json.dump({"albums": albums, "watched_folders": watched_folders}, file)
+fixture = {"albums": albums, "watched_folders": []}
+
+if bundle == "baeAppPlayingTests":
+    # (title, seconds, pregap seconds) of each track of the playing album.
+    tracks = [
+        (f"Deep Track {number:02d}", 1, 0) for number in range(1, 37)
+    ] + [("Opening Track", 3, 0), ("Pregap Track", 10, 2)] + [
+        (f"Deep Track {number:02d}", 1, 0) for number in range(39, 41)
+    ]
+    sheet = 'FILE "disc.wav" WAVE\n'
+    seconds = 0
+
+    def position(total):
+        return f"{total // 60:02d}:{total % 60:02d}:00"
+
+    for number, (title, length, pregap) in enumerate(tracks, start=1):
+        sheet += f"  TRACK {number:02d} AUDIO\n    TITLE \"{title}\"\n"
+        if pregap > 0:
+            sheet += f"    INDEX 00 {position(seconds)}\n"
+            seconds += pregap
+        sheet += f"    INDEX 01 {position(seconds)}\n"
+        seconds += length
+    # Silent CD audio: 44.1 kHz, 16 bits, two channels.
+    with wave.open(f"{root}/disc.wav", "wb") as disc:
+        disc.setnchannels(2)
+        disc.setsampwidth(2)
+        disc.setframerate(44100)
+        disc.writeframes(bytes(seconds * 44100 * 4))
+    with open(f"{root}/disc.cue", "w") as file:
+        file.write(sheet)
+    fixture["playing"] = {
+        "title": "Playing Album",
+        "artists": ["Artist"],
+        "cue_sheet": f"{root}/disc.cue",
+        "track": 38,
+        "position_ms": 7000,
+    }
+else:
+    fixture["watched_folders"] = [
+        {"path": f"{root}/music", "candidates": candidates}
+    ]
+
+with open(f"{root}/library.json", "w") as file:
+    json.dump(fixture, file)
 PYTHON
 fi
 if [[ "$ACTION" != build-for-testing ]]; then

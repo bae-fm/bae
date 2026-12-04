@@ -57,9 +57,6 @@ extension GridWindow {
             of: window,
             subject: "the grid's window"
         )
-        func names(_ node: AccessibilityTree.Node) -> [String?] {
-            [node.title, node.description, node.titleElementWords]
-        }
         guard
             let node = tree.nodes.first(where: {
                 $0.role == role.rawValue && $0.enabled
@@ -72,9 +69,13 @@ extension GridWindow {
                 }
             throw ControlMissing(name: name, role: role, named: named)
         }
-        try click(
-            at: CGPoint(x: node.x + node.width / 2, y: node.y + node.height / 2)
-        )
+        try click(centerOf: node)
+    }
+
+    /// Clicks the middle of `node`.
+    func click(centerOf node: AccessibilityTree.Node) throws {
+        let middle = frame(of: node)
+        try click(at: CGPoint(x: middle.midX, y: middle.midY))
     }
 
     struct ControlMissing: Error, CustomStringConvertible {

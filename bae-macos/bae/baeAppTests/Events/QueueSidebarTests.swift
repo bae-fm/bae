@@ -1,0 +1,61 @@
+import Testing
+
+@testable import bae
+
+/// Opening and closing the queue sidebar narrows and widens the album grid,
+/// which re-lays its rows at another column count; the grid keeps the album
+/// that was on top on top, and goes on answering.
+@MainActor
+@Suite("The queue sidebar beside the grid")
+struct QueueSidebarTests {
+    @Test("Toggling the queue keeps the grid's top album")
+    func togglingTheQueueKeepsTheGridsTopAlbum() async throws {
+        try await GridWindow.open(.landscape) { run in
+            try await run.focus()
+            let recording = run.recording
+            @MainActor
+            func titles() -> [[String]] {
+                recording.cardRows().map { $0.map(\.title) }
+            }
+            try await run.scroll(to: .middle)
+            let before = titles()
+            try #require(before.count >= 2, "\(before)")
+
+            _ = try await run.toggleSidePane(opening: true)
+            // The narrower grid has fewer columns, so its top row is
+            // shorter.
+            try await Wait.until("the grid to narrow: \(before)") {
+                titles().first.map { $0.count < before[0].count } ?? false
+            }
+            let opened = titles()
+            // The album on top before is on top now.
+            let held = Set(opened[0])
+            #expect(
+                !held.isDisjoint(with: before[0] + before[1]),
+                "\(before) then \(opened)"
+            )
+
+            _ = try await run.toggleSidePane(opening: false)
+            try await Wait.until("the grid to widen: \(opened)") {
+                titles().first?.count == before[0].count
+            }
+            let closed = titles()
+            // Back at the column count it scrolled at, the top row is one it
+            // showed then, and holds the album the narrow grid had on top.
+            #expect(
+                closed[0] == before[0] || closed[0] == before[1],
+                "\(before) then \(closed)"
+            )
+            #expect(
+                !held.isDisjoint(with: closed[0]),
+                "\(opened) then \(closed)"
+            )
+
+            // Still answering: a card opens its album's detail.
+            _ = try await run.click(
+                card: closed[0][0],
+                expecting: UiTestEvent.detailOpened
+            )
+        }
+    }
+}

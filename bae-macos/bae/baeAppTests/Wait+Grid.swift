@@ -31,6 +31,22 @@ extension Wait {
             return false
         }
     }
+
+    /// Return once `condition` holds, read at once and at each idle of the
+    /// main run loop, in an autorelease pool of its own, and throw what
+    /// `nextIdle` throws when `end` passes first.
+    @MainActor
+    static func untilIdle(
+        before end: ContinuousClock.Instant,
+        file: StaticString,
+        line: UInt,
+        _ condition: @MainActor () throws -> Bool
+    ) async throws {
+        while true {
+            if try autoreleasepool(invoking: condition) { return }
+            try await nextIdle(before: end, file: file, line: line)
+        }
+    }
 }
 
 extension Wait.Notice {

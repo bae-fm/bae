@@ -72,8 +72,12 @@ nothing, so the script reads the run's result bundle and fails when a name ran
 no tests. It generates the Xcode project from `project.yml` first, so a test
 file added since the last generation runs.
 
-A UI test (baeUITests) launches the app, then clicks and types in its windows.
-Run one class with `builds app-build bae <branch> --test <Class>`, which runs
+A UI test (baeUITests) launches the app, then clicks and types in its windows
+with the OS's input. Only the few launch smoke tests are UI tests. The tests of
+the app's windows and menus run inside a bae that is already started, in a window
+of their own, driven by events sent to that window (baeAppTests, and the two
+bundles that need a bae of their own, baeAppPlayingTests and
+baeAppClosingTests). Run one class with `builds app-build bae <branch> --test <Class>`, which runs
 it on a build host, so its windows never cover the screen of the Mac you work
 at.
 
