@@ -587,7 +587,13 @@ extension ShotScene {
             -> MacPictureGallery.Pick
         {
             switch self {
-            case .sources: .source(.discogs, Self.address(.discogs, 1))
+            case .sources:
+                .source(
+                    MacPictureGallery.SourcePicture(
+                        source: .discogs,
+                        url: Self.address(.discogs, 1)
+                    )
+                )
             case .kept: .kept(pictureId: kept[1].pictureId)
             case .fetching, .offline: .kept(pictureId: kept[0].pictureId)
             case .added: .kept(pictureId: kept[2].pictureId)

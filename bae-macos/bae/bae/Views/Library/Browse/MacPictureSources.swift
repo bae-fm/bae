@@ -116,7 +116,9 @@ struct MacPictureSources: View {
     ) -> some View {
         let url = picture.url
         return Button {
-            pick = .source(source, url)
+            pick = .source(
+                MacPictureGallery.SourcePicture(source: source, url: url)
+            )
         } label: {
             RemotePicture(address: url)
                 .frame(width: pictureTileSize, height: pictureTileSize)
@@ -135,9 +137,13 @@ struct MacPictureSources: View {
                     RoundedRectangle(cornerRadius: ThemeRadius.cover)
                         .strokeBorder(Theme.accent, lineWidth: 2)
                         .opacity(
-                            pick?.key
-                                == MacPictureGallery.Pick.source(source, url)
-                                .key ? 1 : 0
+                            pick
+                                == .source(
+                                    MacPictureGallery.SourcePicture(
+                                        source: source,
+                                        url: url
+                                    )
+                                ) ? 1 : 0
                         )
                 }
         }

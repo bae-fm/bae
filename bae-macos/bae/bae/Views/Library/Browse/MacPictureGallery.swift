@@ -16,7 +16,13 @@ struct MacPictureGallery: View {
     /// shows at an address.
     enum Pick: Hashable {
         case kept(pictureId: String)
-        case source(BridgeFetchedSource, String)
+        case source(SourcePicture)
+    }
+
+    /// A picture a source shows: the source and its address.
+    struct SourcePicture: Hashable {
+        let source: BridgeFetchedSource
+        let url: String
     }
 
     @Environment(PersonEditorReads.self)
@@ -151,18 +157,22 @@ struct MacPictureGallery: View {
                         }
                     }
                 )
-            case .source(let source, let url):
+            case .source(let picked):
                 // The last pick stays, with its own flag, until the new pick's
                 // flag answers.
                 SubscriptionReader(
-                    id: Pick.source(source, url),
-                    subscribe: { reads.sourcePictureKept(artistId, url) },
+                    id: picked,
+                    subscribe: {
+                        reads.sourcePictureKept(artistId, picked.url)
+                    },
                     keepsLast: true,
                     content: { answer in
-                        if let answer,
-                            case .source(let source, let url) = answer.id
-                        {
-                            sourceDetail(source, url: url, kept: answer.value)
+                        if let answer {
+                            sourceDetail(
+                                answer.id.source,
+                                url: answer.id.url,
+                                kept: answer.value
+                            )
                         }
                     }
                 )
