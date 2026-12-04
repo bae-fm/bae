@@ -381,8 +381,8 @@ export declare function MacInvalidCandidateCard(props: { reason: string; cover?:
 export declare function MacImportTable(props: { children?: React.ReactNode }): React.ReactElement;
 export declare function MacImportTrackRow(props: { file?: string; start?: string; position?: string; title?: string; artist?: string; artistChip?: 'Library' | 'New'; inherited?: boolean; length?: string; listed?: string; playing?: boolean }): React.ReactElement;
 export declare function MacImportSheetCaption(props: { disc?: string; sheet?: string; bound?: string; unbound?: boolean }): React.ReactElement;
-export declare function MacFindOnline(props: { open?: 'Automatic' | 'Search'; discogsBar?: boolean; automatic?: 'not-started' | 'working' | 'failed' | 'nothing-found' | 'found'; sentence?: string; chips?: string; titleSearch?: string; offered?: string; dimmed?: string; children?: React.ReactNode }): React.ReactElement;
-export declare function MacIdentifierBand(props: { chips: string; titleSearch?: string; offered?: string; candidates?: 'folded' | 'shown'; open?: string }): React.ReactElement;
+export declare function MacFindOnline(props: { open?: 'Automatic' | 'Search'; discogsBar?: boolean; automatic?: 'unread' | 'not-started' | 'queued' | 'working' | 'failed' | 'failure-lines' | 'error' | 'nothing-found' | 'no-signals' | 'awaiting-catalog' | 'found'; sentence?: string; /** The reasons of `failure-lines`, separated by |, or the words of `error`. */ failures?: string; chips?: string; titleSearch?: string; offered?: string; scanning?: boolean; dimmed?: string; children?: React.ReactNode }): React.ReactElement;
+export declare function MacIdentifierBand(props: { chips: string; titleSearch?: string; /** The artwork is still being read: the chip that closes the band says so. */ scanning?: boolean; offered?: string; candidates?: 'folded' | 'shown'; open?: string }): React.ReactElement;
 /** Find online's pressings as one table: the albums (MacReleaseGroup) on one grid, with a column for each identifier kind the band found. */
 export declare function MacPressingTable(props: { kinds?: string; children?: React.ReactNode }): React.ReactElement;
 /** A found album's header in the table: its cover, title and artist, on a rule. */
@@ -390,7 +390,11 @@ export declare function MacReleaseCard(props: { title: string; artist?: string }
 /** A found album with its pressings, in a MacPressingTable. */
 export declare function MacReleaseGroup(props: { title: string; artist?: string; children?: React.ReactNode }): React.ReactElement;
 /** A found pressing, a row of the table: year, label, catalog number, country, format and details, a dot for each identifier kind that names it, and the chevron. */
-export declare function MacPressingRow(props: { year?: string; label?: string; catalog?: string; country?: string; format?: string; /** The lead record's details, comma-separated, each drawn as its own word. */ details?: string; /** The notes of the pressing's records, in italics after the details. */ notes?: string; matches?: string; inLibrary?: boolean; selected?: boolean }): React.ReactElement;
+export declare function MacPressingRow(props: { year?: string; label?: string; catalog?: string; country?: string; format?: string; /** The lead record's details, comma-separated, each drawn as its own word. */ details?: string; /** The notes of the pressing's records, in italics after the details. */ notes?: string; matches?: string; inLibrary?: boolean; selected?: boolean; /** The network read a pick waits on, as the step line says it. */ reading?: string; /** The run's own pick is being read in full. */ readingFull?: boolean }): React.ReactElement;
+/** The line closing the list when agreement set releases aside: their count, or Show fewer while they show. */
+export declare function MacNarrowedOut(props: { count?: number; shown?: boolean }): React.ReactElement;
+/** A line of words under a found pressing's row. */
+export declare function MacPressingNote(props: { warning?: boolean; children?: React.ReactNode }): React.ReactElement;
 export declare function MacImportBulk(props: { count?: number; ready?: number; running?: string; cloud?: boolean; to?: 'This Mac' | 'Cloud' }): React.ReactElement;
 export declare function MacModal(props: { width?: number; height?: number; children?: React.ReactNode }): React.ReactElement;
 export declare function MacModalHeader(props: { title: string; subtitle?: string; large?: boolean; children?: React.ReactNode }): React.ReactElement;
@@ -507,7 +511,7 @@ export declare function MacReleaseFields(props: { year?: string; media?: string;
 /** One file of a release: name and size; kind opens (a button that opens it), audio (with Play) or other; damaged says why the file is damaged. */
 export declare function MacReleaseFileRow(props: { name: string; size?: string; kind?: 'opens' | 'audio' | 'other'; damaged?: string }): React.ReactElement;
 /** One identifier the files state: label and value, or a dash, in the look off, on or found; or the title search's fields ("Artist=…,Title=…"). */
-export declare function MacIdentifierChip(props: { label?: string; value?: string; state?: 'off' | 'on' | 'found' | 'dash'; /** What follows the value while a lookup of it is out or has failed. */ trailing?: 'searching' | 'failed'; /** Why the lookup failed, on the warning's hover. */ reason?: string; toggles?: boolean; fields?: string; moreShown?: boolean; moreOpen?: boolean }): React.ReactElement;
+export declare function MacIdentifierChip(props: { label?: string; value?: string; state?: 'off' | 'on' | 'found' | 'dash'; /** What follows the value while a lookup of it is out or has failed. */ trailing?: 'searching' | 'reading' | 'waiting' | 'failed'; /** Why the lookup failed, on the warning's hover. */ reason?: string; toggles?: boolean; fields?: string; moreShown?: boolean; moreOpen?: boolean }): React.ReactElement;
 /** A pressing fact, each record's value followed by its catalog when the records differ ("1992:MusicBrainz|1993:Discogs"). */
 export declare function MacSourcedValue(props: { value: string }): React.ReactElement;
 /** One bulk action with how many selected folders it applies to; a child sits before the count. */

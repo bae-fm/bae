@@ -344,40 +344,52 @@
       // The Discogs bar is the shared notice: its title, what to do, Open settings and the × that dismisses it.
       props.discogsBar ? h('div', { style: { padding: 'var(--space-group)' } }, h(MacNotice, { tone: 'info', title: 'Add Discogs to find more pressings', subtitle: 'Many regional releases, reissues and vinyl pressings are only on Discogs. Tokens are free: create one in your Discogs account settings.', action: 'Open settings', dismiss: true })) : null,
       // Automatic's header ends in what its run has to say: the spinner while it works, the warning glyph when it failed, 0 when nothing matched.
-      head('Automatic', auto === 'working' ? h(MacSpinner, { size: 11 }) : auto === 'failed' ? h(StatusGlyph, { tone: 'warning', set: 'mac', size: 'small', weight: 'semibold', label: 'Failed' }) : auto === 'nothing-found' ? h(StatusChip, null, '0') : null),
-      open === 'Automatic' ? h('div', { className: 'bae-m-fo-body' }, automaticContent(auto, props.sentence, props.chips ? { chips: props.chips, titleSearch: props.titleSearch, offered: props.offered } : null, k)) : null,
+      head('Automatic', auto === 'working' ? h(MacSpinner, { size: 11 }) : auto === 'failed' || auto === 'failure-lines' || auto === 'error' ? h(StatusGlyph, { tone: 'warning', set: 'mac', size: 'small', weight: 'semibold', label: 'Failed' }) : auto === 'nothing-found' ? h(StatusChip, null, '0') : auto === 'queued' ? h(Glyph, { set: 'mac', name: 'clock', size: 'small', className: 'bae-muted', label: 'Queued' }) : auto === 'no-signals' || auto === 'awaiting-catalog' ? h('span', { className: 'bae-m-idchip-dashmark', role: 'img', 'aria-label': 'Nothing to run' }) : null),
+      open === 'Automatic' && auto !== 'unread' ? h('div', { className: 'bae-m-fo-body' }, automaticContent(auto, props.sentence, props.chips ? { chips: props.chips, titleSearch: props.titleSearch, offered: props.offered, scanning: props.scanning } : null, k, props.failures)) : null,
       h('div', { className: 'bae-divider' }),
       head('Search', null),
       open === 'Search' ? h('div', { className: 'bae-m-fo-body' }, k) : null);
   }
   // Automatic's section from its run's state: before any run, Search manually alone; otherwise the sentence over a rule, the run's identifier band (`band`, the band's props) over a rule, then No results, Search manually and the children (the way to answer) when nothing matched, or else the children (what the run found).
-  function automaticContent(auto, sentence, band, found) {
+  function automaticContent(auto, sentence, band, found, failures) {
     var searchManually = function (key) { return h(MacButton, { key: key }, 'Search manually'); };
-    if (auto === 'not-started') return h('div', { className: 'bae-m-fo-empty bae-m-fo-empty-alone' }, searchManually('s'));
+    var zone = function (key, below, content) { return h('div', { key: key, className: cx('bae-m-fo-empty', below ? 'bae-m-fo-empty-below' : 'bae-m-fo-empty-alone') }, content); };
+    if (auto === 'not-started') return zone('z', false, searchManually('s'));
+    // Before the run has a band: queued waits on the identification queue, and a folder with nothing to look up offers Search manually.
+    if (auto === 'queued') return zone('z', false, [h('span', { key: 'q', className: 'bae-muted' }, 'Queued to be identified'), h(MacButton, { key: 'c', size: 'small' }, 'Cancel')]);
+    if (auto === 'no-signals') return zone('z', false, [sentence ? h('span', { key: 't', style: { textAlign: 'center' } }, sentence) : h('span', { key: 't', className: 'bae-muted' }, 'No Disc ID, barcode, or catalog number found'), searchManually('s'), found]);
+    // A run bae broke on its own side: why, in the warning colour, and Retry.
+    if (auto === 'error') return zone('z', false, [h('span', { key: 't', className: 'bae-warning', style: { textAlign: 'center' } }, failures), h(MacButton, { key: 'r', kind: 'primary', size: 'small' }, 'Retry')]);
     return [
       sentence ? h('div', { key: 's' }, sentence) : null,
       sentence ? h('div', { key: 'r', className: 'bae-divider' }) : null,
       band ? h(MacIdentifierBand, Object.assign({ key: 'b' }, band)) : null,
       band ? h('div', { key: 'd', className: 'bae-divider' }) : null,
       auto === 'nothing-found' ? h('div', { key: 'n', className: 'bae-m-fo-empty bae-m-fo-empty-below' }, h('span', { className: 'bae-muted' }, 'No results'), searchManually('s'), found) : null,
-      auto === 'nothing-found' ? null : h(React.Fragment, { key: 'f' }, found)];
+      // A catalog number to turn on is all the folder offers: the band's chips, and below them only the way to answer.
+      auto === 'awaiting-catalog' ? h('div', { key: 'a', className: 'bae-m-fo-empty bae-m-fo-empty-below' }, found) : null,
+      // A lookup failed and the ones that answered found nothing: each failure no chip shows, a line each, with one Retry beneath.
+      auto === 'failure-lines' ? h('div', { key: 'l', className: 'bae-m-fo-failures' }, String(failures || '').split('|').filter(Boolean).map(function (f) { return h('div', { key: f, className: 'bae-m-fo-failure' }, h(StatusGlyph, { tone: 'warning', set: 'mac', size: 'small', weight: 'semibold', label: 'Failed' }), h('span', null, f)); }), h(MacButton, { kind: 'borderless' }, 'Retry')) : null,
+      auto === 'nothing-found' || auto === 'awaiting-catalog' || auto === 'failure-lines' ? null : h(React.Fragment, { key: 'f' }, found)];
   }
   // One identifier the folder's files state, in one of three looks (`state`): `off`, an outline, for an identifier the run leaves out, struck out or not yet put in, such as a catalog number the folder offers that no release confirms; `on` (the default), the hover fill, for one the run asks about; `found`, the accent's tint, for one that found releases. `dash`: a dash after the label for an identifier the files leave out, with no fill and no ring.
   // The label is in the chip type, the value on a dark inset of the chip's fill in the detail type. A chip of several values (" · "-separated, the files' ISRCs) shows the first, then a +N button that opens a popover listing every one, a line each; `moreShown` draws that popover open, after the chip. The band sets `moreOpen` instead, which shows the button open and leaves the popover to the band.
   // `toggles`: the chip is a button that leaves its identifier out of the run or puts it back. `fields`: the title search's words, "Artist=…,Title=…", each name followed by its field in place of the label and value.
   // `trailing`: what follows the value while a lookup of it is out or has failed, in the chip's look: `searching`, Searching… in the chip type in tertiary text; `failed`, the warning status glyph (`reason` on hover) and the Retry button, arrow.clockwise in the accent, a compact space apart, both at the small icon size.
+  // The words a chip carries while what feeds it is out: a catalog asked about its value (`searching`), the Disc ID or the ISRCs still being read off the folder (`reading`), the title search waiting on the identifiers' lookups (`waiting`).
+  var WAITS = { searching: 'Searching…', reading: 'Reading…', waiting: 'Waiting…' };
   function MacIdentifierChip(props) {
     var st = props.state || 'on';
     var values = String(props.value || '').split(' · '), several = values.length > 1;
     // A chip that toggles is one button, which VoiceOver reads as its parts with a comma between: "Barcode, 0 41234 56789 2", then Searching… while a lookup is out.
-    var name = props.toggles ? [props.label, props.value, props.trailing === 'searching' ? 'Searching…' : null].filter(Boolean).join(', ') : null;
+    var name = props.toggles ? [props.label, props.value, WAITS[props.trailing]].filter(Boolean).join(', ') : null;
     var moreOpen = !!(props.moreShown || props.moreOpen);
     var label = function (key, text) { return h('span', { key: key, className: 'bae-m-idchip-name' }, text); };
     var fields = props.fields ? list(props.fields).map(function (f) { var q = f.split('='); return [label('n' + q[0], q[0]), h('input', { key: 'f' + q[0], type: 'text', className: 'bae-m-idchip-value bae-m-idchip-field', defaultValue: q[1] || '', 'aria-label': q[0], spellCheck: false })]; }) : null;
     var content = fields || [label('l', props.label),
-      st === 'dash' ? h('span', { key: 'd', className: 'bae-m-idchip-dashmark' }) : h('span', { key: 'v', className: 'bae-m-idchip-value' }, values[0]),
+      st === 'dash' ? h('span', { key: 'd', className: 'bae-m-idchip-dashmark' }) : props.value ? h('span', { key: 'v', className: 'bae-m-idchip-value' }, values[0]) : null,
       several ? h('span', { key: 'm', className: cx('bae-m-idchip-more', moreOpen && 'bae-m-idchip-more-open') }, h('button', { type: 'button', className: 'bae-plainbtn', 'aria-expanded': moreOpen }, '+' + (values.length - 1))) : null];
-    var trail = props.trailing === 'searching' ? h('span', { key: 't', className: 'bae-m-idchip-wait' }, 'Searching…')
+    var trail = WAITS[props.trailing] ? h('span', { key: 't', className: 'bae-m-idchip-wait' }, WAITS[props.trailing])
       : props.trailing === 'failed' ? h('span', { key: 't', className: 'bae-m-idchip-failed' },
           h('span', { className: 'bae-m-idchip-warn', title: props.reason || null }, h(StatusGlyph, { tone: 'warning', set: 'mac', size: 'small', weight: 'semibold', label: 'Failed' })),
           h(Glyph, { set: 'mac', name: 'retry', size: 'small', className: 'bae-accent', button: 'Retry' }))
@@ -403,9 +415,10 @@
     var offered = list(props.offered), shown = props.candidates === 'shown';
     return h('div', { className: 'bae-m-band' },
       parts.map(chip),
-      title ? h(MacIdentifierChip, { key: 't', fields: 'Artist=' + title[0] + ',Title=' + (title[1] || ''), state: title[2] || 'found' }) : null,
+      title ? h(MacIdentifierChip, { key: 't', fields: 'Artist=' + title[0] + ',Title=' + (title[1] || ''), state: title[2] || 'found', trailing: title[3] || null }) : null,
       shown ? offered.map(function (n, i) { return chip(['Catalog #', n, 'off'], 'c' + i); }) : null,
       offered.length ? h('button', { type: 'button', className: 'bae-plainbtn', title: 'Catalog numbers found in the folder that no release confirms' }, h(StatusChip, null, shown ? 'Show fewer' : '+' + offered.length + ' more')) : null,
+      props.scanning ? h('span', { key: 'a', className: 'bae-m-idchip-scanning' }, h('span', { className: 'bae-m-idchip-wait' }, 'Reading artwork…')) : null,
       opened ? valuesPopover(opened[1].split(' · ')) : null);
   }
   // Every catalog that describes a release, as a wrapped row of links to each catalog's page, in the order core lists them (`records`: catalog names, comma-separated).
@@ -469,7 +482,18 @@
       cell('f', 'bae-m-tertiary', sv(props.format)),
       h('span', { className: 'bae-m-prow-cell bae-m-prow-details' }, details.length ? h('span', { className: 'bae-m-tertiary bae-m-prow-details-line', style: { gridTemplateColumns: tracks } }, details) : null),
       kinds.map(function (k) { return h('span', { key: 'k' + k, className: 'bae-m-prow-mark' }, matches.indexOf(k) >= 0 ? h('span', { className: 'bae-m-prow-dot', role: 'img', 'aria-label': k }) : null); }),
-      h('span', { className: 'bae-m-prow-chevron' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [11, null], className: props.selected ? 'bae-accent' : 'bae-m-tertiary' })));
+      h('span', { className: 'bae-m-prow-chevron' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [11, null], className: props.selected ? 'bae-accent' : 'bae-m-tertiary' })),
+      props.reading ? h('div', { className: 'bae-m-prow-step' }, h(MacProgress, { label: props.reading })) : null,
+      props.readingFull ? h('div', { className: 'bae-m-prow-step bae-muted' }, 'Reading the release in full…') : null);
+  }
+  // The line closing Find online's list of a run whose agreement set releases aside: closed, it counts them ("3 more releases", `count`); open (`shown`), it reads Show fewer, and every release set aside is on its album's card above it. A disclosure's chevron leads, pointing right closed and down open.
+  function MacNarrowedOut(props) {
+    var n = Number(props.count || 3);
+    return h('button', { type: 'button', className: 'bae-plainbtn bae-m-narrowed', 'aria-expanded': !!props.shown }, h(Glyph, { set: 'mac', name: 'down', point: props.shown ? null : 'forward', size: 'small' }), props.shown ? 'Show fewer' : n + ' more releases');
+  }
+  // A line of words under a found pressing's row, in the detail type, set in to the row's text: `warning` says why the release found was not picked for the folder, in the warning colour; otherwise the words are tertiary, as a source's missing results are.
+  function MacPressingNote(props) {
+    return h('div', { className: cx('bae-m-pnote', props.warning ? 'bae-warning' : 'bae-m-tertiary') }, props.children);
   }
   // One bulk action: its name, then how many of the selected folders it applies to (`count`), dimmed when none. `strong` sets the name in the strong type and the count in the accent, for Import and Combine. `to`: where the import goes, Import's destination pop-up, before the count; the row's button then holds only the name, so the pop-up is a control of its own.
   function MacBulkActionRow(props) {

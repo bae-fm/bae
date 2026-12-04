@@ -10,6 +10,8 @@ Of several values, separated by " · ", as the ISRC chip holds, the chip shows t
   - `found`: the accent at 26%, with the name in primary text at 75% and the value in primary text, for an identifier that found releases.
   - `dash`: a dash after the name for an identifier the files leave out, with no fill and no ring.
 - `trailing`: what follows the value while a lookup of it is out or has failed, in any look but `dash`, as core says.
+  - `reading`: Reading… in the same words and colour, for a Disc ID or ISRC chip that holds no value yet.
+  - `waiting`: Waiting… for the title search chip, until the identifiers' lookups answer.
   - `searching`: Searching… in the chip type in tertiary text, while a catalog is still being asked about the value.
   - `failed`: the warning status glyph, whose `reason` shows on hover, then the Retry button, arrow.clockwise in the accent, which asks again only the lookups that failed. Both are at the small icon size, a compact space apart. The Retry glyph's frame is 14 points tall, so a failed chip is 20 points tall where the others are 19.
 - `toggles`: the chip is a button. Pressing it leaves its identifier out of the run, or puts back one left out. The button reports no pressed state: the look shows it.

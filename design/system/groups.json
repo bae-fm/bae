@@ -643,7 +643,9 @@
               "MacPressingTable",
               "MacReleaseGroup",
               "MacReleaseCard",
-              "MacPressingRow"
+              "MacPressingRow",
+              "MacNarrowedOut",
+              "MacPressingNote"
             ]
           },
           {

@@ -76,6 +76,9 @@
 .bae-m-fo-empty-below { margin-block: calc(-1 * var(--space-group)); }
 .bae-m-fo-status { margin-left: auto; display: inline-flex; align-items: center; }
 .bae-m-fo-body { display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-inline) var(--space-group) var(--space-group); }
+.bae-m-fo-failures { display: flex; flex-direction: column; gap: var(--space-compact); padding: var(--space-section) var(--space-edge); margin: calc(-1 * var(--space-group)) calc(-1 * var(--space-group)) calc(-1 * var(--space-group)); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-fo-failure { display: flex; align-items: flex-start; gap: var(--space-related); }
+.bae-m-fo-failures > button { align-self: flex-start; }
 .bae-m-band { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-compact); }
 /* A chip: its label in the chip type, then its value on a dark inset of the chip's fill, in the detail type. Off is an outline, on the hover fill, found the accent's tint. */
 .bae-m-idchip { display: inline-flex; align-items: center; flex-wrap: wrap; max-width: 100%; box-sizing: border-box; gap: var(--space-compact); padding: calc(var(--space-line) + var(--space-hairline)) calc(var(--space-compact) + var(--space-hairline)); border-radius: var(--radius-chip); text-align: start; }
@@ -91,6 +94,7 @@
 .bae-m-idchip-dashmark { width: 8px; height: 1.5px; background: var(--hairline-strong); }
 /* What follows a value while a lookup of it is out or has failed: Searching… in the chip type in tertiary text, whatever the look; or the warning glyph and Retry, a compact space apart. The toggle of a chip that offers Retry draws as its parts, in the chip's own row. */
 .bae-m-idchip-wait { font: var(--type-chip-weight) var(--type-chip-size)/var(--type-chip-line-height) var(--font-sans); color: var(--text-tertiary); white-space: nowrap; }
+.bae-m-idchip-scanning { display: inline-flex; align-items: center; padding: var(--space-line) var(--space-compact); border-radius: var(--radius-chip); background: var(--hover); }
 .bae-m-idchip-failed { display: inline-flex; align-items: center; gap: var(--space-compact); }
 .bae-m-idchip-warn { display: inline-flex; }
 .bae-m-idchip-toggle { display: contents; }
@@ -207,3 +211,8 @@
 .bae-m-iempty-art { margin-bottom: calc(var(--space-section) - var(--space-group)); }
 .bae-m-iempty-line { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-iempty-actions { display: flex; gap: var(--space-related); }
+
+/* A pressing row's read line sits under the row's cells, on the row's whole width. */
+.bae-m-prow-step { grid-column: 1 / -1; margin-top: calc(-1 * var(--space-line)); padding-bottom: var(--space-related); }
+.bae-m-narrowed { display: flex; align-items: center; gap: var(--space-inline); color: var(--text-secondary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-pnote { padding-left: var(--space-related); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
