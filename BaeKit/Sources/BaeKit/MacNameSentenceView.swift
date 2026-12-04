@@ -64,6 +64,9 @@
         }
 
         var onOpen: (BridgePersonLink) -> Void = { _ in }
+        private let words: NSTextStorage
+        private let textLayout: NSLayoutManager
+        private let textBox: NSTextContainer
         private var links: [Link] = []
         private var hovered: Int?
         private var pointerOver: String?
@@ -77,6 +80,9 @@
             container.lineFragmentPadding = 0
             storage.addLayoutManager(layout)
             layout.addTextContainer(container)
+            self.words = storage
+            self.textLayout = layout
+            self.textBox = container
             super.init(frame: .zero, textContainer: container)
             drawsBackground = false
             isEditable = false
@@ -148,7 +154,7 @@
             }
             self.links = links
             self.pointerOver = pointerOver
-            textStorage?.setAttributedString(attributed)
+            words.setAttributedString(attributed)
             refreshUnderlines()
             invalidateIntrinsicContentSize()
             window?.invalidateCursorRects(for: self)
@@ -157,67 +163,58 @@
         /// The size of the text laid out in `width`, or on one line when
         /// `width` is nil.
         func size(fitting width: CGFloat?) -> CGSize {
-            guard let container = textContainer, let layout = layoutManager
-            else {
-                preconditionFailure("a text view made in code has a layout")
-            }
-            container.size = NSSize(
-                width: width ?? CGFloat.greatestFiniteMagnitude,
+            // A proposal that is not a finite width, which SwiftUI makes while
+            // it measures, asks for the text on one line.
+            let wrapAt = width.flatMap { $0.isFinite ? $0 : nil }
+            textBox.size = NSSize(
+                width: wrapAt ?? CGFloat.greatestFiniteMagnitude,
                 height: CGFloat.greatestFiniteMagnitude
             )
-            layout.ensureLayout(for: container)
-            let used = layout.usedRect(for: container)
-            let size = CGSize(
-                width: ceil(width ?? used.width),
+            textLayout.ensureLayout(for: textBox)
+            let used = textLayout.usedRect(for: textBox)
+            return CGSize(
+                width: ceil(wrapAt ?? used.width),
                 height: ceil(used.height)
             )
-            frame.size = size
-            return size
         }
 
         /// How far down the first line the baseline is.
         var firstBaseline: CGFloat {
-            guard let layout = layoutManager, layout.numberOfGlyphs > 0 else {
-                return 0
-            }
-            let line = layout.lineFragmentRect(
+            let line = textLayout.lineFragmentRect(
                 forGlyphAt: 0,
                 effectiveRange: nil
             )
-            return line.minY + layout.location(forGlyphAt: 0).y
+            return line.minY + textLayout.location(forGlyphAt: 0).y
         }
 
         private func refreshUnderlines() {
-            guard let storage = textStorage else { return }
-            storage.beginEditing()
+            words.beginEditing()
             for (index, link) in links.enumerated() {
                 let under = index == hovered || link.name == pointerOver
                 if under {
-                    storage.addAttribute(
+                    words.addAttribute(
                         .underlineStyle,
                         value: NSUnderlineStyle.single.rawValue,
                         range: link.range
                     )
                 }
                 else {
-                    storage.removeAttribute(.underlineStyle, range: link.range)
+                    words.removeAttribute(.underlineStyle, range: link.range)
                 }
             }
-            storage.endEditing()
+            words.endEditing()
         }
 
         /// The link under `point`, in this view's coordinates.
         private func link(at point: NSPoint) -> Int? {
-            guard let layout = layoutManager, let container = textContainer,
-                layout.numberOfGlyphs > 0
-            else { return nil }
-            let glyph = layout.glyphIndex(for: point, in: container)
+            if links.isEmpty { return nil }
+            let glyph = textLayout.glyphIndex(for: point, in: textBox)
             let glyphs = NSRange(location: glyph, length: 1)
             guard
-                layout.boundingRect(forGlyphRange: glyphs, in: container)
+                textLayout.boundingRect(forGlyphRange: glyphs, in: textBox)
                     .contains(point)
             else { return nil }
-            let character = layout.characterIndexForGlyph(at: glyph)
+            let character = textLayout.characterIndexForGlyph(at: glyph)
             return links.firstIndex { NSLocationInRange(character, $0.range) }
         }
 
@@ -225,6 +222,17 @@
             guard index != hovered else { return }
             hovered = index
             refreshUnderlines()
+        }
+
+        /// The text wraps where the view is placed, which can differ from the
+        /// width last proposed while SwiftUI measured.
+        override func layout() {
+            super.layout()
+            if bounds.width > 0, textBox.size.width != bounds.width {
+                textBox.size.width = bounds.width
+                needsDisplay = true
+                window?.invalidateCursorRects(for: self)
+            }
         }
 
         override func mouseMoved(with event: NSEvent) {
@@ -245,20 +253,18 @@
         }
 
         override func resetCursorRects() {
-            guard let layout = layoutManager, let container = textContainer
-            else { return }
             for link in links {
-                let glyphs = layout.glyphRange(
+                let glyphs = textLayout.glyphRange(
                     forCharacterRange: link.range,
                     actualCharacterRange: nil
                 )
-                layout.enumerateEnclosingRects(
+                textLayout.enumerateEnclosingRects(
                     forGlyphRange: glyphs,
                     withinSelectedGlyphRange: NSRange(
                         location: NSNotFound,
                         length: 0
                     ),
-                    in: container
+                    in: textBox
                 ) { rect, _ in
                     self.addCursorRect(rect, cursor: .pointingHand)
                 }
