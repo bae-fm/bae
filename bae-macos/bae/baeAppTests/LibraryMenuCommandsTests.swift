@@ -64,7 +64,6 @@ struct LibraryMenuCommandsTests {
         #expect(try !valid("goToNowPlaying:"), "nothing is playing")
 
         // The library's 40 albums are counted.
-        target.libraryBrowseSession.start()
         try await Wait.until { target.libraryBrowseSession.canShuffle == true }
         #expect(try valid("shuffleLibrary:"))
 

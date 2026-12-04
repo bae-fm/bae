@@ -256,6 +256,13 @@ final class GridWindow {
             Issue.record(error, "the recording's folder was not removed")
         }
         for restore in cleanups.reversed() { restore() }
+        await Self.putBack(target)
+    }
+
+    /// Puts back what a test touched of the app's view state that the
+    /// session keeps, and waits for the views of the closed window to go
+    /// before the next window opens.
+    static func putBack(_ target: MainAppMenuTarget) async {
         let uiStore = target.uiStore
         let session = target.libraryBrowseSession
         uiStore.selectAlbum(nil)

@@ -19,6 +19,17 @@ extension HostedAlbumGrid {
         return delivery.rows.map(\.album.id)
     }
 
+    /// The list the app's library session reads its albums from, once it
+    /// has one.
+    static func appList(of target: MainAppMenuTarget) async throws -> AlbumList
+    {
+        let session = target.libraryBrowseSession
+        try await Wait.until("the library's albums to be listed", within: 20) {
+            session.albums.shown != nil
+        }
+        return try #require(session.albums.shown).list
+    }
+
     /// The library's album grid drawn by `grid` from the session's own list
     /// and grid state, in a 1180 by 720 window with the app's stores, as the
     /// library draws it. The caller runs inside `GridHost.alone`, and closes
@@ -31,58 +42,35 @@ extension HostedAlbumGrid {
             preconditionFailure("the library closed while a test began")
         }
         let session = target.libraryBrowseSession
-        session.start()
         try await Wait.until("the library's albums to be listed", within: 20) {
             session.albums.shown != nil
         }
         let source = try #require(session.albums.shown)
-        await source.list.waitForAnswers()
         let view = AnyView(
             grid(source, session.albumGrid)
                 .layerEnvironment { app.installEnvironment($0) }
         )
-        let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
-        let host = NSHostingView(rootView: view)
-        host.frame = frame
-        let window = NSWindow(
-            contentRect: frame,
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        window.animationBehavior = .none
-        window.contentView = host
-        window.orderFront(nil)
-        let hosted = HostedAlbumGrid(
-            window: window,
-            host: host,
+        let hosted = show(
+            view,
             uiStore: target.uiStore,
-            // The real list reports no count of its reads: its own wait
-            // for them is `waitForAnswers`.
+            // The real list reports no count of its reads: `settleAnswered`
+            // waits for them.
             answers: UnansweredCount()
         )
-        try await hosted.settle()
+        try await hosted.settleAnswered(source.list)
         return hosted
+    }
+
+    /// `settle`, after the reads the app's list opened last have answered.
+    func settleAnswered(_ list: AlbumList) async throws {
+        await list.waitForAnswers()
+        try await settle()
     }
 
     /// Closes the window and puts the session's view state back.
     func closeInApp(target: MainAppMenuTarget) async {
         window.close()
         window.contentView = nil
-        uiStore.selectAlbum(nil)
-        let session = target.libraryBrowseSession
-        session.albumSelection.clear()
-        session.startGridFromNothing()
-        do {
-            try await Wait.nextIdle(
-                before: ContinuousClock.now.advanced(by: .seconds(5)),
-                file: #filePath,
-                line: #line
-            )
-        }
-        catch {
-            Issue.record(error, "the closed grid's views did not go within 5 s")
-        }
+        await GridWindow.putBack(target)
     }
 }

@@ -261,10 +261,10 @@ struct AlbumGridRevealTests {
                 trackId: "\(albums.far)-t28"
             )
             try await hosted.untilScrolled()
-            try await hosted.settle()
+            try await hosted.settleAnswered(albums.list)
             #expect(stage.revealing == "\(albums.far)-t28")
             hosted.uiStore.closeAlbumDetail()
-            try await hosted.settle()
+            try await hosted.settleAnswered(albums.list)
 
             // Opening the album again later reveals and flashes nothing.
             hosted.uiStore.selectAlbum(albums.far)
@@ -272,7 +272,7 @@ struct AlbumGridRevealTests {
             try await Wait.until {
                 stage.rowFrames["\(albums.far)-t29"] != nil
             }
-            try await hosted.settle()
+            try await hosted.settleAnswered(albums.list)
             #expect(stage.revealing == nil)
             #expect(stage.flashed == nil)
         }
@@ -286,7 +286,7 @@ struct AlbumGridRevealTests {
             try await Wait.until {
                 stage.rowFrames["\(albums.far)-t0"] != nil
             }
-            try await hosted.settle()
+            try await hosted.settleAnswered(albums.list)
 
             #expect(stage.flashed == nil)
         }
@@ -314,12 +314,12 @@ extension AlbumGridRevealTests {
     @Test("a reveal of an album the grid has no card of ends where it is")
     func albumWithNoCardEndsReveal() async throws {
         let stage = Stage()
-        try await withGrid(stage) { hosted, _ in
+        try await withGrid(stage) { hosted, albums in
             let top = try #require(hosted.scrollView).contentView.bounds
                 .origin
 
             hosted.uiStore.navigateToAlbum("no-such-album")
-            try await hosted.settle()
+            try await hosted.settleAnswered(albums.list)
 
             #expect(
                 try #require(hosted.scrollView).contentView.bounds.origin
@@ -343,9 +343,9 @@ extension AlbumGridRevealTests {
         let target = try await GridHost.library()
         return try await GridHost.alone {
             target.libraryBrowseSession.startGridFromNothing()
-            target.libraryBrowseSession.start()
             let ids = Albums(
-                ids: try await HostedAlbumGrid.albumIds(of: target)
+                ids: try await HostedAlbumGrid.albumIds(of: target),
+                list: try await HostedAlbumGrid.appList(of: target)
             )
             target.uiStore.selectAlbum(open.map { ids.ids[$0] })
             let hosted = try await HostedAlbumGrid.hostInApp(target: target) {
@@ -369,6 +369,8 @@ extension AlbumGridRevealTests {
     /// far one is two thirds down, below the first window of rows.
     struct Albums {
         let ids: [String]
+        /// The app's own list the grid draws.
+        let list: AlbumList
         var first: String { ids[0] }
         var far: String { ids[ids.count * 2 / 3] }
     }

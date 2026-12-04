@@ -117,6 +117,17 @@ struct HostedAlbumGrid {
             uiStore: uiStore,
             library: library
         )
+        let hosted = Self.show(view, uiStore: uiStore, answers: answers)
+        try await hosted.settle()
+        return hosted
+    }
+
+    /// `view` in a 1180 by 720 window, on screen.
+    static func show(
+        _ view: AnyView,
+        uiStore: UiStore,
+        answers: UnansweredCount
+    ) -> HostedAlbumGrid {
         let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
         let host = NSHostingView(rootView: view)
         host.frame = frame
@@ -130,14 +141,12 @@ struct HostedAlbumGrid {
         window.animationBehavior = .none
         window.contentView = host
         window.orderFront(nil)
-        let hosted = HostedAlbumGrid(
+        return HostedAlbumGrid(
             window: window,
             host: host,
             uiStore: uiStore,
             answers: answers
         )
-        try await hosted.settle()
-        return hosted
     }
 
     /// Where the grid's views are and where it is scrolled to.
