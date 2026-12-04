@@ -302,8 +302,7 @@ extension MotionRecording.Pixels {
     ) -> ClosedRange<Int>? {
         func matches(_ x: Int) -> Bool {
             x >= 0 && x < width
-                && zip(self.colour(x: x, y: y), colour)
-                    .allSatisfy { abs(Int($0) - Int($1)) <= 6 }
+                && Self.similar(self.colour(x: x, y: y), colour)
         }
         guard matches(column) else { return nil }
         var left = column
