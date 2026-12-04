@@ -29,7 +29,9 @@ struct MacPersonPage: View {
     private var columnWidth: CGFloat = 0
 
     private static var pictureSize: CGFloat { 120 }
-    private static var sidebarWidth: CGFloat { 180 }
+    /// The sidebar's width: its links' 150-point column and the 24 points
+    /// the board pads it on the right, where the page's menu ends.
+    private static var sidebarWidth: CGFloat { 174 }
 
     var body: some View {
         // The clear base keeps the card's size while no value has arrived.
@@ -80,7 +82,7 @@ struct MacPersonPage: View {
     private var page: some View {
         if let head = reader.head {
             ScrollView {
-                HStack(alignment: .top, spacing: ThemeSpace.section) {
+                HStack(alignment: .top, spacing: ThemeSpace.page) {
                     LazyVStack(
                         alignment: .leading,
                         spacing: 0,
@@ -128,7 +130,11 @@ struct MacPersonPage: View {
                         .offset(y: -6)
                     }
                     .frame(width: Self.sidebarWidth)
+                    // The board lists the sidebar before the page's text.
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(1)
                 }
+                .padding(.trailing, ThemeSpace.edge)
             }
             .reportsHeaderScroll()
         }
