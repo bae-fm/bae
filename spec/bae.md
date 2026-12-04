@@ -6911,7 +6911,8 @@ leaves the inspector and the actions' targets as it leaves the list, including
 while an action's confirmation or folder prompt is open.
 
 **The Storage manager's inspector** shows the release's files and its entries
-in the download, export and upload queues as they stand together. The
+in the download, export and upload queues as they stand together. With no
+release selected, or several, it says *Select a release*. The
 Storage Manager's queue controls apply to the whole queue (§4.2). For an
 upload, the inspector counts files uploading, queued and stored, omits
 zero counts and offers cancellation. While files are moving, it shows

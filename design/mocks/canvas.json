@@ -2674,6 +2674,46 @@
    "x": 1180,
    "y": 240
   },
+  "mac.storage.window.release-selected.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: a release selected, with its files only",
+   "w": 1100,
+   "x": 0,
+   "y": 11614
+  },
+  "mac.storage.window.inspector-empty.dc.html": {
+   "h": 660,
+   "page": "storage",
+   "title": "MacOS: the inspector open with no release selected",
+   "w": 1100,
+   "x": 1180,
+   "y": 11614
+  },
+  "mac.storage.window.compact.dc.html": {
+   "h": 400,
+   "page": "storage",
+   "title": "MacOS: a narrow, short Storage Manager",
+   "w": 700,
+   "x": 2360,
+   "y": 11614
+  },
+  "mac.storage.window.columns-narrowed.dc.html": {
+   "h": 400,
+   "page": "storage",
+   "title": "MacOS: Storage Manager with narrowed columns, 700 wide",
+   "w": 700,
+   "x": 3140,
+   "y": 11614
+  },
+  "mac.storage.window.columns-narrow.dc.html": {
+   "h": 600,
+   "page": "storage",
+   "title": "MacOS: Storage Manager with narrowed columns beside the inspector",
+   "w": 940,
+   "x": 3920,
+   "y": 11614
+  },
   "mac.storage.window.loading.dc.html": {
    "h": 660,
    "page": "storage",
@@ -9320,6 +9360,11 @@
   "mac.library.composers.none.dc.html",
   "mac.storage.window.dc.html",
   "mac.storage.window.uploading-inspector.dc.html",
+  "mac.storage.window.release-selected.dc.html",
+  "mac.storage.window.inspector-empty.dc.html",
+  "mac.storage.window.compact.dc.html",
+  "mac.storage.window.columns-narrowed.dc.html",
+  "mac.storage.window.columns-narrow.dc.html",
   "mac.storage.window.file-selected.dc.html",
   "mac.storage.window.pinning.dc.html",
   "mac.storage.release-menu.dc.html",
