@@ -107,6 +107,46 @@ extension ShotScene {
         }
     }
 
+    /// The Artists list while the selected artist's page is still reading:
+    /// the page's read answers nothing, so the pane shows its empty page.
+    static let artistsReadingScene = ShotScene(
+        id: "mac.library.artists.reading",
+        size: CGSize(width: 1200, height: 760),
+        frame: .window(title: "bae", titleBar: .hidden)
+    ) {
+        let uiStore = UiStore()
+        uiStore.setLibraryBrowserMode(.artists)
+        let artists = [
+            ("Juno Vale", 3), ("Mara Quill", 4),
+            ("Northlight String Quartet", 2), ("Odile Fen", 2),
+            ("Tomas Brell", 1),
+        ]
+        .map { artistSummary($0.0, albums: UInt64($0.1)) }
+        let library = Library(
+            artistList: { _ in
+                .fixed(artists, answers: UnansweredCount())
+            },
+            artistDetail: {
+                .fixed(answers: UnansweredCount()) { _ in nil }
+            },
+            playlists: LibraryView.noPlaylists
+        )
+        let session = LibraryBrowseSession(library: library, uiStore: uiStore)
+        session.start()
+        session.selectArtist("Juno Vale")
+        let images = coverStore()
+        let window = ShotScenes.libraryWindow(
+            uiStore: uiStore,
+            backing: LibraryBacking(library: library, session: session),
+            playbackStore: boardPlayback(),
+            images: images,
+            size: CGSize(width: 1200, height: 760)
+        )
+        return ShotStage(window, images: images) {
+            session.artists.list?.delivered != nil
+        }
+    }
+
     /// The albums the boards' grid lists, in their order, with `first`'s
     /// title and year on the first card when a board opens another album.
     static func boardAlbums(
