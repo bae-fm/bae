@@ -7089,9 +7089,10 @@ category's line and the detail are what its *Details* opens. The notice's
 button is the fix: a failed listing, open or reset offers *Retry*, which runs
 the step again, when its category offers *Retry*, and no line tells the person
 to try again. A step that no button can run again says in a line under its
-title what is wrong, or what the person can do: when bae could not start, "bae
-cannot set itself up on this device."; under "Could not open secure storage",
-"Without it, bae cannot open any library."; and when bae cannot read its
+title what is wrong and what the person can do: when bae could not start, "bae
+cannot set itself up on this device. Restart the device, then open bae
+again."; under "Could not open secure storage", "Without it, bae cannot open
+any library. Restart the device, then open bae again."; and when bae cannot read its
 sign-in settings, "Sign-in unavailable" over "This copy of bae cannot sign in
 to Dropbox or OneDrive. Reinstall bae.". A listing fails as a configuration to fix
 when a folder or a file under it can't be read, as deleting fails when it

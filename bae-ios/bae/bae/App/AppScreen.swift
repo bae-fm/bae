@@ -86,7 +86,7 @@ enum Recovery {
 }
 
 /// A step of bringing a library up that can fail, which titles its failure
-/// and, at launch, says what is wrong.
+/// and, at launch, says what is wrong and what the person can do.
 enum FailedStep: Equatable {
     /// Building bae's directory or the host at launch.
     case startup
@@ -113,10 +113,10 @@ enum FailedStep: Equatable {
         }
     }
 
-    /// What is wrong, in the person's language, for a step whose title
-    /// doesn't say it: bae couldn't set itself up at launch. Every other
-    /// step's title says what failed, its Details why, and its screen's
-    /// button is the fix.
+    /// What is wrong and what the person can do, in the person's language,
+    /// for the step no button can run again: bae couldn't set itself up at
+    /// launch. Every other step's title says what failed, its Details why,
+    /// and its screen's button is the fix.
     var line: String? {
         switch self {
         case .startup: localizedCoreString("ui.load_error.startup.line")

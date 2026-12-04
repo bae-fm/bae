@@ -5,9 +5,9 @@ import uniffi.bae_bridge.BridgeException
 /**
  * The step of bringing a library up that failed. A failure screen titles the
  * failure by its step through shared `ui.load_error` catalog keys. A launch
- * step says what is wrong in a line under the title, since no button can fix
- * it; every other step's title says what failed and its screen's button is the
- * fix.
+ * step says what is wrong and what the person can do in a line under the
+ * title, since no button can run the launch again; every other step's title
+ * says what failed and its screen's button is the fix.
  */
 sealed class FailedStep(
     val titleKey: String,

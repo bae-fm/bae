@@ -17,7 +17,7 @@ body{margin:0}
 </helmet>
 <x-import component-from-global-scope="Bae.IosScreen">
   <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; padding: var(--space-page) var(--space-edge)">
-    <x-import component-from-global-scope="Bae.IosNotice" tone="danger" layout="centered" quiet="{{yes}}" title="bae could not start" subtitle="bae cannot set itself up on this device." secondary="Details"></x-import>
+    <x-import component-from-global-scope="Bae.IosNotice" tone="danger" layout="centered" quiet="{{yes}}" title="bae could not start" subtitle="bae cannot set itself up on this device. Restart the device, then open bae again." secondary="Details"></x-import>
   </div>
 </x-import>
 </x-dc>
