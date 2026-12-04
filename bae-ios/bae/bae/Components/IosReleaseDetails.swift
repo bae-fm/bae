@@ -6,9 +6,9 @@ enum IosReleaseCredit: Hashable {
     /// A musician: the name, which opens their page when the library has one,
     /// over the instrument, with the tracks it covers at the end.
     case musician(name: IosDetailsLine, instrument: String, tracks: String?)
-    /// A work: its title over "by" and its writers, with the tracks that
+    /// A work: its title over "by" and its writers as one sentence, with the tracks that
     /// perform it at the end, and `depth` levels in for a part of a work.
-    case work(title: IosDetailsLine, writers: [IosDetailsLine], tracks: String?, depth: Int)
+    case work(title: IosDetailsLine, writers: [BridgeNameLink], tracks: String?, depth: Int)
     /// A Production or Other credit: the role over the name.
     case role(role: String, name: IosDetailsLine, tracks: String?)
 }
@@ -139,21 +139,16 @@ private struct IosReleaseCreditRow: View {
         CGFloat(depth) * (ThemeSize.lead + ThemeSpace.related)
     }
 
-    /// The writers after "by", each in the accent and opening their page.
-    private func writersLine(_ writers: [IosDetailsLine]) -> some View {
-        HStack(spacing: ThemeSpace.inline) {
-            Text("by")
-                .themeText(.detail)
-                .foregroundStyle(Theme.textSecondary)
-            ForEach(Array(writers.enumerated()), id: \.offset) { index, writer in
-                if index > 0 {
-                    Text("and")
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                name(writer, text: .detail)
-            }
-        }
+    /// "by" and the writers as one sentence, each writer that has a page a
+    /// link in the accent.
+    private func writersLine(_ writers: [BridgeNameLink]) -> some View {
+        LinkedNamesText(
+            people: writers,
+            lead: String(localized: "by"),
+            linkColor: Theme.accent,
+            wordColor: Theme.textSecondary
+        ) { open($0.route) }
+        .themeText(.detail)
     }
 
     private func name(_ line: IosDetailsLine, text: ThemeText = .body) -> some View {

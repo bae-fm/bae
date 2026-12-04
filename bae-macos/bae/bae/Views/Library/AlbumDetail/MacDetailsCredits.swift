@@ -114,17 +114,14 @@ struct MacDetailsCredits: View {
     @ViewBuilder
     private func writers(_ composers: BridgePeopleLine?) -> some View {
         if let composers {
-            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.inline) {
-                Text("by")
-                    .foregroundStyle(Theme.textSecondary)
-                MacPeopleText(
-                    people: composers.people,
-                    linkTint: Theme.accent,
-                    // The words between writers are grey, like "by".
-                    separatorTint: Theme.textSecondary,
-                    onOpen: onOpen
-                )
-            }
+            MacPeopleText(
+                people: composers.people,
+                lead: String(localized: "by"),
+                linkTint: Theme.accent,
+                // "by" and the words between writers are grey.
+                separatorTint: Theme.textSecondary,
+                onOpen: onOpen
+            )
         }
         else {
             Color.clear.frame(width: 0, height: 0)

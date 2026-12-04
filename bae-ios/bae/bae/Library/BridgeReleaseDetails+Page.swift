@@ -76,7 +76,7 @@ extension BridgeCreditsSection {
                 rows: works.map {
                     .work(
                         title: IosDetailsLine($0.title, link: .work(id: $0.workId)),
-                        writers: $0.composers?.people.map(\.line) ?? [],
+                        writers: $0.composers?.people ?? [],
                         tracks: $0.tracks?.text,
                         depth: Int($0.depth)
                     )

@@ -1087,7 +1087,7 @@ round picture and the name over the instrument; a work reads its title over
 name. The rows of each
 section keep the order and grouping of the rules above. Every person and every
 work in Details is a link: a name or a writer opens the person's page, and a
-work opens its work page. On a Mac the album's artist in the sheet's head is a
+work opens its work page. The names of a credit and a work's *by* and its writers each read as one sentence, joined as the viewer's language joins a list, with each name that has a page a link inside the text. On a Mac the album's artist in the sheet's head is a
 link too, and a link closes the sheet and opens the page in the Library in
 place of what it showed, with Back returning to the album (§2.1, *Browsing*).
 In Details every name, work and writer draws in the accent, and roles,
