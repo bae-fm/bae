@@ -8,9 +8,9 @@
     function btn(icon, label, size, extra) {
       return h('button', { type: 'button', className: cx('bae-i-fp-btn', extra), 'aria-label': label }, iosGlyph(icon, size));
     }
-    // While the track menu is open iOS hides the player from the accessibility tree and lists only the menu, so each piece of the player but the menu is hidden.
+    // While the track menu is open iOS hides the player from the accessibility tree and lists only the menu, so each piece of the player but the menu is hidden, the player's own name with them.
     var hid = props.menu ? { 'aria-hidden': true } : {};
-    return h('div', { role: 'dialog', 'aria-label': 'Now playing', className: 'bae-i-fullplayer' },
+    return h('div', Object.assign({ className: 'bae-i-fullplayer' }, props.menu ? {} : { role: 'dialog', 'aria-label': 'Now playing' }),
       h('div', Object.assign({ style: { display: 'contents' } }, hid), iosStatusBar()),
       h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
       h('div', { className: 'bae-i-fp-body' },
