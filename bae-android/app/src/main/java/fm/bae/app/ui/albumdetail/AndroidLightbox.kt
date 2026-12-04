@@ -94,7 +94,6 @@ private val logger = BaeLogger(TAG)
 @Composable
 internal fun AndroidLightbox(
     releaseId: String,
-    title: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
@@ -111,7 +110,7 @@ internal fun AndroidLightbox(
             ),
     ) {
         FullDisplayDialogWindow()
-        GalleryViewer(releaseId, title, cover, gallery, onDismiss, typeKey)
+        GalleryViewer(releaseId, cover, gallery, onDismiss, typeKey)
     }
 }
 
@@ -122,7 +121,6 @@ internal fun AndroidLightbox(
 @Composable
 internal fun GalleryViewer(
     releaseId: String,
-    title: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
@@ -166,7 +164,7 @@ internal fun GalleryViewer(
                     },
         ) {
             Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }) {
-                GalleryContent(releaseId, title, cover, gallery, onDismiss, typeKey)
+                GalleryContent(releaseId, cover, gallery, onDismiss, typeKey)
                 GalleryCloseButton(onDismiss = onDismiss)
             }
         }
@@ -178,7 +176,6 @@ internal fun GalleryViewer(
 @Composable
 private fun BoxScope.GalleryContent(
     releaseId: String,
-    title: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
@@ -203,7 +200,7 @@ private fun BoxScope.GalleryContent(
         }
 
         value != null && shown != null && pictures != null -> {
-            GalleryPager(title, value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
+            GalleryPager(value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
         }
 
         read is LiveValue.Current -> {
@@ -215,7 +212,7 @@ private fun BoxScope.GalleryContent(
             // The cover opens at once, from the copy bae keeps, while core reads the release's pictures.
             val content =
                 remember(releaseId, cover) { ImageContent.ReleaseImage(releaseId, BridgeGallerySource.Cover(cover)) }
-            GalleryImage(content = content, label = "", title = title, turn = BridgePictureTurn.FOCUSED)
+            GalleryImage(content = content, label = "", turn = BridgePictureTurn.FOCUSED)
         }
     }
 }
@@ -226,7 +223,6 @@ private fun BoxScope.GalleryContent(
  */
 @Composable
 private fun BoxScope.GalleryPager(
-    title: String,
     showsStrip: Boolean,
     shown: BridgeReleaseShown,
     pictures: GalleryPictures,
@@ -240,7 +236,7 @@ private fun BoxScope.GalleryPager(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.drop(1).collect { onFocus(current.pictures[it].key) }
     }
-    // The viewer is named for the picture shown, and the picture in it for the release whose art it shows.
+    // The viewer and the picture in it are named for what the picture shows: its type, file name or place.
     val shownName = LocalContext.current.pictureNameText(shown.picture.name, typeKey)
     Box(modifier = Modifier.fillMaxSize().semantics { contentDescription = shownName }) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
@@ -258,7 +254,7 @@ private fun BoxScope.GalleryPager(
                     action = null,
                 )
             } else {
-                GalleryImage(content = content, label = picture.name, title = title, turn = turn)
+                GalleryImage(content = content, label = picture.name, turn = turn)
             }
         }
     }
@@ -361,7 +357,6 @@ private fun BoxScope.GalleryFoot(
 private fun GalleryImage(
     content: ImageContent,
     label: String,
-    title: String,
     turn: BridgePictureTurn,
 ) {
     val store = LocalImageStore.current
@@ -416,7 +411,7 @@ private fun GalleryImage(
                 ZoomableGalleryImage(
                     bitmap = shown,
                     content = content,
-                    contentDescription = title,
+                    contentDescription = label.ifEmpty { null },
                     onFailure = { failure = it },
                 )
             }

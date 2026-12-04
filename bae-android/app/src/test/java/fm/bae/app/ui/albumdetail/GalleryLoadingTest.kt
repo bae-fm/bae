@@ -49,7 +49,6 @@ class GalleryLoadingTest {
                 ) {
                     AndroidLightbox(
                         releaseId = "rel-1",
-                        title = "Low Tide Hours",
                         cover = PreviewData.imageRef(),
                         gallery = GalleryAccess(read = { LiveValue.Current(boardGallery("Your files:front.jpg")) }, focus = {}),
                         typeKey = ::lowercaseTypeKey,

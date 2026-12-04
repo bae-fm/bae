@@ -17,7 +17,7 @@ struct IosZoomablePicture: UIViewRepresentable {
     let picture: BridgeCoverImageSource?
     /// The copy decoded to fit the screen.
     let fit: DecodedImage
-    /// What VoiceOver names the picture: the release whose art it shows.
+    /// What VoiceOver names the picture: what it shows, as the caption names it.
     let label: String
     /// Whether the picture is the gallery's shown page.
     let shown: Bool

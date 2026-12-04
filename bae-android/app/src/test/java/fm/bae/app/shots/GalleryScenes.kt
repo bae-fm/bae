@@ -167,7 +167,6 @@ internal fun GalleryScene(
     ) {
         GalleryViewer(
             releaseId = GALLERY_RELEASE,
-            title = GALLERY_ALBUM,
             cover = PreviewData.imageRef(GALLERY_ALBUM),
             gallery = GalleryAccess(read = { read }, focus = onFocus),
             onDismiss = onDismiss,

@@ -11,9 +11,6 @@ private let logger = Logger.bae("GalleryContainer")
 /// or a drag down.
 struct GalleryContainer: View {
     let releaseId: String
-    /// The release whose art the pictures show, which VoiceOver names them
-    /// by.
-    let title: String
 
     @Environment(Library.self)
     private var library
@@ -40,7 +37,6 @@ struct GalleryContainer: View {
             case .read(let gallery):
                 if let shown = gallery.shown {
                     GalleryPager(
-                        title: title,
                         gallery: gallery,
                         shown: shown,
                         chosen: $chosen,
@@ -77,7 +73,6 @@ struct GalleryContainer: View {
 /// under it, as core hands them over. The pager shows the page the person
 /// moved to at once, while the read that follows it catches up.
 private struct GalleryPager: View {
-    let title: String
     let gallery: BridgeReleaseGallery
     let shown: BridgeReleaseShown
     @Binding
@@ -98,7 +93,7 @@ private struct GalleryPager: View {
                             let entry = GalleryPicture(picture)
                             GalleryPage(
                                 content: entry.content,
-                                title: title,
+                                name: entry.name,
                                 shown: entry.key == page,
                                 onDetails: onDetails,
                                 onDismiss: onClose
@@ -124,7 +119,9 @@ private struct GalleryPager: View {
 /// when it does not load or zoom.
 private struct GalleryPage: View {
     let content: ImageContent
-    let title: String
+    /// The picture's name, which VoiceOver reads for it: its type, file
+    /// name or place.
+    let name: String
     /// Whether the page is the one the person looks at, whose load goes
     /// ahead of a page a swipe brings in.
     let shown: Bool
@@ -172,7 +169,7 @@ private struct GalleryPage: View {
                 IosZoomablePicture(
                     picture: content.tiledSource,
                     fit: fit,
-                    label: title,
+                    label: name,
                     shown: shown,
                     images: images,
                     bugReporter: bugReports,

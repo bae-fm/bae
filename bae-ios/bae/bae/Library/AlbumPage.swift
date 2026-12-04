@@ -85,7 +85,7 @@ struct AlbumPage: View {
                 set: { showsGallery = $0 }
             )
         ) {
-            GalleryContainer(releaseId: shown.id, title: detail.album.title)
+            GalleryContainer(releaseId: shown.id)
         }
     }
 }

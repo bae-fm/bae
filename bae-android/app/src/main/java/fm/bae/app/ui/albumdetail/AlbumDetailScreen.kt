@@ -360,7 +360,6 @@ internal fun AlbumDetailPage(
     if (showGallery && shown.galleryItemCount > 0u) {
         AndroidLightbox(
             releaseId = shown.id,
-            title = detail.album.title,
             cover = cover,
             gallery = gallery(shown.id),
             onDismiss = { showGallery = false },
