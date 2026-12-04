@@ -168,16 +168,8 @@ pub struct BridgePhoneReleaseRow {
     pub cover: Option<crate::types::BridgeImageRef>,
 }
 
-/// How many releases the phones' Releases page shows and their files' total
-/// size in bytes. Mirrors `PhoneReleaseCounts`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgePhoneReleaseCounts {
-    pub releases: u64,
-    pub total_size: u64,
-}
-
 impl BridgePhoneReleaseRow {
-    fn from_core(row: bae_views::PhoneReleaseRow) -> Self {
+    pub(crate) fn from_core(row: bae_views::PhoneReleaseRow) -> Self {
         Self {
             release_id: row.release_id,
             title: row.title,
@@ -187,29 +179,4 @@ impl BridgePhoneReleaseRow {
             cover: row.cover.map(crate::types::BridgeImageRef::from_core),
         }
     }
-}
-
-pulled_read! {
-    /// The releases of the phones' Releases page under one filter, by album
-    /// title, read live.
-    PhoneReleasesSubscription:
-        bae_store::live_query::LiveValues<Vec<bae_views::PhoneReleaseRow>>
-            => Vec<BridgePhoneReleaseRow>,
-    converted by |rows: Vec<bae_views::PhoneReleaseRow>| {
-        rows.into_iter().map(BridgePhoneReleaseRow::from_core).collect()
-    },
-    built by phone_releases
-}
-
-pulled_read! {
-    /// How many releases the phones' Releases page shows under one filter,
-    /// and their files' total size, read live.
-    PhoneReleaseCountsSubscription:
-        bae_store::live_query::LiveValues<bae_views::PhoneReleaseCounts>
-            => BridgePhoneReleaseCounts,
-    converted by |counts: bae_views::PhoneReleaseCounts| BridgePhoneReleaseCounts {
-        releases: counts.releases,
-        total_size: counts.total_size,
-    },
-    built by phone_release_counts
 }

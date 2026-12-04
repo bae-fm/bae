@@ -7,10 +7,24 @@ use crate::sync_activity::tests::{queue_upload, run_on_library_with_storage};
 use bae_records::test_fixtures::storage_listing::{
     insert_file, write_library, RELEASE_EARLY, RELEASE_LATE,
 };
+use bae_store::{ListWindow, WindowRead};
+
+async fn window(
+    views: &LibraryViews,
+    filter: PhoneReleaseFilter,
+    window: ListWindow,
+) -> WindowRead<PhoneReleaseRow> {
+    let mut query = views.subscribe_phone_release_window(filter, window);
+    query.next_inline().await.expect("the query stays open").result.unwrap()
+}
 
 async fn rows(views: &LibraryViews, filter: PhoneReleaseFilter) -> Vec<PhoneReleaseRow> {
-    let mut query = views.subscribe_phone_releases(filter);
-    query.next_inline().await.expect("the query stays open").unwrap()
+    window(views, filter, ListWindow::top(1_000))
+        .await
+        .rows
+        .into_iter()
+        .map(|(row, _)| row)
+        .collect()
 }
 
 async fn counts(views: &LibraryViews, filter: PhoneReleaseFilter) -> PhoneReleaseCounts {
@@ -98,5 +112,38 @@ fn the_count_under_pinned_is_its_rows_count_and_size() {
 fn the_count_under_not_pinned_is_its_rows_count_and_size() {
     on_uploaded_library(async |views| {
         counts_agree_with_rows(views, PhoneReleaseFilter::NotPinned).await;
+    });
+}
+
+/// A window from a row's key starts at that row, the key at a position is that
+/// row's, and the rows before a key are the rows above it.
+#[test]
+fn a_window_from_a_key_starts_at_its_row_and_the_key_at_a_position_names_it() {
+    on_uploaded_library(async |views| {
+        let all = window(views, PhoneReleaseFilter::All, ListWindow::top(1_000)).await;
+        let (second, key) = &all.rows[1];
+        let from = ListWindow { from: Some(key.clone()), limit: 1_000 };
+        let started = window(views, PhoneReleaseFilter::All, from).await;
+        assert_eq!(started.rows.len(), 1);
+        assert_eq!(started.rows[0].0.release_id, second.release_id);
+
+        let at = views.phone_release_key_at(PhoneReleaseFilter::All, 1).await.unwrap();
+        assert_eq!(at.as_ref(), Some(key));
+        let past = views.phone_release_key_at(PhoneReleaseFilter::All, 9).await.unwrap();
+        assert_eq!(past.as_ref(), Some(key), "a position past the end names the last row");
+
+        let mut before =
+            views.subscribe_phone_release_position(PhoneReleaseFilter::All, key.clone());
+        assert_eq!(before.next_inline().await.expect("the query stays open").result.unwrap(), 1);
+    });
+}
+
+/// An empty filter has no key at any position.
+#[test]
+fn a_list_with_no_rows_has_no_key() {
+    on_uploaded_library(async |views| {
+        let pinned = rows(views, PhoneReleaseFilter::Pinned).await;
+        let key = views.phone_release_key_at(PhoneReleaseFilter::Pinned, 0).await.unwrap();
+        assert_eq!(key.is_none(), pinned.is_empty());
     });
 }

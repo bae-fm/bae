@@ -141,8 +141,6 @@ extension SavePresetSubscription: PulledSubscription {}
 extension SaveChoiceSubscription: PulledSubscription {}
 extension QueueSubscription: PulledSubscription {}
 extension DownloadCountsSubscription: PulledSubscription {}
-extension PhoneReleasesSubscription: PulledSubscription {}
-extension PhoneReleaseCountsSubscription: PulledSubscription {}
 extension UploadsPausedSubscription: PulledSubscription {}
 extension SyncStatusSubscription: PulledSubscription {}
 extension SyncActivitySubscription: PulledSubscription {}

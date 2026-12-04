@@ -4,8 +4,6 @@
 
 use std::sync::Arc;
 
-use crate::BridgePhoneReleaseFilter;
-
 use super::*;
 
 #[uniffi::export]
@@ -38,6 +36,7 @@ impl AppHandle {
             BridgeList::Storage { sort, filter, search } => {
                 services.storage_list(sort.into_core(), filter.into_core(), search)
             }
+            BridgeList::PhoneReleases { filter } => services.phone_release_list(filter.into_core()),
             BridgeList::ArtistSearch { text } => {
                 services.artist_search_list(BridgeList::search_query(&text))
             }
@@ -225,6 +224,9 @@ impl AppHandle {
             BridgeList::Storage { filter, search, .. } => {
                 self.services.subscribe_storage_count(filter.into_core(), &search)
             }
+            BridgeList::PhoneReleases { filter } => {
+                self.services.subscribe_phone_release_count(filter.into_core())
+            }
             BridgeList::ArtistSearch { text } => {
                 self.services.subscribe_artist_search_count(BridgeList::search_query(&text))
             }
@@ -355,30 +357,6 @@ impl AppHandle {
     ) -> Arc<crate::StorageSelectionSubscription> {
         crate::screens::storage_selection(
             self.services.subscribe_storage_selection(filter.into_core(), &search),
-            self.runtime.clone(),
-        )
-    }
-
-    /// The releases of the phones' Releases page under `filter`, by album
-    /// title.
-    pub fn subscribe_phone_releases(
-        &self,
-        filter: BridgePhoneReleaseFilter,
-    ) -> Arc<crate::PhoneReleasesSubscription> {
-        crate::screens::phone_releases(
-            self.services.subscribe_phone_releases(filter.into_core()),
-            self.runtime.clone(),
-        )
-    }
-
-    /// How many releases the phones' Releases page shows under `filter` and
-    /// their files' total size.
-    pub fn subscribe_phone_release_counts(
-        &self,
-        filter: BridgePhoneReleaseFilter,
-    ) -> Arc<crate::PhoneReleaseCountsSubscription> {
-        crate::screens::phone_release_counts(
-            self.services.subscribe_phone_release_counts(filter.into_core()),
             self.runtime.clone(),
         )
     }

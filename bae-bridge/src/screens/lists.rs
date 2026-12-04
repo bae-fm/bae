@@ -228,6 +228,9 @@ impl BridgeListRows {
             bae_views::ListRows::PersonMerge(rows) => BridgeListRows::PersonMerge {
                 rows: rows.into_iter().map(crate::types::BridgeMergeCandidate::from_core).collect(),
             },
+            bae_views::ListRows::PhoneReleases(rows) => BridgeListRows::PhoneReleases {
+                rows: rows.into_iter().map(crate::BridgePhoneReleaseRow::from_core).collect(),
+            },
             bae_views::ListRows::Storage(rows) => BridgeListRows::Storage {
                 rows: rows.into_iter().map(crate::types::BridgeStorageRow::from_core).collect(),
             },

@@ -59,6 +59,8 @@ pub enum ListRows {
     PersonMerge(Vec<crate::person_merge::MergeCandidate>),
     /// The Storage Manager's rows, each a release beside its album.
     Storage(Vec<crate::album_detail::StorageRow>),
+    /// The phones' Releases page's rows.
+    PhoneReleases(Vec<crate::phone_releases::PhoneReleaseRow>),
     /// An album's tracks as a media browser lists them: its main release's.
     AlbumTracks(Vec<bae_people::people::ListedTrack>),
     /// A work's children as a media browser lists them: its parts, then the

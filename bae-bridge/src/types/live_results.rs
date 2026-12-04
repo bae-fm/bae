@@ -92,6 +92,8 @@ pub enum BridgeList {
         filter: crate::types::BridgeStorageFilter,
         search: String,
     },
+    /// The phones' Releases page's releases under `filter`, by album title.
+    PhoneReleases { filter: crate::BridgePhoneReleaseFilter },
     /// History's plays, newest first: everyone's, or the plays of the person
     /// whose member id `person` names.
     History { person: Option<String> },
@@ -149,6 +151,9 @@ pub enum BridgeListRows {
     },
     PersonMerge {
         rows: Vec<crate::types::BridgeMergeCandidate>,
+    },
+    PhoneReleases {
+        rows: Vec<crate::BridgePhoneReleaseRow>,
     },
     Storage {
         rows: Vec<crate::types::BridgeStorageRow>,

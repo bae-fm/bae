@@ -105,24 +105,58 @@ impl AppServices {
         self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_queues())
     }
 
-    /// The releases of the phones' Releases page under `filter`, by album
-    /// title.
-    pub fn subscribe_phone_releases(
+    /// The reads of the phones' Releases page under `filter`.
+    pub fn phone_release_list(
         &self,
         filter: bae_views::PhoneReleaseFilter,
-    ) -> bae_store::live_query::LiveValues<Vec<bae_views::PhoneReleaseRow>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_phone_releases(filter))
+    ) -> bae_views::list_view::ListReads {
+        super::list_reads::list_reads(
+            self,
+            move |services, window| services.subscribe_phone_release_window(filter, window),
+            move |services, key| services.subscribe_phone_release_position(filter, key),
+            move |services, position| async move {
+                services.inner.views.phone_release_key_at(filter, position).await
+            },
+        )
+    }
+
+    /// One window of the phones' Releases page under `filter`.
+    pub fn subscribe_phone_release_window(
+        &self,
+        filter: bae_views::PhoneReleaseFilter,
+        window: bae_store::ListWindow,
+    ) -> bae_views::LiveListWindow {
+        super::list_reads::list_window(
+            &self.inner.manager,
+            self.inner.views.subscribe_phone_release_window(filter, window),
+            bae_views::phone_releases::resolve_phone_release_window,
+        )
     }
 
     /// How many releases the phones' Releases page shows under `filter` and
     /// their files' total size.
-    pub fn subscribe_phone_release_counts(
+    pub fn subscribe_phone_release_count(
         &self,
         filter: bae_views::PhoneReleaseFilter,
-    ) -> bae_store::live_query::LiveValues<bae_views::PhoneReleaseCounts> {
-        self.inner
-            .manager
-            .values_until_closed(self.inner.views.subscribe_phone_release_counts(filter))
+    ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
+        self.inner.manager.values_until_closed(
+            self.inner.views.subscribe_phone_release_counts(filter).process(|counts| {
+                Ok(bae_views::phone_releases::resolve_phone_release_count(counts))
+            }),
+        )
+    }
+
+    /// How many releases of the phones' Releases page under `filter` come
+    /// before the row at `key`.
+    pub fn subscribe_phone_release_position(
+        &self,
+        filter: bae_views::PhoneReleaseFilter,
+        key: bae_store::list_windows::OrderKey,
+    ) -> bae_views::LiveListPosition {
+        super::list_reads::list_position(
+            &self.inner.manager,
+            self.inner.views.subscribe_phone_release_position(filter, key),
+        )
     }
 
     delegate_view!(storage_ids_between => storage_ids_between(sort: &bae_views::StorageSortCriterion, filter: bae_views::StorageFilter, search: &str, from: &str, to: &str) -> Vec<String>);
