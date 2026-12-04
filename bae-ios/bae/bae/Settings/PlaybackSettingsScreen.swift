@@ -37,67 +37,70 @@ struct PlaybackSettingsScreen: View {
     var body: some View {
         IosScreen(Text("Playback"), back: back) {
             ScrollView {
-                IosSection {
-                    IosList {
-                        IosRow(Text("Pause between sides and discs")) {
-                            IosSwitch(
-                                Text("Pause between sides and discs"),
-                                isOn: pausesBetweenSides
-                            )
-                        }
-                        IosRow(
-                            Text("Resume automatically"),
-                            value: Text(verbatim: config.sidePauseCountdown.title),
-                            press: .opens { choosing = .countdown },
-                            off: !config.pauseBetweenSides
-                        )
-                        IosRow(
-                            Text("Restore on launch"),
-                            subtitle: Text(
-                                "Restores the last session’s track, position, queue and volume when the app opens."
-                            )
-                        ) {
-                            IosSwitch(Text("Restore on launch"), isOn: $restoresOnLaunch)
-                        }
-                    }
-                }
-                IosSection(
-                    note: Text("Scan for Cast, AirPlay, and UPnP receivers on your network.")
-                ) {
-                    IosList {
-                        IosRow(Text("Play on other devices")) {
-                            IosSwitch(Text("Play on other devices"), isOn: castEnabled)
-                        }
-                    }
-                }
-                if config.castEnabled {
-                    IosSection(Text("Receivers on your network")) {
+                // One stack with no spacing: a ScrollView's own stack spaces its sections 8 pt apart.
+                VStack(spacing: 0) {
+                    IosSection {
                         IosList {
-                            PlaybackReceiverRows()
-                        }
-                    }
-                    IosSection(note: transcodeNote) {
-                        IosList {
+                            IosRow(Text("Pause between sides and discs")) {
+                                IosSwitch(
+                                    Text("Pause between sides and discs"),
+                                    isOn: pausesBetweenSides
+                                )
+                            }
                             IosRow(
-                                Text("Convert to"),
-                                value: config.castTranscodeFormat.title,
-                                press: .opens { choosing = .transcodeFormat }
+                                Text("Resume automatically"),
+                                value: Text(verbatim: config.sidePauseCountdown.title),
+                                press: .opens { choosing = .countdown },
+                                off: !config.pauseBetweenSides
                             )
+                            IosRow(
+                                Text("Restore on launch"),
+                                subtitle: Text(
+                                    "Restores the last session’s track, position, queue and volume when the app opens."
+                                )
+                            ) {
+                                IosSwitch(Text("Restore on launch"), isOn: $restoresOnLaunch)
+                            }
                         }
                     }
+                    IosSection(
+                        note: Text("Scan for Cast, AirPlay, and UPnP receivers on your network.")
+                    ) {
+                        IosList {
+                            IosRow(Text("Play on other devices")) {
+                                IosSwitch(Text("Play on other devices"), isOn: castEnabled)
+                            }
+                        }
+                    }
+                    if config.castEnabled {
+                        IosSection(Text("Receivers on your network")) {
+                            IosList {
+                                PlaybackReceiverRows()
+                            }
+                        }
+                        IosSection(note: transcodeNote) {
+                            IosList {
+                                IosRow(
+                                    Text("Convert to"),
+                                    value: config.castTranscodeFormat.title,
+                                    press: .opens { choosing = .transcodeFormat }
+                                )
+                            }
+                        }
+                    }
+                    SettingsChoiceSection(
+                        title: Text("Loudness"),
+                        choices: BridgeLoudness.offered,
+                        chosen: config.loudness,
+                        note: loudnessNote,
+                        words: { $0.title },
+                        choose: { loudness in
+                            messages.perform("set loudness") {
+                                try await playback.setLoudness(loudness)
+                            }
+                        }
+                    )
                 }
-                SettingsChoiceSection(
-                    title: Text("Loudness"),
-                    choices: BridgeLoudness.offered,
-                    chosen: config.loudness,
-                    note: loudnessNote,
-                    words: { $0.title },
-                    choose: { loudness in
-                        messages.perform("set loudness") {
-                            try await playback.setLoudness(loudness)
-                        }
-                    }
-                )
             }
         }
         .navigationDestination(item: $choosing) { choice in
