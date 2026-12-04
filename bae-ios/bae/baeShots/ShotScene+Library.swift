@@ -46,10 +46,11 @@ extension ShotScene {
             // not on this iPhone.
             return albumsScreen(albumsLibrary(rows, track: .northbound, elapsed: 88))
         },
-        // The grid scrolled one row, which is 239 points of tile, title and
-        // spacing, so the second row sits under the bar.
+        // The grid scrolled one row of 239 points, tile, title and spacing,
+        // and the 93 points the scroll view reports as its top inset, so the
+        // second row sits under the bar as the board draws it.
         ShotScene(id: "ios.library.albums.scrolled") {
-            albumsScreen(albumsLibrary(BoardLibrary.albums), scrolledBy: 239)
+            albumsScreen(albumsLibrary(BoardLibrary.albums), scrolledBy: 332)
         },
         ShotScene(id: "ios.library.albums.grouped") {
             albumsScreen(
