@@ -65,7 +65,7 @@ struct QueueViewControlsTests {
         _ body: ((window: NSWindow, view: NSView)) async throws -> Void
     ) async throws {
         let store = try await GridHost.library().playbackStore
-        try await AppHostedWindow.with(
+        try await AppHostedView.open(
             WithAppQueue { queue in
                 MacQueuePanel(
                     tab: .queue,

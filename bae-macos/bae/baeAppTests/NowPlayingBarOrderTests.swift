@@ -27,7 +27,7 @@ struct NowPlayingBarOrderTests {
             ),
             castControl: AnyView(cast)
         )
-        let nodes = try await AppHostedWindow.with(
+        let nodes = try await AppHostedView.open(
             VStack {
                 MacSectionTabs(selection: .library, onSelect: { _ in })
                 bar

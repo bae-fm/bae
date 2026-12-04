@@ -16,7 +16,7 @@ struct QueueSectionVirtualizationTests {
     func holdsOnlyNearTheViewport() async throws {
         let recorder = HoldRecorder()
         let size = NSSize(width: 420, height: 565)
-        try await AppHostedWindow.with(
+        try await AppHostedView.open(
             ScrollView {
                 QueueSection(
                     title: nil,

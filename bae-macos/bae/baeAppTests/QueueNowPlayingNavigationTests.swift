@@ -31,7 +31,7 @@ struct QueueNowPlayingNavigationTests {
         let target = try await GridHost.library()
         let ui = target.uiStore
         let store = target.playbackStore
-        try await AppHostedWindow.with(
+        try await AppHostedView.open(
             MacQueuePanelContainer(
                 initialHoveredEntry: nil,
                 onClose: {},

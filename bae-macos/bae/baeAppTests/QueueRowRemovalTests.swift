@@ -16,7 +16,7 @@ struct QueueRowRemovalTests {
         // The entries the hosted section asked core to remove.
         let removals = CallLog<String>()
         let items = Array(PreviewData.queueEntries.prefix(3))
-        try await AppHostedWindow.with(
+        try await AppHostedView.open(
             QueueSection(
                 title: nil,
                 shuffled: false,
