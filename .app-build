@@ -115,25 +115,23 @@ test-time mac:app 5s 3s
 # it and waits for the grid's first rows, then clicks and scrolls it and waits
 # for the app's events: a test runs at two window sizes. The tests ran 1.7 to
 # 9.7 s for both sizes, the slowest being the clicks at the pace of a hand,
-# which wait out the gaps between clicks. A test gets twice that. The grid
-# tests are named by the words their names share.
-test-time mac:app Clicks as fast as a hand 20s
-test-time mac:app Every motion draws 20s
-test-time mac:app The panel stays 20s
-test-time mac:app At the top 20s
-test-time mac:app In the middle 20s
-test-time mac:app At the end 20s
-test-time mac:app From the 20s
+# which wait out the gaps between clicks. A test gets twice that. A word of a grid test's name
+# gives it the time, and a few other tests' names have the same word.
+test-time mac:app Clicks 20s
+test-time mac:app Every 20s
+test-time mac:app panel 20s
+test-time mac:app top 20s
+test-time mac:app middle 20s
+test-time mac:app At 20s
+test-time mac:app From 20s
 test-time mac:app Grouping 20s
 test-time mac:app Sorting 20s
-test-time mac:app Another album 20s
-test-time mac:app Another row 20s
-test-time mac:app An old detail 20s
-test-time mac:app The close button 20s
-test-time mac:app Two quick 20s
-test-time mac:app Two very 20s
-test-time mac:app A click on the card 20s
-test-time mac:app The library comes back 20s
+test-time mac:app Another 20s
+test-time mac:app old 20s
+test-time mac:app close 20s
+test-time mac:app Two 20s
+test-time mac:app beside 20s
+test-time mac:app comes 20s
 # Hosts the grid beside a panel and moves the panel in and out four times in
 # each of four scenes. Each move plays the queue panel's real 0.24 s spring,
 # because the grid lays itself out for that spring's frames, and then waits for
