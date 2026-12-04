@@ -210,10 +210,34 @@ final class GridWindow {
         // on top a ring's reach below the start; a test starts as a grid does
         // whose rows arrive after its first layout.
         session.albumGrid.viewport.resetScrollForTesting()
-        try await Wait.until("the grid to rest at its start", within: 10) {
+        do {
+            try await Wait.until("the grid to rest at its start", within: 5) {
+                let last = recording.passes().last
+                return last?.offset == 0 && last?.anchor == ""
+                    && last?.motion == false
+            }
+        }
+        catch {
             let last = recording.passes().last
-            return last?.offset == 0 && last?.anchor == ""
-                && last?.motion == false
+            throw GridNotAtItsStart(
+                cause: "\(error)",
+                offset: last?.offset,
+                anchor: last?.anchor,
+                motion: last?.motion,
+                passes: recording.passes().count
+            )
+        }
+    }
+
+    struct GridNotAtItsStart: Error, CustomStringConvertible {
+        let cause: String
+        let offset: Double?
+        let anchor: String?
+        let motion: Bool?
+        let passes: Int
+
+        var description: String {
+            "\(cause); the last of \(passes) passes: offset \(String(describing: offset)), anchor \(String(describing: anchor)), motion \(String(describing: motion))"
         }
     }
 
