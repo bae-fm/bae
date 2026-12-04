@@ -39,17 +39,22 @@ struct MotionRecording {
             colour: [UInt8],
             tolerance: Int = 3
         ) -> ClosedRange<Int>? {
-            func matches(_ y: Int) -> Bool {
+            run(from: row) { y in
                 y >= 0 && y < height
                     && zip(self.colour(x: x, y: y), colour)
                         .allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
             }
-            guard matches(row) else { return nil }
-            var top = row
-            while matches(top - 1) { top -= 1 }
-            var bottom = row
-            while matches(bottom + 1) { bottom += 1 }
-            return top...bottom
+        }
+
+        /// The positions of the run that holds `start`, along any axis,
+        /// where `matches` holds; nil when `start` does not match.
+        func run(from start: Int, matches: (Int) -> Bool) -> ClosedRange<Int>? {
+            guard matches(start) else { return nil }
+            var low = start
+            while matches(low - 1) { low -= 1 }
+            var high = start
+            while matches(high + 1) { high += 1 }
+            return low...high
         }
 
         /// The rows of the longest run down column `x` whose colour is

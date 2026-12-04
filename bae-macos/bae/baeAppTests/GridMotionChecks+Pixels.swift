@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 
 @testable import bae
@@ -8,21 +9,18 @@ import Foundation
 /// the frames the grid's passes gave the cards and the detail
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
-    /// How far a cover stands inside its card's frame.
-    struct Covers {
-        let insetX: Double
-        let insetTop: Double
-
-        /// Where a card of frame `card` has its cover.
-        func rect(in card: CGRect) -> CGRect {
-            let side = card.width - 2 * insetX
-            return CGRect(
-                x: card.minX + insetX,
-                y: card.minY + insetTop,
-                width: side,
-                height: side
-            )
-        }
+    /// Where a card of frame `card` has its cover: the card pads its cover
+    /// by `ThemeSpace.compact` on each side and above, and the cover is as
+    /// wide as the card's frame leaves it (`AlbumCardStack`).
+    static func coverRect(in card: CGRect) -> CGRect {
+        let inset = Double(ThemeSpace.compact)
+        let side = card.width - 2 * inset
+        return CGRect(
+            x: card.minX + inset,
+            y: card.minY + inset,
+            width: side,
+            height: side
+        )
     }
 
     /// The album an album slot's name gives, as the slot names begin it.
@@ -58,39 +56,27 @@ extension GridMotionChecks {
         ]
     }
 
-    /// The covers of the cards `pass` places wholly in view, with the colour
-    /// each fixture album gives its cover (`titles` gives each album's title
-    /// by its id), measured in the picture `pixels`; nil until the picture
-    /// shows each card's cover in its colour, that is, until it shows `pass`.
-    static func covers(
+    /// Whether the picture `pixels` shows the cover of each card `pass`
+    /// places wholly in view in the colour its fixture album gives it
+    /// (`titles` gives each album's title by its id), which a picture shows
+    /// once it shows `pass`.
+    static func showsCovers(
         of pass: MotionRecording.Pass,
         titles: [String: String],
         in pixels: MotionRecording.Pixels
-    ) -> Covers? {
+    ) -> Bool {
         let cards = cards(pass).filter { pass.visible.contains($0.value) }
-        guard let first = cards.first, cards.count >= 2 else { return nil }
-        // A point well inside a cover, whatever the card's size.
-        func probe(_ card: CGRect) -> (x: Int, y: Int) {
-            (Int(card.midX), Int(card.minY) + 40)
+        guard cards.count >= 2 else { return false }
+        return cards.allSatisfy { key, card in
+            let middle = coverRect(in: card)
+            guard let colour = coverColour(of: key, titles: titles) else {
+                return false
+            }
+            return MotionRecording.Pixels.similar(
+                pixels.colour(x: Int(middle.midX), y: Int(middle.midY)),
+                colour
+            )
         }
-        for (key, card) in cards {
-            let at = probe(card)
-            guard let colour = coverColour(of: key, titles: titles),
-                MotionRecording.Pixels.similar(
-                    pixels.colour(x: at.x, y: at.y),
-                    colour
-                )
-            else { return nil }
-        }
-        let at = probe(first.value)
-        guard let own = coverColour(of: first.key, titles: titles),
-            let across = pixels.run(y: at.y, containing: at.x, colour: own),
-            let down = pixels.run(x: at.x, containing: at.y, colour: own)
-        else { return nil }
-        return Covers(
-            insetX: Double(across.lowerBound) - first.value.minX,
-            insetTop: Double(down.lowerBound) - first.value.minY
-        )
     }
 
     /// What the pictures of a change show of the covers, by the passes of
@@ -106,7 +92,7 @@ extension GridMotionChecks {
     ///   pass places wholly in view shows the cover's colour, or the colour
     ///   fading over the page, unless another card is drawn over that place;
     /// - with `sizes`, each cover is as large as its card's frame gives it:
-    ///   its left, top, right and bottom edges stand within 4 points of the
+    ///   its left, top, right and bottom edges stand within 1 point of the
     ///   cover's place in the card's frame, for each card that no other
     ///   card overlaps.
     ///
@@ -114,7 +100,6 @@ extension GridMotionChecks {
     /// frame's layout gives it, never blank."
     static func coverProblems(
         _ change: RecordedChange,
-        covers: Covers,
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
@@ -141,7 +126,6 @@ extension GridMotionChecks {
                 let problems = coverProblems(
                     of: passes[index],
                     in: pixels,
-                    covers: covers,
                     titles: titles,
                     sizes: sizes
                 )
@@ -162,7 +146,6 @@ extension GridMotionChecks {
     private static func coverProblems(
         of pass: MotionRecording.Pass,
         in pixels: MotionRecording.Pixels,
-        covers: Covers,
         titles: [String: String],
         sizes: Bool
     ) -> [String] {
@@ -173,7 +156,7 @@ extension GridMotionChecks {
                 found.append("the grid drew no known title for \(key)")
                 continue
             }
-            let place = covers.rect(in: card)
+            let place = coverRect(in: card)
             // A card that moves over its neighbours covers part of them, as
             // a card does that is drawn over another: the middle of a cover
             // under another card, and the size of a cover that another card
@@ -195,15 +178,20 @@ extension GridMotionChecks {
             guard sizes,
                 !others.contains(where: { $0.intersects(card) })
             else { continue }
+            let at = (x: Int(place.midX), y: Int(place.midY))
             guard
-                let across = pixels.run(
-                    y: Int(place.midY),
-                    containing: Int(place.midX),
+                let across = coverExtent(
+                    pixels,
+                    x: at.x,
+                    y: at.y,
+                    alongRow: true,
                     colour: colour
                 ),
-                let down = pixels.run(
-                    x: Int(place.midX),
-                    containing: Int(place.midY),
+                let down = coverExtent(
+                    pixels,
+                    x: at.x,
+                    y: at.y,
+                    alongRow: false,
                     colour: colour
                 )
             else { continue }
@@ -213,7 +201,10 @@ extension GridMotionChecks {
                 width: across.count,
                 height: down.count
             )
-            if distance(drawn, place) > 4 {
+            // The pictures have one pixel for each point, so an edge lands on
+            // a whole pixel, up to half a point from the card's frame, and
+            // the extent counts the pixels at least half covered.
+            if distance(drawn, place) > 1 {
                 found.append(
                     "the cover of \(key) is drawn at \(drawn), its card's frame gives \(place)"
                 )
@@ -271,14 +262,16 @@ extension GridMotionChecks {
         }
     }
 
-    /// Whether `seen` is `colour` drawn over `page` at some opacity above a
-    /// tenth: a card fades in and out as it enters or leaves the view, and
-    /// one that shows nothing of its cover shows the page.
-    private static func fades(
-        _ seen: [UInt8],
-        from page: [UInt8],
-        to colour: [UInt8]
-    ) -> Bool {
+    /// The opacity at which `colour` is drawn over `page` to give `seen`:
+    /// each channel that `colour` and `page` tell apart gives it, and nil
+    /// when the channels disagree or none tells them apart. A card fades in
+    /// and out as it enters or leaves the view, and the resampled edge of a
+    /// cover blends with the page and overshoots its colour.
+    private static func opacity(
+        of seen: [UInt8],
+        over page: [UInt8],
+        drawing colour: [UInt8]
+    ) -> Double? {
         var opacities: [Double] = []
         for channel in 0..<3 {
             let span = Double(colour[channel]) - Double(page[channel])
@@ -287,32 +280,70 @@ extension GridMotionChecks {
                 (Double(seen[channel]) - Double(page[channel])) / span
             )
         }
-        guard let low = opacities.min(), let high = opacities.max() else {
-            return false
-        }
-        return low >= 0.1 && high <= 1.05 && high - low <= 0.08
+        guard let low = opacities.min(), let high = opacities.max(),
+            high - low <= 0.08
+        else { return nil }
+        return (low + high) / 2
     }
 
-}
+    /// Whether `seen` is `colour` drawn over `page` at an opacity above a
+    /// tenth and not past full.
+    private static func fades(
+        _ seen: [UInt8],
+        from page: [UInt8],
+        to colour: [UInt8]
+    ) -> Bool {
+        guard let shown = opacity(of: seen, over: page, drawing: colour)
+        else { return false }
+        return shown >= 0.1 && shown <= 1.05
+    }
 
-extension MotionRecording.Pixels {
-    /// The columns of the run along row `y` that holds `column`, whose
-    /// colour is within 6 of `colour` in each channel; nil when `column` has
-    /// another colour.
-    func run(
+    /// Whether the pixel (`x`, `y`) is the cover of colour `colour`, or at
+    /// least half of it is. The cover's edge pixels blend with what lies
+    /// behind them, which is the page and, below and beside the cover, its
+    /// shadow, so a pixel counts as half covered when its colour is no
+    /// farther from the cover's than from its neighbour's one pixel further
+    /// from the cover (`outward`, a step along the row or the column).
+    static func isCover(
+        _ pixels: MotionRecording.Pixels,
+        x: Int,
         y: Int,
-        containing column: Int,
+        outward: (x: Int, y: Int),
+        colour: [UInt8]
+    ) -> Bool {
+        func inside(_ x: Int, _ y: Int) -> Bool {
+            x >= 0 && x < pixels.width && y >= 0 && y < pixels.height
+        }
+        guard inside(x, y) else { return false }
+        let seen = pixels.colour(x: x, y: y)
+        if MotionRecording.Pixels.similar(seen, colour) { return true }
+        guard inside(x + outward.x, y + outward.y) else { return false }
+        let behind = pixels.colour(x: x + outward.x, y: y + outward.y)
+        func away(_ other: [UInt8]) -> Int {
+            zip(seen, other).map { abs(Int($0) - Int($1)) }.reduce(0, +)
+        }
+        return away(colour) <= away(behind)
+    }
+
+    /// The extent of the cover of colour `colour` along row `y` or column
+    /// `x` through the pixel (`x`, `y`); nil when that pixel is no cover.
+    static func coverExtent(
+        _ pixels: MotionRecording.Pixels,
+        x: Int,
+        y: Int,
+        alongRow: Bool,
         colour: [UInt8]
     ) -> ClosedRange<Int>? {
-        func matches(_ x: Int) -> Bool {
-            x >= 0 && x < width
-                && Self.similar(self.colour(x: x, y: y), colour)
+        let start = alongRow ? x : y
+        return pixels.run(from: start) { at in
+            let step = at < start ? -1 : 1
+            return isCover(
+                pixels,
+                x: alongRow ? at : x,
+                y: alongRow ? y : at,
+                outward: alongRow ? (step, 0) : (0, step),
+                colour: colour
+            )
         }
-        guard matches(column) else { return nil }
-        var left = column
-        while matches(left - 1) { left -= 1 }
-        var right = column
-        while matches(right + 1) { right += 1 }
-        return left...right
     }
 }

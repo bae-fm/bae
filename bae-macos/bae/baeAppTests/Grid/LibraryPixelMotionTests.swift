@@ -30,7 +30,7 @@ struct LibraryPixelMotionTests {
         try await GridWindow.open(size) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
-            let covers = try await Self.learnCovers(run)
+            try await Self.waitForCovers(run)
             let title = try #require(recording.cardRows().first?.first).title
             let opened = try await run.click(
                 card: title,
@@ -43,7 +43,6 @@ struct LibraryPixelMotionTests {
             var found =
                 (GridMotionChecks.coverProblems(
                     opened,
-                    covers: covers,
                     titles: run.recorder.titles,
                     sizes: false
                 )
@@ -57,7 +56,6 @@ struct LibraryPixelMotionTests {
             found +=
                 (GridMotionChecks.coverProblems(
                     closed,
-                    covers: covers,
                     titles: run.recorder.titles,
                     sizes: false
                 )
@@ -82,7 +80,7 @@ struct LibraryPixelMotionTests {
     func sidePane(size: GridWindowSize, place: GridWindow.Place) async throws {
         try await GridWindow.open(size) { run in
             try await run.scroll(to: place)
-            let covers = try await Self.learnCovers(run)
+            try await Self.waitForCovers(run)
             var found: [String] = []
             for opening in [true, false] {
                 let change = try await run.toggleSidePane(
@@ -92,7 +90,6 @@ struct LibraryPixelMotionTests {
                 found +=
                     GridMotionChecks.coverProblems(
                         change,
-                        covers: covers,
                         titles: run.recorder.titles,
                         sizes: true
                     )
@@ -105,27 +102,22 @@ struct LibraryPixelMotionTests {
         }
     }
 
-    /// The covers the cards in view show, once the window's last picture
-    /// shows each card's cover in its colour.
-    private static func learnCovers(_ run: GridWindow) async throws
-        -> GridMotionChecks.Covers
-    {
-        var covers: GridMotionChecks.Covers?
+    /// Waits until the window's last picture shows each card's cover in its
+    /// colour.
+    private static func waitForCovers(_ run: GridWindow) async throws {
         // A picture older than the last pass can show the cards a few
         // points from where that pass puts them, as the end of the grid's
-        // scroll does, and the covers measured in it would be off by that.
+        // scroll does.
         try await run.recording.picturesCatchUp()
         try await Wait.until("every card in view to show its cover") {
             guard let pass = run.recording.passes().last,
                 let pixels = run.recording.frames().last?.pixels()
             else { return false }
-            covers = GridMotionChecks.covers(
+            return GridMotionChecks.showsCovers(
                 of: pass,
                 titles: run.recorder.titles,
                 in: pixels
             )
-            return covers != nil
         }
-        return try #require(covers)
     }
 }
