@@ -42,6 +42,15 @@ enum GridMotionChecks {
         return top.map { ($0.key, $0.value) }
     }
 
+    /// The cards of the pass's top row, left to right.
+    static func topRow(_ pass: MotionRecording.Pass) -> [String] {
+        guard let top = topCard(pass) else { return [] }
+        return cards(pass)
+            .filter { abs($0.value.minY - top.frame.minY) < 1 }
+            .sorted { $0.value.minX < $1.value.minX }
+            .map(\.key)
+    }
+
     /// No frame of a motion is missing: between two passes of the motion lies
     /// less than two display frames, a display frame being the median gap, or
     /// 1/60 s when the display runs faster, because a display that varies its

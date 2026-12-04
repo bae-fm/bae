@@ -19,7 +19,6 @@ struct LibrarySectionSwitchTests {
         size: GridWindowSize
     ) async throws {
         try await GridWindow.open(size) { run in
-            try await run.scroll(to: .top)
             let first = try #require(run.recording.cardRows().first?.first)
             _ = try await run.click(
                 card: first.title,

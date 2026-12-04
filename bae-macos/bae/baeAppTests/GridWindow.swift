@@ -206,6 +206,15 @@ final class GridWindow {
         try await Wait.until("the grid to draw two rows of cards", within: 20) {
             recording.cardRows().count >= 2
         }
+        // A grid whose rows were ready when it first laid out keeps an album
+        // on top a ring's reach below the start; a test starts as a grid does
+        // whose rows arrive after its first layout.
+        session.albumGrid.viewport.resetScrollForTesting()
+        try await Wait.until("the grid to rest at its start", within: 10) {
+            let last = recording.passes().last
+            return last?.offset == 0 && last?.anchor == ""
+                && last?.motion == false
+        }
     }
 
     struct RecordingFailed: Error, CustomStringConvertible {

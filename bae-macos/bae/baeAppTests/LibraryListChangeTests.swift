@@ -125,14 +125,14 @@ struct LibraryListChangeTests {
             var trace = ""
             for step in ["down", "up"].prefix(open ? 1 : 2) {
                 let before = try #require(run.recording.passes().last)
-                let top = GridMotionChecks.topCard(before)?.key
+                let top = GridMotionChecks.topRow(before)
                 var pressed = ""
                 let started = CACurrentMediaTime()
                 let change: RecordedChange
                 do {
                     change = try await run.change(
                         until: { pass in
-                            GridMotionChecks.topCard(pass)?.key != top
+                            GridMotionChecks.topRow(pass) != top
                         },
                         // The arrow's label names the direction the list
                         // sorts in.
@@ -148,7 +148,7 @@ struct LibraryListChangeTests {
                 catch {
                     throw SortDidNotChange(
                         pressed: pressed,
-                        top: top ?? "none",
+                        top: top.joined(separator: ", "),
                         titles: run.recording.cardRows().first?.map(\.title)
                             ?? [],
                         cause:
