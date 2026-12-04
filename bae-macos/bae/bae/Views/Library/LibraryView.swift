@@ -17,8 +17,7 @@ struct LibraryView: View {
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
     /// The header's collapse, fed by the panes' `reportsHeaderScroll`.
-    @State
-    private var headerCollapse = HeaderCollapse()
+    private var headerCollapse: HeaderCollapse { session.headerCollapse }
     /// The album a grid card's menu asked to delete, while its confirmation
     /// shows.
     @State

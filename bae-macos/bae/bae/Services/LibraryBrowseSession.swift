@@ -123,6 +123,10 @@ final class LibraryBrowseSession {
     let albumSelection: AlbumGridSelection
     /// What the album grid keeps while the library is out of view.
     private(set) var albumGrid = AlbumGridState()
+    /// How far the library's header has collapsed, which the library keeps
+    /// while it is out of view, so that its first frame draws the header as
+    /// it left.
+    let headerCollapse = HeaderCollapse()
     /// The composers browser's detail-pane target. Views read it and call the
     /// `select…` methods below to change it — they never assign it directly.
     private(set) var detailSelection: ComposerPaneSelection = .none
@@ -225,6 +229,7 @@ final class LibraryBrowseSession {
         /// the library does: a grid test starts each window from there.
         func resetAlbumGridForTesting() {
             albumGrid = AlbumGridState()
+            headerCollapse.reportScroll(offset: 0)
         }
     #endif
 
