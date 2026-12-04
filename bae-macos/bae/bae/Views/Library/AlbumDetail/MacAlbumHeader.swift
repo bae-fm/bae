@@ -134,7 +134,10 @@ private struct MacHeadArtists: View {
             pointerOver: pointerOverLink,
             onOpen: onOpen
         )
-        .lineLimit(1)
+        // One line at its own width: the head never wraps its artists, and a
+        // zero-width measure of the text view would lay it out one letter to
+        // a line.
+        .fixedSize()
     }
 }
 
