@@ -8,13 +8,12 @@ use bae_records::SeededAudio;
 
 use track_file::StoredTrackFile;
 
-/// A WAV file's bytes: one second of silent stereo 16-bit CD audio.
-fn silent_wav() -> Vec<u8> {
-    const SAMPLES: u32 = 44_100;
-    const DATA_SIZE: u32 = SAMPLES * 4;
-    let mut wav = Vec::with_capacity(44 + DATA_SIZE as usize);
+/// A WAV file's bytes: `seconds` of silent stereo 16-bit CD audio.
+pub(super) fn silent_wav(seconds: u32) -> Vec<u8> {
+    let data_size: u32 = 44_100 * seconds * 4;
+    let mut wav = Vec::with_capacity(44 + data_size as usize);
     wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&(36 + DATA_SIZE).to_le_bytes());
+    wav.extend_from_slice(&(36 + data_size).to_le_bytes());
     wav.extend_from_slice(b"WAVEfmt ");
     wav.extend_from_slice(&16u32.to_le_bytes());
     wav.extend_from_slice(&1u16.to_le_bytes());
@@ -24,8 +23,8 @@ fn silent_wav() -> Vec<u8> {
     wav.extend_from_slice(&4u16.to_le_bytes());
     wav.extend_from_slice(&16u16.to_le_bytes());
     wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&DATA_SIZE.to_le_bytes());
-    wav.resize(44 + DATA_SIZE as usize, 0);
+    wav.extend_from_slice(&data_size.to_le_bytes());
+    wav.resize(44 + data_size as usize, 0);
     wav
 }
 
@@ -53,7 +52,7 @@ impl LibraryManager {
         self.diagnostics
             .blocking("write a fixture's silent audio", move || {
                 std::fs::create_dir_all(target.parent().expect("the file is in a folder"))
-                    .and_then(|()| std::fs::write(&target, silent_wav()))
+                    .and_then(|()| std::fs::write(&target, silent_wav(1)))
             })
             .await
             .map_err(|task| invalid(task.to_string()))?
@@ -113,7 +112,7 @@ impl LibraryManager {
                     &track.id,
                     &silence.probe,
                     &silence.format,
-                    "silence.wav",
+                    &format!("track-{}.wav", number.get()),
                     added,
                 )
                 .await

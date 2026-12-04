@@ -361,26 +361,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
     );
 }
 
-/// `seconds` of silent stereo 16-bit CD audio as a WAV file's bytes.
-fn silent_wav(seconds: u32) -> Vec<u8> {
-    let samples: u32 = 44_100 * seconds;
-    let data_size = samples * 4;
-    let mut wav = Vec::with_capacity(44 + data_size as usize);
-    wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&(36 + data_size).to_le_bytes());
-    wav.extend_from_slice(b"WAVEfmt ");
-    wav.extend_from_slice(&16u32.to_le_bytes());
-    wav.extend_from_slice(&1u16.to_le_bytes());
-    wav.extend_from_slice(&2u16.to_le_bytes());
-    wav.extend_from_slice(&44_100u32.to_le_bytes());
-    wav.extend_from_slice(&(44_100u32 * 4).to_le_bytes());
-    wav.extend_from_slice(&4u16.to_le_bytes());
-    wav.extend_from_slice(&16u16.to_le_bytes());
-    wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&data_size.to_le_bytes());
-    wav.resize(44 + data_size as usize, 0);
-    wav
-}
+use super::silence::silent_wav;
 
 /// A disc image in `folder`: ten seconds of silent CD audio as a WAV file, and
 /// a sheet carving it into two tracks, the second after an INDEX 00 two
