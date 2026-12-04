@@ -284,6 +284,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 // The reveal that ends has no row to wait for.
                 if reveal == nil {
                     viewport.holdRowBelowContent(nil)
+                    viewport.endRevealScroll()
                 }
             }
             .task(id: revealTarget) {
@@ -617,8 +618,12 @@ extension MacAlbumGrid {
         at index: Int,
         in sectionId: String?
     ) {
-        let slot = AlbumGridSlot.position(index, sectionId: sectionId)
-        guard let offset = viewport.offset(of: slot) else {
+        let card = AlbumGridViewport.RevealedCard(
+            albumId: albumId,
+            position: index,
+            sectionId: sectionId
+        )
+        guard let offset = viewport.offset(of: card.slot) else {
             albumGridLogger.warning(
                 "No slot at position \(index) for album \(albumId); ending its reveal"
             )
@@ -627,7 +632,7 @@ extension MacAlbumGrid {
         }
         // The scroll comes to the card in the next layout pass, and the
         // pass tells the grid once it has come.
-        let arrived = viewport.revealScrolls(to: slot, at: offset)
+        let arrived = viewport.revealScrolls(to: card, at: offset)
         viewport.anchor(
             .album(albumId: albumId, position: index, sectionId: sectionId)
         )
@@ -777,10 +782,14 @@ extension MacAlbumGrid {
     private func connectViewport() {
         viewport.onMove = { move in moved(move) }
         viewport.onPhase = { phase in scrollPhaseChanged(phase) }
-        viewport.onRevealMoved = { slot in
-            guard let reveal, case .position(let index, let sectionId) = slot
-            else { return }
-            scrollToAlbum(reveal.albumId, at: index, in: sectionId)
+        viewport.onRevealMoved = { card in
+            guard let reveal, reveal.albumId == card.albumId else {
+                albumGridLogger.debug(
+                    "reveal of \(card.albumId) ended before its card moved"
+                )
+                return
+            }
+            scrollToAlbum(card.albumId, at: card.position, in: card.sectionId)
         }
         viewport.onRowRoom = { row, frame in
             takePlacedRow(placedRow(row.row.trackId, at: frame))
