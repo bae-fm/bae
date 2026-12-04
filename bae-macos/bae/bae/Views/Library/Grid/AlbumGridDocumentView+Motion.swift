@@ -79,8 +79,11 @@ extension AlbumGridDocumentView {
         case .pane:
             // The window sets its pane track before the layout that starts
             // this motion, and `progress` ends the motion with the track. A
-            // pane that has already come to rest leaves nothing to move.
+            // pane that has already come to rest leaves nothing to move, and
+            // replaces a motion that still runs.
             guard let paneTrack = clock.paneTrack else {
+                motion = nil
+                clock.stopFollowing(self)
                 viewport.endMotion()
                 return
             }
