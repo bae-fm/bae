@@ -56,33 +56,26 @@ public struct LinkedNamesText: View {
     }
 
     public var body: some View {
+        let (sentence, pages) = linked()
         Text(sentence)
             .environment(
                 \.openURL,
                 OpenURLAction { url in
-                    onOpen(Self.person(at: url, in: people))
+                    // The sentence's own links open their page; any other
+                    // address is not this view's to open.
+                    guard let link = pages[url] else { return .systemAction }
+                    onOpen(link)
                     return .handled
                 }
             )
     }
 
-    private static let scheme = "bae-name"
-
-    /// A link's address is the position of its name in the list. Only
-    /// `sentence` makes these addresses, so any other is a bug.
-    private static func person(at url: URL, in people: [BridgeNameLink])
-        -> BridgePersonLink
-    {
-        guard url.scheme == scheme, let index = Int(url.path()),
-            people.indices.contains(index), let link = people[index].link
-        else {
-            preconditionFailure("No linked name at \(url)")
-        }
-        return link
-    }
-
-    var sentence: AttributedString {
+    /// The sentence, and the page each of its links opens. A link's address
+    /// is made here for its name's position, and no other address is in the
+    /// text.
+    private func linked() -> (AttributedString, [URL: BridgePersonLink]) {
         var text = AttributedString()
+        var pages: [URL: BridgePersonLink] = [:]
         func words(_ string: String) {
             var run = AttributedString(string)
             run.foregroundColor = wordColor
@@ -97,12 +90,19 @@ public struct LinkedNamesText: View {
                 words(separators[index - 1])
             }
             var name = AttributedString(person.name)
-            if person.link != nil {
-                name.link = URL(string: "\(Self.scheme):\(index)")
+            if let link = person.link {
+                var parts = URLComponents()
+                parts.scheme = "bae-name"
+                parts.path = String(index)
+                guard let url = parts.url else {
+                    preconditionFailure("No address for name \(index)")
+                }
+                name.link = url
                 name.foregroundColor = linkColor
+                pages[url] = link
             }
             text.append(name)
         }
-        return text
+        return (text, pages)
     }
 }
