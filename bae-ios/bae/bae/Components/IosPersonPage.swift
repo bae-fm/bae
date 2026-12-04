@@ -100,7 +100,6 @@ struct IosPersonPage<Sections: View>: View {
             .foregroundStyle(Theme.accent)
             .padding(.vertical, ThemeSpace.compact)
             .padding(.horizontal, ThemeSpace.edge)
-            .frame(minHeight: ThemeSize.hitTarget)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
