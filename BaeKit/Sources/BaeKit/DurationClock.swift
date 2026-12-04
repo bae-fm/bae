@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Core decides the label's fields: whether it has an hours field, whether it
 /// exists at all, and how a countdown behaves at the end of a track
-/// (`bridgeClock` / `bridgeSeekBar`). This renders those fields and
+/// (`bridgeClock` / `bridgeSeekBar`, whose clocks a seek bar's labels render
+/// through ``ClockText``). This renders those fields and
 /// nothing else, so a given duration reads the same on every platform. The
 /// digits are the locale's — "٣:٠٧" where an "en" locale reads "3:07" — which is
 /// why the rendering is here and not in core.
@@ -23,26 +24,6 @@ public enum DurationClock {
     /// a row at conversion (a track's length, which every track has).
     public static func label(_ clock: BridgeDurationClock) -> String {
         render(clock)
-    }
-
-    /// The seek bar's two labels: the leading one shows the pregap countdown
-    /// before track start, then the elapsed position or end countdown per
-    /// `showRemaining` (the user's config). The trailing one is the track's
-    /// total length — "" when its length is unknown (`durationMs` nil). Which
-    /// clock is shown is core's decision, not the bar's.
-    public static func seekBar(
-        positionMs: Int64,
-        durationMs: UInt64?,
-        showRemaining: Bool
-    ) -> (leading: String, trailing: String) {
-        let clocks = bridgeSeekBar(
-            positionMs: positionMs,
-            durationMs: durationMs,
-            showRemaining: showRemaining
-        )
-        return (
-            render(clocks.leading), clocks.trailing.map { render($0) } ?? ""
-        )
     }
 
     /// The platform's clock format for the locale: its separator and digits,

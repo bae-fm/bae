@@ -29,6 +29,8 @@ final class ProgressStripNSView: NSView {
         set { bar.accent = newValue }
     }
     private let elapsedField: NSTextField
+    /// The label's text, which renders again only when its clock changes.
+    private var elapsedText = ClockText()
 
     init(accent: NSColor) {
         bar = ProgressTrackNSView(progress: 0, accent: accent)
@@ -95,14 +97,12 @@ final class ProgressStripNSView: NSView {
         if bar.progress != position.progress {
             bar.progress = position.progress
         }
-        elapsedField.show(
-            DurationClock.seekBar(
-                positionMs: position.positionMs,
-                durationMs: position.durationMs,
-                showRemaining: false
-            )
-            .leading
+        let clocks = bridgeSeekBar(
+            positionMs: position.positionMs,
+            durationMs: position.durationMs,
+            showRemaining: false
         )
+        elapsedField.show(elapsedText.text(for: clocks.leading))
     }
 
     /// Sets the bar to 0 and empties the label.

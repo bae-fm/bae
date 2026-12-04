@@ -72,6 +72,9 @@ final class IosSeekLineView: UIView {
     private let slider = IosSliderElementView(label: String(localized: "Position"))
     private let elapsed = UILabel()
     private let left = UILabel()
+    /// Each time's text, which renders again only when its clock changes.
+    private var playedText = ClockText()
+    private var remainingText = ClockText()
     private lazy var following = FrameFollowing<BridgeTrackPosition>(
         view: self
     ) { [weak self] position in
@@ -193,20 +196,26 @@ final class IosSeekLineView: UIView {
         let drawn = dropped ?? position
         line.share = dragging ?? drawn.progress
         let positionMs = draggedMs ?? drawn.positionMs
-        let played = DurationClock.seekBar(
-            positionMs: positionMs,
-            durationMs: position.durationMs,
-            showRemaining: false
+        let played = playedText.text(
+            for: bridgeSeekBar(
+                positionMs: positionMs,
+                durationMs: position.durationMs,
+                showRemaining: false
+            )
+            .leading
         )
-        let remaining = DurationClock.seekBar(
-            positionMs: positionMs,
-            durationMs: position.durationMs,
-            showRemaining: true
+        let remaining = remainingText.text(
+            for: bridgeSeekBar(
+                positionMs: positionMs,
+                durationMs: position.durationMs,
+                showRemaining: true
+            )
+            .leading
         )
-        elapsed.text = played.leading
-        left.text = position.durationMs == nil ? "" : remaining.leading
+        elapsed.text = played
+        left.text = position.durationMs == nil ? "" : remaining
         slider.value = Float(line.share ?? 0)
-        slider.accessibilityValue = played.leading
+        slider.accessibilityValue = played
     }
 
     /// The time under the finger while it drags.
