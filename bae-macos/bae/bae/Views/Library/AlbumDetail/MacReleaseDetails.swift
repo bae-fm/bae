@@ -5,6 +5,9 @@ import SwiftUI
 /// at the left, the album's head with the release's lines over the credits at
 /// the right, and Done in the top right corner. The sheet lists no files.
 struct MacReleaseDetails: View {
+    @Environment(\.openURL)
+    private var openURL
+
     let details: BridgeReleaseDetails?
     var error: DisplayError?
     let onDone: () -> Void
@@ -49,7 +52,8 @@ struct MacReleaseDetails: View {
                                 name: bridgeCatalogName(
                                     catalog: record.catalog
                                 ),
-                                url: record.url
+                                id: record.url.absoluteString,
+                                open: { openURL(record.url) }
                             )
                         }
                     )

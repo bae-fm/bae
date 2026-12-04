@@ -45,7 +45,8 @@ extension ShotScene {
                     MacSiteLink(
                         mark: mark,
                         name: name,
-                        url: PreviewData.web("https://example.test/\(mark)")
+                        id: "\(mark)",
+                        open: {}
                     )
                 }
             )

@@ -110,10 +110,18 @@ struct MacPersonPage: View {
                     // The page's menu sits over the sidebar's top right
                     // corner, level with the first link.
                     ZStack(alignment: .topTrailing) {
-                        MacPersonLinks(
-                            links: reader.shownText?.links,
-                            open: request
+                        MacSiteLinks(
+                            links: (reader.shownText?.links ?? [])
+                                .map { link in
+                                    MacSiteLink(
+                                        mark: SiteMarkKind(site: link.site),
+                                        name: link.site.name,
+                                        id: link.url,
+                                        open: { request(link) }
+                                    )
+                                }
                         )
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         MacMoreMenu(label: Text("More")) {
                             PersonMenu(onEdit: edit, onMerge: merge)
                         }
