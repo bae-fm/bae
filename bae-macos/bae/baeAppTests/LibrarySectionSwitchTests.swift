@@ -24,6 +24,12 @@ struct LibrarySectionSwitchTests {
                 card: first.title,
                 expecting: .detailOpened(first.title)
             )
+            // The detail stands open at its height once its spring ends.
+            try await Wait.until("the detail to open and rest", within: 10) {
+                let last = run.recording.passes().last
+                return last?.motion == false
+                    && (last?.detail?.height ?? 0) > 40
+            }
             let openPass = try #require(run.recording.passes().last)
             let open = try #require(openPass.detail)
             #expect(open.height > 40, "the detail opened")

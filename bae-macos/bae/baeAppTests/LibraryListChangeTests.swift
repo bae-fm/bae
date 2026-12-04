@@ -149,7 +149,8 @@ struct LibraryListChangeTests {
                         top: top ?? "none",
                         titles: run.recording.cardRows().first?.map(\.title)
                             ?? [],
-                        cause: "\(error)"
+                        cause:
+                            "\(error); criteria \(run.session.albums.sortCriteria); controls \(((try? AccessibilityTree.read(of: run.window, subject: "the grid's window"))?.nodes ?? []).filter { [$0.title, $0.description].contains { $0?.contains("scend") == true } }.map { "\($0.role) \($0.title ?? "") \($0.description ?? "") at \($0.x),\($0.y) \($0.width)x\($0.height)" })"
                     )
                 }
                 trace += change.trace + " || "

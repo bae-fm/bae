@@ -20,8 +20,9 @@ struct LibraryPanelMotionTests {
         async throws
     {
         try await GridWindow.open(size) { run in
-            let title = try #require(run.recording.cardRows().first?.first)
-                .title
+            // The oldest album, at the end of the list, has the tracks.
+            try await run.scroll(to: .end)
+            let title = "Album 00"
             let opened = try await run.click(
                 card: title,
                 expecting: .detailOpened(title),
@@ -29,8 +30,8 @@ struct LibraryPanelMotionTests {
             )
             let rest = try #require(opened.passes.last)
             let slot = try #require(rest.detail)
-            // Every album's detail has tracks enough to stand taller than the
-            // visible area, so the card on top opens one.
+            // The album has tracks enough to stand taller than the visible
+            // area.
             #expect(
                 slot.height > rest.visible.height,
                 "the detail is \(Int(slot.height)) high, not taller than the visible \(Int(rest.visible.height))"
