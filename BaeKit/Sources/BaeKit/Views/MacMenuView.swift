@@ -49,13 +49,18 @@
         /// with the board's padding: related above and below, field inset at
         /// each side.
         static func noteHeight(_ words: String) -> CGFloat {
-            wrapped(words, width: detailWidth - 2 * ThemeSpace.fieldInset)
-                + 2 * ThemeSpace.related
+            wrapped(words, width: noteTextWidth) + 2 * ThemeSpace.related
         }
 
-        /// The width of a detail line's words.
+        /// The widest a note's sentence is: the face is at most `detailWidth`
+        /// wide, with its padding and the note's field inset around it.
+        static let noteTextWidth: CGFloat =
+            detailWidth - 2 * padding - 2 * ThemeSpace.fieldInset
+
+        /// The widest a detail line's words are, for a face at most
+        /// `detailWidth` wide.
         static let detailTextWidth: CGFloat =
-            detailWidth - 2 * ThemeSpace.related - markWidth
+            detailWidth - 2 * padding - 2 * ThemeSpace.related - markWidth
             - ThemeSpace.compact
 
         /// The most lines a detail's words wrap to.
@@ -320,10 +325,11 @@
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.horizontal, ThemeSpace.fieldInset)
                     .frame(
-                        width: MacMenuMetrics.detailWidth,
-                        height: MacMenuMetrics.noteHeight(words),
+                        maxWidth: MacMenuMetrics.detailWidth
+                            - 2 * MacMenuMetrics.padding,
                         alignment: .leading
                     )
+                    .frame(height: MacMenuMetrics.noteHeight(words))
             case .item(let item):
                 row(
                     index,
@@ -371,7 +377,7 @@
                 Text(verbatim: words)
                     .lineLimit(MacMenuMetrics.detailLines)
                     .frame(
-                        width: MacMenuMetrics.detailTextWidth,
+                        maxWidth: MacMenuMetrics.detailTextWidth,
                         alignment: .leading
                     )
             case .spinner:
