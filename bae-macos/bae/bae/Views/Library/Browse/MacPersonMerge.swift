@@ -180,6 +180,14 @@ struct MacPersonMerge: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityHidden(true)
+        .overlay {
+            MacRadioAccessibility(
+                label: name,
+                selected: keepsOtherName == other,
+                onPress: { keepsOtherName = other }
+            )
+        }
     }
 
     private func merge(with otherId: String) {
