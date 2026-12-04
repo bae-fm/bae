@@ -1,14 +1,13 @@
 package fm.bae.app.ui.components
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.animation.TimeInterpolator
 import android.content.Context
-import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.View
-import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import android.widget.ProgressBar
@@ -61,7 +60,7 @@ internal class AndroidProgressBarView(
     private val stop = part(shape = GradientDrawable.OVAL)
 
     /** What moves in [showMoving]: the piece and the track either side of it, which cross together. */
-    private val crossing = Crossing(context)
+    private val crossing = LayoutlessGroup(context)
     private val piece = part()
     private val before = part()
     private val after = part()
@@ -83,13 +82,7 @@ internal class AndroidProgressBarView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         clipChildren = true
         clipToOutline = true
-        outlineProvider =
-            object : ViewOutlineProvider() {
-                override fun getOutline(
-                    view: View,
-                    outline: Outline,
-                ) = outline.setRoundRect(0, 0, view.width, view.height, view.height / 2f)
-            }
+        outlineProvider = PillOutline
         crossing.addView(before)
         crossing.addView(piece)
         crossing.addView(after)
@@ -130,8 +123,8 @@ internal class AndroidProgressBarView(
     fun applyAccent(accent: Color) {
         val fillColor = accent.toArgb()
         val trackColor = accent.copy(alpha = ThemeOpacity.tintStrong).toArgb()
-        for (view in listOf(filled, piece, stop)) (view.background as GradientDrawable).setColor(fillColor)
-        for (view in listOf(rest, before, after)) (view.background as GradientDrawable).setColor(trackColor)
+        for (view in listOf(filled, piece, stop)) view.setPartColor(fillColor)
+        for (view in listOf(rest, before, after)) view.setPartColor(trackColor)
     }
 
     /** Shows the latest value [share] holds, read each display frame while core sends new ones. */
@@ -208,7 +201,10 @@ internal class AndroidProgressBarView(
     }
 
     private fun restartCrossing() {
-        animator?.cancel()
+        animator?.apply {
+            removeAllListeners()
+            cancel()
+        }
         animator = null
         if (showing != Showing.MOVING) return
         placeCrossing()
@@ -218,6 +214,15 @@ internal class AndroidProgressBarView(
                 duration = CROSSING_MILLIS
                 interpolator = TimeInterpolator { it }
                 repeatCount = ObjectAnimator.INFINITE
+                // The animator times itself by the process's animator scale, which can still be zero
+                // after the scale reported here is not: an animator that ends has the crossing start again.
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            postOnAnimation(::restartCrossing)
+                        }
+                    },
+                )
                 start()
                 setCurrentFraction(MOVING_REST_PHASE)
             }
@@ -240,10 +245,13 @@ internal class AndroidProgressBarView(
         filled.layout(0, 0, barWidth, height)
         stop.layout(barWidth - height, 0, barWidth, height)
         val pieceWidth = (barWidth * MOVING_SHARE).toInt()
-        crossing.layout(0, 0, pieceWidth, height)
-        piece.layout(0, 0, pieceWidth, height)
-        before.layout(-barWidth - gap.toInt(), 0, -gap.toInt(), height)
-        after.layout(pieceWidth + gap.toInt(), 0, pieceWidth + gap.toInt() + barWidth, height)
+        // The group spans the piece and the track either side of it, so that its own clip cuts none of them.
+        val gapWidth = gap.toInt()
+        val beforeWidth = barWidth + gapWidth
+        crossing.layout(-beforeWidth, 0, pieceWidth + beforeWidth, height)
+        before.layout(0, 0, barWidth, height)
+        piece.layout(beforeWidth, 0, beforeWidth + pieceWidth, height)
+        after.layout(beforeWidth + pieceWidth + gapWidth, 0, beforeWidth + pieceWidth + gapWidth + barWidth, height)
         if (changed) {
             placeCounted()
             restartCrossing()
@@ -267,32 +275,11 @@ internal class AndroidProgressBarView(
         return -piece + (width + piece) * phase
     }
 
-    /** The parts that cross together; the bar lays out their children, which reach past the group's own edges. */
-    private class Crossing(
-        context: Context,
-    ) : ViewGroup(context) {
-        init {
-            clipChildren = false
-        }
-
-        override fun onLayout(
-            changed: Boolean,
-            l: Int,
-            t: Int,
-            r: Int,
-            b: Int,
-        ) = Unit
-    }
-
     private fun part(shape: Int = GradientDrawable.RECTANGLE): View =
-        View(context).apply {
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            background =
-                GradientDrawable().apply {
-                    this.shape = shape
-                    if (shape == GradientDrawable.RECTANGLE) cornerRadius = dp(BAR_HEIGHT_DP) / 2f
-                }
-            layoutParams = ViewGroup.LayoutParams(0, 0)
+        colorPart(context, shape).apply {
+            if (shape == GradientDrawable.RECTANGLE) {
+                (background as GradientDrawable).cornerRadius = dp(BAR_HEIGHT_DP) / 2f
+            }
         }
 
     private fun dp(value: Float): Float {

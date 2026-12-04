@@ -15,13 +15,14 @@ import kotlin.math.ceil
 private const val TIME_LABEL_TEXT_SIZE_SP = 11f
 
 /**
- * A time label in the body face, its digits all one width. Its width fits [widest], the widest clock it can
- * show, and its height is its text's line, so new words draw the label again and lay nothing out. The
- * line is the text's own height, as the board draws it, with no padding for taller glyphs.
+ * A time label in the body face, its digits all one width, on one line that hugs the line it labels. Its
+ * width fits [widest], the widest clock it can show, and its height is its text's own line, as the board
+ * draws it, with no padding for taller glyphs, so new words draw the label again and lay nothing out.
  */
 internal class ClockLabel(
     context: Context,
     private val widest: BridgeDurationClock,
+    gravity: Int,
 ) : TextView(context) {
     private val clock = ClockText()
     private var fitted: Locale? = null
@@ -32,6 +33,8 @@ internal class ClockLabel(
         fontFeatureSettings = "tnum"
         setTextSize(TypedValue.COMPLEX_UNIT_SP, TIME_LABEL_TEXT_SIZE_SP)
         includeFontPadding = false
+        isSingleLine = true
+        this.gravity = gravity
         val metrics = paint.fontMetricsInt
         layoutParams = ViewGroup.LayoutParams(0, metrics.descent - metrics.ascent)
         fit(context.currentLocale())

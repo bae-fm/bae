@@ -148,18 +148,18 @@ private fun Modifier.seekRowLayout(look: SeekLineLook): Modifier =
         }
     }
 
-/** The widest clock a leading label shows: an hour or more, with the minus sign of the remaining time. */
-private val WIDEST_LEADING = BridgeDurationClock(negative = true, hours = 1uL, minutes = 0u, seconds = 0u)
+/** The widest clock a leading label shows: ten hours or more, with the minus sign of the remaining time. */
+private val WIDEST_LEADING = BridgeDurationClock(negative = true, hours = 10uL, minutes = 0u, seconds = 0u)
 
 /** The widest clock the trailing label shows, the track's length. */
-private val WIDEST_TRAILING = BridgeDurationClock(negative = false, hours = 1uL, minutes = 0u, seconds = 0u)
+private val WIDEST_TRAILING = BridgeDurationClock(negative = false, hours = 10uL, minutes = 0u, seconds = 0u)
 
 internal class PlaybackProgressView(
     context: Context,
     look: SeekLineLook = SeekLineLook.BAR,
 ) : LinearLayout(context) {
-    internal val leadingTextView = ClockLabel(context, WIDEST_LEADING)
-    internal val trailingTextView = ClockLabel(context, WIDEST_TRAILING)
+    internal val leadingTextView = ClockLabel(context, WIDEST_LEADING, Gravity.END or Gravity.CENTER_VERTICAL)
+    internal val trailingTextView = ClockLabel(context, WIDEST_TRAILING, Gravity.START or Gravity.CENTER_VERTICAL)
     internal val seekLine: SeekLineView =
         SeekLineView(context, look).apply {
             contentDescription = context.getString(R.string.seek_position)

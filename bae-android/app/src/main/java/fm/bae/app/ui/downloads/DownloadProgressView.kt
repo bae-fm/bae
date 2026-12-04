@@ -14,10 +14,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import fm.bae.app.R
+import fm.bae.app.RoundedSize
 import fm.bae.app.coreString
 import fm.bae.app.factsLine
 import fm.bae.app.formatFileSize
 import fm.bae.app.requireDisplayableByteCount
+import fm.bae.app.roundedSize
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgressBarView
 import fm.bae.fastvalues.FrameFollowing
@@ -107,32 +109,36 @@ internal class DownloadProgressView(
 
     private fun show(progress: BridgeDownloadTransferProgress?) {
         if (progress == null) bar.clearProgress() else bar.showFraction(progress.fraction.toFloat())
-        val amounts = progress?.let { Amounts(it.bytesDone, it.bytesTotal) }
+        val amounts =
+            progress?.let {
+                val done = roundedSize(it.bytesDone.requireDisplayableByteCount())
+                Amounts(done, roundedSize(it.bytesTotal.requireDisplayableByteCount()))
+            }
         if (amounts == shownAmounts && label == shownLabel) return
         shownAmounts = amounts
         shownLabel = label
-        bytes.text = byteLine(amounts)
+        bytes.text = byteLine(progress)
     }
 
-    /** The "{done} of {total}" line for [amounts], led by [label]; empty while there are none. */
-    private fun byteLine(amounts: Amounts?): String {
+    /** The "{done} of {total}" line for [progress], led by [label]; empty while there are none. */
+    private fun byteLine(progress: BridgeDownloadTransferProgress?): String {
         val counts =
-            amounts
+            progress
                 ?.let {
                     context.coreString(
                         "core.download.bytes_progress",
                         mapOf(
-                            "done" to context.formatFileSize(it.done.requireDisplayableByteCount()),
-                            "total" to context.formatFileSize(it.total.requireDisplayableByteCount()),
+                            "done" to context.formatFileSize(it.bytesDone.requireDisplayableByteCount()),
+                            "total" to context.formatFileSize(it.bytesTotal.requireDisplayableByteCount()),
                         ),
                     )
                 }.orEmpty()
         return context.factsLine(listOf(label, counts))
     }
 
-    /** The byte amounts the line shows, which the line is formatted from only when they change. */
+    /** The byte amounts as the line shows them, rounded as file sizes are rounded. */
     private data class Amounts(
-        val done: ULong,
-        val total: ULong,
+        val done: RoundedSize,
+        val total: RoundedSize,
     )
 }

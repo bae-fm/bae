@@ -44,7 +44,7 @@ class DownloadProgressViewTest {
         val shown = line.text.toString()
         assertNotEquals("", shown)
 
-        progress.write("release", transfer(bytesDone = 120_000_000uL, fraction = 0.4000001))
+        progress.write("release", transfer(bytesDone = 120_000_001uL, fraction = 0.4000001))
         shadowOf(Looper.getMainLooper()).idleFor(FRAME)
         assertEquals(shown, line.text.toString())
 

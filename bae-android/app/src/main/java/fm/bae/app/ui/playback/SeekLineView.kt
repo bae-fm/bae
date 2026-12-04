@@ -1,7 +1,6 @@
 package fm.bae.app.ui.playback
 
 import android.content.Context
-import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.LayoutDirection
@@ -9,9 +8,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.SeekBar
+import fm.bae.app.ui.components.LayoutlessGroup
+import fm.bae.app.ui.components.PillOutline
+import fm.bae.app.ui.components.colorPart
+import fm.bae.app.ui.components.setPartColor
 import uniffi.bae_bridge.BridgeTrackSpan
 import kotlin.math.roundToInt
 
@@ -50,10 +52,10 @@ internal class SeekLineView(
     private val density = resources.displayMetrics.density
 
     /** Everything that is the line, mirrored as a whole when the layout reads right to left. */
-    private val content = Bare(context)
+    private val content = LayoutlessGroup(context)
 
     /** The rounded stretch of [content] that clips the track, the held and the played parts. */
-    private val line = Bare(context)
+    private val line = LayoutlessGroup(context)
     private val track = part()
     private val held = mutableListOf<View>()
     private val played = part()
@@ -78,21 +80,21 @@ internal class SeekLineView(
     var accent: Int = 0
         set(value) {
             field = value
-            for (view in listOf(played, thumb, endDot)) (view.background as GradientDrawable).setColor(value)
+            for (view in listOf(played, thumb, endDot)) view.setPartColor(value)
         }
 
     /** The line the played part runs along. */
     var trackColor: Int = 0
         set(value) {
             field = value
-            for (view in listOf(track, rest)) (view.background as GradientDrawable).setColor(value)
+            for (view in listOf(track, rest)) view.setPartColor(value)
         }
 
     /** The parts of the track whose bytes are here. */
     var heldColor: Int = 0
         set(value) {
             field = value
-            for (view in held) (view.background as GradientDrawable).setColor(value)
+            for (view in held) view.setPartColor(value)
         }
 
     /** The person put a finger on the line, pressed a key or began a screen reader's step. */
@@ -111,13 +113,7 @@ internal class SeekLineView(
         setPaddingRelative(thumbPadding, 0, thumbPadding, 0)
         line.clipChildren = true
         line.clipToOutline = true
-        line.outlineProvider =
-            object : ViewOutlineProvider() {
-                override fun getOutline(
-                    view: View,
-                    outline: Outline,
-                ) = outline.setRoundRect(0, 0, view.width, view.height, view.height / 2f)
-            }
+        line.outlineProvider = PillOutline
         when (look) {
             SeekLineLook.BAR -> {
                 round(track)
@@ -154,7 +150,7 @@ internal class SeekLineView(
         while (held.size > ranges.size) line.removeView(held.removeAt(held.size - 1))
         while (held.size < ranges.size) {
             val stretch = part().also { round(it) }
-            (stretch.background as GradientDrawable).setColor(heldColor)
+            stretch.setPartColor(heldColor)
             held.add(stretch)
             // Under the played part, over the track.
             line.addView(stretch, line.indexOfChild(played))
@@ -347,7 +343,9 @@ internal class SeekLineView(
                 }
 
                 android.R.id.accessibilityActionSetProgress -> {
-                    arguments?.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE)?.let { it / PERCENT }
+                    arguments
+                        ?.takeIf { it.containsKey(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE) }
+                        ?.let { it.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE) / PERCENT }
                 }
 
                 else -> {
@@ -360,28 +358,7 @@ internal class SeekLineView(
 
     // ---- building parts ----
 
-    /** A group that lays out nothing: the line lays out every part itself, some outside its own edges. */
-    private class Bare(
-        context: Context,
-    ) : ViewGroup(context) {
-        init {
-            clipChildren = false
-        }
-
-        override fun onLayout(
-            changed: Boolean,
-            l: Int,
-            t: Int,
-            r: Int,
-            b: Int,
-        ) = Unit
-    }
-
-    private fun part(shape: Int = GradientDrawable.RECTANGLE): View =
-        View(context).apply {
-            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            background = GradientDrawable().apply { this.shape = shape }
-        }
+    private fun part(shape: Int = GradientDrawable.RECTANGLE): View = colorPart(context, shape)
 
     /** Gives [view] a pill's ends, half its line's height, or a circle's. */
     private fun round(
