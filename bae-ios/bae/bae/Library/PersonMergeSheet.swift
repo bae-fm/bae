@@ -113,7 +113,7 @@ private struct MergeCandidateRows: View {
         if let candidate {
             IosLibraryRow(
                 title: candidate.found.artist.name,
-                subtitle: ListFormatter.localizedString(byJoining: candidate.sections.map(\.title)),
+                subtitle: candidate.sections.map(\.title).commaLine,
                 art: .picture(candidate.found.image.map(ImageContent.libraryImage))
             ) {
                 onPick(candidate.id)
