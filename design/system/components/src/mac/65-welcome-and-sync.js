@@ -125,7 +125,8 @@
   function MacFolderPicker(props) {
     var dropbox = (props.provider || 'dropbox') === 'dropbox';
     var state = props.state || 'naming';
-    var naming = state === 'naming';
+    var taken = state === 'taken';
+    var naming = state === 'naming' || taken;
     var names = dropbox ? ['Family', 'Music', 'Photos'] : ['Live', 'Albums', 'Mixes'];
     var picked = state === 'made' ? 'bae' : naming ? null : names[1];
     var folders = state === 'empty' ? [] : state === 'made' ? names.concat(['bae']) : names;
@@ -136,7 +137,8 @@
         h(MacButton, { kind: 'borderless', neutral: true, off: naming }, 'Up')),
       h(MacBox, { empty: dropbox ? 'No shared folders yet' : 'No folders here yet' },
         folders.map(function (name) { return h(MacRow, { key: name, label: name, selected: name === picked, chevron: !dropbox }); }),
-        naming ? h(MacFieldRow, { alignText: true }, h(MacTextField, { label: 'Folder name', labelHidden: true, value: 'bae', state: 'focused' }), h(MacButton, null, 'Create')) : null),
+        naming ? h(MacFieldRow, { alignText: true }, h(MacTextField, { label: 'Folder name', labelHidden: true, value: taken ? 'Music' : 'bae', state: 'focused' }), h(MacButton, null, 'Create')) : null),
+      taken ? h(MacNotice, { quiet: true, tone: 'danger', title: dropbox ? 'A folder with this name is already in your Dropbox. Choose another name.' : 'A folder with this name is already here. Choose another name.' }) : null,
       state === 'notEmpty' ? h(MacNotice, { quiet: true, tone: 'danger', title: 'This folder is not empty. Choose an empty folder, or make a new one.' }) : null);
   }
 

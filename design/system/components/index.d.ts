@@ -455,7 +455,7 @@ export interface MacS3FormProps { error?: 'none' | 'key' | 'denied' | 'region' |
 export declare function MacS3Form(props: MacS3FormProps): React.ReactElement;
 
 /** The folder picker for a Dropbox or OneDrive library, with New folder…, Look again, Cancel and Set up. */
-export interface MacFolderPickerProps { provider?: 'dropbox' | 'onedrive'; state?: 'list' | 'naming' | 'made' | 'notEmpty' | 'empty' }
+export interface MacFolderPickerProps { provider?: 'dropbox' | 'onedrive'; state?: 'list' | 'naming' | 'taken' | 'made' | 'notEmpty' | 'empty' }
 export declare function MacFolderPicker(props: MacFolderPickerProps): React.ReactElement;
 
 /** The invite form's fields: the account email, or on S3 the key the person joins with, then their role and how long the invite lasts. */

@@ -1602,6 +1602,14 @@
    "x": 4620,
    "y": 2180
   },
+  "mac.settings.sync-setup.dropbox-name-taken.dc.html": {
+   "h": 600,
+   "page": "sync-setup",
+   "title": "MacOS: Set up a cloud home: Dropbox, the new folder's name is taken",
+   "w": 690,
+   "x": 0,
+   "y": 4800
+  },
   "mac.settings.sync-setup.dropbox-no-folders.dc.html": {
    "h": 600,
    "page": "sync-setup",
@@ -9096,6 +9104,7 @@
   "mac.settings.sync-setup.dropbox-checking-folder.dc.html",
   "mac.settings.sync-setup.dropbox-folder-not-empty.dc.html",
   "mac.settings.sync-setup.dropbox-naming-folder.dc.html",
+  "mac.settings.sync-setup.dropbox-name-taken.dc.html",
   "mac.settings.sync-setup.dropbox-making-folder.dc.html",
   "mac.settings.sync-setup.dropbox-folder-made.dc.html",
   "mac.settings.sync-setup.dropbox-step-1.dc.html",
