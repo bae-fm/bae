@@ -152,6 +152,7 @@ struct MacPictureGallery: View {
                 SubscriptionReader(
                     id: pictureId,
                     subscribe: { reads.picture(artistId, pictureId) },
+                    keepsLast: true,
                     content: { picture in
                         if let picture, let picture {
                             keptDetail(picture)
@@ -162,6 +163,7 @@ struct MacPictureGallery: View {
                 SubscriptionReader(
                     id: url,
                     subscribe: { reads.sourcePictureKept(artistId, url) },
+                    keepsLast: true,
                     content: { kept in
                         if let kept {
                             sourceDetail(source, url: url, kept: kept)

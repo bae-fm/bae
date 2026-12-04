@@ -18,7 +18,26 @@
         }
     }
 
-    final class FixedAnswer: @unchecked Sendable {
+    extension PulledValues {
+        /// A read that answers `value` once and then waits until it is
+        /// cancelled; it counts in `answers` from its first ask until the
+        /// reader asks again or cancels.
+        public static func fixed(_ value: Value, answers: UnansweredCount)
+            -> PulledValues<Value>
+        {
+            let requests = FixedRequests<Void>(answers: answers)
+            requests.request(())
+            return PulledValues(
+                read: {
+                    try await requests.take()
+                    return value
+                },
+                cancel: { requests.close() }
+            )
+        }
+    }
+
+    private final class FixedAnswer: @unchecked Sendable {
         private let lock = NSLock()
         private var answered = false
 

@@ -42,18 +42,15 @@ struct MacPersonEditor: View {
 
     private static var size: CGSize { CGSize(width: 900, height: 720) }
 
-    /// The editor of the person `artistId`; `openField` opens that field's
-    /// source menu at once, for a shot.
+    /// The editor of the person `artistId`.
     init(
         artistId: String,
         language: String? = nil,
-        openField: PersonField? = nil,
         onClose: @escaping () -> Void
     ) {
         self.artistId = artistId
         self.initialLanguage = language
         self.onClose = onClose
-        _openField = State(initialValue: openField)
     }
 
     var body: some View {

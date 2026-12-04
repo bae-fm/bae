@@ -745,7 +745,6 @@ extension ShotScene {
                     over: MacPersonEditor(
                         artistId: name,
                         language: shot == .svenska ? "sv" : nil,
-                        openField: shot.opensBioMenu ? .bio : nil,
                         onClose: {}
                     )
                     .background(Theme.surfaceElevated)

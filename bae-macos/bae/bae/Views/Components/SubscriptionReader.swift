@@ -3,7 +3,9 @@ import SwiftUI
 
 /// Draws `content` with the latest value of the subscription `subscribe`
 /// makes, and `nil` before its first value. Each time `id` changes, the
-/// reader ends the subscription it holds and makes a new one; when
+/// reader ends the subscription it holds and makes a new one, and draws `nil`
+/// until the new one delivers, or the last value while it waits when
+/// `keepsLast` is set; when
 /// `subscribe` makes none, the reader draws `nil`. A failed pull shows on
 /// the window's error line.
 struct SubscriptionReader<
@@ -13,6 +15,8 @@ struct SubscriptionReader<
 >: View {
     let id: ID
     let subscribe: () -> Source?
+    /// Whether the last value stays until the new subscription delivers.
+    var keepsLast = false
     @ViewBuilder
     let content: (Source.Value?) -> Content
 
@@ -27,7 +31,7 @@ struct SubscriptionReader<
     var body: some View {
         content(latest)
             .task(id: id) {
-                latest = nil
+                if !keepsLast { latest = nil }
                 subscription = nil
                 guard let source = subscribe() else { return }
                 subscription = ScreenSubscription(
