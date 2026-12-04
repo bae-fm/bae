@@ -49,6 +49,21 @@
   function personPagePhone(p, props) {
     var links = list(props.links);
     var pin = props.pinned ? String(props.pinned).split(':') : null;
+    var stuck = pin && props.scrolled ? h('div', { key: 'pin', className: 'bae-pp-pin' }, h(p.Heading, { title: pin[0], count: pin[1] })) : null;
+    var sections = props.children;
+    // iOS lists a stuck pinned heading right after the rows of its own section, before the next heading; it draws at the top either way (`.bae-pp-pin` is absolute).
+    if (stuck && p.platform === 'ios') {
+      var kids = React.Children.toArray(props.children), at = -1, end = kids.length;
+      kids.forEach(function (c, i) {
+        var q = inner(c);
+        if (q && q.type === IosListHeading) {
+          if (at < 0 && q.props.title === pin[0]) at = i;
+          else if (at >= 0 && end === kids.length) end = i;
+        }
+      });
+      sections = kids.slice(0, end).concat([stuck], kids.slice(end));
+      stuck = null;
+    }
     var page = h('div', { className: cx('bae-pp', 'bae-pp-' + p.platform) },
       h('div', { className: 'bae-pp-head' },
         h(Artwork, { title: props.name, size: 96, round: true, missing: props.noImage }),
@@ -56,15 +71,11 @@
           props.aka ? h('div', { className: 'bae-pp-aka' }, 'Also credited as ' + props.aka) : null)),
       props.bio ? h(PersonBio, { className: 'bae-pp-bio', text: props.bio }) : null,
       props.source ? h('div', { className: 'bae-pp-src' }, 'From ' + props.source) : null,
-      props.children,
+      sections,
       links.length ? h(p.Heading, { title: 'Links' }) : null,
       links.map(function (l) { return phoneSiteLink(p.platform, l); }));
     if (!props.scrolled) return page;
-    var stuck = pin ? h('div', { className: 'bae-pp-pin' }, h(p.Heading, { title: pin[0], count: pin[1] })) : null;
-    // iOS lists a stuck pinned heading after the rows it covers, so the board puts it after the page in the reading order; it draws at the top either way (`.bae-pp-pin` is absolute).
-    var stuckLast = p.platform === 'ios';
     return h('div', { className: 'bae-pp-scroll' },
-      stuckLast ? null : stuck,
-      h('div', { style: { marginTop: -Number(props.scrolled) } }, page),
-      stuckLast ? stuck : null);
+      stuck,
+      h('div', { style: { marginTop: -Number(props.scrolled) } }, page));
   }
