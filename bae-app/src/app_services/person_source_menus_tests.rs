@@ -171,7 +171,11 @@ fn the_pictures_screen_lists_the_sources_with_pictures() {
             ..SourceValues::default()
         })
     };
-    let kept = [("https://img.test/two.jpg".to_string(), true)];
+    // The library's answer for the addresses the snapshot shows, in order.
+    let kept = [
+        ("https://img.test/one.jpg".to_string(), false),
+        ("https://img.test/two.jpg".to_string(), true),
+    ];
     let shown = SourcePictureSections::of(
         &snapshot([
             pictures(&["https://never.test/shown.jpg"]),

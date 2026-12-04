@@ -146,14 +146,12 @@ impl SourcePictureSections {
     /// The addresses of the pictures `snapshot` shows, in the order of its
     /// sections.
     pub fn addresses(snapshot: &SourcesSnapshot) -> Vec<String> {
-        Self::of(snapshot, &[])
-            .sections
-            .into_iter()
-            .flat_map(|section| match section.state {
-                PicturesState::Pictures(pictures) => {
-                    pictures.into_iter().map(|picture| picture.url).collect()
+        Self::picture_sources(snapshot)
+            .flat_map(|(_, state)| match state {
+                SourceState::Answered(values) => values.pictures.clone(),
+                SourceState::Asking | SourceState::NeedsKey | SourceState::Unreachable => {
+                    Vec::new()
                 }
-                PicturesState::Asking | PicturesState::NeedsKey => Vec::new(),
             })
             .collect()
     }
@@ -161,18 +159,15 @@ impl SourcePictureSections {
     /// The sections `snapshot` gives: Discogs and Wikimedia Commons, which
     /// are the sources with pictures, each while it asks, when it needs the
     /// key, or when it shows a picture; a source that answered with none has
-    /// no section. A picture is kept when `kept` says so of its address.
+    /// no section. `kept` is the library's answer for the addresses
+    /// [`Self::addresses`] gives of `snapshot`, one row for each picture in
+    /// the same order, with whether a picture kept for the person copies it.
     pub fn of(snapshot: &SourcesSnapshot, kept: &[(String, bool)]) -> Self {
         let mut sections = Vec::new();
         let mut asking = Vec::new();
         let mut unreachable = Vec::new();
-        // Wikimedia Commons lists before Discogs, as the screen's board does.
-        for picture_source in [FetchedSource::Commons, FetchedSource::Discogs] {
-            let Some((source, state)) =
-                snapshot.sources.iter().find(|(source, _)| *source == picture_source)
-            else {
-                continue;
-            };
+        let mut rows = kept.iter();
+        for (source, state) in Self::picture_sources(snapshot) {
             let state = match state {
                 SourceState::Asking => {
                     asking.push(*source);
@@ -185,13 +180,9 @@ impl SourcePictureSections {
                 }
                 SourceState::Answered(values) if values.pictures.is_empty() => continue,
                 SourceState::Answered(values) => PicturesState::Pictures(
-                    values
-                        .pictures
-                        .iter()
-                        .map(|url| SourcePicture {
-                            kept: kept.iter().any(|(asked, kept)| asked == url && *kept),
-                            url: url.clone(),
-                        })
+                    rows.by_ref()
+                        .take(values.pictures.len())
+                        .map(|(url, kept)| SourcePicture { url: url.clone(), kept: *kept })
                         .collect(),
                 ),
             };
@@ -202,6 +193,16 @@ impl SourcePictureSections {
             asking: (!asking.is_empty()).then_some(asking),
             unreachable: (!unreachable.is_empty()).then_some(unreachable),
         }
+    }
+
+    /// The sources with pictures that `snapshot` holds, Wikimedia Commons
+    /// before Discogs, as the screen's board lists them.
+    fn picture_sources(
+        snapshot: &SourcesSnapshot,
+    ) -> impl Iterator<Item = &(FetchedSource, SourceState)> {
+        [FetchedSource::Commons, FetchedSource::Discogs].into_iter().filter_map(|picture_source| {
+            snapshot.sources.iter().find(|(source, _)| *source == picture_source)
+        })
     }
 }
 
