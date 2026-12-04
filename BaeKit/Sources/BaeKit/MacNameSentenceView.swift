@@ -290,11 +290,14 @@
                     forCharacterRange: link.range,
                     actualCharacterRange: nil
                 )
-                element.setAccessibilityFrameInParentSpace(
-                    textLayout.boundingRect(
-                        forGlyphRange: glyphs,
-                        in: textBox
-                    )
+                let local = textLayout.boundingRect(
+                    forGlyphRange: glyphs,
+                    in: textBox
+                )
+                // The frame in screen coordinates, which is where
+                // accessibility places an element.
+                element.setAccessibilityFrame(
+                    window?.convertToScreen(convert(local, to: nil)) ?? .zero
                 )
                 return element
             }
