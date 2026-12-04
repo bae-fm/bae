@@ -149,6 +149,9 @@ private struct GroupedSection<Tiles: View>: View {
             IosAlbumGrid {
                 tiles
             }
+            // The board's grid sits one space lower under the heading,
+            // whose own padding the grid's cancels there.
+            .padding(.top, ThemeSpace.related)
             .onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .scrollView).minY
             } action: {
