@@ -158,8 +158,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     private var openFailureInList: LoadError? {
         guard
             let loadError,
-            case .libraryOpen = loadError.step,
-            let libraryId = loadError.libraryId,
+            case .libraryOpen(let libraryId, _) = loadError.step,
             discoveredLibraries.contains(where: { $0.id == libraryId })
         else { return nil }
         return loadError

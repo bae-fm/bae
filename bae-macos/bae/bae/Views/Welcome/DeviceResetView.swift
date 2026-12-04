@@ -90,7 +90,7 @@ struct DeviceResetView: View {
             MacStepActions {
                 MacButton("Close", action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                if case .deviceReset(offersSignIn: true) = error?.step {
+                if case .deviceReset(_, _, offersSignIn: true) = error?.step {
                     MacButton("Sign in again…", action: signIn)
                         .destructive()
                 }

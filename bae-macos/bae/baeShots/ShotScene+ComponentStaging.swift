@@ -751,9 +751,8 @@ extension ShotScene {
 
     /// Home music's open failing, in a way a reset from the cloud can fix.
     static let homeMusicOpenFailure = LoadError(
-        .libraryOpen(offersReset: true),
-        PreviewData.displayErrorWithDetail,
-        libraryId: PreviewData.homeMusic.id
+        .libraryOpen(libraryId: PreviewData.homeMusic.id, offersReset: true),
+        PreviewData.displayErrorWithDetail
     )
 
     /// A library whose name bae cannot read, as the boards draw it: its

@@ -64,7 +64,9 @@ struct MacWelcomeLibraries: View {
                         onRemove: onRemove,
                         readStanding: readStanding,
                     )
-                    if let openFailure, openFailure.libraryId == library.id {
+                    if let openFailure,
+                        case .libraryOpen(library.id, _) = openFailure.step
+                    {
                         OpenFailureNotice(
                             failure: openFailure,
                             onResetFromCloud: { onResetFromCloud(library) }
@@ -144,7 +146,7 @@ private struct OpenFailureNotice: View {
     let onResetFromCloud: () -> Void
 
     private var offersReset: Bool {
-        if case .libraryOpen(offersReset: true) = failure.step {
+        if case .libraryOpen(_, offersReset: true) = failure.step {
             true
         }
         else {

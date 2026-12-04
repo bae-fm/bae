@@ -40,9 +40,11 @@ extension ShotScene {
             welcomeStage(
                 libraries: PreviewData.boardLibraries,
                 loadError: LoadError(
-                    .libraryOpen(offersReset: true),
-                    PreviewData.displayErrorWithDetail,
-                    libraryId: PreviewData.homeMusic.id
+                    .libraryOpen(
+                        libraryId: PreviewData.homeMusic.id,
+                        offersReset: true
+                    ),
+                    PreviewData.displayErrorWithDetail
                 )
             )
         },
@@ -249,7 +251,11 @@ extension ShotScene {
             ShotStage(
                 ShotScenes.deviceReset(
                     error: LoadError(
-                        .deviceReset(offersSignIn: false),
+                        .deviceReset(
+                            libraryId: PreviewData.homeMusic.id,
+                            notice: nil,
+                            offersSignIn: false
+                        ),
                         PreviewData.displayErrorRetryable
                     )
                 )
@@ -281,7 +287,11 @@ extension ShotScene {
                     DeviceResetView(
                         prompt: .unfinished(signIn: {}),
                         error: LoadError(
-                            .deviceReset(offersSignIn: false),
+                            .deviceReset(
+                                libraryId: PreviewData.homeMusic.id,
+                                notice: nil,
+                                offersSignIn: false
+                            ),
                             DisplayError(
                                 line:
                                     "Could not reach the cloud. Check your connection.",
@@ -305,7 +315,11 @@ extension ShotScene {
                     DeviceResetView(
                         prompt: .unfinished(signIn: {}),
                         error: LoadError(
-                            .deviceReset(offersSignIn: true),
+                            .deviceReset(
+                                libraryId: PreviewData.homeMusic.id,
+                                notice: nil,
+                                offersSignIn: true
+                            ),
                             DisplayError(
                                 line: "Signed out of Dropbox",
                                 detail:

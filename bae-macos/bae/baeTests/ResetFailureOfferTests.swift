@@ -12,13 +12,21 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .signedOut(provider: .dropbox),
                     detail: "x"
                 )
             )
         )
-        #expect(failure.step == .deviceReset(offersSignIn: true))
+        #expect(
+            failure.step
+                == .deviceReset(
+                    libraryId: "library",
+                    notice: nil,
+                    offersSignIn: true
+                )
+        )
     }
 
     @Test("a reset that failed another way offers no sign-in")
@@ -26,13 +34,21 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .network,
                     detail: "x"
                 )
             )
         )
-        #expect(failure.step == .deviceReset(offersSignIn: false))
+        #expect(
+            failure.step
+                == .deviceReset(
+                    libraryId: "library",
+                    notice: nil,
+                    offersSignIn: false
+                )
+        )
     }
 
     @Test("a reset that failed on the network offers Retry")
@@ -40,6 +56,7 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .network,
                     detail: "x"
@@ -54,6 +71,7 @@ struct ResetFailureOfferTests {
         let failure = try #require(
             LoadError(
                 resetOf: "library",
+                notice: nil,
                 failedWith: BridgeError.Diagnostic(
                     category: .databaseDamaged,
                     detail: "x"

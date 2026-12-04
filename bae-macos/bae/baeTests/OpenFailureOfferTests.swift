@@ -18,8 +18,10 @@ struct OpenFailureOfferTests {
     @Test("an open that core says a reset can fix offers Reset from cloud")
     func resetFromCloud() throws {
         let failure = try openFailure(.ResetFromCloud(error: damaged))
-        #expect(failure.step == .libraryOpen(offersReset: true))
-        #expect(failure.libraryId == "library-1")
+        #expect(
+            failure.step
+                == .libraryOpen(libraryId: "library-1", offersReset: true)
+        )
     }
 
     @Test(
@@ -28,7 +30,7 @@ struct OpenFailureOfferTests {
     func failed() throws {
         #expect(
             try openFailure(.Failed(error: damaged)).step
-                == .libraryOpen(offersReset: false)
+                == .libraryOpen(libraryId: "library-1", offersReset: false)
         )
     }
 

@@ -9,18 +9,20 @@ import SwiftUI
 /// can't says what the person can do next.
 struct LoadError: Equatable {
     enum Step: Equatable {
-        /// Opening a library. `offersReset` says whether the failure offers
-        /// Reset from cloud in place of Retry: core failed the open with an
-        /// error that a reset from the cloud fixes.
-        case libraryOpen(offersReset: Bool)
+        /// Opening the library `libraryId`. `offersReset` says whether the
+        /// failure offers Reset from cloud in place of Retry: core failed the
+        /// open with an error that a reset from the cloud fixes.
+        case libraryOpen(libraryId: String, offersReset: Bool)
         /// Reading which libraries are on this Mac.
         case libraryList
         /// Closing the open library to restore it over this Mac's copy.
         case restoreClose
-        /// Resetting this Mac's copy of a library. `offersSignIn` says whether
-        /// the failure offers Sign in again: the provider refused the sign-in
-        /// the reset started from.
-        case deviceReset(offersSignIn: Bool)
+        /// Resetting this Mac's copy of the library `libraryId`, which shows
+        /// `notice` once it opens: core's word on what a reset of a copy
+        /// behind another installation did not keep, none for a reset the
+        /// person chose. `offersSignIn` says whether the failure offers Sign
+        /// in again: the provider refused the sign-in the reset started from.
+        case deviceReset(libraryId: String, notice: String?, offersSignIn: Bool)
         /// Closing the open library.
         case shutdown
         #if BAE_DEV_RESET
@@ -72,24 +74,18 @@ struct LoadError: Equatable {
 
     let step: Step
     let error: DisplayError
-    /// The library the step ran for, where it ran for one.
-    let libraryId: String?
 
-    init(_ step: Step, _ error: DisplayError, libraryId: String? = nil) {
+    init(_ step: Step, _ error: DisplayError) {
         self.step = step
         self.error = error
-        self.libraryId = libraryId
     }
 
     /// Whether the welcome's notice of this failure offers Retry: making
     /// the same call again can get past it, and the step is one the welcome
-    /// runs again, listing this Mac's libraries or resetting the library it
-    /// names.
+    /// runs again, listing this Mac's libraries or resetting the library.
     var offersRetry: Bool {
-        guard error.offersRetry else { return false }
         switch step {
-        case .libraryList: return true
-        case .deviceReset: return libraryId != nil
+        case .libraryList, .deviceReset: return error.offersRetry
         case .libraryOpen, .restoreClose, .shutdown: return false
         #if BAE_DEV_RESET
             case .devReset: return false
@@ -108,15 +104,20 @@ struct LoadError: Equatable {
     }
 
     /// Fails when core says the error has nothing to show: a cancellation.
-    init?(_ step: Step, _ error: any Error, libraryId: String? = nil) {
+    init?(_ step: Step, _ error: any Error) {
         guard let error = DisplayError(error) else { return nil }
-        self.init(step, error, libraryId: libraryId)
+        self.init(step, error)
     }
 
-    /// The failed reset of `libraryId`, which offers Sign in again when core
-    /// failed it as `BridgeErrorCategory.signedOut`. Fails when core says the
-    /// error has nothing to show: a cancellation.
-    init?(resetOf libraryId: String, failedWith error: any Error) {
+    /// The failed reset of `libraryId`, with the `notice` the reset was to
+    /// show, which offers Sign in again when core failed it as
+    /// `BridgeErrorCategory.signedOut`. Fails when core says the error has
+    /// nothing to show: a cancellation.
+    init?(
+        resetOf libraryId: String,
+        notice: String?,
+        failedWith error: any Error
+    ) {
         guard let shown = DisplayError(error) else { return nil }
         let offersSignIn =
             if case BridgeError.Diagnostic(category: .signedOut, detail: _) =
@@ -128,9 +129,12 @@ struct LoadError: Equatable {
                 false
             }
         self.init(
-            .deviceReset(offersSignIn: offersSignIn),
-            shown,
-            libraryId: libraryId
+            .deviceReset(
+                libraryId: libraryId,
+                notice: notice,
+                offersSignIn: offersSignIn
+            ),
+            shown
         )
     }
 
@@ -145,9 +149,8 @@ struct LoadError: Equatable {
                 false
             }
         self.init(
-            .libraryOpen(offersReset: offersReset),
-            shown,
-            libraryId: libraryId
+            .libraryOpen(libraryId: libraryId, offersReset: offersReset),
+            shown
         )
     }
 }
