@@ -18,6 +18,7 @@ import Testing
 @Suite("Inline field height")
 struct InlineFieldHeightTests {
     private static let size = NSSize(width: 900, height: 500)
+    private static let title = "Original title"
     private static let titleFont = Font.system(size: 22, weight: .semibold)
 
     @MainActor
@@ -38,14 +39,12 @@ struct InlineFieldHeightTests {
     /// each time.
     @Test("the title field takes its height from its text, remount or not")
     func theTitleFieldTakesItsHeightFromItsText() async throws {
-        let release = try await OpenedRelease.open()
-        defer { release.session.cancelTasks() }
-        let first = try await hostedTitleFieldHeight(of: release)
-        let second = try await hostedTitleFieldHeight(of: release)
+        let first = try await hostedTitleFieldHeight()
+        let second = try await hostedTitleFieldHeight()
 
         let measured = Measured()
         try await SnapshotTestSupport.withHostedWindow(
-            Text(verbatim: release.title)
+            Text(verbatim: Self.title)
                 .font(Self.titleFont)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.height
@@ -76,11 +75,10 @@ struct InlineFieldHeightTests {
     func everyFieldIsAsTallAsItsOwnFont() async throws {
         // Title, album year, year and barcode, and a name and a catalog
         // number per label row.
-        let release = try await OpenedRelease.open()
-        defer { release.session.cancelTasks() }
-        let labelRows = release.session.values.pressing.labels.count
+        let labelRows = PreviewData.releaseEdit(trackCount: 2).values
+            .pressing.labels.count
         for _ in 0..<40 {
-            try await withHostedHeader(of: release) { _, host in
+            try await withHostedHeader { _, host in
                 try await SnapshotTestSupport.settle(host)
                 let fields = SnapshotTestSupport.descendants(of: host)
                     .compactMap { $0 as? NSTextField }
@@ -101,28 +99,29 @@ struct InlineFieldHeightTests {
 
     /// One hosting of the header: the height of the title's text field as
     /// AppKit laid it out.
-    private func hostedTitleFieldHeight(
-        of release: OpenedRelease
-    ) async throws -> CGFloat {
-        return try await withHostedHeader(of: release) { _, host in
+    private func hostedTitleFieldHeight() async throws -> CGFloat {
+        return try await withHostedHeader { _, host in
             try await SnapshotTestSupport.settle(host)
             let titleField = try #require(
                 SnapshotTestSupport.descendants(of: host)
                     .compactMap { $0 as? NSTextField }
-                    .first { $0.stringValue == release.title }
+                    .first { $0.stringValue == Self.title }
             )
             return titleField.frame.height
         }
     }
 
-    /// The release header over the library's first release, hosted in the
-    /// app's own environment.
+    /// The release header over a two-track draft titled `title`, hosted.
     private func withHostedHeader<Value>(
-        of release: OpenedRelease,
         _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
-        let session = release.session
-        return try await AppHostedView.open(
+        var release = PreviewData.releaseEdit(trackCount: 2)
+        release.values.albumTitle = Self.title
+        let session = PreviewData.releaseEditSession(
+            releaseId: "release-test",
+            release: release
+        )
+        return try await SnapshotTestSupport.withHostedWindow(
             ReleaseMetadataHeader(
                 values: session.values,
                 pressingOffers: release.draft.pressingOffers,
@@ -134,6 +133,7 @@ struct InlineFieldHeightTests {
                 audioFacts: { EmptyView() },
                 albumRow: { EmptyView() }
             )
+            .environment(UiStore())
             .preferredColorScheme(.light)
             .background(.white)
             .frame(width: Self.size.width, height: Self.size.height),
@@ -141,32 +141,5 @@ struct InlineFieldHeightTests {
         ) {
             try await body($0, $1)
         }
-    }
-}
-
-/// The library's first release, opened for editing through the app's own
-/// release editor: the session and the draft core read for it.
-@MainActor
-private struct OpenedRelease {
-    let session: ReleaseMetadataEditSession
-    let draft: BridgeReleaseEditDraft
-
-    var title: String { session.values.albumTitle }
-
-    static func open() async throws -> OpenedRelease {
-        let editor = try await AppHostedView.store(ReleaseEditor.self)
-        let releaseId = try await AppHostedView.firstReleaseId()
-        let session = ReleaseMetadataEditSession(
-            releaseId: releaseId,
-            opened: try await editor.openReleaseEdit(releaseId),
-            commands: editor.editCommands()
-        )
-        try await Wait.until("the release's draft to arrive") {
-            session.draft != nil
-        }
-        guard let draft = session.draft else {
-            preconditionFailure("the draft arrived")
-        }
-        return OpenedRelease(session: session, draft: draft)
     }
 }
