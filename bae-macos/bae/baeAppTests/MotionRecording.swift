@@ -1,6 +1,8 @@
 import AppKit
 import ImageIO
 
+@testable import bae
+
 /// What a grid test reads of its window's `MotionRecorder`: a picture of the
 /// window for every display frame that changed it, and the album grid's facts
 /// for every layout pass. Times are on `CACurrentMediaTime`'s clock, which the

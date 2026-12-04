@@ -1,5 +1,7 @@
 import Foundation
 
+@testable import bae
+
 /// The rules the grid's passes keep through one change, each returning what
 /// breaks it. A pass is one layout pass of the grid: the frames the person
 /// sees are drawn from these.

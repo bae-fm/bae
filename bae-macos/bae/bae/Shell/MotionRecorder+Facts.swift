@@ -1,5 +1,6 @@
 #if DEBUG
     import CoreGraphics
+    import Foundation
 
     extension MotionRecorder {
         /// One layout pass of the album grid, in points from the window's top

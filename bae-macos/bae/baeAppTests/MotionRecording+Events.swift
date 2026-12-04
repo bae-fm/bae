@@ -1,5 +1,7 @@
 import Foundation
 
+@testable import bae
+
 extension MotionRecording {
     // MARK: Events
 

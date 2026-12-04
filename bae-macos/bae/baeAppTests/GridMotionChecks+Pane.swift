@@ -1,5 +1,7 @@
 import Foundation
 
+@testable import bae
+
 /// The rules the grid's passes and the window's pictures keep while the side
 /// pane opens or closes (`GridMotionChecks`).
 extension GridMotionChecks {

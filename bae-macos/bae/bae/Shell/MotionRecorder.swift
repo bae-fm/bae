@@ -24,22 +24,22 @@
         static var current: MotionRecorder?
 
         @ObservationIgnored
-        private let folder: URL
+        let folder: URL
         @ObservationIgnored
-        private var window: NSWindow?
+        var window: NSWindow?
         @ObservationIgnored
-        private var stream: SCStream?
+        var stream: SCStream?
         @ObservationIgnored
-        private let output = DispatchQueue(label: "MotionRecorder.frames")
+        let output = DispatchQueue(label: "MotionRecorder.frames")
         @ObservationIgnored
-        private let encoder = DispatchQueue(
+        let encoder = DispatchQueue(
             label: "MotionRecorder.encode",
             attributes: .concurrent
         )
         @ObservationIgnored
-        private let log = Logger.bae("MotionRecorder")
+        let log = Logger.bae("MotionRecorder")
         @ObservationIgnored
-        private nonisolated(unsafe) var number = 0
+        nonisolated(unsafe) var number = 0
 
         /// The layout passes of the album grid so far, in order.
         private(set) var passes: [Pass] = []
@@ -49,13 +49,41 @@
         private(set) var events: [Announcement] = []
         /// The pictures of the window written so far, in the order their
         /// files were finished.
-        private(set) var frames: [Frame] = []
+        var frames: [Frame] = []
         /// The title of each album the grid has drawn, by album id.
         private(set) var titles: [String: String] = [:]
         /// Whether the stream of the window's pictures runs.
-        private(set) var isRecording = false
+        var isRecording = false
         /// Why the window is not recorded, when it is not.
-        private(set) var failure: String?
+        var failure: String?
+
+        /// The view that stands where the library's heading draws its words
+        /// and controls, which each pass reads the place of.
+        @ObservationIgnored
+        weak var heading: NSView?
+
+        init(folder: URL) throws {
+            self.folder = folder
+            super.init()
+            try FileManager.default.createDirectory(
+                at: folder.appendingPathComponent("frames"),
+                withIntermediateDirectories: true
+            )
+        }
+
+        /// Starts recording `window` once it is on screen.
+        func record(_ window: NSWindow) {
+            self.window = window
+            Task { [weak self] in
+                do {
+                    await Self.drawn(window)
+                    try await self?.start(window)
+                }
+                catch {
+                    self?.fail("\(error)")
+                }
+            }
+        }
 
         /// Records the facts of one layout pass, with the place of the
         /// heading.
@@ -90,91 +118,6 @@
         /// Records that the app announced `event`.
         func announce(_ event: UiTestEvent) {
             events.append(Announcement(event: event, passes: passes.count))
-        }
-
-        /// Writes the window's `bytes` as a PNG at `file`; whether it did.
-        private nonisolated static func write(
-            _ bytes: Data,
-            width: Int,
-            height: Int,
-            stride: Int,
-            to file: URL
-        ) -> Bool {
-            guard let provider = CGDataProvider(data: bytes as CFData),
-                let image = CGImage(
-                    width: width,
-                    height: height,
-                    bitsPerComponent: 8,
-                    bitsPerPixel: 32,
-                    bytesPerRow: stride,
-                    space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGBitmapInfo(
-                        rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue
-                            | CGBitmapInfo.byteOrder32Little.rawValue
-                    ),
-                    provider: provider,
-                    decode: nil,
-                    shouldInterpolate: false,
-                    intent: .defaultIntent
-                ),
-                let destination = CGImageDestinationCreateWithURL(
-                    file as CFURL,
-                    "public.png" as CFString,
-                    1,
-                    nil
-                )
-            else { return false }
-            CGImageDestinationAddImage(destination, image, nil)
-            return CGImageDestinationFinalize(destination)
-        }
-
-        nonisolated func stream(
-            _ stream: SCStream,
-            didOutputSampleBuffer buffer: CMSampleBuffer,
-            of type: SCStreamOutputType
-        ) {
-            guard type == .screen, buffer.isValid,
-                let attachments = CMSampleBufferGetSampleAttachmentsArray(
-                    buffer,
-                    createIfNecessary: false
-                ) as? [[SCStreamFrameInfo: Any]],
-                let status = attachments.first?[.status] as? Int,
-                SCFrameStatus(rawValue: status) == .complete,
-                let pixels = CMSampleBufferGetImageBuffer(buffer)
-            else { return }
-            CVPixelBufferLockBaseAddress(pixels, .readOnly)
-            defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
-            guard let base = CVPixelBufferGetBaseAddress(pixels) else {
-                return
-            }
-            let width = CVPixelBufferGetWidth(pixels)
-            let height = CVPixelBufferGetHeight(pixels)
-            let stride = CVPixelBufferGetBytesPerRow(pixels)
-            let bytes = Data(bytes: base, count: stride * height)
-            let time = CMTimeGetSeconds(
-                CMSampleBufferGetPresentationTimeStamp(buffer)
-            )
-            number += 1
-            let name = String(format: "%06d-%.4f.png", number, time)
-            let file = folder.appendingPathComponent("frames")
-                .appendingPathComponent(name)
-            encoder.async { [weak self] in
-                let written = Self.write(
-                    bytes,
-                    width: width,
-                    height: height,
-                    stride: stride,
-                    to: file
-                )
-                Task { @MainActor in
-                    if written {
-                        self?.frames.append(Frame(time: time, file: file))
-                    }
-                    else {
-                        self?.fail("a picture of the window cannot be written")
-                    }
-                }
-            }
         }
     }
 #endif
