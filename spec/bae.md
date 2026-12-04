@@ -3459,8 +3459,8 @@ Other devices go on showing the release without playing it.
 credits, its media, its files' count and total size, whether it is uploaded,
 whether this device keeps all its files pinned (§4.3), and when it was
 added. On the Mac it shows every
-release, or only the local ones, or only the uploaded ones (the phones' list
-filters differently, below); text typed in its
+release, or only the local ones, or only the uploaded ones (the phones' releases list is
+described below and has its own filters); text typed in its
 filter field narrows that to the releases whose album library search finds
 (§2.3), as each character is typed, and blank text narrows nothing. It shows
 the shown list's count and total size, and says there are no matches when the
@@ -3482,7 +3482,8 @@ release reads as pinned, here and in the album and release details, once this
 device keeps every one of its files whole, and the views change as each pin
 finishes.
 
-**On a phone** the Storage page shows the releases as a list the person only
+**On a phone** the Storage settings page (§4.7) has a *Releases* row, after
+the usage breakdown, that opens the library's releases as a list the person only
 reads, with no control that changes where a release's files are: no upload,
 move, make local or delete files. Each row shows the release's album title, its
 credits and its files' total size, and its state: *Pinned* when this phone
@@ -3491,7 +3492,9 @@ are in storage and not pinned here, and *On another device* when its files are
 on one other device only (a phone never has a release's files as local). A
 segmented control filters the list: *All*, *Pinned* (the releases this phone
 keeps whole) or *Not pinned* (every other release). Under the control a line
-gives the shown list's count and total size, such as "6 releases · 2.1 GB". A
+gives the shown list's count and total size, such as "6 releases · 2.1 GB". The
+list sorts by album title and has no text filter and no other sort. Nothing else
+of the Storage manager's columns shows. A
 phone pins and unpins from the album page (§4.3), and its Pinning screen shows
 the pin queue; neither is a control of this list.
 
@@ -3958,8 +3961,9 @@ reset or a restore in place starts it at 20 GB again.
 installations resets kept on this device, after asking; Storage shows it while
 one is here. The library stays as it is.
 
-Storage follows Transfers in Settings on every platform. After the
-total and breakdown, Cache offers *Clear cache* and *Keep up to*.
+Storage follows Transfers in Settings on every platform. On the phones,
+after the total and breakdown, *Releases* opens the releases list (§4.2). After
+the total and breakdown, Cache offers *Clear cache* and *Keep up to*.
 Pinned offers *Ask before unpinning* (Appendix C). While this device
 holds a copy from before a reset, *From before the reset* offers
 *Delete…* for *Old library* on a Mac or *Delete this data* on Android and
