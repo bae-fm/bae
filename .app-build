@@ -121,10 +121,14 @@ test-time mac:window springs 20s
 test-time mac:window hosting 6s
 test mac:shots ./bae-macos/test.sh --run-only --bundle baeShots {class}
 test mac:app ./bae-macos/test.sh --run-only --bundle baeAppTests {class}
-# Each grid test opens a window on the virtual display and waits for the grid's
-# first rows, then clicks and scrolls it and waits for the app's events: a
-# test runs at two window sizes.
-test-time mac:app 10s 5s
+# Each grid test opens a window on the virtual display, builds the library in
+# it and waits for the grid's first rows, then clicks and scrolls it and waits
+# for the app's events: a test runs at two window sizes. A test that opens
+# a detail takes 3 to 5 s for both sizes, a scroll to the middle 10 s, and a
+# scroll to the end 25 to 28 s: the wheel turns until the content's end, one
+# turn and one rest event each, and never past it, because a wheel past the end
+# leaves the scroll view stretched. A step waits at most 5 s for an event.
+test-time mac:app 30s 5s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A UI test launches the app and its library (a few seconds), then each click
 # and typed key waits for the app to answer. The 14 tests ran 9 s on average
