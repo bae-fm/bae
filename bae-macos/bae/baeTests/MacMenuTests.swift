@@ -60,10 +60,38 @@ struct MacMenuTests {
         let described = entries.map { entry -> String in
             switch entry {
             case .divider: "-"
+            case .note(let words): "#\(words)"
+            case .waiting: "..."
             case .option(let option): "\(option.title)=\(option.value)"
             }
         }
         #expect(described == ["FLAC=1", "-", "n2=2", "n3=3"])
+    }
+
+    @Test
+    func aPopUpOptionWithADetailBecomesATwoLineItem() {
+        let options: [MacPopUpEntry<Int>] = [
+            .option(
+                MacPopUpOption(
+                    verbatim: "Discogs",
+                    value: 1,
+                    detail: .text("Juno Vale")
+                )
+            ),
+            .note("Offline"),
+            .waiting,
+        ]
+        let entries = MacMenu(options, selection: 1) { _ in }.entries
+        guard case .item(let first) = entries[0],
+            case .header("Offline") = entries[1],
+            case .item(let waiting) = entries[2]
+        else {
+            Issue.record("an item, a quiet line and a waiting item")
+            return
+        }
+        #expect(first.detail == .text("Juno Vale"))
+        #expect(first.isChecked)
+        #expect(waiting.isDisabled)
     }
 
     private func menu(
