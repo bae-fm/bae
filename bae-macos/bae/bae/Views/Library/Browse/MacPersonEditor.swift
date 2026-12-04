@@ -1,5 +1,4 @@
 import BaeKit
-import OSLog
 import SwiftUI
 
 /// The person editor, which **Edit…** opens over the window: the person's
@@ -13,15 +12,14 @@ struct MacPersonEditor: View {
     /// `nil`.
     let initialLanguage: String?
 
-    @Environment(PersonPageReads.self)
+    @Environment(PersonEditorReads.self)
     private var reads
+    @Environment(Library.self)
+    private var library
     @Environment(PersonWrites.self)
     private var writes
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(BugReports.self)
-    private var bugReports
-    private let logger = Logger.bae("MacPersonEditor")
     @State
     private var reader = PersonEditReader()
     @State
@@ -108,6 +106,7 @@ struct MacPersonEditor: View {
                 artistId: artistId,
                 language: initialLanguage,
                 reads: reads,
+                head: library.personReads.head,
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
@@ -155,54 +154,23 @@ struct MacPersonEditor: View {
     /// A field with its source menu.
     private func field(
         _ field: PersonField,
-        language: String,
         value: String,
-        checked: BridgePersonSource?
+        checked: BridgePersonSource?,
+        menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
     ) -> some View {
         MacSourceField(
             label: field.label,
             value: value,
             source: checked?.name,
-            menu: { sourcesReader.value.map { field.menu($0) } },
+            menu: { sourcesReader.value.map(menu) },
             offline: field.offline,
             checked: checked,
             none: field.none,
             isOpen: Binding(
                 get: { openField == field },
                 set: { openField = $0 ? field : nil }
-            ),
-            onPick: { row, value in
-                pick(row, value, for: field, language: language)
-            }
+            )
         )
-    }
-
-    /// Fill `field` with the value core's menu row gives.
-    private func pick(
-        _ row: BridgeMenuRow,
-        _ value: BridgeFieldValue,
-        for field: PersonField,
-        language: String
-    ) {
-        switch (field, value) {
-        case (.name, .text(let text)):
-            draft.name = BridgeNameEdit(name: text, source: row.source)
-        case (.bio, .text(let text)):
-            draft.bios[language] = BridgeBioEdit(text: text, picked: row.source)
-        case (.links, .links(let urls)):
-            draft.links[language] = BridgeLinksEdit(
-                urls: urls,
-                source: row.source
-            )
-        default:
-            uiStore.showError(
-                logger.reportBug(
-                    operation: "pick a source's value",
-                    detail: "core gave a value of the wrong kind for the field",
-                    to: bugReports
-                )
-            )
-        }
     }
 
     /// The control that lists the library's languages, each by its own
@@ -257,27 +225,39 @@ extension MacPersonEditor {
         let language = text.language
         field(
             .name,
-            language: language,
             value: draft.name?.name ?? head.name,
             checked: draft.name?.source ?? text.nameSource
-        )
+        ) { menus in
+            SourceMenuModel(menus.name) { source, name in
+                draft.name = BridgeNameEdit(name: name, source: source)
+            }
+        }
         MacEditSection(title: nil) { languageControl(language) }
         field(
             .bio,
-            language: language,
             value: draft.bios[language]?.text ?? text.bio?.text ?? "",
             checked: draft.bios[language]?.picked ?? text.bio?.source
-        )
+        ) { menus in
+            SourceMenuModel(menus.bio) { source, bio in
+                draft.bios[language] = BridgeBioEdit(text: bio, picked: source)
+            }
+        }
         field(
             .links,
-            language: language,
             value: draft.links[language]
                 .map { $0.urls.joined(separator: ", ") }
                 ?? ListFormatter.localizedString(
                     byJoining: text.links.map(\.site.name)
                 ),
             checked: draft.links[language]?.source ?? text.linksSource
-        )
+        ) { menus in
+            SourceMenuModel(menus.links) { source, urls in
+                draft.links[language] = BridgeLinksEdit(
+                    urls: urls,
+                    source: source
+                )
+            }
+        }
     }
 }
 
@@ -292,7 +272,7 @@ private struct MenuAsk: Hashable {
 private struct PersonPicturesReader: View {
     let artistId: String
     let onBrowse: () -> Void
-    @Environment(PersonPageReads.self)
+    @Environment(PersonEditorReads.self)
     private var reads
 
     var body: some View {

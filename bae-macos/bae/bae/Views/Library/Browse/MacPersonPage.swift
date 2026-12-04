@@ -10,8 +10,8 @@ import SwiftUI
 struct MacPersonPage: View {
     let artistId: String
 
-    @Environment(PersonPageReads.self)
-    private var reads
+    @Environment(Library.self)
+    private var library
     @Environment(LibraryBrowseSession.self)
     private var session
     @Environment(UiStore.self)
@@ -45,8 +45,8 @@ struct MacPersonPage: View {
         .task(id: artistId) {
             reader.open(
                 artistId: artistId,
-                deviceLanguage: locale.identifier,
-                reads: reads,
+                deviceLanguage: locale.identifier(.bcp47),
+                reads: library.personReads,
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
@@ -55,7 +55,7 @@ struct MacPersonPage: View {
             reader.openSections(
                 artistId: artistId,
                 tilesPerRow: UInt64(columns),
-                reads: reads,
+                reads: library.personReads,
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }

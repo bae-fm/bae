@@ -1,0 +1,142 @@
+import Foundation
+import Observation
+
+/// The live reads of a person's editor, pictures sheet and merge: the texts
+/// its fields show, the library's languages, the kept pictures, and the
+/// people a merge finds with what merging them shows. The page itself reads
+/// through `PersonReads`.
+public final class PersonEditorReads: Sendable, Observable {
+    /// The bio and links the editor's fields show, for the person and
+    /// library language a request names.
+    public let editText:
+        @Sendable () -> KeyedDetailQuery<
+            BridgePersonEditText, BridgePersonEditTextRequest
+        >
+    /// The library's languages, in order.
+    public let languages: @Sendable () -> PulledValues<BridgeLibraryLanguages>
+    /// The pictures kept for an artist.
+    public let pictures:
+        @Sendable (_ artistId: String) -> PulledValues<
+            BridgePersonPictures
+        >
+    /// Whether the library keeps a copy of the source picture at `url` for an
+    /// artist.
+    public let sourcePictureKept:
+        @Sendable (_ artistId: String, _ url: String) -> PulledValues<Bool>
+    /// The reads of the people a merge's finder finds for a text, everyone
+    /// but the artist whose page the merge starts on.
+    public let mergeFinder:
+        @Sendable (_ artistId: String, _ text: String)
+            -> BridgeListQueries<BridgeMergeCandidate>
+    /// What merging two people shows before anything merges; `nil` when
+    /// the library lacks either as a person of their own.
+    public let mergePreview:
+        @Sendable (_ firstId: String, _ secondId: String) -> PulledValues<
+            BridgeMergePreview?
+        >
+
+    public init(
+        editText:
+            @escaping @Sendable () -> KeyedDetailQuery<
+                BridgePersonEditText, BridgePersonEditTextRequest
+            > = { fatalError("Person editor reads are not installed") },
+        languages:
+            @escaping @Sendable () -> PulledValues<BridgeLibraryLanguages> = {
+                fatalError("Person editor reads are not installed")
+            },
+        pictures:
+            @escaping @Sendable (String) -> PulledValues<BridgePersonPictures> =
+            { _ in fatalError("Person editor reads are not installed") },
+        sourcePictureKept:
+            @escaping @Sendable (String, String) -> PulledValues<Bool> = {
+                _,
+                _ in fatalError("Person editor reads are not installed")
+            },
+        mergeFinder:
+            @escaping @Sendable (String, String)
+            -> BridgeListQueries<BridgeMergeCandidate> = { _, _ in
+                fatalError("Person editor reads are not installed")
+            },
+        mergePreview:
+            @escaping @Sendable (String, String) -> PulledValues<
+                BridgeMergePreview?
+            > = { _, _ in fatalError("Person editor reads are not installed") }
+    ) {
+        self.editText = editText
+        self.languages = languages
+        self.pictures = pictures
+        self.sourcePictureKept = sourcePictureKept
+        self.mergeFinder = mergeFinder
+        self.mergePreview = mergePreview
+    }
+
+    /// The reads of `handle`.
+    public convenience init(handle: any AppHandleProtocol) {
+        self.init(
+            editText: { KeyedDetailQuery(handle.subscribePersonEditText()) },
+            languages: {
+                PulledValues(handle.subscribeLibraryLanguages())
+            },
+            pictures: {
+                PulledValues(handle.subscribePersonPictures(artistId: $0))
+            },
+            sourcePictureKept: {
+                PulledValues(
+                    handle.subscribeSourcePictureKept(artistId: $0, url: $1)
+                )
+            },
+            mergeFinder: Self.mergeFinder(handle),
+            mergePreview: Self.mergePreview(handle)
+        )
+    }
+
+    /// The merge finder's reads through `handle`.
+    private static func mergeFinder(_ handle: any AppHandleProtocol)
+        -> @Sendable (String, String) -> BridgeListQueries<BridgeMergeCandidate>
+    {
+        { artistId, text in
+            BridgeListQueries<BridgeMergeCandidate>(
+                handle: handle,
+                list: .personMerge(artistId: artistId, text: text)
+            ) { rows in
+                guard case .personMerge(let rows) = rows else {
+                    preconditionFailure(
+                        "the merge finder delivered rows of another list"
+                    )
+                }
+                return rows
+            }
+        }
+    }
+
+    /// The merge preview's read through `handle`.
+    private static func mergePreview(_ handle: any AppHandleProtocol)
+        -> @Sendable (String, String) -> PulledValues<BridgeMergePreview?>
+    {
+        { first, second in
+            PulledValues(
+                handle.subscribeMergePreview(firstId: first, secondId: second)
+            )
+        }
+    }
+}
+
+extension KeyedDetailQuery
+where Id == BridgePersonEditTextRequest, Value == BridgePersonEditText {
+    init(_ subscription: PersonEditTextSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                KeyedDetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension BridgeMergeCandidate: Identifiable {
+    public var id: String { found.artist.artistId }
+}
+
+extension BridgePersonPicture: Identifiable {
+    public var id: String { pictureId }
+}

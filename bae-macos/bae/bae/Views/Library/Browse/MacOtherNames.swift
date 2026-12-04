@@ -26,13 +26,10 @@ struct MacOtherNames: View {
                     )
                 }
             }
-            ForEach(Array(draft.added.enumerated()), id: \.offset) { index, _ in
+            ForEach($draft.added) { $added in
                 row(
-                    text: Binding(
-                        get: { draft.added[index] },
-                        set: { draft.added[index] = $0 }
-                    ),
-                    remove: { draft.added.remove(at: index) }
+                    text: $added.text,
+                    remove: { draft.added.removeAll { $0.id == added.id } }
                 )
             }
             HStack(spacing: ThemeSpace.related) {
@@ -59,7 +56,7 @@ struct MacOtherNames: View {
     }
 
     private func add() {
-        draft.added.append(trimmed)
+        draft.added.append(AddedName(text: trimmed))
         typed = ""
     }
 }

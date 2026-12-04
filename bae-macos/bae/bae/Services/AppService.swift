@@ -60,7 +60,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
     private let storageReads: StorageReads
     /// The Details sheet's and the track Credits popover's reads.
     private let albumDetailsReads: AlbumDetailsReads
-    private let personPageReads: PersonPageReads
+    private let personEditorReads: PersonEditorReads
     private let personWrites: PersonWrites
     private let personSources: PersonSources
     private let releaseEditor: ReleaseEditor
@@ -146,7 +146,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         previewAudio = PreviewAudio(handle: appHandle)
         storageReads = StorageReads(handle: appHandle)
         albumDetailsReads = AlbumDetailsReads(handle: appHandle)
-        personPageReads = PersonPageReads(handle: appHandle)
+        personEditorReads = PersonEditorReads(handle: appHandle)
         personWrites = PersonWrites(handle: appHandle)
         personSources = PersonSources(handle: appHandle)
         releaseEditor = ReleaseEditor(
@@ -270,7 +270,7 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(previewAudio)
             .environment(storageReads)
             .environment(albumDetailsReads)
-            .environment(personPageReads)
+            .environment(personEditorReads)
             .environment(personWrites)
             .environment(personSources)
             .environment(releaseEditor)

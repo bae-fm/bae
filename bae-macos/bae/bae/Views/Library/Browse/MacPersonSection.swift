@@ -11,8 +11,8 @@ struct MacPersonSection: View {
     /// How many tiles a row holds.
     let columns: Int
 
-    @Environment(PersonPageReads.self)
-    private var reads
+    @Environment(Library.self)
+    private var library
     @Environment(LibraryBrowseSession.self)
     private var session
     @Environment(UiStore.self)
@@ -49,7 +49,7 @@ struct MacPersonSection: View {
             $list,
             artistId: artistId,
             kind: section.kind,
-            reads: reads,
+            reads: library.personReads,
             onError: { [uiStore] in uiStore.showError($0) }
         )
     }

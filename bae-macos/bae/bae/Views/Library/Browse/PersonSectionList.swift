@@ -6,12 +6,12 @@ import BaeKit
 @MainActor
 enum PersonSectionList {
     case albums(PaginatedList<BridgeAlbumAppearance>)
-    case works(PaginatedList<BridgeComposerDetailRow>)
+    case works(PaginatedList<BridgePersonWork>)
     case members(PaginatedList<BridgePersonMember>)
 
     /// The list of `kind`'s rows on the page of `artistId`.
     init(
-        reads: PersonPageReads,
+        reads: PersonReads,
         artistId: String,
         kind: BridgePersonSectionKind,
         onError: @escaping (any Error) -> Void
@@ -19,7 +19,7 @@ enum PersonSectionList {
         if kind.isWorks {
             self = .works(
                 PaginatedList(
-                    queries: reads.workQueries(artistId),
+                    queries: reads.works(artistId),
                     onError: onError
                 )
             )
@@ -27,7 +27,7 @@ enum PersonSectionList {
         else if kind.isMembers {
             self = .members(
                 PaginatedList(
-                    queries: reads.memberQueries(artistId, kind),
+                    queries: reads.members(artistId, kind),
                     onError: onError
                 )
             )
@@ -35,7 +35,7 @@ enum PersonSectionList {
         else {
             self = .albums(
                 PaginatedList(
-                    queries: reads.albumQueries(artistId, kind),
+                    queries: reads.albums(artistId, kind),
                     onError: onError
                 )
             )

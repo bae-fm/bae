@@ -26,12 +26,13 @@ final class PersonEditReader {
     func open(
         artistId: String,
         language: String? = nil,
-        reads: PersonPageReads,
+        reads: PersonEditorReads,
+        head: @escaping @Sendable () -> DetailQuery<BridgePersonHead>,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         close()
         let headReader = DetailReader<BridgePersonHead>(
-            open: reads.head,
+            open: head,
             onValue: { [weak self] _, head in self?.head = head },
             onError: { _, error in onError(error) }
         )

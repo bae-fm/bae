@@ -9,7 +9,7 @@ extension View {
         _ list: Binding<PersonSectionList?>,
         artistId: String,
         kind: BridgePersonSectionKind,
-        reads: PersonPageReads,
+        reads: PersonReads,
         onError: @escaping (any Error) -> Void
     ) -> some View {
         modifier(
@@ -29,7 +29,7 @@ private struct PersonSectionRead: ViewModifier {
     var list: PersonSectionList?
     let artistId: String
     let kind: BridgePersonSectionKind
-    let reads: PersonPageReads
+    let reads: PersonReads
     let onError: (any Error) -> Void
 
     private struct ReadKey: Hashable {

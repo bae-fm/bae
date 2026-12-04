@@ -337,7 +337,8 @@ extension ShotScene {
         historyPeople: [(id: String, name: String)] = [],
         artists: [BridgeArtistSummary] = [],
         composers: [BridgeComposerSummary] = [],
-        personPageReads: PersonPageReads = PersonPageReads(),
+        personReads: PersonReads = PersonReads(),
+        personEditorReads: PersonEditorReads = PersonEditorReads(),
         personSources: PersonSources = PersonSources()
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
@@ -361,6 +362,7 @@ extension ShotScene {
                     })
                 )
             },
+            personReads: personReads,
             albumDetail: {
                 boardAlbumDetailRead(
                     [detail] + otherDetails,
@@ -395,7 +397,7 @@ extension ShotScene {
         return LibraryBacking(
             library: library,
             storageReads: boardStorageReads(releaseFiles),
-            personPageReads: personPageReads,
+            personEditorReads: personEditorReads,
             personSources: personSources,
             session: session
         )

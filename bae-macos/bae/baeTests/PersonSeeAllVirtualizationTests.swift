@@ -24,7 +24,7 @@ struct PersonSeeAllVirtualizationTests {
         )
         let uiStore = UiStore()
         let works = Self.manyWorks(5_000)
-        let reads = PersonPageReads.fixed(
+        let reads = PersonReads.fixed(
             head: BridgePersonHead(
                 artistId: "composer-0",
                 name: "Composer Name",
@@ -53,7 +53,7 @@ struct PersonSeeAllVirtualizationTests {
                 )
             )
             .environment(BugReports.recording())
-            .environment(reads)
+            .environment(Library(personReads: reads))
             .environment(uiStore)
             .environment(imageStore),
             size: size
@@ -75,26 +75,23 @@ struct PersonSeeAllVirtualizationTests {
 
     /// `count` work rows, each with a cover of its own, so a mounted row shows
     /// up as a distinct image request.
-    private static func manyWorks(_ count: Int) -> [BridgeComposerDetailRow] {
+    private static func manyWorks(_ count: Int) -> [BridgePersonWork] {
         (0..<count)
-            .map { (index: Int) -> BridgeComposerDetailRow in
-                BridgeComposerDetailRow(
+            .map { (index: Int) -> BridgePersonWork in
+                BridgePersonWork(
                     id: Int64(index),
-                    heading: nil,
-                    item: .work(
-                        work: BridgeWorkSummary(
-                            workId: "work-\(index)",
-                            title: "Work Title \(index + 1)",
-                            composerNames: "Composer Name",
-                            linkedReleaseCount: 1,
-                            representativeCover: BridgeImageRef(
-                                id: "cover-\(index)",
-                                version: "1",
-                                imageType: .cover
-                            )
-                        ),
-                        part: false
-                    )
+                    work: BridgeWorkSummary(
+                        workId: "work-\(index)",
+                        title: "Work Title \(index + 1)",
+                        composerNames: "Composer Name",
+                        linkedReleaseCount: 1,
+                        representativeCover: BridgeImageRef(
+                            id: "cover-\(index)",
+                            version: "1",
+                            imageType: .cover
+                        )
+                    ),
+                    part: false
                 )
             }
     }

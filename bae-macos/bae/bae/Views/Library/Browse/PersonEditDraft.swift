@@ -46,15 +46,13 @@ enum PersonField: Hashable {
             )
         }
     }
+}
 
-    /// The menu core hands over for the field.
-    func menu(_ menus: BridgePersonSourceMenus) -> BridgeFieldMenu {
-        switch self {
-        case .name: menus.name
-        case .bio: menus.bio
-        case .links: menus.links
-        }
-    }
+/// A name the person adds to the person's other names, which the editor's
+/// field edits until Save.
+struct AddedName: Identifiable, Equatable {
+    let id = UUID()
+    var text: String
 }
 
 /// What the person has changed in a person's editor and not saved yet: the
@@ -72,7 +70,7 @@ struct PersonEditDraft: Equatable {
     /// The new text of each renamed name, by its key.
     var renamed: [String: String] = [:]
     var removed: Set<String> = []
-    var added: [String] = []
+    var added: [AddedName] = []
 
     /// The edit that saves the draft, or `nil` when the person changed
     /// nothing. Fields go as the person picked or typed them: core decides
@@ -97,7 +95,7 @@ struct PersonEditDraft: Equatable {
         return BridgePersonEdit(
             name: name,
             nameChanges: changes,
-            addedNames: added,
+            addedNames: added.map(\.text),
             texts: texts
         )
     }

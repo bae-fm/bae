@@ -22,7 +22,7 @@ final class PersonPageReader {
     func open(
         artistId: String,
         deviceLanguage: String,
-        reads: PersonPageReads,
+        reads: PersonReads,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         close()
@@ -51,7 +51,7 @@ final class PersonPageReader {
     func openSections(
         artistId: String,
         tilesPerRow: UInt64,
-        reads: PersonPageReads,
+        reads: PersonReads,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         stopSections?()

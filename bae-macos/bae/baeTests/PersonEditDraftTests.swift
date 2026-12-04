@@ -39,7 +39,7 @@ struct PersonEditDraftTests {
     @Test("an added name goes in the same write")
     func addedNameGoesAlong() throws {
         var draft = PersonEditDraft()
-        draft.added = ["Mara Q."]
+        draft.added = [AddedName(text: "Mara Q.")]
         let edit = try #require(draft.edit)
         #expect(edit.addedNames == ["Mara Q."])
         #expect(edit.nameChanges.isEmpty)

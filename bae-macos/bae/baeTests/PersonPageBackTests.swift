@@ -56,6 +56,24 @@ struct PersonPageBackTests {
     }
 
     @MainActor
+    @Test("the albums view has no Back, even while a whole list is open")
+    func albumsViewHasNoBack() {
+        let session = session()
+        session.selectArtist("artist-1")
+        session.openSeeAll(
+            PersonSeeAll(
+                artistId: "artist-1",
+                personName: "Mara Quill",
+                section: .albums
+            )
+        )
+        #expect(session.backTitle(in: .albums) == nil)
+
+        session.goBack(in: .albums)
+        #expect(session.seeAll != nil)
+    }
+
+    @MainActor
     @Test("opening another person closes the whole list")
     func selectingAnotherPersonClosesSeeAll() {
         let session = session()

@@ -288,14 +288,15 @@ final class LibraryBrowseSession {
     /// `nil` when `mode` shows no page: the person while a section's whole
     /// list shows, otherwise the list the page was opened from.
     func backTitle(in mode: LibraryBrowserMode) -> String? {
-        if let seeAll { return seeAll.personName }
         switch mode {
         case .albums:
             return nil
         case .artists:
+            if let seeAll { return seeAll.personName }
             return selectedArtistId == nil
                 ? nil : String(localized: "Artists")
         case .composers:
+            if let seeAll { return seeAll.personName }
             return detailSelection == .none
                 ? nil : String(localized: "Composers")
         }
@@ -303,11 +304,17 @@ final class LibraryBrowseSession {
 
     /// One step back from the page `mode` shows: from a section's whole list
     /// to the person's page, from the page to its list, which clears the
-    /// selected artist or composer.
+    /// selected artist or composer. The albums view shows no page, so it has
+    /// no step back.
     func goBack(in mode: LibraryBrowserMode) {
-        if seeAll != nil {
-            seeAll = nil
+        switch mode {
+        case .albums:
             return
+        case .artists, .composers:
+            if seeAll != nil {
+                seeAll = nil
+                return
+            }
         }
         switch mode {
         case .albums:

@@ -1,5 +1,4 @@
 import BaeKit
-import OSLog
 import SwiftUI
 
 /// The rows of a person's section: tiles or work rows from the first to the
@@ -17,6 +16,7 @@ struct MacPersonSectionRows: View {
             MacArtistAlbumGrid(
                 positions: shown,
                 columns: columns,
+                epoch: AnyHashable(albums.loadEpoch),
                 entry: { albums.row(at: $0) },
                 hold: { await albums.holdPage(containing: $0) }
             )
@@ -66,45 +66,24 @@ private struct PositionRows<
 /// A work's row in a person's Works section; it opens the work. A row core
 /// has not delivered yet draws as a gap of a row's height.
 struct MacPersonWorkRow: View {
-    let row: BridgeComposerDetailRow?
+    let row: BridgePersonWork?
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(BugReports.self)
-    private var bugReports
-
-    private let logger = Logger.bae("MacPersonWorkRow")
 
     var body: some View {
         if let row {
-            switch row.item {
-            case .work(let work, let part):
-                MacLibraryRowButton(
-                    picture: work.representativeCover,
-                    title: work.title,
-                    subtitle: work.composerNames,
-                    bleed: true,
-                    part: part,
-                    action: { uiStore.navigateToWork(work.workId) }
-                )
-            case .releaseCredit, .trackCredit:
-                // Core reads the Works section as works alone.
-                Color.clear
-                    .frame(height: ThemeSize.rowArtwork)
-                    .onAppear { reportNotAWork(row.id) }
-            }
+            MacLibraryRowButton(
+                picture: row.work.representativeCover,
+                title: row.work.title,
+                subtitle: row.work.composerNames,
+                bleed: true,
+                part: row.part,
+                action: { uiStore.navigateToWork(row.work.workId) }
+            )
         }
         else {
             Color.clear.frame(height: ThemeSize.rowArtwork)
         }
-    }
-
-    private func reportNotAWork(_ id: Int64) {
-        let error = logger.reportBug(
-            operation: "draw a person's works",
-            detail: "row \(id) of the Works section is not a work",
-            to: bugReports
-        )
-        uiStore.showError(error)
     }
 }
 

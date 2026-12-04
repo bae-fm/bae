@@ -9,7 +9,7 @@ struct MacPersonMerge: View {
     let personName: String
     let onClose: () -> Void
 
-    @Environment(PersonPageReads.self)
+    @Environment(PersonEditorReads.self)
     private var reads
     @Environment(PersonWrites.self)
     private var writes

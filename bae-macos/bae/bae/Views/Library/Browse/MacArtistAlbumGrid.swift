@@ -9,6 +9,9 @@ struct MacArtistAlbumGrid: View {
     let entry: (Int) -> BridgeAlbumAppearance?
     /// How many tiles a row holds.
     let columns: Int
+    /// Which list the tiles read, so a swapped list restarts each tile's
+    /// load.
+    let epoch: AnyHashable
     /// Runs while the tile at a position is on screen, which keeps the list
     /// loading it.
     let hold: (Int) async -> Void
@@ -31,11 +34,13 @@ struct MacArtistAlbumGrid: View {
     init(
         positions: Int,
         columns: Int,
+        epoch: AnyHashable,
         entry: @escaping (Int) -> BridgeAlbumAppearance?,
         hold: @escaping (Int) async -> Void
     ) {
         self.positions = positions
         self.columns = columns
+        self.epoch = epoch
         self.entry = entry
         self.hold = hold
     }
@@ -57,7 +62,9 @@ struct MacArtistAlbumGrid: View {
                         Color.clear.aspectRatio(0.75, contentMode: .fit)
                     }
                 }
-                .task(id: index) { await hold(index) }
+                .task(id: RowLoadID(epoch: epoch, index: index)) {
+                    await hold(index)
+                }
             }
         }
     }

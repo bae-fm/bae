@@ -15,7 +15,7 @@ struct LibraryBacking {
     let library: Library
     var storageReads = StorageReads()
     var albumDetailsReads = AlbumDetailsReads()
-    var personPageReads = PersonPageReads()
+    var personEditorReads = PersonEditorReads()
     var personWrites = PersonWrites()
     var personSources = PersonSources()
     let session: LibraryBrowseSession
@@ -27,7 +27,7 @@ extension View {
         environment(backing.library)
             .environment(backing.storageReads)
             .environment(backing.albumDetailsReads)
-            .environment(backing.personPageReads)
+            .environment(backing.personEditorReads)
             .environment(backing.personWrites)
             .environment(backing.personSources)
             .environment(backing.session)

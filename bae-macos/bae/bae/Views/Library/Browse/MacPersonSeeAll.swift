@@ -7,8 +7,8 @@ import SwiftUI
 struct MacPersonSeeAll: View {
     let seeAll: PersonSeeAll
 
-    @Environment(PersonPageReads.self)
-    private var reads
+    @Environment(Library.self)
+    private var library
     @Environment(UiStore.self)
     private var uiStore
     @State
@@ -48,7 +48,7 @@ struct MacPersonSeeAll: View {
             $list,
             artistId: seeAll.artistId,
             kind: seeAll.section,
-            reads: reads,
+            reads: library.personReads,
             onError: { [uiStore] in uiStore.showError($0) }
         )
     }

@@ -388,11 +388,14 @@ extension ShotScene {
         let bytes: @Sendable (String) throws -> Data = { _ in
             try BoardArtwork.data(named: "Low Tide Hours")
         }
-        let none = BridgeFieldMenu(rows: [], unreachable: nil)
-        var menus = BridgePersonSourceMenus(name: none, bio: none, links: none)
+        let none = BridgeTextMenu(rows: [], unreachable: nil)
+        var menus = BridgePersonSourceMenus(
+            name: none,
+            bio: none,
+            links: BridgeLinksMenu(rows: [], unreachable: nil)
+        )
         var pictures = BridgePersonSourcePictures(
             sections: [],
-            asking: nil,
             unreachable: nil
         )
         var search = BridgeCatalogSearchState.searching
@@ -417,7 +420,13 @@ extension ShotScene {
             BridgeCatalogArtistMatch(
                 recordId: id,
                 name: name,
-                says: [says]
+                says: .musicBrainz(
+                    disambiguation: says,
+                    kind: nil,
+                    country: nil,
+                    begin: nil,
+                    end: nil
+                )
             )
         }
         return [
@@ -440,6 +449,7 @@ extension ShotScene {
     private static func pictureSections(_ shot: PicturesShot)
         -> BridgePersonSourcePictures
     {
+        let kept = PersonModal.pictures(shot).keptSources
         func section(_ source: BridgeFetchedSource, _ count: Int)
             -> BridgePictureSection
         {
@@ -451,8 +461,7 @@ extension ShotScene {
                             let address = PicturesShot.address(source, $0)
                             return BridgeSourcePicture(
                                 url: address,
-                                kept: PersonModal.pictures(shot).keptSources
-                                    .contains(address)
+                                kept: kept.contains(address)
                             )
                         },
                     count: UInt32(count)
@@ -462,20 +471,20 @@ extension ShotScene {
         switch shot {
         case .fetching:
             return BridgePersonSourcePictures(
-                sections: [],
-                asking: [.commons, .discogs],
+                sections: [
+                    BridgePictureSection(source: .commons, state: .asking),
+                    BridgePictureSection(source: .discogs, state: .asking),
+                ],
                 unreachable: nil
             )
         case .offline:
             return BridgePersonSourcePictures(
                 sections: [],
-                asking: nil,
                 unreachable: [.commons, .discogs]
             )
         default:
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
-                asking: nil,
                 unreachable: nil
             )
         }
@@ -485,65 +494,73 @@ extension ShotScene {
     private static func unansweredMenus(_ shot: EditorShot)
         -> BridgePersonSourceMenus
     {
-        let menu =
-            shot == .offline
-            ? BridgeFieldMenu(rows: [], unreachable: [.wikipedia, .discogs])
-            : BridgeFieldMenu(
-                rows: [.wikipedia, .discogs, .musicBrainz]
-                    .map { BridgeMenuRow(source: $0, state: .asking) },
-                unreachable: nil
-            )
-        return BridgePersonSourceMenus(name: menu, bio: menu, links: menu)
+        let sources: [BridgePersonSource] = [
+            .wikipedia, .discogs, .musicBrainz,
+        ]
+        let unreachable: [BridgePersonSource]? =
+            shot == .offline ? [.wikipedia, .discogs] : nil
+        let rows = shot == .offline ? [] : sources
+        let text = BridgeTextMenu(
+            rows: rows.map { BridgeTextMenuRow(source: $0, state: .asking) },
+            unreachable: unreachable
+        )
+        let links = BridgeLinksMenu(
+            rows: rows.map { BridgeLinksMenuRow(source: $0, state: .asking) },
+            unreachable: unreachable
+        )
+        return BridgePersonSourceMenus(name: text, bio: text, links: links)
     }
 
     /// What core hands the editor's source menus in a state.
     private static func sourceMenus(_ shot: EditorShot)
         -> BridgePersonSourceMenus
     {
-        func row(_ source: BridgePersonSource, _ state: BridgeMenuRowState)
-            -> BridgeMenuRow
-        {
-            BridgeMenuRow(source: source, state: state)
-        }
-        func gives(_ text: String) -> BridgeMenuRowState {
-            .gives(value: .text(text: text))
-        }
-        let wiki = "https://example.com/wiki"
-        func menu(_ rows: [BridgeMenuRow]) -> BridgeFieldMenu {
-            BridgeFieldMenu(rows: rows, unreachable: nil)
-        }
-        switch shot {
-        case .loading, .offline:
+        if shot == .loading || shot == .offline {
             return unansweredMenus(shot)
-        default:
-            return BridgePersonSourceMenus(
-                name: menu([
-                    row(.wikipedia, .nothing),
-                    row(.discogs, gives("Juno Vale")),
-                    row(.musicBrainz, gives("Juno Vale")),
-                ]),
-                bio: menu([
-                    row(
-                        .wikipedia,
-                        gives(
-                            "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
-                        )
-                    ),
-                    row(
-                        .discogs,
-                        gives(
-                            "Singer and pianist from Bergen. Records for Northlight Recordings."
-                        )
-                    ),
-                    row(.musicBrainz, .nothing),
-                ]),
-                links: menu([
-                    row(.wikipedia, .gives(value: .links(urls: [wiki]))),
-                    row(.discogs, .nothing),
-                    row(.musicBrainz, .nothing),
-                ])
-            )
         }
+        func row(_ source: BridgePersonSource, _ state: BridgeTextRowState)
+            -> BridgeTextMenuRow
+        {
+            BridgeTextMenuRow(source: source, state: state)
+        }
+        func menu(_ rows: [BridgeTextMenuRow]) -> BridgeTextMenu {
+            BridgeTextMenu(rows: rows, unreachable: nil)
+        }
+        return BridgePersonSourceMenus(
+            name: menu([
+                row(.wikipedia, .nothing),
+                row(.discogs, .gives(value: "Juno Vale")),
+                row(.musicBrainz, .gives(value: "Juno Vale")),
+            ]),
+            bio: menu([
+                row(
+                    .wikipedia,
+                    .gives(
+                        value:
+                            "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano. Her fourth record came out in 2009."
+                    )
+                ),
+                row(
+                    .discogs,
+                    .gives(
+                        value:
+                            "Singer and pianist from Bergen. Records for Northlight Recordings."
+                    )
+                ),
+                row(.musicBrainz, .nothing),
+            ]),
+            links: BridgeLinksMenu(
+                rows: [
+                    BridgeLinksMenuRow(
+                        source: .wikipedia,
+                        state: .gives(value: ["https://example.com/wiki"])
+                    ),
+                    BridgeLinksMenuRow(source: .discogs, state: .nothing),
+                    BridgeLinksMenuRow(source: .musicBrainz, state: .nothing),
+                ],
+                unreachable: nil
+            )
+        )
     }
 
     /// A section as core delivers it for the board's page: it shows the rows
@@ -588,14 +605,12 @@ extension ShotScene {
             )
     }
 
-    private static func personReads(
+    /// The reads of the page the board draws for `person`.
+    private static func personPage(
         _ person: BoardPerson,
-        edit: EditorShot? = nil,
-        keptPictures: Int = 2,
-        keptSources: Set<String> = []
-    ) -> PersonPageReads {
-        let sections = person.sections
-        let tiles = sections.map { section in
+        edit: EditorShot? = nil
+    ) -> PersonReads {
+        let tiles = person.sections.map { section in
             (
                 kind: section.kind,
                 albums: section.tiles.map { tile in
@@ -607,7 +622,7 @@ extension ShotScene {
                 }
             )
         }
-        return PersonPageReads.fixed(
+        return PersonReads.fixed(
             head: BridgePersonHead(
                 artistId: person.name,
                 name: person.name,
@@ -624,54 +639,71 @@ extension ShotScene {
                 ],
                 unlinked: [.musicBrainz]
             ),
-            sections: sections.map(pageSection),
-            editText: { editText(person, language: $0.language) },
+            sections: person.sections.map(pageSection),
             shownText: BridgePersonShownText(
                 bio: BridgePersonBio(text: person.bio, source: .wikipedia),
                 links: person.links.isEmpty ? nil : person.webLinks
             ),
-            languages: [
-                BridgeLibraryLanguage(tag: "en", name: "English"),
-                BridgeLibraryLanguage(tag: "sv", name: "Svenska"),
-            ],
-            pictures: (1...keptPictures)
-                .map { index in
-                    BridgePersonPicture(
-                        pictureId: String(index),
-                        image: cover(
-                            index == 1 ? person.name : "Glass Weather \(index)"
-                        ),
-                        isMain: index == 1,
-                        originUrl: nil
-                    )
-                },
-            keptSources: keptSources,
-            candidates: mergeCandidates,
-            preview: mergePreview(person),
             albums: { kind in tiles.first { $0.kind == kind }?.albums ?? [] },
             works: workRows(person)
         )
     }
 
+    /// The reads of the editor, pictures sheet and merge the board draws for
+    /// `person`.
+    private static func personEditor(
+        _ person: BoardPerson,
+        keptPictures: Int = 2,
+        keptSources: Set<String> = []
+    ) -> PersonEditorReads {
+        PersonEditorReads.fixed(
+            editText: { editText(person, language: $0.language) },
+            languages: [
+                BridgeLibraryLanguage(tag: "en", name: "English"),
+                BridgeLibraryLanguage(tag: "sv", name: "Svenska"),
+            ],
+            showsLanguageControl: true,
+            pictures: keptPicturesRows(person, keptPictures),
+            keptSources: keptSources,
+            candidates: mergeCandidates,
+            preview: mergePreview(person)
+        )
+    }
+
+    /// The pictures kept for `person`, the first of them main.
+    private static func keptPicturesRows(
+        _ person: BoardPerson,
+        _ count: Int
+    ) -> [BridgePersonPicture] {
+        (1...count)
+            .map { index in
+                BridgePersonPicture(
+                    pictureId: String(index),
+                    image: cover(
+                        index == 1 ? person.name : "Glass Weather \(index)"
+                    ),
+                    isMain: index == 1,
+                    originUrl: nil
+                )
+            }
+    }
+
     private static func workRows(_ person: BoardPerson)
-        -> [BridgeComposerDetailRow]
+        -> [BridgePersonWork]
     {
         person.sections.flatMap { $0.works }
             .enumerated()
             .map { index, work in
-                BridgeComposerDetailRow(
+                BridgePersonWork(
                     id: Int64(index),
-                    heading: index == 0 ? .works : nil,
-                    item: .work(
-                        work: BridgeWorkSummary(
-                            workId: "work-\(index)",
-                            title: work.title,
-                            composerNames: person.name,
-                            linkedReleaseCount: 1,
-                            representativeCover: cover(work.art)
-                        ),
-                        part: work.part
-                    )
+                    work: BridgeWorkSummary(
+                        workId: "work-\(index)",
+                        title: work.title,
+                        composerNames: person.name,
+                        linkedReleaseCount: 1,
+                        representativeCover: cover(work.art)
+                    ),
+                    part: work.part
                 )
             }
     }
@@ -724,13 +756,16 @@ extension ShotScene {
         /// board shows one.
         var added: String? { self == .added ? "3" : nil }
 
-        /// The picture the board has picked.
-        var pick: MacPictureGallery.Pick {
+        /// The picture the board has picked, among the person's `kept`
+        /// pictures.
+        func pick(among kept: [BridgePersonPicture])
+            -> MacPictureGallery.Pick
+        {
             switch self {
             case .sources: .source(.discogs, Self.address(.discogs, 1))
-            case .kept: .kept("2")
-            case .fetching, .offline: .kept("1")
-            case .added: .kept("3")
+            case .kept: .kept(kept[1])
+            case .fetching, .offline: .kept(kept[0])
+            case .added: .kept(kept[2])
             }
         }
 
@@ -775,9 +810,9 @@ extension ShotScene {
                     image: cover($0)
                 )
             },
-            personPageReads: personReads(
+            personReads: personPage(person, edit: modal?.editorShot),
+            personEditorReads: personEditor(
                 person,
-                edit: modal?.editorShot,
                 keptPictures: modal?.keptPictures ?? 2,
                 keptSources: modal?.keptSources ?? []
             ),
@@ -840,7 +875,12 @@ extension ShotScene {
                 MacPictureGallery(
                     artistId: name,
                     personName: name,
-                    pick: shot.pick,
+                    pick: shot.pick(
+                        among: keptPicturesRows(
+                            person,
+                            modal.keptPictures
+                        )
+                    ),
                     added: shot.added,
                     onClose: {}
                 )

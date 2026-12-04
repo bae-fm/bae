@@ -53,16 +53,6 @@ struct MacPictureSources: View {
             ForEach(pictures.sections, id: \.source) { section in
                 self.section(section)
             }
-            if let asking = pictures.asking {
-                HStack(spacing: ThemeSpace.related) {
-                    MacSpinner()
-                    Text(
-                        "Fetching pictures from \(asking.named(.and))…"
-                    )
-                }
-                .themeText(.body)
-                .foregroundStyle(Theme.textSecondary)
-            }
             if let unreachable = pictures.unreachable {
                 Text(
                     verbatim: String(
@@ -83,6 +73,8 @@ struct MacPictureSources: View {
     private func section(_ section: BridgePictureSection) -> some View {
         let title = Text(verbatim: section.source.name)
         switch section.state {
+        case .asking:
+            PictureSection(title: title) { MacSpinner() }
         case .needsKey:
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 title.themeText(.rowTitle)
@@ -123,7 +115,11 @@ struct MacPictureSources: View {
                 .overlay {
                     RoundedRectangle(cornerRadius: ThemeRadius.cover)
                         .strokeBorder(Theme.accent, lineWidth: 2)
-                        .opacity(pick == .source(source, url) ? 1 : 0)
+                        .opacity(
+                            pick?.key
+                                == MacPictureGallery.Pick.source(source, url)
+                                .key ? 1 : 0
+                        )
                 }
         }
         .buttonStyle(.plain)

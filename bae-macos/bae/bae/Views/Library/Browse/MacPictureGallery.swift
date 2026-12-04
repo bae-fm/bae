@@ -14,12 +14,20 @@ struct MacPictureGallery: View {
 
     /// A picture the person picked: one the person keeps, or one a source
     /// shows at an address.
-    enum Pick: Hashable {
-        case kept(String)
+    enum Pick {
+        case kept(BridgePersonPicture)
         case source(BridgeFetchedSource, String)
+
+        /// What tells the pick apart from the others.
+        var key: String {
+            switch self {
+            case .kept(let picture): "kept-\(picture.pictureId)"
+            case .source(let source, let url): "\(source.name)-\(url)"
+            }
+        }
     }
 
-    @Environment(PersonPageReads.self)
+    @Environment(PersonEditorReads.self)
     private var reads
     @Environment(PersonSources.self)
     private var sources
@@ -115,7 +123,7 @@ struct MacPictureGallery: View {
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
         Button {
-            pick = .kept(picture.pictureId)
+            pick = .kept(picture)
         } label: {
             PictureTile(
                 image: picture.image,
@@ -125,7 +133,7 @@ struct MacPictureGallery: View {
             )
             .overlay {
                 Circle().strokeBorder(Theme.accent, lineWidth: 2)
-                    .opacity(pick == .kept(picture.pictureId) ? 1 : 0)
+                    .opacity(pick?.key == Pick.kept(picture).key ? 1 : 0)
             }
         }
         .buttonStyle(.plain)
@@ -137,25 +145,15 @@ struct MacPictureGallery: View {
     private var detail: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             switch pick {
-            case .kept(let id):
-                SubscriptionReader(
-                    id: id,
-                    subscribe: { reads.keptPicture(artistId, id) },
-                    content: { delivered in
-                        // `delivered` is nil until the read answers, and its
-                        // picture nil once the picture is removed.
-                        if let delivered, let picture = delivered {
-                            keptDetail(picture)
-                        }
-                    }
-                )
+            case .kept(let picture):
+                keptDetail(picture)
             case .source(let source, let url):
                 SubscriptionReader(
                     id: url,
-                    subscribe: { reads.keptSourcePicture(artistId, url) },
-                    content: { copy in
-                        if let copy {
-                            sourceDetail(source, url: url, kept: copy.kept)
+                    subscribe: { reads.sourcePictureKept(artistId, url) },
+                    content: { kept in
+                        if let kept {
+                            sourceDetail(source, url: url, kept: kept)
                         }
                     }
                 )

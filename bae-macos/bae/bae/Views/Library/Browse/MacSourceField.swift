@@ -13,7 +13,7 @@ struct MacSourceField: View {
     /// What the open pop-up lists; `nil` while core has not answered. The
     /// field calls it only while the pop-up is open, so a view that draws the
     /// field does not read what the menu changes.
-    let menu: () -> BridgeFieldMenu?
+    let menu: () -> SourceMenuModel?
     /// The line that names the sources core could not reach.
     let offline: (String) -> String
     /// The source the value came from, checked in the menu.
@@ -22,7 +22,6 @@ struct MacSourceField: View {
     var none: LocalizedStringKey
     @Binding
     var isOpen: Bool
-    let onPick: (BridgeMenuRow, BridgeFieldValue) -> Void
 
     var body: some View {
         FieldColumn {
@@ -52,8 +51,7 @@ struct MacSourceField: View {
                     offline: offline,
                     checked: checked,
                     none: none
-                ) { row, value in
-                    onPick(row, value)
+                ) {
                     isOpen = false
                 }
                 .background(
