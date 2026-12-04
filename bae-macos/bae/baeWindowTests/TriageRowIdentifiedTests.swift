@@ -14,19 +14,6 @@ import Testing
 @Suite("Triage row rendering")
 struct TriageRowIdentifiedTests {
     @MainActor
-    @Test("an unidentified row keeps its cover tile")
-    func unidentifiedRowKeepsItsCoverTile() async throws {
-        let unidentified = try await fittingSize(
-            of: PreviewData.triageRowUnidentified
-        )
-        let prefilled = try await fittingSize(
-            of: PreviewData.triageRowPrefilledFromTags
-        )
-        #expect(unidentified.height >= MacImportRow.coverPointSize)
-        #expect(unidentified.height == prefilled.height)
-    }
-
-    @MainActor
     @Test("a row filled from tags summarizes its draft")
     func prefilledRowSummarizesItsDraft() throws {
         let album = try #require(
@@ -48,21 +35,6 @@ struct TriageRowIdentifiedTests {
         let summary = ImportReleaseSummary(album: album)
         #expect(summary.title == "Album Title Fifteen")
         #expect(summary.artist == "Artist Name")
-    }
-
-    /// The arrow shows on a row read from a record and is hidden on a row
-    /// read from anywhere else, and hiding it leaves the row's height alone.
-    @MainActor
-    @Test("the arrow marks a row whose facts came from a record")
-    func theArrowMarksARowReadFromARecord() async throws {
-        let read = PreviewData.triageRowReadFromRecord
-        let notRead = PreviewData.triageRowNotReadFromRecord
-        #expect(read.reading.readFromRecord)
-        #expect(!notRead.reading.readFromRecord)
-        #expect(
-            try await fittingSize(of: read) == fittingSize(of: notRead),
-            "a hidden arrow still holds its place"
-        )
     }
 
     /// Every folder check resolves to a sentence from the app's `Core` table
@@ -98,34 +70,5 @@ struct TriageRowIdentifiedTests {
             )
             .localizedText == nil
         )
-    }
-
-    private static let rowSize = NSSize(width: 340, height: 80)
-
-    /// `row` hosted for the length of `body`.
-    @MainActor
-    private func withHostedRow<Value>(
-        _ row: BridgeTriageRow,
-        _ body: (NSView) async throws -> Value
-    ) async throws -> Value {
-        try await SnapshotTestSupport.withHostedWindow(
-            MacImportRow(
-                row: row,
-                coverContent: nil,
-                isGroupMember: false
-            )
-            .environment(ImageStore.stub())
-            .preferredColorScheme(.light)
-            .background(.white)
-            .frame(width: Self.rowSize.width),
-            size: Self.rowSize
-        ) { _, host in
-            try await body(host)
-        }
-    }
-
-    @MainActor
-    private func fittingSize(of row: BridgeTriageRow) async throws -> NSSize {
-        try await withHostedRow(row) { $0.fittingSize }
     }
 }

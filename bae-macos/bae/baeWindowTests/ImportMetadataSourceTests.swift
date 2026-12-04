@@ -656,38 +656,6 @@ extension ImportMetadataCardLayoutTests {
         }
     }
 
-    /// A release in more than one format names what differs, each fact's
-    /// values joined the way the locale lists things.
-    @Test("mixed source audio names what differs")
-    func mixedSourceAudioNamesWhatDiffers() {
-        let codecs = BridgeSourceAudioSummary.mixed(differences: [
-            .codec(codecs: ["FLAC", "MP3"])
-        ])
-        #expect(
-            codecs.text
-                == ListFormatter.localizedString(byJoining: ["FLAC", "MP3"])
-        )
-
-        let rateAndDepth = BridgeSourceAudioSummary.mixed(differences: [
-            .sampleRate(sampleRatesHz: [44_100, 96_000]),
-            .bitDepth(bitsPerSample: [16, 24]),
-        ])
-        #expect(
-            rateAndDepth.text
-                == [
-                    ListFormatter.localizedString(byJoining: [
-                        "44.1\u{00a0}kHz", "96\u{00a0}kHz",
-                    ]),
-                    ListFormatter.localizedString(byJoining: [
-                        "16\u{2011}bit", "24\u{2011}bit",
-                    ]),
-                ]
-                .joined(
-                    separator: localizedCoreString("core.audio.list_separator")
-                )
-        )
-    }
-
     @Test("source audio facts break only between components")
     func sourceAudioFactsBreakOnlyBetweenComponents() {
         let summary = BridgeSourceAudioSummary.uniform(

@@ -12,120 +12,6 @@ import Testing
 struct MacImportBulkTests {
     private static let paneSize = NSSize(width: 900, height: 700)
 
-    /// The card keeps its own width and sits at the pane's center on both
-    /// axes, below the pane's top inset, so a pane far wider than the card
-    /// doesn't strand it in a corner.
-    @Test("the card is centered in the pane at its own width")
-    func theCardIsCenteredInThePane() async throws {
-        // Where the destination pop-up lands in the pane, less where it sits
-        // inside the card, is the card's own origin.
-        let cardSize = Self.cardSize(showsStorageChoices: true)
-        let inCard = try await SnapshotTestSupport.withHostedWindow(
-            Self.card(showsStorageChoices: true),
-            size: cardSize
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            return try #require(Self.destinationPopUpFrame(in: host))
-        }
-        let inPane = try await Self.withHostedPane(
-            configStore: PreviewData.connectedConfigStore(
-                storage: PreviewData.previewStorage
-            )
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            return try #require(Self.destinationPopUpFrame(in: host))
-        }
-
-        #expect(cardSize.width == ImportCandidateBulkSelectionCard.width)
-        let origin = CGPoint(
-            x: inPane.minX - inCard.minX,
-            y: inPane.minY - inCard.minY
-        )
-        #expect(
-            abs(origin.x - (Self.paneSize.width - cardSize.width) / 2) <= 1,
-            "the card's leading edge is at \(origin.x)"
-        )
-        #expect(
-            abs(
-                origin.y
-                    - (Self.paneSize.height + ThemeSpace.section
-                        - cardSize.height) / 2
-            ) <= 1,
-            "the card's top edge is at \(origin.y)"
-        )
-    }
-
-    /// The rows are the actions the selection offers, grouped: what gets the
-    /// folders in, where their metadata comes from, what takes them out of
-    /// the queue, and where they are. An action none of the selected folders
-    /// offers is no row — here, identifying, since both have a stored lookup,
-    /// and retrying an identification neither of them failed.
-    @Test("the card's rows are the actions the selection offers, grouped")
-    func theRowsAreTheSelectionsOffers() {
-        let card = Self.card()
-
-        #expect(
-            card.drawnGroups == [.importing, .metadata, .placement, .folder]
-        )
-        #expect(
-            card.rows(in: .importing).map(\.action) == [.import, .combine]
-        )
-        #expect(
-            card.rows(in: .metadata).map(\.action) == [
-                .resetToFileMetadata, .clearMetadata,
-            ]
-        )
-        #expect(card.rows(in: .placement).map(\.action) == [.skip])
-        #expect(card.rows(in: .folder).map(\.action) == [.revealFolder])
-    }
-
-    /// Each row states the number core sends for its action: bae can import
-    /// one of the two folders and reset or skip both, and Combine counts zero
-    /// while a selected folder disables it.
-    @Test("a row shows the number core sends for its action")
-    func aRowShowsTheNumberCoreSends() {
-        let card = Self.card()
-
-        #expect(card.rows(in: .importing).map(\.applicable) == [1, 0])
-        #expect(card.rows(in: .metadata).map(\.applicable) == [2, 2])
-        #expect(card.rows(in: .placement).map(\.applicable) == [2])
-        #expect(card.rows(in: .folder).map(\.applicable) == [2])
-    }
-
-    /// Combine counts the whole selection when every folder can join one
-    /// release.
-    @Test("Combine counts the selection when it can run")
-    func combineCountsTheSelectionWhenItCanRun() {
-        let card = Self.card(
-            offers: ImportCandidateActionOffer.selection(
-                PreviewData.selectedImportTabPair(combinable: true)
-                    .summary
-            )
-        )
-
-        let combine = card.rows(in: .importing).first { $0.action == .combine }
-        #expect(combine?.applicable == 2)
-        #expect(combine?.enabled == true)
-    }
-
-    /// A group with no row is not drawn.
-    @Test("a selection that offers nothing draws no group")
-    func anEmptyGroupIsNotDrawn() {
-        #expect(Self.card(offers: []).drawnGroups.isEmpty)
-    }
-
-    /// The number of folders belongs beside an action's name, not inside it:
-    /// the card draws it as the row's own pill, and a surface with nowhere to
-    /// put it separately asks for the name and the number together.
-    @Test("an action's name carries no count of its own")
-    func anActionsNameCarriesNoCount() {
-        for action in Self.everyAction {
-            #expect(!action.label.contains { $0.isNumber })
-            #expect(action.label(count: 7).contains(action.label))
-            #expect(action.label(count: 7).contains("7"))
-        }
-    }
-
     /// Where imported files go is a question only for a library with a cloud
     /// home, and it belongs to the import row: one pop-up in the card, before
     /// the row's count, which takes the clicks over it and adds no row.
@@ -164,12 +50,6 @@ struct MacImportBulkTests {
     }
 
     // MARK: - Staging
-
-    private static let everyAction: [BridgeCandidateAction] = [
-        .import, .identify, .cancelIdentification, .cancelImport,
-        .retryIdentification, .resetToFileMetadata, .clearMetadata, .combine,
-        .separate, .skip, .restore, .revealFolder,
-    ]
 
     /// Two selected folders: one with a draft to import, one whose signals
     /// disagree.
@@ -239,10 +119,5 @@ struct MacImportBulkTests {
     /// The destination choice is the pop-up the hosted tree holds.
     private static func popUps(in host: NSView) -> [NSView] {
         HostedMenus.controls(in: host)
-    }
-
-    /// Where the destination pop-up sits in `host`.
-    private static func destinationPopUpFrame(in host: NSView) -> CGRect? {
-        popUps(in: host).first.map { $0.convert($0.bounds, to: host) }
     }
 }

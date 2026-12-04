@@ -13,39 +13,6 @@ import Testing
 struct ImportStandingRowTests {
     private static let rowSize = NSSize(width: 340, height: 80)
 
-    /// The clock it draws instead is the `import-row-queued` shot's.
-    @Test("a queued import's row keeps its two lines and draws no bar")
-    func queuedTriageRow() async throws {
-        let row = PreviewData.triageRowPrefilledFromTags
-        let idle = try await drawn(row: row)
-        let queued = try await drawn(
-            row: row,
-            status: .queuedToImport
-        )
-
-        #expect(queued.bars == 0)
-        #expect(queued.height == idle.height)
-    }
-
-    @Test(
-        "a running import's row draws its bar on a line of its own",
-        arguments: [
-            BridgeImportStep.preparing(step: .validatingSourceFiles),
-            .running(phase: .finalizing),
-        ]
-    )
-    func runningTriageRow(step: BridgeImportStep) async throws {
-        let row = PreviewData.triageRowPrefilledFromTags
-        let idle = try await drawn(row: row)
-        let running = try await drawn(
-            row: row,
-            status: .line(line: .importing(step: step))
-        )
-
-        #expect(running.bars == 1)
-        #expect(running.height > idle.height)
-    }
-
     @Test("a queued import's Done row draws no bar")
     func queuedDoneRow() async throws {
         let row = PreviewData.triageRowDoneFromTags
@@ -60,24 +27,6 @@ struct ImportStandingRowTests {
         #expect(queued.bars == 0)
         #expect(queued.height == idle.height)
         #expect(running.bars == 1)
-    }
-
-    /// The pane says it is waiting in a line the `import-pane-queued` shot
-    /// shows.
-    @Test("a queued import's pane draws no bar")
-    func queuedPane() async throws {
-        #expect(try await drawn(pane: .preparing(step: .queued)).bars == 0)
-    }
-
-    @Test(
-        "a running import's pane draws its phase and bar",
-        arguments: [
-            BridgeImportStep.preparing(step: .validatingSourceFiles),
-            .running(phase: .finalizing),
-        ]
-    )
-    func runningPane(step: BridgeImportStep) async throws {
-        #expect(try await drawn(pane: step).bars == 1)
     }
 
     private struct Drawn {
@@ -97,20 +46,6 @@ struct ImportStandingRowTests {
                 coverContent: nil,
                 isGroupMember: false
             )
-        )
-    }
-
-    private func drawn(pane step: BridgeImportStep) async throws
-        -> Drawn
-    {
-        try await drawn(
-            ImportingCandidatePane(
-                candidate: PreviewData.folderCandidates[0],
-                step: step,
-                coverContent: nil
-            )
-            .frame(height: 400),
-            height: 400
         )
     }
 

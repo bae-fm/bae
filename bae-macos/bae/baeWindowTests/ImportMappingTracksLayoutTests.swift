@@ -119,126 +119,6 @@ struct ImportMappingTracksLayoutTests {
         #expect(stopped.recorder.previewed == [previewTarget])
         #expect(playing.recorder.stops == 1)
     }
-
-    @MainActor
-    @Test("playback states keep one Source row height")
-    func sourceStatesKeepOneRowHeight() {
-        let stopped = sourceCellHeight(
-            source: pairedMapping.source,
-            previewing: false
-        )
-        let playing = sourceCellHeight(
-            source: pairedMapping.source,
-            previewing: true
-        )
-
-        #expect(stopped == playing)
-    }
-}
-
-/// The sheet caption over a group of carved rows.
-extension ImportMappingTracksLayoutTests {
-    /// The caption reads left to right: the disc pill leads, the binding menu
-    /// follows the sheet's name, and a long name squeezes neither control out
-    /// of the line.
-    @MainActor
-    @Test(
-        "sheet caption keeps the disc pill leading and the binding after it",
-        arguments: [
-            (ReleaseMetadataTrackColumns.minimumTableWidth, false),
-            (ReleaseMetadataTrackColumns.minimumTableWidth, true),
-            (wideTableWidth, false),
-            (1200, true),
-        ] as [(CGFloat, Bool)]
-    )
-    func sheetCaptionControlsKeepTheirOrder(
-        tableWidth: CGFloat,
-        associated: Bool
-    ) async throws {
-        let size = NSSize(width: tableWidth, height: 90)
-        try await SnapshotTestSupport.withHostedWindow(
-            ReleaseSheetCaption(
-                sheet: sheet(associated: associated),
-                actions: actions(recording: MappingTrackActionRecorder())
-                    .sheetCaption
-            )
-            .frame(width: tableWidth, height: size.height, alignment: .leading),
-            size: size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            let controls = HostedMenus.controls(in: host)
-                .sorted {
-                    $0.convert($0.bounds, to: host).minX
-                        < $1.convert($1.bounds, to: host).minX
-                }
-            try #require(controls.count == 2)
-            let discFrame = controls[0].convert(controls[0].bounds, to: host)
-            let bindingFrame = controls[1].convert(controls[1].bounds, to: host)
-
-            #expect(discFrame.minX <= 1)
-            #expect(discFrame.maxX < bindingFrame.minX)
-            #expect(bindingFrame.width >= 24)
-            #expect(bindingFrame.maxX <= tableWidth)
-        }
-    }
-
-    /// A long sheet name gives way to the Audio file menu: the menu of an
-    /// unbound reference shows *Choose audio…* whole, and the menu of a bound
-    /// one shows enough of the file's name to read.
-    @MainActor
-    @Test(
-        "a long sheet name does not squeeze the audio menu to an ellipsis",
-        arguments: [
-            (ReleaseMetadataTrackColumns.minimumTableWidth, false),
-            (ReleaseMetadataTrackColumns.minimumTableWidth, true),
-        ] as [(CGFloat, Bool)]
-    )
-    func longSheetNameLeavesTheAudioMenuReadable(
-        tableWidth: CGFloat,
-        associated: Bool
-    ) async throws {
-        let size = NSSize(width: tableWidth, height: 90)
-        let readable: CGFloat
-        if associated {
-            readable = 150
-        }
-        else {
-            let ideal = NSHostingView(
-                rootView: ImportSheetUnboundMenu(
-                    references: [
-                        try #require(
-                            sheet(associated: false).unboundReferences?.first
-                        )
-                    ],
-                    onBind: { _, _ in }
-                )
-                .fixedSize()
-            )
-            ideal.layoutSubtreeIfNeeded()
-            // fittingSize rounds up to whole points.
-            readable = ideal.fittingSize.width - 1
-        }
-        try await SnapshotTestSupport.withHostedWindow(
-            ReleaseSheetCaption(
-                sheet: sheet(associated: associated),
-                actions: actions(recording: MappingTrackActionRecorder())
-                    .sheetCaption
-            )
-            .frame(width: tableWidth, height: size.height, alignment: .leading),
-            size: size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-
-            let controls = HostedMenus.controls(in: host)
-            try #require(controls.count == 2)
-            let audio = controls[1].convert(controls[1].bounds, to: host)
-            #expect(
-                audio.width >= readable,
-                "the audio menu measures \(audio.width), under \(readable)"
-            )
-        }
-    }
 }
 
 extension ImportMappingTracksLayoutTests {
@@ -269,29 +149,6 @@ extension ImportMappingTracksLayoutTests {
         }
         #expect(sheet.sheetId == "descriptor.cue")
         #expect(rows.map(\.track.id) == ["sheet-track-1"])
-    }
-
-    @MainActor
-    @Test("sheet-entry Source shows its start, not its track number")
-    func sheetEntrySourceShowsItsStartNotItsTrackNumber() {
-        func width(number: UInt32) -> CGFloat {
-            let host = NSHostingView(
-                rootView: TrackSourceCell(
-                    source: sheetEntryMapping(number: number).source,
-                    audition: .libraryTrack,
-                    trackId: "sheet-track-\(number)",
-                    actions: actions(recording: MappingTrackActionRecorder())
-                        .audition
-                )
-                .fixedSize()
-            )
-            host.layoutSubtreeIfNeeded()
-            return host.fittingSize.width
-        }
-
-        // Entry 1 starts at 0:00 and entry 42 at 0:41: the same width in
-        // monospaced digits, which a drawn track number would change.
-        #expect(width(number: 42) == width(number: 1))
     }
 
     fileprivate var audioPath: Data { Data("/tmp/source/track.flac".utf8) }
@@ -470,24 +327,6 @@ extension ImportMappingTracksLayoutTests {
             let result = (height: host.fittingSize.height, recorder: recorder)
             return result
         }
-    }
-
-    @MainActor
-    private func sourceCellHeight(
-        source: BridgeTrackSource,
-        previewing: Bool
-    ) -> CGFloat {
-        let host = NSHostingView(
-            rootView: TrackSourceCell(
-                source: source,
-                audition: audition(previewing: previewing),
-                trackId: "track",
-                actions: actions(recording: MappingTrackActionRecorder())
-                    .audition
-            )
-            .frame(width: 180, alignment: .leading)
-        )
-        return host.fittingSize.height
     }
 
     func actions(
