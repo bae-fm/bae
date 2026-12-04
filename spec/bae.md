@@ -1854,7 +1854,7 @@ next run reads that input again. A rip log with no table of contents at all
 states no disc, which is no error. A failed lookup at a catalog is no input of
 the folder: the run shows it and offers Retry. An error of the library
 database, or of the run itself, is no input's, and fails the run: Find online
-then shows a quiet notice, *Could not identify this folder.*, with *Details*,
+then shows a notice with no background, *Could not identify this folder.*, with *Details*,
 which opens the error's words, and *Retry*. A folder
 holding audio of more than 32 bits per sample is one bae can't import (§3.1),
 so identification never reads it.
@@ -5153,9 +5153,9 @@ its subfolders, and creates new folders inside the current one. On the Mac,
 VoiceOver reads each OneDrive folder as a button with the folder's name.
 Pressing it chooses the folder, and *Open folder* opens it. *New folder…*
 shows a name field, and *Create* adds the new folder to the list and chooses
-it. A name already
-taken there is refused with a quiet notice, *That name is taken*, and *Choose
-another name.* under it, leaving the list as it was. Set up
+it. When a folder there already has the name, the picker refuses it, leaving the
+list as it was, and shows a notice with no background: *That name is taken*,
+with *Choose another name.* under it. Set up
 needs a chosen folder, and checks it first: a folder holding anything returns to
 the list, saying the folder isn't empty and to choose an empty one or make a new
 one, and that folder isn't set up until another
