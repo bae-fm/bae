@@ -69,11 +69,14 @@ extension ShotScene {
             return albumPage(detail, in: shot)
         },
         ShotScene(id: "ios.album.page.on-another-device") {
+            // The board plays Northbound, since Low Tide Hours is not on this
+            // iPhone.
             albumPage(
                 BoardAlbum.lowTideHours.changingRelease { release in
                     release.playability = .onOtherDevice(device: .active(name: "Ana’s Mac"))
                     release.offersPlayback = false
-                }
+                },
+                in: ShotLibrary(elapsed: 88, track: .northbound)
             )
         },
         ShotScene(id: "ios.album.menu", taps: "Album options") {
