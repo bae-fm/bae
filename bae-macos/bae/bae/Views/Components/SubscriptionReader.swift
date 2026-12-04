@@ -5,9 +5,12 @@ import SwiftUI
 /// makes, and `nil` before its first value. Each time `id` changes, the
 /// reader ends the subscription it holds and makes a new one, and draws `nil`
 /// until the new one delivers, or the last value while it waits when
-/// `keepsLast` is set; when
-/// `subscribe` makes none, the reader draws `nil`. A failed pull shows on
-/// the window's error line.
+/// `keepsLast` is set; when `subscribe` makes none, the reader draws `nil`.
+/// A failed pull shows on the window's error line.
+///
+/// `content` also gets the `id` the value answers, which is the last `id`
+/// the reader asked for only once the new read has delivered: a caller that
+/// draws the value with what it was asked for draws that, not the new `id`.
 struct SubscriptionReader<
     ID: Hashable,
     Source: PulledSubscription,
@@ -18,25 +21,47 @@ struct SubscriptionReader<
     /// Whether the last value stays until the new subscription delivers.
     var keepsLast = false
     @ViewBuilder
-    let content: (Source.Value?) -> Content
+    let content: (Source.Value?, ID?) -> Content
 
     @Environment(UiStore.self)
     private var uiStore: UiStore?
 
     @State
-    private var latest: Source.Value?
+    private var latest: (id: ID, value: Source.Value)?
     @State
     private var subscription: ScreenSubscription<Source>?
 
+    init(
+        id: ID,
+        subscribe: @escaping () -> Source?,
+        keepsLast: Bool = false,
+        @ViewBuilder content: @escaping (Source.Value?, ID?) -> Content
+    ) {
+        self.id = id
+        self.subscribe = subscribe
+        self.keepsLast = keepsLast
+        self.content = content
+    }
+
+    /// A reader whose `content` needs only the value.
+    init(
+        id: ID,
+        subscribe: @escaping () -> Source?,
+        @ViewBuilder content: @escaping (Source.Value?) -> Content
+    ) {
+        self.init(id: id, subscribe: subscribe) { value, _ in content(value) }
+    }
+
     var body: some View {
-        content(latest)
+        content(latest?.value, latest?.id)
             .task(id: id) {
                 if !keepsLast { latest = nil }
                 subscription = nil
                 guard let source = subscribe() else { return }
+                let asked = id
                 subscription = ScreenSubscription(
                     source,
-                    onValue: { latest = $0 },
+                    onValue: { latest = (asked, $0) },
                     onError: { error in uiStore?.showError(error) }
                 )
             }

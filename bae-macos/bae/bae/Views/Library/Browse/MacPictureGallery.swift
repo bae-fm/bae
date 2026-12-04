@@ -119,6 +119,12 @@ struct MacPictureGallery: View {
 
     private static let detailSize: CGFloat = 300
 
+    /// A source picture: where it is from and its address.
+    private struct SourceKey: Hashable {
+        let source: BridgeFetchedSource
+        let url: String
+    }
+
     // MARK: - Tiles
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
@@ -160,13 +166,19 @@ struct MacPictureGallery: View {
                     }
                 )
             case .source(let source, let url):
+                // The last pick stays, with its own flag, until the new pick's
+                // flag answers.
                 SubscriptionReader(
-                    id: url,
+                    id: SourceKey(source: source, url: url),
                     subscribe: { reads.sourcePictureKept(artistId, url) },
                     keepsLast: true,
-                    content: { kept in
-                        if let kept {
-                            sourceDetail(source, url: url, kept: kept)
+                    content: { kept, answered in
+                        if let kept, let answered {
+                            sourceDetail(
+                                answered.source,
+                                url: answered.url,
+                                kept: kept
+                            )
                         }
                     }
                 )
