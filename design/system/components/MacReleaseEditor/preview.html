@@ -14,7 +14,7 @@
   function editor(options) {
     if (options.unread) return box(720, h(B.MacReleaseEditor, { actions: 'import', blank: true }));
     var props = {
-      actions: 'import', cover: 'Northbound', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo',
+      actions: 'import', cover: 'Northbound', audio: 'FLAC · 44.1 kHz · 16-bit · Stereo',
       images: 'Northbound|cover.jpg', files: 'Northbound.flac|121 MB|other,Northbound.log|4 KB'
     };
     if (!options.blank) Object.assign(props, {
