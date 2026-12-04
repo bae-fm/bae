@@ -136,8 +136,10 @@ internal fun DetailsRow(
             modifier =
                 Modifier
                     .weight(1f)
-                    .semantics { isTraversalGroup = true }
-                    .padding(start = ThemeSpace.edge * indent),
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = -1f
+                    }.padding(start = ThemeSpace.edge * indent),
         ) {
             val roleLine: @Composable () -> Unit = {
                 role?.let {
