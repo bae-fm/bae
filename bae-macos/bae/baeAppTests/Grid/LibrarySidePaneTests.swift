@@ -26,17 +26,17 @@ import Testing
 struct LibrarySidePaneTests {
     @Test("At the top", arguments: GridWindowSize.allCases)
     func atTheTop(size: GridWindowSize) async throws {
-        try await run(at: .top, open: false, in: size)
+        try await run(at: .top, open: .none, in: size)
     }
 
     @Test("In the middle", arguments: GridWindowSize.allCases)
     func inTheMiddle(size: GridWindowSize) async throws {
-        try await run(at: .middle, open: false, in: size)
+        try await run(at: .middle, open: .none, in: size)
     }
 
     @Test("At the end", arguments: GridWindowSize.allCases)
     func atTheEnd(size: GridWindowSize) async throws {
-        try await run(at: .end, open: false, in: size)
+        try await run(at: .end, open: .none, in: size)
     }
 
     @Test(
@@ -44,7 +44,7 @@ struct LibrarySidePaneTests {
         arguments: GridWindowSize.allCases
     )
     func inTheMiddleWithADetailOpen(size: GridWindowSize) async throws {
-        try await run(at: .middle, open: true, in: size)
+        try await run(at: .middle, open: .first, in: size)
     }
 
     @Test(
@@ -52,22 +52,30 @@ struct LibrarySidePaneTests {
         arguments: GridWindowSize.allCases
     )
     func atTheEndWithTheLastAlbumOpen(size: GridWindowSize) async throws {
-        try await run(at: .end, open: true, last: true, in: size)
+        try await run(at: .end, open: .last, in: size)
+    }
+
+    /// The album whose detail is open when the pane toggles.
+    private enum Opened {
+        case none
+        /// The first card of the first row in view.
+        case first
+        /// The last card of the last row in view.
+        case last
     }
 
     private func run(
         at place: GridWindow.Place,
-        open: Bool,
-        last: Bool = false,
+        open: Opened,
         in size: GridWindowSize
     ) async throws {
         try await GridWindow.open(size) { run in
             let recording = run.recording
             try await run.scroll(to: place)
-            if open {
+            if open != .none {
                 let cards = recording.cardRows()
                 let title = try #require(
-                    (last ? cards.last?.last : cards.first?.first)
+                    (open == .last ? cards.last?.last : cards.first?.first)
                 )
                 .title
                 _ = try await run.click(
