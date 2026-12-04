@@ -110,19 +110,6 @@ pub fn delete_artist_picture_row(
     Ok(())
 }
 
-/// Delete the main picture of `artist_id`, when it has one, as
-/// [`delete_artist_picture_row`] does.
-pub fn remove_main_picture_row(conn: &WriteContext<'_>, artist_id: &str) -> Result<(), DbError> {
-    let main = bae_store::statement_optional(
-        conn,
-        &MainPictureOfArtistParams { artist: artist_id.to_owned() },
-    )?;
-    if let Some(main) = main {
-        delete_artist_picture_row(conn, artist_id, &main.picture_id)?;
-    }
-    Ok(())
-}
-
 // The id of the picture that is the main picture of the artist `artist`; no
 // row when it has none.
 coven::read!(
