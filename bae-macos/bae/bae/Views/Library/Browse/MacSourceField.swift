@@ -1,8 +1,8 @@
 import BaeKit
 import SwiftUI
 
-/// One field of a person's editor: its label, its value as text the person
-/// can't type into, and a pop-up beside it that names the source the value
+/// One field of a person's editor: its label, its value under it as text the
+/// person can't type into, and a pop-up beside the value that names the source the value
 /// came from. Opening the pop-up asks every linked source for its value as it
 /// is now (`menu`); picking a source fills the field with its value.
 struct MacSourceField: View {
@@ -23,23 +23,18 @@ struct MacSourceField: View {
     var isOpen: Bool
 
     var body: some View {
-        FieldColumn {
-            MacTextField(label) {
-                HStack(alignment: .top, spacing: ThemeSpace.related) {
-                    Text(verbatim: value)
-                        .themeText(.body)
-                        .lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .modifier(
-                            FieldChrome(
-                                focused: false,
-                                style: .boxed,
-                                invalid: false
-                            )
-                        )
-                        .textSelection(.enabled)
-                    popUp
-                }
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            Text(label)
+                .foregroundStyle(Theme.textSecondary)
+            HStack(alignment: .top, spacing: ThemeSpace.group) {
+                Text(verbatim: value)
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.top, ThemeSpace.compact)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .accessibilityLabel(Text(label))
+                    .accessibilityValue(Text(verbatim: value))
+                popUp
             }
         }
     }

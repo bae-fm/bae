@@ -19,7 +19,7 @@ struct MacKeptPictures: View {
     private var writer = PictureWriter()
 
     var body: some View {
-        HStack(alignment: .top, spacing: ThemeSpace.group) {
+        HStack(alignment: .center, spacing: ThemeSpace.fieldInset) {
             ForEach(pictures) { picture in
                 PictureTile(
                     image: picture.image,

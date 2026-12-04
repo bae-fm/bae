@@ -59,7 +59,6 @@ struct MacPersonEditor: View {
             ScrollView {
                 if let head = reader.head {
                     form(head)
-                        .padding(ThemeSpace.section)
                 }
             }
             MacSheetFooter {

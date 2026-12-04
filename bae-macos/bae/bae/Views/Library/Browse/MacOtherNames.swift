@@ -34,7 +34,7 @@ struct MacOtherNames: View {
             }
             HStack(spacing: ThemeSpace.related) {
                 BoxedField(placeholder: "Another name", text: $typed)
-                MacButton("+ Add", kind: .fieldAction, action: add)
+                MacButton("+ Add", action: add)
                     .disabled(trimmed.isEmpty)
             }
         }
@@ -50,7 +50,7 @@ struct MacOtherNames: View {
     ) -> some View {
         HStack(spacing: ThemeSpace.related) {
             BoxedField(text: text)
-            MacButton("Remove", kind: .fieldAction, action: remove)
+            MacButton("Remove", action: remove)
                 .destructive()
         }
     }

@@ -31,30 +31,35 @@ struct MacLinkedRecords: View {
                     .buttonStyle(.plain)
                 }
                 ForEach(unlinked, id: \.self) { catalog in
-                    MacButton(
-                        "Link \(bridgeLookupCatalogName(catalog: catalog))…",
-                        kind: .borderless
-                    ) { onLink(catalog) }
+                    Button {
+                        onLink(catalog)
+                    } label: {
+                        Text(
+                            "Link \(bridgeLookupCatalogName(catalog: catalog))…"
+                        )
+                        .foregroundStyle(Theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, ThemeSpace.inline)
                 }
             }
             Text(
                 "A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz."
             )
-            .themeText(.detail)
             .foregroundStyle(Theme.textTertiary)
         }
     }
 
     private func chip(_ record: BridgeLinkedRecord) -> some View {
-        HStack(spacing: ThemeSpace.inline) {
+        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.compact) {
             Text(verbatim: bridgeLookupCatalogName(catalog: record.catalog))
-                .themeText(.rowTitle)
+                .fontWeight(.medium)
             Text(verbatim: "\(record.recordId) ↗")
-                .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)
         }
-        .padding(.horizontal, ThemeSpace.related)
-        .padding(.vertical, ThemeSpace.inline)
+        .padding(.leading, ThemeSpace.fieldInset)
+        .padding(.trailing, ThemeSpace.related)
+        .padding(.vertical, ThemeSpace.compact)
         .background(Theme.well, in: Capsule())
     }
 
