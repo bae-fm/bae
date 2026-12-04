@@ -3,8 +3,7 @@ import Foundation
 
 @testable import bae
 
-/// Fixtures for what a candidate row states about its release:
-/// whether its draft was read from a catalog record.
+/// The fixture of a candidate row whose draft was read from a catalog record.
 extension PreviewData {
     private static func glyphCandidate(_ name: String) -> Candidate {
         importTabFolder(path: name, name: name)
@@ -15,35 +14,17 @@ extension PreviewData {
         artistLine: .named("Artist Name")
     )
 
-    /// A settled row whose draft was read from a record, or was not.
-    private static func glyphRow(
-        _ folder: String,
-        readFromRecord: Bool
-    ) -> BridgeTriageRow {
-        triageRow(
-            for: glyphCandidate(folder),
-            placement: .pending,
-            cover: .local(file: previewArtFile("Front.png")),
-            metadataProvenance: readFromRecord
-                ? .externalRelease(
-                    record: BridgeLookupRef(
-                        catalog: .musicBrainz,
-                        key: "rel-paired"
-                    )
-                )
-                : nil,
-            reading: readFromRecord
-                ? .identified(
-                    album: glyphSummary,
-                    records: identifiedFromBothCatalogs
-                )
-                : .prefilled(album: glyphSummary),
-        )
-    }
-
     /// The draft was read from a catalog record.
-    static let triageRowReadFromRecord = glyphRow(
-        "Release Folder Fifteen",
-        readFromRecord: true
+    static let triageRowReadFromRecord = triageRow(
+        for: glyphCandidate("Release Folder Fifteen"),
+        placement: .pending,
+        cover: .local(file: previewArtFile("Front.png")),
+        metadataProvenance: .externalRelease(
+            record: BridgeLookupRef(catalog: .musicBrainz, key: "rel-paired")
+        ),
+        reading: .identified(
+            album: glyphSummary,
+            records: identifiedFromBothCatalogs
+        )
     )
 }
