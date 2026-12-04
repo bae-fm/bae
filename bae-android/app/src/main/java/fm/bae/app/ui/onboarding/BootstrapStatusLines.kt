@@ -45,12 +45,13 @@ internal fun BootstrapStepLine(
     val context = LocalContext.current
     AndroidProgress(
         steps = steps,
-        title = { step ->
+        stepKey = { step ->
             when (step) {
-                is BridgeBootstrapStep.Opening -> context.coreString(step.progress.key)
-                is BridgeBootstrapStep.Loading -> context.coreString(step.progress.key)
+                is BridgeBootstrapStep.Opening -> step.progress.key
+                is BridgeBootstrapStep.Loading -> step.progress.key
             }
         },
+        title = { context.coreString(it) },
         fraction = { step ->
             when (step) {
                 is BridgeBootstrapStep.Opening -> step.progress.fraction
