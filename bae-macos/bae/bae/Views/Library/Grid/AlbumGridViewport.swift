@@ -166,6 +166,8 @@ final class AlbumGridViewport {
     /// track's row is measured where that scroll stops, not on the way
     /// there; nil while the grid scrolls for no reveal.
     private var revealScroll: RevealScroll?
+    /// The tell of `onRevealMoved` that waits for the layout pass to end.
+    private var revealRetarget: Task<Void, Never>?
     /// What the scroll view is doing: a scroll is on its way until this is
     /// idle again.
     private var phase: ScrollPhase = .idle
@@ -213,6 +215,9 @@ final class AlbumGridViewport {
     /// The content has grown to hold the row `holdRowBelowContent` was given,
     /// which stands at the frame in the document: the grid places the row.
     var onRowRoom: (RowBelowContent, CGRect) -> Void = { _, _ in }
+    /// The card the reveal scrolls to stands at another offset: the grid
+    /// scrolls to it again.
+    var onRevealMoved: (AlbumGridSlot) -> Void = { _ in }
     /// The scroll view's scroll phase changed.
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
@@ -236,8 +241,8 @@ final class AlbumGridViewport {
     }
 
     private enum RevealScroll: Equatable {
-        /// Scrolling the album's card to the top, at this offset.
-        case toAlbum(CGFloat)
+        /// Scrolling the album's card, in `slot`, to the top, at this offset.
+        case toAlbum(slot: AlbumGridSlot, offset: CGFloat)
         /// The scroll has come to rest at the album.
         case atAlbum
         /// Scrolling the track's row into view.
@@ -588,6 +593,7 @@ extension AlbumGridViewport {
             onMove(move)
         }
         tellRowRoom()
+        tellRevealMoved()
     }
 
     /// Tells `onRowRoom` once the content has room for the row held below it.
@@ -749,12 +755,30 @@ extension AlbumGridViewport {
         return placed
     }
 
-    /// The grid scrolls the revealed album's card to `offset`. Returns
-    /// whether the scroll stands there already, where the scroll moves
-    /// nothing: the grid is at the album.
-    func revealScrolls(to offset: CGFloat) -> Bool {
-        revealScroll = .toAlbum(offset)
+    /// The grid scrolls the revealed album's card in `slot` to `offset`.
+    /// Returns whether the scroll stands there already, where the scroll
+    /// moves nothing: the grid is at the album.
+    func revealScrolls(to slot: AlbumGridSlot, at offset: CGFloat) -> Bool {
+        revealScroll = .toAlbum(slot: slot, offset: offset)
         return revealArrivedInPlace()
+    }
+
+    /// Tells `onRevealMoved` once a layout pass gives the card the reveal
+    /// scrolls to another offset than the one it scrolls to: the offset
+    /// stops at the end of the content, which grows as the album's detail
+    /// opens and as the header above the grid folds. The grid scrolls to the
+    /// card again, which a pass in progress ignores, so the tell comes after
+    /// this pass.
+    private func tellRevealMoved() {
+        guard revealRetarget == nil,
+            case .toAlbum(let slot, let offset) = revealScroll,
+            let now = self.offset(of: slot), abs(now - offset) >= 0.5
+        else { return }
+        revealRetarget = Task { @MainActor in
+            guard !Task.isCancelled else { return }
+            revealRetarget = nil
+            onRevealMoved(slot)
+        }
     }
 
     /// Returns whether the scroll to the revealed album, or a scroll it did
@@ -763,7 +787,7 @@ extension AlbumGridViewport {
     /// waits to move it.
     func revealArrivedInPlace() -> Bool {
         guard phase == .idle, !applyPending,
-            case .toAlbum(let offset) = revealScroll,
+            case .toAlbum(_, let offset) = revealScroll,
             abs(offset - state.offset) < 0.5
         else { return false }
         revealScroll = .atAlbum
@@ -800,6 +824,8 @@ extension AlbumGridViewport {
     /// no scroll of the reveal's is on its way.
     func endRevealScroll() {
         revealScroll = nil
+        revealRetarget?.cancel()
+        revealRetarget = nil
     }
 }
 

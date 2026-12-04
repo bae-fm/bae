@@ -627,7 +627,7 @@ extension MacAlbumGrid {
         }
         // The scroll comes to the card in the next layout pass, and the
         // pass tells the grid once it has come.
-        let arrived = viewport.revealScrolls(to: offset)
+        let arrived = viewport.revealScrolls(to: slot, at: offset)
         viewport.anchor(
             .album(albumId: albumId, position: index, sectionId: sectionId)
         )
@@ -777,6 +777,11 @@ extension MacAlbumGrid {
     private func connectViewport() {
         viewport.onMove = { move in moved(move) }
         viewport.onPhase = { phase in scrollPhaseChanged(phase) }
+        viewport.onRevealMoved = { slot in
+            guard let reveal, case .position(let index, let sectionId) = slot
+            else { return }
+            scrollToAlbum(reveal.albumId, at: index, in: sectionId)
+        }
         viewport.onRowRoom = { row, frame in
             takePlacedRow(placedRow(row.row.trackId, at: frame))
         }
