@@ -77,17 +77,3 @@ extension BridgeCatalogSays {
         }
     }
 }
-
-extension [String] {
-    /// The parts on one line, each after the last with the catalog's comma;
-    /// `nil` when there are none.
-    var commaJoined: String? {
-        guard var line = first else {
-            return nil
-        }
-        for part in dropFirst() {
-            line = String(localized: "\(line), \(part)")
-        }
-        return line
-    }
-}
