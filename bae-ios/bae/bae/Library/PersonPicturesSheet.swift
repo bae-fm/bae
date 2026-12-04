@@ -57,7 +57,7 @@ struct PersonPicturesSheet: View {
                     else {
                         IosPictureSections(
                             kept: kept.value,
-                            sources: answers.value,
+                            sources: answers,
                             openKept: { viewed = .kept(pictureId: $0.pictureId) },
                             openSource: { viewed = .source($0, url: $1.url) }
                         )

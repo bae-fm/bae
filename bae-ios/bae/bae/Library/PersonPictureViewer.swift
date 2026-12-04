@@ -48,7 +48,18 @@ struct PersonPictureViewer: View {
             LiveReadContainer(key: url, open: { reads.sourcePictureKept(artistId, url) }) {
                 state,
                 retry in
-                sourceViewer(source, url: url, kept: state, retry: retry)
+                switch state {
+                case .failed(let error):
+                    viewer(
+                        from: Text("From \(source.name), not kept"),
+                        actions: [.init(label: Text("Retry"), run: retry)]
+                    ) { IosRemotePicture(address: url, cornerRadius: 0) }
+                    .task { messages.show(error) }
+                case .reading:
+                    sourceViewer(source, url: url, isKept: nil)
+                case .read(let isKept):
+                    sourceViewer(source, url: url, isKept: isKept)
+                }
             }
         }
     }
@@ -85,30 +96,25 @@ struct PersonPictureViewer: View {
         }
     }
 
+    /// The viewer of a source's picture; `isKept` is nil until the read
+    /// answers.
     private func sourceViewer(
         _ source: BridgeFetchedSource,
         url: String,
-        kept: LiveReadState<Bool>,
-        retry: @escaping () -> Void
+        isKept: Bool?
     ) -> some View {
         let (artistId, keep) = (artistId, writes.keepSourcePicture)
-        let isKept = kept.value
         return viewer(
             from: Text("From \(source.name), not kept"),
-            actions: kept.failure == nil
-                ? [
-                    .init(label: isKept == true ? Text("Kept") : Text("Keep"), off: isKept != false)
-                    {
-                        messages.perform("keep a picture of person \(artistId)") {
-                            try await keep(artistId, url)
-                        }
+            actions: [
+                .init(label: isKept == true ? Text("Kept") : Text("Keep"), off: isKept != false) {
+                    messages.perform("keep a picture of person \(artistId)") {
+                        try await keep(artistId, url)
                     }
-                ] : [.init(label: Text("Retry"), run: retry)]
+                }
+            ]
         ) {
             IosRemotePicture(address: url, cornerRadius: 0)
-        }
-        .task(id: kept.failure != nil) {
-            if let failure = kept.failure { messages.show(failure) }
         }
     }
 }

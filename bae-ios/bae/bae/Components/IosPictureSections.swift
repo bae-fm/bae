@@ -12,8 +12,9 @@ import SwiftUI
 struct IosPictureSections: View {
     /// The kept pictures, `nil` while the read of them has not answered.
     let kept: BridgePersonPictures?
-    /// What the sources answered, `nil` until the first answer.
-    let sources: BridgePersonSourcePictures?
+    /// What the sources answer, read here so an answer redraws only the
+    /// sections.
+    let sources: AsyncSubscriptionReader<BridgePersonSourcePictures>
     let openKept: (BridgePersonPicture) -> Void
     let openSource: (BridgeFetchedSource, BridgeSourcePicture) -> Void
 
@@ -38,14 +39,14 @@ struct IosPictureSections: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Kept picture"))
+                        .accessibilityLabel(Text("Kept in your library"))
                     }
                 }
             }
             else {
                 IosSpinner().padding(ThemeSpace.edge)
             }
-            if let sources {
+            if let sources = sources.value {
                 ForEach(sources.sections, id: \.source) { section in
                     self.section(section)
                 }
@@ -87,7 +88,9 @@ struct IosPictureSections: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Picture from \(section.source.name)"))
+                    .accessibilityLabel(
+                        picture.kept ? Text("Kept") : Text("From \(section.source.name), not kept")
+                    )
                 }
             }
         }
