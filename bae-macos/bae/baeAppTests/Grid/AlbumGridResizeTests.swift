@@ -6,8 +6,18 @@ import Testing
 
 @testable import bae
 
-/// The grid hosted in a window beside a panel that springs in and out, as the
-/// queue does in `MacMainWindowContainer`, so a width change crosses a column count.
+/// The grid hosted on its own in a window, beside a panel that SwiftUI springs
+/// in and out, so that the grid's width crosses a column count. Outside the
+/// main window the grid lays its columns out for the width it has on each
+/// frame, as the main window's grid does when the person resizes the window:
+/// the suite holds that column change, not the side pane's motion, which
+/// `LibrarySidePaneTests` holds.
+///
+/// Spec, §2.1, *How the album grid moves*: "When the person resizes the
+/// window, the grid changes its columns as the width crosses each column's
+/// threshold. The grid lays the new columns out in one frame, with the card or
+/// detail it holds still at the top of the view, so that a width that crosses
+/// back puts the same card or detail at the top again."
 @MainActor
 @Suite("MacAlbumGrid across a column change", .serialized)
 struct AlbumGridResizeTests {

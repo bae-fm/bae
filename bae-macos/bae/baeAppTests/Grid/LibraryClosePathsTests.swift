@@ -7,6 +7,11 @@ import Testing
 /// of the running app, read from the app's own recording of its grid
 /// (`MotionRecording`). However the detail closes, it closes as its row does:
 /// the slot shrinks on more than one pass, on the detail's spring.
+///
+/// Spec, §2.1, *How the album grid moves*: "Every way of opening or closing a
+/// detail, such as a click on the card, the detail's close button, a menu
+/// command, the side pane, or the open album leaving the list, runs on the
+/// same spring." The suite closes the detail with its close button.
 @MainActor
 @Suite("Ways to close a detail")
 struct LibraryClosePathsTests {

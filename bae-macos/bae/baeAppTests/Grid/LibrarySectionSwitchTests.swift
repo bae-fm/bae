@@ -8,6 +8,11 @@ import Testing
 /// window, read from the app's own recording of its grid (`MotionRecording`).
 /// The library comes back on its first frame as it left: the detail open at
 /// its height, and nothing moving.
+///
+/// Spec, §2.1, *How the album grid moves*: "When the person leaves the
+/// library for another section and comes back, the library's first frame
+/// shows the album grid as the person left it: the same scroll offset, the
+/// same open detail and the same collapse of the heading above the grid."
 @MainActor
 @Suite("Leaving the library and coming back")
 struct LibrarySectionSwitchTests {

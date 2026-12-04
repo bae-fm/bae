@@ -12,9 +12,16 @@ import Testing
 ///   slot, over the cards below;
 /// - as the side pane opens and closes, each card's cover is as large in the
 ///   picture as its card's frame.
+///
+/// Spec, §2.1, *How the album grid moves*: "Every frame draws each card in
+/// view at the size and place that frame's layout gives it, never blank."
+/// and "Every frame draws the open detail only inside its row."
 @MainActor
 @Suite("The pictures of the grid through a change")
 struct LibraryPixelMotionTests {
+    /// Spec: "Every frame draws each card in view at the size and place that
+    /// frame's layout gives it, never blank." and "Every frame draws the open
+    /// detail only inside its row."
     @Test(
         "A detail opens and closes with no blank card and no panel below its slot",
         arguments: GridWindowSize.allCases
@@ -63,6 +70,8 @@ struct LibraryPixelMotionTests {
         }
     }
 
+    /// Spec: "Every frame draws each card in view at the size and place that
+    /// frame's layout gives it, never blank."
     @Test(
         "The side pane opens and closes with each cover as large as its card",
         arguments: GridWindowSize.allCases,

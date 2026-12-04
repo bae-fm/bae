@@ -109,6 +109,9 @@ extension GridMotionChecks {
     ///   its left, top, right and bottom edges stand within 4 points of the
     ///   cover's place in the card's frame, for each card that no other
     ///   card overlaps.
+    ///
+    /// Spec: "Every frame draws each card in view at the size and place that
+    /// frame's layout gives it, never blank."
     static func coverProblems(
         _ change: RecordedChange,
         covers: Covers,
@@ -223,7 +226,8 @@ extension GridMotionChecks {
     /// first row of cards below it: the panel's colour, found down the column
     /// `x` from inside the panel, ends at the slot's bottom or above it, and
     /// above the top of the first row below the slot. A change whose pictures
-    /// show no panel at all is a problem.
+    /// show no panel at all is a problem. Spec: "Every frame draws the open
+    /// detail only inside its row."
     static func panelEnds(
         _ change: RecordedChange,
         x: Int

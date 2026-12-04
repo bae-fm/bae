@@ -16,6 +16,14 @@ import Testing
 ///   it stood;
 /// - the open album's card stays between where it stood before the change
 ///   and where it stands after, on every pass.
+///
+/// Spec, §2.1, *How the album grid moves*: "When the person opens or closes
+/// an album's detail, the grid keeps that album's card where it stands on
+/// screen, and the rows below the card move with the detail.", "The detail
+/// opens once it has read what it shows, and shows as much of itself as its
+/// row has opened on the detail's spring." and "When the new album's card is
+/// in the old detail's row, the detail's slot stays and shows the new album,
+/// and its height moves on the spring."
 @MainActor
 @Suite("A detail opens, switches and closes")
 struct LibraryDetailMotionTests {

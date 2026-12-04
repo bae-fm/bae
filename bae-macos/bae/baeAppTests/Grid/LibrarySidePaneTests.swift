@@ -14,6 +14,13 @@ import Testing
 /// - the heading's left edge stands where the cards' does on every pass;
 /// - no picture of the window shows a card blank;
 /// - the pane closing brings every card back to where it stood.
+///
+/// Spec, §2.1, *How the album grid moves*: "Every card moves and resizes to
+/// its final place on the pane's own animation, and the album the person last
+/// scrolled to the top keeps its place on screen, so that after the pane opens
+/// and closes, the grid shows the same albums in the same places as before."
+/// and "While the pane moves, the library's heading above the grid keeps its
+/// left edge in line with the cards of the first column on every frame."
 @MainActor
 @Suite("The side pane's opening and closing")
 struct LibrarySidePaneTests {

@@ -9,7 +9,8 @@ extension GridMotionChecks {
     /// on every pass, on the straight path from its place before to its
     /// place after, as far along it as the pane has come: as far as the
     /// grid's visible width has come from its width before to its width
-    /// after.
+    /// after. Spec: "Every card moves and resizes to its final place on the
+    /// pane's own animation".
     static func followsPane(
         _ passes: [MotionRecording.Pass],
         before: MotionRecording.Pass,
@@ -59,6 +60,9 @@ extension GridMotionChecks {
     /// The heading's left edge stands where the cards' of the first column
     /// do on every pass: the cards that stand in the first column before
     /// and after the toggle show how far the heading stands from them.
+    /// Spec: "While the pane moves, the library's heading above the grid
+    /// keeps its left edge in line with the cards of the first column on
+    /// every frame."
     static func headingFollowsCards(
         _ passes: [MotionRecording.Pass],
         before: MotionRecording.Pass,
@@ -90,6 +94,8 @@ extension GridMotionChecks {
     /// grid's last pass before the picture places in view has something
     /// drawn in its frame besides the page's background, which the picture
     /// shows in the gap between the first two cards of the pass's top row.
+    /// Spec: "Every frame draws each card in view at the size and place that
+    /// frame's layout gives it, never blank."
     static func blankCards(_ change: RecordedChange) -> [String] {
         var found: [String] = []
         for frame in change.frames {
@@ -150,7 +156,9 @@ extension GridMotionChecks {
         return total == 0 ? 1 : Double(drawn) / Double(total)
     }
 
-    /// Every card in view in `before` stands where it stood.
+    /// Every card in view in `before` stands where it stood. Spec: "so that
+    /// after the pane opens and closes, the grid shows the same albums in
+    /// the same places as before."
     static func cardsBack(
         _ rest: MotionRecording.Pass,
         to before: MotionRecording.Pass

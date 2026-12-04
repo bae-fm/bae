@@ -9,6 +9,10 @@ import Testing
 /// picture that shows the detail's panel, the panel's top edge stands at its
 /// slot's top, so the panel opens and closes with its row and is never drawn
 /// above it.
+///
+/// Spec, §2.1, *How the album grid moves*: "The detail opens once it has read
+/// what it shows, and shows as much of itself as its row has opened on the
+/// detail's spring."
 @MainActor
 @Suite("The panel's top as a detail opens and closes")
 struct LibraryPanelMotionTests {
@@ -65,7 +69,8 @@ struct LibraryPanelMotionTests {
 
 extension RecordedChange {
     /// The pictures whose panel, found by its colour down column `x`, has its
-    /// top anywhere but at its slot's top.
+    /// top anywhere but at its slot's top. Spec: "Every frame draws the open
+    /// detail only inside its row."
     func offTop(_ step: String, panel: [UInt8], x: Int, inset: Int)
         -> [String]
     {

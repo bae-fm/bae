@@ -15,6 +15,11 @@ import Testing
 ///
 /// A test with an album open makes the first change only, and the tests with
 /// none open make both.
+///
+/// Spec, §2.1, *How the album grid moves*: "When the person picks another
+/// order for the album grid, or turns grouping by artist on or off, the grid
+/// keeps the album on top where it stands on screen." and "When the open
+/// album's detail is on top, the grid keeps the detail where it stands."
 @MainActor
 @Suite("Grouping and sorting the list")
 struct LibraryListChangeTests {

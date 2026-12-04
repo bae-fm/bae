@@ -14,6 +14,13 @@ import Testing
 /// leave it: the same scroll offset, the same detail height, the same cards
 /// in the same places. On every pass no two cards overlap, the scroll stays
 /// inside the content and the clicked card stays where it was on screen.
+///
+/// Spec, §2.1, *How the album grid moves*: "A click during a motion starts the
+/// next change from where every card and detail stands, at the speed the
+/// motion gives them, and the clicked card stays where it stands on screen."
+/// and "Clicks on one card that come faster than the spring leave the grid as
+/// the same clicks a second apart leave it: the same scroll offset, the same
+/// detail and every card in the same place."
 @MainActor
 @Suite("Clicks in quick sequence")
 struct LibraryClickSequenceTests {
@@ -63,7 +70,10 @@ struct LibraryClickSequenceTests {
     /// A second click on the card beside the first, while the first click's
     /// spring runs: no pass draws two cards over each other, the scroll
     /// stays inside the content, the second card stands where it stood
-    /// before the first click, and the detail ends open under it.
+    /// before the first click, and the detail ends open under it. Spec: "A
+    /// click during a motion starts the next change from where every card and
+    /// detail stands, at the speed the motion gives them, and the clicked
+    /// card stays where it stands on screen."
     @Test(
         "A click on the card beside, while the first spring runs",
         arguments: GridWindowSize.allCases
@@ -173,7 +183,9 @@ struct LibraryClickSequenceTests {
         }
     }
 
-    /// What `fast` shows that `slow` does not.
+    /// What `fast` shows that `slow` does not. Spec: "Clicks on one card
+    /// that come faster than the spring leave the grid as the same clicks a
+    /// second apart leave it".
     private static func differences(
         _ fast: MotionRecording.Pass,
         from slow: MotionRecording.Pass

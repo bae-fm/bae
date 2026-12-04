@@ -10,6 +10,9 @@ import Testing
 /// the scroll rests: after the pass that announced the scroll at rest, every
 /// pass shows the heading and every card where that pass does, including a
 /// scroll that rests with the heading half collapsed.
+///
+/// Spec, §2.1, *How the album grid moves*: "Once the person's scroll comes to
+/// rest, the heading and the cards stay where they stand."
 @MainActor
 @Suite("The heading and the cards after a scroll")
 struct LibraryHeadingTests {

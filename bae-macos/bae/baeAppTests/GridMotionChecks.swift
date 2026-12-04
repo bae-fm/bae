@@ -4,7 +4,8 @@ import Foundation
 
 /// The rules the grid's passes keep through one change, each returning what
 /// breaks it. A pass is one layout pass of the grid: the frames the person
-/// sees are drawn from these.
+/// sees are drawn from these. Each rule names the sentence of spec/bae.md
+/// §2.1, *How the album grid moves*, that it holds.
 enum GridMotionChecks {
     static func at(_ pass: MotionRecording.Pass) -> String {
         String(format: "%.3f", pass.time)
@@ -57,7 +58,10 @@ enum GridMotionChecks {
     /// The first `startGaps` gaps are the motion's start latency: the main
     /// thread does the change's own work in them, and for the side pane the
     /// mount of its content. The numbers go to the test's
-    /// output.
+    /// output. Spec: "A motion's spring starts at the frame after the
+    /// motion's first layout, which builds the views the motion moves, so a
+    /// slow first frame skips no part of the spring. From then on the grid
+    /// draws the motion on every frame the display shows."
     static func hitches(
         _ step: String,
         _ passes: [MotionRecording.Pass],
@@ -104,7 +108,8 @@ enum GridMotionChecks {
             .map { ($0.key, $0.value) }
     }
 
-    /// The scroll stays inside the content on every pass.
+    /// The scroll stays inside the content on every pass. Spec: "every
+    /// frame shows the rows and the scroll offset of one layout".
     static func scroll(_ passes: [MotionRecording.Pass]) -> [String] {
         passes.compactMap { pass in
             let end = max(0, pass.content - pass.visible.height)
@@ -114,7 +119,8 @@ enum GridMotionChecks {
         }
     }
 
-    /// No pass draws two cards over each other.
+    /// No pass draws two cards over each other. Spec: "every frame shows
+    /// the rows and the scroll offset of one layout".
     static func ownRows(_ passes: [MotionRecording.Pass]) -> [String] {
         passes.compactMap { pass in
             let cards = cards(pass).sorted { $0.key < $1.key }
@@ -133,6 +139,8 @@ enum GridMotionChecks {
 
     /// The card `key`, in view before and after the change, stands on
     /// every pass between its top before and its top after, and in view.
+    /// Spec: "the album or detail that the new rows still hold on top stays
+    /// where it stands on screen, or moves only on the change's spring".
     static func steady(
         _ key: String,
         _ passes: [MotionRecording.Pass],
@@ -157,7 +165,10 @@ enum GridMotionChecks {
 
     /// Each card below the opened card that moves more than 20 points and
     /// stays in view shows on more than one pass on its way: a card that
-    /// lands in one pass does not move on the detail's spring.
+    /// lands in one pass does not move on the detail's spring. Spec: "When
+    /// the person opens or closes an album's detail, the grid keeps that
+    /// album's card where it stands on screen, and the rows below the card
+    /// move with the detail."
     static func onTheirWay(
         _ passes: [MotionRecording.Pass],
         before: MotionRecording.Pass,
@@ -181,7 +192,9 @@ enum GridMotionChecks {
     }
 
     /// The detail's slot grows to the height it ends at on more than one
-    /// pass: its row opens on the spring, not in one pass.
+    /// pass: its row opens on the spring, not in one pass. Spec: "The detail
+    /// opens once it has read what it shows, and shows as much of itself as
+    /// its row has opened on the detail's spring."
     static func grows(
         _ passes: [MotionRecording.Pass],
         end: MotionRecording.Pass
@@ -197,7 +210,10 @@ enum GridMotionChecks {
     }
 
     /// The detail's slot shrinks from the height it had to nothing on more
-    /// than one pass: its row closes on the spring, not in one pass.
+    /// than one pass: its row closes on the spring, not in one pass. Spec:
+    /// "Every way of opening or closing a detail, such as a click on the
+    /// card, the detail's close button, a menu command, the side pane, or the
+    /// open album leaving the list, runs on the same spring."
     static func shrinks(
         _ passes: [MotionRecording.Pass],
         before: MotionRecording.Pass
@@ -212,7 +228,10 @@ enum GridMotionChecks {
             ]
     }
 
-    /// Every pass shows the detail where `before` shows it.
+    /// Every pass shows the detail where `before` shows it. Spec: "When the
+    /// open album's detail is on top, the grid keeps the detail where it
+    /// stands." and "When the new album's card is in the old detail's row,
+    /// the detail's slot stays and shows the new album".
     static func keepsDetail(
         _ passes: [MotionRecording.Pass],
         before: MotionRecording.Pass

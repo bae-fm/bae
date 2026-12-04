@@ -5,9 +5,16 @@ import Testing
 
 /// Every motion of the album grid draws on every display frame, in a window of
 /// the running app, read from the app's own recording of its layout passes
-/// (`MotionRecording`): between two passes of a motion lies at most one and a
-/// half display frames, and no pass takes longer than a display frame. The
-/// test prints each motion's numbers.
+/// (`MotionRecording`): past the motion's first gaps, which build what it
+/// moves, no two passes of a motion lie more than two display frames apart
+/// (`GridMotionChecks.hitches`). The test prints each motion's numbers, the
+/// slowest pass among them. A regroup lands in one pass with no motion, so
+/// its passes give the check nothing to judge.
+///
+/// Spec, §2.1, *How the album grid moves*: "A motion's spring starts at the
+/// frame after the motion's first layout, which builds the views the motion
+/// moves, so a slow first frame skips no part of the spring. From then on the
+/// grid draws the motion on every frame the display shows."
 @MainActor
 @Suite("Frame times of every motion")
 struct LibraryFrameTimeTests {
