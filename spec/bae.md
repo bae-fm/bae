@@ -1853,7 +1853,9 @@ doesn't keep a folder's reading that left an input out for later runs, so the
 next run reads that input again. A rip log with no table of contents at all
 states no disc, which is no error. A failed lookup at a catalog is no input of
 the folder: the run shows it and offers Retry. An error of the library
-database, or of the run itself, is no input's, and fails the run. A folder
+database, or of the run itself, is no input's, and fails the run: Find online
+then shows a quiet notice, *Could not identify this folder.*, with *Details*,
+which opens the error's words, and *Retry*. A folder
 holding audio of more than 32 bits per sample is one bae can't import (§3.1),
 so identification never reads it.
 

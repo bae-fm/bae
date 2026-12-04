@@ -106,14 +106,7 @@ struct FindOnlineAutomaticSection: View {
                 keepOwnDraft
             }
         case .error(let failure):
-            FindOnlineEmptyZone {
-                Text(failure.detail)
-                    .foregroundStyle(Theme.warning)
-                    .multilineTextAlignment(.center)
-                    .textSelection(.enabled)
-                MacButton("Retry", kind: .primary, action: onRetryFailed)
-                    .controlSize(.small)
-            }
+            FindOnlineErrorNotice(failure: failure, onRetry: onRetryFailed)
         case .identifying, .groups, .nothingFound, .awaitingCatalog,
             .failureLines:
             ScrollView {

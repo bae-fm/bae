@@ -76,6 +76,25 @@ extension ShotScene {
             )
         },
         component(
+            "mac.component.find-online.error",
+            width: 842,
+            height: 200,
+            images: PreviewData.artImageStore()
+        ) {
+            findOnline(
+                height: 200,
+                state: PreviewData.searchState(
+                    identifyState: .error(
+                        failure: BridgeInternalFailure(
+                            detail: "checking the library: the store is locked"
+                        )
+                    ),
+                    signals: PreviewData.settledSignals
+                ),
+                atContentHeight: true
+            )
+        },
+        component(
             "mac.component.find-online.sentence",
             width: 842,
             height: 381,
