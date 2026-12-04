@@ -94,7 +94,7 @@ struct MacAlbumHeader: View {
             Text(verbatim: title)
                 .themeText(.hero)
                 .lineLimit(1)
-            HStack(spacing: ThemeSpace.related) {
+            HStack(spacing: ThemeSpace.group) {
                 MacHeadArtists(artists: artists, onOpen: onOpenArtist)
                 if let year {
                     Text(verbatim: FactList.glyph)
