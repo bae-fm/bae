@@ -6969,6 +6969,14 @@
    "w": 1200,
    "x": 1280,
    "y": 12132
+  },
+  "mac.import.folder.queued.dc.html": {
+   "h": 900,
+   "page": "import",
+   "title": "MacOS: queued to import",
+   "w": 1400,
+   "x": 7400,
+   "y": 3000
   }
  },
  "createdOnFiles": {
@@ -9493,6 +9501,7 @@
   "mac.import.narrow.several.dc.html",
   "mac.import.several.identifying.dc.html",
   "mac.import.folder.importing.dc.html",
+  "mac.import.folder.queued.dc.html",
   "mac.import.folder.imported.dc.html",
   "mac.import.folder.skipped.dc.html",
   "mac.import.lightbox.dc.html",
