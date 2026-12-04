@@ -228,8 +228,10 @@ final class AlbumGridViewport {
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
     var onWheel: () -> Void = {}
-    /// An animated change came to rest, or moved no row.
-    var onRest: () -> Void = {}
+    #if DEBUG
+        /// An animated change came to rest, or moved no row.
+        var onRest: () -> Void = {}
+    #endif
 
     /// A revealed track's row, in the slot of its album's detail.
     struct RowBelowContent: Equatable {
@@ -508,7 +510,9 @@ final class AlbumGridViewport {
         guard animating else { return }
         animating = false
         applyPending = true
-        onRest()
+        #if DEBUG
+            onRest()
+        #endif
     }
 }
 
