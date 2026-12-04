@@ -352,6 +352,9 @@ extension MacAlbumGrid {
         _ row: PlacedRowFrame?,
         inDetailOf albumId: String
     ) {
+        if row == nil {
+            viewport.holdRowBelowContent(nil)
+        }
         let placed = row.flatMap { row -> PlacedTrackRow? in
             guard let top = viewport.documentTop(ofDetail: albumId) else {
                 return nil
@@ -362,8 +365,16 @@ extension MacAlbumGrid {
                 albumGridLogger.debug(
                     "reveal: row \(row.trackId) laid out below the content: row \(String(describing: frame)), content height \(height); not placed"
                 )
+                viewport.holdRowBelowContent(
+                    .init(
+                        albumId: albumId,
+                        trackId: row.trackId,
+                        frameInSlot: row.frame
+                    )
+                )
                 return nil
             }
+            viewport.holdRowBelowContent(nil)
             return PlacedTrackRow(
                 trackId: row.trackId,
                 frame: frame,
@@ -759,6 +770,12 @@ extension MacAlbumGrid {
     private func connectViewport() {
         viewport.onMove = { move in moved(move) }
         viewport.onPhase = { phase in scrollPhaseChanged(phase) }
+        viewport.onRowRoom = { row in
+            placeRevealedRow(
+                PlacedRowFrame(trackId: row.trackId, frame: row.frameInSlot),
+                inDetailOf: row.albumId
+            )
+        }
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.
         viewport.onWheel = { reveal = nil }

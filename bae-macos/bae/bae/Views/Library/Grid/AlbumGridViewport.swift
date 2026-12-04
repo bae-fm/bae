@@ -157,6 +157,11 @@ final class AlbumGridViewport {
     var visibleHeight: CGFloat = 0
     /// The row of the track the reveal names, while it is laid out.
     private var revealRow: PlacedTrackRow?
+    /// The revealed track's row as its detail laid it out, while the content
+    /// stops short of it: the row is in its detail's slot, and the rows give
+    /// the detail the last detail's height until the detail that opens
+    /// has laid out.
+    private var rowBelowContent: RowBelowContent?
     /// How far the grid's scroll to the revealed album has come, so the
     /// track's row is measured where that scroll stops, not on the way
     /// there; nil while the grid scrolls for no reveal.
@@ -205,12 +210,22 @@ final class AlbumGridViewport {
     var armMotion: () -> Void = {}
     /// The scroll view moved, whoever moved it.
     var onMove: (AlbumGridScroll) -> Void = { _ in }
+    /// The content has grown to hold the row `holdRowBelowContent` was given:
+    /// the grid places the row again.
+    var onRowRoom: (RowBelowContent) -> Void = { _ in }
     /// The scroll view's scroll phase changed.
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
     var onWheel: () -> Void = {}
     /// An animated change came to rest, or moved no row.
     var onRest: () -> Void = {}
+
+    /// A revealed track's row, in the slot of its album's detail.
+    struct RowBelowContent: Equatable {
+        let albumId: String
+        let trackId: String
+        let frameInSlot: CGRect
+    }
 
     private enum RevealScroll: Equatable {
         /// Scrolling the album's card to the top, at this offset.
@@ -564,6 +579,20 @@ extension AlbumGridViewport {
             // frame the offset changes.
             onMove(move)
         }
+        tellRowRoom()
+    }
+
+    /// Tells `onRowRoom` once the content has room for the row held below it.
+    /// The grid scrolls to the row and asks for a layout pass, which a pass
+    /// in progress ignores, so the tell comes after this pass.
+    private func tellRowRoom() {
+        guard let held = rowBelowContent,
+            let top = documentTop(ofDetail: held.albumId),
+            held.frameInSlot.offsetBy(dx: 0, dy: top).maxY
+                <= (rows?.contentHeight ?? 0) + 0.5
+        else { return }
+        rowBelowContent = nil
+        Task { @MainActor in onRowRoom(held) }
     }
 
     /// The scroll view's clip view moved to `offset`.
@@ -630,6 +659,13 @@ extension AlbumGridViewport {
         }
         applyPending = true
         requestLayout()
+    }
+
+    /// The revealed track's row stands below the content for now: the next
+    /// layout pass that gives the content room for it tells `onRowRoom`.
+    /// Nil when the row is placed, or no reveal waits for it.
+    func holdRowBelowContent(_ row: RowBelowContent?) {
+        rowBelowContent = row
     }
 
     /// Takes the revealed track's row as a layout placed it. Returns whether
