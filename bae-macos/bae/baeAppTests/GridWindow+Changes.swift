@@ -38,6 +38,18 @@ extension GridWindow {
         return recorded(since: time)
     }
 
+    /// What the grid drew since `time`, for a failure to show: each pass's
+    /// offset, motion and top card.
+    func trace(since time: CFTimeInterval) -> String {
+        let passes = recording.passes().filter { $0.time >= time }
+        return "\(passes.count) passes: "
+            + passes.suffix(12)
+            .map {
+                "\(String(format: "%.3f", $0.time)) offset \($0.offset) motion \($0.motion) top \(GridMotionChecks.topCard($0)?.key ?? "none")"
+            }
+            .joined(separator: " | ")
+    }
+
     private func recorded(since time: CFTimeInterval) -> RecordedChange {
         RecordedChange(
             frames: recording.frames().filter { $0.time >= time },

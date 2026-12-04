@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import QuartzCore
 import Testing
 
 @testable import bae
@@ -126,6 +127,7 @@ struct LibraryListChangeTests {
                 let before = try #require(run.recording.passes().last)
                 let top = GridMotionChecks.topCard(before)?.key
                 var pressed = ""
+                let started = CACurrentMediaTime()
                 let change: RecordedChange
                 do {
                     change = try await run.change(
