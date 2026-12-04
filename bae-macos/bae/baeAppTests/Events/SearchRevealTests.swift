@@ -28,12 +28,7 @@ struct SearchRevealTests {
         }
     }
 
-    @Test(
-        "A picked track far down the grid is scrolled into view",
-        .disabled(
-            "the grid places the track's row and does not scroll to it: it stands at the album's offset"
-        )
-    )
+    @Test("A picked track far down the grid is scrolled into view")
     func pickedTrackFarDownTheGridIsScrolledIntoView() async throws {
         try await GridWindow.open(.landscape) { run in
             #expect(try !run.gridShows(Self.farTrack))
