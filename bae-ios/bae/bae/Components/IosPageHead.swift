@@ -1,0 +1,50 @@
+import BaeKit
+import SwiftUI
+
+/// The stacked, centred head of a page about one thing, so its buttons never
+/// move with the title's length: the `picture` in its 240-point square, the
+/// `title`, the `byline` under it, and `actions` across the page.
+struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
+    private let title: String
+    private let picture: Picture
+    private let byline: Byline
+    private let actions: Actions
+
+    /// The picture's side, as the boards draw it.
+    private static var pictureSide: CGFloat { 240 }
+
+    init(
+        title: String,
+        @ViewBuilder picture: () -> Picture,
+        @ViewBuilder byline: () -> Byline,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.title = title
+        self.picture = picture()
+        self.byline = byline()
+        self.actions = actions()
+    }
+
+    var body: some View {
+        VStack(spacing: ThemeSpace.inline) {
+            picture
+                .frame(width: Self.pictureSide, height: Self.pictureSide)
+                .padding(.bottom, ThemeSpace.group)
+            Text(verbatim: title)
+                .themeText(.title)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            byline
+            VStack(spacing: 0) {
+                actions
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, ThemeSpace.group)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, ThemeSpace.related)
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.bottom, ThemeSpace.section)
+    }
+}
