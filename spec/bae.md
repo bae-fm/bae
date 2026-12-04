@@ -6895,6 +6895,11 @@ absorb on the change's own spring, in the same motion. Nothing moves after that
 spring comes to rest: the grid never corrects a card's place, the scroll offset
 or the heading once a change has settled.
 
+When the person leaves the library for another section and comes back, the
+library's first frame shows the album grid as the person left it: the same
+scroll offset, the same open detail and the same collapse of the heading above
+the grid.
+
 When the person opens or closes an album's detail, the grid keeps that
 album's card where it stands on screen, and the rows below the card move with
 the detail. The detail opens once it has read what it shows, and shows as
