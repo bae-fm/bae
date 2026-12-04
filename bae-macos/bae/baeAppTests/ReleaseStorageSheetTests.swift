@@ -7,6 +7,10 @@ import Testing
 
 @MainActor
 struct ReleaseStorageSheetTests {
+    /// The library and the storage reads are the test's own, since the core
+    /// cannot be made to read a release as uploading on demand and the
+    /// fixture library is never written to: the other stores are the app's.
+    ///
     /// The sheet follows the release's live read, so a storage action's
     /// result shows in its status band while it stays open: here the
     /// release it opened on at rest on this Mac is read again uploading, and
@@ -48,7 +52,7 @@ struct ReleaseStorageSheetTests {
             releaseFiles: { .fixed([], answers: UnansweredCount()) }
         )
         let size = NSSize(width: 640, height: 600)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             ReleaseStorageSheet(
                 release: ReleaseDetail(bridge: resting),
                 albumTitle: "Low Tide Hours",
@@ -62,12 +66,9 @@ struct ReleaseStorageSheetTests {
             )
             .environment(library)
             .environment(storageReads)
-            .environment(OutboxStore(uploadsPaused: false))
-            .environment(DownloadStore())
-            .environment(BugReports.recording())
             .frame(width: size.width, height: size.height),
             size: size
-        ) { _, host in
+        ) { _, host, _ in
             try await SnapshotTestSupport.settle(host)
             #expect(uploadFills(in: host) == 0)
             deliver.yield(uploading)

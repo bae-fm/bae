@@ -152,20 +152,21 @@ extension ModalFocusTests {
         "A layer reads the stores its window's host installs and the window's scheme"
     )
     func layerReadsTheEnvironment() async throws {
-        let uiStore = UiStore()
-        uiStore.presentDocument(name: "rip.log", text: "Log")
+        let uiStore = try await GridHost.library().uiStore
         let presented = Presented()
         presented.layers = [
             MacLayer(id: "probe") { EnvironmentProbe() }
         ]
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             EnvironmentHost(
                 uiStore: uiStore,
                 presented: presented,
                 modals: modals
             ),
             size: NSSize(width: 400, height: 300)
-        ) { _, _ in
+        ) { _, _, _ in
+            uiStore.presentDocument(name: "rip.log", text: "Log")
+            defer { uiStore.dismissDocument() }
             let panel = try await LayerPanels.top(modals)
             try await SnapshotTestSupport.settle(
                 try LayerPanels.content(of: panel)

@@ -25,7 +25,15 @@ struct ErrorAlertWindowTests {
 
     @Test("a shared error shows only in the front window")
     func aSharedErrorShowsOnlyInTheFrontWindow() async throws {
-        let uiStore = UiStore()
+        try await HostedInApp.withUiStore {
+            try await aSharedErrorShowsOnlyInTheFrontWindow(in: $0)
+        }
+    }
+
+    /// The test over the app's own store of the error the alerts show.
+    private func aSharedErrorShowsOnlyInTheFrontWindow(in uiStore: UiStore)
+        async throws
+    {
         let size = NSSize(width: 600, height: 400)
         try await SnapshotTestSupport.withHostedWindow(
             Window(uiStore: uiStore, kind: .settings, modals: modals),

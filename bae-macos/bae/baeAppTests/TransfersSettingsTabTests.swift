@@ -17,10 +17,10 @@ struct TransfersSettingsTabTests {
     @Test("each picker writes its own direction")
     func eachPickerWritesItsOwnDirection() async throws {
         let recorder = TransferConcurrencyRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             tab(recorder: recorder),
             size: Self.size
-        ) { _, host in
+        ) { _, host, _ in
             try await SnapshotTestSupport.settle(host)
 
             // Uploads first, downloads second, in the order the tab lists them.
@@ -44,10 +44,10 @@ struct TransfersSettingsTabTests {
     @Test("each pause switch pauses its own direction")
     func eachPauseSwitchPausesItsOwnDirection() async throws {
         let recorder = TransferConcurrencyRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             tab(recorder: recorder),
             size: Self.size
-        ) { window, host in
+        ) { window, host, _ in
             try await SnapshotTestSupport.settle(host)
 
             // Uploads first, downloads second, in the order the tab lists them.
@@ -79,14 +79,12 @@ struct TransfersSettingsTabTests {
         )
     }
 
+    /// The tab over the app's stores. Its writes go to `recorder`: the
+    /// fixture library is never written to.
     private func tab(recorder: TransferConcurrencyRecorder) -> some View {
         TransfersSettingsTab()
-            .environment(PreviewData.configStore())
             .environment(recorder.downloads)
-            .environment(DownloadStore())
-            .environment(OutboxStore(uploadsPaused: false))
             .environment(recorder.sync)
-            .environment(UiStore())
     }
 
 }

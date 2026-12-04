@@ -27,12 +27,11 @@ struct MacS3FormAccessibilityTests {
             )
         }
 
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             MacS3Form(staged: fields)
-                .environment(Sync.stub())
                 .environment(StorageSetupRun()),
             size: NSSize(width: 520, height: 470)
-        ) { window, host in
+        ) { window, host, _ in
             try await SnapshotTestSupport.settle(host)
             let tree = try AccessibilityTree.read(
                 of: window,

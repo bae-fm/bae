@@ -107,7 +107,15 @@ struct AlertOverSheetTests {
         "the shared error alert shows over an open sheet and is the frontmost window"
     )
     func theErrorAlertShowsOverTheSheet() async throws {
-        let uiStore = UiStore()
+        try await HostedInApp.withUiStore {
+            try await theErrorAlertShowsOverTheSheet(in: $0)
+        }
+    }
+
+    /// The test over the app's own store of the error the alerts show.
+    private func theErrorAlertShowsOverTheSheet(in uiStore: UiStore)
+        async throws
+    {
         try await SnapshotTestSupport.withHostedWindow(
             Window(uiStore: uiStore, kind: .main, modals: modals),
             size: NSSize(width: 600, height: 400)

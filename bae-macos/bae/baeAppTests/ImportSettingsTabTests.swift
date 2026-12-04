@@ -18,10 +18,10 @@ struct ImportSettingsTabTests {
     @Test("each switch writes its own setting")
     func eachSwitchWritesItsOwnSetting() async throws {
         let recorder = ImportSettingRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             tab(recorder: recorder),
             size: Self.size
-        ) { window, host in
+        ) { window, host, _ in
             try await SnapshotTestSupport.settle(host)
 
             // Every switch starts on but importing when identified, so clicking
@@ -50,7 +50,7 @@ struct ImportSettingsTabTests {
     @Test("with identifying automatically off the import switch still writes")
     func theImportSwitchWritesWithIdentifyingAutomaticallyOff() async throws {
         let recorder = ImportSettingRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             tab(
                 recorder: recorder,
                 configStore: PreviewData.makeConfigStore(
@@ -59,7 +59,7 @@ struct ImportSettingsTabTests {
                 )
             ),
             size: Self.size
-        ) { window, host in
+        ) { window, host, _ in
             try await SnapshotTestSupport.settle(host)
 
             // Importing when identified is the pane's last switch, in the box
@@ -77,7 +77,7 @@ struct ImportSettingsTabTests {
     @Test("with no key saved, switching Discogs off writes at once")
     func switchingDiscogsOffWithNoKeyWrites() async throws {
         let recorder = ImportSettingRecorder()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             tab(
                 recorder: recorder,
                 configStore: PreviewData.makeConfigStore(
@@ -86,7 +86,7 @@ struct ImportSettingsTabTests {
                 )
             ),
             size: Self.size
-        ) { window, host in
+        ) { window, host, _ in
             try await SnapshotTestSupport.settle(host)
             try HostedSwitches.press(
                 try discogsSwitch(in: window),
@@ -105,10 +105,10 @@ struct ImportSettingsTabTests {
     func switchingDiscogsOffWithAKeyAsksFirst() async throws {
         let recorder = ImportSettingRecorder()
         let modals = ModalWindows()
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedInApp.hosting(
             tab(recorder: recorder).modalWindows(modals),
             size: Self.size
-        ) { window, host in
+        ) { window, host, _ in
             try await SnapshotTestSupport.settle(host)
             try HostedSwitches.press(
                 try discogsSwitch(in: window),
@@ -124,7 +124,10 @@ struct ImportSettingsTabTests {
 
     /// Where an import goes is one pop-up under Import automatically, which
     /// only a library with cloud storage has, and which waits while
-    /// importing automatically is off.
+    /// importing automatically is off. The fixture library has no cloud
+    /// storage and imports automatically: the case with no storage reads the
+    /// app's own config, and the others, which need a write to reach, a
+    /// config store of their own.
     @Test("Import to shows with cloud storage and waits while importing is off")
     func importToFollowsStorageAndAutomaticImport() async throws {
         let cases = [
@@ -145,17 +148,20 @@ struct ImportSettingsTabTests {
             ),
         ]
         for importTo in cases {
-            try await SnapshotTestSupport.withHostedWindow(
+            try await HostedInApp.hosting(
                 tab(
                     recorder: ImportSettingRecorder(),
-                    configStore: PreviewData.makeConfigStore(
-                        libraryFullWidth: false,
-                        importWhenIdentified: importTo.importsAutomatically,
-                        storage: importTo.storage
-                    )
+                    configStore: importTo.storage.map {
+                        PreviewData.makeConfigStore(
+                            libraryFullWidth: false,
+                            importWhenIdentified:
+                                importTo.importsAutomatically,
+                            storage: $0
+                        )
+                    }
                 ),
                 size: Self.size
-            ) { _, host in
+            ) { _, host, _ in
                 try await SnapshotTestSupport.settle(host)
 
                 // The pop-up is the one control taller than the 15 point info
@@ -170,16 +176,18 @@ struct ImportSettingsTabTests {
         }
     }
 
+    /// The tab over the app's stores. A test gives the config store of a
+    /// state the library cannot be put in without a write, and the importer
+    /// is the recorder: the fixture library is never written to.
     @MainActor
     private func tab(
         recorder: ImportSettingRecorder,
         configStore: ConfigStore? = nil
     ) -> some View {
         ImportSettingsTab()
-            .environment(configStore ?? PreviewData.configStore())
             .environment(Discogs(getDiscogsToken: { "stored-key" }))
             .environment(recorder.importer)
-            .environment(UiStore())
+            .optionalEnvironment(configStore)
     }
 
     private func switches(
@@ -195,6 +203,20 @@ struct ImportSettingsTabTests {
         in window: NSWindow
     ) throws -> AccessibilityTree.Node {
         try #require(try switches(in: window).dropLast().last)
+    }
+}
+
+extension View {
+    /// This view over `store` when there is one, and over the app's own
+    /// config store when there is none.
+    @ViewBuilder
+    fileprivate func optionalEnvironment(_ store: ConfigStore?) -> some View {
+        if let store {
+            environment(store)
+        }
+        else {
+            self
+        }
     }
 }
 
