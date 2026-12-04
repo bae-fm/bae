@@ -111,7 +111,7 @@ extension ShotScene {
     /// the page's read answers nothing, so the pane shows its empty page.
     static let artistsReadingScene = ShotScene(
         id: "mac.library.artists.reading",
-        size: CGSize(width: 1200, height: 760),
+        size: CGSize(width: 1200, height: 1140),
         frame: .window(title: "bae", titleBar: .hidden)
     ) {
         let uiStore = UiStore()
@@ -138,9 +138,18 @@ extension ShotScene {
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
             backing: LibraryBacking(library: library, session: session),
-            playbackStore: boardPlayback(),
+            playbackStore: boardPlayback(
+                progress: 72.0 / 281.0,
+                held: 0.4,
+                playing: BoardNowPlaying(
+                    title: "Glass Weather",
+                    artist: "Juno Vale",
+                    positionMs: 72_000,
+                    durationMs: 281_000
+                )
+            ),
             images: images,
-            size: CGSize(width: 1200, height: 760)
+            size: CGSize(width: 1200, height: 1140)
         )
         return ShotStage(window, images: images) {
             session.artists.list?.delivered != nil
@@ -437,14 +446,21 @@ extension ShotScene {
         removedFromLibrary: Bool = false,
         progress: Double = 102.0 / 303.0,
         waitsOnStorage: Bool = false,
-        hasCover: Bool = true
+        hasCover: Bool = true,
+        held: Double = 0.6,
+        playing: BoardNowPlaying = BoardNowPlaying(
+            title: "Low Tide Hours",
+            artist: "Mara Quill",
+            positionMs: 102_000,
+            durationMs: 303_000
+        )
     ) -> PlaybackStore {
         let store = PlaybackStore(
             trackPositions: .trackPositions(
                 holding: [
                     boardTrackId: BridgeTrackPosition(
-                        positionMs: 102_000,
-                        durationMs: 303_000,
+                        positionMs: playing.positionMs,
+                        durationMs: playing.durationMs,
                         progress: progress,
                         seeks: 0
                     )
@@ -453,7 +469,7 @@ extension ShotScene {
             trackBuffered: .trackBuffered(
                 holding: [
                     boardTrackId: BridgeTrackBuffered(
-                        ranges: [BridgeTrackSpan(start: 0, end: 0.6)]
+                        ranges: [BridgeTrackSpan(start: 0, end: held)]
                     )
                 ]
             )
@@ -468,7 +484,7 @@ extension ShotScene {
         let track = BridgeNowPlayingTrack(
             track: BridgePlayingTrack(
                 trackId: boardTrackId,
-                durationMs: 303_000
+                durationMs: playing.durationMs
             ),
             display: removedFromLibrary
                 ? .removed
@@ -476,12 +492,12 @@ extension ShotScene {
                     track: BridgeListedTrack(
                         trackId: boardTrackId,
                         display: BridgeTrackDisplay(
-                            title: "Low Tide Hours",
-                            artistLine: .named("Mara Quill"),
+                            title: playing.title,
+                            artistLine: .named(playing.artist),
                             albumId: "board-0",
                             releaseId: "rel-board-0",
-                            albumTitle: "Low Tide Hours",
-                            coverImage: hasCover ? cover("Low Tide Hours") : nil
+                            albumTitle: playing.title,
+                            coverImage: hasCover ? cover(playing.title) : nil
                         ),
                         durationClock: .length(ms: 0),
                         rating: .stars(mine: nil)
@@ -498,6 +514,14 @@ extension ShotScene {
         )
         return store
     }
+}
+
+/// The track a board's bar plays and how far into it.
+struct BoardNowPlaying {
+    let title: String
+    let artist: String
+    let positionMs: UInt64
+    let durationMs: UInt64
 }
 
 /// Whether the fixture has answered the open album's detail read.
