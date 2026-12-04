@@ -124,7 +124,7 @@
             }
             let attributed = NSMutableAttributedString()
             var links: [Link] = []
-            for (index, run) in sentence.runs.enumerated() {
+            for run in sentence.runs {
                 let start = attributed.length
                 let attributes: [NSAttributedString.Key: Any] = [
                     .font: role.nsFont,
@@ -148,16 +148,26 @@
                     )
                 }
             }
+            // The elements stay while the links are the same ones, since
+            // VoiceOver keeps hold of the elements it was given.
+            let same =
+                links.count == self.links.count
+                && zip(links, self.links)
+                    .allSatisfy {
+                        $0.name == $1.name && $0.page == $1.page
+                    }
             self.links = links
-            linkElements = links.map { link in
-                let element = NameLinkElement { [weak self] in
-                    self?.onOpen(link.page)
+            if !same {
+                linkElements = links.map { link in
+                    let element = NameLinkElement { [weak self] in
+                        self?.onOpen(link.page)
+                    }
+                    element.setAccessibilityRole(.link)
+                    element.setAccessibilityEnabled(true)
+                    element.setAccessibilityLabel(link.name)
+                    element.setAccessibilityParent(self)
+                    return element
                 }
-                element.setAccessibilityRole(.link)
-                element.setAccessibilityEnabled(true)
-                element.setAccessibilityLabel(link.name)
-                element.setAccessibilityParent(self)
-                return element
             }
             self.pointerOver = pointerOver
             words.setAttributedString(attributed)
@@ -303,7 +313,9 @@
         }
 
         override func accessibilityChildren() -> [Any]? {
-            if soleLink != nil { return [] }
+            // A view with no window is not on screen, so it has no frames to
+            // give its links.
+            guard let window, soleLink == nil else { return [] }
             // The same elements each time, since accessibility keeps hold of
             // the ones it was given.
             for (link, element) in zip(links, linkElements) {
@@ -318,7 +330,7 @@
                 // The frame in screen coordinates, which is where
                 // accessibility places an element.
                 element.setAccessibilityFrame(
-                    window?.convertToScreen(convert(local, to: nil)) ?? .zero
+                    window.convertToScreen(convert(local, to: nil))
                 )
             }
             return linkElements
