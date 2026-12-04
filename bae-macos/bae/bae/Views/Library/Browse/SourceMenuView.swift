@@ -61,11 +61,9 @@ extension SourceMenuModel {
             rows: menu.rows.map { row in
                 switch row.state {
                 case .gives(let urls):
-                    // A source with no addresses has nothing to give.
                     Row(
                         source: row.source,
-                        state: urls.commaJoined.map { .gives(value: $0) }
-                            ?? .nothing
+                        state: .gives(value: urls.commaLine)
                     ) { _ in pick(row.source, urls) }
                 case .asking:
                     Row(source: row.source, state: .asking) { _ in }

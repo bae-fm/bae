@@ -241,8 +241,8 @@ extension MacPersonEditor {
         }
         field(
             .links,
-            value: draft.links[language]?.urls.commaJoined
-                ?? text.links.map(\.site.name).commaJoined ?? "",
+            value: draft.links[language]?.urls.commaLine
+                ?? text.links.map(\.site.name).commaLine,
             checked: draft.links[language]?.source ?? text.linksSource
         ) { menus in
             SourceMenuModel(menus.links) { source, urls in
