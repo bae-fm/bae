@@ -14,9 +14,9 @@
             keptSources: Set<String>,
             merge: (
                 candidates: [BridgeMergeCandidate], preview: BridgeMergePreview?
-            )
+            ),
+            answers: UnansweredCount = UnansweredCount()
         ) -> PersonEditorReads {
-            let answers = UnansweredCount()
             return PersonEditorReads(
                 editText: {
                     .fixed(answers: answers, editText)
@@ -26,7 +26,8 @@
                         BridgePersonPictures(
                             pictures: pictures,
                             count: UInt32(pictures.count)
-                        )
+                        ),
+                        answers: answers
                     )
                 },
                 picture: { _, id in

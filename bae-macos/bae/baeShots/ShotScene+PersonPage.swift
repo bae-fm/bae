@@ -479,13 +479,19 @@ extension ShotScene {
     private static func personEditor(
         _ person: BoardPerson,
         keptPictures: Int = 2,
-        keptSources: Set<String> = []
+        keptSources: Set<String> = [],
+        asked: AskedReads,
+        answers: UnansweredCount
     ) -> PersonEditorReads {
         PersonEditorReads.fixed(
-            editText: { editText(person, language: $0.language) },
+            editText: {
+                asked.mark()
+                return editText(person, language: $0.language)
+            },
             pictures: keptPicturesRows(person, keptPictures),
             keptSources: keptSources,
-            merge: (candidates: mergeCandidates, preview: mergePreview(person))
+            merge: (candidates: mergeCandidates, preview: mergePreview(person)),
+            answers: answers
         )
     }
 
@@ -613,6 +619,8 @@ extension ShotScene {
     ) -> ShotStage {
         let uiStore = UiStore()
         let asked = AskedReads()
+        let editorAsked = AskedReads()
+        let editorAnswers = UnansweredCount()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             artists: person.list.map {
@@ -627,7 +635,9 @@ extension ShotScene {
             personEditorReads: personEditor(
                 person,
                 keptPictures: modal?.keptPictures ?? 2,
-                keptSources: modal?.keptSources ?? []
+                keptSources: modal?.keptSources ?? [],
+                asked: editorAsked,
+                answers: editorAnswers
             ),
             personSources: personSources(modal)
         )
@@ -653,7 +663,12 @@ extension ShotScene {
         return ShotStage(window, images: images) {
             let artists = backing.session.artists.list?.positionCount ?? 0
             let composers = backing.session.composers.list?.positionCount ?? 0
+            // An editor scene also waits for the editor's reads to answer.
+            let editorShown =
+                modal?.editorShot == nil
+                || (editorAsked.hasRows && editorAnswers.value == 0)
             return (artists > 0 || composers > 0) && asked.hasRows
+                && editorShown
         }
     }
 
