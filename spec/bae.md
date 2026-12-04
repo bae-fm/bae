@@ -5154,7 +5154,8 @@ VoiceOver reads each OneDrive folder as a button with the folder's name.
 Pressing it chooses the folder, and *Open folder* opens it. *New folder…*
 shows a name field, and *Create* adds the new folder to the list and chooses
 it. A name already
-taken there is refused with a line naming it, leaving the list as it was. Set up
+taken there is refused with a quiet notice, *That name is taken*, and *Choose
+another name.* under it, leaving the list as it was. Set up
 needs a chosen folder, and checks it first: a folder holding anything returns to
 the list, saying the folder isn't empty and to choose an empty one or make a new
 one, and that folder isn't set up until another

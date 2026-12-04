@@ -125,6 +125,7 @@ public final class StorageFolderBrowser {
             selected: BridgeStorageFolder? = nil,
             isNaming: Bool = false,
             newFolderName: String = "",
+            takenName: String? = nil,
             notEmpty: BridgeStorageFolder? = nil,
             working: Work? = nil
         ) {
@@ -150,6 +151,7 @@ public final class StorageFolderBrowser {
             self.selected = selected
             self.isNaming = isNaming
             self.newFolderName = newFolderName
+            self.takenName = takenName
             self.notEmpty = notEmpty
             self.working = working
         }

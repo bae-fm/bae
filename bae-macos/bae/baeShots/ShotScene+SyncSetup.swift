@@ -144,6 +144,13 @@ extension ShotScene {
                 choosing(.dropbox, oauthBrowser(.dropbox, .naming))
             },
             ShotScene(
+                id: "mac.settings.sync-setup.dropbox-name-taken",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                choosing(.dropbox, oauthBrowser(.dropbox, .taken))
+            },
+            ShotScene(
                 id: "mac.settings.sync-setup.dropbox-folder-made",
                 size: CGSize(width: 690, height: 600),
                 frame: .window(title: "Settings", titleBar: .hidden)
@@ -683,8 +690,46 @@ extension ShotScene {
     #if BAE_OAUTH_PROVIDERS
         /// Which screen of Dropbox or OneDrive's folder choice a board draws.
         private enum BrowserState {
-            case signingIn, reading, list, naming, made, notEmpty, empty,
+            case signingIn, reading, list, naming, taken, made, notEmpty, empty,
                 making, long
+        }
+
+        /// What a board's folder choice shows besides the folders.
+        private struct Staging {
+            var selected: String?
+            var isNaming = false
+            var newFolderName = ""
+            var takenName: String?
+            var notEmpty: String?
+            var working: StorageFolderBrowser.Work?
+        }
+
+        /// A browser showing `names`, as a board draws a state of the folder
+        /// choice.
+        @MainActor
+        private static func stagedBrowser(
+            _ provider: StorageFolderBrowser.Provider,
+            _ names: [String],
+            _ staging: Staging
+        ) -> StorageFolderBrowser {
+            let shown = provider == .dropbox ? dropbox(names) : oneDrive(names)
+            let named = { (name: String?) in
+                shown.folders.first { $0.name == name }
+            }
+            return StorageFolderBrowser(
+                staged: provider,
+                listing: StorageFolderBrowser.Listing(
+                    path: shown.path,
+                    folders: shown.folders
+                ),
+                nests: provider == .oneDrive,
+                selected: named(staging.selected),
+                isNaming: staging.isNaming,
+                newFolderName: staging.newFolderName,
+                takenName: staging.takenName,
+                notEmpty: named(staging.notEmpty),
+                working: staging.working
+            )
         }
 
         @MainActor
@@ -698,30 +743,9 @@ extension ShotScene {
             let chosen = provider == .dropbox ? "Music" : "Albums"
             func staged(
                 _ names: [String],
-                selected: String? = nil,
-                isNaming: Bool = false,
-                newFolderName: String = "",
-                notEmpty: String? = nil,
-                working: StorageFolderBrowser.Work? = nil
+                _ staging: Staging = Staging()
             ) -> StorageFolderBrowser {
-                let shown =
-                    provider == .dropbox ? dropbox(names) : oneDrive(names)
-                let named = { (name: String?) in
-                    shown.folders.first { $0.name == name }
-                }
-                return StorageFolderBrowser(
-                    staged: provider,
-                    listing: StorageFolderBrowser.Listing(
-                        path: shown.path,
-                        folders: shown.folders
-                    ),
-                    nests: provider == .oneDrive,
-                    selected: named(selected),
-                    isNaming: isNaming,
-                    newFolderName: newFolderName,
-                    notEmpty: named(notEmpty),
-                    working: working
-                )
+                stagedBrowser(provider, names, staging)
             }
             switch state {
             case .signingIn, .reading:
@@ -732,22 +756,37 @@ extension ShotScene {
                     working: state == .signingIn ? .signingIn : .listing
                 )
             case .list:
-                return staged(names, selected: chosen)
+                return staged(names, Staging(selected: chosen))
             case .long:
                 return staged(
                     (1...60).map { "Folder \($0)" },
-                    selected: "Folder 1"
+                    Staging(selected: "Folder 1")
                 )
             case .naming:
-                return staged(names, isNaming: true, newFolderName: "bae")
+                return staged(
+                    names,
+                    Staging(isNaming: true, newFolderName: "bae")
+                )
+            case .taken:
+                return staged(
+                    names,
+                    Staging(
+                        isNaming: true,
+                        newFolderName: chosen,
+                        takenName: chosen
+                    )
+                )
             case .made:
-                return staged(names + ["bae"], selected: "bae")
+                return staged(names + ["bae"], Staging(selected: "bae"))
             case .notEmpty:
-                return staged(names, selected: chosen, notEmpty: chosen)
+                return staged(
+                    names,
+                    Staging(selected: chosen, notEmpty: chosen)
+                )
             case .empty:
                 return staged([])
             case .making:
-                return staged(names, working: .makingFolder("bae"))
+                return staged(names, Staging(working: .makingFolder("bae")))
             }
         }
     #endif

@@ -19,6 +19,13 @@ extension ShotScene {
                 selected: "Music"
             ),
             folderPicker(
+                "mac.component.folder-picker.name-taken",
+                dropbox(["Family", "Music", "Photos"]),
+                isNaming: true,
+                newFolderName: "Music",
+                takenName: "Music"
+            ),
+            folderPicker(
                 "mac.component.folder-picker.made",
                 dropbox(["Family", "Music", "Photos", "bae"]),
                 selected: "bae"
@@ -89,6 +96,7 @@ extension ShotScene {
             selected: String? = nil,
             isNaming: Bool = false,
             newFolderName: String = "",
+            takenName: String? = nil,
             notEmpty: String? = nil
         ) -> ShotScene {
             component(id, width: 480, height: 440) {
@@ -107,6 +115,7 @@ extension ShotScene {
                         selected: named(selected),
                         isNaming: isNaming,
                         newFolderName: newFolderName,
+                        takenName: takenName,
                         notEmpty: named(notEmpty)
                     ),
                     listing: folders

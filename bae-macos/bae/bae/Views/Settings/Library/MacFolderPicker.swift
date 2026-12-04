@@ -8,8 +8,6 @@
     struct MacFolderPickerWords {
         let heading: LocalizedStringResource
         let empty: LocalizedStringResource
-        /// The line when the name given is already taken, for that name.
-        let nameTaken: LocalizedStringResource
     }
 
     extension StorageFolderBrowser.Provider {
@@ -26,11 +24,6 @@
                         "No shared folders yet",
                         comment:
                             "Dropbox setup's folder list, when the person has no shared folder."
-                    ),
-                    nameTaken: LocalizedStringResource(
-                        "A folder with this name is already in your Dropbox. Choose another name.",
-                        comment:
-                            "Dropbox setup, under the new folder name field, when the person named a folder that is already at the top of their Dropbox."
                     )
                 )
             case .oneDrive:
@@ -44,11 +37,6 @@
                         "No folders here yet",
                         comment:
                             "OneDrive setup's folder list, when the folder shown holds no folders."
-                    ),
-                    nameTaken: LocalizedStringResource(
-                        "A folder with this name is already here. Choose another name.",
-                        comment:
-                            "OneDrive setup, under the new folder name field, when the person named a folder that is already in the folder shown."
                     )
                 )
             }
@@ -111,8 +99,16 @@
                 }
                 if browser.takenName != nil {
                     MacNotice(
-                        title: String(localized: words.nameTaken),
-                        advice: nil,
+                        title: String(
+                            localized: "That name is taken",
+                            comment:
+                                "Dropbox and OneDrive setup, under the new folder name field, when the person named a folder that is already there: the notice's title."
+                        ),
+                        advice: String(
+                            localized: "Choose another name.",
+                            comment:
+                                "Dropbox and OneDrive setup, under \"That name is taken\": what to do."
+                        ),
                         error: nil,
                         look: .quiet
                     )
