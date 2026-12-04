@@ -49,16 +49,14 @@
       h('div', { className: 'bae-divider' }),
       props.empty ? h(MacContentUnavailable, { title: props.empty }) : h('div', { className: 'bae-m-isb-list' }, props.children));
   }
-  // The release a folder holds, as the import pane shows it beside its cover: the title (`placeholder` when the draft has none yet, in secondary text), the artist, then the release lines: the edition line (`edition`), the copy line (`copy`) and the audio line (`audio`, written with plain spaces and hyphens, as VoiceOver speaks it; the component draws it with no-break ones, as the app does, and gives the reader the plain words).
+  // The release a folder holds, as the import pane shows it beside its cover: the title (`placeholder` when the draft has none yet, in secondary text), the artist, then the release lines: the edition line (`edition`), the copy line (`copy`) and the audio line (`audio`, written with plain spaces and hyphens, as VoiceOver speaks it; the component draws it with no-break ones, as the app does, and gives the plain words as the line's aria-label).
   function MacImportReleaseSummary(props) {
     return h('div', { className: 'bae-m-isummary' },
       h('div', { className: cx('bae-m-isummary-title', props.placeholder && 'bae-muted') }, props.placeholder ? 'Album title' : props.title),
       props.artist ? h('div', { className: 'bae-m-isummary-artist' }, props.artist) : null,
       props.edition ? h('div', { className: 'bae-m-isummary-facts' }, props.edition) : null,
       props.copy ? h('div', { className: 'bae-m-isummary-audio' }, props.copy) : null,
-      props.audio ? h('div', { className: 'bae-m-isummary-audio bae-m-isummary-audio-spoken' },
-        h('span', { 'aria-hidden': true }, noBreakAudio(props.audio)),
-        h('span', { className: 'bae-m-isummary-spoken' }, props.audio)) : null);
+      props.audio ? h('div', { className: 'bae-m-isummary-audio', 'aria-label': props.audio }, noBreakAudio(props.audio)) : null);
   }
   // The audio line as the Mac app draws it: each fact keeps to one line, with no-break spaces and hyphens inside it, between the " · " and " and " that join the facts.
   function noBreakAudio(audio) {

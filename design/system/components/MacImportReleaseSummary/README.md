@@ -9,6 +9,6 @@ The release a folder holds, as the import pane shows it beside the folder's cove
 | `artist` | The album artist; no line when the draft names none. |
 | `edition` | The edition line of a catalog's release: its year, each label with its catalog numbers, then its country in the short form. Left out when the draft comes from the files' own tags. |
 | `copy` | The copy line: the media and details, then the length. Left out when the draft comes from the files' own tags. |
-| `audio` | The audio line: the audio the scan read, or the audio facts the files disagree on, written as VoiceOver speaks it, with plain spaces and hyphens. The line draws each fact with no-break spaces and hyphens, as the app does, and VoiceOver reads the plain words. |
+| `audio` | The audio line: the audio the scan read, or the audio facts the files disagree on, written as VoiceOver speaks it, with plain spaces and hyphens. The line draws each fact with no-break spaces and hyphens, as the app does, and the line's `aria-label` is the plain words, which VoiceOver reads. |
 
 **In the code:** macOS: `MacImportReleaseSummary` (`Views/Import/Mapping/MacImportReleaseSummary.swift`).
