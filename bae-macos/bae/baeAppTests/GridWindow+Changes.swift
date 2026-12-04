@@ -126,7 +126,11 @@ extension GridWindow {
             max(0, pass.content - pass.visible.height)
         }
         switch place {
-        case .top: return
+        case .top:
+            // The grid rests a card's ring away from the start while it keeps
+            // an album on top; the person's wheel brings it to the start.
+            let offset = try last().offset
+            if offset > 0.5 { try await scroll(by: -offset) }
         case .middle:
             try await scroll(by: end(of: try last()) / 2)
         case .end:
