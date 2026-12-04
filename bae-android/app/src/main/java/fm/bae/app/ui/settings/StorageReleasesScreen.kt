@@ -87,7 +87,7 @@ internal fun StorageReleasesScreen(
         selected = selected,
         onSelect = { selected = it },
         onBack = onBack,
-        shown = reads.shown(),
+        shown = reads.shown(filter),
     )
 }
 
@@ -129,11 +129,15 @@ private class PhoneReleaseReads(
         countsFailure = null
     }
 
+    /** The last rows and count that both reads returned for one filter, shown while the reads of another one start. */
+    private var lastLoaded: ReleasesShown.Loaded? = null
+
     /**
-     * What the page shows: the failure of either read, else the last rows and count the reads returned, which stay
-     * on screen until the reads of a newly chosen filter return their first.
+     * What the page shows: the failure of either read, else the rows and count both reads returned for [filter], else
+     * the last pair they returned for one filter, so the page never pairs one filter's rows with another's count and
+     * never empties while a newly chosen filter reads.
      */
-    fun shown(): ReleasesShown {
+    fun shown(filter: BridgePhoneReleaseFilter): ReleasesShown {
         (rowsFailure ?: countsFailure)?.let { error ->
             return ReleasesShown.Failed(error) {
                 asked?.let {
@@ -142,9 +146,10 @@ private class PhoneReleaseReads(
                 }
             }
         }
-        val listed = rows.shown?.value
-        val total = counts.shown?.value
-        return if (listed != null && total != null) ReleasesShown.Loaded(listed, total) else ReleasesShown.Loading
+        val listed = rows.shown.at(filter)
+        val total = counts.shown.at(filter)
+        if (listed != null && total != null) lastLoaded = ReleasesShown.Loaded(listed, total)
+        return lastLoaded ?: ReleasesShown.Loading
     }
 }
 
