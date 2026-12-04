@@ -137,7 +137,11 @@ test android ./bae-android/test-class.sh {class}
 test-time ios 45s 15s
 
 # The cores each kind of job books (builds help, CORES): 1, 2 or 4. A step that
-# compiles books 4, a test run 2, and shots 1 for each simulator device.
+# compiles books 4, a test run 2, and shots 1 for each device, except iOS shots, 2 for each
+# simulator device. Measured on this Mac: a full iOS shots run on 3 devices
+# booked 3 cores and its processes used about 6.8 (the simulators 5.8,
+# baeShotsHost 0.9, simctl 0.4). The Android and Mac shots numbers are not
+# measured yet.
 cores step macos 4
 cores step macos-tests 4
 cores step macos-shots-tests 4
@@ -157,7 +161,7 @@ cores test ios:shots 2
 cores test android 2
 cores shots mac 1
 cores shots android 1
-cores shots ios 1
+cores shots ios 2
 cores cargo build 4
 cores cargo check 4
 cores cargo clippy 4
