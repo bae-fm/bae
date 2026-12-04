@@ -687,18 +687,11 @@ extension AlbumGridViewport {
     /// Returns whether the scroll to the revealed album, or a scroll it did
     /// not need, has just brought the grid there: the scroll stands at the
     /// album's offset while the scroll view is idle and no layout change
-    /// waits to move it. The album's offset is where the rows now put the
-    /// card the reveal anchors, which moves when the rows change under the
-    /// scroll (the header above the grid folds away, an open detail takes
-    /// its height); the offset the scroll first asked for is the one to
-    /// compare only while the rows hold no such card.
+    /// waits to move it.
     func revealArrivedInPlace() -> Bool {
         guard phase == .idle, !applyPending,
-            case .toAlbum(let requested) = revealScroll,
-            abs(
-                (placed(visibleHeight: visibleHeight)?.offset ?? requested)
-                    - state.offset
-            ) < 0.5
+            case .toAlbum(let offset) = revealScroll,
+            abs(offset - state.offset) < 0.5
         else { return false }
         revealScroll = .atAlbum
         return true
