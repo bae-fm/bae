@@ -95,15 +95,14 @@ final class SeekSlider: NSControl {
 
     override func mouseDown(with event: NSEvent) {
         guard isEnabled else { return }
-        guard let window else {
-            seekSliderLogger.error("Ignored a press on a seek bar in no window")
-            return
-        }
         isDragging = true
         value = value(at: event)
         sendAction(action, to: target)
-        while let next = window.nextEvent(
-            matching: [.leftMouseDragged, .leftMouseUp]
+        while let next = NSApp.nextEvent(
+            matching: [.leftMouseDragged, .leftMouseUp],
+            until: .distantFuture,
+            inMode: .eventTracking,
+            dequeue: true
         ) {
             let moved = value(at: next)
             if moved != value {
