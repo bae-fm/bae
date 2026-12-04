@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=90 -->
+<!-- @dsCard section="macOS" group="Import" height=300 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacImportSheetCaption</title></head>
@@ -9,7 +9,13 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, h('div', null, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: 'Field Recordings CD1.cue', bound: 'Field Recordings CD1.flac' }), h(B.MacImportSheetCaption, { disc: 'Disc 2', sheet: 'Field Recordings CD2.cue', unbound: true }))));
+  // The release table's narrowest width: its three columns at their floors, Track and Length, and four gaps.
+  var narrow = 552, wide = 840, longSheet = 'A long descriptor filename that must remain inside Source.cue', longAudio = 'A very long source filename that must remain inside its column.flac';
+  function box(w, c) { return h('div', { style: { width: w } }, c); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Default', h('div', null, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: 'Field Recordings CD1.cue', bound: 'Field Recordings CD1.flac' }), h(B.MacImportSheetCaption, { disc: 'Disc 2', sheet: 'Field Recordings CD2.cue', unbound: true }))),
+    W('Long name, bound', box(narrow, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: longSheet, bound: longAudio }))),
+    W('Long name, unbound', box(narrow, h(B.MacImportSheetCaption, { disc: 'Disc 1', sheet: longSheet, unbound: true })))));
 </script>
 </body>
 </html>

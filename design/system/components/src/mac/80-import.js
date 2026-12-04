@@ -328,9 +328,10 @@
     return h('div', { className: 'bae-m-icue' },
       h('button', { type: 'button', role: 'combobox', 'aria-label': 'Side or disc', 'aria-expanded': false, className: 'bae-plainbtn bae-m-icue-disc' }, h('span', { className: 'bae-strong' }, props.disc), h(Glyph, { set: 'mac', name: 'down', size: 'badge' })),
       h(StatusChip, { tone: 'accent' }, 'CUE'),
-      h('button', { type: 'button', className: 'bae-plainbtn bae-mono' }, props.sheet),
+      // A long sheet name is cut at its end, and the audio pop-up is cut too; it keeps Choose audio… whole, and a bound file's name at least 150 points.
+      h('button', { type: 'button', className: 'bae-plainbtn bae-mono bae-ellipsis', style: { flex: '0 1 auto', minWidth: 0 } }, props.sheet),
       h('span', { className: 'bae-m-tertiary', 'aria-hidden': true }, '→'),
-      h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: cx('bae-plainbtn', 'bae-mono', props.unbound ? 'bae-warning' : 'bae-muted') }, props.bound || 'Choose audio…'));
+      h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: cx('bae-plainbtn', 'bae-mono', 'bae-ellipsis', props.unbound ? 'bae-warning' : 'bae-muted'), style: props.unbound ? { flex: 'none' } : { flex: '0 1 auto', minWidth: 150 } }, props.bound || 'Choose audio…'));
   }
   // Find online: Back (a button) and Identify, the Discogs bar, then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found.
   function MacFindOnline(props) {
