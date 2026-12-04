@@ -53,9 +53,40 @@ extension SnapshotTestSupport {
         // Swift Testing drains none until the run ends, so under it a window
         // not let go here would stay for the rest of the run.
         if Test.current != nil, !retired {
-            try await untilWindows(file: file, line: line) { released == nil }
+            do {
+                try await untilWindows(file: file, line: line) {
+                    released == nil
+                }
+            }
+            catch {
+                throw WindowNotReleased(
+                    wait: error,
+                    state: autoreleasepool { describe(released) }
+                )
+            }
         }
         return result
+    }
+
+    /// What AppKit still has of a window that outlived its test: whether it
+    /// is on screen, what it is attached to, and what the app lists with it.
+    @MainActor
+    private static func describe(_ window: NSWindow?) -> String {
+        guard let window else { return "the window is gone" }
+        let listed = NSApp.windows.contains { $0 === window }
+        return """
+            visible \(window.isVisible), sheet parent \
+            \(window.sheetParent.map { "\(type(of: $0))" } ?? "none"), \
+            attached sheet \
+            \(window.attachedSheet.map { "\(type(of: $0))" } ?? "none"), \
+            parent \(window.parent.map { "\(type(of: $0))" } ?? "none"), \
+            children \(window.childWindows?.count ?? 0), \
+            content view \(window.contentView == nil ? "none" : "kept"), \
+            listed in the app's windows \(listed), \
+            delegate \(window.delegate.map { "\(type(of: $0))" } ?? "none"), \
+            app windows \(NSApp.windows.count), \
+            app active \(NSApp.isActive)
+            """
     }
 
     @MainActor
@@ -240,5 +271,16 @@ private enum NoticePools {
         defer { handing = false }
         autoreleasepool { NSApp.sendEvent(notice) }
         return true
+    }
+}
+
+/// A closed hosted window that stayed alive: the wait's own failure, and what
+/// AppKit still had of the window when the wait ended.
+struct WindowNotReleased: Error, CustomStringConvertible {
+    let wait: any Error
+    let state: String
+
+    var description: String {
+        "a closed hosted window was never released (\(state)): \(wait)"
     }
 }
