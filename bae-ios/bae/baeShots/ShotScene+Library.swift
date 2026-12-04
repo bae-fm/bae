@@ -69,9 +69,11 @@ extension ShotScene {
                 grouped: true
             )
         },
-        // The grouped grid scrolled 89 points, its first artist's heading
-        // pinned under the bar and that artist's first row of tiles below it,
-        // as the board draws it.
+        // The grouped grid scrolled until its first row of tiles has gone 18
+        // points under the heading's bottom edge, where the grid pins the
+        // heading. The board draws the tiles 24 points below the pinned
+        // strip, which the grid never shows: it pins the heading only once
+        // the tiles are under it, so this is 18 points past the board's 89.
         ShotScene(id: "ios.library.albums.grouped-scrolled") {
             albumsScreen(
                 albumsLibrary(
@@ -90,7 +92,7 @@ extension ShotScene {
                     ]
                 ),
                 grouped: true,
-                scrolledBy: 89
+                scrolledBy: 107
             )
         },
         ShotScene(id: "ios.library.artists") {
