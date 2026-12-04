@@ -110,10 +110,8 @@ async fn page(db: &Store, artist: &str) -> Vec<(bool, Shown)> {
         CREDIT_ON_TRACK_ONE,
     ];
     let named = |id: &str| *ids.iter().find(|known| **known == id).expect("a fixture id");
-    LibraryViews::new(db.clone())
-        .get_composer_detail_rows(artist, 0, 100)
+    crate::test_artists::composer_page_rows(db, artist)
         .await
-        .unwrap()
         .into_iter()
         .map(|row| {
             let shown = match row.item {
@@ -153,13 +151,6 @@ async fn a_composer_page_lists_each_work_under_every_work_it_is_part_of_then_its
     // credited and heading a credited part, shows once.
     assert_eq!(page(&db, COMPOSER).await, whole_page());
     assert_eq!(page(&db, OTHER_COMPOSER).await, vec![(true, Work(DELTA_SOLO, false))]);
-
-    let detail = LibraryViews::new(db.clone())
-        .find_composer_detail(COMPOSER)
-        .await
-        .unwrap()
-        .expect("the composer list shows the composer");
-    assert_eq!(detail.default_work_id.as_deref(), Some(ALPHA_PARENT));
 }
 
 /// A range or a pick among a composer's credited tracks comes in the order its

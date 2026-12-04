@@ -56,35 +56,6 @@ impl LibraryViews {
         Ok(track_ids!(self.store.read_rows(statement).await?))
     }
 
-    #[cfg(test)]
-    pub(crate) async fn find_composer_detail(
-        &self,
-        artist_id: &str,
-    ) -> Result<Option<DbComposerDetail>, DbError> {
-        let artist_id = artist_id.to_string();
-        self.store.read(move |sql| find_composer_detail_on(&sql, &artist_id)).await
-    }
-
-    /// The rows of `artist_id`'s page from `offset`, at most `limit`.
-    #[cfg(test)]
-    pub(crate) async fn get_composer_detail_rows(
-        &self,
-        artist_id: &str,
-        offset: u64,
-        limit: u64,
-    ) -> Result<Vec<DbComposerDetailRow>, DbError> {
-        let artist_id = artist_id.to_string();
-        let page = ListPage { offset, limit };
-        self.store
-            .read(move |sql| {
-                sql.reads(&composer_page_read(&artist_id, page))?
-                    .into_iter()
-                    .map(row_of_entry)
-                    .collect()
-            })
-            .await
-    }
-
     /// Follow one window of `artist_id`'s page: the rows at or after a key of
     /// its order, which coven reruns for a write at or before the last of them.
     pub fn subscribe_composer_detail_window(
@@ -441,22 +412,6 @@ coven::read!(
 "#
 );
 
-// The composer `artist` as the composer list shows it, with the first work its
-// page lists; no row for an artist the list doesn't show.
-coven::read!(
-    writer ComposerHead(artist: String) { default_work_id: Option<String> },
-    r#"
-    SELECT shown.*,
-           (SELECT listing.item_id
-            FROM composer_detail_row AS listing
-            WHERE listing.artist_id = :artist AND listing.section = 0
-            ORDER BY listing.section, listing.group_title_sort_key, listing.sort_group_album, listing.sort_group_order, listing.group_id, listing.sort_place, listing.sort_title, listing.sort_position, listing.item_id
-            LIMIT 1) AS default_work_id
-    FROM @crate::composer::ListedComposer AS shown
-    WHERE shown.listed_id = :artist
-"#
-);
-
 /// The nine values of the page's order `key` holds. Only the page's reads make
 /// its keys.
 fn page_key_values(key: &OrderKey) -> Result<[SortValue; 9], DbError> {
@@ -631,31 +586,6 @@ pub(crate) fn row_of_entry(entry: ComposerPageEntry) -> Result<DbComposerDetailR
         other => return Err(DbError::unreadable("a composer page row's section", other)),
     };
     Ok(DbComposerDetailRow { entry: row_entry, opens_heading, item })
-}
-
-/// The composer `artist_id` names, with the first work its page lists;
-/// `None` when the composer list doesn't show it.
-#[cfg(test)]
-fn find_composer_detail_on(
-    sql: &ReadContext<'_>,
-    artist_id: &str,
-) -> Result<Option<DbComposerDetail>, DbError> {
-    let statement = ComposerHeadParams { artist: artist_id.to_string() };
-    composer_detail_rows_of(statement_optional(sql, &statement)?)
-}
-
-/// The composer as its head row holds it.
-#[cfg(test)]
-fn composer_detail_rows_of(
-    row: Option<ComposerHeadRow>,
-) -> Result<Option<DbComposerDetail>, DbError> {
-    row.map(|row| {
-        Ok(DbComposerDetail {
-            composer: row.shown.into_summary()?,
-            default_work_id: row.default_work_id,
-        })
-    })
-    .transpose()
 }
 
 #[cfg(test)]

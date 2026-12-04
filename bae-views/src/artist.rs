@@ -1,9 +1,8 @@
-//! The artist views: the artist list and an artist's detail.
+//! The artist views: the artist list.
 //!
 //! Its tables and the triggers keeping them are `artist.sql`.
 
 use super::*;
-use crate::album::AlbumAppearanceRow;
 use bae_records::records::files::ArtistImageVersion;
 
 mod list;
@@ -59,93 +58,11 @@ impl LibraryViews {
         let sort = artist_sort(sort);
         self.store.read(move |sql| artist_key_at_on(&sql, &sort, position)).await
     }
-
-    /// Follow the artist `initial` names, or none: the artist it shows as,
-    /// so a page whose artist was merged away shows the artist it merged
-    /// into. The detail view moves to another artist through the request
-    /// handle, not another query.
-    pub fn subscribe_artist_detail(
-        &self,
-        initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, ArtistDetailProjection, bae_store::DbError>
-    {
-        self.store
-            .subscribe_reconfigurable(initial, |artist_id| {
-                Ok(coven::Maybe::new(artist_id.clone(), |artist_id| artist_detail_read(artist_id)))
-            })
-            .process(|_, reads| {
-                let rows = reads.map(|(_, reads)| artist_detail_rows_of(reads)).transpose()?;
-                let detail = rows.map(ArtistDetailRows::process).transpose()?.flatten();
-                Ok(ArtistDetailProjection { detail })
-            })
-    }
 }
 
 /// One delivery of an artist list window as the list shows it.
 pub fn resolve_artist_window(read: WindowRead<DbArtistSummary>) -> crate::ListWindowValue {
     crate::ListWindowValue::of(read, crate::ListRows::Artists)
-}
-
-/// The reads of [`ArtistPageHead`] and the artist's albums of the artist
-/// `artist_id`, which run on one snapshot.
-fn artist_detail_read(
-    artist_id: &str,
-) -> coven::Both<ArtistPageHeadParams, crate::album::ArtistAlbumsParams> {
-    coven::Both(
-        ArtistPageHeadParams { artist: artist_id.to_string() },
-        crate::album::ArtistAlbumsParams { artist: artist_id.to_string() },
-    )
-}
-
-/// The artist's rows as [`artist_detail_read`] returned them.
-fn artist_detail_rows_of(
-    (head, albums): (Vec<ArtistPageHeadRow>, Vec<crate::album::ArtistAlbumsRow>),
-) -> Result<ArtistDetailRows, DbError> {
-    Ok(ArtistDetailRows {
-        head: at_most_one::<ArtistPageHeadParams, _>(head)?,
-        albums: crate::album::artist_albums_of(albums)?,
-    })
-}
-
-// The artist `artist` shows as, the survivor of its merges or itself, as the
-// artist list shows it, with the other printed names it goes by; no row for
-// an artist the list doesn't show.
-coven::read!(
-    writer ArtistPageHead(artist: String),
-    r#"
-    SELECT listed.*, names.*
-    FROM @bae_records::records::browse_fragments::ShownArtist AS asked
-    JOIN @crate::artist::ListedArtist AS listed ON listed.listed_id = asked.shown_artist_id
-    JOIN @bae_records::records::artist_credit_names::ArtistOtherNames AS names
-      ON names.names_artist_id = asked.shown_artist_id
-    WHERE asked.artist_id = :artist
-"#
-);
-
-#[derive(Clone, PartialEq)]
-struct ArtistDetailRows {
-    head: Option<ArtistPageHeadRow>,
-    albums: Vec<AlbumAppearanceRow>,
-}
-
-impl ArtistDetailRows {
-    /// The artist's page; `None` when the artist list doesn't show the artist.
-    fn process(self) -> Result<Option<DbArtistDetail>, DbError> {
-        let Some(head) = self.head else {
-            return Ok(None);
-        };
-        let (credit_names, credit_name_count) = head.names.into_names();
-        Ok(Some(DbArtistDetail {
-            artist: head.listed.into_summary()?,
-            credit_names,
-            albums: self
-                .albums
-                .into_iter()
-                .map(|row| row.process(false))
-                .collect::<Result<_, _>>()?,
-            credit_name_count,
-        }))
-    }
 }
 
 // Each artist the artist list shows (`artist_listing`), with its count of the
@@ -193,11 +110,6 @@ coven::fragment!(
     CROSS JOIN @crate::artist::ListedArtist AS shown ON shown.listed_id = picked.artist_id
 "#
 );
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ArtistDetailProjection {
-    pub detail: Option<DbArtistDetail>,
-}
 
 #[cfg(test)]
 #[path = "artist_tests.rs"]

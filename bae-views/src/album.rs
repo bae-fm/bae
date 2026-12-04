@@ -5,9 +5,8 @@
 
 use super::*;
 pub(crate) use card::{
-    artist_albums_of, AlbumAppearanceRow, AlbumCardRow, ArtistAlbumsParams, ArtistAlbumsRow,
-    PersonAlbumCountParams, PersonAlbumKeyAtParams, PersonAlbumTopParams, PersonAlbumWindowParams,
-    PersonAlbumsBeforeParams,
+    AlbumAppearanceRow, AlbumCardRow, PersonAlbumCountParams, PersonAlbumKeyAtParams,
+    PersonAlbumTopParams, PersonAlbumWindowParams, PersonAlbumsBeforeParams,
 };
 #[cfg(test)]
 pub(crate) use listing::albums_before_on;

@@ -109,11 +109,31 @@ struct CreditedLibrary {
     plain: DbTrack,
 }
 
-/// The artist `artist_id`'s page, as its view first reads it.
-async fn artist_page(manager: &LibraryManager, artist_id: &str) -> bae_views::DbArtistDetail {
-    let mut detail = views(manager).subscribe_artist_detail(Some(artist_id.to_string()));
-    let shown = detail.next_inline().await.expect("the query stays open").result.unwrap();
-    shown.detail.expect("the artist's page")
+/// What the person page of an artist shows: its head and how many albums
+/// its albums section lists.
+struct ArtistPage {
+    head: bae_views::person_page::PersonHead,
+    albums: u64,
+}
+
+/// The page of the artist `artist_id`, as its views first read it.
+async fn artist_page(manager: &LibraryManager, artist_id: &str) -> ArtistPage {
+    let views = views(manager);
+    let head = views
+        .subscribe_person_head(Some(artist_id.to_string()))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap()
+        .expect("the artist's page");
+    let albums = views
+        .subscribe_person_album_count(artist_id, &bae_views::person_page::PersonSectionKind::Albums)
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .unwrap();
+    ArtistPage { head, albums }
 }
 
 async fn credited_library() -> CreditedLibrary {
@@ -281,9 +301,15 @@ async fn a_printed_name_shows_in_place_of_the_artists_while_the_link_names_the_a
     assert_eq!(credits[1].artist.id, CREDIT_ARTIST_B);
     assert_eq!(credits[1].artist.name, "Artist B");
     assert_eq!(credits[1].printed(), "B Alias");
-    assert_eq!(detail.albums.len(), 1);
+    assert_eq!(detail.albums, 1);
     assert_eq!(
-        detail.credit_names.iter().map(|name| name.credit.name.as_str()).collect::<Vec<_>>(),
+        detail
+            .head
+            .also_credited_as
+            .iter()
+            .flatten()
+            .map(|name| name.name.as_str())
+            .collect::<Vec<_>>(),
         ["B Alias"]
     );
 }
@@ -399,7 +425,7 @@ async fn renaming_or_removing_a_credit_name_reaches_every_credit_printing_it() {
     manager.library.records().remove_artist_credit_name(CREDIT_ARTIST_B, "b other").await.unwrap();
     assert_eq!(printed_lines(&library).await.album_page, "Artist A & Artist B");
     let detail = artist_page(manager.library.manager(), CREDIT_ARTIST_B).await;
-    assert!(detail.credit_names.is_empty());
+    assert!(detail.head.also_credited_as.is_none());
 }
 
 /// Giving a printed name to an artist the library no longer holds is
@@ -481,7 +507,7 @@ async fn an_edit_with_an_unreadable_picture_writes_nothing() {
 
     assert!(matches!(&refused, LibraryError::PictureImage { .. }), "{refused:?}");
     assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::Config);
-    assert_eq!(artist_page(manager, CREDIT_ARTIST_B).await.artist.artist.name, "Artist B");
+    assert_eq!(artist_page(manager, CREDIT_ARTIST_B).await.head.artist.name, "Artist B");
 }
 
 /// After a merge the survivor's page shows it under the kept name, the page
@@ -504,10 +530,10 @@ async fn a_merge_leaves_one_artist_page_under_the_kept_name() {
 
     let page = artist_page(manager, survivor).await;
     assert_eq!(
-        page.artist.artist.name,
+        page.head.artist.name,
         manager.get_artist_by_id(absorbed).await.unwrap().unwrap().name
     );
-    assert_eq!(artist_page(manager, absorbed).await.artist.artist.id, survivor);
+    assert_eq!(artist_page(manager, absorbed).await.head.artist.id, survivor);
     let refused = manager
         .merge_artists(absorbed, survivor, bae_records::KeptName::This)
         .await

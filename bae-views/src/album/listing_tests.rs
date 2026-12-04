@@ -302,11 +302,12 @@ fn a_merge_moves_the_absorbed_artists_albums_under_the_survivor() {
             "the third album credits the survivor twice and lists once"
         );
         assert_eq!(artists(db).await, vec![(ALPHA.to_string(), 3)]);
-        let survivor = crate::test_artists::artist_page(db, ALPHA).await.expect("listed");
+        let survivor = crate::test_artists::person_page(db, ALPHA).await;
         assert_eq!(survivor.albums.len(), 3);
-        let absorbed = crate::test_artists::artist_page(db, BRAVO).await.expect("shown as Alpha");
+        let absorbed = crate::test_artists::person_page(db, BRAVO).await;
         assert_eq!(
-            absorbed.artist.artist.id, ALPHA,
+            absorbed.head.expect("shown as Alpha").artist.id,
+            ALPHA,
             "Bravo's page shows the artist it merged into"
         );
     });

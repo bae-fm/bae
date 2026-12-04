@@ -134,18 +134,6 @@ impl DbArtistSummary {
     }
 }
 
-/// Raw artist-detail aggregate, which the artist views resolve into the
-/// artist page.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbArtistDetail {
-    pub artist: DbArtistSummary,
-    /// The artist's other printed names, its merged artists' too.
-    pub credit_names: Vec<bae_records::credits::ArtistCreditName>,
-    pub albums: Vec<DbAlbumAppearance>,
-    /// How many rows `credit_names` holds.
-    pub credit_name_count: u64,
-}
-
 impl DbComposerSummary {
     /// The line under the composer's name in its list, its detail and
     /// search: how many works it is credited on.
@@ -166,14 +154,6 @@ pub struct DbWorkSummary {
     pub representative_cover: Option<bae_records::ImageRef>,
     pub composer_names: Option<String>,
     pub linked_release_count: i64,
-}
-
-/// A composer's page above its rows: the composer, and the first work its
-/// page lists, if it lists any.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbComposerDetail {
-    pub composer: DbComposerSummary,
-    pub default_work_id: Option<String>,
 }
 
 /// One row of a composer's page (`composer_detail_row`): its number, whether

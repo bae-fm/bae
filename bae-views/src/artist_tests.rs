@@ -1,14 +1,13 @@
 //! The artist views: the artist list, its search and sorts, an artist's
 //! detail, and the list's live query.
 
-use crate::test_artists::{artist_count, artist_page, listed_artists};
+use crate::test_artists::{artist_count, listed_artists, person_page};
 use crate::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::library_rows;
 use bae_records::test_fixtures::live_query::*;
 use bae_records::test_fixtures::{test_records, ARTIST_A, ARTIST_B, ARTIST_C, ARTIST_PRIMARY};
 use bae_store::test_fixtures::live_query::*;
-use bae_store::test_fixtures::query_plan::query_plan_steps;
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 
@@ -17,7 +16,6 @@ const ALBUM_2001_LOWER: &str = "88183677-683b-485e-8224-f6a328c233c7";
 const ALBUM_2001_UPPER: &str = "a663cff7-fad7-45b1-8469-5f77af82ddb8";
 const ALBUM_JUNCTION: &str = "7e6f42e7-8952-48e6-89bf-d1bcc611176d";
 const ALBUM_NULL: &str = "c6648d5a-617e-4b69-87da-b7f1c4fb5e65";
-const ARTIST_ABSENT: &str = "78420eae-1cd1-4a36-87ae-2a5556aa52aa";
 const ARTIST_EXTRA: &str = "7fa00099-f5d8-4ec2-88bd-e19d8edd7bb8";
 const ARTIST_SOLO: &str = "49549823-0e72-4747-891e-ee50e1611e3a";
 const ARTIST_VARIOUS: &str = "f862abf2-3b15-4518-889b-1996d7100201";
@@ -251,7 +249,7 @@ async fn artist_page_applies_secondary_criterion() {
 }
 
 #[tokio::test]
-async fn artist_detail_orders_albums_year_then_title_with_unknown_years_last() {
+async fn person_albums_order_by_year_then_title_with_unknown_years_last() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     let artist_b = "4d0b27b7-c953-47f5-8614-70ed973923dc";
     let mut library =
@@ -309,14 +307,14 @@ async fn artist_detail_orders_albums_year_then_title_with_unknown_years_last() {
         .await
         .unwrap();
 
-    let detail = artist_page(&db, ARTIST_A).await;
-    let detail = detail.expect("artist-a has album links and must resolve");
+    let page = person_page(&db, ARTIST_A).await;
+    let head = page.head.expect("artist-a has album links and must resolve");
 
-    assert_eq!(detail.artist.artist.id, ARTIST_A);
-    assert_eq!(detail.credit_name_count, 1, "the page counts its other names");
-    assert_eq!(detail.artist.album_count, 5, "the page takes the artist row's album count");
+    assert_eq!(head.artist.id, ARTIST_A);
+    assert_eq!(head.also_credited_as.expect("one other name").len(), 1);
+    assert_eq!(page.album_count, 5);
 
-    let album_ids: Vec<&str> = detail.albums.iter().map(|a| a.album.id.as_str()).collect();
+    let album_ids: Vec<&str> = page.albums.iter().map(|a| a.album.id.as_str()).collect();
     assert_eq!(
         album_ids,
         vec![ALBUM_1999, ALBUM_2001_LOWER, ALBUM_2001_UPPER, ALBUM_JUNCTION, ALBUM_NULL,]
@@ -327,7 +325,7 @@ async fn artist_detail_orders_albums_year_then_title_with_unknown_years_last() {
 /// another device alone holds, and stops marking it once that device is the
 /// one reading.
 #[test]
-fn artist_detail_follows_the_primary_releases_audio_location() {
+fn person_albums_follow_the_primary_releases_audio_location() {
     use bae_records::test_fixtures::storage_listing::import_file;
     use bae_util::content_type::ContentType::Flac;
 
@@ -343,8 +341,8 @@ fn artist_detail_follows_the_primary_releases_audio_location() {
             .await;
         devices.converge_rows(library_rows::every_release).await;
         let unplayable = |store: Store| async move {
-            let detail = artist_page(&store, ARTIST_A).await.expect("the artist has an album");
-            detail.albums.iter().map(|album| album.primary_release_unplayable).collect::<Vec<_>>()
+            let page = person_page(&store, ARTIST_A).await;
+            page.albums.iter().map(|album| album.primary_release_unplayable).collect::<Vec<_>>()
         };
         assert_eq!(unplayable(b.clone()).await, vec![false]);
 
@@ -355,35 +353,6 @@ fn artist_detail_follows_the_primary_releases_audio_location() {
         assert_eq!(unplayable(b.clone()).await, vec![true]);
         assert_eq!(unplayable(a.clone()).await, vec![false]);
     });
-}
-
-/// An artist's page reads its albums in order from the artist page index of
-/// `album_artist_link`, and sorts none of them.
-#[tokio::test]
-async fn artist_detail_reads_its_albums_from_the_link_index() {
-    let (db, _tmp) = seeded_db().await;
-    let plan = query_plan_steps(
-        &db,
-        crate::album::ArtistAlbumsParams { artist: ARTIST_PRIMARY.to_string() },
-    )
-    .await;
-    // The statement's own steps, apart from its column subqueries' steps.
-    let own: Vec<&str> =
-        plan.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
-    assert_eq!(
-        own.first().copied(),
-        Some("SEARCH link USING INDEX idx_album_artist_link_artist_page (artist_id=?)"),
-        "{plan:?}"
-    );
-    assert!(!own.iter().any(|step| step.starts_with("USE TEMP B-TREE")), "{plan:?}");
-}
-
-#[tokio::test]
-async fn artist_detail_absent_or_album_less_artist_is_none() {
-    let (db, _tmp) = seeded_db().await;
-
-    assert!(artist_page(&db, ARTIST_ABSENT).await.is_none());
-    assert!(artist_page(&db, ARTIST_WORK_ONLY).await.is_none());
 }
 
 /// The artist grid reads the artists its window holds, and follows the images

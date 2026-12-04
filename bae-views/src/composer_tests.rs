@@ -27,10 +27,7 @@ async fn composer_page_lists_a_part_under_its_parent_with_its_representative_rel
     let (db, _tmp) = composed_work_db(crate::TEST_SCHEMA).await;
     write_cover(&test_records(&db), RELEASE_A, "cover bytes").await;
 
-    let rows = crate::LibraryViews::new(db.clone())
-        .get_composer_detail_rows(ARTIST_COMPOSER, 0, 10)
-        .await
-        .unwrap();
+    let rows = crate::test_artists::composer_page_rows(&db, ARTIST_COMPOSER).await;
 
     let works = rows
         .into_iter()
@@ -265,26 +262,13 @@ fn composer_list_counts_a_merged_composer_under_its_survivor() {
             vec![(LISTED_SURVIVOR.to_string(), 2, 2)],
             "the absorbed composer's work and release count under the survivor"
         );
-        let survivor = crate::LibraryViews::new(db.clone())
-            .find_composer_detail(LISTED_SURVIVOR)
-            .await
-            .unwrap()
-            .expect("the survivor is a composer");
-        assert_eq!(survivor.default_work_id.as_deref(), Some(LISTED_WORK_ONE));
-        assert_eq!(
-            crate::LibraryViews::new(db.clone())
-                .get_composer_detail_rows(LISTED_SURVIVOR, 0, 10)
-                .await
-                .unwrap()
-                .len(),
-            2,
-            "the absorbed composer's work is on the survivor's page"
+        let survivor = crate::test_artists::composer_page_rows(db, LISTED_SURVIVOR).await;
+        assert!(
+            matches!(&survivor[0].item,
+                DbComposerDetailItem::Work { work, .. } if work.work.id == LISTED_WORK_ONE),
+            "the page opens with the first work"
         );
-        assert!(crate::LibraryViews::new(db.clone())
-            .find_composer_detail(LISTED_ABSORBED)
-            .await
-            .unwrap()
-            .is_none());
+        assert_eq!(survivor.len(), 2, "the absorbed composer's work is on the survivor's page");
     });
 }
 
@@ -319,16 +303,8 @@ async fn composer_list_counts_a_role_credit_until_a_work_links_it() {
         .write(&records)
         .await;
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 0, 0)]);
-    let credited = crate::LibraryViews::new(db.clone())
-        .find_composer_detail(LISTED_CREDITED)
+    let credits = crate::test_artists::composer_page_rows(&db, LISTED_CREDITED)
         .await
-        .unwrap()
-        .expect("an artist with unlinked credits is a composer");
-    assert_eq!(credited.default_work_id, None);
-    let credits = crate::LibraryViews::new(db.clone())
-        .get_composer_detail_rows(LISTED_CREDITED, 0, 10)
-        .await
-        .unwrap()
         .into_iter()
         .map(|row| match row.item {
             DbComposerDetailItem::ReleaseCredit(credit) => ("release", credit.role.id),
@@ -355,15 +331,7 @@ async fn composer_list_counts_a_role_credit_until_a_work_links_it() {
         .await
         .unwrap();
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 1, 1)]);
-    crate::LibraryViews::new(db.clone())
-        .find_composer_detail(LISTED_CREDITED)
-        .await
-        .unwrap()
-        .expect("the work's composer");
-    let rows = crate::LibraryViews::new(db.clone())
-        .get_composer_detail_rows(LISTED_CREDITED, 0, 10)
-        .await
-        .unwrap();
+    let rows = crate::test_artists::composer_page_rows(&db, LISTED_CREDITED).await;
     assert!(
         rows.iter().all(|row| matches!(row.item, DbComposerDetailItem::Work { .. })),
         "linked credits leave the page: {rows:?}"
@@ -432,10 +400,8 @@ async fn composer_list_counts_writing_role_credits_and_the_page_lists_every_role
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     credits(true).write(&test_records(&db)).await;
     assert_eq!(listed_composers(&db).await, vec![(LISTED_CREDITED.to_string(), 0, 0)]);
-    let shown = crate::LibraryViews::new(db.clone())
-        .get_composer_detail_rows(LISTED_CREDITED, 0, 10)
+    let shown = crate::test_artists::composer_page_rows(&db, LISTED_CREDITED)
         .await
-        .unwrap()
         .into_iter()
         .map(|row| match row.item {
             DbComposerDetailItem::ReleaseCredit(credit) => credit.role.role,
@@ -717,11 +683,7 @@ fn composer_browse_subscription_delivers_listings_kept_by_applied_writes() {
             .await;
         devices
             .settle("the remote work credits", async |_, db| {
-                crate::LibraryViews::new(db.clone())
-                    .find_composer_detail(OTHER_COMPOSER_ID)
-                    .await
-                    .unwrap()
-                    .is_some()
+                !crate::test_artists::composer_page_rows(db, OTHER_COMPOSER_ID).await.is_empty()
             })
             .await;
         listed(&mut live, vec![(COMPOSER_ID, 1), (OTHER_COMPOSER_ID, 1)]).await;
@@ -988,6 +950,6 @@ async fn deleting_the_release_performing_a_composers_work_removes_the_composer()
 
     assert_eq!(listed_composers(&db).await, vec![(LISTED_ABSORBED.to_string(), 1, 1)]);
     let views = crate::LibraryViews::new(db.clone());
-    assert!(views.find_composer_detail(LISTED_SURVIVOR).await.unwrap().is_none());
+    assert!(crate::test_artists::composer_page_rows(&db, LISTED_SURVIVOR).await.is_empty());
     assert!(views.get_work_detail(LISTED_WORK_ONE).await.unwrap().is_none());
 }
