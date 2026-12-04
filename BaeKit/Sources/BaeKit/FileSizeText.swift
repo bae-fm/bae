@@ -1,31 +1,38 @@
 import Foundation
 
-extension BinaryInteger {
-    /// A byte count as the boards print it, in the person's language: "3.9 GB",
-    /// "420 MB", "1 GB".
-    public var fileSizeText: String {
-        fileSizeText(locale: .current)
-    }
+/// A byte count as a label shows it: the decimal unit (1 KB is 1000 bytes)
+/// and the tenths of that unit it rounds to. Two counts with the same shown
+/// size print the same words, so a label that follows a moving count renders
+/// again only when its shown size changes (`ShownText`).
+public struct ShownFileSize: Equatable, Sendable {
+    /// 0 for bytes, then KB, MB, GB and TB.
+    private let unit: Int
+    /// Tenths of `unit`, rounded half up.
+    private let tenths: UInt64
 
-    /// A byte count in decimal units (1 KB is 1000 bytes), the largest unit
-    /// that keeps the number at 1 or more, with at most one decimal and none
-    /// when the rounded number is whole. The number takes `locale`'s separator
-    /// and digits and goes into the catalog's text for the unit in `locale`'s
-    /// language. A value that rounds up to 1000 moves to the next unit, so
-    /// 999,960 bytes is "1 MB".
-    public func fileSizeText(locale: Locale) -> String {
-        let bytes = UInt64(clamping: self)
+    /// The largest unit that keeps the number at 1 or more. A value that
+    /// rounds up to 1000 moves to the next unit, so 999,960 bytes is 1 MB.
+    public init(bytes: UInt64) {
         var unit = 0
-        var divisor = 1.0
+        var divisor: UInt64 = 1
         // Tenths of the current unit, rounded half up.
-        func tenths() -> Double {
-            (Double(bytes) * 10 / divisor + 0.5).rounded(.down)
+        func tenths() -> UInt64 {
+            UInt64((Double(bytes) * 10 / Double(divisor) + 0.5).rounded(.down))
         }
         while unit < 4, tenths() >= 10_000 {
             divisor *= 1000
             unit += 1
         }
-        let value = tenths() / 10
+        self.unit = unit
+        self.tenths = tenths()
+    }
+
+    /// The count as the boards print it, in `locale`'s language: "3.9 GB",
+    /// "420 MB", "1 GB": at most one decimal and none when the rounded number
+    /// is whole, with `locale`'s separator and digits, in the catalog's text
+    /// for the unit.
+    public func text(locale: Locale) -> String {
+        let value = Double(tenths) / 10
         if unit == 0 {
             return String(
                 localized: LocalizedStringResource(
@@ -45,5 +52,17 @@ extension BinaryInteger {
             default: LocalizedStringResource("\(number) TB", locale: locale)
             }
         return String(localized: text)
+    }
+}
+
+extension BinaryInteger {
+    /// A byte count as the boards print it, in the person's language.
+    public var fileSizeText: String {
+        fileSizeText(locale: .current)
+    }
+
+    /// A byte count as `ShownFileSize` prints it in `locale`.
+    public func fileSizeText(locale: Locale) -> String {
+        ShownFileSize(bytes: UInt64(clamping: self)).text(locale: locale)
     }
 }

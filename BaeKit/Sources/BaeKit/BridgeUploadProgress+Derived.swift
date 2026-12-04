@@ -8,9 +8,9 @@ extension BridgeUploadActivity {
 }
 
 extension BridgeUploadBar {
-    /// "3 MB of 221.2 MB", read off the bar itself so the text and the fill
-    /// measure the same thing.
-    public var text: String {
-        formattedDownloadBytesProgress(done: bytesDone, total: bytesTotal)
+    /// "3 MB of 221.2 MB" as a label shows it, read off the bar itself so the
+    /// text and the fill measure the same thing.
+    public var shownBytes: ShownBytesProgress {
+        ShownBytesProgress(done: bytesDone, total: bytesTotal)
     }
 }

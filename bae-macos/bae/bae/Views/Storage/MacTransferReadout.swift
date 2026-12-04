@@ -6,8 +6,9 @@ import SwiftUI
 /// it goes (for a release moved to This Mac, the bytes of the file being
 /// downloaded) on one line, over a bar of the same bytes, all read from the
 /// release's latest progress once per display frame while it moves. Moving
-/// bytes run no SwiftUI update. Before the stream names the release the
-/// labels are empty and the bar empty.
+/// bytes run no SwiftUI update, and each label renders its words again only
+/// when they change, in a width that its words never change. Before the
+/// stream names the release the labels are empty and the bar empty.
 final class TransferReadoutNSView: NSView {
     /// The gap between the line of text and the bar.
     static let lineGap: CGFloat = 10
@@ -15,40 +16,48 @@ final class TransferReadoutNSView: NSView {
     private let bytesField = NSTextField(labelWithString: "")
     private let rateField = NSTextField(labelWithString: "")
     private let bar: ProgressTrackNSView
+    private var bytesText = ShownText<ShownBytesProgress> { bytes, locale in
+        bytes.text(locale: locale)
+    }
+    private var rateText = ShownText<ShownFileSize>(
+        render: TransferThroughput.text
+    )
+    private var currentFileText = ShownText<ShownBytesProgress> {
+        bytes,
+        locale in
+        String(localized: "Current file: \(bytes.text(locale: locale))")
+    }
     private lazy var uploads = FrameFollowing<BridgeReleaseUploadTransfer>(
         view: self
     ) { [weak self] transfer in
-        self?
-            .show(
-                bytes: transfer?.bar.text,
-                detail: Self.rateText(transfer.map(\.throughputBps)),
-                fraction: transfer?.bar.fraction
-            )
+        guard let self else { return }
+        show(
+            bytes: bytesText.text(for: transfer?.bar.shownBytes),
+            detail: rateText.text(for: Self.shownRate(transfer?.throughputBps)),
+            fraction: transfer?.bar.fraction
+        )
     }
     private lazy var pins = FrameFollowing<BridgeDownloadTransferProgress>(
         view: self
     ) { [weak self] progress in
-        self?
-            .show(
-                bytes: progress?.bytesText,
-                detail: Self.rateText(progress?.throughputBps),
-                fraction: progress?.fraction
-            )
+        guard let self else { return }
+        show(
+            bytes: bytesText.text(for: progress?.shownBytes),
+            detail: rateText.text(for: Self.shownRate(progress?.throughputBps)),
+            fraction: progress?.fraction
+        )
     }
     private lazy var movesToThisDevice = FrameFollowing<
         BridgeMoveToThisDeviceProgress
     >(
         view: self
     ) { [weak self] progress in
-        self?
-            .show(
-                bytes: progress?.bytesText,
-                detail: progress.flatMap(\.fileBytesText)
-                    .map {
-                        String(localized: "Current file: \($0)")
-                    },
-                fraction: progress?.fraction
-            )
+        guard let self else { return }
+        show(
+            bytes: bytesText.text(for: progress?.shownBytes),
+            detail: currentFileText.text(for: progress?.shownFileBytes),
+            fraction: progress?.fraction
+        )
     }
 
     /// What the bar counts, as VoiceOver names it.
@@ -76,24 +85,26 @@ final class TransferReadoutNSView: NSView {
             field.translatesAutoresizingMaskIntoConstraints = false
         }
         rateField.alignment = .right
-        bytesField.setContentCompressionResistancePriority(
-            .defaultLow,
-            for: .horizontal
-        )
         bar.translatesAutoresizingMaskIntoConstraints = false
         addSubview(bytesField)
         addSubview(rateField)
         addSubview(bar)
+        // Each label takes half the line, so new words change no size and
+        // lay nothing out.
         NSLayoutConstraint.activate([
             bytesField.leadingAnchor.constraint(equalTo: leadingAnchor),
             bytesField.topAnchor.constraint(equalTo: topAnchor),
+            bytesField.trailingAnchor.constraint(
+                equalTo: centerXAnchor,
+                constant: -ThemeSpace.related / 2
+            ),
             rateField.trailingAnchor.constraint(equalTo: trailingAnchor),
             rateField.firstBaselineAnchor.constraint(
                 equalTo: bytesField.firstBaselineAnchor
             ),
             rateField.leadingAnchor.constraint(
-                greaterThanOrEqualTo: bytesField.trailingAnchor,
-                constant: ThemeSpace.related
+                equalTo: centerXAnchor,
+                constant: ThemeSpace.related / 2
             ),
             bar.leadingAnchor.constraint(equalTo: leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -148,15 +159,13 @@ final class TransferReadoutNSView: NSView {
     }
 
     /// A zero or unknown rate shows nothing rather than a stalled speed.
-    private static func rateText(_ rate: UInt64?) -> String? {
-        rate.flatMap {
-            $0 > 0 ? TransferThroughput.text(bytesPerSecond: $0) : nil
-        }
+    private static func shownRate(_ rate: UInt64?) -> ShownFileSize? {
+        rate.flatMap { $0 > 0 ? ShownFileSize(bytes: $0) : nil }
     }
 
-    private func show(bytes: String?, detail: String?, fraction: Double?) {
-        bytesField.stringValue = bytes ?? ""
-        rateField.stringValue = detail ?? ""
+    private func show(bytes: String, detail: String, fraction: Double?) {
+        bytesField.show(bytes)
+        rateField.show(detail)
         bar.progress = fraction ?? 0
     }
 }

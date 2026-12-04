@@ -43,8 +43,8 @@ final class SeekBarNSView: NSView {
     private let slider: SeekSlider
     private let durationField: NSTextField
     /// Each label's text, which renders again only when its clock changes.
-    private var elapsedText = ClockText()
-    private var durationText = ClockText()
+    private var elapsedText = ShownText.clock()
+    private var durationText = ShownText.clock()
     /// Whether clicking the leading label switches it between elapsed and
     /// remaining time, which widens it to fit the minus sign.
     private let showsRemainingTimeToggle: Bool

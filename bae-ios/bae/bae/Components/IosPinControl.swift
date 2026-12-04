@@ -49,8 +49,12 @@ struct IosPinControl: View {
                 }
                 .frame(height: Self.thickness)
                 line {
-                    IosFollowingText(source: progress) { value in
-                        FactList.joined([String(localized: "Pinning"), value?.bytesText])
+                    IosFollowingText(source: progress, shown: { $0?.shownBytes }) {
+                        bytes,
+                        locale in
+                        FactList.joined([
+                            String(localized: "Pinning"), bytes?.text(locale: locale),
+                        ])
                     }
                 } button: {
                     IosButton(Text("Cancel pinning"), kind: .plain, action: onCancel)

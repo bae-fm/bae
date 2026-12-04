@@ -23,6 +23,9 @@ final class StreamLabelNSView: NSTextField {
     private lazy var uploads = FrameFollowing<BridgeUploadTransfer>(
         view: self
     ) { [weak self] transfer in self?.showRate(transfer?.throughputBps) }
+    private var rateText = ShownText<ShownFileSize>(
+        render: TransferThroughput.text
+    )
 
     init() {
         super.init(frame: .zero)
@@ -89,10 +92,11 @@ final class StreamLabelNSView: NSTextField {
 
     /// A zero or unknown rate shows nothing rather than a stalled speed.
     private func showRate(_ rate: UInt64?) {
-        stringValue =
-            rate.flatMap {
-                $0 > 0 ? TransferThroughput.text(bytesPerSecond: $0) : nil
-            } ?? ""
+        show(
+            rateText.text(
+                for: rate.flatMap { $0 > 0 ? ShownFileSize(bytes: $0) : nil }
+            )
+        )
     }
 }
 

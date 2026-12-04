@@ -6,7 +6,7 @@ import Foundation
 /// Core decides the label's fields: whether it has an hours field, whether it
 /// exists at all, and how a countdown behaves at the end of a track
 /// (`bridgeClock` / `bridgeSeekBar`, whose clocks a seek bar's labels render
-/// through ``ClockText``). This renders those fields and
+/// through ``ShownText``). This renders those fields and
 /// nothing else, so a given duration reads the same on every platform. The
 /// digits are the locale's — "٣:٠٧" where an "en" locale reads "3:07" — which is
 /// why the rendering is here and not in core.

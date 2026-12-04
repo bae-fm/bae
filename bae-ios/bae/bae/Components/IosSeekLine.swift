@@ -73,8 +73,8 @@ final class IosSeekLineView: UIView {
     private let elapsed = UILabel()
     private let left = UILabel()
     /// Each time's text, which renders again only when its clock changes.
-    private var playedText = ClockText()
-    private var remainingText = ClockText()
+    private var playedText = ShownText.clock()
+    private var remainingText = ShownText.clock()
     private lazy var following = FrameFollowing<BridgeTrackPosition>(
         view: self
     ) { [weak self] position in

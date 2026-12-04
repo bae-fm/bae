@@ -30,7 +30,7 @@ final class ProgressStripNSView: NSView {
     }
     private let elapsedField: NSTextField
     /// The label's text, which renders again only when its clock changes.
-    private var elapsedText = ClockText()
+    private var elapsedText = ShownText.clock()
 
     init(accent: NSColor) {
         bar = ProgressTrackNSView(progress: 0, accent: accent)
