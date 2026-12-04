@@ -1,5 +1,4 @@
-//! A person's changes to an artist: its name, its picture, and a merge with
-//! another artist.
+//! A person's changes to an artist: its name, and a merge with another artist.
 
 use super::*;
 use crate::credits::CreditName;
@@ -32,6 +31,15 @@ async fn two_artists() -> (Records, bae_util::test_files::TestFolder) {
     (records, temp)
 }
 
+/// Rename the artist through the person edit, with no source for the name.
+async fn rename(records: &Records, id: &str, name: &str) {
+    let edit = crate::PersonEdit {
+        name: Some(crate::NameEdit { name: entered(name), source: None }),
+        ..crate::PersonEdit::default()
+    };
+    records.edit_person(id, edit).await.unwrap();
+}
+
 async fn artist(records: &Records, id: &str) -> DbArtist {
     records.find_artist_by_id(id).await.unwrap().unwrap()
 }
@@ -50,14 +58,14 @@ async fn credit(records: &Records, album: &str) -> (String, String) {
 async fn a_new_name_prints_on_its_credits_and_drops_the_old_names_sort_name() {
     let (records, _temp) = two_artists().await;
 
-    records.edit_artist(FIRST, &entered("FIRST NAME"), ArtistPictureEdit::Keep).await.unwrap();
+    rename(&records, FIRST, "FIRST NAME").await;
     let respelled = artist(&records, FIRST).await;
     assert_eq!(
         (respelled.name.as_str(), respelled.sort_name.as_deref()),
         ("FIRST NAME", Some("Name, First"))
     );
 
-    records.edit_artist(FIRST, &entered("Renamed"), ArtistPictureEdit::Keep).await.unwrap();
+    rename(&records, FIRST, "Renamed").await;
     let renamed = artist(&records, FIRST).await;
     assert_eq!((renamed.name.as_str(), renamed.sort_name), ("Renamed", None));
     assert_eq!(credit(&records, FIRST_ALBUM).await, (FIRST.to_string(), "Renamed".to_string()));
@@ -70,7 +78,7 @@ async fn a_new_name_prints_on_its_credits_and_drops_the_old_names_sort_name() {
 async fn a_new_name_that_is_a_printed_name_takes_that_names_credits() {
     let (records, _temp) = two_artists().await;
 
-    records.edit_artist(SECOND, &entered("printed second"), ArtistPictureEdit::Keep).await.unwrap();
+    rename(&records, SECOND, "printed second").await;
 
     let credits = records.get_artists_for_album(SECOND_ALBUM).await.unwrap();
     assert_eq!(credits[0].credit, None);
@@ -82,26 +90,6 @@ async fn a_new_name_that_is_a_printed_name_takes_that_names_credits() {
         .unwrap()
         .names;
     assert_eq!(names, 0);
-}
-
-/// An edit sets the artist's picture and removes it.
-#[tokio::test]
-async fn an_edit_replaces_and_removes_the_picture() {
-    let (records, _temp) = two_artists().await;
-    let picture =
-        || async { records.library_image_file(FIRST, &LibraryImageType::Artist).await.unwrap() };
-
-    records
-        .edit_artist(FIRST, &entered("First Name"), ArtistPictureEdit::Replace(b"jpeg".to_vec()))
-        .await
-        .unwrap();
-    assert!(picture().await.is_some());
-
-    records.edit_artist(FIRST, &entered("First Name"), ArtistPictureEdit::Keep).await.unwrap();
-    assert!(picture().await.is_some());
-
-    records.edit_artist(FIRST, &entered("First Name"), ArtistPictureEdit::Remove).await.unwrap();
-    assert!(picture().await.is_none());
 }
 
 /// A merge keeps the artist with the smaller id, whichever artist the person
@@ -239,7 +227,11 @@ async fn a_merge_or_edit_of_an_artist_not_its_own_is_refused() {
         matches!(&again, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(id))) if id == SECOND),
         "{again:?}"
     );
-    let edit = records.edit_artist(SECOND, &entered("Renamed"), ArtistPictureEdit::Keep).await;
+    let edit = crate::PersonEdit {
+        name: Some(crate::NameEdit { name: entered("Renamed"), source: None }),
+        ..crate::PersonEdit::default()
+    };
+    let edit = records.edit_person(SECOND, edit).await;
     assert!(
         matches!(&edit, Err(WriteError::Refused(ArtistEditRefusal::ArtistMissing(id))) if id == SECOND),
         "{edit:?}"
@@ -261,7 +253,7 @@ async fn a_save_that_keeps_the_name_keeps_its_source() {
     };
     records.edit_person(FIRST, named).await.unwrap();
 
-    records.edit_artist(FIRST, &entered("Picked Name"), ArtistPictureEdit::Keep).await.unwrap();
+    rename(&records, FIRST, "Picked Name").await;
     let kept = records.find_artist_by_id(FIRST).await.unwrap().unwrap();
     assert_eq!(kept.name, "Picked Name");
     let rows = records
@@ -273,7 +265,7 @@ async fn a_save_that_keeps_the_name_keeps_its_source() {
         .unwrap();
     assert_eq!(rows[0].name_source.as_deref(), Some("discogs"));
 
-    records.edit_artist(FIRST, &entered("Another Name"), ArtistPictureEdit::Keep).await.unwrap();
+    rename(&records, FIRST, "Another Name").await;
     let rows = records
         .store
         .read_rows(crate::records::person_edit::NameSourceOfArtistParams {

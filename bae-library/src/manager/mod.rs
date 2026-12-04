@@ -39,7 +39,7 @@ mod service;
 
 mod album;
 mod artist;
-pub use artist::{credit_name, ArtistPictureChange};
+pub use artist::credit_name;
 mod collections;
 mod config;
 pub(crate) mod coven_files;

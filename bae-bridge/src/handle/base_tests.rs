@@ -216,15 +216,6 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     let survivor = first.clone().min(second.clone());
     assert_eq!(artists(), [(survivor.clone(), "Artist Name B".to_string())]);
 
-    runtime
-        .block_on(Arc::clone(handle.handle()).edit_artist(
-            survivor.clone(),
-            "Renamed Artist".to_string(),
-            crate::types::BridgeArtistPictureChange::Keep,
-        ))
-        .expect("rename the artist");
-    assert_eq!(artists(), [(survivor.clone(), "Renamed Artist".to_string())]);
-
     let edit = |name: &str| crate::types::BridgePersonEdit {
         name: Some(crate::types::BridgeNameEdit {
             name: name.to_string(),

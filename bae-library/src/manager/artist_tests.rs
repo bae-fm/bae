@@ -493,23 +493,6 @@ async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
     assert_eq!(credits[0].artist.name, "a pseudonym");
 }
 
-/// An edit whose picked picture bae can't read is refused before it writes
-/// anything, as the picture's failure, and the artist keeps its name.
-#[tokio::test]
-async fn an_edit_with_an_unreadable_picture_writes_nothing() {
-    let library = credited_library().await;
-    let manager = library.manager.library.manager();
-
-    let refused = manager
-        .edit_artist(CREDIT_ARTIST_B, "Renamed", ArtistPictureChange::Replace(b"no image".to_vec()))
-        .await
-        .expect_err("bytes that are no image make no picture");
-
-    assert!(matches!(&refused, LibraryError::PictureImage { .. }), "{refused:?}");
-    assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::Config);
-    assert_eq!(artist_page(manager, CREDIT_ARTIST_B).await.head.artist.name, "Artist B");
-}
-
 /// After a merge the survivor's page shows it under the kept name, the page
 /// of the artist merged away shows the survivor too, and a merge of an
 /// artist merged away says it changed meanwhile.

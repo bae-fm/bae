@@ -1,16 +1,6 @@
 use super::*;
 
 forward! { async this => {
-    /// Rename the artist `artist_id` to `name` and change its picture as
-    /// `picture` says, in one write.
-    fn edit_artist(
-        artist_id: String,
-        name: String,
-        picture: crate::types::BridgeArtistPictureChange,
-    ) -> () {
-        Ok(this.services.edit_artist(&artist_id, &name, picture.into_core()).await?)
-    }
-
     /// Change the person `artist_id` as `edit` says, in one write: their name, other names and the bio and links of each language it changes.
     fn edit_person(artist_id: String, edit: crate::types::BridgePersonEdit) -> () {
         Ok(this.services.edit_person(&artist_id, edit.into_core()?).await?)

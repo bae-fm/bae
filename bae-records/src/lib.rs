@@ -32,9 +32,7 @@ pub use release_file_role::{DocumentKind, ReleaseFileRole};
 // Only an import names its own artist credits from outside bae-records.
 pub use records::artist_catalog_link::{linked_records, LinkedRecord};
 pub use records::artist_credit_names::CreditNameError;
-pub use records::artist_edits::{
-    merge_survivor, ArtistEditError, ArtistEditRefusal, ArtistPictureEdit, KeptName,
-};
+pub use records::artist_edits::{merge_survivor, ArtistEditError, ArtistEditRefusal, KeptName};
 pub use records::artist_members::CatalogMembership;
 pub use records::name_sort::SortLanguageError;
 pub use records::person_edit::{

@@ -19,7 +19,6 @@ import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumPlace
 import uniffi.bae_bridge.BridgeAlbumSearchResult
-import uniffi.bae_bridge.BridgeArtistPictureChange
 import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCacheLimitChoice
@@ -892,14 +891,6 @@ internal open class FakeAppHandle(
 
     override suspend fun setAvatar(bytes: ByteArray?) {
         unfaked("setAvatar")
-    }
-
-    override suspend fun editArtist(
-        artistId: String,
-        name: String,
-        picture: BridgeArtistPictureChange,
-    ) {
-        unfaked("editArtist")
     }
 
     override suspend fun mergeArtists(

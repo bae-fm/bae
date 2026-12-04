@@ -48,34 +48,6 @@ impl LibraryManager {
         Ok(self.records.rename_artist_credit_name(artist_id, key, &name).await?)
     }
 
-    /// Rename the artist `artist_id` to `name` and change its picture as
-    /// `picture` says, in one write. A new picture is downscaled to the JPEG
-    /// bae stores for artist pictures first.
-    pub async fn edit_artist(
-        &self,
-        artist_id: &str,
-        name: &str,
-        picture: ArtistPictureChange,
-    ) -> Result<(), LibraryError> {
-        let name = credit_name(name)?;
-        let picture = match picture {
-            ArtistPictureChange::Keep => bae_records::ArtistPictureEdit::Keep,
-            ArtistPictureChange::Remove => bae_records::ArtistPictureEdit::Remove,
-            ArtistPictureChange::Replace(bytes) => {
-                // Decoding and re-encoding the image is CPU work.
-                let jpeg = self
-                    .diagnostics
-                    .blocking("resize an artist picture", move || {
-                        bae_util::stored_image::stored_jpeg(&bytes)
-                    })
-                    .await?
-                    .map_err(|detail| LibraryError::PictureImage { detail })?;
-                bae_records::ArtistPictureEdit::Replace(jpeg)
-            }
-        };
-        Ok(self.records.edit_artist(artist_id, &name, picture).await?)
-    }
-
     /// Change the person `artist_id` as `edit` says, in one write: their
     /// name, other names and the bio and links of each language it changes.
     pub async fn edit_person(
@@ -157,17 +129,6 @@ impl LibraryManager {
     ) -> Result<Vec<String>, LibraryError> {
         Ok(self.records.find_or_create_artists(artists).await?)
     }
-}
-
-/// What an artist's edit does to its picture.
-#[derive(Debug, Clone)]
-pub enum ArtistPictureChange {
-    /// The picture stays as it is.
-    Keep,
-    /// The picture becomes the image in these bytes, in any format bae reads.
-    Replace(Vec<u8>),
-    /// The artist has no picture.
-    Remove,
 }
 
 /// A credit name a person entered, refused when blank.

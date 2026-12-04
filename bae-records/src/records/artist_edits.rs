@@ -45,25 +45,6 @@ pub enum ArtistEditRefusal {
 /// Why a person's change to an artist did not commit.
 pub type ArtistEditError = WriteError<ArtistEditRefusal>;
 
-/// What an edit does to the artist's picture.
-#[derive(Debug, Clone)]
-pub enum ArtistPictureEdit {
-    /// The picture stays as it is.
-    Keep,
-    /// The picture becomes these bytes, a JPEG
-    /// [`bae_util::stored_image::stored_jpeg`] made.
-    Replace(Vec<u8>),
-    /// The artist has no picture.
-    Remove,
-}
-
-/// [`ArtistPictureEdit`] once its write staged a new picture's file.
-enum StagedPicture {
-    Keep,
-    Replace(coven::FileId),
-    Remove,
-}
-
 /// Which artist's name a merge keeps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeptName {
@@ -191,59 +172,6 @@ pub(super) fn merge_pair_on(
 }
 
 impl Records {
-    /// Rename the artist `artist_id` to `name` and change its picture as
-    /// `picture` says, in one write. A new name keeps the artist's sort name
-    /// only when it folds to the old one, since a sort name sorts the name it
-    /// was given for. An artist the library no longer holds as one of its
-    /// own is refused.
-    pub async fn edit_artist(
-        &self,
-        artist_id: &str,
-        name: &bae_store::EnteredName,
-        picture: ArtistPictureEdit,
-    ) -> Result<(), ArtistEditError> {
-        let artist = artist_id.to_owned();
-        let picture_id = self.ids.new_id().to_string();
-        let name = CreditName::of(name.as_str());
-        self.store
-            .write_staged(
-                move |batch| {
-                    Ok(match picture {
-                        ArtistPictureEdit::Keep => StagedPicture::Keep,
-                        ArtistPictureEdit::Replace(bytes) => {
-                            StagedPicture::Replace(batch.put_file(
-                                crate::synced::ARTIST_IMAGES_NAMESPACE,
-                                bytes,
-                                coven::Place::Cloud,
-                            ))
-                        }
-                        ArtistPictureEdit::Remove => StagedPicture::Remove,
-                    })
-                },
-                move |sql, picture| {
-                    let held = artist_to_edit_on(&sql, &artist)?;
-                    rename_artist_on(&sql, &held, &name)?;
-                    match picture {
-                        StagedPicture::Keep => {}
-                        StagedPicture::Replace(file) => {
-                            super::image_writes::keep_artist_picture_row(
-                                &sql,
-                                &picture_id,
-                                &DbArtistImage::stored_jpeg(&artist),
-                                &file,
-                            )?;
-                            super::image_writes::set_main_picture_row(&sql, &artist, &picture_id)?;
-                        }
-                        StagedPicture::Remove => {
-                            super::image_writes::remove_main_picture_row(&sql, &artist)?;
-                        }
-                    }
-                    Ok(())
-                },
-            )
-            .await
-    }
-
     /// Merge the artists `artist_id` and `other_id`, which the person says
     /// are one, in one write. The merge is an import's (§2.3): the artist
     /// with the smaller id survives and takes the other's catalog ids and
