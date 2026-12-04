@@ -4,16 +4,18 @@ import SwiftUI
 /// A release's pictures, full screen on the image viewer's black: Close at
 /// the top end, the pictures (`content`, which pages between them) in the
 /// middle, and at the foot the shown picture's name (`label`) over the strip
-/// of every picture (`strip`), which a lone picture goes without. A tap
+/// of every picture (`strip`), which a lone picture goes without. Before
+/// core has read the pictures, or when it could not, no picture is shown
+/// and `label` is nil: the foot has no caption and the dialog no name. A tap
 /// anywhere that is not a picture, a thumbnail or Close closes it.
 struct IosLightbox<Content: View, Strip: View>: View {
-    private let label: String
+    private let label: String?
     private let onClose: () -> Void
     private let content: Content
     private let strip: Strip?
 
     init(
-        label: String,
+        label: String?,
         onClose: @escaping () -> Void,
         @ViewBuilder content: () -> Content,
         strip: () -> Strip?
@@ -44,7 +46,7 @@ struct IosLightbox<Content: View, Strip: View>: View {
         // the modal trait on each of those three views would leave only the
         // topmost one, the foot, readable.
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityLabel(label.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
         .accessibilityAddTraits(.isModal)
     }
 
@@ -65,14 +67,16 @@ struct IosLightbox<Content: View, Strip: View>: View {
     /// The shown picture's name over the strip.
     private var foot: some View {
         VStack(spacing: 0) {
-            Text(verbatim: label)
-                .themeText(.detail)
-                .foregroundStyle(Theme.onFill)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.top, ThemeSpace.group)
-                .padding(.horizontal, ThemeSpace.edge)
-                .padding(.bottom, ThemeSpace.compact)
+            if let label {
+                Text(verbatim: label)
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.onFill)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, ThemeSpace.group)
+                    .padding(.horizontal, ThemeSpace.edge)
+                    .padding(.bottom, ThemeSpace.compact)
+            }
             if let strip {
                 strip
             }
@@ -89,7 +93,7 @@ extension IosLightbox where Strip == EmptyView {
     /// A lightbox with no strip: a lone picture, or a gallery that has not
     /// read its pictures.
     init(
-        label: String,
+        label: String?,
         onClose: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {

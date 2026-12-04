@@ -34,7 +34,7 @@ struct GalleryContainer: View {
         ) { state, retry in
             switch state {
             case .reading:
-                IosLightbox(label: title, onClose: { dismiss() }) {
+                IosLightbox(label: nil, onClose: { dismiss() }) {
                     IosLightboxWait()
                 }
             case .read(let gallery):
@@ -54,7 +54,7 @@ struct GalleryContainer: View {
             case .missing:
                 Color.clear.onAppear { dismiss() }
             case .failed(let error):
-                IosLightbox(label: title, onClose: { dismiss() }) {
+                IosLightbox(label: nil, onClose: { dismiss() }) {
                     IosLightboxFailure(retry: retry, details: { details = error })
                 }
             }
