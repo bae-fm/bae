@@ -405,7 +405,9 @@ async fn the_head_lists_the_names_the_person_is_also_credited_as() {
     assert_eq!(keyed, [("alias one", "Alias One"), ("alias two", "Alias Two")]);
 }
 
-/// A name the person and an artist merged into them both have is one name.
+/// A name the person and an artist merged into them both have is one name,
+/// listed with the merged artist's own name, which the merge made another
+/// name of the person.
 #[tokio::test]
 async fn a_name_two_merged_artists_hold_is_listed_once() {
     let (db, _tmp) = seeded().await;
@@ -425,7 +427,7 @@ async fn a_name_two_merged_artists_hold_is_listed_once() {
         .expect("a head");
 
     let names: Vec<_> = head.also_credited_as.unwrap().into_iter().map(|name| name.name).collect();
-    assert_eq!(names, ["Shared Alias"]);
+    assert_eq!(names, ["Other Name", "Shared Alias"]);
 }
 
 /// A section shows two rows of tiles, and **See all** when it lists more;

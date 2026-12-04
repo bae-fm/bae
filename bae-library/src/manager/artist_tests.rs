@@ -288,12 +288,12 @@ async fn a_printed_name_shows_in_place_of_the_artists_while_the_link_names_the_a
     );
 }
 
-/// Artist B merged into Artist A: a credit with no printed name of its own
-/// prints the survivor's name, one with a printed name keeps it. The merge is
-/// a write meeting the Discogs id both hold, which merges them into the
-/// smaller id.
+/// Artist B merged into Artist A: a credit with a printed name keeps it, and
+/// a credit of B with none keeps printing "Artist B", which the merge made one
+/// of A's other names. The merge is a write meeting the Discogs id both hold,
+/// which merges them into the smaller id.
 #[tokio::test]
-async fn a_merged_artists_credit_prints_the_survivor_unless_a_printed_name_was_stored() {
+async fn a_merged_artists_credit_keeps_printing_the_dropped_name_or_its_stored_one() {
     let library = credited_library_holding(Some("credited-discogs-id")).await;
     let credit = DbArtist {
         id: coven::IdSource::new_id(&coven::UuidIds).to_string(),
@@ -310,7 +310,7 @@ async fn a_merged_artists_credit_prints_the_survivor_unless_a_printed_name_was_s
     let lines = printed_lines(&library).await;
 
     assert_eq!(lines.album_page, "Artist A & B Alias");
-    assert_eq!(lines.featured_row, "Artist A feat. Artist A");
+    assert_eq!(lines.featured_row, "Artist A feat. Artist B");
 }
 
 /// A typed artist added after a picked one prints after ", ", and the last
