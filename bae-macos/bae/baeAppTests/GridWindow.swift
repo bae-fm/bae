@@ -206,6 +206,21 @@ final class GridWindow {
         try await Wait.until("the grid to draw two rows of cards", within: 20) {
             recording.cardRows().count >= 2
         }
+        // The window took its size after the grid's first layout, which keeps
+        // an album on top as a person's scroll does. The library is built
+        // again from a state that holds nothing, at the window's size, as a
+        // grid that starts with it.
+        let uiStore = target.uiStore
+        let shown = recording.mark()
+        uiStore.navigateToImport()
+        try await recording.waitFor(.sectionShown("import"), since: shown)
+        session.resetAlbumGridForTesting()
+        let back = recording.mark()
+        uiStore.navigateToLibraryRoot()
+        try await recording.waitFor(.gridReady, since: back)
+        try await Wait.until("the grid to draw two rows of cards", within: 20) {
+            recording.cardRows().count >= 2
+        }
     }
 
     struct RecordingFailed: Error, CustomStringConvertible {
