@@ -20,8 +20,8 @@
   // The editor's form: its fields, sections and kept pictures in a column 10pt apart, with room for a source menu to open over it.
   function MacEditForm(props) { return h('div', { className: 'bae-m-editform' }, props.children); }
 
-  // A section's label in the editor (Pictures, Other names, Linked to).
-  function MacEditSection(props) { return h('div', { className: cx('bae-m-editsection', props.language && 'bae-m-editsection-lang') }, props.children || props.title); }
+  // A section's label in the editor (Pictures, Other names, Linked to), a heading that VoiceOver jumps to; the row that holds the language control is no heading.
+  function MacEditSection(props) { return h('div', Object.assign({ className: cx('bae-m-editsection', props.language && 'bae-m-editsection-lang') }, props.title && !props.language ? { role: 'heading', 'aria-level': 2 } : null), props.children || props.title); }
 
   // A person's kept pictures in the editor: each a round tile of the person's own copy, which syncs and shows offline (`pictures`, the variants `1,2`, a tile for each; the one at `main`, 1 unless given, carries the Main chip and the page shows it), then Browse sources… and Add picture….
   function MacKeptPictures(props) {

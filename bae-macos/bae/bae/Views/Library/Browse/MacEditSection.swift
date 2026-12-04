@@ -22,7 +22,7 @@ struct MacEditSection<Control: View>: View {
         // A label stands `compact` below the field above it, the language
         // control `group`.
         .padding(.top, title == nil ? ThemeSpace.group : ThemeSpace.compact)
-        .accessibilityAddTraits(.isHeader)
+        .accessibilityAddTraits(title == nil ? [] : .isHeader)
     }
 }
 

@@ -119,8 +119,8 @@
   // ---- Composer and work pages (macOS) ----
   // A page's section heading. `count`: how many the section lists, after the title in tertiary text; a page's section headings carry the count and nothing else shows one. `seeAll`: a long section shows two rows of tiles or five rows, and See all at the heading's end opens the whole list.
   function MacSectionHeader(props) {
-    return h('div', { className: cx('bae-m-sechead', props.seeAll && 'bae-m-sechead-all'), style: { marginTop: Number(props.top || 0), marginBottom: Number(props.bottom || 0) } }, props.title,
-      props.count != null ? h('span', { className: 'bae-m-sechead-n' }, props.count) : null,
+    return h('div', { className: cx('bae-m-sechead', props.seeAll && 'bae-m-sechead-all'), style: { marginTop: Number(props.top || 0), marginBottom: Number(props.bottom || 0) } },
+      h('span', { role: 'heading', 'aria-level': 2 }, props.title, props.count != null ? h('span', { className: 'bae-m-sechead-n' }, props.count) : null),
       props.seeAll ? h('a', { className: 'bae-m-sechead-all-link', role: 'link' }, 'See all') : null);
   }
   // A work's detail: its title, then its sections (MacSectionHeader and MacLibraryRow) 12pt apart.

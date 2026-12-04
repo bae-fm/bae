@@ -15,6 +15,7 @@ struct MacSectionHeader: View {
         HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
             Text(title)
                 .themeText(.heading)
+                .accessibilityAddTraits(.isHeader)
             if let count {
                 Text(count.formatted())
                     .themeText(.heading)
