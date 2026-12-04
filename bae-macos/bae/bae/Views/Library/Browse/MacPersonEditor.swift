@@ -161,7 +161,6 @@ struct MacPersonEditor: View {
         MacSourceField(
             label: field.label,
             value: value,
-            source: checked?.name,
             menu: { sourcesReader.value.map(menu) },
             offline: field.offline,
             checked: checked,

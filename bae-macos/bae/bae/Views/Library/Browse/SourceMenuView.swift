@@ -1,24 +1,34 @@
 import BaeKit
 import SwiftUI
 
-/// Where one source's answer stands on a field's menu line.
-enum SourceMenuLineState {
+/// What one row of a field's menu shows: a source that gives a value carries
+/// what choosing it does.
+enum SourceMenuLine {
     case asking
-    case gives(String)
+    case gives(String, choose: () -> Void)
     case nothing
     case needsKey
 }
 
+extension SourceMenuLine {
+    /// Whether the row gives a value to choose.
+    var gives: Bool {
+        if case .gives = self {
+            true
+        }
+        else {
+            false
+        }
+    }
+}
+
 /// What a field's pop-up lists, as core hands it over: a row for each source
-/// that can give the field, and the sources core could not reach. Each row
-/// carries what choosing it does, which the editor sets from the typed menu
-/// of the field.
+/// that can give the field, and the sources core could not reach. The editor
+/// sets what choosing a row does from the typed menu of the field.
 struct SourceMenuModel {
     struct Row {
         let source: BridgePersonSource
-        let state: SourceMenuLineState
-        /// What choosing the row does; only a row that gives a value has one.
-        let choose: (() -> Void)?
+        let line: SourceMenuLine
     }
 
     let rows: [Row]
@@ -33,26 +43,16 @@ extension SourceMenuModel {
     ) {
         self.init(
             rows: menu.rows.map { row in
-                switch row.state {
-                case .asking:
-                    Row(source: row.source, state: .asking, choose: nil)
-                case .gives(let text):
-                    Row(
-                        source: row.source,
-                        state: .gives(text),
-                        choose: { pick(row.source, text) }
-                    )
-                case .nothing:
-                    Row(source: row.source, state: .nothing, choose: nil)
-                case .needsKey:
-                    Row(source: row.source, state: .needsKey, choose: nil)
+                Row(source: row.source, state: row.state) {
+                    pick(row.source, $0)
                 }
             },
             unreachable: menu.unreachable
         )
     }
 
-    /// The menu of the links field.
+    /// The menu of the links field: a row that gives addresses shows them in
+    /// one line and picks them all.
     init(
         _ menu: BridgeLinksMenu,
         pick: @escaping (BridgePersonSource, [String]) -> Void
@@ -60,22 +60,40 @@ extension SourceMenuModel {
         self.init(
             rows: menu.rows.map { row in
                 switch row.state {
-                case .asking:
-                    Row(source: row.source, state: .asking, choose: nil)
                 case .gives(let urls):
                     Row(
                         source: row.source,
-                        state: .gives(urls.joined(separator: ", ")),
-                        choose: { pick(row.source, urls) }
-                    )
+                        state: .gives(value: urls.joined(separator: ", "))
+                    ) { _ in pick(row.source, urls) }
+                case .asking:
+                    Row(source: row.source, state: .asking) { _ in }
                 case .nothing:
-                    Row(source: row.source, state: .nothing, choose: nil)
+                    Row(source: row.source, state: .nothing) { _ in }
                 case .needsKey:
-                    Row(source: row.source, state: .needsKey, choose: nil)
+                    Row(source: row.source, state: .needsKey) { _ in }
                 }
             },
             unreachable: menu.unreachable
         )
+    }
+}
+
+extension SourceMenuModel.Row {
+    /// The row of a source whose answer is `state`; `choose` gets the value
+    /// the row gives.
+    init(
+        source: BridgePersonSource,
+        state: BridgeTextRowState,
+        choose: @escaping (String) -> Void
+    ) {
+        self.source = source
+        line =
+            switch state {
+            case .asking: .asking
+            case .gives(let value): .gives(value, choose: { choose(value) })
+            case .nothing: .nothing
+            case .needsKey: .needsKey
+            }
     }
 }
 
@@ -116,8 +134,11 @@ struct SourceMenuView: View {
 
     private func line(_ row: SourceMenuModel.Row) -> some View {
         let isOn = row.source == checked
+        let gives = row.line.gives
         return Button {
-            row.choose?()
+            if case .gives(_, let choose) = row.line {
+                choose()
+            }
             onChosen()
         } label: {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
@@ -133,11 +154,9 @@ struct SourceMenuView: View {
                                 $0[.trailing] + ThemeSpace.inline
                             }
                     }
-                detail(row.state)
+                detail(row.line)
             }
-            .foregroundStyle(
-                row.choose != nil ? Theme.textPrimary : Theme.textTertiary
-            )
+            .foregroundStyle(gives ? Theme.textPrimary : Theme.textTertiary)
             .padding(.horizontal, ThemeSpace.related)
             .padding(.vertical, ThemeSpace.compact)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,14 +166,14 @@ struct SourceMenuView: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(row.choose == nil)
+        .disabled(!gives)
     }
 
     @ViewBuilder
-    private func detail(_ state: SourceMenuLineState) -> some View {
-        switch state {
+    private func detail(_ line: SourceMenuLine) -> some View {
+        switch line {
         case .asking: MacSpinner.glyph
-        case .gives(let shown):
+        case .gives(let shown, _):
             Text(verbatim: shown).themeText(.body).lineLimit(4)
         case .nothing: Text(none).themeText(.body)
         case .needsKey: Text("Needs a key").themeText(.body)

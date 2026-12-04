@@ -8,15 +8,14 @@ import SwiftUI
 struct MacSourceField: View {
     let label: LocalizedStringKey
     let value: String
-    /// The name of the source the value came from, when it is known.
-    var source: String?
     /// What the open pop-up lists; `nil` while core has not answered. The
     /// field calls it only while the pop-up is open, so a view that draws the
     /// field does not read what the menu changes.
     let menu: () -> SourceMenuModel?
     /// The line that names the sources core could not reach.
     let offline: (String) -> String
-    /// The source the value came from, checked in the menu.
+    /// The source the value came from, when it is known: the pop-up names
+    /// it, and the menu checks it.
     var checked: BridgePersonSource?
     /// What a source with nothing for the field says in the menu.
     var none: LocalizedStringKey
@@ -69,8 +68,8 @@ struct MacSourceField: View {
             isOpen = !isOpen
         } label: {
             HStack(spacing: ThemeSpace.inline) {
-                if let source {
-                    Text(verbatim: source)
+                if let checked {
+                    Text(verbatim: checked.name)
                 }
                 else {
                     Text("Source")
