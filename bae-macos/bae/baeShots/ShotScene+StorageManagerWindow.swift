@@ -189,9 +189,11 @@ extension ShotScene {
     }()
 
     /// The files of the board's uploading release, the fourth of its twelve:
-    /// four tracks, the cover and two text files. The first track is being
-    /// sent, 70 percent of it so far, the next two wait their turn and the
-    /// rest are stored.
+    /// two discs of ten tracks, the cover, a cue sheet for each disc and a
+    /// rip log, 24 files and 902 MB. The first twelve tracks and the four
+    /// other files are stored, the thirteenth track is being sent, 70
+    /// percent of it so far, and the other seven wait their turn: 559 MB of
+    /// the 902 are sent.
     private struct UploadingRelease {
         let files: [BridgeFile]
         let upload: PreviewData.PreviewReleaseUpload
@@ -208,22 +210,102 @@ extension ShotScene {
         let entries = [
             Entry(
                 name: "01 Harbor Lights.flac",
-                size: 34_100_000,
+                size: 41_200_000,
                 kind: .audio(format: "FLAC")
             ),
             Entry(
                 name: "02 The Long Way Home.flac",
-                size: 38_900_000,
+                size: 46_800_000,
                 kind: .audio(format: "FLAC")
             ),
             Entry(
                 name: "03 Second Floor.flac",
-                size: 28_200_000,
+                size: 43_500_000,
                 kind: .audio(format: "FLAC")
             ),
             Entry(
                 name: "04 Low Tide Hours.flac",
-                size: 37_600_000,
+                size: 39_900_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "05 Salt and Rope.flac",
+                size: 45_100_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "06 Night Ferry.flac",
+                size: 44_700_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "07 Quiet Engines.flac",
+                size: 42_600_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "08 Lantern Row.flac",
+                size: 47_300_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "09 Cold Water Song.flac",
+                size: 43_000_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "10 Breakwater.flac",
+                size: 45_900_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "11 Morning Static.flac",
+                size: 44_200_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "12 Tin Roof.flac",
+                size: 43_980_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "13 Slow Signal.flac",
+                size: 42_300_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "14 The Last Tram.flac",
+                size: 48_200_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "15 Gravel Road.flac",
+                size: 46_100_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "16 Harvest Light.flac",
+                size: 47_900_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "17 Distant Fields.flac",
+                size: 45_600_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "18 Open Window.flac",
+                size: 49_300_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "19 Winter Coast.flac",
+                size: 46_700_000,
+                kind: .audio(format: "FLAC")
+            ),
+            Entry(
+                name: "20 Homecoming.flac",
+                size: 46_510_000,
                 kind: .audio(format: "FLAC")
             ),
             Entry(
@@ -231,7 +313,8 @@ extension ShotScene {
                 size: 1_200_000,
                 kind: .image(format: "JPEG")
             ),
-            Entry(name: "Field Recordings.cue", size: 2_000, kind: .cueSheet),
+            Entry(name: "Field Recordings 1.cue", size: 2_000, kind: .cueSheet),
+            Entry(name: "Field Recordings 2.cue", size: 2_000, kind: .cueSheet),
             Entry(name: "Field Recordings.log", size: 6_000, kind: .ripLog),
         ]
         let files = entries.map { entry in
@@ -260,18 +343,16 @@ extension ShotScene {
                 )
             )
         }
-        let sending = [
-            upload(files[0], .uploading),
-            upload(files[1], .waiting),
-            upload(files[2], .waiting),
-        ]
+        let sending =
+            [upload(files[12], .uploading)]
+            + files[13..<20].map { upload($0, .waiting) }
         return UploadingRelease(
             files: files,
             upload: PreviewData.PreviewReleaseUpload(
                 releaseId: "rel-row-4",
                 upload: BridgeReleaseUpload(
                     progress: BridgeUploadProgress(
-                        queued: 2,
+                        queued: 7,
                         uploading: 1,
                         activity: .uploading
                     ),
@@ -283,12 +364,12 @@ extension ShotScene {
                         ),
                         PreviewData.transferCount(
                             "core.queue.queued_to_upload",
-                            2,
+                            7,
                             .waiting
                         ),
                         PreviewData.transferCount(
                             "core.queue.stored",
-                            4,
+                            16,
                             .done
                         ),
                     ],
@@ -296,7 +377,7 @@ extension ShotScene {
                 ),
                 files: Dictionary(uniqueKeysWithValues: sending)
             ),
-            shares: ["upload-\(files[0].id)": 0.7]
+            shares: ["upload-\(files[12].id)": 0.7]
         )
     }()
 
