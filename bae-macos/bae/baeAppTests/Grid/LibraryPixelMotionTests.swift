@@ -76,7 +76,7 @@ struct LibraryPixelMotionTests {
         "The side pane opens and closes with each cover as large as its card",
         arguments: GridWindowSize.allCases,
         [
-            GridWindow.Place.top, .middle,
+            GridWindow.Place.top, .middle, .end,
         ]
     )
     func sidePane(size: GridWindowSize, place: GridWindow.Place) async throws {
@@ -111,6 +111,10 @@ struct LibraryPixelMotionTests {
         -> GridMotionChecks.Covers
     {
         var covers: GridMotionChecks.Covers?
+        // A picture older than the last pass can show the cards a few
+        // points from where that pass puts them, as the end of the grid's
+        // scroll does, and the covers measured in it would be off by that.
+        try await run.recording.picturesCatchUp()
         try await Wait.until("every card in view to show its cover") {
             guard let pass = run.recording.passes().last,
                 let pixels = run.recording.frames().last?.pixels()

@@ -47,17 +47,29 @@ struct LibrarySidePaneTests {
         try await run(at: .middle, open: true, in: size)
     }
 
+    @Test(
+        "At the end with the last album open",
+        arguments: GridWindowSize.allCases
+    )
+    func atTheEndWithTheLastAlbumOpen(size: GridWindowSize) async throws {
+        try await run(at: .end, open: true, last: true, in: size)
+    }
+
     private func run(
         at place: GridWindow.Place,
         open: Bool,
+        last: Bool = false,
         in size: GridWindowSize
     ) async throws {
         try await GridWindow.open(size) { run in
             let recording = run.recording
             try await run.scroll(to: place)
             if open {
-                let title = try #require(recording.cardRows().first?.first)
-                    .title
+                let cards = recording.cardRows()
+                let title = try #require(
+                    (last ? cards.last?.last : cards.first?.first)
+                )
+                .title
                 _ = try await run.click(
                     card: title,
                     expecting: UiTestEvent.detailOpened
