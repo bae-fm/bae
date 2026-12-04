@@ -12,6 +12,9 @@ import SwiftUI
 /// the reader asked for only once the new read has delivered: a caller that
 /// draws the value with what it was asked for draws that, not the new `id`.
 /// The two come together or not at all.
+///
+/// The reader's task hangs on a stack that wraps `content`: a view that draws
+/// nothing before the first value would not start it.
 struct SubscriptionReader<
     ID: Hashable,
     Source: PulledSubscription,
@@ -57,17 +60,19 @@ struct SubscriptionReader<
     }
 
     var body: some View {
-        content(latest)
-            .task(id: id) {
-                if !keepsLast { latest = nil }
-                subscription = nil
-                guard let source = subscribe() else { return }
-                let asked = id
-                subscription = ScreenSubscription(
-                    source,
-                    onValue: { latest = (asked, $0) },
-                    onError: { error in uiStore?.showError(error) }
-                )
-            }
+        VStack(spacing: 0) {
+            content(latest)
+        }
+        .task(id: id) {
+            if !keepsLast { latest = nil }
+            subscription = nil
+            guard let source = subscribe() else { return }
+            let asked = id
+            subscription = ScreenSubscription(
+                source,
+                onValue: { latest = (asked, $0) },
+                onError: { error in uiStore?.showError(error) }
+            )
+        }
     }
 }
