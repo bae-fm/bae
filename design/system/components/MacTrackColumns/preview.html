@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=200 -->
+<!-- @dsCard section="macOS" group="Album page" height=620 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacTrackColumns</title></head>
@@ -9,8 +9,12 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function tracks() { return [h('div', { key: 1 }, h(B.MacTrackRow, { position: '1', title: 'Harbor Lights', duration: '4:32' })), h('div', { key: 2 }, h(B.MacTrackRow, { position: '6', title: 'Low Tide Hours', duration: '5:03' }))]; }
+  var TITLES = ['Harbor Lights', 'The Long Way Home', 'Second Floor', 'Low Tide Hours', 'Tin Roof', 'Margins', 'Weather Report Card', 'Old Dog', 'Night Ferry'];
+  function run(from, to) { var out = []; for (var i = from; i < to; i++) out.push(h(B.MacTrackRow, { key: i, position: String(i + 1), title: TITLES[i], duration: '4:32' })); return out; }
+  function nine() { return [h('div', { key: 1 }, run(0, 5)), h('div', { key: 2 }, run(5, 9))]; }
+  function eight() { return [h('div', { key: 1 }, run(0, 8))]; }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Default', h('div', { style: { width: 580 } }, h(B.MacTrackColumns, null, tracks()))), W('Side heading', h('div', { style: { width: 580 } }, h(B.MacTrackColumns, { heading: 'Side A' }, tracks())))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Default', h('div', { style: { width: 580 } }, h(B.MacTrackColumns, null, tracks()))), W('Side heading', h('div', { style: { width: 580 } }, h(B.MacTrackColumns, { heading: 'Side A' }, tracks()))), W('Nine tracks', h('div', { style: { width: 580 } }, h(B.MacTrackColumns, null, nine()))), W('Eight tracks', h('div', { style: { width: 580 } }, h(B.MacTrackColumns, null, eight())))));
 </script>
 </body>
 </html>
