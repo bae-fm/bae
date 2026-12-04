@@ -20,7 +20,6 @@ final class MutableImportList: @unchecked Sendable {
     private var items: [BridgeImportListItem]
     private var views: [View] = []
     private var counts: [ImportFeed<BridgeListCount>] = []
-    private let deliveredIds = Recorded<Set<String>>([])
     private let answered =
         Recorded<(shown: ClosedRange<Int>, start: Int)?>(nil)
 
@@ -28,16 +27,10 @@ final class MutableImportList: @unchecked Sendable {
         self.items = items
     }
 
-    /// Whether the list has sent the item `id` to any view; the answer stays
-    /// true after the list closes that view.
-    func hasDelivered(_ id: String) -> Bool {
-        deliveredIds.value.contains(id)
-    }
-
     private func delivery(of shown: ClosedRange<Int>)
         -> ListViewDelivery<BridgeImportListItem>
     {
-        let delivery = lock.withLock {
+        lock.withLock {
             BridgeListQueries<BridgeImportListItem>
                 .fixedDelivery(
                     first: shown.lowerBound,
@@ -45,8 +38,6 @@ final class MutableImportList: @unchecked Sendable {
                     rows: items
                 )
         }
-        deliveredIds.change { $0.formUnion(delivery.rows.map(\.id)) }
-        return delivery
     }
 
     /// The rows on screen a view last reported, and the first position of

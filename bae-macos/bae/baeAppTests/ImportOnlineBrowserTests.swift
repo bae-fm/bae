@@ -24,6 +24,7 @@ struct ImportOnlineBrowserTests {
             let key = try #require(
                 ImportListHosting.candidateKey(app.slot.list?.row(at: 0))
             )
+            let before = try #require(app.slot.list?.row(at: 0))
             app.slot.selection.select([key])
             let store = app.service.importStore
             try await Wait.until("the candidate's detail to arrive") {
@@ -43,8 +44,13 @@ struct ImportOnlineBrowserTests {
                 try await app.service.importer.setCandidateEditField(
                     key,
                     .albumTitle,
-                    "Typed Title"
+                    "Typed \(UUID().uuidString)"
                 )
+                // The typed title reaches the list's row and the candidate's
+                // detail from the same write: wait for the row.
+                try await Wait.until("the typed title to reach the list") {
+                    app.slot.list?.row(at: 0).map { $0 != before } ?? false
+                }
                 try await SnapshotTestSupport.settle(host)
 
                 #expect(moves.isEmpty)

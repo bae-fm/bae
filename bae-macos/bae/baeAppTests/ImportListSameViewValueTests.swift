@@ -43,7 +43,7 @@ struct ImportListSameViewValueTests {
                 try await app.service.importer.setCandidateEditField(
                     selected.candidateKey,
                     .albumTitle,
-                    "Typed Title"
+                    "Typed \(UUID().uuidString)"
                 )
                 try await Wait.until {
                     slot.list?.row(at: position).map { $0 != before } ?? false
