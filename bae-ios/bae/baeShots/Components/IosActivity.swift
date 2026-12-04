@@ -25,7 +25,13 @@ extension ShotScene {
         },
         component("ios.component.activity.attention") {
             IosActivity {
-                problem("Sync is paused", tone: .warning)
+                problem(
+                    "Sync is paused",
+                    tone: .warning,
+                    primary: IosNoticeButton(
+                        label: Text(verbatim: localizedCoreString("core.activity.open_settings"))
+                    ) {}
+                )
             } transfers: {
                 EmptyView()
             }
@@ -68,8 +74,12 @@ extension ShotScene {
     ]
 
     /// A problem's row, as the Activity sheet lists one: quiet, with ×.
-    private static func problem(_ title: String, tone: StatusTone) -> IosNotice {
-        IosNotice(Text(verbatim: title), tone: tone, look: .quiet, onDismiss: {})
+    private static func problem(
+        _ title: String,
+        tone: StatusTone,
+        primary: IosNoticeButton? = nil
+    ) -> IosNotice {
+        IosNotice(Text(verbatim: title), tone: tone, look: .quiet, primary: primary, onDismiss: {})
     }
 
     /// The transfer line `key` names, its batch `share` done.
