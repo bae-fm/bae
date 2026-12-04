@@ -94,7 +94,11 @@ final class SeekSlider: NSControl {
     // MARK: - Pointer
 
     override func mouseDown(with event: NSEvent) {
-        guard isEnabled, let window else { return }
+        guard isEnabled else { return }
+        guard let window else {
+            seekSliderLogger.error("Ignored a press on a seek bar in no window")
+            return
+        }
         isDragging = true
         value = value(at: event)
         sendAction(action, to: target)
