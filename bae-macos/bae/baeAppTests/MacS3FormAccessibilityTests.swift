@@ -31,7 +31,7 @@ struct MacS3FormAccessibilityTests {
             MacS3Form(staged: fields)
                 .environment(StorageSetupRun()),
             size: NSSize(width: 520, height: 470)
-        ) { window, host, _ in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let tree = try AccessibilityTree.read(
                 of: window,

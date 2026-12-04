@@ -20,7 +20,7 @@ struct TransfersSettingsTabTests {
         try await HostedInApp.hosting(
             tab(recorder: recorder),
             size: Self.size
-        ) { _, host, _ in
+        ) { _, host in
             try await SnapshotTestSupport.settle(host)
 
             // Uploads first, downloads second, in the order the tab lists them.
@@ -47,7 +47,7 @@ struct TransfersSettingsTabTests {
         try await HostedInApp.hosting(
             tab(recorder: recorder),
             size: Self.size
-        ) { window, host, _ in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
 
             // Uploads first, downloads second, in the order the tab lists them.

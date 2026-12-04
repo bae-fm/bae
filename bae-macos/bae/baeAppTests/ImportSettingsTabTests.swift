@@ -19,9 +19,9 @@ struct ImportSettingsTabTests {
     func eachSwitchWritesItsOwnSetting() async throws {
         let recorder = ImportSettingRecorder()
         try await HostedInApp.hosting(
-            tab(recorder: recorder),
+            tab(recorder: recorder, configStore: PreviewData.configStore()),
             size: Self.size
-        ) { window, host, _ in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
 
             // Every switch starts on but importing when identified, so clicking
@@ -59,7 +59,7 @@ struct ImportSettingsTabTests {
                 )
             ),
             size: Self.size
-        ) { window, host, _ in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
 
             // Importing when identified is the pane's last switch, in the box
@@ -86,7 +86,7 @@ struct ImportSettingsTabTests {
                 )
             ),
             size: Self.size
-        ) { window, host, _ in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
             try HostedSwitches.press(
                 try discogsSwitch(in: window),
@@ -106,9 +106,10 @@ struct ImportSettingsTabTests {
         let recorder = ImportSettingRecorder()
         let modals = ModalWindows()
         try await HostedInApp.hosting(
-            tab(recorder: recorder).modalWindows(modals),
+            tab(recorder: recorder, configStore: PreviewData.configStore())
+                .modalWindows(modals),
             size: Self.size
-        ) { window, host, _ in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
             try HostedSwitches.press(
                 try discogsSwitch(in: window),
@@ -161,7 +162,7 @@ struct ImportSettingsTabTests {
                     }
                 ),
                 size: Self.size
-            ) { _, host, _ in
+            ) { _, host in
                 try await SnapshotTestSupport.settle(host)
 
                 // The pop-up is the one control taller than the 15 point info

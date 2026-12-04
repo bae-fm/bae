@@ -164,7 +164,7 @@ extension ModalFocusTests {
                 modals: modals
             ),
             size: NSSize(width: 400, height: 300)
-        ) { _, _, _ in
+        ) { _, _ in
             uiStore.presentDocument(name: "rip.log", text: "Log")
             defer { uiStore.dismissDocument() }
             let panel = try await LayerPanels.top(modals)

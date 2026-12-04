@@ -15,9 +15,9 @@ enum HostedInApp {
     static func hosting<Content: View, Value>(
         _ view: Content,
         size: NSSize,
-        _ body: (NSWindow, NSView, MainAppMenuTarget) async throws -> Value
+        _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
-        let target = try await GridHost.library()
+        _ = try await GridHost.library()
         guard let service = GridHost.delegate.appService else {
             preconditionFailure("the library closed while a test began")
         }
@@ -26,7 +26,7 @@ enum HostedInApp {
                 service.installEnvironment(view),
                 size: size
             ) { window, host in
-                try await body(window, host, target)
+                try await body(window, host)
             }
         }
     }

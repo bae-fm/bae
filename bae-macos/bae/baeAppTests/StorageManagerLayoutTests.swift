@@ -101,7 +101,7 @@ struct StorageManagerLayoutTests {
         try await HostedInApp.hosting(
             MacStorageWindow().frame(width: size.width, height: size.height),
             size: size
-        ) { _, host, _ in
+        ) { _, host in
             try await settleFirstPage(in: host)
             try await body(host)
         }

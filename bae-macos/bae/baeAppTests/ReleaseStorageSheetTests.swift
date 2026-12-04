@@ -68,7 +68,7 @@ struct ReleaseStorageSheetTests {
             .environment(storageReads)
             .frame(width: size.width, height: size.height),
             size: size
-        ) { _, host, _ in
+        ) { _, host in
             try await SnapshotTestSupport.settle(host)
             #expect(uploadFills(in: host) == 0)
             deliver.yield(uploading)
