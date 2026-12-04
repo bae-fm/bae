@@ -7,9 +7,9 @@ import SwiftUI
 /// layout pass.
 struct AlbumGridScrollView: NSViewRepresentable {
     let viewport: AlbumGridViewport
-    let input: AlbumGridInput
     /// The window's clock, which drives the grid's motions.
     let clock: MotionClock
+    let input: AlbumGridInput
 
     func makeNSView(context: Context) -> AlbumGridNSScrollView {
         let scrollView = AlbumGridNSScrollView()
