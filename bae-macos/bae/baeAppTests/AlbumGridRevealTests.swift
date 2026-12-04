@@ -180,12 +180,12 @@ struct AlbumGridRevealTests {
     /// Over the app's own list, this test and the two others that reveal a
     /// track of a closed album below the first rows (`revealWaitsForRow`,
     /// `repeatRevealFlashesAgain`) never see the row flashed: the grid stops
-    /// at the album's card with the track's row laid out and not placed.
-    /// They keep the fake grid until that is settled.
+    /// at the album's card with the track's row laid out and not placed, so
+    /// these three run over the fake grid.
     @Test("a track far down the grid is scrolled into view, then flashed")
     func farTrackScrolledIntoView() async throws {
         let stage = Stage()
-        let hosted = try await fakeGrid(stage, preloaded: false)
+        let hosted = try await fakeGrid(stage)
         defer { hosted.window.close() }
 
         hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
@@ -237,7 +237,7 @@ struct AlbumGridRevealTests {
     func revealWaitsForRow() async throws {
         let stage = Stage()
         stage.rowsShown = false
-        let hosted = try await fakeGrid(stage, preloaded: false)
+        let hosted = try await fakeGrid(stage)
         defer { hosted.window.close() }
 
         hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
@@ -297,7 +297,7 @@ extension AlbumGridRevealTests {
     @Test("asking again for a track already shown reveals it again")
     func repeatRevealFlashesAgain() async throws {
         let stage = Stage()
-        let hosted = try await fakeGrid(stage, preloaded: false)
+        let hosted = try await fakeGrid(stage)
         defer { hosted.window.close() }
 
         hosted.uiStore.navigateToAlbum("grid-300", trackId: "grid-300-t28")
@@ -376,10 +376,10 @@ extension AlbumGridRevealTests {
     }
 
     /// The grid over a fake list of 600 albums, `grid-0` to `grid-599`.
-    func fakeGrid(_ stage: Stage, preloaded: Bool) async throws
+    func fakeGrid(_ stage: Stage) async throws
         -> HostedAlbumGrid
     {
-        try await HostedAlbumGrid.host(preloaded: preloaded) { list in
+        try await HostedAlbumGrid.host(preloaded: false) { list in
             Harness(
                 stage: stage,
                 source: AlbumGridSource(list: list, sortCriteria: []),
