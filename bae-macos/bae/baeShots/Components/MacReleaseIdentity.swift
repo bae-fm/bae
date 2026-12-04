@@ -23,6 +23,15 @@ extension ShotScene {
                 cover: try coverWell(true)
             )
         },
+        identityScene("mac.component.release-identity.many-artists") {
+            identity(
+                lowTideEdit(),
+                artists: PreviewData.manyAlbumArtists,
+                album: libraryAlbum,
+                audio: true,
+                cover: try coverWell(true)
+            )
+        },
         identityScene(
             "mac.component.release-identity.cover-off-while-a-save-reads"
         ) {

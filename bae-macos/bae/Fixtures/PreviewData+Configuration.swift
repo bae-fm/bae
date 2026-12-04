@@ -109,14 +109,6 @@ extension PreviewData {
             ]
     )
 
-    /// A draft credited to `manyAlbumArtists`, so the header has to
-    /// summarize rather than list.
-    static func manyAlbumArtistsDraft() -> BridgeRawReleaseEdit {
-        var draft = editMetadataDraft(trackCount: 3)
-        draft.albumArtistAssignments = manyAlbumArtists.credits.map(\.credited)
-        return draft
-    }
-
     /// A release of `trackCount` tracks as its editor opens on it.
     static func releaseEdit(trackCount: Int) -> PreviewReleaseEdit {
         let edit = editMetadataDraft(trackCount: trackCount)
