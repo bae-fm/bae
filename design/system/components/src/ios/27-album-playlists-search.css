@@ -1,5 +1,5 @@
 /* The pin control and the upload line under the album's head: 16 points in from the screen's edges. */
-.bae-i-pin { display: flex; flex-direction: column; gap: var(--space-compact); padding: 0 var(--space-edge) var(--space-group); text-align: start; }
+.bae-i-releasepin { display: flex; flex-direction: column; gap: var(--space-compact); padding: 0 var(--space-edge) var(--space-group); text-align: start; }
 .bae-i-pin-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-related); }
 .bae-i-pin-words { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 

@@ -7,12 +7,12 @@
       s === 'downloading' ? [h(IosProgress, { key: 'p', name: 'Pinning', value: Number(props.progress || 0.4) }), line('Pinning · ' + (props.bytes || '120 MB of 300 MB'), 'Cancel pinning')] :
       s === 'failed' ? [h(IosNotice, { key: 'e', quiet: true, tone: 'danger', title: 'Could not pin', secondary: 'Details', action: 'Retry' }), h('div', { key: 'c' }, h(IosButton, { kind: 'plain' }, 'Cancel'))] :
       line('Queued to pin', 'Cancel');
-    return h('div', { className: 'bae-i-pin' }, body);
+    return h('div', { className: 'bae-i-releasepin' }, body);
   }
 
   // The album page's upload line, under the header: the phase's words (`phase`), Queued to upload while the files wait; a missing original (`missing`) as a quiet warning notice that names it.
   function IosUploadLine(props) {
-    return h('div', { className: 'bae-i-pin' }, h('span', { className: 'bae-i-pin-words' }, props.phase || 'Queued to upload'),
+    return h('div', { className: 'bae-i-releasepin' }, h('span', { className: 'bae-i-pin-words' }, props.phase || 'Queued to upload'),
       props.missing ? h(IosNotice, { quiet: true, tone: 'warning', title: props.missing + ' is missing', subtitle: 'Restore it to finish uploading.' }) : null);
   }
 
