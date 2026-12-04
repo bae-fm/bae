@@ -5,7 +5,7 @@ import Testing
 
 /// The window's pictures of the grid through a change, read from the colours
 /// of the fixture's flat covers, in a window of the running app with events
-/// sent to it (`GridPixelChecks`). Next to the rules on the grid's passes,
+/// sent to it (`GridMotionChecks`). Next to the rules on the grid's passes,
 /// these hold what the person sees:
 /// - no picture shows a card blank;
 /// - as a detail opens and closes, no picture draws its panel below its
@@ -37,6 +37,7 @@ struct LibraryPixelMotionTests {
                 (GridMotionChecks.coverProblems(
                     opened,
                     covers: covers,
+                    titles: run.recorder.titles,
                     sizes: false
                 )
                 + GridMotionChecks.panelEnds(opened, x: x))
@@ -50,6 +51,7 @@ struct LibraryPixelMotionTests {
                 (GridMotionChecks.coverProblems(
                     closed,
                     covers: covers,
+                    titles: run.recorder.titles,
                     sizes: false
                 )
                 + GridMotionChecks.panelEnds(closed, x: x))
@@ -82,6 +84,7 @@ struct LibraryPixelMotionTests {
                     GridMotionChecks.coverProblems(
                         change,
                         covers: covers,
+                        titles: run.recorder.titles,
                         sizes: true
                     )
                     .map { "\(opening ? "open" : "close") \($0)" }

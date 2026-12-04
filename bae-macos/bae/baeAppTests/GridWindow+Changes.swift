@@ -107,16 +107,14 @@ struct RecordedChange {
                 let slot = pass.detail, slot.height > 100
             else { return nil }
             let row = Int(max(slot.minY, pass.visible.minY)) + offset
+            // Below the grid's visible area the window draws no panel.
+            guard Double(row) < pass.visible.maxY else { return nil }
             let pixels = frame.pixels()
             var colour = panel
             if colour == nil, let pixels {
                 let own = pixels.colour(x: x, y: row)
                 let page = pixels.colour(x: 8, y: row)
-                if zip(own, page)
-                    .contains(where: { abs(Int($0) - Int($1)) > 6 })
-                {
-                    colour = own
-                }
+                if !GridMotionChecks.similar(own, page) { colour = own }
             }
             return PanelSight(
                 at: "t=\(Int((frame.time - first) * 1000))ms",

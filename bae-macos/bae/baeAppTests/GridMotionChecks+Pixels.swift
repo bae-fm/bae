@@ -8,10 +8,8 @@ import Foundation
 /// the frames the grid's passes gave the cards and the detail
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
-    /// The colour each album's cover shows, by the album's id, and how far
-    /// the cover stands inside its card's frame.
+    /// How far a cover stands inside its card's frame.
     struct Covers {
-        let colours: [String: [UInt8]]
         let insetX: Double
         let insetTop: Double
 
@@ -27,10 +25,23 @@ extension GridMotionChecks {
         }
     }
 
-    /// The album an album slot's name gives.
+    /// The album an album slot's name gives, as the slot names begin it.
     static func albumId(_ key: String) -> String {
         key.split(separator: "\"", omittingEmptySubsequences: false)
             .prefix(2).joined(separator: "\"")
+    }
+
+    /// The colour of the cover of the album the slot `key` draws, by the
+    /// titles the grid has drawn (`titles` gives each album's title by its
+    /// id); nil for an album with no title drawn or another title.
+    static func coverColour(of key: String, titles: [String: String])
+        -> [UInt8]?
+    {
+        let parts = key.split(separator: "\"")
+        guard parts.count > 1, let title = titles[String(parts[1])] else {
+            return nil
+        }
+        return fixtureColour(ofTitle: title)
     }
 
     /// The colour of the cover the fixture library gives the album titled
@@ -62,29 +73,18 @@ extension GridMotionChecks {
         func probe(_ card: CGRect) -> (x: Int, y: Int) {
             (Int(card.midX), Int(card.minY) + 40)
         }
-        var colours: [String: [UInt8]] = [:]
         for (key, card) in cards {
-            let id = key.split(separator: "\"")[1]
-            guard let title = titles[String(id)],
-                let colour = fixtureColour(ofTitle: title)
-            else { return nil }
             let at = probe(card)
-            guard similar(pixels.colour(x: at.x, y: at.y), colour) else {
-                return nil
-            }
-            colours[albumId(key)] = colour
+            guard let colour = coverColour(of: key, titles: titles),
+                similar(pixels.colour(x: at.x, y: at.y), colour)
+            else { return nil }
         }
         let at = probe(first.value)
-        guard let own = colours[albumId(first.key)],
-            let across = pixels.run(
-                y: at.y,
-                containing: at.x,
-                colour: own
-            ),
+        guard let own = coverColour(of: first.key, titles: titles),
+            let across = pixels.run(y: at.y, containing: at.x, colour: own),
             let down = pixels.run(x: at.x, containing: at.y, colour: own)
         else { return nil }
         return Covers(
-            colours: colours,
             insetX: Double(across.lowerBound) - first.value.minX,
             insetTop: Double(down.lowerBound) - first.value.minY
         )
@@ -109,15 +109,24 @@ extension GridMotionChecks {
     static func coverProblems(
         _ change: RecordedChange,
         covers: Covers,
+        titles: [String: String],
         sizes: Bool
     ) -> [String] {
+        if change.frames.isEmpty { return ["the change has no picture"] }
         var found: [String] = []
         var shown = 0
         let passes = (change.before.map { [$0] } ?? []) + change.passes
         for frame in change.frames {
-            guard let pixels = frame.pixels(),
-                let last = passes.lastIndex(where: { $0.time <= frame.time })
-            else { continue }
+            let time = String(format: "%.3f", frame.time)
+            guard let pixels = frame.pixels() else {
+                found.append("\(time): the picture cannot be read")
+                continue
+            }
+            guard let last = passes.lastIndex(where: { $0.time <= frame.time })
+            else {
+                found.append("\(time): no pass of the grid came before it")
+                continue
+            }
             shown = min(shown, last)
             var best: (index: Int, problems: [String])?
             // The earliest pass the picture can show leaves the later
@@ -127,6 +136,7 @@ extension GridMotionChecks {
                     of: passes[index],
                     in: pixels,
                     covers: covers,
+                    titles: titles,
                     sizes: sizes
                 )
                 if problems.count < (best?.problems.count ?? .max) {
@@ -136,9 +146,7 @@ extension GridMotionChecks {
             }
             guard let best else { continue }
             shown = best.index
-            found += best.problems.map {
-                "\(String(format: "%.3f", frame.time)): \($0)"
-            }
+            found += best.problems.map { "\(time): \($0)" }
         }
         return found
     }
@@ -149,12 +157,16 @@ extension GridMotionChecks {
         of pass: MotionRecording.Pass,
         in pixels: MotionRecording.Pixels,
         covers: Covers,
+        titles: [String: String],
         sizes: Bool
     ) -> [String] {
         var found: [String] = []
         let all = cards(pass)
         for (key, card) in all where pass.visible.contains(card) {
-            guard let colour = covers.colours[albumId(key)] else { continue }
+            guard let colour = coverColour(of: key, titles: titles) else {
+                found.append("the grid drew no known title for \(key)")
+                continue
+            }
             let place = covers.rect(in: card)
             // A card that moves over its neighbours covers part of them, as
             // a card does that is drawn over another: the middle of a cover
@@ -272,25 +284,24 @@ extension GridMotionChecks {
         return low >= 0.1 && high <= 1.05 && high - low <= 0.08
     }
 
-    private static func similar(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+    static func similar(_ a: [UInt8], _ b: [UInt8]) -> Bool {
         zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= 6 }
     }
 }
 
 extension MotionRecording.Pixels {
     /// The columns of the run along row `y` that holds `column`, whose
-    /// colour is within `tolerance` of `colour`; nil when `column` has
+    /// colour is within 6 of `colour` in each channel; nil when `column` has
     /// another colour.
     func run(
         y: Int,
         containing column: Int,
-        colour: [UInt8],
-        tolerance: Int = 6
+        colour: [UInt8]
     ) -> ClosedRange<Int>? {
         func matches(_ x: Int) -> Bool {
             x >= 0 && x < width
                 && zip(self.colour(x: x, y: y), colour)
-                    .allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
+                    .allSatisfy { abs(Int($0) - Int($1)) <= 6 }
         }
         guard matches(column) else { return nil }
         var left = column

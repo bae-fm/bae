@@ -19,8 +19,7 @@ enum GridMotionChecks {
     /// same card whichever section it stands in.
     static func slot(_ key: String, in pass: MotionRecording.Pass) -> CGRect? {
         if let exact = pass.slots[key] { return exact }
-        let id = key.split(separator: "\"", omittingEmptySubsequences: false)
-            .prefix(2).joined(separator: "\"")
+        let id = albumId(key)
         guard key.hasPrefix("album(") else { return nil }
         return pass.slots.first { $0.key.hasPrefix(id + "\"") }?.value
     }
