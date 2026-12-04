@@ -64,6 +64,18 @@ extension GridWindow {
 struct RecordedChange {
     let frames: [MotionRecording.Frame]
     let passes: [MotionRecording.Pass]
+
+    /// The first passes of the change, for a failure to show: each pass's
+    /// offset, content height and the top card's place.
+    var trace: String {
+        passes.prefix(12)
+            .map {
+                let top = GridMotionChecks.topCard($0)
+                return
+                    "\(String(format: "%.3f", $0.time)) offset \($0.offset) content \($0.content) anchor \($0.anchor) top \(top.map { "\($0.value.minY)" } ?? "none")"
+            }
+            .joined(separator: " | ")
+    }
 }
 
 extension GridWindow {

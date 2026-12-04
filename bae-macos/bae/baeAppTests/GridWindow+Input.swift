@@ -145,16 +145,17 @@ extension GridWindow {
                 let event = try #require(NSEvent(cgEvent: wheel))
                 // An event that names the window goes through it, which finds
                 // the grid under the pointer.
-                if event.window === window {
+                let named = event.window === window
+                if named {
                     window.sendEvent(event)
-                    try #require(
-                        phase != 2 || scrolled(by: scrollView, from: before),
-                        "the wheel sent to the window did not move the grid: offset \(scrollView.contentView.bounds.origin.y), event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)"
-                    )
                 }
                 else {
                     scrollView.scrollWheel(with: event)
                 }
+                try #require(
+                    phase != 2 || scrolled(by: scrollView, from: before),
+                    "the wheel did not move the grid: offset \(scrollView.contentView.bounds.origin.y), sent through the window \(named), event window \(String(describing: event.window?.windowNumber)) of \(window.windowNumber), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas), at \(event.locationInWindow) of \(box)"
+                )
             }
         }
     }

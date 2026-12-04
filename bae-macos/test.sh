@@ -45,7 +45,7 @@
 # virtual display: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
 # a build host only. Before the run this script writes the library the host
-# opens, 40 albums of 30 tracks, under /tmp/bae-app-tests.
+# opens, 40 albums of 45 tracks, under /tmp/bae-app-tests.
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
@@ -175,7 +175,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     fi
 fi
 # The `baeApp` scheme starts the host app on a fresh home and the library
-# written here (bae-macos/bae/project.yml): 40 albums of 30 tracks, which every
+# written here (bae-macos/bae/project.yml): 40 albums of 45 tracks, which every
 # grid test reads and none writes.
 if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeAppTests ]]; then
     rm -rf /tmp/bae-app-tests
@@ -188,7 +188,7 @@ albums = [
     {
         "title": f"Album {index:02d}",
         "artists": ["Artist"],
-        "tracks": [f"Album {index:02d} Track {track}" for track in range(1, 31)],
+        "tracks": [f"Album {index:02d} Track {track}" for track in range(1, 46)],
     }
     for index in range(40)
 ]

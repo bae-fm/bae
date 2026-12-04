@@ -65,7 +65,7 @@ struct LibrarySectionSwitchTests {
             }
             if abs(detail.minY - open.minY) > 1 {
                 found.append(
-                    "\(at): the detail's top is \(Int(detail.minY)), not \(Int(open.minY))"
+                    "\(at): the detail's top is \(Int(detail.minY)), not \(Int(open.minY)), at offset \(pass.offset), content \(pass.content), anchor \(pass.anchor)"
                 )
             }
             if pass.motion {

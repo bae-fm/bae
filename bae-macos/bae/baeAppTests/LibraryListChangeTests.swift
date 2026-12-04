@@ -83,6 +83,7 @@ struct LibraryListChangeTests {
         try await GridWindow.open(size) { run in
             try await prepared(run, at: place, open: open)
             var found: [String] = []
+            var trace = ""
             for grouped in [true, false].prefix(open ? 1 : 2) {
                 let before = try #require(run.recording.passes().last)
                 let change = try await run.change(
@@ -92,6 +93,7 @@ struct LibraryListChangeTests {
                     },
                     perform: { try run.press("Group by artist", as: .checkBox) }
                 )
+                trace += change.trace + " || "
                 found += Self.problems(
                     grouped ? "group" : "ungroup",
                     change,
@@ -100,7 +102,7 @@ struct LibraryListChangeTests {
             }
             #expect(
                 found.isEmpty,
-                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / ")); passes: \(trace)"
             )
         }
     }
@@ -119,6 +121,7 @@ struct LibraryListChangeTests {
             }
             try await prepared(run, at: place, open: open)
             var found: [String] = []
+            var trace = ""
             for step in ["down", "up"].prefix(open ? 1 : 2) {
                 let before = try #require(run.recording.passes().last)
                 let top = GridMotionChecks.topCard(before)?.key
@@ -134,11 +137,12 @@ struct LibraryListChangeTests {
                         )
                     }
                 )
+                trace += change.trace + " || "
                 found += Self.problems("sort \(step)", change, before: before)
             }
             #expect(
                 found.isEmpty,
-                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / ")); passes: \(trace)"
             )
         }
     }
