@@ -5,8 +5,7 @@
         /// The reads of one person's page over fixed values, for shots and
         /// tests: each Albums or role section lists the tiles `albums` gives
         /// for it, Members and Member of list `members`, and the Works
-        /// section lists `works`; `answers` counts the reads not yet
-        /// answered. Debug builds only.
+        /// section lists `works`. Debug builds only.
         public static func fixed(
             head: BridgePersonHead,
             sections: [BridgePersonSection],
@@ -18,10 +17,10 @@
                 @escaping @Sendable (BridgePersonSectionKind)
                 -> [BridgeAlbumAppearance] = { _ in [] },
             members: [BridgePersonMember] = [],
-            works: [BridgePersonWork] = [],
-            answers: UnansweredCount = UnansweredCount()
+            works: [BridgePersonWork] = []
         ) -> PersonReads {
-            PersonReads(
+            let answers = UnansweredCount()
+            return PersonReads(
                 head: {
                     .fixed(answers: answers) { id in
                         id == head.artistId ? head : nil

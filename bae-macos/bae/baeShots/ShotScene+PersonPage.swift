@@ -421,7 +421,6 @@ extension ShotScene {
     private static func personPage(
         _ person: BoardPerson,
         edit: EditorShot? = nil,
-        answers: UnansweredCount,
         asked: AskedReads
     ) -> PersonReads {
         let tiles = person.sections.map { section in
@@ -471,8 +470,7 @@ extension ShotScene {
                         instruments: [member.plays]
                     )
                 },
-            works: workRows(person),
-            answers: answers
+            works: workRows(person)
         )
     }
 
@@ -614,7 +612,6 @@ extension ShotScene {
         modal: PersonModal? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
-        let answers = UnansweredCount()
         let asked = AskedReads()
         let backing = boardLibraryBacking(
             uiStore: uiStore,
@@ -625,7 +622,6 @@ extension ShotScene {
             personReads: personPage(
                 person,
                 edit: modal?.editorShot,
-                answers: answers,
                 asked: asked
             ),
             personEditorReads: personEditor(
@@ -657,7 +653,7 @@ extension ShotScene {
         return ShotStage(window, images: images) {
             ((backing.session.artists.list?.positionCount ?? 0) > 0
                 || (backing.session.composers.list?.positionCount ?? 0) > 0)
-                && asked.hasRows && answers.value == 0
+                && asked.hasRows
         }
     }
 
