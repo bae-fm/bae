@@ -123,9 +123,9 @@ struct StorageManagerLayoutTests {
         // A click, as the person selects: the table tells the window of a
         // selection it proposes, not of one set in code.
         let rect = tableView.rect(ofRow: row)
-        try HostedInput.click(
-            at: NSPoint(x: 40, y: rect.midY),
-            in: tableView
+        try HostedInput.track(
+            tableView,
+            at: tableView.convert(NSPoint(x: 40, y: rect.midY), to: nil)
         )
         try await Wait.untilLaidOut(host) {
             coordinator.storageManagerStore.soleRelease != nil
