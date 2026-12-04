@@ -310,7 +310,7 @@ export interface MacLibraryRowProps { title?: string; subtitle?: string; art?: s
 export declare function MacLibraryRow(props: MacLibraryRowProps): React.ReactElement;
 export declare function AndroidSearchSection(props: { title: string }): React.ReactElement;
 /** One row of a library list: Search's results, the artist and composer lists, the composer and work pages' rows. */
-export interface AndroidLibraryRowProps { title: string; subtitle?: string; trailing?: string; art?: string; noArt?: boolean; missing?: boolean; part?: boolean; inset?: boolean; /** The picture round, as a person's. */ round?: boolean; /** The title in the accent, as a name in an album page's credits that opens its page. */ accent?: boolean }
+export interface AndroidLibraryRowProps { title: string; subtitle?: string; trailing?: string; art?: string; noArt?: boolean; missing?: boolean; part?: boolean; inset?: boolean; /** The picture round, as a person's. */ round?: boolean; /** The title in the accent, as a name in an album page's credits. */ accent?: boolean; /** The title a link that opens the page, as a musician's name is. */ link?: boolean }
 export declare function AndroidLibraryRow(props: AndroidLibraryRowProps): React.ReactElement;
 export interface MacQueuePanelProps { tab?: 'Queue' | 'Playlists' | 'History'; back?: string; hang?: number; title?: string; artist?: string; album?: string; playing?: boolean; position?: number; elapsed?: string; /** Turns Go to now playing off while the track has no album to go to. */ goOff?: boolean; empty?: boolean; whose?: string; children?: React.ReactNode }
 export declare function MacQueuePanel(props: MacQueuePanelProps): React.ReactElement;
