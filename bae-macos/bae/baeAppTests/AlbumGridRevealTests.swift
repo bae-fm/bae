@@ -197,6 +197,9 @@ struct AlbumGridRevealTests {
         try await withGrid(stage, open: 0) { hosted, albums in
             let track = "\(albums.first)-t1"
             let scrollView = try #require(hosted.scrollView)
+            try await Wait.until("the open album's rows to be laid out") {
+                stage.rowFrames[track] != nil
+            }
             #expect(try inView(stage.rowFrames[track], of: hosted))
 
             hosted.uiStore.navigateToAlbum(albums.first, trackId: track)
@@ -212,6 +215,9 @@ struct AlbumGridRevealTests {
         let stage = Stage()
         try await withGrid(stage, open: 0) { hosted, albums in
             let track = "\(albums.first)-t28"
+            try await Wait.until("the open album's rows to be laid out") {
+                stage.rowFrames[track] != nil
+            }
             #expect(try !inView(stage.rowFrames[track], of: hosted))
 
             hosted.uiStore.navigateToAlbum(albums.first, trackId: track)
@@ -354,12 +360,12 @@ extension AlbumGridRevealTests {
         }
     }
 
-    /// The library's album ids in grid order: the fixture's 40 albums, so
-    /// the last is far below the first.
+    /// The library's album ids in grid order: the fixture's 40 albums. The
+    /// far one is two thirds down, below the first window of rows.
     struct Albums {
         let ids: [String]
         var first: String { ids[0] }
-        var far: String { ids[ids.count - 1] }
+        var far: String { ids[ids.count * 2 / 3] }
     }
 
     /// Whether `frame`, below the top of the detail, is wholly inside the
