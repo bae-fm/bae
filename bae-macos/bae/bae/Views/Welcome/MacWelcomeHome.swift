@@ -45,6 +45,10 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// appear.
     @State
     private var listings = WelcomeListings()
+    /// The read of this device's libraries that the failed listing's Retry
+    /// started, which a second tap and leaving the screen cancel.
+    @State
+    private var listingRetry: Task<Void, Never>?
     /// The removal's confirmation and failure, which the flow waits on.
     @State
     private var asker = AlertAsker()
@@ -93,7 +97,15 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .task { await listings.load(from: setup) }
+        .onDisappear { listingRetry?.cancel() }
         .presentsAlerts(of: asker)
+    }
+
+    /// Read this device's libraries again after a failed read, in place of a
+    /// read an earlier tap started.
+    private func retryListing() {
+        listingRetry?.cancel()
+        listingRetry = Task { await listings.loadLocalLibraries(from: setup) }
     }
 
     /// Read what removing `library` would lose, ask, and remove it. A failure
@@ -208,13 +220,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             ),
                             advice: nil,
                             error: failure,
-                            action: failure.retryAction {
-                                Task {
-                                    await listings.loadLocalLibraries(
-                                        from: setup
-                                    )
-                                }
-                            }
+                            action: failure.retryAction(perform: retryListing)
                         )
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                     }

@@ -38,6 +38,10 @@ struct WelcomeHome: View {
 
     @State
     private var listings = WelcomeListings()
+    /// The read of this device's libraries that the failed listing's Retry
+    /// started, which a second tap and leaving the screen cancel.
+    @State
+    private var listingRetry: Task<Void, Never>?
     @State
     private var removal = ClosedLibraryRemoval()
     @State
@@ -96,7 +100,17 @@ struct WelcomeHome: View {
             await listings.load(from: setup)
             askRequested()
         }
-        .onDisappear { removal.stopCounting() }
+        .onDisappear {
+            removal.stopCounting()
+            listingRetry?.cancel()
+        }
+    }
+
+    /// Read this device's libraries again after a failed read, in place of a
+    /// read an earlier tap started.
+    private func retryListing() {
+        listingRetry?.cancel()
+        listingRetry = Task { await listings.loadLocalLibraries(from: setup) }
     }
 
     /// The Add library sheet's height, as the board draws it.
@@ -161,9 +175,8 @@ struct WelcomeHome: View {
                     subtitle: Text(verbatim: failure.line),
                     tone: .danger,
                     primary: failure.offersRetry
-                        ? IosNoticeButton(label: Text("Retry")) {
-                            Task { await listings.loadLocalLibraries(from: setup) }
-                        } : nil
+                        ? IosNoticeButton(label: Text("Retry"), action: retryListing)
+                        : nil
                 )
                 .padding(.bottom, ThemeSpace.related)
             }
