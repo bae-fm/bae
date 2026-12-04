@@ -18,6 +18,13 @@ final class SettingsCalls: Sendable, Observable {
     let downloadList: @Sendable () -> BridgeListQueries<BridgeDownloadOp>
     /// Queue every failed pin again.
     let retryDownloads: @Sendable () async throws -> Void
+    /// The Releases page's rows under a filter, by album title.
+    let phoneReleases:
+        @MainActor @Sendable (BridgePhoneReleaseFilter) -> PulledValues<[BridgePhoneReleaseRow]>
+    /// How many releases the Releases page shows under a filter, and their
+    /// files' total size.
+    let phoneReleaseCounts:
+        @MainActor @Sendable (BridgePhoneReleaseFilter) -> PulledValues<BridgePhoneReleaseCounts>
 
     init(
         libraryName: @escaping @MainActor @Sendable () -> PulledValues<String>,
@@ -28,7 +35,13 @@ final class SettingsCalls: Sendable, Observable {
         setUnmeteredOnly: @escaping @Sendable (Bool) async throws -> Void,
         downloadCounts: @escaping @MainActor @Sendable () -> PulledValues<BridgeDownloadCounts>,
         downloadList: @escaping @Sendable () -> BridgeListQueries<BridgeDownloadOp>,
-        retryDownloads: @escaping @Sendable () async throws -> Void
+        retryDownloads: @escaping @Sendable () async throws -> Void,
+        phoneReleases:
+            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
+            -> PulledValues<[BridgePhoneReleaseRow]>,
+        phoneReleaseCounts:
+            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
+            -> PulledValues<BridgePhoneReleaseCounts>
     ) {
         self.libraryName = libraryName
         self.ratingSystems = ratingSystems
@@ -38,6 +51,8 @@ final class SettingsCalls: Sendable, Observable {
         self.downloadCounts = downloadCounts
         self.downloadList = downloadList
         self.retryDownloads = retryDownloads
+        self.phoneReleases = phoneReleases
+        self.phoneReleaseCounts = phoneReleaseCounts
     }
 
     convenience init(handle: AppHandle) {
@@ -60,7 +75,13 @@ final class SettingsCalls: Sendable, Observable {
                     }
                 )
             },
-            retryDownloads: { try await handle.retryDownloads() }
+            retryDownloads: { try await handle.retryDownloads() },
+            phoneReleases: { filter in
+                PulledValues(handle.subscribePhoneReleases(filter: filter))
+            },
+            phoneReleaseCounts: { filter in
+                PulledValues(handle.subscribePhoneReleaseCounts(filter: filter))
+            }
         )
     }
 }

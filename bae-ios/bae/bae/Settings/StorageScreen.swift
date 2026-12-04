@@ -2,8 +2,9 @@ import BaeKit
 import SwiftUI
 
 /// Storage: what this iPhone keeps for the open library, which it follows
-/// while it shows, with Clear cache, Keep up to, Ask before unpinning and,
-/// while a reset's data is here, its deletion. Nothing shows under the
+/// while it shows, with Clear cache, Keep up to, Releases (which opens the
+/// release list), Ask before unpinning and, while a reset's data is here,
+/// its deletion. Nothing shows under the
 /// title before the first measurement, and a failed measurement replaces
 /// the lists with why, and Retry.
 struct StorageScreen: View {
@@ -49,6 +50,8 @@ private struct StorageLists: View {
     private var isChoosingLimit = false
     @State
     private var isAskingDelete = false
+    @State
+    private var isOpeningReleases = false
 
     var body: some View {
         IosSection {
@@ -90,6 +93,7 @@ private struct StorageLists: View {
             )
         ) {
             IosList {
+                IosRow(Text("Releases"), press: .opens { isOpeningReleases = true })
                 IosRow(
                     Text("Ask before unpinning"),
                     subtitle: Text("Unpinning removes a release’s files from this iPhone at once")
@@ -97,6 +101,9 @@ private struct StorageLists: View {
                     IosSwitch(Text("Ask before unpinning"), isOn: asksBeforeUnpinning)
                 }
             }
+        }
+        .navigationDestination(isPresented: $isOpeningReleases) {
+            StorageReleasesScreen(back: Text("Storage"))
         }
         if let beforeReset = storage.beforeReset {
             IosSection(Text("From before the reset")) {

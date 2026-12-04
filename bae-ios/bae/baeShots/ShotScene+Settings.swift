@@ -96,6 +96,16 @@ extension ShotScene {
         ) {
             storagePage(BoardStorage.beforeReset)
         },
+        ShotScene(id: "ios.storage.releases") {
+            let shot = ShotLibrary()
+            let rows = shot.awaited(BoardSettings.phoneReleases)
+            let counts = shot.awaited(BoardSettings.phoneReleaseCounts)
+            shot.settings = BoardSettings.calls(
+                phoneReleases: { _ in rows() },
+                phoneReleaseCounts: { _ in counts() }
+            )
+            return shot.stage(StorageReleasesScreen(back: Text("Storage")))
+        },
         ShotScene(id: "ios.storage.pinning") {
             pinningScreen(
                 BoardSettings.pinCounts,

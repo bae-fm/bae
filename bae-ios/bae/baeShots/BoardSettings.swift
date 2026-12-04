@@ -183,6 +183,47 @@ enum BoardSettings {
         )
     }
 
+    /// The releases the Releases page lists, in the board's order.
+    static let phoneReleases: [BridgePhoneReleaseRow] = [
+        release("copper-sky", "Copper Sky", "Odile Fen", megabytes: 388, .pinned),
+        release("driftwood", "Driftwood", "Mara Quill", megabytes: 301, .pinned),
+        release("ember-fields", "Ember Fields", "Mara Quill", megabytes: 453, .pinned),
+        release("glass-harbor", "Glass Harbor", "Ines Varga Trio", megabytes: 356, .inCloud),
+        release("late-arrivals", "Late Arrivals", "The Cold Assassins", megabytes: 344, .pinned),
+        release("low-tide-hours", "Low Tide Hours", "Mara Quill", megabytes: 402, .pinned),
+        release("salt-meridian", "Salt Meridian", "Odile Fen", megabytes: 512, .pinned),
+        release(
+            "winter-kitchen",
+            "Winter Kitchen",
+            "Odile Fen",
+            megabytes: 331,
+            .onAnotherDevice
+        ),
+    ]
+
+    /// What the Releases page's summary line counts: 8 releases of 3.1 GB.
+    static let phoneReleaseCounts = BridgePhoneReleaseCounts(
+        releases: 8,
+        totalSize: phoneReleases.reduce(0) { $0 + $1.totalSize }
+    )
+
+    private static func release(
+        _ id: String,
+        _ title: String,
+        _ artist: String,
+        megabytes: UInt64,
+        _ place: BridgePhoneReleasePlace
+    ) -> BridgePhoneReleaseRow {
+        BridgePhoneReleaseRow(
+            releaseId: id,
+            title: title,
+            artistLine: .named(artist),
+            totalSize: megabytes * 1_000_000,
+            place: place,
+            cover: BoardArtwork.ref(title)
+        )
+    }
+
     /// Settings reads that answer nothing and writes that do nothing, for a
     /// scene to fill in with what its screen shows.
     static func calls(
@@ -194,7 +235,13 @@ enum BoardSettings {
             unanswered,
         downloadList: @escaping @Sendable () -> BridgeListQueries<BridgeDownloadOp> = {
             BridgeListQueries.fixed([], answers: UnansweredCount())
-        }
+        },
+        phoneReleases:
+            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
+            -> PulledValues<[BridgePhoneReleaseRow]> = { _ in unanswered() },
+        phoneReleaseCounts:
+            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
+            -> PulledValues<BridgePhoneReleaseCounts> = { _ in unanswered() }
     ) -> SettingsCalls {
         SettingsCalls(
             libraryName: libraryName,
@@ -204,7 +251,9 @@ enum BoardSettings {
             setUnmeteredOnly: { _ in },
             downloadCounts: downloadCounts,
             downloadList: downloadList,
-            retryDownloads: {}
+            retryDownloads: {},
+            phoneReleases: phoneReleases,
+            phoneReleaseCounts: phoneReleaseCounts
         )
     }
 
