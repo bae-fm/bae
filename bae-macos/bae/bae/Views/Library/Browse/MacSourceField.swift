@@ -60,7 +60,8 @@ struct MacSourceField: View {
                     }
                 }
             ),
-            placeholder: String(localized: "Source"),
+            // The closed pop-up names the source the value came from.
+            placeholder: checked?.name ?? String(localized: "Source"),
             isOpen: $isOpen
         ) {
             SourceMenuModel.popUpEntries(

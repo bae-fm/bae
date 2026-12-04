@@ -3,17 +3,18 @@ import Foundation
 extension [String] {
     /// The parts on one line with the catalog's comma; empty when there are
     /// none.
-    var commaLine: String { commaJoined ?? "" }
+    var commaLine: String {
+        enumerated()
+            .reduce("") { line, part in
+                part.offset == 0
+                    ? part.element
+                    : String(localized: "\(line), \(part.element)")
+            }
+    }
 
-    /// The parts on one line, each after the last with the catalog's comma;
-    /// `nil` when there are none.
+    /// The parts on one line, or `nil` when there are none, for a line that
+    /// is left out then.
     var commaJoined: String? {
-        guard var line = first else {
-            return nil
-        }
-        for part in dropFirst() {
-            line = String(localized: "\(line), \(part)")
-        }
-        return line
+        isEmpty ? nil : commaLine
     }
 }

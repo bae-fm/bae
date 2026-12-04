@@ -15,6 +15,8 @@
         /// An item with a detail line is its title's line and the detail's
         /// under it.
         static let detailItemHeight: CGFloat = 40
+        /// The widest a detail line is, as the board's source menu is.
+        static let detailWidth: CGFloat = 360
         static let headerHeight: CGFloat = 22
         static let dividerHeight: CGFloat = 11
         static let markWidth: CGFloat = 11
@@ -289,14 +291,17 @@
         }
 
         /// A line's title, with its detail under it when it has one.
-        private func words(_ title: String, _ detail: MacMenuDetail?)
-            -> some View
-        {
+        private func words(
+            _ title: String,
+            _ detail: MacMenuDetail?,
+            detailColor: Color
+        ) -> some View {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 Text(verbatim: title)
                     .lineLimit(1)
                 if let detail {
                     detailLine(detail)
+                        .foregroundStyle(detailColor)
                 }
             }
         }
@@ -305,8 +310,14 @@
         private func detailLine(_ detail: MacMenuDetail) -> some View {
             switch detail {
             case .text(let words):
+                // A long value ends in an ellipsis where a wider menu would
+                // reach past the screen.
                 Text(verbatim: words)
                     .lineLimit(1)
+                    .frame(
+                        maxWidth: MacMenuMetrics.detailWidth,
+                        alignment: .leading
+                    )
             case .spinner:
                 MacSpinner.glyph
             }
@@ -340,7 +351,13 @@
                     image
                 }
                 else {
-                    words(title, detail)
+                    words(
+                        title,
+                        detail,
+                        detailColor: disabled
+                            ? Theme.textTertiary
+                            : highlighted ? Theme.onFill : Theme.textSecondary
+                    )
                 }
                 if submenu {
                     // The words end an edge space plus the line's own gap
