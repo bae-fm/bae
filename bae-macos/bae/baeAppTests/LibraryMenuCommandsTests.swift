@@ -53,9 +53,7 @@ struct LibraryMenuCommandsTests {
             library: { target },
             onClose: {}
         )
-        func valid(_ action: String) throws -> Bool {
-            controller.validateMenuItem(try MenuLookup.item(menu, action))
-        }
+        let valid = { try Self.valid($0, controller, menu) }
 
         #expect(try valid("playPause:"))
         #expect(try valid("closeLibrary:"))
@@ -87,14 +85,20 @@ struct LibraryMenuCommandsTests {
         )
     }
 
+    private static func valid(
+        _ action: String,
+        _ controller: MainWindowController,
+        _ menu: NSMenu
+    ) throws -> Bool {
+        controller.validateMenuItem(try MenuLookup.item(menu, action))
+    }
+
     private func checkPlaybackCommands(
         _ target: MainAppMenuTarget,
         controller: MainWindowController,
         menu: NSMenu
     ) throws {
-        func valid(_ action: String) throws -> Bool {
-            controller.validateMenuItem(try MenuLookup.item(menu, action))
-        }
+        let valid = { try Self.valid($0, controller, menu) }
         // Before core says how playback is set, no repeat mode is checked
         // and mute and the repeat step, which go from the current value, are
         // off. The app has heard from core by now, so the settings are taken
@@ -119,7 +123,6 @@ struct LibraryMenuCommandsTests {
         #expect(repeatModes.map(\.state) == [.off, .off, .on])
         #expect(try valid("mute:"))
         #expect(try valid("cycleRepeatMode:"))
-
     }
 
     private func checkBrowserAndSearch(
@@ -128,9 +131,7 @@ struct LibraryMenuCommandsTests {
         delegate: AppDelegate,
         menu: NSMenu
     ) throws {
-        func valid(_ action: String) throws -> Bool {
-            controller.validateMenuItem(try MenuLookup.item(menu, action))
-        }
+        let valid = { try Self.valid($0, controller, menu) }
         target.uiStore.setLibraryBrowserMode(.artists)
         let modes = MenuLookup.items(menu, "chooseLibraryBrowserMode:")
         for item in modes {

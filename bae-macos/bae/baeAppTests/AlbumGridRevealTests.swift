@@ -370,11 +370,19 @@ extension AlbumGridRevealTests {
     struct Albums {
         let ids: [String]
         var first: String { ids[0] }
-        var far: String {
-            ids[
-                Int(ProcessInfo.processInfo.environment["BAE_FAR"] ?? "26")
-                    ?? 26
-            ]
+        var far: String { ids[ids.count * 2 / 3] }
+    }
+
+    /// The grid over a fake list of 600 albums, `grid-0` to `grid-599`.
+    func fakeGrid(_ stage: Stage, preloaded: Bool) async throws
+        -> HostedAlbumGrid
+    {
+        try await HostedAlbumGrid.host(preloaded: preloaded) { list in
+            Harness(
+                stage: stage,
+                source: AlbumGridSource(list: list, sortCriteria: []),
+                state: nil
+            )
         }
     }
 
