@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import QuartzCore
 import Testing
 
@@ -135,14 +136,35 @@ extension GridWindow {
                 .scrollWheelEventScrollPhase,
                 value: Int64(phase)
             )
-            wheel.postToPid(getpid())
             if phase == 2 {
-                try await Wait.until(
-                    "the wheel sent at \(location) to move the grid from \(before)",
-                    within: 5
-                ) {
-                    scrollView.contentView.bounds.origin.y != before
+                var routes: [String] = []
+                for (name, post) in [
+                    (
+                        "the session tap",
+                        { wheel.post(tap: .cgSessionEventTap) }
+                    ),
+                    ("the HID tap", { wheel.post(tap: .cghidEventTap) }),
+                    ("the process", { wheel.postToPid(getpid()) }),
+                ] as [(String, () -> Void)] {
+                    post()
+                    routes.append(name)
+                    let start = ContinuousClock.now
+                    while scrollView.contentView.bounds.origin.y == before,
+                        ContinuousClock.now - start < .seconds(1.5)
+                    {
+                        try await Task.sleep(for: .milliseconds(20))
+                    }
+                    if scrollView.contentView.bounds.origin.y != before {
+                        break
+                    }
                 }
+                try #require(
+                    scrollView.contentView.bounds.origin.y != before,
+                    "the wheel sent at \(location) did not move the grid from \(before) through \(routes); trusted for accessibility: \(AXIsProcessTrusted())"
+                )
+            }
+            else {
+                wheel.post(tap: .cgSessionEventTap)
             }
         }
     }
