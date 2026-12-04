@@ -184,6 +184,18 @@
     <string name="storage_clear_cache">清除快取</string>
     <string name="storage_keep_up_to">最多保留</string>
     <string name="storage_cache_note">bae 在此保存你從雲端播放過的曲目、封面和圖片，並在你播放或開啟它們時重新下載。</string>
+    <string name="storage_releases">發行</string>
+    <string name="releases_filter_all">全部</string>
+    <string name="releases_filter_pinned">已釘選</string>
+    <string name="releases_filter_not_pinned">未釘選</string>
+    <string name="releases_none">沒有發行</string>
+    <string name="releases_load_failed">無法讀取發行。</string>
+    <string name="release_place_pinned">已釘選</string>
+    <string name="release_place_in_cloud">在雲端</string>
+    <string name="release_place_on_another_device">在其他裝置上</string>
+    <plurals name="releases_count">
+        <item quantity="other">%1$d個發行</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">取消釘選前先詢問</string>
     <string name="storage_ask_before_unpinning_note">取消釘選會立即從這支手機移除該發行的檔案</string>
     <string name="storage_pinned_note">已釘選的發行會完整保留在這支手機上以便離線播放，且不計入快取。</string>

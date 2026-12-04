@@ -98,12 +98,15 @@ extension ShotScene {
         },
         ShotScene(id: "ios.storage.releases") {
             let shot = ShotLibrary()
-            let rows = shot.awaited(BoardSettings.phoneReleases)
-            let counts = shot.awaited(BoardSettings.phoneReleaseCounts)
-            shot.settings = BoardSettings.calls(
-                phoneReleases: { _ in rows() },
-                phoneReleaseCounts: { _ in counts() }
+            let totalSize = BoardSettings.phoneReleases.reduce(UInt64(0)) { $0 + $1.totalSize }
+            let list = shot.awaited(
+                BridgeListQueries.fixed(
+                    BoardSettings.phoneReleases,
+                    answers: shot.answers,
+                    extra: .storage(totalSize: totalSize, searching: false)
+                )
             )
+            shot.settings = BoardSettings.calls(phoneReleaseList: { _ in list })
             return shot.stage(StorageReleasesScreen(back: Text("Storage")))
         },
         ShotScene(id: "ios.storage.pinning") {

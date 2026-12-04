@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">Vaciar la caché</string>
     <string name="storage_keep_up_to">Conservar hasta</string>
     <string name="storage_cache_note">bae guarda aquí las pistas que reprodujiste desde la nube, las portadas y las imágenes, y las vuelve a descargar cuando las reproduces o las abres.</string>
+    <string name="storage_releases">Lanzamientos</string>
+    <string name="releases_filter_all">Todas</string>
+    <string name="releases_filter_pinned">Fijado</string>
+    <string name="releases_filter_not_pinned">No fijado</string>
+    <string name="releases_none">Ningún lanzamiento</string>
+    <string name="releases_load_failed">No se pudieron leer los lanzamientos.</string>
+    <string name="release_place_pinned">Fijado</string>
+    <string name="release_place_in_cloud">En la nube</string>
+    <string name="release_place_on_another_device">En otro dispositivo</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d lanzamiento</item>
+        <item quantity="many">%1$d de lanzamientos</item>
+        <item quantity="other">%1$d lanzamientos</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Preguntar antes de desfijar</string>
     <string name="storage_ask_before_unpinning_note">Al desfijar, los archivos de una edición se eliminan de este teléfono al instante</string>
     <string name="storage_pinned_note">Las ediciones fijadas se conservan completas en este teléfono para reproducirse sin conexión y no cuentan para la caché.</string>

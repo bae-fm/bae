@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">Vider le cache</string>
     <string name="storage_keep_up_to">Conserver jusqu’à</string>
     <string name="storage_cache_note">bae conserve ici les pistes que vous avez lues depuis le cloud, les pochettes et les images, et les télécharge de nouveau quand vous les lisez ou les ouvrez.</string>
+    <string name="storage_releases">Sorties</string>
+    <string name="releases_filter_all">Tous</string>
+    <string name="releases_filter_pinned">Épinglé</string>
+    <string name="releases_filter_not_pinned">Non épinglé</string>
+    <string name="releases_none">Aucune sortie</string>
+    <string name="releases_load_failed">Impossible de lire les sorties.</string>
+    <string name="release_place_pinned">Épinglé</string>
+    <string name="release_place_in_cloud">Dans le cloud</string>
+    <string name="release_place_on_another_device">Sur un autre appareil</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d sortie</item>
+        <item quantity="many">%1$d de sorties</item>
+        <item quantity="other">%1$d sorties</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Demander avant de désépingler</string>
     <string name="storage_ask_before_unpinning_note">Désépingler supprime immédiatement les fichiers d’une édition de ce téléphone</string>
     <string name="storage_pinned_note">Les éditions épinglées restent entières sur ce téléphone pour être lues hors ligne et ne comptent pas dans le cache.</string>

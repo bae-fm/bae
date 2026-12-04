@@ -197,6 +197,20 @@
     <string name="storage_clear_cache">Golește memoria cache</string>
     <string name="storage_keep_up_to">Păstrează până la</string>
     <string name="storage_cache_note">bae păstrează aici piesele redate din cloud, copertele și imaginile și le descarcă din nou când le redai sau le deschizi.</string>
+    <string name="storage_releases">Ediții</string>
+    <string name="releases_filter_all">Toate</string>
+    <string name="releases_filter_pinned">Fixat</string>
+    <string name="releases_filter_not_pinned">Nefixat</string>
+    <string name="releases_none">Nicio ediție</string>
+    <string name="releases_load_failed">Edițiile nu au putut fi citite.</string>
+    <string name="release_place_pinned">Fixat</string>
+    <string name="release_place_in_cloud">În cloud</string>
+    <string name="release_place_on_another_device">Pe alt dispozitiv</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d ediție</item>
+        <item quantity="few">%1$d ediții</item>
+        <item quantity="other">%1$d de ediții</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Întreabă înainte de a anula fixarea</string>
     <string name="storage_ask_before_unpinning_note">Anularea fixării elimină imediat de pe acest telefon fișierele unei ediții</string>
     <string name="storage_pinned_note">Edițiile fixate rămân întregi pe acest telefon pentru redare offline și nu se iau în calcul pentru cache.</string>

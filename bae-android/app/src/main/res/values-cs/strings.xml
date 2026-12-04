@@ -196,6 +196,21 @@
     <string name="storage_clear_cache">Vymazat mezipaměť</string>
     <string name="storage_keep_up_to">Ponechat až</string>
     <string name="storage_cache_note">bae tu uchovává skladby, které jste přehráli z cloudu, obálky a obrázky, a znovu je stáhne, když je přehrajete nebo otevřete.</string>
+    <string name="storage_releases">Vydání</string>
+    <string name="releases_filter_all">Vše</string>
+    <string name="releases_filter_pinned">Připnuto</string>
+    <string name="releases_filter_not_pinned">Nepřipnuto</string>
+    <string name="releases_none">Žádná vydání</string>
+    <string name="releases_load_failed">Vydání se nepodařilo načíst.</string>
+    <string name="release_place_pinned">Připnuto</string>
+    <string name="release_place_in_cloud">V cloudu</string>
+    <string name="release_place_on_another_device">Na jiném zařízení</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d vydání</item>
+        <item quantity="few">%1$d vydání</item>
+        <item quantity="many">%1$d vydání</item>
+        <item quantity="other">%1$d vydání</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Zeptat se před odepnutím</string>
     <string name="storage_ask_before_unpinning_note">Odepnutím se soubory vydání z tohoto telefonu odstraní hned</string>
     <string name="storage_pinned_note">Připnutá vydání zůstávají v tomto telefonu celá pro přehrávání offline a nezapočítávají se do mezipaměti.</string>

@@ -2,11 +2,13 @@ package fm.bae.app.ui.settings
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,19 +16,19 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.DisplayError
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.creditLineText
+import fm.bae.app.data.ListPageState
+import fm.bae.app.data.PhoneReleasePageStore
 import fm.bae.app.factsLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -37,10 +39,9 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.rememberScreenScope
-import fm.bae.screensubscription.pulled
-import kotlinx.coroutines.CoroutineScope
-import uniffi.bae_bridge.BridgePhoneReleaseCounts
+import fm.bae.app.ui.library.rememberScreenRows
+import kotlinx.coroutines.flow.distinctUntilChanged
+import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleasePlace
 import uniffi.bae_bridge.BridgePhoneReleaseRow
@@ -49,28 +50,10 @@ import uniffi.bae_bridge.BridgePhoneReleaseRow
 private val releaseFilters =
     listOf(BridgePhoneReleaseFilter.ALL, BridgePhoneReleaseFilter.PINNED, BridgePhoneReleaseFilter.NOT_PINNED)
 
-/** What the Releases page shows of its two reads. */
-internal sealed interface ReleasesShown {
-    /** Neither read has returned yet: the page shows nothing under its control. */
-    data object Loading : ReleasesShown
-
-    /** A read failed: the page shows why in place of its list, with Retry when reading again can help. */
-    data class Failed(
-        val error: DisplayError,
-        val onRetry: () -> Unit,
-    ) : ReleasesShown
-
-    /** The rows under the filter, and how many there are with their files' total size. */
-    data class Loaded(
-        val rows: List<BridgePhoneReleaseRow>,
-        val counts: BridgePhoneReleaseCounts,
-    ) : ReleasesShown
-}
-
 /**
  * The library's releases by album title, each with where this phone keeps its files, which the person only reads,
- * under a control that keeps all of them, the ones this phone keeps whole, or the rest. It follows core's two reads
- * while it shows.
+ * under a control that keeps all of them, the ones this phone keeps whole, or the rest. Core keeps one window of the
+ * list around the rows on screen, and the page keeps the last rows on screen while a newly chosen filter reads.
  */
 @Composable
 internal fun StorageReleasesScreen(
@@ -78,91 +61,78 @@ internal fun StorageReleasesScreen(
     onBack: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    val filter = releaseFilters[selected]
-    val scope = rememberScreenScope()
-    val reads = remember(session, scope) { PhoneReleaseReads(session, scope) }
-    DisposableEffect(reads) { onDispose(reads::stop) }
-    LaunchedEffect(reads, filter) { reads.show(filter) }
-    AndroidStorageReleases(
-        selected = selected,
-        onSelect = { selected = it },
-        onBack = onBack,
-        shown = reads.shown(filter),
-    )
+    val page = session.browserPages.phoneReleases
+    val screenRows = rememberScreenRows()
+    DisposableEffect(page) {
+        page.screenRows = screenRows
+        onDispose(page::deactivate)
+    }
+    LaunchedEffect(page, selected) { page.activate(releaseFilters[selected]) }
+    AndroidStorageReleases(selected = selected, onSelect = { selected = it }, onBack = onBack) {
+        ReleasesBody(page)
+    }
 }
 
-/** The two reads of the Releases page, the rows and their count, each asked for by the filter. */
-private class PhoneReleaseReads(
-    session: OpenLibrary,
-    scope: CoroutineScope,
-) {
-    private var rowsFailure by mutableStateOf<DisplayError?>(null)
-    private var countsFailure by mutableStateOf<DisplayError?>(null)
-    private val rows =
-        KeyedRead<BridgePhoneReleaseFilter, List<BridgePhoneReleaseRow>>(
-            scope,
-            "the releases",
-            { filter -> session.appHandle.subscribePhoneReleases(filter).let { pulled(it::next, it::cancel) } },
-            { error -> session.errors.display(error)?.let { rowsFailure = it } },
-            onValue = { rowsFailure = null },
-        )
-    private val counts =
-        KeyedRead<BridgePhoneReleaseFilter, BridgePhoneReleaseCounts>(
-            scope,
-            "the releases' count",
-            { filter -> session.appHandle.subscribePhoneReleaseCounts(filter).let { pulled(it::next, it::cancel) } },
-            { error -> session.errors.display(error)?.let { countsFailure = it } },
-            onValue = { countsFailure = null },
-        )
-    private var asked by mutableStateOf<BridgePhoneReleaseFilter?>(null)
-
-    fun show(filter: BridgePhoneReleaseFilter) {
-        asked = filter
-        rows.show(filter)
-        counts.show(filter)
-    }
-
-    fun stop() {
-        rows.hide()
-        counts.hide()
-        rowsFailure = null
-        countsFailure = null
-    }
-
-    /** The last rows and count that both reads returned for one filter, shown while the reads of another one start. */
-    private var lastLoaded: ReleasesShown.Loaded? = null
-
-    /**
-     * What the page shows: the failure of either read, else the rows and count both reads returned for [filter], else
-     * the last pair they returned for one filter, so the page never pairs one filter's rows with another's count and
-     * never empties while a newly chosen filter reads.
-     */
-    fun shown(filter: BridgePhoneReleaseFilter): ReleasesShown {
-        (rowsFailure ?: countsFailure)?.let { error ->
-            return ReleasesShown.Failed(error) {
-                asked?.let {
-                    stop()
-                    show(it)
-                }
-            }
+/** The list, or why there is none: a failed read, an empty list; nothing until the list's count returns. */
+@Composable
+private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
+    val shown = page.state
+    when {
+        shown is ListPageState.Failed -> {
+            AndroidNotice(
+                error = shown.error.error,
+                look = NoticeLook.CENTERED,
+                action = shown.error.error.retryAction(onClick = shown.error.onRetry),
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
-        val listed = rows.shown.at(filter)
-        val total = counts.shown.at(filter)
-        if (listed != null && total != null) lastLoaded = ReleasesShown.Loaded(listed, total)
-        return lastLoaded ?: ReleasesShown.Loading
+
+        shown == ListPageState.Waiting -> {}
+
+        shown == ListPageState.Counted(0) -> {
+            AndroidContentUnavailable(
+                message = stringResource(R.string.releases_none),
+                modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
+            )
+        }
+
+        else -> {
+            val listState = rememberLazyListState()
+            ReportVisibleReleases(page, listState)
+            val totalSize = (page.countExtra as? BridgeListCountExtra.Storage)?.totalSize
+            AndroidReleaseList(
+                count = page.totalCount,
+                totalSize = totalSize,
+                row = { index -> page.rowAt(index) },
+                listState = listState,
+            )
+        }
     }
 }
 
-/** The Releases page over what core read: its [selected] filter, and the list or why there is none. */
+/** Tells [page] which rows show, so core reads the window around them. The summary line is row 0. */
+@Composable
+private fun ReportVisibleReleases(
+    page: PhoneReleasePageStore,
+    listState: LazyListState,
+) {
+    LaunchedEffect(page, listState) {
+        snapshotFlow {
+            val visible = listState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Int }
+            (visible.firstOrNull() ?: 0) to (visible.lastOrNull() ?: 0)
+        }.distinctUntilChanged()
+            .collect { (first, last) -> page.reportVisibleRange(first, last) }
+    }
+}
+
+/** The Releases page's bar and filter control, over the [body], which fills the rest of the screen. */
 @Composable
 internal fun AndroidStorageReleases(
     selected: Int,
     onSelect: (Int) -> Unit,
     onBack: () -> Unit,
-    shown: ReleasesShown,
+    body: @Composable BoxScope.() -> Unit,
 ) {
-    val format = rememberByteFormat()
-    val context = LocalContext.current
     AndroidScreen(
         title = stringResource(R.string.storage_releases),
         onBack = onBack,
@@ -179,63 +149,39 @@ internal fun AndroidStorageReleases(
             onSelect = onSelect,
             modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
         )
-        when (shown) {
-            ReleasesShown.Loading -> {}
-
-            is ReleasesShown.Failed -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    AndroidNotice(
-                        error = shown.error,
-                        look = NoticeLook.CENTERED,
-                        action = shown.error.retryAction(onClick = shown.onRetry),
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
-            }
-
-            is ReleasesShown.Loaded -> {
-                ReleaseList(shown, format, context)
-            }
-        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), content = body)
     }
 }
 
+/** The summary line, then the [count] releases, each drawn once [row] has read it. */
 @Composable
-private fun ReleaseList(
-    shown: ReleasesShown.Loaded,
-    format: (ULong) -> String,
-    context: Context,
+internal fun AndroidReleaseList(
+    count: Int,
+    totalSize: ULong?,
+    row: (Int) -> BridgePhoneReleaseRow?,
+    listState: LazyListState,
 ) {
-    val count = shown.counts.releases.toInt()
-    val summary =
-        context.factsLine(
-            listOf(pluralStringResource(R.plurals.releases_count, count, count), format(shown.counts.totalSize)),
-        )
-    Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = summary,
-            style = ThemeText.fine.style,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.inline),
-        )
-        if (shown.counts.releases == 0uL) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                AndroidContentUnavailable(
-                    message = stringResource(R.string.releases_none),
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
-        } else {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(shown.rows, key = { it.releaseId }) { release ->
-                    AndroidLibraryRow(
-                        title = release.title,
-                        subtitle = releaseFacts(context, release, format),
-                        trailing = release.place.words(),
-                        art = release.cover,
-                    )
-                }
-            }
+    val format = rememberByteFormat()
+    val context = LocalContext.current
+    val releases = pluralStringResource(R.plurals.releases_count, count, count)
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        item(key = "summary") {
+            Text(
+                text = context.factsLine(listOf(releases, totalSize?.let(format))),
+                style = ThemeText.fine.style,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.inline),
+            )
+        }
+        // Keyed by place in the list, which is what the windows read by.
+        items(count, key = { index -> index }) { index ->
+            val release = row(index) ?: return@items
+            AndroidLibraryRow(
+                title = release.title,
+                subtitle = releaseFacts(context, release, format),
+                trailing = release.place.words(),
+                art = release.cover,
+            )
         }
     }
 }

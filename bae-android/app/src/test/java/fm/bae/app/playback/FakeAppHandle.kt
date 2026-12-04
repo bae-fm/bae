@@ -295,6 +295,7 @@ internal open class FakeAppHandle(
             is BridgeList.PersonMerge,
             is BridgeList.PersonSection,
             is BridgeList.Storage,
+            is BridgeList.PhoneReleases,
             is BridgeList.History,
             -> {
                 unfaked("the list $list")

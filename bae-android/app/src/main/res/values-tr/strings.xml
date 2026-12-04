@@ -188,6 +188,19 @@
     <string name="storage_clear_cache">Önbelleği temizle</string>
     <string name="storage_keep_up_to">En fazla şu kadar tut</string>
     <string name="storage_cache_note">bae, buluttan oynattığınız parçaları, kapakları ve resimleri burada tutar ve bunları oynattığınızda ya da açtığınızda yeniden indirir.</string>
+    <string name="storage_releases">Yayınlar</string>
+    <string name="releases_filter_all">Tümü</string>
+    <string name="releases_filter_pinned">Sabitlenen</string>
+    <string name="releases_filter_not_pinned">Sabitlenmeyen</string>
+    <string name="releases_none">Yayın yok</string>
+    <string name="releases_load_failed">Yayınlar okunamadı.</string>
+    <string name="release_place_pinned">Sabitlenen</string>
+    <string name="release_place_in_cloud">Bulutta</string>
+    <string name="release_place_on_another_device">Başka cihazda</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d yayın</item>
+        <item quantity="other">%1$d yayın</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Sabitlemeyi kaldırmadan önce sor</string>
     <string name="storage_ask_before_unpinning_note">Sabitlemeyi kaldırmak, bir yayının dosyalarını bu telefondan hemen siler</string>
     <string name="storage_pinned_note">Sabitlenen yayınlar çevrimdışı çalmak için bu telefonda eksiksiz kalır ve önbelleğe sayılmaz.</string>

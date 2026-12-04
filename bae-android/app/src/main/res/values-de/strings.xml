@@ -188,6 +188,19 @@
     <string name="storage_clear_cache">Cache leeren</string>
     <string name="storage_keep_up_to">Behalten bis zu</string>
     <string name="storage_cache_note">bae speichert hier Titel, die du aus der Cloud abgespielt hast, sowie Cover und Bilder, und lädt sie erneut, wenn du sie abspielst oder öffnest.</string>
+    <string name="storage_releases">Releases</string>
+    <string name="releases_filter_all">Alle</string>
+    <string name="releases_filter_pinned">Angeheftet</string>
+    <string name="releases_filter_not_pinned">Nicht angeheftet</string>
+    <string name="releases_none">Keine Releases</string>
+    <string name="releases_load_failed">Die Releases konnten nicht gelesen werden.</string>
+    <string name="release_place_pinned">Angeheftet</string>
+    <string name="release_place_in_cloud">In der Cloud</string>
+    <string name="release_place_on_another_device">Auf einem anderen Gerät</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d Veröffentlichung</item>
+        <item quantity="other">%1$d Veröffentlichungen</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Vor dem Loslösen fragen</string>
     <string name="storage_ask_before_unpinning_note">Beim Loslösen werden die Dateien einer Veröffentlichung sofort von diesem Smartphone entfernt</string>
     <string name="storage_pinned_note">Angeheftete Veröffentlichungen bleiben vollständig auf diesem Smartphone, um offline abgespielt zu werden, und zählen nicht zum Cache.</string>

@@ -1,12 +1,12 @@
 package fm.bae.app.ui.settings
 
 import android.app.Application
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.DisplayError
 import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
@@ -14,7 +14,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgePhoneReleaseCounts
 import uniffi.bae_bridge.BridgePhoneReleasePlace
 import uniffi.bae_bridge.BridgePhoneReleaseRow
 
@@ -27,13 +26,7 @@ class StorageReleasesTest {
 
     @Test
     fun eachReleaseShowsItsCreditsSizeAndPlace() {
-        compose.setContent {
-            TestTheme {
-                Page(
-                    ReleasesShown.Loaded(listOf(row("Copper Sky", BridgePhoneReleasePlace.IN_CLOUD)), counts(1)),
-                )
-            }
-        }
+        compose.setContent { TestTheme { Page(listOf(row("Copper Sky", BridgePhoneReleasePlace.IN_CLOUD))) } }
 
         compose.onNodeWithText("Copper Sky").assertExists()
         compose.onNodeWithText("Odile Fen · 388 MB").assertExists()
@@ -42,35 +35,27 @@ class StorageReleasesTest {
     }
 
     @Test
-    fun anEmptyListSaysThereAreNoReleases() {
-        compose.setContent { TestTheme { Page(ReleasesShown.Loaded(emptyList(), counts(0))) } }
-
-        compose.onNodeWithText("No releases").assertExists()
-        compose.onNodeWithText("0 releases", substring = true).assertExists()
-    }
-
-    @Test
     fun theControlAsksForTheFilterTheChosenSegmentNames() {
         val chosen = mutableListOf<Int>()
-        compose.setContent { TestTheme { Page(ReleasesShown.Loading, onSelect = chosen::add) } }
+        compose.setContent { TestTheme { Page(emptyList(), onSelect = chosen::add) } }
 
         compose.onNodeWithText("Not pinned").performClick()
 
         assertEquals(listOf(2), chosen)
     }
 
-    @Test
-    fun aFailedReadShowsWhyInPlaceOfTheList() {
-        compose.setContent { TestTheme { Page(ReleasesShown.Failed(DisplayError("couldn't read")) {}) } }
-
-        compose.onNodeWithText("couldn't read").assertExists()
-    }
-
     @Composable
     private fun Page(
-        shown: ReleasesShown,
+        releases: List<BridgePhoneReleaseRow>,
         onSelect: (Int) -> Unit = {},
-    ) = AndroidStorageReleases(selected = 0, onSelect = onSelect, onBack = {}, shown = shown)
+    ) = AndroidStorageReleases(selected = 0, onSelect = onSelect, onBack = {}) {
+        AndroidReleaseList(
+            count = releases.size,
+            totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
+            row = releases::getOrNull,
+            listState = rememberLazyListState(),
+        )
+    }
 
     private fun row(
         title: String,
@@ -83,17 +68,4 @@ class StorageReleasesTest {
         place = place,
         cover = null,
     )
-
-    private fun counts(releases: Int) =
-        BridgePhoneReleaseCounts(
-            releases = releases.toULong(),
-            totalSize =
-                if (releases ==
-                    0
-                ) {
-                    0uL
-                } else {
-                    388_000_000uL
-                },
-        )
 }

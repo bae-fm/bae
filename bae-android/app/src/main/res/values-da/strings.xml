@@ -192,6 +192,19 @@
     <string name="storage_clear_cache">Ryd cache</string>
     <string name="storage_keep_up_to">Behold op til</string>
     <string name="storage_cache_note">bae gemmer numre, du har afspillet fra skyen, covers og billeder her og henter dem igen, når du afspiller eller åbner dem.</string>
+    <string name="storage_releases">Udgivelser</string>
+    <string name="releases_filter_all">Alle</string>
+    <string name="releases_filter_pinned">Fastgjort</string>
+    <string name="releases_filter_not_pinned">Ikke fastgjort</string>
+    <string name="releases_none">Ingen udgivelser</string>
+    <string name="releases_load_failed">Kunne ikke læse udgivelserne.</string>
+    <string name="release_place_pinned">Fastgjort</string>
+    <string name="release_place_in_cloud">I skyen</string>
+    <string name="release_place_on_another_device">På en anden enhed</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d udgivelse</item>
+        <item quantity="other">%1$d udgivelser</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Spørg før frigørelse</string>
     <string name="storage_ask_before_unpinning_note">Når du frigør en udgivelse, fjernes dens filer med det samme fra denne telefon</string>
     <string name="storage_pinned_note">Fastgjorte udgivelser bliver hele på denne telefon, så de kan afspilles offline, og tæller ikke med i cachen.</string>

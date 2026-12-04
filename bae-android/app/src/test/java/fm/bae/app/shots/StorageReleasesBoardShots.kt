@@ -1,11 +1,11 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.settings.AndroidReleaseList
 import fm.bae.app.ui.settings.AndroidStorageReleases
-import fm.bae.app.ui.settings.ReleasesShown
 import org.junit.Test
-import uniffi.bae_bridge.BridgePhoneReleaseCounts
 import uniffi.bae_bridge.BridgePhoneReleasePlace
 import uniffi.bae_bridge.BridgePhoneReleaseRow
 
@@ -15,23 +15,14 @@ class StorageReleasesBoardShots : BaeBoardShot() {
     fun androidStorageReleases() =
         shot("android.storage.releases") {
             ScreenScene {
-                AndroidStorageReleases(
-                    selected = 0,
-                    onSelect = {},
-                    onBack = {},
-                    shown =
-                        ReleasesShown.Loaded(
-                            releases,
-                            BridgePhoneReleaseCounts(
-                                releases = 8UL,
-                                totalSize =
-                                    releases
-                                        .sumOf {
-                                            it.totalSize.toLong()
-                                        }.toULong(),
-                            ),
-                        ),
-                )
+                AndroidStorageReleases(selected = 0, onSelect = {}, onBack = {}) {
+                    AndroidReleaseList(
+                        count = releases.size,
+                        totalSize = releases.sumOf { it.totalSize.toLong() }.toULong(),
+                        row = releases::getOrNull,
+                        listState = rememberLazyListState(),
+                    )
+                }
             }
         }
 }

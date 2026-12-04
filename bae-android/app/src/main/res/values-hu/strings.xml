@@ -192,6 +192,19 @@
     <string name="storage_clear_cache">Gyorsítótár törlése</string>
     <string name="storage_keep_up_to">Megtartás legfeljebb</string>
     <string name="storage_cache_note">A bae itt tárolja a felhőből lejátszott számokat, a borítókat és a képeket, és újra letölti őket, amikor lejátszod vagy megnyitod őket.</string>
+    <string name="storage_releases">Kiadások</string>
+    <string name="releases_filter_all">Mind</string>
+    <string name="releases_filter_pinned">Rögzítve</string>
+    <string name="releases_filter_not_pinned">Nincs rögzítve</string>
+    <string name="releases_none">Nincs kiadás</string>
+    <string name="releases_load_failed">Nem sikerült beolvasni a kiadásokat.</string>
+    <string name="release_place_pinned">Rögzítve</string>
+    <string name="release_place_in_cloud">A felhőben</string>
+    <string name="release_place_on_another_device">Másik eszközön</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d kiadás</item>
+        <item quantity="other">%1$d kiadás</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Kérdezzen a rögzítés feloldása előtt</string>
     <string name="storage_ask_before_unpinning_note">A rögzítés feloldása azonnal eltávolítja a kiadás fájljait erről a telefonról</string>
     <string name="storage_pinned_note">A rögzített kiadások egészben maradnak ezen a telefonon az offline lejátszáshoz, és nem számítanak bele a gyorsítótárba.</string>

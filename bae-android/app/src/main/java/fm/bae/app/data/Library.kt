@@ -31,6 +31,8 @@ import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSourceMenus
 import uniffi.bae_bridge.BridgePersonSourcePictures
+import uniffi.bae_bridge.BridgePhoneReleaseFilter
+import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgePlaylistDetail
 import uniffi.bae_bridge.BridgePlaylistListing
 import uniffi.bae_bridge.BridgeReleaseDetails
@@ -311,6 +313,12 @@ class Library(
     internal fun downloadList(): ListReads<BridgeDownloadOp> =
         listReads(BridgeList.Downloads) { rows ->
             (rows as? BridgeListRows.Downloads)?.rows ?: error("the download queue delivered rows of another list")
+        }
+
+    /** The phones' Releases page under [filter], by album title. */
+    internal fun phoneReleaseList(filter: BridgePhoneReleaseFilter): ListReads<BridgePhoneReleaseRow> =
+        listReads(BridgeList.PhoneReleases(filter)) { rows ->
+            (rows as? BridgeListRows.PhoneReleases)?.rows ?: error("the release list delivered rows of another list")
         }
 
     /** One live library search, whose text changes on the same live query as the person types. */

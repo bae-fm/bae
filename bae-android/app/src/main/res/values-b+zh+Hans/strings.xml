@@ -184,6 +184,18 @@
     <string name="storage_clear_cache">清除缓存</string>
     <string name="storage_keep_up_to">最多保留</string>
     <string name="storage_cache_note">bae 在此保存你从云端播放过的曲目、封面和图片，并在你播放或打开它们时重新下载。</string>
+    <string name="storage_releases">发行</string>
+    <string name="releases_filter_all">全部</string>
+    <string name="releases_filter_pinned">已固定</string>
+    <string name="releases_filter_not_pinned">未固定</string>
+    <string name="releases_none">没有发行</string>
+    <string name="releases_load_failed">无法读取发行。</string>
+    <string name="release_place_pinned">已固定</string>
+    <string name="release_place_in_cloud">在云端</string>
+    <string name="release_place_on_another_device">在其他设备上</string>
+    <plurals name="releases_count">
+        <item quantity="other">%1$d个发行</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">取消固定前先询问</string>
     <string name="storage_ask_before_unpinning_note">取消固定会立即从这部手机上移除该版本的文件</string>
     <string name="storage_pinned_note">已固定的发行会完整保留在这部手机上以便离线播放，且不计入缓存。</string>

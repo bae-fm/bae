@@ -196,6 +196,21 @@
     <string name="storage_clear_cache">Очистити кеш</string>
     <string name="storage_keep_up_to">Зберігати до</string>
     <string name="storage_cache_note">bae зберігає тут треки, які ви відтворювали з хмари, обкладинки й зображення, і завантажує їх знову, коли ви їх відтворюєте або відкриваєте.</string>
+    <string name="storage_releases">Релізи</string>
+    <string name="releases_filter_all">Усі</string>
+    <string name="releases_filter_pinned">Закріплено</string>
+    <string name="releases_filter_not_pinned">Не закріплено</string>
+    <string name="releases_none">Немає релізів</string>
+    <string name="releases_load_failed">Не вдалося прочитати релізи.</string>
+    <string name="release_place_pinned">Закріплено</string>
+    <string name="release_place_in_cloud">У хмарі</string>
+    <string name="release_place_on_another_device">На іншому пристрої</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d реліз</item>
+        <item quantity="few">%1$d релізи</item>
+        <item quantity="many">%1$d релізів</item>
+        <item quantity="other">%1$d релізу</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Питати перед відкріпленням</string>
     <string name="storage_ask_before_unpinning_note">Відкріплення одразу видаляє файли релізу з цього телефона</string>
     <string name="storage_pinned_note">Закріплені релізи залишаються цілими на цьому телефоні для відтворення офлайн і не враховуються в кеші.</string>

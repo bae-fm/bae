@@ -192,6 +192,19 @@
     <string name="storage_clear_cache">Rensa cache</string>
     <string name="storage_keep_up_to">Behåll upp till</string>
     <string name="storage_cache_note">bae sparar spår du spelat från molnet, omslag och bilder här och hämtar dem igen när du spelar eller öppnar dem.</string>
+    <string name="storage_releases">Utgåvor</string>
+    <string name="releases_filter_all">Alla</string>
+    <string name="releases_filter_pinned">Fäst</string>
+    <string name="releases_filter_not_pinned">Inte fäst</string>
+    <string name="releases_none">Inga utgåvor</string>
+    <string name="releases_load_failed">Det gick inte att läsa utgåvorna.</string>
+    <string name="release_place_pinned">Fäst</string>
+    <string name="release_place_in_cloud">I molnet</string>
+    <string name="release_place_on_another_device">På en annan enhet</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d utgåva</item>
+        <item quantity="other">%1$d utgåvor</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Fråga innan lossning</string>
     <string name="storage_ask_before_unpinning_note">När du lossar tas en utgåvas filer bort från den här telefonen direkt</string>
     <string name="storage_pinned_note">Fästa utgåvor ligger kvar hela på den här telefonen för uppspelning offline och räknas inte in i cachen.</string>

@@ -16,6 +16,8 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeMergeCandidate
 import uniffi.bae_bridge.BridgePersonSectionKind
+import uniffi.bae_bridge.BridgePhoneReleaseFilter
+import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgeSortCriterion
 
 internal class PageError(
@@ -131,6 +133,21 @@ internal class DownloadPageStore(
     override fun open(parameter: Unit): ListReads<BridgeDownloadOp> = library.downloadList()
 }
 
+/** The phones' Releases page: the library's releases under one filter, by album title. */
+internal class PhoneReleasePageStore(
+    private val library: Library,
+    appContext: Context,
+    errors: ErrorDisplays,
+    scope: CoroutineScope,
+) : ListBrowserPageStore<BridgePhoneReleaseFilter, BridgePhoneReleaseRow>(
+        appContext,
+        errors,
+        scope,
+        loadFailed = R.string.releases_load_failed,
+    ) {
+    override fun open(parameter: BridgePhoneReleaseFilter) = library.phoneReleaseList(parameter)
+}
+
 /** Whose plays History lists: everyone's with a null [person], else those of the person with that member id. */
 internal data class HistoryOf(
     val person: String?,
@@ -207,6 +224,7 @@ internal class BrowserPageStores(
     val composers = ComposerPageStore(library, appContext, errors, scope)
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
+    val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope)
     val playlists = PlaylistListingStore(library::playlists, appContext, errors, scope)
 
     fun cancel() {
@@ -216,6 +234,7 @@ internal class BrowserPageStores(
         composers.deactivate()
         downloads.deactivate()
         history.deactivate()
+        phoneReleases.deactivate()
         playlists.deactivate()
     }
 }

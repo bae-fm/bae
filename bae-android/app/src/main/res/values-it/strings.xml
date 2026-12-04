@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">Svuota la cache</string>
     <string name="storage_keep_up_to">Conserva fino a</string>
     <string name="storage_cache_note">bae conserva qui i brani che hai riprodotto dal cloud, le copertine e le immagini, e li scarica di nuovo quando li riproduci o li apri.</string>
+    <string name="storage_releases">Pubblicazioni</string>
+    <string name="releases_filter_all">Tutto</string>
+    <string name="releases_filter_pinned">Fissato</string>
+    <string name="releases_filter_not_pinned">Non fissato</string>
+    <string name="releases_none">Nessuna pubblicazione</string>
+    <string name="releases_load_failed">Impossibile leggere le pubblicazioni.</string>
+    <string name="release_place_pinned">Fissato</string>
+    <string name="release_place_in_cloud">Nel cloud</string>
+    <string name="release_place_on_another_device">Su un altro dispositivo</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d pubblicazione</item>
+        <item quantity="many">%1$d di pubblicazioni</item>
+        <item quantity="other">%1$d pubblicazioni</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Chiedi prima di rimuovere il fissaggio</string>
     <string name="storage_ask_before_unpinning_note">Rimuovere il fissaggio elimina subito da questo telefono i file di una pubblicazione</string>
     <string name="storage_pinned_note">Le pubblicazioni fissate restano complete su questo telefono per essere riprodotte offline e non contano nella cache.</string>

@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">Limpar cache</string>
     <string name="storage_keep_up_to">Manter até</string>
     <string name="storage_cache_note">O bae guarda aqui as faixas que você reproduziu da nuvem, as capas e as imagens, e as baixa de novo quando você as reproduz ou abre.</string>
+    <string name="storage_releases">Lançamentos</string>
+    <string name="releases_filter_all">Todos</string>
+    <string name="releases_filter_pinned">Fixado</string>
+    <string name="releases_filter_not_pinned">Não fixado</string>
+    <string name="releases_none">Nenhum lançamento</string>
+    <string name="releases_load_failed">Não foi possível ler os lançamentos.</string>
+    <string name="release_place_pinned">Fixado</string>
+    <string name="release_place_in_cloud">Na nuvem</string>
+    <string name="release_place_on_another_device">Em outro dispositivo</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d lançamento</item>
+        <item quantity="many">%1$d de lançamentos</item>
+        <item quantity="other">%1$d lançamentos</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Perguntar antes de desafixar</string>
     <string name="storage_ask_before_unpinning_note">Desafixar remove os arquivos de um lançamento deste celular na hora</string>
     <string name="storage_pinned_note">Lançamentos fixados ficam inteiros neste celular para tocar offline e não contam para o cache.</string>

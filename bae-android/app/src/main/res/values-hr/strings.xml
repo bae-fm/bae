@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">Očisti predmemoriju</string>
     <string name="storage_keep_up_to">Zadrži do</string>
     <string name="storage_cache_note">bae ovdje čuva skladbe koje ste reproducirali iz oblaka, omote i slike te ih ponovno preuzima kada ih reproducirate ili otvorite.</string>
+    <string name="storage_releases">Izdanja</string>
+    <string name="releases_filter_all">Sve</string>
+    <string name="releases_filter_pinned">Prikvačeno</string>
+    <string name="releases_filter_not_pinned">Nije prikvačeno</string>
+    <string name="releases_none">Nema izdanja</string>
+    <string name="releases_load_failed">Izdanja nije moguće pročitati.</string>
+    <string name="release_place_pinned">Prikvačeno</string>
+    <string name="release_place_in_cloud">U oblaku</string>
+    <string name="release_place_on_another_device">Na drugom uređaju</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d izdanje</item>
+        <item quantity="few">%1$d izdanja</item>
+        <item quantity="other">%1$d izdanja</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Pitaj prije otkvačivanja</string>
     <string name="storage_ask_before_unpinning_note">Otkvačivanjem se datoteke izdanja odmah uklanjaju s ovog telefona</string>
     <string name="storage_pinned_note">Prikvačena izdanja ostaju cijela na ovom telefonu za reprodukciju bez mreže i ne ubrajaju se u predmemoriju.</string>

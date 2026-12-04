@@ -184,6 +184,18 @@
     <string name="storage_clear_cache">キャッシュを消去</string>
     <string name="storage_keep_up_to">保持する上限</string>
     <string name="storage_cache_note">bae は、クラウドから再生したトラック、カバー、画像をここに保存し、再生したり開いたりしたときに再びダウンロードします。</string>
+    <string name="storage_releases">リリース</string>
+    <string name="releases_filter_all">すべて</string>
+    <string name="releases_filter_pinned">ピン留め</string>
+    <string name="releases_filter_not_pinned">ピン留めなし</string>
+    <string name="releases_none">リリースはありません</string>
+    <string name="releases_load_failed">リリースを読み込めませんでした。</string>
+    <string name="release_place_pinned">ピン留め</string>
+    <string name="release_place_in_cloud">クラウド内</string>
+    <string name="release_place_on_another_device">別のデバイス</string>
+    <plurals name="releases_count">
+        <item quantity="other">%1$d件のリリース</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">ピン留めを解除する前に確認</string>
     <string name="storage_ask_before_unpinning_note">ピン留めを解除すると、リリースのファイルはすぐにこのスマートフォンから削除されます</string>
     <string name="storage_pinned_note">ピン留めしたリリースは、オフラインで再生できるようこのスマートフォンにそのまま残り、キャッシュには含まれません。</string>

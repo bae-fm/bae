@@ -188,6 +188,19 @@
     <string name="storage_clear_cache">Cache wissen</string>
     <string name="storage_keep_up_to">Bewaar tot</string>
     <string name="storage_cache_note">bae bewaart hier nummers die je vanuit de cloud hebt afgespeeld, hoezen en afbeeldingen, en downloadt ze opnieuw wanneer je ze afspeelt of opent.</string>
+    <string name="storage_releases">Releases</string>
+    <string name="releases_filter_all">Alles</string>
+    <string name="releases_filter_pinned">Vastgezet</string>
+    <string name="releases_filter_not_pinned">Niet vastgezet</string>
+    <string name="releases_none">Geen releases</string>
+    <string name="releases_load_failed">Kan de releases niet lezen.</string>
+    <string name="release_place_pinned">Vastgezet</string>
+    <string name="release_place_in_cloud">In de cloud</string>
+    <string name="release_place_on_another_device">Op een ander apparaat</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d release</item>
+        <item quantity="other">%1$d releases</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Vragen voor het losmaken</string>
     <string name="storage_ask_before_unpinning_note">Losmaken verwijdert de bestanden van een release meteen van deze telefoon</string>
     <string name="storage_pinned_note">Vastgezette releases blijven compleet op deze telefoon om offline af te spelen en tellen niet mee voor de cache.</string>

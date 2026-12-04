@@ -201,12 +201,6 @@ enum BoardSettings {
         ),
     ]
 
-    /// What the Releases page's summary line counts: 8 releases of 3.1 GB.
-    static let phoneReleaseCounts = BridgePhoneReleaseCounts(
-        releases: 8,
-        totalSize: phoneReleases.reduce(0) { $0 + $1.totalSize }
-    )
-
     private static func release(
         _ id: String,
         _ title: String,
@@ -236,12 +230,11 @@ enum BoardSettings {
         downloadList: @escaping @Sendable () -> BridgeListQueries<BridgeDownloadOp> = {
             BridgeListQueries.fixed([], answers: UnansweredCount())
         },
-        phoneReleases:
-            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
-            -> PulledValues<[BridgePhoneReleaseRow]> = { _ in unanswered() },
-        phoneReleaseCounts:
-            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
-            -> PulledValues<BridgePhoneReleaseCounts> = { _ in unanswered() }
+        phoneReleaseList:
+            @escaping @Sendable (BridgePhoneReleaseFilter)
+            -> BridgeListQueries<BridgePhoneReleaseRow> = { _ in
+                BridgeListQueries.fixed([], answers: UnansweredCount())
+            }
     ) -> SettingsCalls {
         SettingsCalls(
             libraryName: libraryName,
@@ -252,8 +245,7 @@ enum BoardSettings {
             downloadCounts: downloadCounts,
             downloadList: downloadList,
             retryDownloads: {},
-            phoneReleases: phoneReleases,
-            phoneReleaseCounts: phoneReleaseCounts
+            phoneReleaseList: phoneReleaseList
         )
     }
 

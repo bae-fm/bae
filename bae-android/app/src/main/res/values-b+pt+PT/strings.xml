@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">Limpar cache</string>
     <string name="storage_keep_up_to">Manter até</string>
     <string name="storage_cache_note">O bae guarda aqui as faixas que reproduziu a partir da nuvem, as capas e as imagens, e transfere-as novamente quando as reproduz ou abre.</string>
+    <string name="storage_releases">Edições</string>
+    <string name="releases_filter_all">Tudo</string>
+    <string name="releases_filter_pinned">Fixado</string>
+    <string name="releases_filter_not_pinned">Não fixado</string>
+    <string name="releases_none">Nenhuma edição</string>
+    <string name="releases_load_failed">Não foi possível ler as edições.</string>
+    <string name="release_place_pinned">Fixado</string>
+    <string name="release_place_in_cloud">Na nuvem</string>
+    <string name="release_place_on_another_device">Noutro dispositivo</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d edição</item>
+        <item quantity="many">%1$d de edições</item>
+        <item quantity="other">%1$d edições</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Perguntar antes de desafixar</string>
     <string name="storage_ask_before_unpinning_note">Desafixar remove de imediato os ficheiros de uma edição deste telemóvel</string>
     <string name="storage_pinned_note">As edições fixadas ficam completas neste telemóvel para reprodução offline e não contam para a cache.</string>

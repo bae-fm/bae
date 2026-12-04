@@ -192,6 +192,19 @@
     <string name="storage_clear_cache">Tyhjennä välimuisti</string>
     <string name="storage_keep_up_to">Säilytä enintään</string>
     <string name="storage_cache_note">bae säilyttää täällä pilvestä toistamasi kappaleet, kansikuvat ja kuvat ja lataa ne uudelleen, kun toistat tai avaat ne.</string>
+    <string name="storage_releases">Julkaisut</string>
+    <string name="releases_filter_all">Kaikki</string>
+    <string name="releases_filter_pinned">Kiinnitetty</string>
+    <string name="releases_filter_not_pinned">Ei kiinnitetty</string>
+    <string name="releases_none">Ei julkaisuja</string>
+    <string name="releases_load_failed">Julkaisuja ei voitu lukea.</string>
+    <string name="release_place_pinned">Kiinnitetty</string>
+    <string name="release_place_in_cloud">Pilvessä</string>
+    <string name="release_place_on_another_device">Toisella laitteella</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d julkaisu</item>
+        <item quantity="other">%1$d julkaisua</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Kysy ennen irrottamista</string>
     <string name="storage_ask_before_unpinning_note">Irrottaminen poistaa julkaisun tiedostot tästä puhelimesta heti</string>
     <string name="storage_pinned_note">Kiinnitetyt julkaisut pysyvät kokonaisina tässä puhelimessa offline-toistoa varten, eivätkä ne lasketa välimuistiin.</string>

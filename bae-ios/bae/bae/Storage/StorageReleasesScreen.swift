@@ -2,22 +2,15 @@ import BaeKit
 import SwiftUI
 
 /// The Releases page under Storage: the library's releases by album title,
-/// each with its cover, its credits, its files' size and where its files are on this
-/// iPhone, which the person only reads. A segmented control keeps all of
+/// each with its cover, its credits, its files' size and where its files are
+/// on this iPhone, which the person only reads. A segmented control keeps all of
 /// them, the ones this iPhone keeps whole, or the rest, and a line under it
 /// counts the shown list.
 struct StorageReleasesScreen: View {
     let back: Text
 
-    @Environment(SettingsCalls.self)
-    private var calls
-
     @State
     private var filter = BridgePhoneReleaseFilter.all
-    @State
-    private var releases = SettingsRead<[BridgePhoneReleaseRow]>("phone releases")
-    @State
-    private var counts = SettingsRead<BridgePhoneReleaseCounts>("phone release counts")
 
     var body: some View {
         IosScreen(Text("Releases"), back: back) {
@@ -33,60 +26,91 @@ struct StorageReleasesScreen: View {
                 .padding(.vertical, ThemeSpace.related)
                 GeometryReader { screen in
                     ScrollView {
-                        list
+                        ReleaseList(filter: filter)
                     }
                     .environment(\.iosScreenRemainingHeight, screen.size.height)
                 }
             }
         }
-        .task(id: filter) { [filter] in
-            await releases.follow { calls.phoneReleases(filter) }
+    }
+}
+
+/// The releases under `filter`, read as a long list: the rows near those on
+/// screen, and placeholders for the rest. Choosing another filter opens its
+/// list, and the rows of the last one stay until the new ones answer.
+private struct ReleaseList: View {
+    let filter: BridgePhoneReleaseFilter
+
+    @Environment(SettingsCalls.self)
+    private var calls
+    @Environment(SessionMessages.self)
+    private var messages
+
+    var body: some View {
+        PaginatedListContainer(key: filter) {
+            PaginatedList(
+                queries: calls.phoneReleaseList(filter),
+                onError: { [messages] in messages.show($0) }
+            )
+        } content: { list in
+            LibraryListState(
+                list,
+                failed: Text("Could not read the releases"),
+                empty: Text("No releases")
+            ) {
+                VStack(spacing: 0) {
+                    IosListHeading(Text(verbatim: summary(list)), quiet: true)
+                    ReleaseRows(list: list)
+                }
+            }
         }
-        .task(id: filter) { [filter] in
-            await counts.follow { calls.phoneReleaseCounts(filter) }
+    }
+
+    /// "8 releases · 3.1 GB", from the list's count.
+    private func summary(_ list: PaginatedList<BridgePhoneReleaseRow>) -> String {
+        guard let count = list.count else { return "" }
+        let size: String? =
+            if case .storage(let totalSize, _) = count.extra { totalSize.fileSizeText }
+            else { nil }
+        return FactList.joined([String(localized: "\(Int(count.rows)) releases"), size])
+    }
+}
+
+private struct ReleaseRows: View {
+    let list: PaginatedList<BridgePhoneReleaseRow>
+
+    @State
+    private var rowHeight: CGFloat?
+
+    var body: some View {
+        LazyVStack(spacing: 0) {
+            ForEach(0..<list.positionCount, id: \.self) { position in
+                row(list.row(at: position))
+                    .measuresRow(into: $rowHeight)
+                    .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
+                        await list.holdPage(containing: position)
+                    }
+            }
         }
+        .fitsWindow(of: list, rowHeight: rowHeight)
     }
 
     @ViewBuilder
-    private var list: some View {
-        switch (releases.state, counts.state) {
-        case (.failed(let error), _), (_, .failed(let error)):
-            SettingsReadFailure(error: error, retry: retry)
-        case (.loaded(let rows), .loaded(let counts)):
-            LazyVStack(alignment: .leading, spacing: 0) {
-                IosListHeading(Text(verbatim: summary(counts)), quiet: true)
-                if rows.isEmpty {
-                    IosContentUnavailable(Text("No releases"))
-                        .iosFillsScreen()
-                }
-                ForEach(rows, id: \.releaseId) { release in
-                    IosLibraryRow(
-                        title: release.title,
-                        subtitle: FactList.joined([
-                            release.artistLine.text, release.totalSize.fileSizeText,
-                        ]),
-                        trailing: release.place.words,
-                        art: .cover(release.cover.map(ImageContent.libraryImage)),
-                        action: nil
-                    )
-                }
-            }
-        case (.loading, _), (_, .loading):
-            EmptyView()
+    private func row(_ release: BridgePhoneReleaseRow?) -> some View {
+        if let release {
+            IosLibraryRow(
+                title: release.title,
+                subtitle: FactList.joined([
+                    release.artistLine.text, release.totalSize.fileSizeText,
+                ]),
+                trailing: release.place.words,
+                art: .cover(release.cover.map(ImageContent.libraryImage)),
+                action: nil
+            )
         }
-    }
-
-    /// "8 releases · 3.1 GB".
-    private func summary(_ counts: BridgePhoneReleaseCounts) -> String {
-        FactList.joined([
-            String(localized: "\(Int(counts.releases)) releases"),
-            counts.totalSize.fileSizeText,
-        ])
-    }
-
-    private func retry() {
-        releases.retry()
-        counts.retry()
+        else {
+            Color.clear.frame(height: rowHeight ?? ThemeSize.hitTarget)
+        }
     }
 }
 

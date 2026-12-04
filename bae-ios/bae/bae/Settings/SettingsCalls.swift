@@ -18,13 +18,10 @@ final class SettingsCalls: Sendable, Observable {
     let downloadList: @Sendable () -> BridgeListQueries<BridgeDownloadOp>
     /// Queue every failed pin again.
     let retryDownloads: @Sendable () async throws -> Void
-    /// The Releases page's rows under a filter, by album title.
-    let phoneReleases:
-        @MainActor @Sendable (BridgePhoneReleaseFilter) -> PulledValues<[BridgePhoneReleaseRow]>
-    /// How many releases the Releases page shows under a filter, and their
-    /// files' total size.
-    let phoneReleaseCounts:
-        @MainActor @Sendable (BridgePhoneReleaseFilter) -> PulledValues<BridgePhoneReleaseCounts>
+    /// The Releases page's rows under a filter, by album title, and the
+    /// count of them with their files' total size.
+    let phoneReleaseList:
+        @Sendable (BridgePhoneReleaseFilter) -> BridgeListQueries<BridgePhoneReleaseRow>
 
     init(
         libraryName: @escaping @MainActor @Sendable () -> PulledValues<String>,
@@ -36,12 +33,9 @@ final class SettingsCalls: Sendable, Observable {
         downloadCounts: @escaping @MainActor @Sendable () -> PulledValues<BridgeDownloadCounts>,
         downloadList: @escaping @Sendable () -> BridgeListQueries<BridgeDownloadOp>,
         retryDownloads: @escaping @Sendable () async throws -> Void,
-        phoneReleases:
-            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
-            -> PulledValues<[BridgePhoneReleaseRow]>,
-        phoneReleaseCounts:
-            @escaping @MainActor @Sendable (BridgePhoneReleaseFilter)
-            -> PulledValues<BridgePhoneReleaseCounts>
+        phoneReleaseList:
+            @escaping @Sendable (BridgePhoneReleaseFilter)
+            -> BridgeListQueries<BridgePhoneReleaseRow>
     ) {
         self.libraryName = libraryName
         self.ratingSystems = ratingSystems
@@ -51,8 +45,7 @@ final class SettingsCalls: Sendable, Observable {
         self.downloadCounts = downloadCounts
         self.downloadList = downloadList
         self.retryDownloads = retryDownloads
-        self.phoneReleases = phoneReleases
-        self.phoneReleaseCounts = phoneReleaseCounts
+        self.phoneReleaseList = phoneReleaseList
     }
 
     convenience init(handle: AppHandle) {
@@ -76,11 +69,17 @@ final class SettingsCalls: Sendable, Observable {
                 )
             },
             retryDownloads: { try await handle.retryDownloads() },
-            phoneReleases: { filter in
-                PulledValues(handle.subscribePhoneReleases(filter: filter))
-            },
-            phoneReleaseCounts: { filter in
-                PulledValues(handle.subscribePhoneReleaseCounts(filter: filter))
+            phoneReleaseList: { filter in
+                BridgeListQueries(
+                    handle: handle,
+                    list: .phoneReleases(filter: filter),
+                    rows: { rows in
+                        guard case .phoneReleases(let releases) = rows else {
+                            preconditionFailure("the release list delivered rows of another list")
+                        }
+                        return releases
+                    }
+                )
             }
         )
     }

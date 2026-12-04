@@ -192,6 +192,20 @@
     <string name="storage_clear_cache">ניקוי המטמון</string>
     <string name="storage_keep_up_to">לשמור עד</string>
     <string name="storage_cache_note">bae שומר כאן רצועות שהשמעת מהענן, עטיפות ותמונות, ומוריד אותן שוב כשאתה משמיע או פותח אותן.</string>
+    <string name="storage_releases">הוצאות</string>
+    <string name="releases_filter_all">הכול</string>
+    <string name="releases_filter_pinned">מוצמד</string>
+    <string name="releases_filter_not_pinned">לא מוצמד</string>
+    <string name="releases_none">אין הוצאות</string>
+    <string name="releases_load_failed">לא ניתן לקרוא את ההוצאות.</string>
+    <string name="release_place_pinned">מוצמד</string>
+    <string name="release_place_in_cloud">בענן</string>
+    <string name="release_place_on_another_device">במכשיר אחר</string>
+    <plurals name="releases_count">
+        <item quantity="one">מהדורה אחת</item>
+        <item quantity="two">שתי מהדורות</item>
+        <item quantity="other">%1$d מהדורות</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">לשאול לפני ביטול הצמדה</string>
     <string name="storage_ask_before_unpinning_note">ביטול הצמדה מסיר מיד את קבצי המהדורה מהטלפון הזה</string>
     <string name="storage_pinned_note">מהדורות מוצמדות נשארות שלמות בטלפון הזה להשמעה ללא חיבור, ואינן נספרות במטמון.</string>

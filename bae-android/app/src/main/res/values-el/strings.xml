@@ -192,6 +192,19 @@
     <string name="storage_clear_cache">Εκκαθάριση προσωρινής μνήμης</string>
     <string name="storage_keep_up_to">Διατήρηση έως</string>
     <string name="storage_cache_note">Το bae κρατά εδώ τα κομμάτια που παίξατε από το cloud, τα εξώφυλλα και τις εικόνες, και τα κατεβάζει ξανά όταν τα παίζετε ή τα ανοίγετε.</string>
+    <string name="storage_releases">Κυκλοφορίες</string>
+    <string name="releases_filter_all">Όλα</string>
+    <string name="releases_filter_pinned">Καρφιτσωμένα</string>
+    <string name="releases_filter_not_pinned">Μη καρφιτσωμένα</string>
+    <string name="releases_none">Καμία κυκλοφορία</string>
+    <string name="releases_load_failed">Δεν ήταν δυνατή η ανάγνωση των κυκλοφοριών.</string>
+    <string name="release_place_pinned">Καρφιτσωμένα</string>
+    <string name="release_place_in_cloud">Στο cloud</string>
+    <string name="release_place_on_another_device">Σε άλλη συσκευή</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d κυκλοφορία</item>
+        <item quantity="other">%1$d κυκλοφορίες</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Ερώτηση πριν το ξεκαρφίτσωμα</string>
     <string name="storage_ask_before_unpinning_note">Το ξεκαρφίτσωμα αφαιρεί αμέσως τα αρχεία μιας κυκλοφορίας από αυτό το τηλέφωνο</string>
     <string name="storage_pinned_note">Οι καρφιτσωμένες κυκλοφορίες μένουν ολόκληρες σε αυτό το τηλέφωνο για αναπαραγωγή εκτός σύνδεσης και δεν προσμετρώνται στην προσωρινή μνήμη.</string>

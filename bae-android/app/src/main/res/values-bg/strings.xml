@@ -188,6 +188,19 @@
     <string name="storage_clear_cache">Изчисти кеша</string>
     <string name="storage_keep_up_to">Задръж до</string>
     <string name="storage_cache_note">bae пази тук парчетата, които сте пускали от облака, обложките и снимките, и ги изтегля отново, когато ги пуснете или отворите.</string>
+    <string name="storage_releases">Издания</string>
+    <string name="releases_filter_all">Всички</string>
+    <string name="releases_filter_pinned">Закачено</string>
+    <string name="releases_filter_not_pinned">Незакачено</string>
+    <string name="releases_none">Няма издания</string>
+    <string name="releases_load_failed">Изданията не можаха да бъдат прочетени.</string>
+    <string name="release_place_pinned">Закачено</string>
+    <string name="release_place_in_cloud">В облака</string>
+    <string name="release_place_on_another_device">На друго устройство</string>
+    <plurals name="releases_count">
+        <item quantity="one">%1$d издание</item>
+        <item quantity="other">%1$d издания</item>
+    </plurals>
     <string name="storage_ask_before_unpinning">Питай преди откачване</string>
     <string name="storage_ask_before_unpinning_note">Откачването премахва файловете на изданието от този телефон веднага</string>
     <string name="storage_pinned_note">Закачените издания остават цели на този телефон за слушане офлайн и не се броят към кеша.</string>
