@@ -54,6 +54,10 @@ struct IosGalleryStrip: View {
                             }
                             .frame(height: Self.height)
                         }
+                        // One element for each group, so that VoiceOver reads
+                        // a group's name before its thumbnails, then the next
+                        // group, as the board lists them.
+                        .accessibilityElement(children: .contain)
                     }
                 }
                 .padding(.vertical, ThemeSpace.compact)
