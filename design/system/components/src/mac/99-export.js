@@ -16,7 +16,7 @@
     MacTransferReadout: MacTransferReadout, MacFileRow: MacFileRow, MacFileDetails: MacFileDetails, MacNotice: MacNotice, MacErrorDetails: MacErrorDetails, MacPopover: MacPopover,
     MacActivity: MacActivity, MacImportSidebar: MacImportSidebar, MacImportGroupHeader: MacImportGroupHeader, MacImportRow: MacImportRow, MacImportFolderLine: MacImportFolderLine, MacReleaseEditor: MacReleaseEditor,
     MacInvalidCandidateCard: MacInvalidCandidateCard, MacReleaseGroup: MacReleaseGroup, MacImportDestination: MacImportDestination, MacImportTable: MacImportTable, MacImportImages: MacImportImages, MacReleaseFiles: MacReleaseFiles,
-    MacImportTrackRow: MacImportTrackRow, MacImportSheetCaption: MacImportSheetCaption, MacFindOnline: MacFindOnline, MacIdentifierBand: MacIdentifierBand, MacPressingTable: MacPressingTable, MacReleaseCard: MacReleaseCard,
+    MacImportTrackRow: MacImportTrackRow, MacImportSheetCaption: MacImportSheetCaption, MacImportQueuedLine: MacImportQueuedLine, MacFindOnline: MacFindOnline, MacIdentifierBand: MacIdentifierBand, MacPressingTable: MacPressingTable, MacReleaseCard: MacReleaseCard,
     MacPressingRow: MacPressingRow, MacNarrowedOut: MacNarrowedOut, MacPressingNote: MacPressingNote, MacImportBulk: MacImportBulk, MacModal: MacModal, MacModalHeader: MacModalHeader, MacCoverGallery: MacCoverGallery, MacLightbox: MacLightbox,
     MacStorageBand: MacStorageBand, MacWelcomeActions: MacWelcomeActions, MacWelcomeLibraries: MacWelcomeLibraries, MacWelcomeHome: MacWelcomeHome, MacRestoreCode: MacRestoreCode, MacCloudHome: MacCloudHome,
     MacS3KeyFields: MacS3KeyFields, MacS3Form: MacS3Form, MacFolderPicker: MacFolderPicker, MacInviteFields: MacInviteFields, MacSyncStatus: MacSyncStatus, MacSavePanelFormat: MacSavePanelFormat,

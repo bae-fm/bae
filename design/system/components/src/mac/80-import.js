@@ -329,6 +329,10 @@
     // The drawn halves are hidden from assistive technology; the whole name, which they read as one, is there but takes no room.
     return h('span', { style: { display: 'flex', minWidth: 0, whiteSpace: 'pre', position: 'relative' } }, h('span', { 'aria-hidden': true, className: 'bae-ellipsis', style: { flex: '0 1 auto', minWidth: 0 } }, t.slice(0, at)), h('span', { 'aria-hidden': true, style: { flex: 'none' } }, t.slice(at)), h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, t));
   }
+  // What the import pane says while its import waits in line: a clock and the words, in secondary text, where a running import draws its step and bar.
+  function MacImportQueuedLine(props) {
+    return h('div', { className: 'bae-m-iqueued bae-muted' }, h(Glyph, { set: 'mac', name: 'clock', size: 13, frame: [15, 15] }), props.label || 'Queued to import');
+  }
   // A CUE sheet's caption: the pop-up of which side or disc the sheet is on (Side A on a record or cassette, Disc 1 elsewhere), CUE, the sheet's name (a button that opens it in the viewer), → and the pop-up of the audio its FILE line is bound to.
   function MacImportSheetCaption(props) {
     return h('div', { className: 'bae-m-icue' },
