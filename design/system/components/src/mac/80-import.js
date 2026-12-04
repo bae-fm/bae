@@ -508,8 +508,17 @@
   // Several rows selected: the count, then the actions in groups, each with how many it applies to.
   function MacImportBulk(props) {
     // `to` puts Import's destination on Import's own line, before its count.
-    var row = function (label, n, strong, to) { return h(MacBulkActionRow, { key: label, label: label, count: n, strong: strong, to: to }); };
-    var grp = function (eyebrow, rows) { return h('div', { className: 'bae-m-bulkgrp' }, eyebrow ? h('div', { className: 'bae-m-eyebrowtxt', style: { padding: 'var(--space-related) var(--space-group) var(--space-line)' } }, eyebrow) : null, rows); };
+    // `offers`: "action:count" pairs, comma-separated; only these actions draw a row, with the count given, and a group with no row draws nothing, as the app draws what the selection offers. Left out, every action draws, which shows the whole card.
+    var offered = props.offers == null ? null : list(props.offers).map(function (o) { var p = o.split(':'); return { label: p[0], count: Number(p[1]) }; });
+    var row = function (label, n, strong, to) {
+      if (offered) { var o = offered.filter(function (x) { return x.label === label; })[0]; if (!o) return null; n = o.count; }
+      return h(MacBulkActionRow, { key: label, label: label, count: n, strong: strong, to: to });
+    };
+    var grp = function (eyebrow, rows) {
+      rows = rows.filter(Boolean);
+      if (!rows.length) return null;
+      return h('div', { className: 'bae-m-bulkgrp' }, eyebrow ? h('div', { className: 'bae-m-eyebrowtxt', style: { padding: 'var(--space-related) var(--space-group) var(--space-line)' } }, eyebrow) : null, rows);
+    };
     var n = Number(props.count || 5);
     return h('div', { className: 'bae-m-bulk' }, h('div', { className: 'bae-m-card', style: { width: 440, boxSizing: 'border-box', padding: 'var(--space-section)', display: 'flex', flexDirection: 'column', gap: 'var(--space-group)' } },
       h('div', { style: { font: 'var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans)' } }, n + ' selected'), h('div', { className: 'bae-muted' }, 'Each action applies only to eligible selected folders.'),

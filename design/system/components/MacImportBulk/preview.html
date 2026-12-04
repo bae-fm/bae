@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=1972 -->
+<!-- @dsCard section="macOS" group="Import" height=3000 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacImportBulk</title></head>
@@ -14,7 +14,10 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Several', pane(h(B.MacImportBulk, { count: 5, ready: 2 }))),
     W('To the cloud', pane(h(B.MacImportBulk, { count: 5, ready: 2, cloud: true, to: 'Cloud' }))),
-    W('Running', pane(h(B.MacImportBulk, { count: 5, ready: 2, running: 'Identify selected (5)' })))));
+    W('Running', pane(h(B.MacImportBulk, { count: 5, ready: 2, running: 'Identify selected (5)' }))),
+    W('Two folders', pane(h(B.MacImportBulk, { count: 2, offers: 'Import:1,Combine as one release:0,Reset to file metadata:2,Clear metadata:2,Skip selected:2,Reveal in Finder:2' }))),
+    W('Two folders, combinable', pane(h(B.MacImportBulk, { count: 2, offers: 'Import:2,Combine as one release:2,Reset to file metadata:2,Clear metadata:2,Skip selected:2,Reveal in Finder:2' }))),
+    W('Nothing offered', pane(h(B.MacImportBulk, { count: 2, offers: '' })))));
 </script>
 </body>
 </html>
