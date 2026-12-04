@@ -25,7 +25,7 @@ struct LibraryDetailSwitchTests {
             let first = try #require(run.recording.cardRows().first)
             _ = try await run.click(
                 card: first[0].title,
-                expecting: .detailOpened(first[0].title)
+                expecting: UiTestEvent.detailOpened
             )
             let switched = try await run.switching(to: first[1].title)
             var found = switched.clickedCardMoves()
@@ -61,7 +61,7 @@ struct LibraryDetailSwitchTests {
             // album, above it, is clicked.
             _ = try await run.click(
                 card: rows[1][0].title,
-                expecting: .detailOpened(rows[1][0].title)
+                expecting: UiTestEvent.detailOpened
             )
             let switched = try await run.switching(to: rows[0][0].title)
             var found = switched.clickedCardMoves()
@@ -88,7 +88,7 @@ struct LibraryDetailSwitchTests {
             let first = try #require(recording.cardRows().first?.first)
             _ = try await run.click(
                 card: first.title,
-                expecting: .detailOpened(first.title)
+                expecting: UiTestEvent.detailOpened
             )
             // Scroll until the open detail stands above the view.
             let pass = try #require(recording.passes().last)
@@ -124,7 +124,7 @@ extension GridWindow {
         let card = try #require(recording.card(title))
         let change = try await click(
             card: title,
-            expecting: .detailSwitched(title)
+            expecting: UiTestEvent.detailSwitched
         )
         let key = before.flatMap { pass in
             pass.slots.first {

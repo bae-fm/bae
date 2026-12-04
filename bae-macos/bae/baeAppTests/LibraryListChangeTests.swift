@@ -1,6 +1,5 @@
 import BaeKit
 import Foundation
-import QuartzCore
 import Testing
 
 @testable import bae
@@ -71,7 +70,7 @@ struct LibraryListChangeTests {
                 .title
             _ = try await run.click(
                 card: title,
-                expecting: .detailOpened(title)
+                expecting: UiTestEvent.detailOpened
             )
         }
     }
@@ -84,7 +83,6 @@ struct LibraryListChangeTests {
         try await GridWindow.open(size) { run in
             try await prepared(run, at: place, open: open)
             var found: [String] = []
-            var trace = ""
             for grouped in [true, false].prefix(open ? 1 : 2) {
                 let before = try #require(run.recording.passes().last)
                 let change = try await run.change(
@@ -94,7 +92,6 @@ struct LibraryListChangeTests {
                     },
                     perform: { try run.press("Group by artist", as: .checkBox) }
                 )
-                trace += change.trace + " || "
                 found += Self.problems(
                     grouped ? "group" : "ungroup",
                     change,
@@ -103,7 +100,7 @@ struct LibraryListChangeTests {
             }
             #expect(
                 found.isEmpty,
-                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / ")); passes: \(trace)"
+                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
         }
     }
@@ -122,57 +119,25 @@ struct LibraryListChangeTests {
             }
             try await prepared(run, at: place, open: open)
             var found: [String] = []
-            var trace = ""
             for step in ["down", "up"].prefix(open ? 1 : 2) {
                 let before = try #require(run.recording.passes().last)
                 let top = GridMotionChecks.topRow(before)
-                var pressed = ""
-                let started = CACurrentMediaTime()
-                let change: RecordedChange
-                do {
-                    change = try await run.change(
-                        until: { pass in
-                            GridMotionChecks.topRow(pass) != top
-                        },
-                        // The arrow's label names the direction the list
-                        // sorts in.
-                        perform: {
-                            let label =
-                                try run.has("Ascending")
-                                ? "Ascending" : "Descending"
-                            pressed = label
-                            try run.press(label)
-                        }
-                    )
-                }
-                catch {
-                    throw SortDidNotChange(
-                        pressed: pressed,
-                        top: top.joined(separator: ", "),
-                        titles: run.recording.cardRows().first?.map(\.title)
-                            ?? [],
-                        cause:
-                            "\(error); criteria \(run.session.albums.sortCriteria); controls \(((try? AccessibilityTree.read(of: run.window, subject: "the grid's window"))?.nodes ?? []).filter { [$0.title, $0.description].contains { $0?.contains("scend") == true } }.map { "\($0.role) \($0.title ?? "") \($0.description ?? "") at \($0.x),\($0.y) \($0.width)x\($0.height)" })"
-                    )
-                }
-                trace += change.trace + " || "
+                // The arrow's label names the direction the list sorts in now.
+                let label =
+                    run.session.albums.sortCriteria.first?.direction
+                        == .ascending ? "Ascending" : "Descending"
+                let change = try await run.change(
+                    until: { pass in
+                        GridMotionChecks.topRow(pass) != top
+                    },
+                    perform: { try run.press(label) }
+                )
                 found += Self.problems("sort \(step)", change, before: before)
             }
             #expect(
                 found.isEmpty,
-                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / ")); passes: \(trace)"
+                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
-        }
-    }
-
-    struct SortDidNotChange: Error, CustomStringConvertible {
-        let pressed: String
-        let top: String
-        let titles: [String]
-        let cause: String
-
-        var description: String {
-            "after pressing \(pressed), the top card stayed \(top), the first row shows \(titles): \(cause)"
         }
     }
 

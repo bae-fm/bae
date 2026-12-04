@@ -5,19 +5,6 @@ import Foundation
 extension MotionRecording {
     // MARK: Events
 
-    /// What the app announces once a change has finished showing, with the
-    /// album's title, or the section's name.
-    enum Event: Equatable {
-        case gridReady
-        case detailOpened(String)
-        case detailClosed(String)
-        case detailSwitched(String)
-        case sidePaneOpened
-        case sidePaneClosed
-        case sectionShown(String)
-        case scrollRested
-    }
-
     /// How many events there are now: the point a test waits after.
     func mark() -> Int { recorder.events.count }
 
@@ -30,28 +17,8 @@ extension MotionRecording {
     }
 
     /// Whether `event` is among the events after the first `mark`.
-    func has(_ event: Event, since mark: Int = 0) -> Bool {
-        let ids = albumIds()
-        let announced: UiTestEvent
-        switch event {
-        case .gridReady: announced = .gridReady
-        case .detailOpened(let title):
-            guard let id = ids[title] else { return false }
-            announced = .detailOpened(albumId: id)
-        case .detailClosed(let title):
-            guard let id = ids[title] else { return false }
-            announced = .detailClosed(albumId: id)
-        case .detailSwitched(let title):
-            guard let id = ids[title] else { return false }
-            announced = .detailSwitched(albumId: id)
-        case .sidePaneOpened: announced = .sidePaneOpened
-        case .sidePaneClosed: announced = .sidePaneClosed
-        case .sectionShown(let section):
-            announced = .sectionShown(section: section)
-        case .scrollRested: announced = .scrollRested
-        }
-        return recorder.events.dropFirst(mark)
-            .contains { $0.event == announced }
+    func has(_ event: UiTestEvent, since mark: Int = 0) -> Bool {
+        recorder.events.dropFirst(mark).contains { $0.event == event }
     }
 
     /// Whether the last event after the first `mark` events is a detail that
@@ -67,7 +34,7 @@ extension MotionRecording {
     /// whenever it arrived: the recorder keeps every event the app has
     /// announced. The failure says what the app announced instead.
     func waitFor(
-        _ event: Event,
+        _ event: UiTestEvent,
         since mark: Int = 0,
         within seconds: Double = 5
     ) async throws {

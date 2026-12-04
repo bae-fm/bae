@@ -81,7 +81,7 @@ struct LibraryDetailMotionTests {
             let key = try #require(recording.key(of: opened, in: before))
             var change = try await run.click(
                 card: opened,
-                expecting: .detailOpened(opened)
+                expecting: UiTestEvent.detailOpened
             )
             var after = try #require(change.passes.last)
             found += Self.common("open", change, before: before, after: after)
@@ -104,7 +104,7 @@ struct LibraryDetailMotionTests {
             let besideKey = try #require(recording.key(of: beside, in: before))
             change = try await run.click(
                 card: beside,
-                expecting: .detailSwitched(beside)
+                expecting: UiTestEvent.detailSwitched
             )
             after = try #require(change.passes.last)
             found += Self.common("switch", change, before: before, after: after)
@@ -114,7 +114,7 @@ struct LibraryDetailMotionTests {
             before = try #require(recording.passes().last)
             change = try await run.click(
                 card: beside,
-                expecting: .detailClosed(beside)
+                expecting: UiTestEvent.detailClosed
             )
             after = try #require(change.passes.last)
             found += Self.common("close", change, before: before, after: after)

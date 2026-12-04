@@ -25,7 +25,7 @@ struct LibraryPanelMotionTests {
             let title = "Album 00"
             let opened = try await run.click(
                 card: title,
-                expecting: .detailOpened(title),
+                expecting: UiTestEvent.detailOpened,
                 pictures: true
             )
             let rest = try #require(opened.passes.last)
@@ -51,7 +51,7 @@ struct LibraryPanelMotionTests {
             // The open card, clicked again, closes the detail.
             let closed = try await run.click(
                 card: title,
-                expecting: .detailClosed(title),
+                expecting: UiTestEvent.detailClosed,
                 pictures: true
             )
             found += closed.offTop("close", panel: panel, x: x, inset: inset)

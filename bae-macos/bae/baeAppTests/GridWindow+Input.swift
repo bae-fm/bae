@@ -77,18 +77,6 @@ extension GridWindow {
         )
     }
 
-    /// Whether the accessibility tree lists an enabled control of `role`
-    /// named `name`.
-    func has(_ name: String, as role: Role = .button) throws -> Bool {
-        try AccessibilityTree.read(of: window, subject: "the grid's window")
-            .nodes
-            .contains {
-                $0.role == role.rawValue && $0.enabled
-                    && [$0.title, $0.description, $0.titleElementWords]
-                        .contains(name)
-            }
-    }
-
     struct ControlMissing: Error, CustomStringConvertible {
         let name: String
         let role: Role
@@ -113,7 +101,7 @@ extension GridWindow {
         )
         let box = scrollView.convert(scrollView.bounds, to: nil)
         let primary = try #require(NSScreen.screens.first).frame
-        let before = scrollView.contentView.bounds.origin.y
+        let before = recording.passes().last?.offset
         let location = CGPoint(
             x: box.midX,
             y: primary.maxY - box.midY
@@ -137,11 +125,12 @@ extension GridWindow {
             let event = try #require(NSEvent(cgEvent: wheel))
             window.sendEvent(event)
             if phase == 2 {
+                // The grid draws a pass at the new offset.
                 try await Wait.until(
-                    "the wheel at \(event.locationInWindow) of \(box) (event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)) to move the grid from \(before)",
+                    "the wheel at \(event.locationInWindow) of \(box) (event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)) to move the grid from \(String(describing: before))",
                     within: 3
                 ) {
-                    scrollView.contentView.bounds.origin.y != before
+                    recording.passes().last?.offset != before
                 }
             }
         }

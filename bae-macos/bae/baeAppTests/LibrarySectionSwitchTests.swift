@@ -22,7 +22,7 @@ struct LibrarySectionSwitchTests {
             let first = try #require(run.recording.cardRows().first?.first)
             _ = try await run.click(
                 card: first.title,
-                expecting: .detailOpened(first.title)
+                expecting: UiTestEvent.detailOpened
             )
             // The detail stands open at its height once its spring ends.
             try await Wait.until("the detail to open and rest", within: 10) {
@@ -34,7 +34,9 @@ struct LibrarySectionSwitchTests {
             let open = try #require(openPass.detail)
             #expect(open.height > 40, "the detail opened")
 
-            _ = try await run.change(expecting: .sectionShown("import")) {
+            _ = try await run.change(
+                expecting: .sectionShown(section: "import")
+            ) {
                 try run.press("Import", as: .tab)
             }
             // The library is built again: its grid shows its first rows.

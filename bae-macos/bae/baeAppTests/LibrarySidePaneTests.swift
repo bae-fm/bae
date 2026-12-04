@@ -53,7 +53,7 @@ struct LibrarySidePaneTests {
                     .title
                 _ = try await run.click(
                     card: title,
-                    expecting: .detailOpened(title)
+                    expecting: UiTestEvent.detailOpened
                 )
             }
             let start = try #require(recording.passes().last)

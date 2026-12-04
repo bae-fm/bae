@@ -84,10 +84,10 @@ struct LibraryClickSequenceTests {
             // The person's second click comes 0.15 s after the first.
             try await Task.sleep(for: .seconds(0.15))
             try await run.click(card: cards[1].title)
-            let title = cards[1].title
+            let id = try run.albumId(of: cards[1].title)
             try await Wait.until("the detail to open under the second card") {
-                (recording.has(.detailOpened(title), since: mark)
-                    || recording.has(.detailSwitched(title), since: mark))
+                (recording.has(.detailOpened(albumId: id), since: mark)
+                    || recording.has(.detailSwitched(albumId: id), since: mark))
                     && recording.passes().last?.motion == false
             }
             let passes = recording.passes().filter { $0.time >= time }
@@ -158,11 +158,11 @@ struct LibraryClickSequenceTests {
             // The same clicks a second apart: close, then open.
             _ = try await run.click(
                 card: first.title,
-                expecting: .detailClosed(first.title)
+                expecting: UiTestEvent.detailClosed
             )
             _ = try await run.click(
                 card: first.title,
-                expecting: .detailOpened(first.title)
+                expecting: UiTestEvent.detailOpened
             )
             let slow = try #require(recording.passes().last)
             found += Self.differences(fast, from: slow)

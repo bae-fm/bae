@@ -120,24 +120,6 @@ extension MotionRecorder.Pass {
 }
 
 extension MotionRecorder.Frame {
-    /// The part `rect` of the picture, as PNG data.
-    func png(of rect: CGRect) -> Data? {
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-            let part = image.cropping(to: rect),
-            let data = CFDataCreateMutable(nil, 0),
-            let destination = CGImageDestinationCreateWithData(
-                data,
-                "public.png" as CFString,
-                1,
-                nil
-            )
-        else { return nil }
-        CGImageDestinationAddImage(destination, part, nil)
-        CGImageDestinationFinalize(destination)
-        return data as Data
-    }
-
     /// The window's pixels, `width` by `height` points, as RGB bytes
     /// from the top left.
     func pixels() -> MotionRecording.Pixels? {

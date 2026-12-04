@@ -46,9 +46,8 @@ struct LibraryHeadingTests {
                 recording.recorder.events.dropFirst(mark)
                     .first { $0.event == .scrollRested }
             )
-            // The grid's passes and the heading have nothing left to draw
-            // once the run loop has idled twice with the same passes.
-            try await Wait.untilSteady { recording.passes().count }
+            // The window has drawn the last pass that moved anything.
+            try await recording.picturesCatchUp()
             // From the pass before the scroll, which the first move differs
             // from.
             let all = recording.passes()

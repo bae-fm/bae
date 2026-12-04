@@ -59,20 +59,18 @@ enum GridHost {
             }
         }
         catch {
-            let log =
-                (try? String(
+            let log: String
+            do {
+                log = try String(
                     contentsOfFile: "/tmp/bae-app-tests/app.log",
                     encoding: .utf8
-                )) ?? "no log"
-            let environment = ProcessInfo.processInfo.environment
-            let home = NSHomeDirectory()
-            let found =
-                (try? FileManager.default.subpathsOfDirectory(
-                    atPath: "/tmp/bae-app-tests/home"
-                ))?
-                .prefix(40).joined(separator: ", ") ?? "none"
+                )
+            }
+            catch {
+                log = "no log: \(error)"
+            }
             let reason =
-                "\(error); HOME \(environment["HOME"] ?? "unset"), home \(home), BAE_UI_TESTING \(environment["BAE_UI_TESTING"] ?? "unset"), test keyring \(AppRuntime.usesTestKeyring(environment: environment)), files under the test home: \(found); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(log.suffix(4_000))"
+                "\(error); the screen is \(delegate.screen), the load error \(String(describing: delegate.loadError)); the app's log ends:\n\(log.suffix(4_000))"
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
@@ -180,6 +178,9 @@ final class GridWindow {
         )
         // Only this window's grid reports its passes.
         recorder.window = window
+        // The window shows at once, with no zoom, which the recording and the
+        // grid's passes would catch half done.
+        window.animationBehavior = .none
         controller.showWindow(nil)
         recorder.record(window)
         self.target = target
@@ -213,7 +214,10 @@ final class GridWindow {
         let uiStore = target.uiStore
         let shown = recording.mark()
         uiStore.navigateToImport()
-        try await recording.waitFor(.sectionShown("import"), since: shown)
+        try await recording.waitFor(
+            .sectionShown(section: "import"),
+            since: shown
+        )
         session.resetAlbumGridForTesting()
         let back = recording.mark()
         uiStore.navigateToLibraryRoot()
@@ -241,7 +245,12 @@ final class GridWindow {
         // window lays out or reports again.
         window.contentViewController = nil
         MotionRecorder.current = nil
-        try? FileManager.default.removeItem(at: folder)
+        do {
+            try FileManager.default.removeItem(at: folder)
+        }
+        catch {
+            Issue.record(error, "the recording's folder was not removed")
+        }
         for restore in cleanups.reversed() { restore() }
         let uiStore = target.uiStore
         let session = target.libraryBrowseSession
@@ -254,11 +263,19 @@ final class GridWindow {
         }
         session.resetAlbumGridForTesting()
         // The views of the closed window go before the next window opens.
-        try? await Wait.nextIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line
-        )
+        do {
+            try await Wait.nextIdle(
+                before: ContinuousClock.now.advanced(by: .seconds(5)),
+                file: #filePath,
+                line: #line
+            )
+        }
+        catch {
+            Issue.record(
+                error,
+                "the closed window's views did not go within 5 s"
+            )
+        }
     }
 
     // MARK: Library
