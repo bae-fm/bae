@@ -306,9 +306,9 @@ final class GridWindow {
 }
 
 extension LibraryBrowseSession {
-    /// Forgets what the album grid and the heading above it kept, as a
-    /// session that has not shown the library does: a grid test starts each
-    /// window from there.
+    /// Forgets what the album grid and the heading above the other pages
+    /// kept, as a session that has not shown the library does: a grid test
+    /// starts each window from there.
     func startGridFromNothing() {
         albumGrid = AlbumGridState()
         headerCollapse.reportScroll(offset: 0)

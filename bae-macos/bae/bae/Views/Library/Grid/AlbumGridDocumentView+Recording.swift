@@ -30,7 +30,7 @@
                     time: CACurrentMediaTime(),
                     seconds: CACurrentMediaTime() - began,
                     offset: scroll.contentView.bounds.origin.y,
-                    shift: viewport.shift(visibleHeight: visible.height),
+                    shift: viewport.shift(),
                     motion: motion != nil,
                     visible: fromTop(visible),
                     anchor: anchor,

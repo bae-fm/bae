@@ -16,11 +16,48 @@ struct AlbumGridScrollState: Equatable {
     var offset: CGFloat = 0
 }
 
+/// The grid's area under the window's title bar: the library's heading at
+/// its top, as tall as its collapse makes it, and the grid's scroll view under
+/// it, which reaches `albumGridRingReach` up over the heading's last points.
+/// The heading collapses as the grid scrolls through its first points, so the
+/// height the scroll view shows depends on the scroll offset.
+struct AlbumGridArea: Equatable {
+    /// The area's height, the heading's included.
+    let height: CGFloat
+    /// The heading's height at its full size.
+    let openHeading: CGFloat
+    /// The heading's height once it has collapsed.
+    let collapsedHeading: CGFloat
+    /// The screen's pixels per point.
+    let scale: CGFloat
+
+    /// The heading's height at `collapse`, 0 at its full size and 1
+    /// collapsed: the grid moves the heading between its two heights in a
+    /// straight line, as it moves the cards, in whole pixels. The scroll
+    /// view stands under the heading, and AppKit moves a scroll view's offset
+    /// to whole pixels of the window: a scroll view that started between two
+    /// pixels would move the offset the grid set.
+    func headingHeight(collapse: CGFloat) -> CGFloat {
+        let height = openHeading + (collapsedHeading - openHeading) * collapse
+        return (height * scale).rounded() / scale
+    }
+
+    /// The height the scroll view shows under the heading at `collapse`.
+    func visibleHeight(collapse: CGFloat) -> CGFloat {
+        height - headingHeight(collapse: collapse) + albumGridRingReach
+    }
+}
+
 /// What the grid sets for its rows: its content's height, the offset that
-/// keeps the anchor where it is on screen, and the span of the rows to build.
+/// keeps the anchor where it is on screen, how far the heading collapses at
+/// that offset, and the span of the rows to build.
 struct AlbumGridPlaced: Equatable {
     let contentHeight: CGFloat
     let offset: CGFloat
+    /// How far the heading above the grid collapses at `offset`.
+    let collapse: CGFloat
+    /// The height the scroll view shows under the heading at `collapse`.
+    let visibleHeight: CGFloat
     /// The span of the rows, from the top of the first row, whose slots the
     /// grid builds: the visible area and a margin around it.
     let builtSpan: ClosedRange<CGFloat>
@@ -53,26 +90,20 @@ enum AlbumGridEvent: Equatable {
 /// The pure core of the grid's scroll: no SwiftUI and no AppKit, only values
 /// and functions.
 enum AlbumGridPlace {
-    /// Where the grid puts its content and scroll for `state` over `rows`,
-    /// showing `visibleHeight` points: the anchor at the place it had on
-    /// screen, or the offset in `state` when the rows hold no slot the anchor
-    /// names.
+    /// Where the grid puts its content and scroll for `state` over `rows`
+    /// in `area`: the anchor at the place it had on screen, or the offset in
+    /// `state` when the rows hold no slot the anchor names, as far as the
+    /// content's start and end allow, with the heading collapsed as far as
+    /// that offset collapses it.
     static func place(
         _ state: AlbumGridScrollState,
         rows: AlbumGridRows,
         layout: AlbumGridLayout,
-        visibleHeight: CGFloat
+        area: AlbumGridArea
     ) -> AlbumGridPlaced {
-        let end = max(0, rows.contentHeight - visibleHeight)
         let anchored = state.anchor.flatMap { anchor in
             let offset = layout.index(of: anchor.slot)
-                .flatMap {
-                    rows.offset(
-                        ofSlot: $0,
-                        delta: anchor.delta,
-                        visibleHeight: visibleHeight
-                    )
-                }
+                .flatMap { rows.offset(ofSlot: $0, delta: anchor.delta) }
             if offset == nil {
                 albumGridPlaceLogger.warning(
                     "The rows hold no place for the slot on top, \(String(describing: anchor.slot)); the scroll stays at its offset"
@@ -80,12 +111,64 @@ enum AlbumGridPlace {
             }
             return offset
         }
-        let offset = anchored ?? min(max(0, state.offset), end)
+        let settled = settle(
+            anchored ?? state.offset,
+            contentHeight: rows.contentHeight,
+            area: area
+        )
+        let visibleHeight = area.visibleHeight(collapse: settled.collapse)
         return AlbumGridPlaced(
             contentHeight: rows.contentHeight,
-            offset: offset,
-            builtSpan: builtSpan(offset: offset, visibleHeight: visibleHeight)
+            offset: settled.offset,
+            collapse: settled.collapse,
+            visibleHeight: visibleHeight,
+            builtSpan: builtSpan(
+                offset: settled.offset,
+                visibleHeight: visibleHeight
+            )
         )
+    }
+
+    /// How far the heading collapses with the grid scrolled `offset` points.
+    static func collapse(atOffset offset: CGFloat) -> CGFloat {
+        CGFloat(HeaderCollapse.progress(atOffset: Double(offset)))
+    }
+
+    /// The offset nearest `target` that the content's start and end allow in
+    /// `area`, and how far the heading collapses there. The heading collapses
+    /// as the offset grows, and the room it gives the scroll view moves the
+    /// content's end, which stops the offset: the two are worked out
+    /// together. The offset the end allows shrinks as the heading collapses,
+    /// so `collapse(atOffset: offset(at: c)) - c` falls as the collapse `c`
+    /// grows, and is 0 at one collapse, which halving the range finds.
+    static func settle(
+        _ target: CGFloat,
+        contentHeight: CGFloat,
+        area: AlbumGridArea
+    ) -> (offset: CGFloat, collapse: CGFloat) {
+        func offset(at collapse: CGFloat) -> CGFloat {
+            let end = contentHeight - area.visibleHeight(collapse: collapse)
+            return min(max(0, target), max(0, end))
+        }
+        func excess(_ collapse: CGFloat) -> CGFloat {
+            self.collapse(atOffset: offset(at: collapse)) - collapse
+        }
+        if excess(0) <= 0 { return (offset(at: 0), 0) }
+        if excess(1) >= 0 { return (offset(at: 1), 1) }
+        var low: CGFloat = 0
+        var high: CGFloat = 1
+        // Each step halves the range: 30 leave it under a billionth.
+        for _ in 0..<30 {
+            let middle = (low + high) / 2
+            if excess(middle) > 0 {
+                low = middle
+            }
+            else {
+                high = middle
+            }
+        }
+        let collapse = (low + high) / 2
+        return (offset(at: collapse), collapse)
     }
 
     /// The span of the rows to build around `offset`: whole steps of half a

@@ -1,34 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// The album grid's scroll view: an AppKit scroll view the grid owns, whose
-/// document draws the slots (`AlbumGridDocumentView`), so that a change of
-/// the rows and the scroll offset that goes with it reach the screen in one
-/// layout pass.
-struct AlbumGridScrollView: NSViewRepresentable {
-    let viewport: AlbumGridViewport
-    /// The window's clock, which drives the grid's motions.
-    let clock: MotionClock
-    let input: AlbumGridInput
-
-    func makeNSView(context: Context) -> AlbumGridNSScrollView {
-        let scrollView = AlbumGridNSScrollView()
-        let document = AlbumGridDocumentView(clock: clock)
-        document.viewport = viewport
-        document.autoresizingMask = [.width]
-        scrollView.documentView = document
-        scrollView.attach(viewport)
-        return scrollView
-    }
-
-    func updateNSView(_ scrollView: AlbumGridNSScrollView, context: Context) {
-        scrollView.onEscape = input.onEscape
-        scrollView.document?.recorder = context.environment.motionRecorder
-        scrollView.document?
-            .take(input, hosted: context.environment.hostedEnvironment)
-    }
-}
-
 /// The scroll view, which tells the viewport how the person scrolls it and
 /// takes the keys the grid acts on.
 final class AlbumGridNSScrollView: NSScrollView {
@@ -67,20 +39,16 @@ final class AlbumGridNSScrollView: NSScrollView {
         super.keyDown(with: event)
     }
 
-    override func layout() {
-        // A change of the scroll view's size is a change of the visible
-        // area: the document lays its slots out again in this pass.
-        document?.needsLayout = true
-        super.layout()
-    }
-
+    /// Reports to `viewport` how the person scrolls, and gives it what
+    /// makes the grid lay out again (`requestLayout`).
     @MainActor
-    func attach(_ viewport: AlbumGridViewport) {
+    func attach(
+        _ viewport: AlbumGridViewport,
+        requestLayout: @escaping () -> Void
+    ) {
         self.viewport = viewport
         viewport.attached()
-        viewport.requestLayout = { [weak self] in
-            self?.document?.needsLayout = true
-        }
+        viewport.requestLayout = requestLayout
         viewport.beginMotion = { [weak self] kind in
             self?.document?.beginMotion(kind)
         }

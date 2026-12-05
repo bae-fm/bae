@@ -13,7 +13,6 @@ extension ShotScene {
         ) {
             MacLibraryHeading(
                 collapseProgress: 1,
-                fullWidth: false,
                 back: { EmptyView() },
                 trailing: {
                     // The preview's slot, as wide as its words: the heading
@@ -35,7 +34,6 @@ extension ShotScene {
         ) {
             MacLibraryHeading(
                 collapseProgress: 1,
-                fullWidth: false,
                 back: { MacBackButton(backTitle: "Artists", onBack: {}) },
                 trailing: { EmptyView() }
             )
@@ -49,7 +47,6 @@ extension ShotScene {
         ) {
             MacLibraryHeading(
                 collapseProgress: 1,
-                fullWidth: false,
                 back: {
                     MacBackButton(backTitle: "Low Tide Hours", onBack: {})
                 },
@@ -74,7 +71,6 @@ extension ShotScene {
         component(id, width: 580, height: 110) {
             MacLibraryHeading(
                 collapseProgress: collapse,
-                fullWidth: false,
                 back: { EmptyView() },
                 trailing: {
                     EmptyView()

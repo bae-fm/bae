@@ -36,14 +36,14 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// What the grid keeps while the library is out of view: the library
     /// session's, or the grid's own where no session gives one.
     var state: AlbumGridState?
+    /// The library's heading above the grid, collapsed by the share it is
+    /// given, which the grid places with its rows; none by default.
+    var heading: (CGFloat) -> AnyView = { _ in AnyView(EmptyView()) }
     @ViewBuilder
     let expansionContent: (_ albumId: String) -> ExpansionContent
 
     @State
     private var ownState = AlbumGridState()
-    /// Where the header above the grid hears of the grid's scroll.
-    @Environment(HeaderCollapse.self)
-    private var headerCollapse: HeaderCollapse?
     /// The recorder of the window's motion, when a test made one.
     @Environment(\.motionRecorder)
     private var motionRecorder
@@ -183,12 +183,13 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             let layout = cells(columnCount: metrics.columnCount)
             // swiftlint:disable:next redundant_discardable_let
             let _ = connectViewport()
-            AlbumGridScrollView(
+            AlbumGridView(
                 viewport: viewport,
                 clock: clock,
                 input: AlbumGridInput(
                     layout: layout,
                     metrics: metrics,
+                    heading: heading,
                     albumPlace: keptPlace,
                     slot: { cell in AnyView(slot(cell, metrics: metrics)) },
                     onBackgroundClick: {
@@ -307,15 +308,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 await show(target.reveal, at: target.place)
             }
         }
-        // The grid reaches up over the heading's last points, and its
-        // content starts that far down, so the open tile's ring, which
-        // stands 1.5 pt higher than a tile's padding, is not cut off at the
-        // scroll view's edge.
-        .padding(.top, -albumGridRingReach)
     }
 }
 
-/// How far the grid reaches up over the heading, and starts its content down.
+/// How far the grid's scroll view reaches up over the heading, and starts its
+/// content down, so the open tile's ring, which stands 1.5 pt higher than a
+/// tile's padding, is not cut off at the scroll view's edge.
 let albumGridRingReach: CGFloat = 2
 
 /// A card drawn at the width its slot has, which changes on each frame of an
@@ -684,8 +682,8 @@ extension MacAlbumGrid {
     /// Flashes the revealed track's row where it is in full view, as far as
     /// the scroll can bring it, which ends the reveal; otherwise scrolls it
     /// there. The grid measures the row again where it lays it out next: the
-    /// header above the grid folds away as the grid leaves its top, resizing
-    /// the grid under the scroll.
+    /// heading above the grid collapses as the scroll leaves the content's
+    /// top, which gives the scroll view another height.
     private func showRevealedRow(_ row: PlacedTrackRow) {
         guard let reveal, reveal.trackId == row.trackId else { return }
         guard let offset = row.scrollOffset else {
@@ -827,15 +825,10 @@ extension MacAlbumGrid {
         return (kept.albumId, place)
     }
 
-    /// The scroll moved: the header above the grid follows it, the card on
-    /// top is the one the grid keeps, and a reveal that scrolls may have
-    /// arrived.
+    /// The scroll moved: the card on top is the one the grid keeps, and a
+    /// reveal that scrolls may have arrived.
     private func moved(_ move: AlbumGridScroll) {
         followAnchor()
-        headerCollapse?
-            .reportScroll(
-                offset: min(max(move.offset, 0), move.offsets.upperBound)
-            )
         if let reveal {
             albumGridLogger.debug(
                 "reveal of \(reveal.albumId): scroll to \(move.offset)"

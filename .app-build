@@ -53,7 +53,7 @@ on design/system/assets/Artwork/ macos-shots-tests android-bridge android
 # passing app build of it ran them. The album grid's motion tests run inside
 # one started bae (baeAppTests), each in a window of its own, and read the
 # app's recording of that window.
-needs-tests bae-macos/bae/bae/Views/Library/Grid/ AlbumGridAnchorTests AlbumGridCellsTests AlbumGridResizeTests AlbumGridRevealTests AlbumGridRowsTests AlbumGridSelectionTests AlbumGridViewportRevealTests PlacedTrackRowTests LibraryClickSequenceTests LibraryClosePathsTests LibraryDetailMotionTests LibraryDetailSwitchTests LibraryFrameTimeTests LibraryHeadingTests LibraryListChangeTests LibraryPanelMotionTests LibraryPixelMotionTests LibrarySectionSwitchTests LibrarySidePaneTests
+needs-tests bae-macos/bae/bae/Views/Library/Grid/ AlbumGridAnchorTests AlbumGridCellsTests AlbumGridResizeTests AlbumGridRevealTests AlbumGridRowsTests AlbumGridSelectionTests AlbumGridViewportRevealTests PlacedTrackRowTests LibraryClickSequenceTests LibraryClosePathsTests LibraryDetailMotionTests LibraryDetailSwitchTests LibraryFrameTimeTests LibraryHeadingMotionTests LibraryHeadingTests LibraryListChangeTests LibraryPanelMotionTests LibraryPixelMotionTests LibrarySectionSwitchTests LibrarySidePaneTests
 # What each test line runs, which a --test run builds first: a test line
 # with no needs line of its own runs what its lane's line builds. A --shots
 # run builds its lane's line when the branch changes nothing its lane builds.

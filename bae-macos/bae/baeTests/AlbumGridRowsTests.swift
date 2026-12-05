@@ -257,8 +257,16 @@ struct AlbumGridAnchorTests {
         return (rows, layout)
     }
 
-    /// A viewport over `rowCount` rows of cards, laid out, showing 700
-    /// points scrolled to `offset`.
+    /// An area that shows 700 points of the rows, under no heading.
+    private let area = AlbumGridArea(
+        height: 700 - albumGridRingReach,
+        openHeading: 0,
+        collapsedHeading: 0,
+        scale: 2
+    )
+
+    /// A viewport over `rowCount` rows of cards, laid out in `area`,
+    /// showing 700 points scrolled to `offset`.
     private func viewport(
         rowCount: Int = 20,
         open: Int? = nil,
@@ -266,6 +274,7 @@ struct AlbumGridAnchorTests {
     ) -> AlbumGridViewport {
         let viewport = AlbumGridViewport()
         viewport.visibleHeight = 700
+        viewport.area = area
         lay(viewport, rowCount: rowCount, open: open)
         viewport.scrolled(to: offset)
         return viewport
@@ -295,6 +304,7 @@ struct AlbumGridAnchorTests {
     func scrollSetsAnchor() {
         let viewport = AlbumGridViewport()
         viewport.visibleHeight = 700
+        viewport.area = area
         lay(viewport, rowCount: 20, open: nil)
         #expect(viewport.anchor == nil)
         viewport.scrolled(to: albumGridRingReach + pitch * 3 + 10)
@@ -475,7 +485,7 @@ extension AlbumGridAnchorTests {
             state,
             rows: after.0,
             layout: after.1,
-            visibleHeight: 700
+            area: area
         )
         // The rows stand lifted by how far the anchor's place moved.
         let shift = placed.offset - offset
@@ -519,7 +529,7 @@ extension AlbumGridAnchorTests {
             moved,
             rows: rows.0,
             layout: rows.1,
-            visibleHeight: 700
+            area: area
         )
         #expect(placed.offset == albumGridRingReach + pitch * 4 + 10)
     }

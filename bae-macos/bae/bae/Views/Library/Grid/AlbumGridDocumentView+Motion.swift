@@ -44,17 +44,27 @@ extension AlbumGridDocumentView {
         )
     }
 
+    /// Where the heading stands in this pass: at `collapse` and `inset`,
+    /// where the change ends or the grid rests, or while a change runs, as
+    /// far along its way there from where it stood as the cards are along
+    /// theirs.
+    func heading(settled collapse: CGFloat, inset: CGFloat, reached: CGFloat)
+        -> AlbumGridHeadingPlace
+    {
+        let end = AlbumGridHeadingPlace(collapse: collapse, inset: inset)
+        guard let motion else { return end }
+        return motion.heading(to: end, reached: reached)
+    }
+
     /// Starts the animated change `pending` records, now that the rows have
     /// changed.
     func startMotion(
         _ pending: AlbumGridPendingMotion,
         rows: AlbumGridRows,
         input: AlbumGridInput,
-        viewport: AlbumGridViewport,
-        visibleHeight: CGFloat
+        viewport: AlbumGridViewport
     ) {
-        guard let placed = viewport.placed(visibleHeight: visibleHeight)
-        else { return }
+        guard let placed = viewport.placed() else { return }
         let shift = placed.offset - viewport.state.offset
         let reach = placed.builtSpan.upperBound - placed.builtSpan.lowerBound
         let from = oldFrames(
@@ -110,6 +120,7 @@ extension AlbumGridDocumentView {
             track: track,
             from: from,
             fromShift: pending.shift,
+            fromHeading: pending.heading,
             distance: distance
         )
         lateStart.begin()

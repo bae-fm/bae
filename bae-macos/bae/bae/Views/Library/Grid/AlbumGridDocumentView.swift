@@ -3,10 +3,13 @@ import BaeKit
 import SwiftUI
 
 /// What the grid's SwiftUI side gives its document: the slots, the columns
-/// they stand in, and the views that draw them.
+/// they stand in, the views that draw them, and the heading above them.
 struct AlbumGridInput {
     let layout: AlbumGridLayout
     let metrics: AlbumGridMetrics
+    /// The library's heading above the grid, collapsed by the share it is
+    /// given, 0 at its full size and 1 collapsed.
+    let heading: (CGFloat) -> AnyView
     /// Where core places the album the grid keeps on top.
     let albumPlace: (albumId: String, place: BridgeAlbumPlace)?
     /// The view that draws `cell`.
@@ -17,19 +20,24 @@ struct AlbumGridInput {
     let onEscape: () -> Bool
 }
 
-/// The scroll view's document: the grid's slots. Its layout pass is the one
-/// moment the grid changes anything the person sees: it measures the rows,
-/// places the anchor, and sets the document's height, every slot's frame and
+/// The scroll view's document: the grid's slots. Its pass (`pass`), which the
+/// grid's view runs as its layout pass, is the one moment the grid changes
+/// anything the person sees: it measures the rows, places the anchor, and
+/// sets the heading's collapse, the document's height, every slot's frame and
 /// the scroll offset in one call, so that one frame shows all of them.
 ///
 /// An animated change moves the slots between the frames they had and the
 /// frames the new rows give them, lifted by the shift that keeps the anchor
-/// where it is on screen, on a spring that a `MotionClock` runs; the scroll
-/// offset stays where it is until the animation ends.
+/// where it is on screen, and the heading between the collapse it had and
+/// the one the change ends at, on a spring that a `MotionClock` runs; the
+/// scroll offset stays where it is until the animation ends.
 final class AlbumGridDocumentView: NSView {
     override var isFlipped: Bool { true }
 
     weak var viewport: AlbumGridViewport?
+    /// The grid's view, which places the heading and this document's scroll
+    /// view, and runs the pass.
+    weak var gridView: AlbumGridNSView?
     let clock: MotionClock
     private let probes = AlbumGridRowProbes()
     var input: AlbumGridInput?
@@ -49,6 +57,8 @@ final class AlbumGridDocumentView: NSView {
     /// A detail's motion shows the places the slots started from in its
     /// first pass, and its spring begins at the frame after it.
     var lateStart = LateStart()
+    /// Where the last pass placed the heading.
+    private(set) var drawnHeading = AlbumGridHeadingPlace(collapse: 0, inset: 0)
     #if DEBUG
         /// The grid has shown its first rows, which a UI test waits for.
         var announcedReady = false
@@ -69,7 +79,7 @@ final class AlbumGridDocumentView: NSView {
         viewport?.inputArrived()
         inputCount += 1
         pending?.armed = true
-        needsLayout = true
+        gridView?.needsLayout = true
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -87,8 +97,9 @@ final class AlbumGridDocumentView: NSView {
             rows: viewport.rows,
             layout: viewport.layout,
             metrics: viewport.metrics,
-            shift: viewport.shift(visibleHeight: viewport.visibleHeight),
-            shown: slots.mapValues(\.frame)
+            shift: viewport.shift(),
+            shown: slots.mapValues(\.frame),
+            heading: drawnHeading
         )
         clock.refresh()
     }
@@ -99,29 +110,32 @@ final class AlbumGridDocumentView: NSView {
     }
 
     func tick() {
-        needsLayout = true
         #if DEBUG
             let began = CACurrentMediaTime()
             defer { recorder?.tick(began: began) }
         #endif
-        layoutSubtreeIfNeeded()
+        gridView?.needsLayout = true
+        gridView?.layoutSubtreeIfNeeded()
     }
 
     // MARK: Layout pass
 
-    override func layout() {
+    /// The grid's pass, in the grid view's layout pass: `area` is the grid's
+    /// area with the heading at its top, and `placeHeading` places the
+    /// heading at a collapse and an inset, and the scroll view under it.
+    func pass(
+        area: AlbumGridArea,
+        placeHeading: (_ collapse: CGFloat, _ inset: CGFloat) -> Void
+    ) {
         #if DEBUG
             let began = CACurrentMediaTime()
         #endif
-        super.layout()
         guard let viewport, let input, let scrollView = enclosingScrollView,
             !viewport.awaitsInput
         else { return }
-        let clip = scrollView.contentView
-        let size = clip.bounds.size
         let metrics = input.metrics
 
-        viewport.showing(height: size.height, clipOffset: clip.bounds.origin.y)
+        viewport.area = area
         probes.measure(
             &viewport.heights,
             cardWidth: metrics.cardWidth,
@@ -134,26 +148,32 @@ final class AlbumGridDocumentView: NSView {
         )
         viewport.lay(rows, of: input.layout, albumPlace: input.albumPlace)
 
-        beginPendingMotion(
-            rows: rows,
-            input: input,
-            viewport: viewport,
-            visibleHeight: size.height
-        )
+        beginPendingMotion(rows: rows, input: input, viewport: viewport)
         let reached = progress(viewport)
         viewport.layoutPass(
             scrollView: scrollView,
             document: self,
-            metrics: metrics
-        ) { placed, shift in
-            place(
-                rows: rows,
-                input: input,
-                placed: placed,
-                shift: shift,
-                reached: reached
-            )
-        }
+            metrics: metrics,
+            placeHeading: { settled in
+                let standing = heading(
+                    settled: settled,
+                    inset: metrics.leadingInset,
+                    reached: reached
+                )
+                drawnHeading = standing
+                placeHeading(standing.collapse, standing.inset)
+                return standing.collapse
+            },
+            placeSlots: { placed, shift in
+                place(
+                    rows: rows,
+                    input: input,
+                    placed: placed,
+                    shift: shift,
+                    reached: reached
+                )
+            }
+        )
         #if DEBUG
             recordAndAnnounce(hasRows: rows != nil, began: began)
         #endif
@@ -164,8 +184,7 @@ final class AlbumGridDocumentView: NSView {
     private func beginPendingMotion(
         rows: AlbumGridRows?,
         input: AlbumGridInput,
-        viewport: AlbumGridViewport,
-        visibleHeight: CGFloat
+        viewport: AlbumGridViewport
     ) {
         guard let pending, pending.armed else { return }
         self.pending = nil
@@ -177,8 +196,7 @@ final class AlbumGridDocumentView: NSView {
                 pending,
                 rows: rows,
                 input: input,
-                viewport: viewport,
-                visibleHeight: visibleHeight
+                viewport: viewport
             )
         }
         else if motion == nil {

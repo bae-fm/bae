@@ -123,14 +123,12 @@ struct AlbumGridRows {
     }
 
     /// The scroll offset that puts the top of slot `index` `delta` points
-    /// above the top of a visible area `visibleHeight` high, kept inside the
-    /// content; nil when the rows hold no such slot.
-    func offset(ofSlot index: Int, delta: CGFloat, visibleHeight: CGFloat)
-        -> CGFloat?
-    {
+    /// above the top of the visible area, where the content's end does not
+    /// stop it (`AlbumGridPlace.settle`); nil when the rows hold no such
+    /// slot.
+    func offset(ofSlot index: Int, delta: CGFloat) -> CGFloat? {
         guard let top = top(ofSlot: index) else { return nil }
-        let end = max(0, contentHeight - visibleHeight)
-        return min(max(0, albumGridRingReach + top + delta), end)
+        return albumGridRingReach + top + delta
     }
 
     /// The index of the row whose span holds `y`: the last row past the

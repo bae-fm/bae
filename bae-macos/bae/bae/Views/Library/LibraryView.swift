@@ -16,7 +16,9 @@ struct LibraryView: View {
     var configStore
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
-    /// The header's collapse, fed by the panes' `reportsHeaderScroll`.
+    /// The header's collapse over the pages other than the album grid, fed
+    /// by the panes' `reportsHeaderScroll`. The album grid collapses the
+    /// heading it places itself.
     private var headerCollapse: HeaderCollapse { session.headerCollapse }
     @Environment(\.motionRecorder)
     private var motionRecorder
@@ -30,7 +32,9 @@ struct LibraryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            libraryHeader
+            if !showsAlbumGrid {
+                libraryHeader
+            }
             Group {
                 if let page = uiStore.libraryPages.last {
                     pageContent(page)
@@ -126,14 +130,32 @@ extension LibraryView {
         configStore.config.libraryFullWidth
     }
 
-    /// The header above every mode; its heading switches modes. Over a page
-    /// opened in place it is Back alone.
+    /// Whether the Library shows the album grid, which places the heading
+    /// above its cards itself.
+    private var showsAlbumGrid: Bool {
+        guard uiStore.libraryPages.isEmpty,
+            uiStore.libraryBrowserMode == .albums,
+            case .grid = albumsShown
+        else { return false }
+        return true
+    }
+
+    /// The header above every page but the album grid, in the library's
+    /// capped column.
     private var libraryHeader: some View {
+        HeadingInsetLayout(inset: { width in
+            AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
+        }) {
+            libraryHeading(collapse: headerCollapse.progress)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The header collapsed by `collapse`; its heading switches modes. Over a
+    /// page opened in place it is Back alone.
+    private func libraryHeading(collapse: Double) -> some View {
         MacLibraryHeading(
-            collapseProgress: headerCollapse.progress,
-            fullWidth: fullWidth,
-            followsGrid: uiStore.libraryBrowserMode == .albums
-                && uiStore.libraryPages.isEmpty,
+            collapseProgress: collapse,
             back: { MacLibraryBack() },
             showsMode: uiStore.libraryPages.isEmpty,
             trailing: {
@@ -170,58 +192,73 @@ extension LibraryView {
         )
     }
 
+    /// What the albums view shows of the album list.
+    private enum AlbumsShown {
+        /// The first page is a local read; nothing shows until it lands.
+        case reading
+        case failed(AlbumList, DisplayError)
+        case empty
+        case grid(AlbumGridSource)
+    }
+
+    private var albumsShown: AlbumsShown {
+        guard let albums = session.albums.shown else { return .reading }
+        if let error = albums.list.initialLoadError {
+            return .failed(albums.list, error)
+        }
+        if albums.list.count?.rows == 0 { return .empty }
+        return .grid(albums)
+    }
+
     private var albumContent: some View {
         Group {
-            if let albums = session.albums.shown {
-                let albumList = albums.list
-                if let error = albumList.initialLoadError {
-                    MacNotice(
-                        title: String(localized: "Could not read your library"),
-                        advice: nil,
-                        error: error,
-                        look: .centered,
-                        action: error.retryAction {
-                            retryRead.replace { await albumList.loadInitial() }
-                        }
-                    )
-                }
-                else if albumList.count?.rows == 0 {
-                    LibraryEmptyState(title: "No albums")
-                }
-                else {
-                    MacAlbumGrid(
-                        source: albums,
-                        fullWidth: fullWidth,
-                        selection: session.albumSelection,
-                        onPlay: { albumIds in playAlbums(albumIds) },
-                        onAddToQueue: { albumIds in
-                            queueActions.addAlbumsToQueue(
-                                albumIds,
-                                order: AlbumGridOrder(session: session)
-                            )
-                        },
-                        onAddNext: { albumIds in
-                            queueActions.addAlbumsNext(
-                                albumIds,
-                                order: AlbumGridOrder(session: session)
-                            )
-                        },
-                        onDeleteAlbum: { albumId in
-                            albumIdPendingDelete = albumId
-                        },
-                        state: session.albumGrid
-                    ) { albumId in
-                        AlbumDetailView(albumId: albumId)
-                    }
-                    .deleteAlbumConfirmation(
-                        albumId: $albumIdPendingDelete,
-                        onDelete: deleteAlbum
-                    )
-                }
-            }
-            else {
-                // The first page is a local read; nothing shows until it lands.
+            switch albumsShown {
+            case .reading:
                 Color.clear
+            case .failed(let albumList, let error):
+                MacNotice(
+                    title: String(localized: "Could not read your library"),
+                    advice: nil,
+                    error: error,
+                    look: .centered,
+                    action: error.retryAction {
+                        retryRead.replace { await albumList.loadInitial() }
+                    }
+                )
+            case .empty:
+                LibraryEmptyState(title: "No albums")
+            case .grid(let albums):
+                MacAlbumGrid(
+                    source: albums,
+                    fullWidth: fullWidth,
+                    selection: session.albumSelection,
+                    onPlay: { albumIds in playAlbums(albumIds) },
+                    onAddToQueue: { albumIds in
+                        queueActions.addAlbumsToQueue(
+                            albumIds,
+                            order: AlbumGridOrder(session: session)
+                        )
+                    },
+                    onAddNext: { albumIds in
+                        queueActions.addAlbumsNext(
+                            albumIds,
+                            order: AlbumGridOrder(session: session)
+                        )
+                    },
+                    onDeleteAlbum: { albumId in
+                        albumIdPendingDelete = albumId
+                    },
+                    state: session.albumGrid,
+                    heading: { collapse in
+                        AnyView(libraryHeading(collapse: Double(collapse)))
+                    }
+                ) { albumId in
+                    AlbumDetailView(albumId: albumId)
+                }
+                .deleteAlbumConfirmation(
+                    albumId: $albumIdPendingDelete,
+                    onDelete: deleteAlbum
+                )
             }
         }
     }

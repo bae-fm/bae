@@ -22,12 +22,18 @@ final class HeaderCollapse {
 
     /// Scroll distance over which the header scrubs between its end states
     /// at the top of the content.
-    static let trackDistance: Double = 64
+    nonisolated static let trackDistance: Double = 64
 
     /// Report a pane's scroll position. `offset` is the content offset from
     /// the top edge (0 = at rest at the top), normalized for content insets
     /// and clamped to the scrollable span by the reporter.
     func reportScroll(offset: Double) {
-        progress = min(max(offset / Self.trackDistance, 0), 1)
+        progress = Self.progress(atOffset: offset)
+    }
+
+    /// How far the header collapses with the content scrolled `offset`
+    /// points from its top.
+    nonisolated static func progress(atOffset offset: Double) -> Double {
+        min(max(offset / trackDistance, 0), 1)
     }
 }

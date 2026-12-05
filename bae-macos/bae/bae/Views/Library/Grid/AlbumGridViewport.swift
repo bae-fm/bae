@@ -139,11 +139,11 @@ struct PlacedTrackRow: Equatable {
 /// as the rows change, and how far the grid has come in showing the album
 /// the person asked to see.
 ///
-/// The grid changes its rows and its scroll offset in one layout pass of its
-/// scroll view (`layoutPass`), from `AlbumGridPlace.place`; an animated
-/// change never moves the offset but lifts the rows by `shift(visibleHeight:)`
-/// until its animation ends. The viewport reports a move of the scroll view
-/// that the grid did not make as the person's.
+/// The grid changes its rows, its scroll offset and the heading above it in
+/// one layout pass (`layoutPass`), from `AlbumGridPlace.place`; an animated
+/// change never moves the offset but lifts the rows by `shift()` until its
+/// animation ends. The viewport reports a move of the scroll view that the
+/// grid did not make as the person's.
 ///
 /// A reference the view holds rather than view state: the scroll reports on
 /// every scrolled frame, and nothing the grid draws reads it.
@@ -153,8 +153,13 @@ final class AlbumGridViewport {
     /// The rows the grid last laid out, and the slots they hold.
     private(set) var rows: AlbumGridRows?
     private(set) var layout: AlbumGridLayout?
+    /// The grid's area, with the heading at its top, as the last layout pass
+    /// had it.
+    var area: AlbumGridArea?
     /// The height the scroll view shows, as its last layout pass had it.
     var visibleHeight: CGFloat = 0
+    /// How far the heading stood collapsed in the last layout pass.
+    private(set) var drawnCollapse: CGFloat = 0
     /// The row of the track the reveal names, while it is laid out.
     private var revealRow: PlacedTrackRow?
     /// The revealed track's row as its detail laid it out, while the content
@@ -179,7 +184,7 @@ final class AlbumGridViewport {
     private var phase: ScrollPhase = .idle
     /// Whether an animated change is on its way: it has begun and its
     /// animation has not ended. While it is, the rows stand lifted by
-    /// `shift(visibleHeight:)` and the scroll stays where it is.
+    /// `shift()` and the scroll stays where it is.
     private(set) var animating = false
     /// Whether the next layout pass sets the scroll offset from `place`.
     private var applyPending = false
@@ -331,23 +336,22 @@ final class AlbumGridViewport {
         }
     }
 
-    /// Where the grid puts its content and scroll, showing `visibleHeight`.
-    func placed(visibleHeight: CGFloat) -> AlbumGridPlaced? {
-        guard let rows, let layout else { return nil }
+    /// Where the grid puts its content, its scroll and the heading above it.
+    func placed() -> AlbumGridPlaced? {
+        guard let rows, let layout, let area else { return nil }
         return AlbumGridPlace.place(
             state,
             rows: rows,
             layout: layout,
-            visibleHeight: visibleHeight
+            area: area
         )
     }
 
     /// How far every row stands above its place while an animated change
     /// runs, so that the anchor stays where it is on screen while the offset
     /// stays where it is.
-    func shift(visibleHeight: CGFloat) -> CGFloat {
-        guard animating, let placed = placed(visibleHeight: visibleHeight)
-        else { return 0 }
+    func shift() -> CGFloat {
+        guard animating, let placed = placed() else { return 0 }
         return placed.offset - state.offset
     }
 
@@ -367,14 +371,19 @@ final class AlbumGridViewport {
     }
 
     /// The offset that puts `slot`'s top `delta` points above the top, kept
-    /// inside the content; nil when the rows hold no such slot.
+    /// inside the content with the heading as far collapsed as that offset
+    /// collapses it; nil when the rows hold no such slot.
     func offset(of slot: AlbumGridSlot, delta: CGFloat = 0) -> CGFloat? {
-        guard let rows, let index = layout?.index(of: slot) else { return nil }
-        return rows.offset(
-            ofSlot: index,
-            delta: delta,
-            visibleHeight: visibleHeight
-        )
+        guard let rows, let area, let index = layout?.index(of: slot),
+            let target = rows.offset(ofSlot: index, delta: delta)
+        else { return nil }
+        return
+            AlbumGridPlace.settle(
+                target,
+                contentHeight: rows.contentHeight,
+                area: area
+            )
+            .offset
     }
 
     // MARK: Anchor
@@ -385,7 +394,7 @@ final class AlbumGridViewport {
         return AlbumGridPlace.topSlot(
             rows: rows,
             layout: layout,
-            at: state.offset + shift(visibleHeight: visibleHeight)
+            at: state.offset + shift()
         )
     }
 
@@ -404,9 +413,7 @@ final class AlbumGridViewport {
             ),
             let top = rows.top(ofSlot: index)
         else { return }
-        let past =
-            state.offset + shift(visibleHeight: visibleHeight)
-            - albumGridRingReach - top
+        let past = state.offset + shift() - albumGridRingReach - top
         anchor(
             .album(albumId: albumId, position: position, sectionId: sectionId),
             delta: past
@@ -477,7 +484,7 @@ final class AlbumGridViewport {
     }
 
     /// Runs `change` as an animated change of `kind`. The rows the change
-    /// leaves stand lifted by `shift(visibleHeight:)` while the animation
+    /// leaves stand lifted by `shift()` while the animation
     /// runs, and the scroll stays where it is; once the animation ends, the
     /// rows take their places and the scroll moves by the shift, in one
     /// layout pass. The grid starts the animation in the first layout pass
@@ -518,16 +525,6 @@ final class AlbumGridViewport {
 
 /// The grid's scroll view: its layout pass and what it reports.
 extension AlbumGridViewport {
-    /// Takes the visible height of the scroll view's clip. A change of it
-    /// can clamp the scroll: the person sees another slot on top.
-    func showing(height: CGFloat, clipOffset: CGFloat) {
-        guard abs(height - visibleHeight) >= 0.5 else { return }
-        visibleHeight = height
-        if !applyPending {
-            scrolled(to: clipOffset)
-        }
-    }
-
     /// The content's ends stop the scroll short of the anchor: the slot on top
     /// where it stopped is the anchor now, so that the next change keeps what
     /// the screen shows, not a place the content cannot reach.
@@ -545,80 +542,125 @@ extension AlbumGridViewport {
         )
     }
 
-    /// One layout pass of the scroll view, once the rows are laid
-    /// (`lay`): sets the document's size, places the slots in it and, for a
-    /// change of the rows that is not animated, sets the scroll offset from
-    /// where `place` puts the anchor, so that all reach the screen in the
-    /// same frame. `placeSlots` places the slots for `placed`, lifted by
-    /// `shift`; it runs once the document has its size and before the offset
-    /// is set.
+    /// One layout pass of the grid, once the rows are laid (`lay`): places
+    /// the heading and the scroll view under it, sets the document's size,
+    /// places the slots in it and, for a change of the rows that is not
+    /// animated, sets the scroll offset from where `place` puts the anchor,
+    /// so that all reach the screen in the same frame.
+    ///
+    /// `placeHeading` takes the collapse at which the change ends, or at
+    /// which the grid rests, places the heading at the collapse this frame
+    /// shows and the scroll view under it, and returns that collapse.
+    /// `placeSlots` places the slots for `placed`, lifted by `shift`; it runs
+    /// once the document has its size and before the offset is set.
     func layoutPass(
         scrollView: NSScrollView,
         document: NSView,
         metrics: AlbumGridMetrics,
+        placeHeading: (CGFloat) -> CGFloat,
         placeSlots: (AlbumGridPlaced, CGFloat) -> Void
     ) {
         let clip = scrollView.contentView
-        let size = clip.bounds.size
         self.metrics = metrics
-        guard let placed = placed(visibleHeight: size.height) else {
-            writing = true
-            document.setFrameSize(NSSize(width: size.width, height: 0))
-            placeSlots(
-                AlbumGridPlaced(
-                    contentHeight: 0,
-                    offset: 0,
-                    builtSpan: 0...0
-                ),
-                0
+        writing = true
+        guard let placed = placed(), let rest = rest(placed) else {
+            passWithNoRows(
+                clip: clip,
+                document: document,
+                placeHeading: placeHeading,
+                placeSlots: placeSlots
             )
-            writing = false
             return
         }
         drew(placed.builtSpan)
-        var height = document.frame.height
+        drawnCollapse = placeHeading(rest.collapse)
+        let size = clip.bounds.size
+        visibleHeight = size.height
+        let shift = shift()
         var target: CGFloat?
-        let shift = shift(visibleHeight: size.height)
+        let height: CGFloat
         if animating {
-            height = max(height, placed.contentHeight - shift)
+            // Tall enough for the offset to stay where it is while the
+            // heading gives the scroll view more room.
+            height = max(
+                document.frame.height,
+                placed.contentHeight - shift,
+                state.offset + size.height
+            )
         }
         else {
-            height = placed.contentHeight
-            if applyPending {
-                target = placed.offset
+            height = rest.contentHeight
+            if applyPending || abs(rest.offset - state.offset) >= 0.5 {
+                target = rest.offset
             }
         }
-        writing = true
         document.setFrameSize(NSSize(width: size.width, height: height))
         placeSlots(placed, shift)
         if let target {
             applyPending = false
-            let end = max(0, height - size.height)
-            let offset = min(max(target, 0), end)
-            state.offset = offset
+            state.offset = target
             anchorAtStop(shift: shift)
-            if abs(clip.bounds.origin.y - offset) >= 0.5 {
-                clip.setBoundsOrigin(
-                    NSPoint(x: clip.bounds.origin.x, y: offset)
-                )
-                scrollView.reflectScrolledClipView(clip)
-            }
+        }
+        // The pass writes the offset it means: a new size of the scroll view
+        // lets AppKit move the clip's offset into the content otherwise.
+        if abs(clip.bounds.origin.y - state.offset) >= 0.5 {
+            clip.setBoundsOrigin(
+                NSPoint(x: clip.bounds.origin.x, y: state.offset)
+            )
+            scrollView.reflectScrolledClipView(clip)
         }
         writing = false
         if target != nil {
-            let move = AlbumGridScroll(
-                offset: state.offset,
-                visibleHeight: size.height,
-                contentHeight: height
+            onMove(
+                AlbumGridScroll(
+                    offset: state.offset,
+                    visibleHeight: size.height,
+                    contentHeight: height
+                )
             )
-            // The header above the grid folds with the offset, and the grid
-            // takes the height the header leaves it; reporting the move here,
-            // after the pass has written, lets SwiftUI fold the header in the
-            // frame the offset changes.
-            onMove(move)
         }
         tellRowRoom()
         tellRevealMoved()
+    }
+
+    /// The layout pass of a grid with no rows yet: the heading open, an
+    /// empty document and no slots.
+    private func passWithNoRows(
+        clip: NSClipView,
+        document: NSView,
+        placeHeading: (CGFloat) -> CGFloat,
+        placeSlots: (AlbumGridPlaced, CGFloat) -> Void
+    ) {
+        drawnCollapse = placeHeading(0)
+        let size = clip.bounds.size
+        visibleHeight = size.height
+        document.setFrameSize(NSSize(width: size.width, height: 0))
+        placeSlots(
+            AlbumGridPlaced(
+                contentHeight: 0,
+                offset: 0,
+                collapse: 0,
+                visibleHeight: size.height,
+                builtSpan: 0...0
+            ),
+            0
+        )
+        writing = false
+    }
+
+    /// Where the grid stands at rest: where `placed` puts it while a change
+    /// waits to set the offset or moves the rows, and otherwise at the offset
+    /// the person left, as far as the content's end allows with the heading
+    /// collapsed as far as that offset collapses it.
+    private func rest(_ placed: AlbumGridPlaced) -> AlbumGridPlaced? {
+        if animating || applyPending { return placed }
+        guard let rows, let layout, let area else { return nil }
+        return AlbumGridPlace.place(
+            AlbumGridScrollState(offset: state.offset),
+            rows: rows,
+            layout: layout,
+            area: area
+        )
     }
 
     /// Tells `onRowRoom` once the content has room for the row held below it.
@@ -670,18 +712,18 @@ extension AlbumGridViewport {
     }
 
     /// The scroll stands at `offset` and the person put it there: the slot on
-    /// top is the anchor from now on. The grid builds again once the scroll
-    /// has gone far enough to change the span of rows it builds.
+    /// top is the anchor from now on. The grid lays out again once the scroll
+    /// collapses the heading to another place, or has gone far enough to
+    /// change the span of rows it builds.
     func scrolled(to offset: CGFloat) {
-        let shift = shift(visibleHeight: visibleHeight)
         state = AlbumGridPlace.step(
             state,
-            .scrolled(offset: offset, shift: shift),
+            .scrolled(offset: offset, shift: shift()),
             rows: rows,
             layout: layout
         )
-        if let placed = placed(visibleHeight: visibleHeight),
-            placed.builtSpan != builtSpan
+        if AlbumGridPlace.collapse(atOffset: offset) != drawnCollapse
+            || placed()?.builtSpan != builtSpan
         {
             requestLayout()
         }
@@ -705,7 +747,7 @@ extension AlbumGridViewport {
         revealScroll = .toRow
         // `offset` is in the rows' own places, which an animated change that
         // runs lifts by `shift`.
-        scrolled(to: offset - shift(visibleHeight: visibleHeight))
+        scrolled(to: offset - shift())
         if let top = documentTop(ofDetail: albumId) {
             anchor(.detail(albumId: albumId), delta: offset - top)
         }
@@ -791,9 +833,8 @@ extension AlbumGridViewport {
     /// Tells `onRevealMoved` once a layout pass places the card the reveal
     /// scrolls to at another offset than the one it scrolls to, or nowhere:
     /// the offset stops at the end of the content, which grows as the
-    /// album's detail opens and as the header above the grid folds. The grid
-    /// scrolls to the card again, which a pass in progress ignores, so the
-    /// tell comes after this pass.
+    /// album's detail opens. The grid scrolls to the card again, which a pass
+    /// in progress ignores, so the tell comes after this pass.
     private func tellRevealMoved() {
         guard case .toAlbum(let card, let offset, nil) = revealScroll else {
             return

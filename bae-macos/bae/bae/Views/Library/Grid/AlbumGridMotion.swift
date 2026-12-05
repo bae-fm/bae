@@ -21,6 +21,8 @@ struct AlbumGridMotion {
     let from: [AlbumGridCell.Identity: CGRect]
     /// How far the rows stood lifted when the change began.
     let fromShift: CGFloat
+    /// Where the heading stood when the change began.
+    let fromHeading: AlbumGridHeadingPlace
     /// The farthest any slot moves, in points, which carries the speed of
     /// this motion into the one that replaces it.
     let distance: CGFloat
@@ -33,6 +35,7 @@ struct AlbumGridMotion {
             track: track.restarted(at: time),
             from: from,
             fromShift: fromShift,
+            fromHeading: fromHeading,
             distance: distance
         )
     }
@@ -73,6 +76,19 @@ struct AlbumGridMotion {
             return (Self.between(Self.collapsed(to), to, reached), fade)
         }
         return (to, fade)
+    }
+
+    /// Where the heading stands once the motion has `reached` that share of
+    /// its way from where it stood to `end`: on the cards' spring, so that it
+    /// moves in the same frames as they do.
+    func heading(to end: AlbumGridHeadingPlace, reached: CGFloat)
+        -> AlbumGridHeadingPlace
+    {
+        AlbumGridHeadingPlace(
+            collapse: fromHeading.collapse
+                + (end.collapse - fromHeading.collapse) * reached,
+            inset: fromHeading.inset + (end.inset - fromHeading.inset) * reached
+        )
     }
 
     /// Where the detail that the rows no longer hold stands: closing to the
@@ -116,6 +132,17 @@ struct AlbumGridPendingMotion {
     let shift: CGFloat
     /// The frame of each slot in the document.
     let shown: [AlbumGridCell.Identity: CGRect]
+    /// Where the heading stood.
+    let heading: AlbumGridHeadingPlace
     /// The change that began the animated change has reached the rows.
     var armed = false
+}
+
+/// Where the grid places the library's heading above it in one pass: how far
+/// the heading has collapsed, 0 at its full size and 1 collapsed, and the
+/// space left of the library's capped column, which lines the heading's left
+/// edge up with the first column of cards.
+struct AlbumGridHeadingPlace: Equatable {
+    let collapse: CGFloat
+    let inset: CGFloat
 }

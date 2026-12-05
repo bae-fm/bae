@@ -456,12 +456,13 @@ detail that the new rows still hold on top stays where it stands on screen, or
 moves only on the change's spring.
 
 Every change of the album grid's rows is one motion. When the change begins, the
-grid works out where every card and detail ends. The scroll offset keeps the
-card or detail that the change holds still where it stands on screen, as far as
-the content's start and end allow. The grid moves whatever the offset cannot
-absorb on the change's own spring, in the same motion. Nothing moves after that
-spring comes to rest: the grid never corrects a card's place, the scroll offset
-or the heading once a change has settled.
+grid works out where every card and detail ends, and how far the heading above
+the grid collapses there. The scroll offset keeps the card or detail that the
+change holds still where it stands on screen, as far as the content's start and
+end allow. The grid moves whatever the offset cannot absorb, and the heading, on
+the change's own spring, in the same motion. Nothing moves after that spring
+comes to rest: the grid never corrects a card's place, the scroll offset or the
+heading once a change has settled.
 
 When a detail opens, grows, closes or switches, or the side pane opens or
 closes, the grid moves every card and detail from where it stands to where the
@@ -549,8 +550,11 @@ already. The person's own scroll, a plain click on a card, or another album
 opening ends a reveal that has not finished.
 
 The library's heading above the grid collapses as the grid scrolls through its
-first 64 points. Once the person's scroll comes to rest, the heading and the
-cards stay where they stand.
+first 64 points, and the grid grows by the height the heading gives up. Once
+the person's scroll comes to rest, the heading and the cards stay where they
+stand. When a change moves the scroll offset into or out of those 64 points,
+such as an album closing on a list shorter than the window, the heading moves to
+its new collapse on the change's spring, in the same frames as the cards.
 
 When the person leaves the library for another section and comes back, the
 library's first frame shows the album grid as the person left it: the same
