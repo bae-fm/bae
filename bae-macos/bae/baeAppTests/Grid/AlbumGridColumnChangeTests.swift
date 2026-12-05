@@ -231,7 +231,7 @@ struct AlbumGridColumnChangeTests {
                     let speed = GridMotionChecks.distance(was, now) / gap
                     if speed > 10_000 {
                         found.append(
-                            "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now) in \(Int(gap * 1000)) ms"
+                            "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now) in \(Int(gap * 1000)) ms, \(Int((next.time - second) * 1000)) ms after the second change, motion \(next.motion), shift \(Int(next.shift))"
                         )
                     }
                 }
