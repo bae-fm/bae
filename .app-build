@@ -108,6 +108,10 @@ step ios ios-tests-all ./bae-ios/test.sh
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
 step android android ./bae-android/compile-all.sh
 step android android-tests ./bae-android/test-unit.sh
+# The dashboard's Build of the Android app (`builds build-app`) runs as this
+# step, whose command is the `android build` line's, with its cores and memory.
+# No `on` or `needs` line names it: it installs the app on a connected phone.
+step android android-app ./bae-android/run.sh
 # Only CI runs these steps, which run whole test suites.
 # builds app-build refuses them: an app build runs only the test classes of
 # the screens a change touches.
@@ -219,6 +223,7 @@ cores step ios-tests-all 4
 cores step android-bridge 4
 cores step android 4
 cores step android-tests 4
+cores step android-app 4
 cores step macos-tests-run 2
 cores test mac 2
 cores test mac:shots 2
