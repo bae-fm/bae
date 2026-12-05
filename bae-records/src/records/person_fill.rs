@@ -134,22 +134,6 @@ impl From<DbError> for FillFetchError {
     }
 }
 
-// Whether the artist `artist` keeps a picture.
-coven::read!(
-    writer PersonKeepsPicture(artist: String) { keeps: bool },
-    r#"
-    SELECT EXISTS (
-        SELECT 1 FROM person_images AS image WHERE image.person_id = :artist
-    ) AS keeps
-"#
-);
-
-/// Whether the artist `artist` keeps a picture.
-fn keeps_picture<Q: bae_store::WriterRead>(sql: &Q, artist: &str) -> Result<bool, DbError> {
-    Ok(bae_store::statement_row(sql, &PersonKeepsPictureParams { artist: artist.to_owned() })?
-        .keeps)
-}
-
 impl Records {
     /// The people a write of `credits`, with `picked` and `gone` as the write
     /// takes them, would create as the library stands now, each that links a
@@ -200,15 +184,13 @@ impl Records {
                     musicbrainz: held.musicbrainz_artist_id,
                     discogs: held.discogs_artist_id,
                 };
-                let held = match catalog {
-                    bae_catalogs::catalog::LookupCatalog::MusicBrainz => &mut records.musicbrainz,
-                    bae_catalogs::catalog::LookupCatalog::Discogs => &mut records.discogs,
-                };
+                let held = records.record_mut(catalog);
                 if held.is_some() || record_id.is_empty() {
                     return Ok(None);
                 }
                 *held = Some(record_id);
-                let picture = records.discogs.is_some() && !keeps_picture(&sql, &person_id)?;
+                let picture = records.discogs.is_some()
+                    && !super::image_writes::keeps_person_picture(&sql, &person_id)?;
                 Ok(Some(FillTarget { records, picture }))
             })
             .await
@@ -430,7 +412,7 @@ impl PeopleFillsWrite {
         let [person] = self.people.as_slice() else {
             panic!("a fill of one person holds {} people", self.people.len());
         };
-        let kept = keeps_picture(sql, person_id)?;
+        let kept = super::image_writes::keeps_person_picture(sql, person_id)?;
         let person = FilledPersonWrite {
             picture: person.picture.clone().filter(|_| !kept),
             ..person.clone()

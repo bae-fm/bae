@@ -7,7 +7,6 @@
 //! has.
 
 use super::*;
-use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_store::WriteStatements as _;
 use std::collections::BTreeMap;
@@ -24,17 +23,14 @@ impl MembershipCredit {
     /// `membership` as a credit, which takes the id `id` and the time `now`
     /// when it makes a new artist.
     pub(super) fn of(membership: &CatalogMembership, id: String, now: time::UtcDateTime) -> Self {
-        let (musicbrainz_artist_id, discogs_artist_id) = match membership.catalog {
-            LookupCatalog::MusicBrainz => (Some(membership.id.clone()), None),
-            LookupCatalog::Discogs => (None, Some(membership.id.clone())),
-        };
+        let records = bae_catalogs::person_fill::PersonRecords::of_membership(membership);
         Self {
             credit: DbPerson {
                 id,
                 name: membership.name.clone(),
                 sort_name: None,
-                discogs_artist_id,
-                musicbrainz_artist_id,
+                discogs_artist_id: records.discogs,
+                musicbrainz_artist_id: records.musicbrainz,
                 created_at: now,
             },
             instruments: membership.instruments.clone(),

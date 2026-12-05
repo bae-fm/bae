@@ -145,10 +145,16 @@ pub struct PersonRecords {
 impl PersonRecords {
     /// The records of the person at the other end of `membership`.
     pub fn of_membership(membership: &CatalogMembership) -> Self {
-        let id = Some(membership.id.clone());
-        match membership.catalog {
-            LookupCatalog::MusicBrainz => Self { musicbrainz: id, discogs: None },
-            LookupCatalog::Discogs => Self { musicbrainz: None, discogs: id },
+        let mut records = Self::default();
+        *records.record_mut(membership.catalog) = Some(membership.id.clone());
+        records
+    }
+
+    /// The record the person links in `catalog`.
+    pub fn record_mut(&mut self, catalog: LookupCatalog) -> &mut Option<String> {
+        match catalog {
+            LookupCatalog::MusicBrainz => &mut self.musicbrainz,
+            LookupCatalog::Discogs => &mut self.discogs,
         }
     }
 

@@ -54,6 +54,15 @@ coven::read!(
 "#
 );
 
+/// Whether the artist `artist` keeps a picture.
+pub(super) fn keeps_person_picture(
+    sql: &impl bae_store::WriterRead,
+    artist: &str,
+) -> Result<bool, DbError> {
+    let earliest = EarliestPersonPictureParams { artist: artist.to_owned() };
+    Ok(bae_store::statement_optional(sql, &earliest)?.is_some())
+}
+
 /// Keep a picture for the artist `image.person_id`, in the coven file its
 /// write staged, under the id `id`, naming the source picture it copies
 /// when it copies one. The artist's first picture is its main picture.
