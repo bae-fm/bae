@@ -90,41 +90,66 @@ extension GridMotionChecks {
         }
     }
 
-    /// No picture of the window shows a card as blank: each card the
-    /// grid's last pass before the picture places in view has something
-    /// drawn in its frame besides the page's background, which the picture
-    /// shows in the gap between the first two cards of the pass's top row.
+    /// No picture of the window shows a card as blank: each card that the
+    /// pass the picture shows places in view has something drawn in its
+    /// frame besides the page's background, which the picture shows in the
+    /// gap between the first two cards of the pass's top row. Which pass a
+    /// picture shows its time bounds from above, as for the covers
+    /// (`coverProblems`): the last pass before the picture's time (the last
+    /// before the change, for a picture the change has not yet moved), and
+    /// no pass before the one the previous picture showed. The picture shows
+    /// the earliest of those with no card blank, and a picture that shows
+    /// none is a problem.
     /// Spec: "Every frame draws each card in view at the size and place that
     /// frame's layout gives it, never blank."
     static func blankCards(_ change: RecordedChange) -> [String] {
         var found: [String] = []
+        var shown = 0
+        let passes = (change.before.map { [$0] } ?? []) + change.passes
         for frame in change.frames {
-            guard
-                let pass = change.passes.last(where: { $0.time <= frame.time }),
+            guard let last = passes.lastIndex(where: { $0.time <= frame.time }),
                 let pixels = frame.pixels()
             else { continue }
-            let cards = cards(pass).filter { pass.visible.contains($0.value) }
-                .sorted {
-                    ($0.value.minY, $0.value.minX)
-                        < ($1.value.minY, $1.value.minX)
+            shown = min(shown, last)
+            var best: (index: Int, blank: [String])?
+            for index in shown...last {
+                let blank = blankCards(of: passes[index], in: pixels)
+                if blank.count < (best?.blank.count ?? .max) {
+                    best = (index, blank)
                 }
-            guard cards.count >= 2, cards[0].value.minY == cards[1].value.minY
-            else { continue }
-            let gap = Int((cards[0].value.maxX + cards[1].value.minX) / 2)
-            let background = pixels.colour(
-                x: gap,
-                y: Int(cards[0].value.midY)
-            )
-            for (key, card) in cards {
-                let drawn = drawnShare(of: card, in: pixels, over: background)
-                if drawn < 0.02 {
-                    found.append(
-                        "\(String(format: "%.3f", frame.time)): \(key) is blank in the picture; its frame is \(card)"
-                    )
-                }
+                if blank.isEmpty { break }
+            }
+            guard let best else { continue }
+            shown = best.index
+            found += best.blank.map {
+                "\(String(format: "%.3f", frame.time)): \($0)"
             }
         }
         return found
+    }
+
+    /// The cards that `pass` places in view and that the picture `pixels`
+    /// shows blank, if it shows `pass`.
+    private static func blankCards(
+        of pass: MotionRecording.Pass,
+        in pixels: MotionRecording.Pixels
+    ) -> [String] {
+        let cards = cards(pass).filter { pass.visible.contains($0.value) }
+            .sorted {
+                ($0.value.minY, $0.value.minX)
+                    < ($1.value.minY, $1.value.minX)
+            }
+        guard cards.count >= 2, cards[0].value.minY == cards[1].value.minY
+        else { return [] }
+        let gap = Int((cards[0].value.maxX + cards[1].value.minX) / 2)
+        let background = pixels.colour(
+            x: gap,
+            y: Int(cards[0].value.midY)
+        )
+        return cards.compactMap { key, card in
+            drawnShare(of: card, in: pixels, over: background) < 0.02
+                ? "\(key) is blank in the picture; its frame is \(card)" : nil
+        }
     }
 
     /// The share of the pixels inside `rect` that differ from `background`.
