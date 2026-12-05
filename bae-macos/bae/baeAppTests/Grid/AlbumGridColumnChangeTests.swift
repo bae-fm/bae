@@ -1,0 +1,246 @@
+import AppKit
+import QuartzCore
+import Testing
+
+@testable import bae
+
+/// The person resizes the window across a column count, in a window of the
+/// running app, read from the app's own recording of its grid
+/// (`MotionRecording`). At two scroll places and both window sizes:
+/// - the column change runs over several passes, and every card that stays in
+///   view stands between its place before and its place after on each of
+///   them;
+/// - the card on top stays at its place on screen, where the content allows;
+/// - in the pass in which the motion comes to rest, nothing on screen moves;
+/// - a change that comes while a slide still runs starts from where the cards
+///   stand: no card jumps.
+///
+/// Spec, §2.1, *How the album grid moves*: "the grid moves every card and
+/// detail from where it stands to where the new rows put it, on the change's
+/// spring" and "A change that comes while a motion runs starts from where the
+/// cards stand."
+@MainActor
+@Suite("The grid's column change", .serialized)
+struct AlbumGridColumnChangeTests {
+    @Test("At the middle", arguments: GridWindowSize.allCases)
+    func atTheMiddle(size: GridWindowSize) async throws {
+        try await slide(at: .middle, in: size)
+    }
+
+    @Test("At the end", arguments: GridWindowSize.allCases)
+    func atTheEnd(size: GridWindowSize) async throws {
+        try await slide(at: .end, in: size)
+    }
+
+    @Test(
+        "A second change during the slide, at the middle",
+        arguments: GridWindowSize.allCases
+    )
+    func secondChangeAtTheMiddle(size: GridWindowSize) async throws {
+        try await retarget(at: .middle, in: size)
+    }
+
+    @Test(
+        "A second change during the slide, at the end",
+        arguments: GridWindowSize.allCases
+    )
+    func secondChangeAtTheEnd(size: GridWindowSize) async throws {
+        try await retarget(at: .end, in: size)
+    }
+
+    /// The width that crosses a column count from `size`: a wide window
+    /// narrows, and the narrowest widens.
+    private static func crossing(_ size: GridWindowSize) -> CGFloat {
+        size.size.width > 1_000 ? size.size.width - 300 : size.size.width + 300
+    }
+
+    private static func resize(_ window: NSWindow, toWidth width: CGFloat) {
+        let frame = window.frame
+        window.setFrame(
+            CGRect(
+                x: frame.minX,
+                y: frame.minY,
+                width: width,
+                height: frame.height
+            ),
+            display: true
+        )
+    }
+
+    /// A card's frame as the person sees it: below the top of the visible
+    /// area, whatever the scroll offset.
+    private static func seen(
+        _ key: String,
+        in pass: MotionRecording.Pass
+    ) -> CGRect? {
+        GridMotionChecks.slot(key, in: pass)?.offsetBy(dx: 0, dy: -pass.offset)
+    }
+
+    private func slide(
+        at place: GridWindow.Place,
+        in size: GridWindowSize
+    ) async throws {
+        try await GridWindow.open(size) { run in
+            try await run.scroll(to: place)
+            let before = try #require(run.recording.passes().last)
+            let columns = GridMotionChecks.topRow(before).count
+            let change = try await run.change(
+                until: { GridMotionChecks.topRow($0).count != columns }
+            ) {
+                Self.resize(run.window, toWidth: Self.crossing(size))
+            }
+            let after = try #require(change.passes.last)
+            var found = Self.slidesBetween(change.passes, before, after)
+            // The card on top stays where it stands on screen, where the
+            // content allows: not at the end of the list.
+            if place == .middle {
+                found += Self.topCardStays(before, after)
+            }
+            found += Self.restMovesNothing(change.passes)
+            found += GridMotionChecks.scroll(change.passes)
+            #expect(
+                found.isEmpty,
+                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+
+    /// The change runs over several passes, and each card that stays in view
+    /// stands between its places before and after on each of them.
+    private static func slidesBetween(
+        _ passes: [MotionRecording.Pass],
+        _ before: MotionRecording.Pass,
+        _ after: MotionRecording.Pass
+    ) -> [String] {
+        var found: [String] = []
+        let moving = passes.filter(\.motion)
+        if moving.count < 3 {
+            found.append(
+                "the column change ran over \(moving.count) passes with motion"
+            )
+        }
+        var moved = 0
+        for key in GridMotionChecks.cards(before).keys {
+            guard let start = seen(key, in: before),
+                let end = seen(key, in: after)
+            else { continue }
+            let slack = 2 + 0.02 * GridMotionChecks.distance(start, end)
+            let box = start.union(end).insetBy(dx: -slack, dy: -slack)
+            var between = 0
+            for pass in moving {
+                guard let card = seen(key, in: pass) else { continue }
+                if !box.contains(card) {
+                    found.append(
+                        "\(GridMotionChecks.at(pass)): \(key) at \(card), outside \(start) to \(end)"
+                    )
+                }
+                if GridMotionChecks.distance(card, start) > 2,
+                    GridMotionChecks.distance(card, end) > 2
+                {
+                    between += 1
+                }
+            }
+            if GridMotionChecks.distance(start, end) > 20 && between > 1 {
+                moved += 1
+            }
+        }
+        if moved < 3 {
+            found.append(
+                "\(moved) cards moved over more than one pass between their places"
+            )
+        }
+        return found
+    }
+
+    private static func topCardStays(
+        _ before: MotionRecording.Pass,
+        _ after: MotionRecording.Pass
+    ) -> [String] {
+        guard let top = GridMotionChecks.topCard(before),
+            let was = seen(top.key, in: before),
+            let now = seen(top.key, in: after),
+            abs(was.minY - now.minY) > 1
+        else { return [] }
+        return [
+            "the card on top stood at \(was.minY) and stands at \(now.minY)"
+        ]
+    }
+
+    /// The pass in which the motion rests shows every card where the pass
+    /// before it did.
+    private static func restMovesNothing(
+        _ passes: [MotionRecording.Pass]
+    ) -> [String] {
+        guard let end = passes.firstIndex(where: { !$0.motion }), end > 0
+        else { return [] }
+        let last = passes[end - 1]
+        let rest = passes[end]
+        return GridMotionChecks.cards(rest).keys
+            .compactMap { key in
+                guard let was = seen(key, in: last),
+                    let now = seen(key, in: rest),
+                    GridMotionChecks.distance(was, now) > 1
+                else { return nil }
+                return "at rest \(key) moved from \(was) to \(now)"
+            }
+    }
+
+    private func retarget(
+        at place: GridWindow.Place,
+        in size: GridWindowSize
+    ) async throws {
+        try await GridWindow.open(size) { run in
+            try await run.scroll(to: place)
+            let before = try #require(run.recording.passes().last)
+            let columns = GridMotionChecks.topRow(before).count
+            let began = CACurrentMediaTime()
+            Self.resize(run.window, toWidth: Self.crossing(size))
+            // The slide is under way.
+            try await Wait.until("the slide to run for a few passes") {
+                run.recording.passes()
+                    .filter {
+                        $0.time > began && $0.motion
+                    }
+                    .count >= 4
+            }
+            let second = CACurrentMediaTime()
+            Self.resize(run.window, toWidth: size.size.width)
+            try await Wait.until("the grid to rest in its first columns") {
+                guard let pass = run.recording.passes().last else {
+                    return false
+                }
+                return pass.time > second && !pass.motion
+                    && GridMotionChecks.topRow(pass).count == columns
+            }
+            let passes = run.recording.passes().filter { $0.time >= began }
+            var found: [String] = []
+            let afterSecond = passes.filter { $0.time > second && $0.motion }
+            if afterSecond.count < 3 {
+                found.append(
+                    "the second change ran over \(afterSecond.count) passes with motion"
+                )
+            }
+            // No card moves faster than the spring does: a jump is a card
+            // that crosses a column or a row between two passes.
+            for (pass, next) in zip(passes, passes.dropFirst()) {
+                let gap = max(next.time - pass.time, 1.0 / 120)
+                for key in GridMotionChecks.cards(next).keys {
+                    guard let was = Self.seen(key, in: pass),
+                        let now = Self.seen(key, in: next)
+                    else { continue }
+                    let speed = GridMotionChecks.distance(was, now) / gap
+                    if speed > 10_000 {
+                        found.append(
+                            "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now) in \(Int(gap * 1000)) ms"
+                        )
+                    }
+                }
+            }
+            found += GridMotionChecks.scroll(passes)
+            #expect(
+                found.isEmpty,
+                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+}
