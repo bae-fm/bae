@@ -400,6 +400,9 @@ fn the_last_closed_readers_chunks_stay_until_the_next_reader_opens() {
     // A seek: the next reader opens inside what was held, and fetches nothing.
     let actions = model.step(Event::Moved { reader: 1, at: 120 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
+    // Once its decoder has found where it plays, the reader's window replaces them.
+    model.step(Event::Ceiling { reader: 1, at: 120, end: TOTAL_CHUNKS });
     assert_eq!(model.policy.retained_len(), 0);
     // Its own window replaces the old set: what lies outside it drops.
     assert!(model.held().iter().all(|run| run.start >= 120 - model.policy.shape().behind
@@ -410,7 +413,7 @@ fn the_last_closed_readers_chunks_stay_until_the_next_reader_opens() {
 fn a_reader_closing_while_another_plays_inside_its_chunks_retains_nothing() {
     let mut model = Model::new();
     model.step(Event::Moved { reader: 0, at: 100 });
-    model.step(Event::Moved { reader: 1, at: 102 });
+    model.step(Event::Ceiling { reader: 1, at: 102, end: TOTAL_CHUNKS });
     model.step(Event::Closed { reader: 0 });
     assert_eq!(model.policy.retained_len(), 0);
 }
@@ -433,6 +436,9 @@ fn a_new_reader_reading_the_header_keeps_what_the_closed_reader_held_until_it_ju
     // Then it jumps into what the buffer held, and fetches nothing there.
     let actions = model.step(Event::Moved { reader: 1, at: 120 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
+    // Once its decoder has found where it plays, the reader's window replaces them.
+    model.step(Event::Ceiling { reader: 1, at: 120, end: TOTAL_CHUNKS });
     assert_eq!(model.policy.retained_len(), 0);
 }
 
@@ -465,5 +471,6 @@ fn a_new_reader_reading_the_files_end_first_keeps_what_the_closed_reader_held() 
     model.settle();
     let actions = model.step(Event::Moved { reader: 1, at: near_end + 2 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+    model.step(Event::Ceiling { reader: 1, at: near_end + 2, end: TOTAL_CHUNKS });
     assert_eq!(model.policy.retained_len(), 0);
 }
