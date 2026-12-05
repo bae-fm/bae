@@ -207,6 +207,9 @@ pub struct ImportService {
     release_reads: crate::ReleaseReads,
     /// Where those pictures are fetched through.
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    /// The library's profiles, whose languages an import looks up its new
+    /// people in.
+    profiles: bae_members::Profiles,
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     /// The budget of open files that the import's reads take their places

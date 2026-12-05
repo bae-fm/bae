@@ -20,7 +20,7 @@ impl ImportService {
             self.catalogs.session().await?,
             self.remote_images.clone(),
             self.diagnostics.clone(),
-            self.tables.library_languages().await?,
+            self.profiles.library_languages().await?,
         );
         Ok(self.records.fetch_people_fills(&fetcher, targets).await?)
     }

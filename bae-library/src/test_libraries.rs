@@ -257,6 +257,7 @@ impl TestLibrary {
             self.cover_lists.clone(),
             self.catalogs.clone(),
             self.remote_images.clone(),
+            self.profiles.clone(),
             self.diagnostics.clone(),
             self.import_tables.clone(),
             self.clock.clone(),

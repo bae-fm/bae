@@ -108,16 +108,11 @@ coven::read!(
 "#
 );
 
-/// The languages of the library `store` holds, in order, read once.
-pub async fn library_languages_of(store: &bae_store::Store) -> Result<Vec<String>, DbError> {
-    let rows = store.read_rows(LibraryLanguagesInOrderParams {}).await?;
-    Ok(rows.into_iter().map(|row| row.code).collect())
-}
-
 impl Profiles {
     /// The library's languages in order, read once.
     pub async fn library_languages(&self) -> Result<Vec<String>, DbError> {
-        library_languages_of(&self.inner.store).await
+        let rows = self.inner.store.read_rows(LibraryLanguagesInOrderParams {}).await?;
+        Ok(rows.into_iter().map(|row| row.code).collect())
     }
 
     /// Make `tags` the library's languages, in that order, for everyone. A tag

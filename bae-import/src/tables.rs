@@ -108,12 +108,6 @@ impl ImportTables {
     pub fn new(store: Store) -> Self {
         Self { store }
     }
-
-    /// The library's languages in order, the languages an import fills the
-    /// people it creates in.
-    pub(crate) async fn library_languages(&self) -> Result<Vec<String>, DbError> {
-        bae_members::profiles::library_languages::library_languages_of(&self.store).await
-    }
 }
 
 #[cfg(test)]

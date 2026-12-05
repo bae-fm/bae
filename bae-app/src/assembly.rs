@@ -119,6 +119,7 @@ pub async fn start_library_services(
             cover_lists,
             catalogs.clone(),
             remote_images.clone(),
+            profiles.clone(),
             diagnostics,
             import_tables,
             clock,

@@ -13,6 +13,7 @@ impl ImportService {
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: crate::CatalogSessions,
         remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        profiles: bae_members::Profiles,
         diagnostics: bae_diagnostics::Diagnostics,
         tables: crate::tables::ImportTables,
         clock: coven::ClockRef,
@@ -27,6 +28,7 @@ impl ImportService {
             cover_lists,
             catalogs,
             remote_images,
+            profiles,
             diagnostics,
             tables,
             clock,
@@ -48,6 +50,7 @@ impl ImportService {
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: crate::CatalogSessions,
         remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        profiles: bae_members::Profiles,
         diagnostics: bae_diagnostics::Diagnostics,
         tables: crate::tables::ImportTables,
         clock: coven::ClockRef,
@@ -71,6 +74,7 @@ impl ImportService {
             cover_lists,
             catalogs,
             remote_images,
+            profiles,
             tables.clone(),
             clock,
             ids,
@@ -99,6 +103,7 @@ impl ImportService {
         let import_cancels = services.import_cancels.clone();
         let catalogs = services.catalogs.clone();
         let remote_images = services.remote_images.clone();
+        let profiles = services.profiles.clone();
         // The jobs that make pictures, which the worker and the handle share.
         let pictures = crate::pictures::ImportPictures::new(
             services.tables.clone(),
@@ -144,6 +149,7 @@ impl ImportService {
                     catalogs,
                     release_reads: release_reads_for_worker,
                     remote_images,
+                    profiles,
                     clock,
                     ids,
                     files,

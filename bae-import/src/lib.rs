@@ -170,6 +170,9 @@ pub(crate) struct ImportServices {
     /// The provider images candidates' covers and new artists' pictures are
     /// fetched through.
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    /// The library's profiles, whose languages an import looks up its new
+    /// people in.
+    profiles: bae_members::Profiles,
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
     /// The installation's budget of open files, which every read of a file
@@ -204,6 +207,7 @@ impl ImportServices {
         cover_lists: bae_records::ReleaseCoverLists,
         catalogs: CatalogSessions,
         remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        profiles: bae_members::Profiles,
         tables: tables::ImportTables,
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
@@ -220,6 +224,7 @@ impl ImportServices {
             cover_lists,
             catalogs,
             remote_images,
+            profiles,
             clock,
             ids,
             files,
