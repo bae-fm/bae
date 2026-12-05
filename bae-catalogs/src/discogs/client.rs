@@ -161,7 +161,7 @@ impl Discogs {
                 })
                 .to_string(),
             ),
-            None => self.seed_response(&url, 404, String::new()),
+            None => self.seed_artist_absent(artist_id),
         }
     }
 }
