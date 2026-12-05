@@ -134,6 +134,10 @@ jobs:
         DEVICE_TYPE="$(awk '$1 == "simulator" && $2 == "ios" { print $3 }' .app-build)"
         BUILDS_SIMULATOR="$(xcrun simctl create builds "$DEVICE_TYPE")"
         xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+        # A new device shows the keyboard's swipe-typing introduction, with a
+        # Continue button of its own, the first time a test types into it.
+        xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write \
+          com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
         BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh
 
     - name: Check the app loads only bundled or system libraries
