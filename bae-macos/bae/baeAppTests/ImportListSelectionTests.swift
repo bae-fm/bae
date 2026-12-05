@@ -307,8 +307,8 @@ enum ImportListHosting {
 
     /// The app's own import list, on the candidates the run's fixture library
     /// watches, shown on Found with no filter, nothing selected and no place
-    /// kept, for the length of `body`. The tests of a run share the app's
-    /// stores, so `body` runs alone.
+    /// kept, and read from its top, for the length of `body`. The tests of a
+    /// run share the app's stores, so `body` runs alone.
     static func withApp<Value>(
         _ body: (AppImportList) async throws -> Value
     ) async throws -> Value {
@@ -322,12 +322,20 @@ enum ImportListHosting {
             slot.selection.select([])
             slot.place = nil
             try await Wait.until(
-                "the list to open on Found's rows: \(Self.describe(slot))"
+                "the list to show Found with no filter: \(Self.describe(slot))"
             ) {
                 let view = slot.current?.request.view
                 return view?.tab == .pending && view?.filterText == ""
                     && view?.pendingFilter == .all
-                    && slot.list?.idAt(0) != nil
+            }
+            // A new order keeps the row on top on top, so a test before that
+            // sorted the list anew leaves it read around that row, far from
+            // its top, with no table to read the top.
+            await slot.list?.reopen(at: 0)
+            try await Wait.until(
+                "the list to read Found's first rows: \(Self.describe(slot))"
+            ) {
+                slot.list?.idAt(0) != nil
             }
             return try await body(
                 AppImportList(service: service, stores: stores)
