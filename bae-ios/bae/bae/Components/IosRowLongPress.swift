@@ -1,6 +1,6 @@
 import BaeKit
 import SwiftUI
-import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import os.log
 
 private let logger = Logger.bae("IosRowLongPress")
@@ -46,7 +46,15 @@ struct IosRowLongPress: UIViewRepresentable {
     /// The view the press recognizer is made for: it puts the recognizer on
     /// the row's scroll view, or on its window outside a scroll view.
     final class RowView: UIView {
-        let press = UILongPressGestureRecognizer()
+        let press = RowPress()
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            press.row = self
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -56,6 +64,45 @@ struct IosRowLongPress: UIViewRepresentable {
                 host = candidate.superview
             }
             (host ?? window)?.addGestureRecognizer(press)
+        }
+    }
+
+    /// The row's press, which logs each touch that lands on its row and how
+    /// a press that never began ends: the recognizer sits on the scroll view
+    /// and hears every touch on it.
+    final class RowPress: UILongPressGestureRecognizer {
+        weak var row: UIView?
+        /// Whether the touch of the press under way landed on the row.
+        private var landed = false
+
+        override var state: UIGestureRecognizer.State {
+            didSet {
+                if landed, state == .failed {
+                    logger.debug("The press on the row fails before it holds")
+                }
+            }
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            super.touchesBegan(touches, with: event)
+            guard let row, let touch = touches.first,
+                row.bounds.contains(touch.location(in: row))
+            else { return }
+            landed = true
+            let frame = row.convert(row.bounds, to: nil)
+            logger.debug("A touch lands on the row at \(frame), at \(touch.location(in: nil))")
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            if landed {
+                logger.debug("The system cancels the touch on the row")
+            }
+            super.touchesCancelled(touches, with: event)
+        }
+
+        override func reset() {
+            super.reset()
+            landed = false
         }
     }
 
