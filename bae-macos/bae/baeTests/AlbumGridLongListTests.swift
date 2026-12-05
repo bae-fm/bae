@@ -33,17 +33,28 @@ struct AlbumGridLongListTests {
     func groupedPass() throws {
         // Twenty thousand artists of five albums each, where one card in
         // seven shows an artist line.
-        let sections = (0..<(Self.count / 5))
-            .map { index in
-                BridgeLibraryBrowseSection.fixture(
-                    "artist-\(index)",
-                    title: "Artist \(index)",
-                    firstPosition: UInt64(index * 5),
-                    albumCount: 5,
-                    artistLines: (0..<5).map { ($0 + index) % 7 == 0 }
-                )
-            }
+        let sections: [BridgeLibraryBrowseSection] = (0..<(Self.count / 5))
+            .map(Self.artistSection)
         try pass(sections: sections)
+    }
+
+    /// Artist `index`'s section: five albums from position `index * 5`, of
+    /// which card `card` shows an artist line when `card + index` is a
+    /// multiple of seven.
+    private static func artistSection(
+        _ index: Int
+    ) -> BridgeLibraryBrowseSection {
+        let artistLines: [Bool] = (0..<5)
+            .map { (card: Int) -> Bool in
+                (card + index) % 7 == 0
+            }
+        return BridgeLibraryBrowseSection.fixture(
+            "artist-\(index)",
+            title: "Artist \(index)",
+            firstPosition: UInt64(index * 5),
+            albumCount: 5,
+            artistLines: artistLines
+        )
     }
 
     /// Lays the rows of a list with a detail open half way down and with
