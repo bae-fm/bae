@@ -85,6 +85,11 @@ impl FakeCatalogs {
         self.discogs.seed_artist_image_response(artist_id, image_url);
     }
 
+    /// Discogs answers artist `artist_id` with the document `raw_json`.
+    pub fn seed_discogs_artist(&self, artist_id: &str, raw_json: String) {
+        self.discogs.seed_artist_response(artist_id, raw_json);
+    }
+
     /// Wikidata answers item `item` with `raw_json`, or as an item it does
     /// not have.
     pub fn seed_wikidata_entity(&self, item: &str, raw_json: Option<String>) {

@@ -4,11 +4,15 @@
 //! linked sources say (`person_sources`).
 
 use bae_types::person_link::PersonLink;
-use tracing::warn;
+use tracing::{debug, warn};
 
+use crate::catalog::LookupCatalog;
 use crate::person_sources::{
-    CatalogMembership, FetchedSource, SourceState, SourceValues, SourcesSnapshot,
+    CatalogMembership, FetchedSource, PersonSourcesRequest, SourceState, SourceValues,
+    SourcesSnapshot,
 };
+use crate::providers::CatalogSession;
+use crate::remote_image::RemoteImageCache;
 
 /// The source a filled bio comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,6 +120,146 @@ impl PersonFill {
             members: named(|values| &values.members),
             bands: named(|values| &values.bands),
         }
+    }
+}
+
+/// The records a person links in the catalogs, which bae asks the sources
+/// about and finds what it fetched for the person by.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PersonRecords {
+    pub musicbrainz: Option<String>,
+    pub discogs: Option<String>,
+}
+
+impl PersonRecords {
+    /// The records of the person at the other end of `membership`.
+    pub fn of_membership(membership: &CatalogMembership) -> Self {
+        let id = Some(membership.id.clone());
+        match membership.catalog {
+            LookupCatalog::MusicBrainz => Self { musicbrainz: id, discogs: None },
+            LookupCatalog::Discogs => Self { musicbrainz: None, discogs: id },
+        }
+    }
+
+    /// Whether the person links no record, so no source can be asked about
+    /// them.
+    pub fn is_empty(&self) -> bool {
+        self.musicbrainz.is_none() && self.discogs.is_none()
+    }
+}
+
+/// A picture of a person that bae keeps: the address Discogs served it from,
+/// and the JPEG bae stores of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FetchedPicture {
+    pub source_url: String,
+    pub jpeg: Vec<u8>,
+}
+
+/// What bae fetched for one person it fills: what the sources give, and
+/// Discogs' picture of the person when it asked for one and Discogs has one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FetchedPerson {
+    pub records: PersonRecords,
+    pub fill: PersonFill,
+    pub picture: Option<FetchedPicture>,
+}
+
+/// How far a person's fill goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FillReach {
+    /// The fill of a person a write creates or links: their texts, their
+    /// picture and their members and bands.
+    WithMemberships,
+    /// The fill of a person another person's fill creates as a member or a
+    /// band: their texts and picture, and no members or bands of their own.
+    WithoutMemberships,
+}
+
+/// Why Discogs' picture of a person could not be had. The write that asked
+/// for it fails with why, and asking again fetches it again.
+#[derive(Debug, thiserror::Error)]
+pub enum PictureFetchError {
+    #[error(transparent)]
+    Catalog(#[from] crate::CatalogError),
+    #[error(transparent)]
+    Image(#[from] crate::remote_image::RemoteImageError),
+    #[error("a person's picture could not be read: {0}")]
+    Unreadable(String),
+    #[error(transparent)]
+    Task(#[from] bae_util::task_failure::TaskFailed),
+}
+
+/// Fetches what bae stores of a person: what the sources give in the
+/// library's languages, through one catalog session, and Discogs' picture,
+/// through the image cache.
+pub struct PersonFetcher {
+    session: CatalogSession,
+    images: RemoteImageCache,
+    diagnostics: bae_diagnostics::Diagnostics,
+    /// The library's languages, canonical tags in the library's order.
+    languages: Vec<String>,
+}
+
+impl PersonFetcher {
+    pub fn new(
+        session: CatalogSession,
+        images: RemoteImageCache,
+        diagnostics: bae_diagnostics::Diagnostics,
+        languages: Vec<String>,
+    ) -> Self {
+        Self { session, images, diagnostics, languages }
+    }
+
+    /// What the sources `records` leads to give the person, as far as `reach`
+    /// says, and, with `picture`, Discogs' picture of the person, as an import
+    /// has always fetched it. A source that can't be reached gives nothing;
+    /// a picture that can't be fetched fails the fetch.
+    pub async fn fetch(
+        &self,
+        records: PersonRecords,
+        reach: FillReach,
+        picture: bool,
+    ) -> Result<FetchedPerson, PictureFetchError> {
+        let request = PersonSourcesRequest {
+            musicbrainz: records.musicbrainz.clone(),
+            discogs: records.discogs.clone(),
+            languages: self.languages.clone(),
+        };
+        let mut fill = self.session.fetch_person_fill(request).await;
+        if reach == FillReach::WithoutMemberships {
+            fill.members = None;
+            fill.bands = None;
+        }
+        let picture = match records.discogs.as_deref().filter(|_| picture) {
+            Some(discogs_id) => self.discogs_picture(discogs_id).await?,
+            None => None,
+        };
+        Ok(FetchedPerson { records, fill, picture })
+    }
+
+    /// Discogs' picture of the artist `discogs_id`, downscaled to the JPEG
+    /// bae stores; none when Discogs has none, or no key lets bae ask.
+    async fn discogs_picture(
+        &self,
+        discogs_id: &str,
+    ) -> Result<Option<FetchedPicture>, PictureFetchError> {
+        let Some(source_url) = self.session.artist_image_url(discogs_id).await? else {
+            return Ok(None);
+        };
+        let Some(image) = self.images.fetch(&source_url).await? else {
+            debug!(discogs_artist_id = %discogs_id, %source_url, "Discogs' picture of a person is no image");
+            return Ok(None);
+        };
+        // Decoding and re-encoding the image is CPU work.
+        let jpeg = self
+            .diagnostics
+            .blocking("resize an artist picture", move || {
+                bae_util::stored_image::stored_jpeg(&image.bytes)
+            })
+            .await?
+            .map_err(PictureFetchError::Unreadable)?;
+        Ok(Some(FetchedPicture { source_url, jpeg }))
     }
 }
 

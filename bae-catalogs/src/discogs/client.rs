@@ -112,6 +112,12 @@ impl Discogs {
         self.seed_response(&master_url(master_id), 200, raw_json);
     }
 
+    /// Pre-populate the artist document of `artist_id` with `raw_json`.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_artist_response(&self, artist_id: &str, raw_json: String) {
+        self.seed_response(&artist_url(artist_id), 200, raw_json);
+    }
+
     /// Pre-populate an artist document whose image list yields `image_url`.
     /// `None` is the 404 the endpoint gives for an artist it does not have,
     /// which the image lookup reads as "no image".
