@@ -76,7 +76,7 @@ extension AppHostedView {
     /// runs inside `GridHost.alone` already, so a caller there uses it.
     static func store<Store: AnyObject & Observable>(
         _ type: Store.Type,
-        in service: AppService
+        in service: bae.AppService
     ) async throws -> Store {
         try await read(in: service, what: "the \(type) to be read") {
             found in AppStoreProbe<Store>(found: found)
@@ -87,7 +87,7 @@ extension AppHostedView {
     /// window has drawn it. Throws `Wait.Overdue` naming `what` when the
     /// probe reads nothing.
     static func read<Value>(
-        in service: AppService,
+        in service: bae.AppService,
         what: String,
         probe: (@escaping (Value) -> Void) -> some View
     ) async throws -> Value {
