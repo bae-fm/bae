@@ -94,6 +94,7 @@ struct IosRow<Trailing: View>: View {
                 .accessibilitySortPriority(1)
             if hasTrailing {
                 trailing
+                    .environment(\.endsRow, true)
                     .padding(.vertical, ThemeSpace.fieldInset)
                     .padding(.trailing, ThemeSpace.edge)
             }

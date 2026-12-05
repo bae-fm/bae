@@ -10,6 +10,9 @@ struct IosMoreMenu<Menu: View>: View {
     private let label: Text
     private let menu: Menu
 
+    @Environment(\.endsRow)
+    private var endsRow
+
     init(label: Text = Text("More"), @ViewBuilder menu: () -> Menu) {
         self.label = label
         self.menu = menu()
@@ -28,5 +31,17 @@ struct IosMoreMenu<Menu: View>: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+        // At the end of a row the button's 44 point box reaches past the
+        // row's padding, as the board's does, so the row stays 44 points
+        // high and the button ends 6 points from the list's edge.
+        .padding(.vertical, endsRow ? -ThemeSpace.fieldInset : 0)
+        .padding(.trailing, endsRow ? -ThemeSpace.fieldInset : 0)
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the view is the end control of an `IosRow`, which `IosRow`
+    /// sets.
+    @Entry
+    var endsRow = false
 }
