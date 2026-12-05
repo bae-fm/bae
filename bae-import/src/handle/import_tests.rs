@@ -5,7 +5,7 @@
 use super::*;
 use crate::handle::tests::*;
 use crate::identification::tests::*;
-use crate::service::person_pictures::tests::{large_picture, picked_discogs_release};
+use crate::service::person_fills::tests::{large_picture, picked_discogs_release};
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_catalogs::test_releases::mb_release_with_works;
 use bae_catalogs::test_releases::seed_two_track_discogs_release;

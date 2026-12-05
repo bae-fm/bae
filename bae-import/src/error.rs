@@ -364,6 +364,26 @@ impl From<bae_catalogs::remote_image::RemoteImageError> for ImportError {
     }
 }
 
+/// A person's data that could not be fetched: their picture, which failed to
+/// download or read, or the library read that named them.
+#[cfg(desktop)]
+impl From<bae_records::FillFetchError> for ImportError {
+    fn from(error: bae_records::FillFetchError) -> Self {
+        use bae_catalogs::person_fill::PictureFetchError;
+        match error {
+            bae_records::FillFetchError::Library(error) => error.into(),
+            bae_records::FillFetchError::Picture(PictureFetchError::Catalog(error)) => {
+                Self::Catalog(error)
+            }
+            bae_records::FillFetchError::Picture(PictureFetchError::Image(error)) => error.into(),
+            bae_records::FillFetchError::Picture(PictureFetchError::Unreadable(detail)) => {
+                Self::CoverArt { detail }
+            }
+            bae_records::FillFetchError::Picture(PictureFetchError::Task(failed)) => failed.into(),
+        }
+    }
+}
+
 #[cfg(desktop)]
 impl From<crate::DiscogsKeyError> for ImportError {
     fn from(error: crate::DiscogsKeyError) -> Self {

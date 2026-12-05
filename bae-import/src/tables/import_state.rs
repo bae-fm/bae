@@ -95,9 +95,7 @@ pub(crate) use failure_rows::failure_of;
 use failure_rows::load_failure_on;
 pub(super) use file_decision_rows::load_candidate_file_edits_on;
 use file_decision_rows::{delete_file_edits, insert_file_edits, settle_scanned_candidates};
-pub(crate) use import_commit::{
-    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, NewPersonImages,
-};
+pub(crate) use import_commit::{CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum};
 pub use import_commit::{ImportCommitError, ImportCommitRefusal};
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 use pane_failure_rows::load_pane_failure_on;

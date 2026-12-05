@@ -1,14 +1,24 @@
 //! What bae stores of a person when the person joins the library or links a
 //! catalog record (§2.3, "A person's data"): the bio and links the person's
-//! sources give in each library language, where the person keeps none, and
-//! the members or bands a catalog names, in place of the ones the person had
-//! at that end. The write that creates the person or links the record stores
-//! it, so the person joins or links with the data in one transaction.
+//! sources give in each library language, where the person keeps none, the
+//! members or bands a catalog names, in place of the ones the person had at
+//! that end, and Discogs' picture when the person keeps none. The people a
+//! fill names as members or bands that the library lacks join it with their
+//! own fill, which names no members or bands of theirs.
+//!
+//! The write that creates the people or links the record stores what was
+//! fetched for them before it, in the same transaction, so a person joins or
+//! links with their data or not at all.
 
 use super::person_edit::fill_text_on;
 use super::person_members::{store_memberships_on, End, MembershipCredit};
 use super::*;
-use bae_catalogs::person_fill::{FilledText, PersonFill};
+use bae_catalogs::person_fill::{
+    FetchedPerson, FillReach, FilledText, PersonFetcher, PersonFill, PersonRecords,
+    PictureFetchError,
+};
+use bae_catalogs::person_sources::CatalogMembership;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A person's fill, ready for a write: what the sources give, with the ids the
 /// rows it may add take.
@@ -31,7 +41,7 @@ impl PersonFillWrite {
             .flat_map(|text| &text.links)
             .map(|_| ids.new_id().to_string())
             .collect();
-        let credits = |side: Option<Vec<bae_catalogs::person_sources::CatalogMembership>>| {
+        let credits = |side: Option<Vec<CatalogMembership>>| {
             side.map(|named| {
                 named
                     .iter()
@@ -52,34 +62,361 @@ impl PersonFillWrite {
     /// Store the fill for the artist `person_id`, an artist of its own: in each
     /// language, the bio where it keeps no bio and the links where it keeps no
     /// link, and the members and the bands the fill names, each in place of
-    /// the ones it had at that end.
+    /// the ones it had at that end. Returns the artists the memberships add.
     pub fn write_on(
         &self,
         sql: &WriteContext<'_>,
         person_id: &str,
-    ) -> Result<(), IdentityWriteError> {
+    ) -> Result<Vec<DbPerson>, IdentityWriteError> {
         let mut link_ids = self.link_ids.iter().cloned();
         for text in &self.texts {
             fill_text_on(sql, person_id, text, &mut link_ids)?;
         }
+        let mut added = Vec::new();
         if let Some(members) = &self.members {
-            store_memberships_on(sql, person_id, End::Band, members)?;
+            added.extend(store_memberships_on(sql, person_id, End::Band, members)?);
         }
         if let Some(bands) = &self.bands {
-            store_memberships_on(sql, person_id, End::Member, bands)?;
+            added.extend(store_memberships_on(sql, person_id, End::Member, bands)?);
+        }
+        Ok(added)
+    }
+}
+
+/// The records `person` links.
+fn records_of(person: &DbPerson) -> PersonRecords {
+    PersonRecords {
+        musicbrainz: person.musicbrainz_artist_id.clone(),
+        discogs: person.discogs_artist_id.clone(),
+    }
+}
+
+/// A person a write fills: the records bae asks the sources about, and
+/// whether it fetches Discogs' picture, which it does for a person who keeps
+/// none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FillTarget {
+    pub records: PersonRecords,
+    pub picture: bool,
+}
+
+/// What bae fetched for the people a write fills, before the write: the people
+/// the write creates or links, and the people their fills name as members or
+/// bands that the library lacks.
+#[derive(Debug, Clone, Default)]
+pub struct PeopleFills {
+    pub people: Vec<FetchedPerson>,
+    pub members: Vec<FetchedPerson>,
+}
+
+/// Why what a write's people are filled with could not be fetched.
+#[derive(Debug, thiserror::Error)]
+pub enum FillFetchError {
+    #[error(transparent)]
+    Picture(#[from] PictureFetchError),
+    #[error(transparent)]
+    Library(#[from] IdentityWriteError),
+}
+
+impl From<DbError> for FillFetchError {
+    fn from(error: DbError) -> Self {
+        Self::Library(WriteError::Database(error))
+    }
+}
+
+impl Records {
+    /// The people a write of `credits`, with `picked` and `gone` as the write
+    /// takes them, would create as the library stands now, each that links a
+    /// record: the people the write fills.
+    pub async fn new_people_to_fill(
+        &self,
+        credits: &[DbPerson],
+        picked: &[String],
+        gone: GonePicked,
+    ) -> Result<Vec<FillTarget>, IdentityWriteError> {
+        let (credits, picked) = (credits.to_vec(), picked.to_vec());
+        let resolved = self
+            .store
+            .read_coven(move |sql| {
+                PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)
+            })
+            .await?;
+        Ok(resolved
+            .inserts
+            .iter()
+            .map(records_of)
+            .filter(|records| !records.is_empty())
+            .map(|records| FillTarget { picture: records.discogs.is_some(), records })
+            .collect())
+    }
+
+    /// Fetch what the people `targets` are filled with, then what each person
+    /// their fills name as a member or a band, and the library lacks, is
+    /// filled with: their texts and picture, and no members or bands. A
+    /// picture that can't be fetched fails the fetch.
+    pub async fn fetch_people_fills(
+        &self,
+        fetcher: &PersonFetcher,
+        targets: Vec<FillTarget>,
+    ) -> Result<PeopleFills, FillFetchError> {
+        let mut people = Vec::with_capacity(targets.len());
+        for target in targets {
+            people.push(
+                fetcher.fetch(target.records, FillReach::WithMemberships, target.picture).await?,
+            );
+        }
+        let new_members = self.new_members_of(&people).await?;
+        let mut members = Vec::with_capacity(new_members.len());
+        for records in new_members {
+            let picture = records.discogs.is_some();
+            members.push(fetcher.fetch(records, FillReach::WithoutMemberships, picture).await?);
+        }
+        Ok(PeopleFills { people, members })
+    }
+
+    /// The records of the people the fills of `people` name as members or
+    /// bands whom neither the library nor `people` hold: the people storing
+    /// those fills creates.
+    async fn new_members_of(
+        &self,
+        people: &[FetchedPerson],
+    ) -> Result<Vec<PersonRecords>, IdentityWriteError> {
+        let filled: BTreeSet<(bool, &str)> = people
+            .iter()
+            .flat_map(|person| {
+                let musicbrainz = person.records.musicbrainz.as_deref().map(|id| (true, id));
+                let discogs = person.records.discogs.as_deref().map(|id| (false, id));
+                musicbrainz.into_iter().chain(discogs)
+            })
+            .collect();
+        let named: BTreeMap<PersonRecords, &CatalogMembership> = people
+            .iter()
+            .flat_map(|person| {
+                person.fill.members.iter().flatten().chain(person.fill.bands.iter().flatten())
+            })
+            .map(|membership| (PersonRecords::of_membership(membership), membership))
+            .filter(|(records, _)| {
+                let id = records.musicbrainz.as_deref().map(|id| (true, id));
+                let id = id.or(records.discogs.as_deref().map(|id| (false, id)));
+                id.is_some_and(|id| !filled.contains(&id))
+            })
+            .collect();
+        let now = self.store.now_utc();
+        let credits: Vec<DbPerson> = named
+            .values()
+            .map(|membership| {
+                MembershipCredit::of(membership, self.ids.new_id().to_string(), now).into_credit()
+            })
+            .collect();
+        let resolved = self
+            .store
+            .read_coven(move |sql| {
+                PersonCredits { credits: &credits, picked: &[] }
+                    .resolve_on(&sql, GonePicked::Refuse)
+            })
+            .await?;
+        Ok(resolved.inserts.iter().map(records_of).collect())
+    }
+}
+
+/// Why storing what was fetched for a write's people was refused.
+#[derive(Debug, thiserror::Error)]
+pub enum FillRefusal {
+    /// The people the write creates are not the people bae fetched for:
+    /// the library's people changed between the fetch and the write. Doing
+    /// it again fetches against the library as it then stands.
+    #[error("the library's people changed while their data was fetched; try again")]
+    PeopleChanged,
+    #[error(transparent)]
+    Identity(#[from] IdentityRefusal),
+}
+
+/// Why storing what was fetched for a write's people did not commit.
+pub type FillWriteError = WriteError<FillRefusal>;
+
+/// A picture a fill keeps: its row's id, the address it was fetched from, and
+/// its place among the files the write stages.
+#[derive(Debug, Clone)]
+struct PictureWrite {
+    id: String,
+    source_url: String,
+    staged: usize,
+}
+
+/// One person's fill as a write stores it.
+#[derive(Debug, Clone)]
+struct FilledPersonWrite {
+    records: PersonRecords,
+    fill: PersonFillWrite,
+    picture: Option<PictureWrite>,
+}
+
+/// What a write stores for the people it fills, ready for the write: each
+/// fill with the ids its rows take, and the bytes of the pictures it keeps,
+/// which the write stages first.
+#[derive(Debug, Clone, Default)]
+pub struct PeopleFillsWrite {
+    people: Vec<FilledPersonWrite>,
+    members: Vec<FilledPersonWrite>,
+    /// The bytes of each picture the fills keep, in the order they are
+    /// staged, until [`Self::take_pictures`] takes them.
+    pictures: Vec<Vec<u8>>,
+}
+
+/// The bytes of the pictures a write's fills keep, in the order the fills
+/// name them.
+pub struct FillPictures(Vec<Vec<u8>>);
+
+impl FillPictures {
+    /// Stage each picture as a coven file the write's rows then name.
+    pub fn stage_on(self, batch: &mut coven::WriteBatch<'_>) -> StagedFillPictures {
+        StagedFillPictures(
+            self.0
+                .into_iter()
+                .map(|bytes| {
+                    batch.put_file(
+                        crate::synced::PERSON_IMAGES_NAMESPACE,
+                        bytes,
+                        coven::Place::Cloud,
+                    )
+                })
+                .collect(),
+        )
+    }
+}
+
+/// The files a write staged for the pictures of its fills, in the order
+/// [`FillPictures::stage_on`] staged them.
+pub struct StagedFillPictures(Vec<coven::FileId>);
+
+impl PeopleFillsWrite {
+    /// `fills` as a write, its rows taking ids from `ids` and its new artists
+    /// the time `now`.
+    pub fn new(fills: PeopleFills, ids: &dyn coven::IdSource, now: time::UtcDateTime) -> Self {
+        let mut pictures = Vec::new();
+        let mut prepare = |fetched: FetchedPerson| {
+            let picture = fetched.picture.map(|picture| {
+                pictures.push(picture.jpeg);
+                PictureWrite {
+                    id: ids.new_id().to_string(),
+                    source_url: picture.source_url,
+                    staged: pictures.len() - 1,
+                }
+            });
+            FilledPersonWrite {
+                records: fetched.records,
+                fill: PersonFillWrite::new(fetched.fill, ids, now),
+                picture,
+            }
+        };
+        let people = fills.people.into_iter().map(&mut prepare).collect();
+        let members = fills.members.into_iter().map(&mut prepare).collect();
+        Self { people, members, pictures }
+    }
+
+    /// The bytes of the pictures the fills keep, which the write stages
+    /// before its rows; the fills keep their rows only.
+    pub fn take_pictures(&mut self) -> FillPictures {
+        FillPictures(std::mem::take(&mut self.pictures))
+    }
+
+    /// Store the fills for the people `inserted`, the artists the write
+    /// creates: each that links a record takes the fill fetched for its
+    /// records. Refused when they are not the people the fills were fetched
+    /// for.
+    pub fn write_for_new_people_on(
+        &self,
+        sql: &WriteContext<'_>,
+        staged: &StagedFillPictures,
+        inserted: &[DbPerson],
+    ) -> Result<(), FillWriteError> {
+        let filled: Vec<(&str, PersonRecords)> = inserted
+            .iter()
+            .map(|person| (person.id.as_str(), records_of(person)))
+            .filter(|(_, records)| !records.is_empty())
+            .collect();
+        let fetched: BTreeSet<&PersonRecords> =
+            self.people.iter().map(|person| &person.records).collect();
+        let created: BTreeSet<&PersonRecords> = filled.iter().map(|(_, records)| records).collect();
+        if fetched != created || fetched.len() != self.people.len() {
+            return Err(WriteError::Refused(FillRefusal::PeopleChanged));
+        }
+        let mut added = Vec::new();
+        for (person_id, records) in &filled {
+            let person = self
+                .people
+                .iter()
+                .find(|person| person.records == *records)
+                .expect("every person created was fetched for, checked above");
+            added.extend(self.write_person_on(sql, staged, person_id, person)?);
+        }
+        self.write_members_on(sql, staged, &added)
+    }
+
+    /// Store `person`'s fill for the artist `person_id`, returning the
+    /// artists its memberships add.
+    fn write_person_on(
+        &self,
+        sql: &WriteContext<'_>,
+        staged: &StagedFillPictures,
+        person_id: &str,
+        person: &FilledPersonWrite,
+    ) -> Result<Vec<DbPerson>, FillWriteError> {
+        let added = person
+            .fill
+            .write_on(sql, person_id)
+            .map_err(|error| error.map_refusal(FillRefusal::Identity))?;
+        if let Some(picture) = &person.picture {
+            let image = DbPersonImage::copied_from(person_id, &picture.source_url);
+            super::image_writes::keep_person_picture_row(
+                sql,
+                &picture.id,
+                &image,
+                &staged.0[picture.staged],
+            )?;
+        }
+        Ok(added)
+    }
+
+    /// Store the fills of the members and bands, `added`, that the people's
+    /// fills created. Refused when they are not the people the fills were
+    /// fetched for.
+    fn write_members_on(
+        &self,
+        sql: &WriteContext<'_>,
+        staged: &StagedFillPictures,
+        added: &[DbPerson],
+    ) -> Result<(), FillWriteError> {
+        let fetched: BTreeSet<&PersonRecords> =
+            self.members.iter().map(|member| &member.records).collect();
+        let created: Vec<(&str, PersonRecords)> =
+            added.iter().map(|person| (person.id.as_str(), records_of(person))).collect();
+        if created.len() != fetched.len()
+            || created.iter().any(|(_, records)| !fetched.contains(records))
+        {
+            return Err(WriteError::Refused(FillRefusal::PeopleChanged));
+        }
+        for (person_id, records) in &created {
+            let member = self
+                .members
+                .iter()
+                .find(|member| member.records == *records)
+                .expect("every member created was fetched for, checked above");
+            // A member's fill names no members or bands, so it adds no one.
+            self.write_person_on(sql, staged, person_id, member)?;
         }
         Ok(())
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 impl Records {
     /// Store `fill` for the artist `person_id` in a write of its own.
-    pub(crate) async fn fill_person_for_test(&self, person_id: &str, fill: PersonFill) {
+    pub async fn fill_person_for_test(&self, person_id: &str, fill: PersonFill) {
         let fill = PersonFillWrite::new(fill, &*self.ids, self.store.now_utc());
         let person_id = person_id.to_owned();
         self.store
-            .write(move |sql| fill.write_on(&sql, &person_id))
+            .write(move |sql| fill.write_on(&sql, &person_id).map(drop))
             .await
             .expect("the fill is stored");
     }

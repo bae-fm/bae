@@ -48,7 +48,7 @@ pub use import_state::DbCandidatePaneRows;
 pub(crate) use import_state::ImportClaim;
 pub(crate) use import_state::{
     CandidatePreparationRead, CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved,
-    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, NewPersonImages, RunVerdictSaved,
+    CommittingCandidate, ImportCommitGuard, ImportRows, NewAlbum, RunVerdictSaved,
 };
 pub use import_state::{
     CandidateStateRefusal, DbCandidateIdentifyResult, DbImportCandidateState, ImportCommitError,
@@ -107,6 +107,12 @@ pub struct ImportTables {
 impl ImportTables {
     pub fn new(store: Store) -> Self {
         Self { store }
+    }
+
+    /// The library's languages in order, the languages an import fills the
+    /// people it creates in.
+    pub(crate) async fn library_languages(&self) -> Result<Vec<String>, DbError> {
+        bae_members::profiles::library_languages::library_languages_of(&self.store).await
     }
 }
 

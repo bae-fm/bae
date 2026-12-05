@@ -4,7 +4,6 @@
 use super::*;
 use crate::records::person_edit::{
     BioEdit, LanguageText, LanguageTextEdit, LinksEdit, PersonEdit, PersonSource,
-    TextsOfPersonParams,
 };
 use crate::test_fixtures::library::RecordsFixture;
 use bae_catalogs::person_fill::{BioSource, FilledBio};
@@ -19,9 +18,7 @@ async fn person() -> (Records, bae_util::test_files::TestFolder) {
 }
 
 async fn texts(records: &Records) -> Vec<LanguageText> {
-    let rows =
-        records.store.read_rows(TextsOfPersonParams { artist: PERSON.to_string() }).await.unwrap();
-    rows.into_iter().map(|row| row.text.into_language()).collect()
+    crate::test_fixtures::person_fills::texts_of(&records.store, PERSON).await
 }
 
 fn filled(language: &str, bio: Option<(&str, BioSource)>, links: &[&str]) -> FilledText {

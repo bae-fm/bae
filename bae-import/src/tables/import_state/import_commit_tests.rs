@@ -102,7 +102,7 @@ struct Commit<'a> {
     cover: Option<&'a bae_records::NewCover>,
     previews: &'a [bae_records::NewReleasePreview],
     embedded_pictures: &'a [bae_records::NewEmbeddedPicture],
-    person_images: crate::tables::NewPersonImages<'a>,
+    fills: bae_records::PeopleFillsWrite,
 }
 
 /// The real guard over a scanned candidate the import has claimed: stored by
@@ -165,7 +165,7 @@ async fn commit_import(db: &Store, release: &DbRelease, commit: Commit<'_>) {
             commit.cover,
             commit.previews,
             commit.embedded_pictures,
-            commit.person_images,
+            commit.fills,
         )
         .await
         .unwrap();
@@ -249,7 +249,7 @@ async fn finalize_refuses_metadata_that_changed_after_queue_admission() {
             None,
             &[],
             &[],
-            crate::tables::NewPersonImages::default(),
+            bae_records::PeopleFillsWrite::default(),
         )
         .await
         .expect_err("the final transaction must re-check the queued metadata revision");
@@ -292,7 +292,7 @@ async fn finalize_refuses_an_album_deleted_since_the_import_was_prepared() {
             None,
             &[],
             &[],
-            crate::tables::NewPersonImages::default(),
+            bae_records::PeopleFillsWrite::default(),
         )
         .await
         .expect_err("the commit checks the album it files under inside its own write");

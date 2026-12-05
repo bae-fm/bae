@@ -9,8 +9,8 @@ use bae_records::records::file_writes::{
     insert_release_file_row, insert_scrub_points_row,
 };
 use bae_records::records::image_writes::{
-    insert_embedded_picture_rows, insert_preview_row, keep_person_picture_row, stage_cover,
-    stage_embedded_picture, stage_preview, upsert_cover_row,
+    insert_embedded_picture_rows, insert_preview_row, stage_cover, stage_embedded_picture,
+    stage_preview, upsert_cover_row,
 };
 use bae_records::records::label_resolution::pressing_write;
 use bae_records::records::person_resolution::{relink, relink_album_people, relink_track_people};
@@ -24,7 +24,6 @@ use bae_records::records::write::{
 };
 use bae_records::GonePicked;
 use bae_util::timestamp::StoredTimestamp as _;
-use std::collections::BTreeSet;
 
 /// Why an import's commit was refused. Nothing of it was written; the person
 /// may ask for the import again.
@@ -34,10 +33,10 @@ pub enum ImportCommitRefusal {
     /// library artists and labels it names is.
     #[error(transparent)]
     Write(#[from] IdentityRefusal),
-    /// The library's artists changed between preparing the commit and
+    /// The library's people changed between preparing the commit and
     /// writing it in a way that makes what was prepared for them wrong: the
-    /// import fetched pictures for artists that are no longer new, or not for
-    /// ones that now are. Importing again fetches against the library as it
+    /// import fetched the data of people who are no longer new, or not of
+    /// ones who now are. Importing again fetches against the library as it
     /// now stands.
     #[error("the library's artists changed while this import was being written; import it again")]
     LibraryChanged,
@@ -388,18 +387,6 @@ impl Carving {
     }
 }
 
-/// Pictures for the new artists an import expects to create. Their bytes are
-/// staged before the transaction's SQL runs, so they are prepared against a
-/// read of the library just before it; the transaction resolves the credits
-/// again and refuses to commit if the new artists it would create are not
-/// exactly `expected_new_people` — a picture is never left without its
-/// artist, and no new artist misses the picture prepared for it.
-#[derive(Default, Clone, Copy)]
-pub(crate) struct NewPersonImages<'a> {
-    pub expected_new_people: &'a [String],
-    pub images: &'a [(&'a bae_records::DbPersonImage, &'a [u8])],
-}
-
 impl ImportTables {
     /// Finalize an import in one transaction. Nothing of it is in the DB yet except
     /// the import record — every row below lands together or not at all.
@@ -418,7 +405,7 @@ impl ImportTables {
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],
-        person_images: NewPersonImages<'_>,
+        mut fills: bae_records::PeopleFillsWrite,
     ) -> Result<String, ImportCommitError> {
         let album = album.map(|album| (album.row.clone(), album.picked_new));
         let mut release = release.clone();
@@ -435,28 +422,18 @@ impl ImportTables {
         let track_person_roles = rows.track_person_roles.to_vec();
         let person_credits = rows.artists.credits.to_vec();
         let picked_people = rows.artists.picked.to_vec();
-        let expected_new_people: BTreeSet<String> =
-            person_images.expected_new_people.iter().cloned().collect();
         let audio_formats = rows.audio_formats.to_vec();
         let audio_segments = rows.audio_segments.to_vec();
         let scrub_points = rows.scrub_points.to_vec();
         let cover = cover.cloned();
         let previews = previews.to_vec();
         let embedded_pictures = embedded_pictures.to_vec();
-        let person_images: Vec<(bae_records::DbPersonImage, Vec<u8>)> = person_images
-            .images
-            .iter()
-            .map(|(image, bytes)| ((*image).clone(), (*bytes).to_vec()))
-            .collect();
-        let person_picture_ids: Vec<String> =
-            person_images.iter().map(|_| ids.new_id().to_string()).collect();
-        // The cover's copies and each artist image's bytes are staged as coven
-        // files, which the rows then reference.
+        // The cover's copies and the pictures of the people the import fills
+        // are staged as coven files, which the rows then reference.
+        let fill_pictures = fills.take_pictures();
         let cover_to_stage = cover.clone();
         let previews_to_stage = previews.clone();
         let embedded_to_stage = embedded_pictures.clone();
-        let person_images_to_stage: Vec<Vec<u8>> =
-            person_images.iter().map(|(_, bytes)| bytes.clone()).collect();
         // Each original is staged as a coven file, on this device only or for
         // the cloud as its place says, which its row references.
         let (rows_to_insert, originals): (Vec<NewReleaseFile>, Vec<_>) = files
@@ -474,16 +451,7 @@ impl ImportTables {
             .write_staged(
                 move |w| {
                     let staged_cover = cover_to_stage.as_ref().map(|cover| stage_cover(w, cover));
-                    let person_files = person_images_to_stage
-                        .into_iter()
-                        .map(|bytes| {
-                            w.put_file(
-                                bae_records::synced::PERSON_IMAGES_NAMESPACE,
-                                bytes,
-                                coven::Place::Cloud,
-                            )
-                        })
-                        .collect::<Vec<coven::FileId>>();
+                    let person_files = fill_pictures.stage_on(w);
                     let preview_files = previews_to_stage
                         .iter()
                         .map(|preview| stage_preview(w, preview))
@@ -494,7 +462,7 @@ impl ImportTables {
                         .collect::<Vec<_>>();
                     Ok((staged_cover, person_files, preview_files, embedded_files))
                 },
-                move |sql, (staged_cover, person_file_ids, preview_file_ids, embedded_files)| {
+                move |sql, (staged_cover, person_files, preview_file_ids, embedded_files)| {
                     let original_file_ids = originals
                         .into_iter()
                         .map(|(original, place)| {
@@ -531,11 +499,6 @@ impl ImportTables {
                         PersonCredits { credits: &person_credits, picked: &picked_people };
                     let resolved =
                         credits.resolve_on(tx, GonePicked::Refuse).map_err(commit_error)?;
-                    let inserted: BTreeSet<String> =
-                        resolved.inserts.iter().map(|artist| artist.id.clone()).collect();
-                    if inserted != expected_new_people {
-                        return Err(WriteError::Refused(ImportCommitRefusal::LibraryChanged));
-                    }
                     resolved.write_on(tx)?;
                     let person_ids = resolved.id_map(&person_credits);
                     let mut album_people = relink_album_people(&album_people, &person_ids);
@@ -665,36 +628,24 @@ impl ImportTables {
                     if let (Some(cover), Some(staged)) = (&cover, &staged_cover) {
                         upsert_cover_row(tx, cover, staged)?;
                     }
-                    for (((image, _), file), picture_id) in
-                        person_images.iter().zip(&person_file_ids).zip(&person_picture_ids)
-                    {
-                        keep_person_picture_row(tx, picture_id, image, file)?;
-                    }
+                    // The people the import creates take what was fetched
+                    // for them once every credit names them.
+                    fills.write_for_new_people_on(tx, &person_files, &resolved.inserts).map_err(
+                        |error| {
+                            error.map_refusal(|refusal| match refusal {
+                                bae_records::FillRefusal::PeopleChanged => {
+                                    ImportCommitRefusal::LibraryChanged
+                                }
+                                bae_records::FillRefusal::Identity(refusal) => {
+                                    ImportCommitRefusal::Write(refusal)
+                                }
+                            })
+                        },
+                    )?;
 
                     Ok(release.album_id)
                 },
             )
-            .await
-    }
-}
-
-impl ImportTables {
-    /// Resolve `credits` against the library as it stands, without writing:
-    /// what an import committing them now would link and create.
-    pub(crate) async fn resolve_people(
-        &self,
-        credits: &[DbPerson],
-        picked: &[String],
-    ) -> Result<
-        bae_records::records::person_resolution::ResolvedPeople,
-        bae_records::IdentityWriteError,
-    > {
-        let (credits, picked) = (credits.to_vec(), picked.to_vec());
-        self.store
-            .read_coven(move |sql| {
-                PersonCredits { credits: &credits, picked: &picked }
-                    .resolve_on(&sql, GonePicked::Refuse)
-            })
             .await
     }
 }

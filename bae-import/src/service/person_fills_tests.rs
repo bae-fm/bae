@@ -1,10 +1,8 @@
-//! The pictures of the artists an import creates: the library image rows
-//! its write stages for them, and imports of a Discogs pick that fetch each
-//! new artist's picture once, store it as bae stores images, keep a library
-//! artist's own, say while they fetch, and fail before any row when a picture
-//! fails to download.
+//! The data of the people an import creates: imports of a Discogs pick that
+//! fetch each new person's picture once, store it as bae stores images, keep
+//! a library person's own, say while they look people up, and fail before any
+//! row when a picture fails to download.
 
-use super::*;
 use crate::handle::tests::{
     await_import_outcome, make_person, picked_stored_candidate_with, shut_down, StoredCandidate,
 };
@@ -12,48 +10,6 @@ use crate::{ImportEvent, ImportServiceHandle};
 use bae_catalogs::fake_catalogs::FakeCatalogs;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
-
-fn artist(id: &str, discogs_artist_id: Option<&str>) -> bae_records::DbPerson {
-    bae_records::DbPerson {
-        id: id.to_string(),
-        name: id.to_string(),
-        sort_name: None,
-        discogs_artist_id: discogs_artist_id.map(str::to_string),
-        musicbrainz_artist_id: None,
-        created_at: time::UtcDateTime::UNIX_EPOCH,
-    }
-}
-
-fn picture_answer(discogs_artist_id: &str) -> DiscogsArtistImage {
-    DiscogsArtistImage::Image {
-        discogs_artist_id: discogs_artist_id.into(),
-        source_url: format!("https://images.example.test/{discogs_artist_id}"),
-        jpeg: vec![1, 2, 3],
-    }
-}
-
-#[test]
-fn each_new_discogs_artist_with_a_picture_gets_its_row() {
-    let artists = [artist("a", Some("1")), artist("b", Some("2")), artist("c", None)];
-    let fetched =
-        [picture_answer("1"), DiscogsArtistImage::Nothing { discogs_artist_id: "2".into() }];
-    let rows = person_image_rows(&artists, &fetched).unwrap();
-    assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].1, [1, 2, 3]);
-}
-
-#[test]
-fn a_new_artist_no_picture_was_fetched_for_means_the_library_changed() {
-    let artists = [artist("a", Some("1"))];
-    let error = person_image_rows(&artists, &[]).unwrap_err();
-    assert!(matches!(error, crate::ImportError::LibraryChanged));
-}
-
-#[test]
-fn two_answers_for_one_artist_are_refused() {
-    let error = person_image_rows(&[], &[picture_answer("1"), picture_answer("1")]).unwrap_err();
-    assert!(matches!(error, crate::ImportError::Internal { .. }));
-}
 
 /// A candidate picked from a Discogs release crediting an album artist and a
 /// track artist, whose artist documents Discogs has not been asked for: no
@@ -345,11 +301,11 @@ async fn a_pick_made_while_the_import_runs_is_refused() {
     shut_down(pick.handle).await;
 }
 
-/// While the import waits on a new artist's picture, the candidate says it
-/// is fetching artist pictures: the step is reported before the picture is
+/// While the import waits on a new person's picture, the candidate says it
+/// is looking up new people: the step is reported before the picture is
 /// asked for, and no file is read until it answers.
 #[tokio::test(flavor = "multi_thread")]
-async fn the_import_says_it_is_fetching_artist_pictures_while_it_fetches_them() {
+async fn the_import_says_it_is_looking_up_new_people_while_it_fetches_them() {
     use crate::{ImportStep, PrepareStep};
     let pick = picked_discogs_release().await;
     let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
@@ -388,5 +344,85 @@ async fn the_import_says_it_is_fetching_artist_pictures_while_it_fetches_them() 
         .unwrap_or_else(|error| panic!("import failed: {error}"));
     let artist = pick.track_person(&release_id).await;
     assert_stored_large_picture(pick.picture_of(&artist.id).await);
+    shut_down(pick.handle).await;
+}
+
+/// The import stores what each new person's sources give in the library's
+/// languages, and the bands their Discogs document names, each a new person
+/// with their own data and picture.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_import_stores_each_new_persons_bio_links_and_bands() {
+    let pick = picked_discogs_release().await;
+    bae_members::Profiles::new(pick.db.clone(), coven::FileBudget::for_test())
+        .set_library_languages(vec!["en".to_string()])
+        .await
+        .unwrap();
+    let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
+    let band_picture_path =
+        format!("/discogs-band-{}.png", coven::IdSource::new_id(&coven::UuidIds));
+    let band_picture_url = pick.images.serve_image(&band_picture_path, large_picture());
+    let band_id = "424242";
+    pick.fakes.seed_discogs_artist_image(&pick.album_person_id, None);
+    pick.fakes.seed_discogs_artist(
+        &pick.track_person_id,
+        serde_json::json!({
+            "id": pick.track_person_id.parse::<u64>().unwrap(),
+            "name": "Track Artist",
+            "profile": "A person made up for tests.",
+            "urls": ["https://example.test/track-artist"],
+            "images": [{ "type": "primary", "uri": picture_url }],
+            "groups": [{ "id": band_id.parse::<u64>().unwrap(), "name": "Test Band (2)" }],
+        })
+        .to_string(),
+    );
+    pick.fakes.seed_discogs_artist(
+        band_id,
+        serde_json::json!({
+            "id": band_id.parse::<u64>().unwrap(),
+            "name": "Test Band (2)",
+            "profile": "A band made up for tests.",
+            "images": [{ "type": "primary", "uri": band_picture_url }],
+            "members": [{ "id": pick.track_person_id.parse::<u64>().unwrap(), "name": "Track Artist" }],
+        })
+        .to_string(),
+    );
+
+    let (release_id, _album_id) =
+        pick.import().await.unwrap_or_else(|error| panic!("import failed: {error}"));
+
+    let db = pick.db.clone();
+    let texts = |person: String| {
+        let db = db.clone();
+        async move {
+            bae_records::test_fixtures::person_fills::texts_of(&db, &person)
+                .await
+                .into_iter()
+                .map(|text| (text.language, text.bio, text.bio_source, text.links))
+                .collect::<Vec<_>>()
+        }
+    };
+    let artist = pick.track_person(&release_id).await;
+    assert_eq!(
+        texts(artist.id.clone()).await,
+        [(
+            "en".to_string(),
+            Some("A person made up for tests.".to_string()),
+            Some("discogs".to_string()),
+            vec!["https://example.test/track-artist".to_string()],
+        )]
+    );
+    assert_stored_large_picture(pick.picture_of(&artist.id).await);
+    let bands = bae_records::test_fixtures::person_fills::bands_of(&pick.db, &artist.id).await;
+    let [band] = bands.as_slice() else { panic!("the track artist is in one band: {bands:?}") };
+    assert_eq!(
+        texts(band.clone()).await,
+        [(
+            "en".to_string(),
+            Some("A band made up for tests.".to_string()),
+            Some("discogs".to_string()),
+            Vec::<String>::new(),
+        )]
+    );
+    assert_stored_large_picture(pick.picture_of(band).await);
     shut_down(pick.handle).await;
 }

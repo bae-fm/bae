@@ -1,5 +1,4 @@
 use super::cover_image::ImportCover;
-use super::person_pictures::DiscogsArtistImage;
 use super::*;
 use crate::import_cancel::{ImportRunEnd, ImportStop};
 use crate::types::{ImportStep, TrackAudio};
@@ -234,12 +233,19 @@ impl ImportService {
 
         prepared.db_release.source_folder_name = Some(source_name);
 
-        // The pictures of the Discogs artists this import creates are fetched
-        // now, before any file is read or row written, the one thing an
-        // import asks a provider for. A fetch that fails fails the import;
-        // importing again fetches again.
-        let new_people =
-            self.new_discogs_artists(&prepared.person_credits, &prepared.picked_people).await?;
+        // The data of the people this import creates who link a catalog
+        // record is fetched now, before any file is read or row written: what
+        // their sources give, and Discogs' picture. A source that can't be
+        // reached gives nothing; a picture that can't be fetched fails the
+        // import, and importing again fetches again.
+        let new_people = self
+            .records
+            .new_people_to_fill(
+                &prepared.person_credits,
+                &prepared.picked_people,
+                bae_records::GonePicked::Refuse,
+            )
+            .await?;
         if !new_people.is_empty() {
             self.event_tx
                 .send_once_written(
@@ -258,7 +264,7 @@ impl ImportService {
                 )
                 .await?;
         }
-        let person_images = self.fetch_discogs_artist_images(new_people).await?;
+        let fills = self.fetch_people_fills(new_people).await?;
 
         // Audio the draft has no track for is not the release's.
         let release_files: Vec<_> = categorized
@@ -294,7 +300,7 @@ impl ImportService {
                 tracks: &tracks_to_files,
             },
             cover,
-            &person_images,
+            fills,
         )
         .await?;
 
@@ -311,8 +317,8 @@ impl ImportService {
     }
 
     /// Run an import: reference the files in place, measure loudness, and write
-    /// the release in one transaction with the pictures `person_images`
-    /// fetched for its new artists, recording a `Remote` destination's
+    /// the release in one transaction with what `fills` fetched for the
+    /// people it creates, recording a `Remote` destination's
     /// uploads in that same write.
     ///
     /// The same transaction ends the import's claim on the candidate: no read
@@ -328,7 +334,7 @@ impl ImportService {
         prepared: &mut PreparedMetadata,
         files: ImportFiles<'_>,
         cover: Option<ImportCover>,
-        person_images: &[DiscogsArtistImage],
+        fills: bae_records::PeopleFills,
     ) -> Result<(), ImportStop> {
         let ImportFiles { discovered: discovered_files, left_out_audio, tracks: tracks_to_files } =
             files;
@@ -669,7 +675,7 @@ impl ImportService {
                 cover_winner.as_ref(),
                 &previews,
                 &embedded_pictures,
-                person_images,
+                fills,
             )
             .await?;
 
@@ -700,10 +706,9 @@ impl ImportService {
     /// exists complete or not at all. A Remote import stages its files for
     /// the cloud in the same write.
     ///
-    /// The pictures of the artists the import creates are staged from
-    /// `person_images` ([`Self::staged_person_pictures`]); the write fails
-    /// if its own artist resolution creates different artists, so no picture
-    /// lands without its artist.
+    /// The people the import creates take what `fills` fetched for them; the
+    /// write fails if its own resolution creates other people than the ones
+    /// fetched for, so no person lands without their data.
     async fn finalize_import_atomic(
         &self,
         guard: crate::tables::ImportCommitGuard,
@@ -715,11 +720,13 @@ impl ImportService {
         cover: Option<&bae_records::NewCover>,
         previews: &[bae_records::NewReleasePreview],
         embedded_pictures: &[bae_records::NewEmbeddedPicture],
-        person_images: &[DiscogsArtistImage],
+        fills: bae_records::PeopleFills,
     ) -> Result<String, crate::ImportError> {
-        let pictures = self.staged_person_pictures(&rows.artists, person_images).await?;
-        let images: Vec<_> =
-            pictures.images.iter().map(|(image, bytes)| (image, bytes.as_slice())).collect();
+        let fills = bae_records::PeopleFillsWrite::new(
+            fills,
+            &*self.ids,
+            bae_store::utc_now(self.clock.as_ref()),
+        );
         self.tables
             .finalize_import_atomic(
                 &*self.ids,
@@ -732,10 +739,7 @@ impl ImportService {
                 cover,
                 previews,
                 embedded_pictures,
-                crate::tables::NewPersonImages {
-                    expected_new_people: &pictures.expected_new_people,
-                    images: &images,
-                },
+                fills,
             )
             .await
             .map_err(crate::ImportError::from)

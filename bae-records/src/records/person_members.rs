@@ -40,6 +40,11 @@ impl MembershipCredit {
             instruments: membership.instruments.clone(),
         }
     }
+
+    /// The credit the membership names its other artist by.
+    pub(super) fn into_credit(self) -> DbPerson {
+        self.credit
+    }
 }
 
 // The members of the band `band`.
@@ -159,13 +164,14 @@ pub(super) enum End {
 /// Store the memberships `others` name for the artist `artist`, at its end
 /// `end`, in place of the ones it had there. Each other artist is the library
 /// artist holding the catalog id it carries, else a new artist. A member that
-/// no credit and no other membership names any more is deleted.
+/// no credit and no other membership names any more is deleted. Returns the
+/// artists the write adds.
 pub(super) fn store_memberships_on(
     sql: &WriteContext<'_>,
     artist: &str,
     end: End,
     others: &[MembershipCredit],
-) -> Result<(), IdentityWriteError> {
+) -> Result<Vec<DbPerson>, IdentityWriteError> {
     let credits: Vec<DbPerson> = others.iter().map(|other| other.credit.clone()).collect();
     let resolved =
         PersonCredits { credits: &credits, picked: &[] }.resolve_on(sql, GonePicked::Refuse)?;
@@ -209,7 +215,7 @@ pub(super) fn store_memberships_on(
     for left in before.iter().filter(|id| !stored.contains_key(*id)) {
         super::emptied::delete_uncredited_person(sql, left)?;
     }
-    Ok(())
+    Ok(resolved.inserts)
 }
 
 #[cfg(test)]

@@ -3,34 +3,49 @@
 
 use crate::person_members::{MembershipSide, PersonMember};
 use crate::person_page::{PersonSection, PersonSectionKind};
-use crate::person_page_tests::{seeded, PERSON};
+use crate::person_page_tests::{seeded, OTHER, PERSON};
 use crate::*;
-use bae_records::test_fixtures::credit;
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::person_fill::PersonFill;
+use bae_catalogs::person_sources::CatalogMembership;
 use bae_records::test_fixtures::test_records;
-use bae_records::CatalogMembership;
 
-fn member(name: &str, instruments: &[&str]) -> CatalogMembership {
+/// The Discogs artist `OTHER` links.
+const OTHER_DISCOGS_ID: &str = "3";
+
+/// A member Discogs names as its artist `id`.
+fn member(id: &str, name: &str, instruments: &[&str]) -> CatalogMembership {
     CatalogMembership {
-        artist: credit(name),
+        catalog: LookupCatalog::Discogs,
+        id: id.to_string(),
+        name: name.to_string(),
         instruments: instruments.iter().map(|instrument| instrument.to_string()).collect(),
     }
 }
 
-/// The person `PERSON` as a band of three members, one of them no other
-/// credit names.
+/// Store `members` as the members of `PERSON`.
+async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
+    let fill = PersonFill { members: Some(members), ..PersonFill::default() };
+    test_records(db).fill_person_for_test(PERSON, fill).await;
+}
+
+/// The person `PERSON` as a band of three members: `OTHER`, whom other
+/// credits name, and two no other credit names.
 async fn band() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = seeded().await;
     test_records(&db)
-        .set_band_members(
-            PERSON,
-            vec![
-                member("Zed Member", &["drums", "bass"]),
-                member("Amy Member", &[]),
-                member("Other Name", &["voice"]),
-            ],
-        )
+        .link_person_catalog_record(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
+    store_members(
+        &db,
+        vec![
+            member("1", "Zed Member", &["drums", "bass"]),
+            member("2", "Amy Member", &[]),
+            member(OTHER_DISCOGS_ID, "Other Name", &["voice"]),
+        ],
+    )
+    .await;
     (db, tmp)
 }
 
@@ -94,6 +109,7 @@ async fn a_band_has_a_members_section_after_its_works() {
 async fn a_member_has_a_member_of_section_and_a_member_with_no_credit_has_only_it() {
     let (db, _tmp) = band().await;
     let other = member_id(&db, "Other Name").await;
+    assert_eq!(other, OTHER, "the member Discogs names is the person who links it");
     let found = sections(&db, &other).await;
     assert!(found
         .iter()
@@ -184,8 +200,10 @@ async fn a_window_from_a_key_the_count_and_the_position_of_a_key_agree() {
 #[tokio::test]
 async fn a_members_section_shows_five_rows_and_offers_see_all_past_them() {
     let (db, _tmp) = seeded().await;
-    let many: Vec<_> = (0..7).map(|number| member(&format!("Member {number}"), &[])).collect();
-    test_records(&db).set_band_members(PERSON, many).await.unwrap();
+    let many: Vec<_> = (0..7)
+        .map(|number| member(&format!("{}", 100 + number), &format!("Member {number}"), &[]))
+        .collect();
+    store_members(&db, many).await;
     let section = sections(&db, PERSON)
         .await
         .into_iter()

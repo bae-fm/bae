@@ -711,6 +711,28 @@ Artists credit albums, releases, tracks and works:
 An artist row holds a name, a sort name, and the artist's MusicBrainz and
 Discogs ids where known. It carries the person's kept pictures, one of them the main picture (§4.1), and a bio and links for each library language (§5.3).
 
+**A person's data.** When an import creates a person who links a
+MusicBrainz or Discogs record, bae asks the person's sources for their data
+before the import writes, and the import stores what the sources give in
+the same transaction, so the person joins the library with their data. bae
+fills each library language (§5.3). The bio is the Wikipedia article in
+that language, which bae finds through the Wikidata item the MusicBrainz or
+Discogs record names, else Discogs' profile, and the stored bio names its
+source. The links are every answering source's links for that language. A
+field that already has text keeps it. A band's members and a member's bands
+come from MusicBrainz' member-of-band relationships, with what each member
+plays, else from Discogs' members and groups, and replace the ones the
+person had at that end. Each catalog names a member by their record, so a
+member the library holds is that person, and storing the same members again
+adds nobody. A member or band the library lacks joins it with their own
+bio, links and picture, and bae looks up no members or bands of theirs, so
+a lookup goes one level deep. bae fetches Discogs' picture of each person it
+looks up who has none; a picture that can't be fetched fails the write that
+asked for it. A source bae can't reach gives nothing, and the write goes on
+without it. When another write changes who the write creates while bae
+asks, the write is refused, and doing it again asks again. bae never looks a
+person up again on its own.
+
 **An album's and a track's artists are each one ordered list.** No credit is
 the album's "own" artist with the others added: the first credit is position
 0 of the same list. Each place in a list is its own row, so a list that names
@@ -2659,15 +2681,18 @@ Ana clicks Import. bae:
 1. **Checks the files** are the ones the scan saw: same paths, sizes and
    modification times. A folder that changed since is refused, to be read
    again.
-2. **Fetches the new artists' pictures**: Discogs' picture of each Discogs
-   artist the release credits that the library doesn't hold yet. An artist
-   the library holds keeps its own picture, so none is fetched for it. The
-   picture becomes the artist's main picture and names the address Discogs
-   served it from, so the artist's Pictures sheet shows it as kept. A
-   picture that can't be fetched fails the import with why, and importing
-   again fetches it again. While it fetches, the import's progress says
-   "Fetching artist pictures…"; an import that creates no Discogs artist
-   fetches nothing and its progress never says so.
+2. **Looks up the new people**: for each person the release credits who
+   links a MusicBrainz or Discogs record and whom the library doesn't hold
+   yet, bae asks their sources for their data (§2.3, "A person's data"),
+   and Discogs for their picture. A person the library holds keeps their
+   own data and picture, so bae asks nothing about them. The picture
+   becomes the person's main picture and names the address Discogs served
+   it from, so the person's Pictures sheet shows it as kept. A source bae
+   can't reach gives nothing, and the import goes on without it; a picture
+   that can't be fetched fails the import with why, and importing again
+   fetches it again. While bae looks people up, the import's progress says
+   "Fetching artist pictures…"; an import that creates no such person looks
+   nobody up, and its progress never says so.
 3. **Reads each file** whole where it sits, for a local import as for an
    import to storage, one file at a time: bae records its path, size and
    modification time and hashes its content and each chunk of it, and the
@@ -4221,8 +4246,10 @@ an admin adds the language back. A person's page shows the bio and links of the
 device's language when it is a library language: the library language with the
 same tag, else the first one with the same primary subtag (`en` for a device
 set to `en-US`). A device set to another language shows the bio and links of the library's
-first language, and bae fetches nothing when the page opens; to read another
-language, an admin adds it to the library, and bae fills it for every person.
+first language, and bae fetches nothing when the page opens. bae fills each
+library language of a person when they join the library (§2.3, "A person's
+data"); to read another language, an admin adds it to the library, and bae
+fills it for every person.
 The editor shows one library language at a time, the first when it opens, and
 shows the first again if an admin removes the language it shows. A person with no text in the language
 the page shows has no bio and no links.

@@ -38,7 +38,10 @@ pub use records::person_edit::{
     PersonEdit, PersonSource, PersonText,
 };
 pub use records::person_edits::{merge_survivor, KeptName, PersonEditError, PersonEditRefusal};
-pub use records::person_fill::PersonFillWrite;
+pub use records::person_fill::{
+    FillFetchError, FillPictures, FillRefusal, FillTarget, FillWriteError, PeopleFills,
+    PeopleFillsWrite, StagedFillPictures,
+};
 pub use records::track_display::TrackDisplay;
 pub use records::AlbumFields;
 #[cfg(desktop)]

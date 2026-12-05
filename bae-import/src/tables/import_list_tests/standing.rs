@@ -345,7 +345,7 @@ pub(crate) async fn commit_import(
             None,
             &[],
             &[],
-            crate::tables::NewPersonImages::default(),
+            bae_records::PeopleFillsWrite::default(),
         )
         .await
         .unwrap();

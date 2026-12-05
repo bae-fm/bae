@@ -25,7 +25,7 @@ mod content_type;
 mod cover_image;
 mod file_identity;
 mod format_prep;
-pub(crate) mod person_pictures;
+pub(crate) mod person_fills;
 pub use format_prep::{build_audio_formats, BuiltAudioFormats, CueImageOpener};
 mod embedded_pictures;
 mod importing;
