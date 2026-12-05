@@ -28,9 +28,16 @@ struct AlbumGridRowHeights: Equatable {
 /// the open album's detail's, or cards. A card row has its tallest card's
 /// height: a card with an artist line is taller than a card without one,
 /// and core says which positions have one, so a row stands as tall before
-/// its albums load as after. The open album's row ends `ThemeSpace.edge` above its detail instead of a row gap above
-/// the next row. Rows are a row gap apart.
-struct AlbumGridRows {
+/// its albums load as after. The open album's row ends `ThemeSpace.edge`
+/// above its detail instead of a row gap above the next row. Rows are a row
+/// gap apart.
+///
+/// The rows hold no list of rows: a row's top is the sum of the heights
+/// above it, which the list's shape (`AlbumGridShape`) gives as counts of
+/// headings, card rows with an artist line and card rows without one, and
+/// the details above it add to. So the rows answer for any row, and finding
+/// the row at a height is a binary search, at any length of list.
+struct AlbumGridRows: Equatable {
     struct Row: Equatable {
         let slots: Range<Int>
         let top: CGFloat
@@ -40,13 +47,36 @@ struct AlbumGridRows {
         let cardHeight: CGFloat
     }
 
+    /// The row of a detail the layout holds, and the detail's height: 0
+    /// while it stands closed, when its row takes no room and no gap.
+    private struct DetailRow: Equatable {
+        let row: Int
+        let height: CGFloat
+    }
+
+    /// What a row is.
+    private enum Kind {
+        case heading
+        case detail(height: CGFloat)
+        case cards(showArtistLine: Bool)
+    }
+
     /// The space under the last row.
     static let bottomPadding = ThemeSpace.edge
 
     let columnCount: Int
     let cardWidth: CGFloat
     let rowWidth: CGFloat
-    let rows: [Row]
+    /// The rows, the details' among them.
+    let rowCount: Int
+    private let shape: AlbumGridShape
+    private let slotCount: Int
+    /// A card's height with an artist line, and without one.
+    private let artistLineCard: CGFloat
+    private let plainCard: CGFloat
+    private let heading: CGFloat
+    /// The rows of the details the layout holds, in order.
+    private let detailRows: [DetailRow]
 
     /// Nil until the grid has measured a card, with and without its artist
     /// line, and, grouped, a heading. The layout says whether a card shows
@@ -56,58 +86,136 @@ struct AlbumGridRows {
         metrics: AlbumGridMetrics,
         heights: AlbumGridRowHeights
     ) {
-        func detailHeight(atSlot index: Int) -> CGFloat {
-            layout.detailKey(atSlot: index).flatMap { heights.details[$0] } ?? 0
-        }
         guard let cardText = heights.cardText,
             let cardTextWithoutArtists = heights.cardTextWithoutArtists
         else { return nil }
-        let columns = metrics.columnCount
-        let spacing = AlbumGridMetrics.spacing
-        var rows: [Row] = []
-        let count = (layout.count + columns - 1) / columns
-        rows.reserveCapacity(count)
-        var top: CGFloat = 0
-        for row in 0..<count {
-            let start = row * columns
-            let slots = start..<min(start + columns, layout.count)
-            let height: CGFloat
-            var card: CGFloat = 0
-            switch layout[start] {
-            case .heading:
-                guard let heading = heights.heading else { return nil }
-                height = heading
-            case .detail:
-                height = detailHeight(atSlot: start)
-            case .album, .placeholder, .filler, .sectionFiller:
-                let withArtists = slots.contains {
-                    layout.showsArtistLine(atSlot: $0)
-                }
-                card =
-                    metrics.cardWidth
-                    + (withArtists ? cardText : cardTextWithoutArtists)
-                let opensBelow =
-                    slots.upperBound < layout.count
-                    && layout[slots.upperBound].isDetail
-                    && detailHeight(atSlot: slots.upperBound) > 0
-                height = card + (opensBelow ? ThemeSpace.edge - spacing : 0)
-            }
-            rows.append(
-                Row(slots: slots, top: top, height: height, cardHeight: card)
-            )
-            // A closed detail's row takes no room, and no gap.
-            top +=
-                height + (layout[start].isDetail && height == 0 ? 0 : spacing)
+        precondition(
+            layout.shape.columnCount == metrics.columnCount,
+            "the layout and the metrics have one column count"
+        )
+        let heading: CGFloat
+        switch layout.shape.groups {
+        case .flat:
+            heading = 0
+        case .sections:
+            guard let measured = heights.heading else { return nil }
+            heading = measured
         }
+        let columns = metrics.columnCount
         self.columnCount = columns
         self.cardWidth = metrics.cardWidth
         self.rowWidth = metrics.rowWidth
-        self.rows = rows
+        self.shape = layout.shape
+        self.slotCount = layout.count
+        self.artistLineCard = metrics.cardWidth + cardText
+        self.plainCard = metrics.cardWidth + cardTextWithoutArtists
+        self.heading = heading
+        self.detailRows = layout.details.map {
+            DetailRow(
+                row: $0.slot / columns,
+                height: heights.details[$0.key] ?? 0
+            )
+        }
+        self.rowCount = AlbumGridShape.rowCount(
+            of: layout.count,
+            columns: columns
+        )
     }
 
     /// The height from the first row's top to the last row's bottom.
     var height: CGFloat {
-        rows.last.map { $0.top + $0.height } ?? 0
+        guard rowCount > 0 else { return 0 }
+        let last = row(at: rowCount - 1)
+        return last.top + last.height
+    }
+
+    /// Every row, each worked out as it is read.
+    var rows: Rows { Rows(grid: self) }
+
+    /// The rows of the grid, by index.
+    struct Rows: RandomAccessCollection {
+        let grid: AlbumGridRows
+
+        var startIndex: Int { 0 }
+        var endIndex: Int { grid.rowCount }
+
+        subscript(index: Int) -> Row {
+            grid.row(at: index)
+        }
+    }
+
+    /// Row `index`.
+    func row(at index: Int) -> Row {
+        let kind = kind(ofRow: index)
+        let height: CGFloat
+        var card: CGFloat = 0
+        switch kind {
+        case .heading:
+            height = heading
+        case .detail(let detail):
+            height = detail
+        case .cards(let showArtistLine):
+            card = showArtistLine ? artistLineCard : plainCard
+            let opensBelow = (detail(atRow: index + 1)?.height ?? 0) > 0
+            height =
+                card
+                + (opensBelow ? ThemeSpace.edge - AlbumGridMetrics.spacing : 0)
+        }
+        let start = index * columnCount
+        return Row(
+            slots: start..<min(start + columnCount, slotCount),
+            top: top(ofRow: index),
+            height: height,
+            cardHeight: card
+        )
+    }
+
+    /// The detail in row `row`, when one is.
+    private func detail(atRow row: Int) -> DetailRow? {
+        detailRows.first { $0.row == row }
+    }
+
+    /// The index of row `row` among the rows before any detail opens.
+    private func baseRow(_ row: Int) -> Int {
+        row - detailRows.prefix { $0.row < row }.count
+    }
+
+    private func kind(ofRow row: Int) -> Kind {
+        if let detail = detail(atRow: row) {
+            return .detail(height: detail.height)
+        }
+        let base = baseRow(row)
+        let headings = shape.headingRows(before: base + 1)
+        if headings > shape.headingRows(before: base) {
+            return .heading
+        }
+        let card = base - headings
+        return .cards(
+            showArtistLine: shape.artistLineRows(amongFirst: card + 1)
+                > shape.artistLineRows(amongFirst: card)
+        )
+    }
+
+    /// The top of row `row`: the rows before any detail opens above it, a
+    /// gap after each, and each detail above it with the edge over it. A
+    /// detail that stands closed adds nothing.
+    private func top(ofRow row: Int) -> CGFloat {
+        let spacing = AlbumGridMetrics.spacing
+        let base = baseRow(row)
+        let headings = shape.headingRows(before: base)
+        let cards = base - headings
+        let artistLines = shape.artistLineRows(amongFirst: cards)
+        var top =
+            CGFloat(base) * spacing + CGFloat(headings) * heading
+            + CGFloat(artistLines) * artistLineCard
+            + CGFloat(cards - artistLines) * plainCard
+        for detail in detailRows where detail.row < row && detail.height > 0 {
+            top += ThemeSpace.edge + detail.height
+        }
+        if let detail = detail(atRow: row), detail.height > 0 {
+            top += ThemeSpace.edge - spacing
+        }
+        return top
     }
 
     /// The top of the row that holds slot `index`.
@@ -118,7 +226,7 @@ struct AlbumGridRows {
     /// The row that holds slot `index`.
     private func row(ofSlot index: Int) -> Row? {
         let row = index / columnCount
-        return rows.indices.contains(row) ? rows[row] : nil
+        return (0..<rowCount).contains(row) ? self.row(at: row) : nil
     }
 
     /// The height of the content the rows stand in, with the room above
@@ -139,12 +247,12 @@ struct AlbumGridRows {
     /// The index of the row whose span holds `y`: the last row past the
     /// end, and the first one above the start.
     func rowIndex(at y: CGFloat) -> Int? {
-        guard !rows.isEmpty else { return nil }
+        guard rowCount > 0 else { return nil }
         var lower = 0
-        var upper = rows.count
+        var upper = rowCount
         while lower + 1 < upper {
             let middle = (lower + upper) / 2
-            if rows[middle].top <= y {
+            if top(ofRow: middle) <= y {
                 lower = middle
             }
             else {
@@ -155,11 +263,11 @@ struct AlbumGridRows {
     }
 
     /// The rows that reach into `span`.
-    func rows(in span: ClosedRange<CGFloat>) -> ArraySlice<Row> {
+    func rows(in span: ClosedRange<CGFloat>) -> [Row] {
         guard let first = rowIndex(at: span.lowerBound),
             let last = rowIndex(at: span.upperBound)
         else { return [] }
-        return rows[first...last]
+        return (first...last).map(row(at:))
     }
 
     /// A slot the grid builds, and where it lays it out.

@@ -195,7 +195,7 @@ final class AlbumGridDocumentView: NSView {
         guard let pending, pending.armed else { return }
         self.pending = nil
         if let rows,
-            pending.rows?.rows != rows.rows
+            pending.rows != rows
                 || pending.metrics?.leadingInset != input.metrics.leadingInset
         {
             startMotion(

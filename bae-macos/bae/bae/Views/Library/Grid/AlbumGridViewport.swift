@@ -298,7 +298,7 @@ final class AlbumGridViewport {
         let laid = self.rows
         self.rows = rows
         self.layout = layout
-        var changed = rows?.rows != laid?.rows
+        var changed = rows != laid
         if let rows, let laid, rows.columnCount != laid.columnCount,
             !animating
         {

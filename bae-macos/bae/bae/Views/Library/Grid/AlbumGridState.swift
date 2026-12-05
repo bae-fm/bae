@@ -17,6 +17,9 @@ final class AlbumGridState {
     /// cards.
     @ObservationIgnored
     let lists = AlbumGridLists()
+    /// The shape of the list the grid draws, at its column count.
+    @ObservationIgnored
+    let shapes = AlbumGridShapes()
     /// The card the person opened or a reveal scrolled to. An album grouped
     /// by artist has a card in each of its artists' groups, and its detail
     /// opens under the one opened; an album selected elsewhere opens under

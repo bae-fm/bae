@@ -175,7 +175,7 @@ struct AlbumGridRowsTests {
             layout(count: columns * 2, sections: [lines]),
             heading: 50
         )
-        #expect(loaded.rows == shown.rows)
+        #expect(Array(loaded.rows) == Array(shown.rows))
     }
 
     @Test("the row at an offset, the last past the end and the first above it")

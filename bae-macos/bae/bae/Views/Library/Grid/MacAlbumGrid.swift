@@ -436,10 +436,12 @@ extension MacAlbumGrid {
     private func cells(columnCount: Int) -> AlbumGridLayout {
         let delivered = list.delivered
         return AlbumGridLayout(
-            totalCount: list.positionCount,
-            sections: groupByArtist ? list.sections : [],
-            everyCardShowsArtistLine: list.everyCardShowsArtistLine,
-            columnCount: columnCount,
+            shape: held.shapes.shape(
+                totalCount: list.positionCount,
+                sections: groupByArtist ? list.sections : [],
+                everyCardShowsArtistLine: list.everyCardShowsArtistLine,
+                columnCount: columnCount
+            ),
             idAt: { delivered?.row(at: $0)?.id },
             opens: openCards
         )

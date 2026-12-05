@@ -486,6 +486,11 @@ tallest card, and the grid takes that from its count and the groups' read
 rows on screen do not change height as the list reads or drops the rows around
 them.
 
+The grid's work for a frame, a change or a scroll reads only the rows near the
+view, at any number of albums. The grid goes over the whole list only when the
+list's count or groups or the column count change, to find where each artist's
+group starts and which rows show an artist line.
+
 When the person opens or closes an album's detail, the grid keeps that album's
 card where it stands on screen, and the rows below the card move with the
 detail. The detail opens once it has read what it shows, and shows as much of

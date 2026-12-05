@@ -70,36 +70,64 @@ struct AlbumGridOpenCard: Equatable {
     }
 }
 
-/// One sequence of slots for the whole grid. Headings occupy full rows,
-/// and each artist starts a new album row. Only section boundaries are held;
-/// each album slot reads the album at its position as it is requested.
+/// One sequence of slots for the whole grid, over the list's shape
+/// (`AlbumGridShape`). Headings occupy full rows, and each artist starts a
+/// new album row. The layout works out only the groups that hold a detail;
+/// it reads any other slot from the shape when it is asked for, with the
+/// album the list holds at its position, so that making a layout and reading
+/// a slot never go over the whole list.
 struct AlbumGridLayout: RandomAccessCollection {
-    /// What a group of slots is: an artist's section, whose entries say
-    /// which of its cards show an artist line, or the whole flat grid, whose
-    /// count says whether they all do.
-    private enum Kind {
-        case section(BridgeLibraryBrowseSection)
-        case flat(everyCardShowsArtistLine: Bool)
-    }
-
-    private struct Group {
-        let kind: Kind
+    /// A group that holds a detail, with its slots, the details' among them.
+    private struct Opened {
+        let group: Int
         let cells: AlbumGridCells
-        let slots: Range<Int>
-
-        /// The group's artist heading; none for the flat grid.
-        var heading: BridgeLibraryBrowseSection? {
-            guard case .section(let section) = kind else { return nil }
-            return section
-        }
+        /// The slots the details add to the group.
+        let added: Int
     }
 
-    private let groups: [Group]
-    private let columnCount: Int
+    let shape: AlbumGridShape
     /// The cards whose details the slots hold: the open album's, and while
     /// another album's detail closes, that album's.
     let opens: [AlbumGridOpenCard]
+    /// The album the list holds at a position, nil where its window holds no
+    /// row.
+    private let idAt: (Int) -> String?
+    /// The groups that hold a detail, in order.
+    private let opened: [Opened]
+    let endIndex: Int
 
+    init(
+        shape: AlbumGridShape,
+        idAt: @escaping (Int) -> String?,
+        opens: [AlbumGridOpenCard]
+    ) {
+        self.shape = shape
+        self.opens = opens
+        self.idAt = idAt
+        let groups = Set(
+            opens.compactMap { shape.group(ofPosition: $0.position) }
+        )
+        opened = groups.sorted()
+            .map { group in
+                let cells = AlbumGridCells(
+                    positions: shape.positions(ofGroup: group),
+                    columnCount: shape.columnCount,
+                    idAt: idAt,
+                    opens: opens,
+                    sectionId: shape.sectionId(ofGroup: group)
+                )
+                return Opened(
+                    group: group,
+                    cells: cells,
+                    added: shape.slotCount(ofGroup: group, holding: cells.count)
+                        - shape.baseSlotCount(ofGroup: group)
+                )
+            }
+        endIndex = shape.baseSlotCount + opened.reduce(0) { $0 + $1.added }
+    }
+
+    /// The layout of a list with these sections, worked out for this layout
+    /// alone.
     init(
         totalCount: Int,
         sections: [BridgeLibraryBrowseSection],
@@ -108,79 +136,81 @@ struct AlbumGridLayout: RandomAccessCollection {
         idAt: @escaping (Int) -> String?,
         opens: [AlbumGridOpenCard]
     ) {
-        self.columnCount = columnCount
-        self.opens = opens
-        if sections.isEmpty {
-            let cells = AlbumGridCells(
+        self.init(
+            shape: AlbumGridShape(
                 totalCount: totalCount,
-                columnCount: columnCount,
-                idAt: idAt,
-                opens: opens
-            )
-            groups = [
-                Group(
-                    kind: .flat(
-                        everyCardShowsArtistLine: everyCardShowsArtistLine
-                    ),
-                    cells: cells,
-                    slots: 0..<cells.count
-                )
-            ]
-        }
-        else {
-            var groups: [Group] = []
-            var offset = 0
-            for section in sections {
-                let cells = AlbumGridCells(
-                    positions: Int(
-                        section.firstPosition
-                    )..<Int(section.firstPosition + section.albumCount),
-                    columnCount: columnCount,
-                    idAt: idAt,
-                    opens: opens,
-                    sectionId: section.id
-                )
-                let count =
-                    columnCount
-                    + ((cells.count + columnCount - 1) / columnCount)
-                    * columnCount
-                groups.append(
-                    Group(
-                        kind: .section(section),
-                        cells: cells,
-                        slots: offset..<(offset + count)
-                    )
-                )
-                offset += count
-            }
-            self.groups = groups
-        }
+                sections: sections,
+                everyCardShowsArtistLine: everyCardShowsArtistLine,
+                columnCount: columnCount
+            ),
+            idAt: idAt,
+            opens: opens
+        )
     }
 
     var startIndex: Int { 0 }
-    var endIndex: Int { groups.last?.slots.upperBound ?? 0 }
+
+    /// The first slot of group `group`: where the shape starts it, after the
+    /// slots the details of the groups before it add.
+    private func startSlot(ofGroup group: Int) -> Int {
+        shape.baseStartSlot(ofGroup: group)
+            + opened.prefix { $0.group < group }.reduce(0) { $0 + $1.added }
+    }
+
+    /// The slots before group `group`'s first card: its heading's row.
+    private var headingSlots: Int {
+        switch shape.groups {
+        case .flat: 0
+        case .sections: shape.columnCount
+        }
+    }
+
+    /// The group whose slots include slot `index`.
+    private func group(containing index: Int) -> Int {
+        var lower = 0
+        var upper = shape.groupCount
+        while lower + 1 < upper {
+            let middle = (lower + upper) / 2
+            if startSlot(ofGroup: middle) <= index {
+                lower = middle
+            }
+            else {
+                upper = middle
+            }
+        }
+        return lower
+    }
+
+    /// The slots of group `group`'s cards and details.
+    private func cells(ofGroup group: Int) -> AlbumGridCells {
+        opened.first { $0.group == group }?.cells
+            ?? AlbumGridCells(
+                positions: shape.positions(ofGroup: group),
+                columnCount: shape.columnCount,
+                idAt: idAt,
+                opens: [],
+                sectionId: shape.sectionId(ofGroup: group)
+            )
+    }
 
     /// The index of the slot that shows `slot`, nil when no slot does.
     func index(of slot: AlbumGridSlot) -> Int? {
-        for group in groups {
-            let start =
-                group.slots.lowerBound
-                + (group.heading == nil ? 0 : columnCount)
-            switch slot {
-            case .position(let position, let sectionId)
-            where sectionId == group.heading?.id:
-                if let local = group.cells.index(ofPosition: position) {
-                    return start + local
-                }
-            case .detail(let albumId):
+        switch slot {
+        case .position(let position, let sectionId):
+            guard let group = shape.group(ofPosition: position),
+                shape.sectionId(ofGroup: group) == sectionId,
+                let local = cells(ofGroup: group).index(ofPosition: position)
+            else { return nil }
+            return startSlot(ofGroup: group) + headingSlots + local
+        case .detail(let albumId):
+            for group in opened {
                 if let local = group.cells.detailIndex(of: albumId) {
-                    return start + local
+                    return startSlot(ofGroup: group.group) + headingSlots
+                        + local
                 }
-            case .position:
-                continue
             }
+            return nil
         }
-        return nil
     }
 
     /// The index of the slot that shows what `cell` shows, nil when no slot
@@ -194,35 +224,32 @@ struct AlbumGridLayout: RandomAccessCollection {
         case .detail(let albumId):
             return index(of: .detail(albumId: albumId))
         case .heading(let section):
-            return groups.first { $0.heading?.id == section.id }?.slots
-                .lowerBound
+            guard case .sections(let groups) = shape.groups,
+                let group = groups.groupOfSection[section.id]
+            else { return nil }
+            return startSlot(ofGroup: group)
         case .filler, .sectionFiller:
             return nil
+        }
+    }
+
+    /// The slot of each detail the slots hold, with its key, in order.
+    var details: [(slot: Int, key: String)] {
+        opened.flatMap { group in
+            let start = startSlot(ofGroup: group.group) + headingSlots
+            return group.cells.details.map { (start + $0.index, $0.key) }
         }
     }
 
     /// The key of the detail in slot `index`, nil when the slot is no detail.
     func detailKey(atSlot index: Int) -> String? {
         let group = group(containing: index)
-        let start =
-            group.slots.lowerBound + (group.heading == nil ? 0 : columnCount)
-        return group.cells.detailKey(at: index - start)
-    }
-
-    /// The group whose slots include slot `index`.
-    private func group(containing index: Int) -> Group {
-        var lower = 0
-        var upper = groups.count
-        while lower + 1 < upper {
-            let middle = (lower + upper) / 2
-            if groups[middle].slots.lowerBound <= index {
-                lower = middle
-            }
-            else {
-                upper = middle
-            }
+        guard let opened = opened.first(where: { $0.group == group }) else {
+            return nil
         }
-        return groups[lower]
+        return opened.cells.detailKey(
+            at: index - startSlot(ofGroup: group) - headingSlots
+        )
     }
 
     /// Whether the card in slot `index` shows an artist line, as core says,
@@ -237,10 +264,11 @@ struct AlbumGridLayout: RandomAccessCollection {
         case .heading, .sectionFiller, .detail, .filler:
             return false
         }
-        switch group(containing: index).kind {
+        switch shape.groups {
         case .flat(let everyCardShowsArtistLine):
             return everyCardShowsArtistLine
-        case .section(let section):
+        case .sections(let groups):
+            let section = groups.sections[group(containing: index)]
             return section.artistLines[position - Int(section.firstPosition)]
         }
     }
@@ -248,15 +276,20 @@ struct AlbumGridLayout: RandomAccessCollection {
     subscript(index: Int) -> AlbumGridCell {
         precondition(index >= startIndex && index < endIndex)
         let group = group(containing: index)
-        let local = index - group.slots.lowerBound
-        guard let heading = group.heading else { return group.cells[local] }
+        let local = index - startSlot(ofGroup: group)
+        let cells = cells(ofGroup: group)
+        guard case .sections(let groups) = shape.groups else {
+            return cells[local]
+        }
+        let section = groups.sections[group]
+        let columns = shape.columnCount
         if local == 0 {
-            return .heading(heading)
+            return .heading(section)
         }
-        if local < columnCount || local - columnCount >= group.cells.count {
-            return .sectionFiller(sectionId: heading.id, index: local)
+        if local < columns || local - columns >= cells.count {
+            return .sectionFiller(sectionId: section.id, index: local)
         }
-        return group.cells[local - columnCount]
+        return cells[local - columns]
     }
 }
 
@@ -377,6 +410,18 @@ struct AlbumGridCells: RandomAccessCollection {
             before += expansion.count
         }
         return nil
+    }
+
+    /// The index of each detail these slots hold, with its key, in order.
+    var details: [(index: Int, key: String)] {
+        var before = 0
+        return expansions.map { expansion in
+            defer { before += expansion.count }
+            return (
+                before + expansion.insertAt + expansion.leadingFillers,
+                expansion.key
+            )
+        }
     }
 
     /// The key of the detail in slot `index`, when it is one.
