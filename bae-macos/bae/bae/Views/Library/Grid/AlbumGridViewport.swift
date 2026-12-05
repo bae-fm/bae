@@ -564,6 +564,9 @@ extension AlbumGridViewport {
         let clip = scrollView.contentView
         self.metrics = metrics
         writing = true
+        // How far the scroll view lets the person scroll before the heading
+        // moves it.
+        let reach = max(0, document.frame.height - clip.bounds.height)
         guard let placed = placed(), let rest = rest() else {
             passWithNoRows(
                 clip: clip,
@@ -591,7 +594,10 @@ extension AlbumGridViewport {
         }
         else {
             height = rest.contentHeight
-            if applyPending || abs(rest.offset - state.offset) >= 0.5 {
+            if applyPending
+                || (!bouncing(reach: reach)
+                    && abs(rest.offset - state.offset) >= 0.5)
+            {
                 target = rest.offset
             }
         }
@@ -602,14 +608,7 @@ extension AlbumGridViewport {
             state.offset = target
             anchorAtStop(shift: shift)
         }
-        // The pass writes the offset it means: a new size of the scroll view
-        // lets AppKit move the clip's offset into the content otherwise.
-        if abs(clip.bounds.origin.y - state.offset) >= 0.5 {
-            clip.setBoundsOrigin(
-                NSPoint(x: clip.bounds.origin.x, y: state.offset)
-            )
-            scrollView.reflectScrolledClipView(clip)
-        }
+        writeOffset(to: scrollView)
         writing = false
         if target != nil {
             onMove(
@@ -622,6 +621,16 @@ extension AlbumGridViewport {
         }
         tellRowRoom()
         tellRevealMoved()
+    }
+
+    /// Sets the scroll view's offset to the one the pass means: a new size
+    /// of the scroll view lets AppKit move the clip's offset into the content
+    /// otherwise.
+    private func writeOffset(to scrollView: NSScrollView) {
+        let clip = scrollView.contentView
+        guard abs(clip.bounds.origin.y - state.offset) >= 0.5 else { return }
+        clip.setBoundsOrigin(NSPoint(x: clip.bounds.origin.x, y: state.offset))
+        scrollView.reflectScrolledClipView(clip)
     }
 
     /// The layout pass of a grid with no rows yet: the heading open, an
@@ -662,6 +671,14 @@ extension AlbumGridViewport {
             layout: layout,
             area: area
         )
+    }
+
+    /// Whether the person's scroll stands past the content's ends, which the
+    /// scroll view allows while it bounces at an end in the person's scroll:
+    /// `reach` is the farthest the scroll view lets the scroll go. The pass
+    /// leaves such an offset to the scroll view, which brings it back.
+    private func bouncing(reach: CGFloat) -> Bool {
+        phase != .idle && (state.offset < 0 || state.offset > reach)
     }
 
     /// Tells `onRowRoom` once the content has room for the row held below it.
