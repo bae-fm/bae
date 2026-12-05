@@ -217,12 +217,13 @@ async fn a_pins_bytes_never_fall_back_as_a_file_lands() {
     assert_eq!(seen.last(), Some(&size), "the pin ends holding the file");
 }
 
-/// What coven's download watch told a test of a pin's two files: whether
-/// the first finished, and how far the second moved and how it ended.
+/// What coven's download watch told a test of a pin's two files: how far
+/// the second moved and how it ended. The watch tells a file's end only to a
+/// reader that heard the file in flight, and the first file can start and
+/// finish before the test first reads, so its end is checked only when heard.
 struct HeardDownloads {
     whole: coven::FileId,
     failing: coven::FileId,
-    whole_finished: bool,
     failing_moved: Option<coven::TransferProgress>,
     failing_ended: Option<coven::TransferEnd>,
 }
@@ -239,7 +240,6 @@ impl HeardDownloads {
                 }
                 coven::TransferChange::Removed { file, end } if file == self.whole => {
                     assert_eq!(end, coven::TransferEnd::Finished, "the first file's download");
-                    self.whole_finished = true;
                 }
                 coven::TransferChange::Removed { file, end } if file == self.failing => {
                     self.failing_ended = Some(end);
@@ -318,27 +318,25 @@ async fn a_failed_files_bytes_never_count() {
     });
     held.await.unwrap();
 
-    // The first file's download finishes while the failing one is held.
+    // The failing file's download reaches its hold.
     let share = |moved: coven::TransferProgress| {
         (failing_size as f64 * crate::file_transfers::fraction(moved)) as u64
     };
     let mut heard = HeardDownloads {
         whole: whole.id(),
         failing: failing.id(),
-        whole_finished: false,
         failing_moved: None,
         failing_ended: None,
     };
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-        while !heard.whole_finished
-            || heard.failing_moved.is_none_or(|moved| moved.bytes_transferred < at)
-        {
+        while heard.failing_moved.is_none_or(|moved| moved.bytes_transferred < at) {
             heard.take(downloads.next().await.unwrap());
         }
     })
     .await
-    .expect("the first file finishes and the failing one reaches its hold");
-    // The pin counts the first file whole and the failing one's share.
+    .expect("the failing file reaches its hold");
+    // The first file's download finishes while the failing one is held: the
+    // pin counts the first file whole and the failing one's share.
     let moved_at_hold = heard.failing_moved.expect("the failing download reached its hold");
     let at_hold = whole_size + share(moved_at_hold);
     let mut seen = Vec::new();
