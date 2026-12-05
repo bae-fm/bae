@@ -356,41 +356,33 @@ struct AlbumGridCells: RandomAccessCollection {
             .reduce(0) { $0 + $1.count }
     }
 
-    /// The index of the detail that shows the album `albumId`, when these
-    /// slots hold it.
-    func detailIndex(of albumId: String) -> Int? {
-        var before = 0
-        for expansion in expansions {
-            if expansion.albumId == albumId {
-                return before + expansion.insertAt + expansion.leadingFillers
-            }
-            before += expansion.count
-        }
-        return nil
-    }
-
-    /// The index of each detail these slots hold, with its key, in order.
-    var details: [(index: Int, key: String)] {
+    /// The slot of each detail these slots hold, with what the detail shows,
+    /// in order.
+    private var detailSlots: [(index: Int, expansion: Expansion)] {
         var before = 0
         return expansions.map { expansion in
             defer { before += expansion.count }
             return (
                 before + expansion.insertAt + expansion.leadingFillers,
-                expansion.key
+                expansion
             )
         }
     }
 
+    /// The index of the detail that shows the album `albumId`, when these
+    /// slots hold it.
+    func detailIndex(of albumId: String) -> Int? {
+        detailSlots.first { $0.expansion.albumId == albumId }?.index
+    }
+
+    /// The index of each detail these slots hold, with its key, in order.
+    var details: [(index: Int, key: String)] {
+        detailSlots.map { ($0.index, $0.expansion.key) }
+    }
+
     /// The key of the detail in slot `index`, when it is one.
     func detailKey(at index: Int) -> String? {
-        var before = 0
-        for expansion in expansions {
-            if index == before + expansion.insertAt + expansion.leadingFillers {
-                return expansion.key
-            }
-            before += expansion.count
-        }
-        return nil
+        detailSlots.first { $0.index == index }?.expansion.key
     }
 
     subscript(index: Int) -> AlbumGridCell {
