@@ -27,14 +27,27 @@ extension AlbumGridDocumentView {
                 from[slot.id] = place(slot.frame)
             }
             for slot in arriving where pending.shown[slot.id] == nil {
-                if let index = layout.index(showing: slot.cell),
+                // The old rows hold the card at the place of its list
+                // position, and only when the same album stood there.
+                guard let index = layout.index(showing: slot.cell),
+                    slot.cell.isDetail || layout[index].id == slot.id
+                else {
+                    albumGridMotionLogger.debug(
+                        "The old rows hold no \(String(describing: slot.id)); it stands where the new rows put it"
+                    )
+                    continue
+                }
+                guard
                     let frame = rows.frame(
                         ofSlot: index,
                         spansRow: slot.cell.spansRow
                     )
-                {
-                    from[slot.id] = place(frame)
+                else {
+                    preconditionFailure(
+                        "the old rows hold no slot \(index) of their layout"
+                    )
                 }
+                from[slot.id] = place(frame)
             }
         }
         for (id, frame) in pending.shown {

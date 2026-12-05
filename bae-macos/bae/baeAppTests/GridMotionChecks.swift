@@ -252,8 +252,8 @@ enum GridMotionChecks {
     /// place from where the old rows put it: on the first pass that shows it,
     /// it stands more than 2 points from its end place, on the side the cards
     /// move from. `lifted` says the rows move up, as when a detail closes.
-    /// Spec: "a card coming into view moves from where the old rows put it,
-    /// off screen".
+    /// Spec: "A card that comes into view moves from where the old rows put
+    /// it, off screen too, and shows at full opacity throughout."
     static func arrivalsMove(
         _ passes: [MotionRecording.Pass],
         before: MotionRecording.Pass,

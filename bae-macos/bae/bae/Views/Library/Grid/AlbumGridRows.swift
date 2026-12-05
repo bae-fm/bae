@@ -112,8 +112,13 @@ struct AlbumGridRows {
 
     /// The top of the row that holds slot `index`.
     func top(ofSlot index: Int) -> CGFloat? {
+        row(ofSlot: index)?.top
+    }
+
+    /// The row that holds slot `index`.
+    private func row(ofSlot index: Int) -> Row? {
         let row = index / columnCount
-        return rows.indices.contains(row) ? rows[row].top : nil
+        return rows.indices.contains(row) ? rows[row] : nil
     }
 
     /// The height of the content the rows stand in, with the room above
@@ -203,9 +208,10 @@ struct AlbumGridRows {
 
     /// Where the rows put slot `index`, nil when they hold no such slot.
     func frame(ofSlot index: Int, spansRow: Bool) -> CGRect? {
-        let row = index / columnCount
-        guard rows.indices.contains(row) else { return nil }
-        return frame(ofSlot: index, in: rows[row], spansRow: spansRow)
+        row(ofSlot: index)
+            .map {
+                frame(ofSlot: index, in: $0, spansRow: spansRow)
+            }
     }
 
     /// Where slot `index` of `row` is laid out: its column's place and a
