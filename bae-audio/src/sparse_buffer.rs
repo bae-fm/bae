@@ -1,8 +1,8 @@
 //! A playback file's buffer: the chunks its readers will read soon and just
 //! read, in memory.
 //!
-//! [`BufferPolicy`] decides which chunks of the file the buffer holds and
-//! fetches (`buffer_policy.rs`); this module carries its actions out. It keeps
+//! `BufferPolicy` (`buffer_policy.rs`) decides which chunks of the file the
+//! buffer holds and fetches; this module carries its actions out. It keeps
 //! each held chunk as the bytes the fetch delivered, sliced and never copied, so
 //! a held chunk's bytes stay where they are until the chunk is dropped.
 //!

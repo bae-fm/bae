@@ -76,7 +76,7 @@ impl PersonFill {
     /// What `snapshot`, every source's final answer, gives a person in the
     /// library languages `languages`, as far as `reach` says. A source the
     /// fill reads that could not be reached fails the fill, as the first of
-    /// them in [`FILL_SOURCES`]' order; a Discogs record bae holds no key to
+    /// them in `FILL_SOURCES`' order; a Discogs record bae holds no key to
     /// ask about gives nothing.
     ///
     /// In each language the bio is Wikipedia's in that language, else
