@@ -93,6 +93,7 @@ impl FailureColumns {
             K::Storage
             | K::Import
             | K::ImportData
+            | K::PersonLookupFailed
             | K::CandidateImportInProgress
             | K::CandidateBeingIdentified
             | K::FilesAlreadyImported

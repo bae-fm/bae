@@ -1,7 +1,8 @@
 //! The data of the people an import creates: imports of a Discogs pick that
 //! fetch each new person's picture once, store it as bae stores images, keep
 //! a library person's own, say while they look people up, and fail before any
-//! row when a picture fails to download.
+//! row, naming the person, when a picture fails to download or a source can't
+//! be reached.
 
 use crate::handle::tests::{
     await_import_outcome, make_person, picked_stored_candidate_with, shut_down, StoredCandidate,
@@ -12,9 +13,8 @@ use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 
 /// A candidate picked from a Discogs release crediting an album artist and a
-/// track artist, whose artist documents Discogs has not been asked for: no
-/// answer is seeded for them, so a lookup of either would fail on the test
-/// transport.
+/// track artist, whose artist documents Discogs has not been asked for:
+/// Discogs has neither until the test seeds them.
 pub(crate) struct DiscogsPick {
     pub(crate) handle: ImportServiceHandle,
     /// The store the handle was started over.
@@ -251,6 +251,37 @@ async fn a_picture_that_fails_to_download_fails_the_import_before_any_row_and_a_
         failed_requests + 1,
         "the retry fetches the picture again"
     );
+    let artist = pick.track_person(&release_id).await;
+    assert_stored_large_picture(pick.picture_of(&artist.id).await);
+    shut_down(pick.handle).await;
+}
+
+/// A new person whose source can't be reached fails the import before any
+/// row, with an error that names the person, and importing again once the
+/// source answers imports the release with the person's data.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unreachable_source_fails_the_import_naming_the_person_and_a_retry_imports() {
+    let pick = picked_discogs_release().await;
+    let picture_url = pick.images.serve_image(&pick.picture_path, large_picture());
+    pick.fakes.seed_discogs_artist_image(&pick.album_person_id, None);
+    pick.fakes.seed_discogs_artist_refused(&pick.track_person_id);
+
+    let error = pick.import().await.expect_err("an unreachable source fails the import");
+    assert!(
+        error.contains("Track Artist") && error.contains("Discogs"),
+        "the error names the person and the source: {error}"
+    );
+    let counts = crate::test_fixtures::library_rows::library_counts(&pick.db).await;
+    assert_eq!(
+        (counts.releases, counts.albums, counts.artists, counts.person_images),
+        (0, 0, 0, 0),
+        "the failed import wrote no release, album, artist or artist image"
+    );
+
+    pick.fakes.seed_discogs_artist_image(&pick.track_person_id, Some(picture_url));
+    let (release_id, _album_id) =
+        pick.import().await.unwrap_or_else(|error| panic!("the retry failed: {error}"));
+
     let artist = pick.track_person(&release_id).await;
     assert_stored_large_picture(pick.picture_of(&artist.id).await);
     shut_down(pick.handle).await;

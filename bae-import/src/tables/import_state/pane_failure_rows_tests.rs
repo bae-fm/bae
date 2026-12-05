@@ -80,6 +80,7 @@ fn every_failure_class_reads_back_as_itself() {
         C::AirPlayHomeOnly { receiver: "Speaker 2.1".into() },
         C::AirPlayAdminsOnly { receiver: "Speaker 2.1".into() },
         C::AirPlayOwnerOnly { receiver: "Speaker 2.1".into() },
+        C::PersonLookupFailed { person: "Test Person Jr.".into() },
         C::ReplacementUnfinished(coven::ReplacedBy::Reset),
         C::ReplacementUnfinished(coven::ReplacedBy::Restore),
         C::RestoreRegistered,

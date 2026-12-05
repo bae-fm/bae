@@ -312,11 +312,26 @@ async fn changing_one_track_credit_saves_the_credits_the_edit_names() {
     );
 }
 
-/// A metadata edit that credits a new person who links a Discogs artist
-/// stores what Discogs gives them in the library's languages.
-#[tokio::test]
-async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
-    let (manager, _temp_dir, album, release) = manager_with_release().await;
+/// An edit crediting the album to a new person, "Catalog Artist", who links
+/// the Discogs artist 4242.
+fn edit_crediting_a_catalog_person() -> bae_import::ReleaseMetadataEdit {
+    let credit = bae_catalogs::credits::ArtistCredit {
+        discogs_artist_id: Some("4242".to_string()),
+        ..bae_catalogs::credits::ArtistCredit::named("Catalog Artist")
+    };
+    bae_import::ReleaseMetadataEdit {
+        album_title: "Album Title".to_string(),
+        album_person_assignments: vec![bae_import::Credited::plain(
+            bae_import::PersonAssignment::Credit { credit },
+        )],
+        album_year: None,
+        pressing: Default::default(),
+        tracks: Vec::new(),
+    }
+}
+
+/// A library that asks Discogs with a key, in English.
+async fn store_discogs_key_and_english(manager: &TestManager) {
     manager
         .library
         .catalogs()
@@ -324,6 +339,43 @@ async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
         .await
         .unwrap();
     manager.library.profiles().set_library_languages(vec!["en".to_string()]).await.unwrap();
+}
+
+/// A metadata edit that credits a new person whose Discogs artist can't be
+/// asked about fails with an error naming the person, and writes nothing.
+#[tokio::test]
+async fn an_edit_crediting_a_new_person_whose_source_is_unreachable_fails_naming_them() {
+    let (manager, _temp_dir, album, release) = manager_with_release().await;
+    store_discogs_key_and_english(&manager).await;
+    manager.fakes.seed_discogs_artist_refused("4242");
+    let before = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
+
+    let error = manager
+        .library
+        .manager()
+        .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
+        .await
+        .expect_err("an unreachable source fails the edit");
+
+    assert_eq!(
+        error.category(),
+        bae_diagnostics::UiErrorCategory::PersonLookupFailed {
+            person: "Catalog Artist".to_string()
+        }
+    );
+    assert_eq!(
+        manager.library.manager().get_people_for_album(&album.id).await.unwrap(),
+        before,
+        "the failed edit changed no credit"
+    );
+}
+
+/// A metadata edit that credits a new person who links a Discogs artist
+/// stores what Discogs gives them in the library's languages.
+#[tokio::test]
+async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
+    let (manager, _temp_dir, album, release) = manager_with_release().await;
+    store_discogs_key_and_english(&manager).await;
     manager.fakes.seed_discogs_artist(
         "4242",
         serde_json::json!({
@@ -334,26 +386,11 @@ async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
         })
         .to_string(),
     );
-    let credit = bae_catalogs::credits::ArtistCredit {
-        discogs_artist_id: Some("4242".to_string()),
-        ..bae_catalogs::credits::ArtistCredit::named("Catalog Artist")
-    };
 
     manager
         .library
         .manager()
-        .apply_release_metadata_user_edit(
-            &release.id,
-            &bae_import::ReleaseMetadataEdit {
-                album_title: "Album Title".to_string(),
-                album_person_assignments: vec![bae_import::Credited::plain(
-                    bae_import::PersonAssignment::Credit { credit },
-                )],
-                album_year: None,
-                pressing: Default::default(),
-                tracks: Vec::new(),
-            },
-        )
+        .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
         .await
         .unwrap();
 

@@ -161,8 +161,7 @@ pub(super) fn merge_pair_on(
 ) -> Result<String, DbError> {
     let survivor = merge_survivor(this, other);
     let absorbed = if survivor == this { other } else { this };
-    let ids =
-        bae_store::statement_row(conn, &CatalogIdsOfArtistParams { artist: absorbed.to_owned() })?;
+    let ids = bae_store::statement_row(conn, &ArtistRecordsParams { artist: absorbed.to_owned() })?;
     super::identity_merges::merge_person_on(
         conn,
         &super::identity_merges::PersonMerge {
@@ -219,14 +218,15 @@ impl Records {
     }
 }
 
-// The catalog ids the artist `artist` holds.
+// The artist `artist`'s name and the catalog ids it holds.
 coven::read!(
-    writer CatalogIdsOfArtist(artist: String) {
+    writer ArtistRecords(artist: String) {
+        name: String,
         discogs_artist_id: Option<String>,
         musicbrainz_artist_id: Option<String>,
     },
     r#"
-    SELECT artist.discogs_artist_id, artist.musicbrainz_artist_id
+    SELECT artist.name, artist.discogs_artist_id, artist.musicbrainz_artist_id
     FROM people AS artist
     WHERE artist.id = :artist
 "#

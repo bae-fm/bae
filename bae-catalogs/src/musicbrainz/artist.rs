@@ -11,7 +11,7 @@ use serde::Deserialize;
 /// Where an artist's own document is fetched from, with what a person's
 /// fields read of it: its links, its relations to other artists, other names
 /// and annotation.
-fn artist_url(artist_id: &str) -> String {
+pub(super) fn artist_url(artist_id: &str) -> String {
     ws2(&format!("artist/{artist_id}?inc=url-rels+artist-rels+aliases+annotation&fmt=json"))
 }
 

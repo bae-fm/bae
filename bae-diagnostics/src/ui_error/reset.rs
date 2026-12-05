@@ -25,6 +25,7 @@ impl UiErrorCategory {
             | Self::StorageSetupFinishing
             | Self::ChangedMeanwhile
             | Self::Import
+            | Self::PersonLookupFailed { .. }
             | Self::Network
             | Self::KeyringLocked
             | Self::Credentials

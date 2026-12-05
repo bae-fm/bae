@@ -249,10 +249,11 @@ pub enum LibraryError {
     /// The image picked for an artist's picture cannot be decoded or resized.
     #[error("the artist picture failed: {detail}")]
     PictureImage { detail: String },
-    /// Discogs' picture of a person a write fills could not be fetched, so
-    /// the write wrote nothing.
+    /// What a person a write fills is filled with could not be fetched: a
+    /// source they link could not be reached, or Discogs' picture of them
+    /// could not be had. The write wrote nothing.
     #[error(transparent)]
-    PersonPicture(bae_catalogs::person_fill::PictureFetchError),
+    PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
     /// The people a write creates or links are not the people bae fetched
     /// the data of before the write: another write changed them meanwhile.
     #[error("the library's people changed while their data was fetched")]
@@ -492,7 +493,7 @@ impl LibraryError {
                 write_error_category(error, person_edit_refusal_category)
             }
             LibraryError::PictureImage { .. } => C::Config,
-            LibraryError::PersonPicture(error) => person_fills::person_picture_category(error),
+            LibraryError::PersonLookup(failed) => failed.category(),
             LibraryError::PeopleChanged => C::ChangedMeanwhile,
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {

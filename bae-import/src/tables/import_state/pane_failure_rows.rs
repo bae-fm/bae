@@ -56,8 +56,8 @@ fn edit_column(reason: EditValidationError) -> &'static str {
 }
 
 /// How a failure's class is stored: its name, and for a class that carries a
-/// reason, counts or a receiver's name, each after a dot. A receiver's name
-/// comes last, since it may hold dots itself.
+/// reason, counts or a receiver's or a person's name, each after a dot. A
+/// name comes last, since it may hold dots itself.
 fn category_column(category: UiErrorCategory) -> String {
     use UiErrorCategory as C;
     let class = category.class().name();
@@ -85,6 +85,7 @@ fn category_column(category: UiErrorCategory) -> String {
         | C::AirPlayHomeOnly { receiver }
         | C::AirPlayAdminsOnly { receiver }
         | C::AirPlayOwnerOnly { receiver } => format!("{class}.{receiver}"),
+        C::PersonLookupFailed { person } => format!("{class}.{person}"),
         C::GroupingBlocked(reason) => format!("{class}.{}", block_column(reason)),
         C::InvalidEdit(reason) => format!("{class}.{}", edit_column(reason)),
         C::Storage(failure) | C::S3VersioningUnknown(failure) => {
@@ -253,6 +254,7 @@ fn category_of(column: &str) -> Result<UiErrorCategory, DbError> {
         K::AirPlayHomeOnly => C::AirPlayHomeOnly { receiver: stored.to_owned() },
         K::AirPlayAdminsOnly => C::AirPlayAdminsOnly { receiver: stored.to_owned() },
         K::AirPlayOwnerOnly => C::AirPlayOwnerOnly { receiver: stored.to_owned() },
+        K::PersonLookupFailed => C::PersonLookupFailed { person: stored.to_owned() },
         K::MetadataTrackCount => {
             let (folder_tracks, release_tracks) = stored.split_once('.').ok_or_else(unreadable)?;
             C::MetadataTrackCount {

@@ -14,8 +14,8 @@ use super::person_edit::fill_text_on;
 use super::person_members::{store_memberships_on, End, MembershipCredit};
 use super::*;
 use bae_catalogs::person_fill::{
-    FetchedPerson, FillReach, FilledText, PersonFetcher, PersonFill, PersonRecords,
-    PictureFetchError,
+    FetchedPerson, FillReach, FilledText, PersonFetcher, PersonFill, PersonLookupFailed,
+    PersonRecords,
 };
 use bae_catalogs::person_sources::CatalogMembership;
 use std::collections::{BTreeMap, BTreeSet};
@@ -101,13 +101,28 @@ fn records_of(person: &DbPerson) -> PersonRecords {
     }
 }
 
-/// A person a write fills: the records bae asks the sources about, and
-/// whether it fetches Discogs' picture, which it does for a person who keeps
-/// none.
+/// A person a write fills: the name the write gives them, which a failed
+/// fetch names them by, the records bae asks the sources about, and whether
+/// it fetches Discogs' picture, which it does for a person who keeps none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FillTarget {
+    pub name: String,
     pub records: PersonRecords,
     pub picture: bool,
+}
+
+impl FillTarget {
+    /// `person`, a person a write creates, as the write fills them: with
+    /// Discogs' picture when they link a Discogs record. None when they link
+    /// no record.
+    fn new_person(person: &DbPerson) -> Option<Self> {
+        let records = records_of(person);
+        (!records.is_empty()).then(|| Self {
+            name: person.name.clone(),
+            picture: records.discogs.is_some(),
+            records,
+        })
+    }
 }
 
 /// What bae fetched for the people a write fills, before the write: the people
@@ -123,7 +138,7 @@ pub struct PeopleFills {
 #[derive(Debug, thiserror::Error)]
 pub enum FillFetchError {
     #[error(transparent)]
-    Picture(#[from] PictureFetchError),
+    Person(#[from] PersonLookupFailed),
     #[error(transparent)]
     Library(#[from] IdentityWriteError),
 }
@@ -151,13 +166,7 @@ impl Records {
                 PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)
             })
             .await?;
-        Ok(resolved
-            .inserts
-            .iter()
-            .map(records_of)
-            .filter(|records| !records.is_empty())
-            .map(|records| FillTarget { picture: records.discogs.is_some(), records })
-            .collect())
+        Ok(resolved.inserts.iter().filter_map(FillTarget::new_person).collect())
     }
 
     /// The person `person_id` as linking the record `record_id` in `catalog`
@@ -176,10 +185,11 @@ impl Records {
         self.store
             .read_coven(move |sql| {
                 let statement =
-                    super::person_edits::CatalogIdsOfArtistParams { artist: person_id.clone() };
+                    super::person_edits::ArtistRecordsParams { artist: person_id.clone() };
                 let Some(held) = bae_store::statement_optional(&sql, &statement)? else {
                     return Ok(None);
                 };
+                let name = held.name;
                 let mut records = PersonRecords {
                     musicbrainz: held.musicbrainz_artist_id,
                     discogs: held.discogs_artist_id,
@@ -191,7 +201,7 @@ impl Records {
                 *held = Some(record_id);
                 let picture = records.discogs.is_some()
                     && !super::image_writes::keeps_person_picture(&sql, &person_id)?;
-                Ok(Some(FillTarget { records, picture }))
+                Ok(Some(FillTarget { name, records, picture }))
             })
             .await
     }
@@ -199,7 +209,8 @@ impl Records {
     /// Fetch what the people `targets` are filled with, then what each person
     /// their fills name as a member or a band, and the library lacks, is
     /// filled with: their texts and picture, and no members or bands. A
-    /// picture that can't be fetched fails the fetch.
+    /// source that can't be reached, or a picture that can't be fetched,
+    /// fails the fetch, naming the person.
     pub async fn fetch_people_fills(
         &self,
         fetcher: &PersonFetcher,
@@ -207,15 +218,12 @@ impl Records {
     ) -> Result<PeopleFills, FillFetchError> {
         let mut people = Vec::with_capacity(targets.len());
         for target in targets {
-            people.push(
-                fetcher.fetch(target.records, FillReach::WithMemberships, target.picture).await?,
-            );
+            people.push(fetch_target(fetcher, target, FillReach::WithMemberships).await?);
         }
         let new_members = self.new_members_of(&people).await?;
         let mut members = Vec::with_capacity(new_members.len());
-        for records in new_members {
-            let picture = records.discogs.is_some();
-            members.push(fetcher.fetch(records, FillReach::WithoutMemberships, picture).await?);
+        for target in new_members {
+            members.push(fetch_target(fetcher, target, FillReach::WithoutMemberships).await?);
         }
         Ok(PeopleFills { people, members })
     }
@@ -226,7 +234,7 @@ impl Records {
     async fn new_members_of(
         &self,
         people: &[FetchedPerson],
-    ) -> Result<Vec<PersonRecords>, IdentityWriteError> {
+    ) -> Result<Vec<FillTarget>, IdentityWriteError> {
         let filled: BTreeSet<(bool, &str)> = people
             .iter()
             .flat_map(|person| {
@@ -262,8 +270,21 @@ impl Records {
                     .resolve_on(&sql, GonePicked::Refuse)
             })
             .await?;
-        Ok(resolved.inserts.iter().map(records_of).collect())
+        Ok(resolved.inserts.iter().filter_map(FillTarget::new_person).collect())
     }
+}
+
+/// What `fetcher` fetches for `target`, as far as `reach` says, or why it
+/// could not, naming the person.
+async fn fetch_target(
+    fetcher: &PersonFetcher,
+    target: FillTarget,
+    reach: FillReach,
+) -> Result<FetchedPerson, PersonLookupFailed> {
+    fetcher
+        .fetch(target.records, reach, target.picture)
+        .await
+        .map_err(|failure| PersonLookupFailed { name: target.name, failure })
 }
 
 /// Why storing what was fetched for a write's people was refused.

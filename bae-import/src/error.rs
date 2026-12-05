@@ -73,6 +73,13 @@ pub enum ImportError {
     #[error("{file} could not be read: {error}")]
     DocumentRead { file: String, error: std::io::Error },
 
+    /// A person the import creates could not be looked up: a source they
+    /// link could not be reached, or Discogs' picture of them could not be
+    /// had. The import wrote nothing.
+    #[cfg(desktop)]
+    #[error(transparent)]
+    PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
+
     /// The downloaded or selected cover cannot be parsed, decoded, or resized.
     #[error("cover art failed: {detail}")]
     CoverArt { detail: String },
@@ -364,22 +371,14 @@ impl From<bae_catalogs::remote_image::RemoteImageError> for ImportError {
     }
 }
 
-/// A person's data that could not be fetched: their picture, which failed to
-/// download or read, or the library read that named them.
+/// A person's data that could not be fetched: their sources could not give
+/// it, or the library read that named them failed.
 #[cfg(desktop)]
 impl From<bae_records::FillFetchError> for ImportError {
     fn from(error: bae_records::FillFetchError) -> Self {
-        use bae_catalogs::person_fill::PictureFetchError;
         match error {
             bae_records::FillFetchError::Library(error) => error.into(),
-            bae_records::FillFetchError::Picture(PictureFetchError::Catalog(error)) => {
-                Self::Catalog(error)
-            }
-            bae_records::FillFetchError::Picture(PictureFetchError::Image(error)) => error.into(),
-            bae_records::FillFetchError::Picture(PictureFetchError::Unreadable(detail)) => {
-                Self::CoverArt { detail }
-            }
-            bae_records::FillFetchError::Picture(PictureFetchError::Task(failed)) => failed.into(),
+            bae_records::FillFetchError::Person(failed) => Self::PersonLookup(failed),
         }
     }
 }
@@ -697,6 +696,8 @@ impl ImportError {
             #[cfg(desktop)]
             Self::TiedMediums { sides } => C::TiedMediums { sides: sides.clone() },
             Self::CoverArt { .. } => C::ImportData,
+            #[cfg(desktop)]
+            Self::PersonLookup(failed) => failed.category(),
             Self::Catalog(error) => catalog_category(error),
             Self::Internal { .. } => C::Internal,
             #[cfg(desktop)]

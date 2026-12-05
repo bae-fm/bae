@@ -51,7 +51,8 @@ fn each_language_takes_wikipedias_bio_else_discogs() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
+        .expect("every source answered");
 
     assert_eq!(
         fill.texts,
@@ -107,7 +108,8 @@ fn a_languages_links_gather_every_sources_links() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
+        .expect("every source answered");
 
     let links: Vec<(&str, Vec<&str>)> = fill
         .texts
@@ -154,7 +156,8 @@ fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships)
+        .expect("every source answered");
 
     assert_eq!(
         fill.memberships,
@@ -163,7 +166,8 @@ fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
             bands: Some(vec![member(LookupCatalog::Discogs, "2", &[])]),
         })
     );
-    let unasked = PersonFill::of(&answered, &languages(), FillReach::WithoutMemberships);
+    let unasked = PersonFill::of(&answered, &languages(), FillReach::WithoutMemberships)
+        .expect("every source answered");
     assert_eq!(unasked.memberships, None, "a fill that asks for no memberships has none");
 
     let unnamed = PersonFill::of(
@@ -173,15 +177,16 @@ fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
         )]),
         &languages(),
         FillReach::WithMemberships,
-    );
+    )
+    .expect("every source answered");
     assert_eq!(unnamed.memberships, Some(FilledMemberships { members: None, bands: None }));
 }
 
-/// A source that could not be reached, or that needs a key, gives nothing.
+/// A Discogs record bae holds no key to ask about gives nothing, and the
+/// sources that answered still fill the person.
 #[test]
-fn a_source_that_did_not_answer_gives_nothing() {
+fn discogs_without_a_key_gives_nothing() {
     let answered = snapshot(vec![
-        (FetchedSource::MusicBrainz, SourceState::Unreachable),
         (FetchedSource::Discogs, SourceState::NeedsKey),
         (
             FetchedSource::Wikipedia,
@@ -196,7 +201,7 @@ fn a_source_that_did_not_answer_gives_nothing() {
 
     assert_eq!(
         fill,
-        PersonFill {
+        Ok(PersonFill {
             texts: vec![FilledText {
                 language: "fr".into(),
                 bio: Some(FilledBio {
@@ -206,6 +211,36 @@ fn a_source_that_did_not_answer_gives_nothing() {
                 links: vec![],
             }],
             memberships: Some(FilledMemberships::default()),
-        }
+        })
     );
+}
+
+/// A source the fill reads that could not be reached fails the fill, named
+/// in the sources' order; Commons, which a fill doesn't read, fails nothing.
+#[test]
+fn an_unreachable_source_fails_the_fill() {
+    let answered = |musicbrainz, wikipedia| {
+        snapshot(vec![
+            (FetchedSource::MusicBrainz, musicbrainz),
+            (FetchedSource::Wikipedia, wikipedia),
+            (FetchedSource::Commons, SourceState::Unreachable),
+        ])
+    };
+    let fill = |snapshot: &SourcesSnapshot| {
+        PersonFill::of(snapshot, &languages(), FillReach::WithMemberships)
+    };
+
+    assert_eq!(
+        fill(&answered(SourceState::Unreachable, SourceState::Unreachable)),
+        Err(SourceUnreachable(FetchedSource::MusicBrainz))
+    );
+    assert_eq!(
+        fill(&answered(SourceState::Answered(SourceValues::default()), SourceState::Unreachable)),
+        Err(SourceUnreachable(FetchedSource::Wikipedia))
+    );
+    assert!(fill(&answered(
+        SourceState::Answered(SourceValues::default()),
+        SourceState::Answered(SourceValues::default())
+    ))
+    .is_ok());
 }

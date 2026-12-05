@@ -61,16 +61,41 @@ pub struct FilledMemberships {
     pub bands: Option<Vec<CatalogMembership>>,
 }
 
+/// A source a person's fill reads could not be reached, or answered with an
+/// error, so bae can't say what it gives the person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("{0} could not be asked")]
+pub struct SourceUnreachable(pub FetchedSource);
+
+/// The sources a fill reads: Wikimedia Commons gives pictures only, which a
+/// fill takes from Discogs.
+const FILL_SOURCES: [FetchedSource; 3] =
+    [FetchedSource::MusicBrainz, FetchedSource::Discogs, FetchedSource::Wikipedia];
+
 impl PersonFill {
     /// What `snapshot`, every source's final answer, gives a person in the
-    /// library languages `languages`, as far as `reach` says. A source that
-    /// did not answer gives nothing.
+    /// library languages `languages`, as far as `reach` says. A source the
+    /// fill reads that could not be reached fails the fill, as the first of
+    /// them in [`FILL_SOURCES`]' order; a Discogs record bae holds no key to
+    /// ask about gives nothing.
     ///
     /// In each language the bio is Wikipedia's in that language, else
     /// Discogs' in that language, and the links are every answering source's
     /// links for that language or for every language. The members and the
     /// bands are each MusicBrainz' where it names any, else Discogs'.
-    pub fn of(snapshot: &SourcesSnapshot, languages: &[String], reach: FillReach) -> Self {
+    pub fn of(
+        snapshot: &SourcesSnapshot,
+        languages: &[String],
+        reach: FillReach,
+    ) -> Result<Self, SourceUnreachable> {
+        if let Some(source) = FILL_SOURCES.into_iter().find(|source| {
+            snapshot
+                .sources
+                .iter()
+                .any(|(known, state)| known == source && *state == SourceState::Unreachable)
+        }) {
+            return Err(SourceUnreachable(source));
+        }
         let answered = |source: FetchedSource| {
             snapshot.sources.iter().find_map(|(known, state)| match state {
                 SourceState::Answered(values) if *known == source => Some(values),
@@ -130,7 +155,7 @@ impl PersonFill {
             }),
             FillReach::WithoutMemberships => None,
         };
-        Self { texts, memberships }
+        Ok(Self { texts, memberships })
     }
 }
 
@@ -193,8 +218,44 @@ pub enum FillReach {
     WithoutMemberships,
 }
 
-/// Why Discogs' picture of a person could not be had. The write that asked
+/// Why what bae stores of a person could not be fetched. The write that asked
 /// for it fails with why, and asking again fetches it again.
+#[derive(Debug, thiserror::Error)]
+pub enum PersonFetchError {
+    #[error(transparent)]
+    Unreachable(#[from] SourceUnreachable),
+    #[error(transparent)]
+    Picture(#[from] PictureFetchError),
+}
+
+/// A person whose data could not be fetched, by the name the write that
+/// asked for it gives them, and why.
+#[derive(Debug, thiserror::Error)]
+#[error("{name}'s data could not be fetched: {failure}")]
+pub struct PersonLookupFailed {
+    pub name: String,
+    pub failure: PersonFetchError,
+}
+
+impl PersonLookupFailed {
+    /// The class a surface words this failure in: what the person's sources
+    /// failed to give names the person, and the detail says which source and
+    /// why; work that never ended is a bug.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use bae_diagnostics::UiErrorCategory as C;
+        match &self.failure {
+            PersonFetchError::Unreachable(_)
+            | PersonFetchError::Picture(
+                PictureFetchError::Catalog(_)
+                | PictureFetchError::Image(_)
+                | PictureFetchError::Unreadable(_),
+            ) => C::PersonLookupFailed { person: self.name.clone() },
+            PersonFetchError::Picture(PictureFetchError::Task(_)) => C::Internal,
+        }
+    }
+}
+
+/// Why Discogs' picture of a person could not be had.
 #[derive(Debug, thiserror::Error)]
 pub enum PictureFetchError {
     #[error(transparent)]
@@ -230,20 +291,20 @@ impl PersonFetcher {
 
     /// What the sources `records` leads to give the person, as far as `reach`
     /// says, and, with `picture`, Discogs' picture of the person when Discogs
-    /// has one. A source that can't be reached gives nothing; a picture that
-    /// can't be fetched fails the fetch.
+    /// has one. A source that can't be reached, or a picture that can't be
+    /// fetched, fails the fetch.
     pub async fn fetch(
         &self,
         records: PersonRecords,
         reach: FillReach,
         picture: bool,
-    ) -> Result<FetchedPerson, PictureFetchError> {
+    ) -> Result<FetchedPerson, PersonFetchError> {
         let request = PersonSourcesRequest {
             musicbrainz: records.musicbrainz.clone(),
             discogs: records.discogs.clone(),
             languages: self.languages.clone(),
         };
-        let fill = self.session.fetch_person_fill(request, reach).await;
+        let fill = self.session.fetch_person_fill(request, reach).await?;
         let picture = match records.discogs.as_deref().filter(|_| picture) {
             Some(discogs_id) => self.discogs_picture(discogs_id).await?,
             None => None,

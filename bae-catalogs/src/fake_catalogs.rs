@@ -85,6 +85,12 @@ impl FakeCatalogs {
         self.discogs.seed_artist_image_response(artist_id, image_url);
     }
 
+    /// Discogs refuses to answer about artist `artist_id`, so the artist's
+    /// sources count Discogs as out of reach.
+    pub fn seed_discogs_artist_refused(&self, artist_id: &str) {
+        self.discogs.seed_artist_refused(artist_id);
+    }
+
     /// Discogs answers artist `artist_id` with the document `raw_json`.
     pub fn seed_discogs_artist(&self, artist_id: &str, raw_json: String) {
         self.discogs.seed_artist_response(artist_id, raw_json);
@@ -155,10 +161,6 @@ impl FakeCatalogs {
             })
         };
         let master_id = release.master_id.as_deref().map(numeric);
-
-        for artist_id in crate::test_releases::discogs_fixture_artist_ids(&release) {
-            self.discogs.seed_artist_image_response(&numeric(&artist_id).to_string(), None);
-        }
 
         if let Some(master_id) = master_id {
             // Keyed by the rendered id, which is the one the parsed release names

@@ -35,8 +35,10 @@ impl UiErrorCategory {
             // stands now.
             | Self::ChangedMeanwhile
             // A catalog or source that couldn't answer, or what an import was
-            // prepared against changing before its write.
+            // prepared against changing before its write, or a person's
+            // source that couldn't answer their lookup.
             | Self::Import
+            | Self::PersonLookupFailed { .. }
             // The network, the keychain locked this second, a sign-in the
             // provider timed out or the person declined, a membership step
             // waiting on a key or a reload.

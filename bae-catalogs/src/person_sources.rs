@@ -32,6 +32,17 @@ pub enum FetchedSource {
     Commons,
 }
 
+impl std::fmt::Display for FetchedSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::MusicBrainz => "MusicBrainz",
+            Self::Discogs => "Discogs",
+            Self::Wikipedia => "Wikipedia",
+            Self::Commons => "Wikimedia Commons",
+        })
+    }
+}
+
 /// An address a source gives for a person, in one language or in all.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceLink {
@@ -273,11 +284,13 @@ pub(crate) async fn ask_sources(
     let (wikipedia, commons) = match wikidata_item(links) {
         None => {
             // The catalogs asked name no Wikidata item; a catalog that could
-            // not be asked leaves the question open.
+            // not be reached leaves the question open. A catalog that needs
+            // a key is one bae does not ask, so the catalogs bae asks name no
+            // page.
             let unreachable = [musicbrainz.as_ref(), discogs_state.as_ref()]
                 .into_iter()
                 .flatten()
-                .any(|state| matches!(state, SourceState::Unreachable | SourceState::NeedsKey));
+                .any(|state| matches!(state, SourceState::Unreachable));
             let state = if unreachable {
                 SourceState::Unreachable
             } else {

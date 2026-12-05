@@ -25,6 +25,11 @@ pub enum BridgeErrorCategory {
     Import,
     /// Source metadata or artwork could not be parsed or decoded.
     ImportData,
+    /// A write that looks up a person it creates or links could not get
+    /// their data from their sources; the line takes the person's name.
+    PersonLookupFailed {
+        person: String,
+    },
     CandidateImportInProgress,
     /// A bulk import reached a row identification is still answering.
     CandidateBeingIdentified,
@@ -235,6 +240,9 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
         BridgeErrorCategory::Import | BridgeErrorCategory::ImportData => {
             "core.error.category.import"
         }
+        BridgeErrorCategory::PersonLookupFailed { .. } => {
+            "core.error.category.person_lookup_failed"
+        }
         BridgeErrorCategory::CandidateImportInProgress => {
             "core.import.error.candidate_import_in_progress"
         }
@@ -345,6 +353,7 @@ mirror_enum! {
         DeviceRemoved,
         Import,
         ImportData,
+        PersonLookupFailed { person },
         CandidateImportInProgress,
         CandidateBeingIdentified,
         FilesAlreadyImported,

@@ -63,3 +63,12 @@ fn an_airplay_receiver_is_worth_retrying_only_when_the_cause_ends_by_itself() {
         assert!(!category.retry_can_help(), "{category:?}");
     }
 }
+
+/// A person's lookup that a source could not answer passes once the source
+/// answers.
+#[test]
+fn a_failed_person_lookup_is_worth_retrying() {
+    assert!(
+        UiErrorCategory::PersonLookupFailed { person: "Test Person".to_string() }.retry_can_help()
+    );
+}

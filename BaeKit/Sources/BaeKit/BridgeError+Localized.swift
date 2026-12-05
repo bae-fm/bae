@@ -38,6 +38,8 @@ extension BridgeErrorCategory {
             .airPlayAdminsOnly(let receiver),
             .airPlayOwnerOnly(let receiver):
             return String(format: line, locale: Locale.current, receiver)
+        case .personLookupFailed(let person):
+            return String(format: line, locale: Locale.current, person)
         default:
             return line
         }

@@ -203,6 +203,22 @@ async fn discogs_without_a_key_needs_the_key() {
     assert_eq!(answered(&last, FetchedSource::MusicBrainz).name.as_deref(), Some("Test Person"));
 }
 
+/// A linked Discogs record without a stored key leaves no Wikipedia page
+/// to find when MusicBrainz names none, so Wikipedia has nothing to give
+/// rather than being out of reach.
+#[tokio::test]
+async fn discogs_without_a_key_leaves_wikipedia_with_nothing() {
+    const MB_WITHOUT_WIKIDATA: &str = r#"{ "id": "mb-1", "name": "Test Person" }"#;
+    let origin =
+        routed_server(vec![("/ws/2/artist/mb-1", 200, MB_WITHOUT_WIKIDATA.to_string())]).await;
+    let providers = FakeCatalogs::over(http_over(&origin)).providers();
+    let last = ask(&providers, None, request(true, true)).await;
+
+    assert!(last.sources.contains(&(FetchedSource::Discogs, SourceState::NeedsKey)));
+    assert_eq!(answered(&last, FetchedSource::Wikipedia), SourceValues::default());
+    assert_eq!(answered(&last, FetchedSource::Commons), SourceValues::default());
+}
+
 /// A source that fails other than by lacking the record is unreachable, and
 /// a Wikipedia that cannot be told of is unreachable too, as the question of
 /// its page stays open.

@@ -99,8 +99,19 @@ impl Discogs {
     /// without an HTTP call. `raw_json` is the endpoint's own answer: it is
     /// what the fetch extracts the stored release from and what the client
     /// parses here, so the two cannot disagree.
+    ///
+    /// Each artist the release credits that no answer is seeded for is an
+    /// artist Discogs does not have, so a write that looks up the people the
+    /// release credits learns nothing of them instead of failing on the test
+    /// transport.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_release_cache(&self, id: &str, raw_json: String) {
+        for artist_id in crate::test_releases::named_ids(&raw_json, &["artists", "extraartists"]) {
+            let url = artist_url(&artist_id);
+            if self.responses.get_cloned(&bae_util::http::response_key(&url)).is_none() {
+                self.seed_response(&url, 404, String::new());
+            }
+        }
         self.seed_response(&release_url(id), 200, raw_json);
     }
 
@@ -116,6 +127,14 @@ impl Discogs {
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_artist_response(&self, artist_id: &str, raw_json: String) {
         self.seed_response(&artist_url(artist_id), 200, raw_json);
+    }
+
+    /// Pre-populate the answer for `artist_id` as Discogs refusing the
+    /// request (400), a failure the client does not retry and the person's
+    /// sources read as Discogs out of reach.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_artist_refused(&self, artist_id: &str) {
+        self.seed_response(&artist_url(artist_id), 400, String::new());
     }
 
     /// Pre-populate an artist document whose image list yields `image_url`.

@@ -732,10 +732,16 @@ member the library holds is that person, and storing the same members again
 adds nobody. A member or band the library lacks joins it with their own
 bio, links and picture, and bae looks up no members or bands of theirs, so
 a lookup goes one level deep. bae fetches Discogs' picture of each person it
-looks up who has none; a picture that can't be fetched fails the write that
-asked for it. A source bae can't reach gives nothing, and the write goes on
-without it. When another write changes who the write creates while bae
-asks, the write is refused, and doing it again asks again. bae never looks a
+looks up who has none. A source bae can't reach, or a picture bae can't
+fetch, fails the write, which stores nothing, with an error that names the
+person ("bae could not get Test Person's data from their sources. Try again
+later."); an import's failure names them in its details. Doing the write
+again asks again. A Discogs record bae holds no key to ask about gives
+nothing. A person who links no record, such as one entered by hand, needs no
+lookup, so the person can remove a credit's record and enter the person by
+hand to write while offline. When another write changes who the write
+creates while bae asks, the write is refused, and doing it again asks
+again. bae never looks a
 person up again on its own.
 
 **An album's and a track's artists are each one ordered list.** No credit is
@@ -2694,9 +2700,9 @@ Ana clicks Import. bae:
    own data and picture, so bae asks nothing about them. The picture
    becomes the person's main picture and names the address Discogs served
    it from, so the person's Pictures sheet shows it as kept. A source bae
-   can't reach gives nothing, and the import goes on without it; a picture
-   that can't be fetched fails the import with why, and importing again
-   fetches it again. While bae looks people up, the import's progress says
+   can't reach, or a picture bae can't fetch, fails the import before it
+   writes anything, with an error that names the person, and importing
+   again asks again. While bae looks people up, the import's progress says
    "Looking up new people…"; an import that creates no such person looks
    nobody up, and its progress never says so.
 3. **Reads each file** whole where it sits, for a local import as for an
@@ -8027,6 +8033,7 @@ detail:
 | `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one or the member's keys changed, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
 | `Import`, `ImportData` | reads the detail: an import couldn't finish, because a catalog or a source couldn't answer or be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands |
+| `PersonLookupFailed` | tries again later, or removes the credit's record and enters the person by hand: a source of a person that an import, a release editor's save or a link looks up could not be reached, or Discogs' picture of them could not be fetched, so the write stored nothing; the line names the person and the detail names the source (§2.3, "A person's data") |
 | `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
 | `InvalidEdit` | fixes what they typed, as the line says: an album title, an artist, an artist's name, a year |
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |

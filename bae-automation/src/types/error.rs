@@ -96,7 +96,7 @@ impl From<LibraryError> for AutomationError {
             | LibraryError::CreditName(_)
             | LibraryError::PersonEdit(_)
             | LibraryError::PictureImage { .. }
-            | LibraryError::PersonPicture(_)
+            | LibraryError::PersonLookup(_)
             | LibraryError::PeopleChanged
             | LibraryError::Deletion(_)
             | LibraryError::Identity(_)
@@ -137,6 +137,7 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             | UiErrorCategory::DatabaseDamaged => Self::Database(detail),
             UiErrorCategory::Import
             | UiErrorCategory::ImportData
+            | UiErrorCategory::PersonLookupFailed { .. }
             | UiErrorCategory::CandidateImportInProgress
             | UiErrorCategory::CandidateBeingIdentified
             | UiErrorCategory::FilesAlreadyImported

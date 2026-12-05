@@ -36,6 +36,13 @@ pub enum UiErrorCategory {
     Import,
     /// Source metadata or artwork could not be parsed or decoded.
     ImportData,
+    /// A write that looks up a person it creates or links could not get
+    /// their data: a source they link could not be reached, or Discogs'
+    /// picture of them could not be fetched. The line names the person, by
+    /// the name the write gives them.
+    PersonLookupFailed {
+        person: String,
+    },
     /// The candidate's import is already running.
     CandidateImportInProgress,
     /// Identification is still answering for the candidate.

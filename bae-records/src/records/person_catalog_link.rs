@@ -3,7 +3,7 @@
 //! one record in each catalog, and no write removes one.
 
 use super::person_edits::{
-    merge_pair_on, person_to_edit_on, CatalogIdsOfArtistParams, PersonEditError, PersonEditRefusal,
+    merge_pair_on, person_to_edit_on, ArtistRecordsParams, PersonEditError, PersonEditRefusal,
 };
 use super::person_fill::{FillRefusal, PeopleFillsWrite};
 use super::*;
@@ -92,7 +92,7 @@ impl Records {
                     person_to_edit_on(&sql, &artist)?;
                     let linked = bae_store::statement_row(
                         &sql,
-                        &CatalogIdsOfArtistParams { artist: artist.clone() },
+                        &ArtistRecordsParams { artist: artist.clone() },
                     )?;
                     let (held, holders) = match catalog {
                         LookupCatalog::MusicBrainz => (

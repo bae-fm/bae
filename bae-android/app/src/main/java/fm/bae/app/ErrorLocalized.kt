@@ -70,6 +70,10 @@ fun Context.localizedLine(error: BridgeException): String? =
                 )
             }
 
+            is BridgeErrorCategory.PersonLookupFailed -> {
+                coreString(key, mapOf("person" to category.person))
+            }
+
             is BridgeErrorCategory.AirPlayPairingFailed,
             is BridgeErrorCategory.AirPlayLockedOut,
             is BridgeErrorCategory.AirPlayBusy,

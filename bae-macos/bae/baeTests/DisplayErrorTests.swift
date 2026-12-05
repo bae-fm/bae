@@ -310,3 +310,25 @@ struct DisplayErrorTests {
         #expect(displayed.detail == detail)
     }
 }
+
+/// The line of a person's failed lookup.
+extension DisplayErrorTests {
+    /// A person's failed lookup names the person in its line, and keeps
+    /// the source that failed for the details.
+    @Test("a failed person lookup's line names the person")
+    func personLookupLineNamesThePerson() throws {
+        let displayed = try #require(
+            DisplayError(
+                BridgeError.Diagnostic(
+                    category: .personLookupFailed(person: "Test Person"),
+                    detail:
+                        "Test Person's data could not be fetched: Wikipedia could not be asked"
+                ) as any Error
+            )
+        )
+
+        #expect(displayed.line.contains("Test Person"))
+        #expect(!displayed.line.contains("%@"))
+        #expect(displayed.detail?.contains("Wikipedia") == true)
+    }
+}

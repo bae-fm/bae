@@ -44,30 +44,14 @@ impl LibraryManager {
     }
 }
 
-/// What a write's people are filled with could not be had: Discogs' picture
-/// of one could not be fetched, or the library could not say who the write
+/// What a write's people are filled with could not be had: one person's
+/// sources could not give it, or the library could not say who the write
 /// creates.
 impl From<bae_records::FillFetchError> for LibraryError {
     fn from(error: bae_records::FillFetchError) -> Self {
         match error {
-            bae_records::FillFetchError::Picture(error) => Self::PersonPicture(error),
+            bae_records::FillFetchError::Person(failed) => Self::PersonLookup(failed),
             bae_records::FillFetchError::Library(error) => error.into(),
         }
-    }
-}
-
-/// The class a surface words a person's picture that could not be fetched
-/// in: the catalog's or the image fetch's as a person's page words them, a
-/// picture that is no image as a picked one, and work that never ended as a
-/// bug.
-pub(super) fn person_picture_category(
-    error: &bae_catalogs::person_fill::PictureFetchError,
-) -> bae_diagnostics::UiErrorCategory {
-    use bae_catalogs::person_fill::PictureFetchError as E;
-    use bae_diagnostics::UiErrorCategory as C;
-    match error {
-        E::Catalog(_) | E::Image(_) => C::Import,
-        E::Unreadable(_) => C::Config,
-        E::Task(_) => C::Internal,
     }
 }

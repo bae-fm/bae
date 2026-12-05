@@ -661,8 +661,19 @@ impl MusicBrainz {
     /// an HTTP call. `raw_json` is the endpoint's own answer: it is what gets
     /// archived, what a later projection replays from, and what the client parses
     /// here, so those three cannot disagree.
+    ///
+    /// Each artist the release names that no answer is seeded for is an
+    /// artist MusicBrainz does not have, so a write that looks up the people
+    /// the release credits learns nothing of them instead of failing on the
+    /// test transport.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_release_cache(&self, release_id: &str, raw_json: String) {
+        for artist_id in crate::test_releases::named_ids(&raw_json, &["artist"]) {
+            let url = artist::artist_url(&artist_id);
+            if self.responses.get_cloned(&bae_util::http::response_key(&url)).is_none() {
+                self.seed_response(&url, 404, String::new());
+            }
+        }
         self.seed_response(&release_url(release_id), 200, raw_json);
     }
 

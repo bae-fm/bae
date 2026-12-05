@@ -17,6 +17,7 @@ pub enum UiErrorClass {
     DeviceRemoved,
     Import,
     ImportData,
+    PersonLookupFailed,
     CandidateImportInProgress,
     CandidateBeingIdentified,
     FilesAlreadyImported,
@@ -73,7 +74,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 62] = [
+    const ALL: [Self; 63] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -84,6 +85,7 @@ impl UiErrorClass {
         Self::DeviceRemoved,
         Self::Import,
         Self::ImportData,
+        Self::PersonLookupFailed,
         Self::CandidateImportInProgress,
         Self::CandidateBeingIdentified,
         Self::FilesAlreadyImported,
@@ -151,6 +153,7 @@ impl UiErrorClass {
             Self::DeviceRemoved => "device_removed",
             Self::Import => "import",
             Self::ImportData => "import_data",
+            Self::PersonLookupFailed => "person_lookup_failed",
             Self::CandidateImportInProgress => "candidate_import_in_progress",
             Self::CandidateBeingIdentified => "candidate_being_identified",
             Self::FilesAlreadyImported => "files_already_imported",
@@ -229,6 +232,9 @@ impl UiErrorClass {
             | Self::Internal
             | Self::Import
             | Self::ImportData
+            // The source that could not be reached, or why Discogs' picture
+            // could not be had.
+            | Self::PersonLookupFailed
             | Self::Export
             | Self::Save
             | Self::Keyring
@@ -323,6 +329,7 @@ impl UiErrorCategory {
             Self::DeviceRemoved => K::DeviceRemoved,
             Self::Import => K::Import,
             Self::ImportData => K::ImportData,
+            Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CandidateImportInProgress => K::CandidateImportInProgress,
             Self::CandidateBeingIdentified => K::CandidateBeingIdentified,
             Self::FilesAlreadyImported => K::FilesAlreadyImported,
@@ -379,7 +386,7 @@ impl UiErrorCategory {
     }
 
     /// The category of `class` when the class carries nothing more, or
-    /// `None` for a class that carries a reason, counts or a receiver.
+    /// `None` for a class that carries a reason, counts or a name.
     pub fn plain(class: UiErrorClass) -> Option<Self> {
         use UiErrorClass as K;
         Some(match class {
@@ -432,6 +439,7 @@ impl UiErrorCategory {
             | K::StorageCheck
             | K::S3VersioningUnknown
             | K::S3VersioningUnsupported
+            | K::PersonLookupFailed
             | K::AirPlayPairingFailed
             | K::AirPlayLockedOut
             | K::AirPlayBusy

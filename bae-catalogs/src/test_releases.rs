@@ -160,28 +160,44 @@ pub fn discogs_test_release(
     }
 }
 
-pub(crate) fn discogs_fixture_artist_ids(
-    release: &crate::discogs::DiscogsRelease,
-) -> std::collections::BTreeSet<String> {
-    fn collect_track(
-        track: &crate::discogs::DiscogsTrack,
+/// The ids of the artists `raw_json`, a catalog's document, names under any
+/// of `keys`: an object's `id`, under a key that holds an object or a list of
+/// them. A document that isn't JSON names none.
+pub(crate) fn named_ids(raw_json: &str, keys: &[&str]) -> std::collections::BTreeSet<String> {
+    fn collect(
+        value: &serde_json::Value,
+        keys: &[&str],
         ids: &mut std::collections::BTreeSet<String>,
     ) {
-        ids.extend(track.artists.iter().map(|artist| artist.id.clone()));
-        ids.extend(track.extraartists.iter().flatten().filter_map(|artist| artist.id.clone()));
-        for sub_track in &track.sub_tracks {
-            collect_track(sub_track, ids);
+        match value {
+            serde_json::Value::Object(fields) => {
+                for (key, field) in fields {
+                    if keys.contains(&key.as_str()) {
+                        let named = match field {
+                            serde_json::Value::Array(items) => items.iter().collect(),
+                            item => vec![item],
+                        };
+                        ids.extend(named.into_iter().filter_map(|item| match item.get("id")? {
+                            serde_json::Value::String(id) => Some(id.clone()),
+                            serde_json::Value::Number(id) => Some(id.to_string()),
+                            _ => None,
+                        }));
+                    }
+                    collect(field, keys, ids);
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    collect(item, keys, ids);
+                }
+            }
+            _ => {}
         }
     }
 
-    let mut ids = release
-        .artists
-        .iter()
-        .map(|artist| artist.id.clone())
-        .chain(release.extraartists.iter().flatten().filter_map(|artist| artist.id.clone()))
-        .collect();
-    for track in &release.tracklist {
-        collect_track(track, &mut ids);
+    let mut ids = std::collections::BTreeSet::new();
+    if let Ok(document) = serde_json::from_str(raw_json) {
+        collect(&document, keys, &mut ids);
     }
     ids
 }
