@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::manager::tests::*;
+use bae_transfers::tables::worker_moves;
 use bae_util::test_files::TestFolder;
 
 /// Pausing before the first enqueue parks the worker, so the queue's
@@ -749,20 +750,18 @@ async fn the_storage_list_carries_the_queues_holding_work() {
     );
 }
 
-/// Start the download queue's entry for `release_id`, as its worker does.
+/// Start the download queue's entry for `release_id`, as its worker does,
+/// once the worker has parked on the paused queue: a worker that read the
+/// enqueue late would take the started entry and run the pin itself.
 async fn activate_download(
     manager: &LibraryManager,
     release_id: &str,
 ) -> Result<bool, bae_store::DbError> {
+    manager.settle_download_worker_for_test().await;
     let release_id = release_id.to_string();
     manager
         .store
-        .call(move |sql| {
-            bae_transfers::tables::worker_moves::activate_on::<bae_transfers::DownloadRequest>(
-                sql,
-                &release_id,
-            )
-        })
+        .call(move |sql| worker_moves::activate_on::<DownloadRequest>(sql, &release_id))
         .await
 }
 
@@ -774,12 +773,7 @@ async fn finish_download(
     let release_id = release_id.to_string();
     manager
         .store
-        .call(move |sql| {
-            bae_transfers::tables::worker_moves::finish_on::<bae_transfers::DownloadRequest>(
-                sql,
-                &release_id,
-            )
-        })
+        .call(move |sql| worker_moves::finish_on::<DownloadRequest>(sql, &release_id))
         .await
 }
 
@@ -792,13 +786,7 @@ async fn fail_download(
     let release_id = release_id.to_string();
     manager
         .store
-        .call(move |sql| {
-            bae_transfers::tables::worker_moves::fail_on::<bae_transfers::DownloadRequest>(
-                sql,
-                &release_id,
-                &error,
-            )
-        })
+        .call(move |sql| worker_moves::fail_on::<DownloadRequest>(sql, &release_id, &error))
         .await
 }
 
