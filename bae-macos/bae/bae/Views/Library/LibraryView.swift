@@ -146,7 +146,9 @@ extension LibraryView {
         HeadingInsetLayout(inset: { width in
             AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
         }) {
-            libraryHeading(collapse: headerCollapse.progress)
+            CollapsedByPage(collapse: headerCollapse) { progress in
+                libraryHeading(collapse: progress)
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -386,5 +388,18 @@ extension LibraryView {
                 }
             }
         )
+    }
+}
+
+/// The heading above a page, collapsed as far as the page's scroll collapses
+/// it: the one view that reads the collapse, so that a scrolled frame redraws
+/// the heading and not the Library around it.
+private struct CollapsedByPage<Heading: View>: View {
+    let collapse: HeaderCollapse
+    @ViewBuilder
+    let heading: (Double) -> Heading
+
+    var body: some View {
+        heading(collapse.progress)
     }
 }
