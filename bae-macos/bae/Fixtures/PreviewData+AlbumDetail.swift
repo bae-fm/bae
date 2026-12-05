@@ -146,11 +146,9 @@ extension PreviewData {
     }
 }
 
-// Fixture support for `AlbumDetailView` and `MacAlbumPanel`.
-// Answers the detail view's album read from the shot albums, injects
-// the services the view tree pulls from the environment, and factors the
-// `MacAlbumPanel` no-op-callback boilerplate shared by its
-// shots into one builder.
+// Fixture support for `AlbumDetailView`: answers the detail view's album
+// read from the shot albums, and injects the services the view tree pulls
+// from the environment.
 
 extension PreviewData {
     /// A library whose album detail read answers each id with the shot
