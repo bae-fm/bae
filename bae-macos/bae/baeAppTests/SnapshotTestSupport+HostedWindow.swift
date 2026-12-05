@@ -55,7 +55,11 @@ extension SnapshotTestSupport {
         // not let go here would stay for the rest of the run.
         if Test.current != nil, !retired {
             do {
-                try await untilWindows(file: file, line: line) {
+                try await Wait.untilIdle(
+                    before: ContinuousClock.now.advanced(by: releaseLimit),
+                    file: file,
+                    line: line
+                ) {
                     released == nil
                 }
             }
@@ -75,6 +79,12 @@ extension SnapshotTestSupport {
         }
         return result
     }
+
+    /// How long a closed window that nothing holds may take to go: it goes
+    /// within a few idles of the run loop. The wait ends there, not at the
+    /// hang guard, so a window that something holds reports it, with
+    /// leaks' trace, inside the minute a test has (`bae-macos/test.sh`).
+    private static let releaseLimit: Duration = .seconds(10)
 
     /// What AppKit still has of a window that outlived its test: whether it
     /// is on screen, what it is attached to, and what the app lists with it.
