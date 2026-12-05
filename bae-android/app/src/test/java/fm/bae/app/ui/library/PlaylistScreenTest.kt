@@ -35,9 +35,12 @@ import uniffi.bae_bridge.BridgePlaylistDetailSnapshot
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PlaylistDetailSubscription
 
-/** A playlist's page plays the playlist, or one of its entries, through the session. */
+/**
+ * A playlist's page plays the playlist, or one of its entries, through the session. The page has a phone's size,
+ * so the list composes the entries below the page's head.
+ */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h914dp")
 class PlaylistScreenTest {
     @get:Rule
     val compose = createComposeRule()
