@@ -44,20 +44,22 @@
 # a build host only. Before the run this script writes the library the host
 # opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of 60, and
 # a watched folder of 200 import candidates.
-# `--bundle baeAppPlayingTests`, `--bundle baeAppClosingTests` and `--bundle
-# baeAppShortLibraryTests` name the tests that need a bae of their own: the
-# first opens on a library playing an album and restores its playback (the
-# `baeAppPlaying` scheme and the `test mac:app-playing` line), the second closes
-# its library (the `baeApp` scheme and the `test mac:app-closing` line), and the
-# third opens a library of the first six of those albums, a list shorter than
-# two screens (the `baeAppShortLibrary` scheme and the `test mac:app-short`
-# line).
+# `--bundle baeAppPlayingTests`, `--bundle baeAppClosingTests`, `--bundle
+# baeAppShortLibraryTests` and `--bundle baeAppLibraryChangeTests` name the tests
+# that need a bae of their own: the first opens on a library playing an album
+# and restores its playback (the `baeAppPlaying` scheme and the `test
+# mac:app-playing` line), the second closes its library (the `baeApp` scheme and
+# the `test mac:app-closing` line), the third opens a library of the first six of
+# those albums, a list shorter than two screens (the `baeAppShortLibrary` scheme
+# and the `test mac:app-short` line), and the fourth changes the library the
+# other tests share, such as by deleting an album, on a fresh fixture library
+# (the `baeApp` scheme and the `test mac:app-library-change` line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
 # build host only, since the UI tests open the app's windows.
 #
-# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeAppShortLibraryTests|baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeAppShortLibraryTests|baeAppLibraryChangeTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -79,10 +81,11 @@ if [[ "${1:-}" == "--bundle" ]]; then
     baeAppPlayingTests) BUNDLE_NAME=baeAppPlayingTests ;;
     baeAppClosingTests) BUNDLE_NAME=baeAppClosingTests ;;
     baeAppShortLibraryTests) BUNDLE_NAME=baeAppShortLibraryTests ;;
+    baeAppLibraryChangeTests) BUNDLE_NAME=baeAppLibraryChangeTests ;;
     baeUITests) BUNDLE_NAME=baeUITests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeTests, baeAppTests, baeAppPlayingTests, baeAppClosingTests, baeAppShortLibraryTests, baeUITests or baeShots" >&2
+        echo "--bundle takes baeTests, baeAppTests, baeAppPlayingTests, baeAppClosingTests, baeAppShortLibraryTests, baeAppLibraryChangeTests, baeUITests or baeShots" >&2
         exit 2
         ;;
     esac
@@ -144,7 +147,7 @@ xcodebuild_tests() {
     local scheme tree
     case "$1" in
     baeTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
-    baeAppTests | baeAppClosingTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
+    baeAppTests | baeAppClosingTests | baeAppLibraryChangeTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppPlayingTests) scheme=baeAppPlaying tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppShortLibraryTests) scheme=baeAppShortLibrary tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeShots) scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}") ;;

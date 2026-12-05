@@ -75,9 +75,9 @@ file added since the last generation runs.
 A UI test (baeUITests) launches the app, then clicks and types in its windows
 with the OS's input. Only the few launch smoke tests are UI tests. The tests of
 the app's windows and menus run inside a bae that is already started, in a window
-of their own, driven by events sent to that window (baeAppTests, and the three
-bundles that need a bae of their own, baeAppPlayingTests, baeAppClosingTests
-and baeAppShortLibraryTests). Run one class with `builds app-build bae <branch> --test <Class>`, which runs
+of their own, driven by events sent to that window (baeAppTests, and the four
+bundles that need a bae of their own, baeAppPlayingTests, baeAppClosingTests,
+baeAppShortLibraryTests and baeAppLibraryChangeTests). Run one class with `builds app-build bae <branch> --test <Class>`, which runs
 it on a build host, so its windows never cover the screen of the Mac you work
 at.
 

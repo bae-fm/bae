@@ -393,6 +393,21 @@ targets:
           - HostedInput.swift
           - MotionRecording*.swift
           - Wait+Grid.swift
+  # The tests that change the library, which no other test can share.
+  baeAppLibraryChangeTests:
+    templates: [appTests]
+    sources:
+      - baeAppLibraryChangeTests
+      # The window each test opens and reads, and the checks of its motion,
+      # which baeAppTests holds.
+      - path: baeAppTests
+        includes:
+          - AppOpensItsLibrary.swift
+          - GridMotionChecks*.swift
+          - GridWindow*.swift
+          - HostedInput.swift
+          - MotionRecording*.swift
+          - Wait+Grid.swift
   baeUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -485,11 +500,13 @@ schemes:
         bae: all
         baeAppTests: [test]
         baeAppClosingTests: [test]
+        baeAppLibraryChangeTests: [test]
     test:
       config: Debug
       targets:
         - baeAppTests
         - baeAppClosingTests
+        - baeAppLibraryChangeTests
       environmentVariables:
         HOME: /tmp/bae-app-tests/home
         BAE_UI_TESTING: "1"

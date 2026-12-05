@@ -46,6 +46,7 @@ on bae-macos/bae/baeAppTests/ macos-app-tests
 on bae-macos/bae/baeAppPlayingTests/ macos-app-tests
 on bae-macos/bae/baeAppClosingTests/ macos-app-tests
 on bae-macos/bae/baeAppShortLibraryTests/ macos-app-tests
+on bae-macos/bae/baeAppLibraryChangeTests/ macos-app-tests
 # Both capture lanes read the same sample covers.
 on design/system/assets/Artwork/ macos-shots-tests android-bridge android
 # The test classes a change under a path needs: an app build runs them whenever
@@ -65,6 +66,7 @@ needs mac:events macos-app-tests
 needs mac:app-playing macos-app-tests
 needs mac:app-closing macos-app-tests
 needs mac:app-short macos-app-tests
+needs mac:app-library-change macos-app-tests
 needs ios ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
@@ -85,6 +87,7 @@ sources mac:app bae-macos/bae/baeAppTests
 sources mac:app-playing bae-macos/bae/baeAppPlayingTests
 sources mac:app-closing bae-macos/bae/baeAppClosingTests
 sources mac:app-short bae-macos/bae/baeAppShortLibraryTests
+sources mac:app-library-change bae-macos/bae/baeAppLibraryChangeTests
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
@@ -170,6 +173,10 @@ test mac:app-short ./bae-macos/test.sh --run-only --bundle baeAppShortLibraryTes
 # Its work is a window and two springs at each size, the work of the event
 # tests, so it gets their 20 s, and a step 5 s.
 test-time mac:app-short 20s 5s
+test mac:app-library-change ./bae-macos/test.sh --run-only --bundle baeAppLibraryChangeTests {class}
+# Each test deletes an album, opens a detail and waits for it to close on its
+# spring, which the motion tests of baeAppTests spend up to 10 s on.
+test-time mac:app-library-change 15s 10s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A smoke test launches the app and its library (a few seconds), then each
 # click and typed key waits for the app to answer, and the quit test waits for
@@ -181,6 +188,7 @@ test-time mac:ui 25s 10s
 # one sits at the screen, and holds the host's window lock while they run.
 # baeTests opens no window.
 opens-windows mac:app mac:app-playing mac:app-closing mac:app-short mac:grid mac:events mac:ui mac:shots
+opens-windows mac:app mac:app-playing mac:app-closing mac:app-library-change mac:grid mac:events mac:ui mac:shots
 # The device type whose screen, 402 by 874 points, is the iOS screen
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
@@ -220,6 +228,7 @@ cores test mac:events 2
 cores test mac:app-playing 2
 cores test mac:app-closing 2
 cores test mac:app-short 2
+cores test mac:app-library-change 2
 cores test mac:ui 2
 cores test ios 2
 cores test ios:shots 2
