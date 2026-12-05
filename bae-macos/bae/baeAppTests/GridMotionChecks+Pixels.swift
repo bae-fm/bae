@@ -79,29 +79,21 @@ extension GridMotionChecks {
         }
     }
 
-    /// What the pictures of a change show of the covers, by the passes of
-    /// the grid's layout. A picture shows the grid as one pass left it, and
-    /// which pass that is the picture's time bounds from above: the last pass
+    /// What the pictures of a change show wrong, by `problems`, which says
+    /// what a picture shows wrong if it shows a pass, or nil for a pass it
+    /// cannot judge. A picture shows the grid as one pass left it, and which
+    /// pass that is the picture's time bounds from above: the last pass
     /// before the picture's time (the last before the change, for a picture
-    /// the change has not yet moved), and no pass before the one the previous
-    /// picture showed. Of those passes the picture must show one in whole
-    /// (the earliest it shows),
-    /// and a picture that shows none, such as a cover drawn at a size or a
-    /// place that no pass gave it, is a problem. In the pass it shows:
-    /// - no card in view is blank: the middle of each card's cover that the
-    ///   pass places wholly in view shows the cover's colour, or the colour
-    ///   fading over the page, unless another card is drawn over that place;
-    /// - with `sizes`, each cover is as large as its card's frame gives it:
-    ///   its left, top, right and bottom edges stand within 1 point of the
-    ///   cover's place in the card's frame, for each card that no other
-    ///   card overlaps.
-    ///
-    /// Spec: "Every frame draws each card in view at the size and place that
-    /// frame's layout gives it, never blank."
-    static func coverProblems(
+    /// the change has not yet moved), and no pass before the one the
+    /// previous picture showed. Of those passes the picture must show one in
+    /// whole (the earliest it shows), and a picture that shows none is a
+    /// problem, reported with the problems of the pass it shows with the
+    /// fewest, and the pass of the whole change it shows best. A picture with
+    /// no pass `problems` can judge is skipped, and a picture that cannot be
+    /// read, or that no pass came before, is a problem.
+    static func pictureProblems(
         _ change: RecordedChange,
-        titles: [String: String],
-        sizes: Bool
+        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
     ) -> [String] {
         if change.frames.isEmpty { return ["the change has no picture"] }
         var found: [String] = []
@@ -123,16 +115,13 @@ extension GridMotionChecks {
             // The earliest pass the picture can show leaves the later
             // pictures the most passes to show.
             for index in shown...last {
-                let problems = coverProblems(
-                    of: passes[index],
-                    in: pixels,
-                    titles: titles,
-                    sizes: sizes
-                )
-                if problems.count < (best?.problems.count ?? .max) {
-                    best = (index, problems)
+                guard let wrong = problems(passes[index], pixels) else {
+                    continue
                 }
-                if problems.isEmpty { break }
+                if wrong.count < (best?.problems.count ?? .max) {
+                    best = (index, wrong)
+                }
+                if wrong.isEmpty { break }
             }
             guard let best else { continue }
             if !best.problems.isEmpty {
@@ -141,9 +130,8 @@ extension GridMotionChecks {
                         + closest(
                             of: pixels,
                             passes: passes,
-                            titles: titles,
-                            sizes: sizes,
-                            may: shown...last
+                            may: shown...last,
+                            problems
                         )
                 )
             }
@@ -159,24 +147,49 @@ extension GridMotionChecks {
     private static func closest(
         of pixels: MotionRecording.Pixels,
         passes: [MotionRecording.Pass],
-        titles: [String: String],
-        sizes: Bool,
-        may: ClosedRange<Int>
+        may: ClosedRange<Int>,
+        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
     ) -> String {
-        let counts = passes.indices.map {
-            coverProblems(
-                of: passes[$0],
-                in: pixels,
-                titles: titles,
-                sizes: sizes
-            )
-            .count
+        let counts = passes.map { problems($0, pixels)?.count }
+        let times = { (index: Int) in
+            String(format: "%.3f", passes[index].time)
         }
-        let best = counts.indices.min { counts[$0] < counts[$1] } ?? 0
-        let times = { (index: Int) in String(format: "%.3f", passes[index].time)
+        let mays = counts[may].map { $0.map(String.init) ?? "-" }
+            .joined(separator: " ")
+        let judged = counts.enumerated()
+            .compactMap { index, count in
+                count.map { (index: index, count: $0) }
+            }
+        guard let best = judged.min(by: { $0.count < $1.count }) else {
+            return "no pass of the change can be judged"
         }
         return
-            "the picture shows pass \(best) of \(passes.count) (at \(times(best))) best, with \(counts[best]) problems; it may show passes \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(counts[may].map(String.init).joined(separator: " "))"
+            "the picture shows pass \(best.index) of \(passes.count) (at \(times(best.index))) best, with \(best.count) problems; it may show passes \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(mays)"
+    }
+
+    /// What the pictures of a change show of the covers, by the passes of
+    /// the grid's layout, read as `pictureProblems` reads them: a picture
+    /// that shows none of the passes it may show, such as a cover drawn at
+    /// a size or a place that no pass gave it, is a problem. In the pass it
+    /// shows:
+    /// - no card in view is blank: the middle of each card's cover that the
+    ///   pass places wholly in view shows the cover's colour, or the colour
+    ///   fading over the page, unless another card is drawn over that place;
+    /// - with `sizes`, each cover is as large as its card's frame gives it:
+    ///   its left, top, right and bottom edges stand within 1 point of the
+    ///   cover's place in the card's frame, for each card that no other
+    ///   card overlaps.
+    ///
+    /// Spec: "Every frame draws each card in view at the size and place that
+    /// frame's layout gives it, never blank."
+    static func coverProblems(
+        _ change: RecordedChange,
+        titles: [String: String],
+        sizes: Bool
+    ) -> [String] {
+        pictureProblems(change) { pass, pixels in
+            coverProblems(of: pass, in: pixels, titles: titles, sizes: sizes)
+        }
     }
 
     /// What the picture `pixels` shows wrong of the covers if it shows
