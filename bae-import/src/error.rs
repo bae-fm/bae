@@ -698,7 +698,7 @@ impl ImportError {
             Self::CoverArt { .. } => C::ImportData,
             #[cfg(desktop)]
             Self::PersonLookup(failed) => failed.category(),
-            Self::Catalog(error) => catalog_category(error),
+            Self::Catalog(error) => error.category(),
             Self::Internal { .. } => C::Internal,
             #[cfg(desktop)]
             Self::Stopped | Self::WorkerFailed(_) | Self::Provenance { .. } => C::Internal,
@@ -790,7 +790,7 @@ impl ImportError {
                     C::Config
                 }
                 crate::DiscogsKeyError::Task(_) | crate::DiscogsKeyError::Missing => C::Internal,
-                crate::DiscogsKeyError::NoVerdict(ref error) => discogs_category(error),
+                crate::DiscogsKeyError::NoVerdict(ref error) => error.category(),
             },
             #[cfg(desktop)]
             Self::Scan(_)
@@ -807,80 +807,6 @@ impl ImportError {
             | Self::WatchedFolder(_)
             | Self::Watch { .. } => C::Import,
         }
-    }
-}
-
-/// The class a surface words a catalog's failure in: provider failures apart
-/// from data bae cannot read and its own faults.
-/// The class a failed Discogs request is shown under.
-#[cfg(desktop)]
-fn discogs_category(
-    error: &bae_catalogs::discogs::client::DiscogsError,
-) -> bae_diagnostics::UiErrorCategory {
-    use bae_catalogs::discogs::client::DiscogsError;
-    use bae_diagnostics::UiErrorCategory as C;
-    use bae_util::http::TransportFailure;
-    match error {
-        DiscogsError::Serialization(_) => C::ImportData,
-        DiscogsError::Transport(error)
-            if TransportFailure::of(error) == TransportFailure::Unmakeable =>
-        {
-            C::Internal
-        }
-        DiscogsError::Transport(_)
-        | DiscogsError::Provider { .. }
-        | DiscogsError::InvalidApiKey
-        | DiscogsError::NotFound => C::Import,
-    }
-}
-
-fn catalog_category(error: &bae_catalogs::CatalogError) -> bae_diagnostics::UiErrorCategory {
-    #[cfg(desktop)]
-    use bae_catalogs::musicbrainz::MusicBrainzError;
-    use bae_catalogs::remote_image::RemoteImageError;
-    #[cfg(desktop)]
-    use bae_catalogs::wikidata::WikidataError;
-    use bae_catalogs::CatalogError;
-    use bae_diagnostics::UiErrorCategory as C;
-    use bae_util::http::TransportFailure;
-    match error {
-        #[cfg(desktop)]
-        CatalogError::SourceData { .. } => C::ImportData,
-        CatalogError::InvalidKey(_) => C::ImportData,
-        #[cfg(desktop)]
-        CatalogError::DiscogsNotConfigured => C::Import,
-        #[cfg(desktop)]
-        CatalogError::MusicBrainz(error) => match error {
-            MusicBrainzError::Other(_) => C::ImportData,
-            MusicBrainzError::Request(_) => C::Internal,
-            MusicBrainzError::NotFound(_)
-            | MusicBrainzError::Network(_)
-            | MusicBrainzError::Timeout
-            | MusicBrainzError::Provider { .. } => C::Import,
-        },
-        #[cfg(desktop)]
-        CatalogError::Wikidata(error) => match error {
-            WikidataError::Other(_) => C::ImportData,
-            WikidataError::Request(_) => C::Internal,
-            WikidataError::NotFound(_)
-            | WikidataError::Network(_)
-            | WikidataError::Timeout
-            | WikidataError::Provider { .. } => C::Import,
-        },
-        #[cfg(desktop)]
-        CatalogError::Discogs(error) => discogs_category(error),
-        CatalogError::RemoteImage(error) => match error {
-            RemoteImageError::Unusable { .. } => C::ImportData,
-            RemoteImageError::Transport { error, .. }
-                if TransportFailure::of(error) == TransportFailure::Unmakeable =>
-            {
-                C::Internal
-            }
-            RemoteImageError::Transport { .. }
-            | RemoteImageError::Status { .. }
-            | RemoteImageError::NoImage { .. } => C::Import,
-            RemoteImageError::CacheTask(_) | RemoteImageError::CacheStore(_) => C::Internal,
-        },
     }
 }
 

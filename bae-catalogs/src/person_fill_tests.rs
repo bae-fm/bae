@@ -244,3 +244,36 @@ fn an_unreachable_source_fails_the_fill() {
     ))
     .is_ok());
 }
+
+/// A person's lookup names the person when trying again can pass: a source
+/// out of reach or a picture whose download failed. A picture that is no
+/// image fails the same way each time, so it keeps its own class.
+#[test]
+fn a_failed_lookup_names_the_person_only_when_trying_again_can_pass() {
+    use bae_diagnostics::UiErrorCategory as C;
+    let failed = |failure| PersonLookupFailed { name: "Test Person".to_string(), failure };
+    let named = C::PersonLookupFailed { person: "Test Person".to_string() };
+
+    assert_eq!(
+        failed(PersonFetchError::Unreachable(SourceUnreachable(FetchedSource::Wikipedia)))
+            .category(),
+        named
+    );
+    assert_eq!(
+        failed(PersonFetchError::Picture(PictureFetchError::Image(
+            crate::remote_image::RemoteImageError::Status {
+                status: 503,
+                detail: "unavailable".to_string()
+            }
+        )))
+        .category(),
+        named
+    );
+    assert_eq!(
+        failed(PersonFetchError::Picture(PictureFetchError::Unreadable(
+            "not an image".to_string()
+        )))
+        .category(),
+        C::ImportData
+    );
+}

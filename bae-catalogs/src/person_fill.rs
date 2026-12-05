@@ -238,19 +238,24 @@ pub struct PersonLookupFailed {
 }
 
 impl PersonLookupFailed {
-    /// The class a surface words this failure in: what the person's sources
-    /// failed to give names the person, and the detail says which source and
-    /// why; work that never ended is a bug.
+    /// The class a surface words this failure in. A source that could not be
+    /// reached, or a picture whose fetch can pass when asked again, names the
+    /// person, as trying again later can pass; any other picture failure
+    /// keeps its cause's class, such as a picture that is no image, and its
+    /// detail names the person.
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         use bae_diagnostics::UiErrorCategory as C;
-        match &self.failure {
-            PersonFetchError::Unreachable(_)
-            | PersonFetchError::Picture(
-                PictureFetchError::Catalog(_)
-                | PictureFetchError::Image(_)
-                | PictureFetchError::Unreadable(_),
-            ) => C::PersonLookupFailed { person: self.name.clone() },
+        let cause = match &self.failure {
+            PersonFetchError::Unreachable(_) => C::Import,
+            PersonFetchError::Picture(PictureFetchError::Catalog(error)) => error.category(),
+            PersonFetchError::Picture(PictureFetchError::Image(error)) => error.category(),
+            PersonFetchError::Picture(PictureFetchError::Unreadable(_)) => C::ImportData,
             PersonFetchError::Picture(PictureFetchError::Task(_)) => C::Internal,
+        };
+        if cause.retry_can_help() {
+            C::PersonLookupFailed { person: self.name.clone() }
+        } else {
+            cause
         }
     }
 }

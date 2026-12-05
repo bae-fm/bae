@@ -43,3 +43,72 @@ pub enum CatalogError {
     #[error(transparent)]
     RemoteImage(#[from] crate::remote_image::RemoteImageError),
 }
+
+impl CatalogError {
+    /// The class a surface words this failure in: provider failures apart
+    /// from data bae cannot read and its own faults.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use crate::musicbrainz::MusicBrainzError;
+        use crate::wikidata::WikidataError;
+        use bae_diagnostics::UiErrorCategory as C;
+        match self {
+            Self::SourceData { .. } | Self::InvalidKey(_) => C::ImportData,
+            Self::DiscogsNotConfigured => C::Import,
+            Self::MusicBrainz(error) => match error {
+                MusicBrainzError::Other(_) => C::ImportData,
+                MusicBrainzError::Request(_) => C::Internal,
+                MusicBrainzError::NotFound(_)
+                | MusicBrainzError::Network(_)
+                | MusicBrainzError::Timeout
+                | MusicBrainzError::Provider { .. } => C::Import,
+            },
+            Self::Wikidata(error) => match error {
+                WikidataError::Other(_) => C::ImportData,
+                WikidataError::Request(_) => C::Internal,
+                WikidataError::NotFound(_)
+                | WikidataError::Network(_)
+                | WikidataError::Timeout
+                | WikidataError::Provider { .. } => C::Import,
+            },
+            Self::Discogs(error) => error.category(),
+            Self::RemoteImage(error) => error.category(),
+        }
+    }
+}
+
+impl crate::discogs::client::DiscogsError {
+    /// The class a surface words a failed Discogs request in.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use bae_diagnostics::UiErrorCategory as C;
+        use bae_util::http::TransportFailure;
+        match self {
+            Self::Serialization(_) => C::ImportData,
+            Self::Transport(error)
+                if TransportFailure::of(error) == TransportFailure::Unmakeable =>
+            {
+                C::Internal
+            }
+            Self::Transport(_) | Self::Provider { .. } | Self::InvalidApiKey | Self::NotFound => {
+                C::Import
+            }
+        }
+    }
+}
+
+impl crate::remote_image::RemoteImageError {
+    /// The class a surface words a catalog's image that could not be read in.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use bae_diagnostics::UiErrorCategory as C;
+        use bae_util::http::TransportFailure;
+        match self {
+            Self::Unusable { .. } => C::ImportData,
+            Self::Transport { error, .. }
+                if TransportFailure::of(error) == TransportFailure::Unmakeable =>
+            {
+                C::Internal
+            }
+            Self::Transport { .. } | Self::Status { .. } | Self::NoImage { .. } => C::Import,
+            Self::CacheTask(_) | Self::CacheStore(_) => C::Internal,
+        }
+    }
+}
