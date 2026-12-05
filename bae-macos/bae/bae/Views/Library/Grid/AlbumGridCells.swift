@@ -274,20 +274,6 @@ struct AlbumGridCells: RandomAccessCollection {
     /// open cards in one row hold one detail: the later card's.
     private let expansions: [Expansion]
 
-    init(
-        totalCount: Int,
-        columnCount: Int,
-        idAt: @escaping (Int) -> String?,
-        opens: [AlbumGridOpenCard]
-    ) {
-        self.init(
-            positions: 0..<totalCount,
-            columnCount: columnCount,
-            idAt: idAt,
-            opens: opens
-        )
-    }
-
     /// The slots of the list's `positions`, with the details of `opens`
     /// whose cards are among them.
     init(

@@ -6,20 +6,6 @@ import BaeKit
 /// as a list of the cards that stand open.
 extension AlbumGridCells {
     init(
-        totalCount: Int,
-        columnCount: Int,
-        idAt: @escaping (Int) -> String?,
-        open: AlbumGridOpenCard?
-    ) {
-        self.init(
-            totalCount: totalCount,
-            columnCount: columnCount,
-            idAt: idAt,
-            opens: open.map { [$0] } ?? []
-        )
-    }
-
-    init(
         positions: Range<Int>,
         columnCount: Int,
         idAt: @escaping (Int) -> String?,

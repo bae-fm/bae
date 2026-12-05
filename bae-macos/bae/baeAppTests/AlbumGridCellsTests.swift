@@ -229,7 +229,7 @@ extension AlbumGridCellsTests {
     @Test("every position in order: loaded ones as albums, the rest waiting")
     func positionsInOrder() {
         let cells = AlbumGridCells(
-            totalCount: 5,
+            positions: 0..<5,
             columnCount: 3,
             idAt: loaded(0..<3),
             open: nil
@@ -248,7 +248,7 @@ extension AlbumGridCellsTests {
     @Test("the open album's detail takes the whole row under its row")
     func detailTakesTheNextRow() {
         let cells = AlbumGridCells(
-            totalCount: 7,
+            positions: 0..<7,
             columnCount: 3,
             idAt: loaded(0..<7),
             open: open(4)
@@ -272,7 +272,7 @@ extension AlbumGridCellsTests {
     @Test("an open album in a short last row gets that row completed first")
     func detailAfterShortLastRow() {
         let cells = AlbumGridCells(
-            totalCount: 5,
+            positions: 0..<5,
             columnCount: 3,
             idAt: loaded(0..<5),
             open: open(4)
@@ -294,13 +294,13 @@ extension AlbumGridCellsTests {
     @Test("a new column count moves albums without changing who they are")
     func columnCountKeepsIdentity() {
         let four = AlbumGridCells(
-            totalCount: 10,
+            positions: 0..<10,
             columnCount: 4,
             idAt: loaded(0..<10),
             open: open(5)
         )
         let three = AlbumGridCells(
-            totalCount: 10,
+            positions: 0..<10,
             columnCount: 3,
             idAt: loaded(0..<10),
             open: open(5)
@@ -325,7 +325,7 @@ extension AlbumGridCellsTests {
     )
     func unloadedOpenCardOpensItsDetail() {
         let cells = AlbumGridCells(
-            totalCount: 6,
+            positions: 0..<6,
             columnCount: 3,
             idAt: loaded(0..<3),
             open: AlbumGridOpenCard(albumId: "elsewhere", position: 4)
@@ -338,7 +338,7 @@ extension AlbumGridCellsTests {
     @Test("positions past the total are not shown")
     func loadedPastTotalIgnored() {
         let cells = AlbumGridCells(
-            totalCount: 2,
+            positions: 0..<2,
             columnCount: 2,
             idAt: loaded(0..<4),
             open: open(3)
@@ -356,7 +356,7 @@ extension AlbumGridCellsTests {
         for columns in 1...6 {
             for open in 0..<9 {
                 let cells = AlbumGridCells(
-                    totalCount: 9,
+                    positions: 0..<9,
                     columnCount: columns,
                     idAt: loaded(0..<9),
                     open: self.open(open)
@@ -373,7 +373,7 @@ extension AlbumGridCellsTests {
     )
     func sameRowSwapKeepsTheDetailSlot() {
         let before = AlbumGridCells(
-            totalCount: 9,
+            positions: 0..<9,
             columnCount: 3,
             idAt: loaded(0..<9),
             open: open(3)
