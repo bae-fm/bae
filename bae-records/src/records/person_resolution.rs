@@ -43,6 +43,7 @@
 use super::catalog_match::*;
 use super::credit_candidates::{candidates_on, IdHolders, LookedUpCredit};
 use super::*;
+use bae_catalogs::person_fill::PersonRecords;
 
 /// Why a write's credits cannot be written as the library stands. Nothing of
 /// the write landed.
@@ -124,9 +125,7 @@ impl ResolvedPeople {
     /// person's data"): the new ones that link a record, and the existing
     /// ones that gain one.
     pub fn people_to_fill(&self) -> impl Iterator<Item = &DbPerson> {
-        let links_record = |person: &&DbPerson| {
-            person.musicbrainz_artist_id.is_some() || person.discogs_artist_id.is_some()
-        };
+        let links_record = |person: &&DbPerson| !super::person_fill::records_of(person).is_empty();
         self.inserts.iter().filter(links_record).chain(&self.gained_records)
     }
 
@@ -283,7 +282,7 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
     let mut merges: Vec<PersonIdMerge> = Vec::new();
     let mut unpicked = Vec::new();
     // The catalog ids each existing artist held before this write, by id.
-    let mut held_ids: HashMap<String, (Option<String>, Option<String>)> = HashMap::new();
+    let mut held_ids: HashMap<String, PersonRecords> = HashMap::new();
 
     let looked_up = credits
         .iter()
@@ -316,9 +315,9 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
                         for absorbed in held.absorbed {
                             merge_into(&mut merges, &mut ids, &id, absorbed);
                         }
-                        held_ids.entry(id.clone()).or_insert_with(|| {
-                            (held.own.musicbrainz_artist_id, held.own.discogs_artist_id)
-                        });
+                        held_ids
+                            .entry(id.clone())
+                            .or_insert_with(|| super::person_fill::records_of(&held.own));
                         let mut linked = held.row;
                         if let Some(folded) = &folded {
                             linked.fill_missing(folded);
@@ -365,7 +364,7 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
 fn gained_records(
     updates: &[DbPerson],
     merges: &[PersonIdMerge],
-    held_ids: &HashMap<String, (Option<String>, Option<String>)>,
+    held_ids: &HashMap<String, PersonRecords>,
 ) -> Vec<DbPerson> {
     updates
         .iter()
@@ -375,11 +374,13 @@ fn gained_records(
             for merge in merges.iter().filter(|merge| merge.survivor == update.id) {
                 left.fill_missing(&merge.absorbed);
             }
-            let before = held_ids.get(&update.id)?;
+            let before = held_ids
+                .get(&update.id)
+                .expect("an update is staged only for an artist whose ids were noted");
+            let now = super::person_fill::records_of(&left);
             let gains = |now: &Option<String>, was: &Option<String>| now.is_some() && was.is_none();
-            (gains(&left.musicbrainz_artist_id, &before.0)
-                || gains(&left.discogs_artist_id, &before.1))
-            .then_some(left)
+            (gains(&now.musicbrainz, &before.musicbrainz) || gains(&now.discogs, &before.discogs))
+                .then_some(left)
         })
         .collect()
 }

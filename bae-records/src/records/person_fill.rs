@@ -94,7 +94,7 @@ impl PersonFillWrite {
 }
 
 /// The records `person` links.
-fn records_of(person: &DbPerson) -> PersonRecords {
+pub(super) fn records_of(person: &DbPerson) -> PersonRecords {
     PersonRecords {
         musicbrainz: person.musicbrainz_artist_id.clone(),
         discogs: person.discogs_artist_id.clone(),
@@ -167,7 +167,8 @@ impl Records {
                     PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)?;
                 let mut targets = Vec::new();
                 for person in resolved.people_to_fill() {
-                    let Some(mut target) = FillTarget::new_person(person) else { continue };
+                    let mut target = FillTarget::new_person(person)
+                        .expect("a person the write fills links a record");
                     target.picture &= !super::image_writes::keeps_person_picture(&sql, &person.id)?;
                     targets.push(target);
                 }
@@ -423,12 +424,7 @@ impl PeopleFillsWrite {
                 .iter()
                 .find(|person| person.records == *records)
                 .expect("every person filled was fetched for, checked above");
-            let kept = super::image_writes::keeps_person_picture(sql, person_id)?;
-            let person = FilledPersonWrite {
-                picture: person.picture.clone().filter(|_| !kept),
-                ..person.clone()
-            };
-            added.extend(self.write_person_on(sql, staged, person_id, &person)?);
+            added.extend(self.write_person_on(sql, staged, person_id, person)?);
         }
         self.write_members_on(sql, staged, &added)
     }
@@ -445,17 +441,13 @@ impl PeopleFillsWrite {
         let [person] = self.people.as_slice() else {
             panic!("a fill of one person holds {} people", self.people.len());
         };
-        let kept = super::image_writes::keeps_person_picture(sql, person_id)?;
-        let person = FilledPersonWrite {
-            picture: person.picture.clone().filter(|_| !kept),
-            ..person.clone()
-        };
-        let added = self.write_person_on(sql, staged, person_id, &person)?;
+        let added = self.write_person_on(sql, staged, person_id, person)?;
         self.write_members_on(sql, staged, &added)
     }
 
     /// Store `person`'s fill for the artist `person_id`, returning the
-    /// artists its memberships add.
+    /// artists its memberships add. Its picture is kept only while the
+    /// artist keeps none.
     fn write_person_on(
         &self,
         sql: &WriteContext<'_>,
@@ -467,7 +459,13 @@ impl PeopleFillsWrite {
             .fill
             .write_on(sql, person_id)
             .map_err(|error| error.map_refusal(FillRefusal::Identity))?;
-        if let Some(picture) = &person.picture {
+        let picture = match &person.picture {
+            Some(picture) if !super::image_writes::keeps_person_picture(sql, person_id)? => {
+                Some(picture)
+            }
+            _ => None,
+        };
+        if let Some(picture) = picture {
             let image = DbPersonImage::copied_from(person_id, &picture.source_url);
             super::image_writes::keep_person_picture_row(
                 sql,
