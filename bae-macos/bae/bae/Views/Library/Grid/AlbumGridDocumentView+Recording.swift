@@ -43,6 +43,11 @@
                                 fromTop(convert($0.value.frame, to: nil))
                             )
                         }
+                    ),
+                    opacities: Dictionary(
+                        uniqueKeysWithValues: slots.map {
+                            ("\($0.key)", Double($0.value.alphaValue))
+                        }
                     )
                 )
             )

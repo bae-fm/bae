@@ -22,6 +22,8 @@
             var heading: CGRect?
             /// Each slot's frame, by the slot's name.
             let slots: [String: CGRect]
+            /// Each slot's opacity, by the slot's name.
+            let opacities: [String: Double]
         }
 
         /// An event the app announced, and how many passes the grid had

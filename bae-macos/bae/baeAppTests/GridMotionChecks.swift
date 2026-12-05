@@ -247,6 +247,40 @@ enum GridMotionChecks {
         }
     }
 
+    /// Each card that the grid had not built before the change and builds
+    /// during it appears at full opacity on every pass, and moves to its end
+    /// place from where the old rows put it: on the first pass that shows it,
+    /// it stands more than 2 points from its end place, on the side the cards
+    /// move from. `lifted` says the rows move up, as when a detail closes.
+    /// Spec: "a card coming into view moves from where the old rows put it,
+    /// off screen".
+    static func arrivalsMove(
+        _ passes: [MotionRecording.Pass],
+        before: MotionRecording.Pass,
+        after: MotionRecording.Pass,
+        lifted: Bool
+    ) -> [String] {
+        cards(after).keys
+            .filter { before.slots[$0] == nil }
+            .sorted()
+            .compactMap { key -> String? in
+                guard let end = after.slots[key],
+                    let first = passes.first(where: { $0.slots[key] != nil }),
+                    let start = first.slots[key]
+                else { return nil }
+                let faded = passes.compactMap { $0.opacities[key] }
+                    .filter { $0 < 1 }
+                if !faded.isEmpty {
+                    return "\(key) arrives at opacity \(faded.min() ?? 0)"
+                }
+                let travel =
+                    lifted ? start.minY - end.minY : end.minY - start.minY
+                return travel > 2
+                    ? nil
+                    : "\(key) first shows at \(Int(start.minY)), not away from its end place \(Int(end.minY))"
+            }
+    }
+
     static func distance(_ a: CGRect, _ b: CGRect) -> Double {
         max(
             abs(a.minX - b.minX),

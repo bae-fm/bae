@@ -66,6 +66,43 @@ struct LibraryDetailMotionTests {
         try await run(at: .end, row: .first, in: size)
     }
 
+    @Test(
+        "Cards that come into view as a detail closes move from the old rows",
+        arguments: GridWindowSize.allCases
+    )
+    func cardsComingIntoViewMoveFromTheOldRows(size: GridWindowSize)
+        async throws
+    {
+        try await GridWindow.open(size) { run in
+            let recording = run.recording
+            try await run.scroll(to: .top)
+            let cards = try #require(
+                recording.cardRows().filter { $0.count >= 2 }.first
+            )
+            let opened = cards[0].title
+            _ = try await run.click(
+                card: opened,
+                expecting: UiTestEvent.detailOpened
+            )
+            let before = try #require(recording.passes().last)
+            let change = try await run.click(
+                card: opened,
+                expecting: UiTestEvent.detailClosed
+            )
+            let after = try #require(change.passes.last)
+            let found = GridMotionChecks.arrivalsMove(
+                change.passes,
+                before: before,
+                after: after,
+                lifted: true
+            )
+            #expect(
+                found.isEmpty,
+                "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+
     private enum Row { case first, last }
 
     private func run(
