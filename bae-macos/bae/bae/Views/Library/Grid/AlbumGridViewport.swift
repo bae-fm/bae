@@ -650,7 +650,6 @@ extension AlbumGridViewport {
                 contentHeight: 0,
                 offset: 0,
                 collapse: 0,
-                visibleHeight: size.height,
                 builtSpan: 0...0
             ),
             0

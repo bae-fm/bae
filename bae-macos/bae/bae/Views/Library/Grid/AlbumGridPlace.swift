@@ -58,8 +58,6 @@ struct AlbumGridPlaced: Equatable {
     let offset: CGFloat
     /// How far the heading above the grid collapses at `offset`.
     let collapse: CGFloat
-    /// The height the scroll view shows under the heading at `collapse`.
-    let visibleHeight: CGFloat
     /// The span of the rows, from the top of the first row, whose slots the
     /// grid builds: the visible area and a margin around it.
     let builtSpan: ClosedRange<CGFloat>
@@ -118,15 +116,13 @@ enum AlbumGridPlace {
             contentHeight: rows.contentHeight,
             area: area
         )
-        let visibleHeight = area.visibleHeight(collapse: settled.collapse)
         return AlbumGridPlaced(
             contentHeight: rows.contentHeight,
             offset: settled.offset,
             collapse: settled.collapse,
-            visibleHeight: visibleHeight,
             builtSpan: builtSpan(
                 offset: settled.offset,
-                visibleHeight: visibleHeight
+                visibleHeight: area.visibleHeight(collapse: settled.collapse)
             )
         )
     }
