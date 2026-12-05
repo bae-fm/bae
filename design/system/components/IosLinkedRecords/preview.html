@@ -10,8 +10,8 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Two records', h('div', { style: { width: 354 } }, h(B.IosLinkedRecords, { records: 'Wikidata:Q4815162,Discogs:284731', add: 'MusicBrainz' }))),
-    W('Every catalog linked', h('div', { style: { width: 354 } }, h(B.IosLinkedRecords, { records: 'Wikidata:Q4815162,Discogs:284731,MusicBrainz:7d1c0e52' })))));
+    W('One record', h('div', { style: { width: 354 } }, h(B.IosLinkedRecords, { records: 'Discogs:284731', add: 'MusicBrainz' }))),
+    W('Every catalog linked', h('div', { style: { width: 354 } }, h(B.IosLinkedRecords, { records: 'Discogs:284731,MusicBrainz:7d1c0e52' })))));
 </script>
 </body>
 </html>
