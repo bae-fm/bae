@@ -92,7 +92,8 @@ extension GridMotionChecks {
     /// may show a pass `problems` cannot judge, and shows none of the passes
     /// it can judge in whole, is skipped: it may show the pass not judged.
     /// A picture that cannot be read, or that no pass came before, is a
-    /// problem, and so is a change whose pictures are all skipped.
+    /// problem, and so is a change whose pictures are all skipped. The test's
+    /// output names each picture skipped and counts those judged.
     static func pictureProblems(
         _ change: RecordedChange,
         _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
@@ -101,6 +102,7 @@ extension GridMotionChecks {
         var found: [String] = []
         var shown = 0
         var judged = 0
+        var skipped: [String] = []
         let passes = (change.before.map { [$0] } ?? []) + change.passes
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
@@ -121,7 +123,10 @@ extension GridMotionChecks {
                     by: pixels,
                     problems
                 )
-            else { continue }
+            else {
+                skipped.append(time)
+                continue
+            }
             judged += 1
             if !best.problems.isEmpty {
                 found.append(
@@ -137,6 +142,9 @@ extension GridMotionChecks {
             shown = best.index
             found += best.problems.map { "\(time): \($0)" }
         }
+        print(
+            "PICTURES: \(judged) of \(change.frames.count) judged; skipped, each showing a pass not judged or no judged pass in whole: \(skipped.isEmpty ? "none" : skipped.joined(separator: " "))"
+        )
         if judged == 0 {
             found.append(
                 "none of the change's \(change.frames.count) pictures shows a pass the check can judge"
