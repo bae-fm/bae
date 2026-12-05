@@ -63,7 +63,8 @@ extension SnapshotTestSupport {
                 throw WindowNotReleased(
                     wait: error,
                     state: autoreleasepool { describe(released) },
-                    closing: closing
+                    closing: closing,
+                    holders: released.map(holders(of:)) ?? "the window is gone"
                 )
             }
         }
@@ -89,6 +90,35 @@ extension SnapshotTestSupport {
             app active \(NSApp.isActive), \
             the app's sheets \(sheets(of: window))
             """
+    }
+
+    /// What holds `window`: the references to it that `leaks` traces back
+    /// to the process's roots, or why the trace failed. A window that
+    /// outlives its test is held by something no AppKit property names.
+    @MainActor
+    private static func holders(of window: NSWindow) -> String {
+        let address = String(
+            format: "0x%lx",
+            UInt(bitPattern: Unmanaged.passUnretained(window).toOpaque())
+        )
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/leaks")
+        process.arguments = [
+            "--traceTree=\(address)",
+            "\(ProcessInfo.processInfo.processIdentifier)",
+        ]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = output
+        do { try process.run() }
+        catch { return "leaks did not start: \(error)" }
+        let trace = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard let text = String(bytes: trace, encoding: .utf8) else {
+            return "leaks printed \(trace.count) bytes that are not UTF-8"
+        }
+        // The tree's top lines name the closest holders.
+        return String(text.prefix(6000))
     }
 
     /// Each sheet the app lists: its type, whether it is visible, and
@@ -309,8 +339,10 @@ struct WindowNotReleased: Error, CustomStringConvertible {
     let state: String
     /// What the app listed of the window as the test closed it.
     let closing: String
+    /// What `leaks` traced holding the window.
+    let holders: String
 
     var description: String {
-        "a closed hosted window was never released (\(state); \(closing)): \(wait)"
+        "a closed hosted window was never released (\(state); \(closing)): \(wait)\nwhat holds it:\n\(holders)"
     }
 }
