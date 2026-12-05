@@ -60,12 +60,17 @@ extension SnapshotTestSupport {
                 }
             }
             catch {
-                throw WindowNotReleased(
+                let failure = WindowNotReleased(
                     wait: error,
                     state: autoreleasepool { describe(released) },
                     closing: closing,
                     holders: released.map(holders(of:)) ?? "the window is gone"
                 )
+                // The trace can take the test past its time limit, whose
+                // issue then stands in for this error, so the log gets it
+                // too.
+                print(failure.description)
+                throw failure
             }
         }
         return result
