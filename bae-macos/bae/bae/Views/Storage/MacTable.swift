@@ -424,12 +424,14 @@ extension MacTable.Coordinator {
         guard let releaseId = list.idAt(row) else {
             return
         }
-        // The selection, not core's answer for it, says which release the
-        // inspector is open for: a second double-click that comes before the
-        // answer closes the inspector the first one opened.
+        // The inspector is open for the release when core's answer shows
+        // it, or when the selection is the release alone, which the answer
+        // will show: a second double-click that comes before the answer
+        // closes the inspector the first one opened.
         let isOpenForRelease =
             inspectorPresented.wrappedValue
-            && selection.wrappedValue == [releaseId]
+            && (storageManagerStore.soleRelease == releaseId
+                || selection.wrappedValue == [releaseId])
         setInspectorPresented(!isOpenForRelease, releaseId: releaseId)
     }
 }
