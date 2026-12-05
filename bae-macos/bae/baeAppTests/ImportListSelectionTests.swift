@@ -321,7 +321,9 @@ enum ImportListHosting {
             slot.setPendingFilter(.all)
             slot.selection.select([])
             slot.place = nil
-            try await Wait.until("the list to open on Found's rows") {
+            try await Wait.until(
+                "the list to open on Found's rows: \(Self.describe(slot))"
+            ) {
                 let view = slot.current?.request.view
                 return view?.tab == .pending && view?.filterText == ""
                     && view?.pendingFilter == .all
@@ -331,6 +333,16 @@ enum ImportListHosting {
                 AppImportList(service: service, stores: stores)
             )
         }
+    }
+
+    /// What the slot shows: its view, its order, the positions its list has
+    /// read, the rows it counts and whether a read failed.
+    static func describe(_ slot: ImportListSlot) -> String {
+        guard let current = slot.current else { return "no list" }
+        let view = current.request.view
+        let read = current.list.loadedEntries.map(\.position)
+        return
+            "tab \(view.tab), filter \"\(view.filterText)\", entry \(view.pendingFilter), order \(view.order), read \(read.first.map(String.init) ?? "none") to \(read.last.map(String.init) ?? "none"), top \(current.list.topPosition), \(current.list.positionCount) positions, read failed \(slot.sourceFailed)"
     }
 
     /// Host the list, wait for its table to lay out its rows, and hand the
