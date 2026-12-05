@@ -22,7 +22,13 @@ env:
 jobs:
   build:
     name: iOS
-    runs-on: macos-26
+    # The Xcode and iOS simulator that bae's own iOS builds use (`builds
+    # app-build`), so CI runs the UI tests on the same iOS. On the iOS 26.5
+    # simulator of the macos-26 image, a drag the UI tests send lifts a
+    # list's row and never drops it.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
     steps:
     - name: Checkout code
