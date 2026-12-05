@@ -899,7 +899,7 @@ fi = "Tuontia ei voitu viedä loppuun."
 [messages."core.error.category.person_lookup_failed"]
 comment = "Shown when a release editor's save or a person's link to a catalog record fails because bae could not get the data of a person the write creates or links: one of the person's sources (MusicBrainz, Discogs or Wikipedia) could not be reached, or Discogs' picture of them could not be fetched. Nothing was written. person: the person's name as the write gives it, such as \"Test Person\"."
 args = { person = "Str" }
-value = "bae could not get {person}'s data from their sources. Try again later."
+value = "bae could not get {person}’s data from their sources. Try again later."
 
 [messages."core.error.category.person_lookup_failed".translations]
 es = "bae no pudo obtener los datos de {person} de sus fuentes. Vuelve a intentarlo más tarde."
