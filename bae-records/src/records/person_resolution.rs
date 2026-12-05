@@ -96,10 +96,10 @@ pub struct ResolvedPeople {
     /// Existing artists whose empty catalog ids and sort names this write
     /// fills in, as it leaves them.
     pub external_id_updates: Vec<DbPerson>,
-    /// The existing artists, among those of `external_id_updates` and the
-    /// survivors of `merges`, that this write gives a MusicBrainz or Discogs
-    /// id they lacked, as the write leaves them: a lookup of their data
-    /// follows, as for an artist who links a catalog record.
+    /// The existing artists, among those of `external_id_updates`, that this
+    /// write, with the artists it merges into them, gives a MusicBrainz or
+    /// Discogs id they lacked, as the write leaves them: a lookup of their
+    /// data follows, as for an artist who links a catalog record.
     pub gained_records: Vec<DbPerson>,
     /// Library artists holding one catalog id, each merged into the artist
     /// with the smallest id.
@@ -281,8 +281,7 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
     let mut external_id_updates: Vec<DbPerson> = Vec::new();
     let mut merges: Vec<PersonIdMerge> = Vec::new();
     let mut unpicked = Vec::new();
-    // The catalog ids each existing artist held before this write, by id.
-    let mut held_ids: HashMap<String, PersonRecords> = HashMap::new();
+    let mut gained_records: Vec<DbPerson> = Vec::new();
 
     let looked_up = credits
         .iter()
@@ -313,16 +312,18 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
                     Holder::Library(held) => {
                         let id = held.row.id.clone();
                         for absorbed in held.absorbed {
-                            merge_into(&mut merges, &mut ids, &id, absorbed);
+                            merge_into(&mut merges, &mut gained_records, &mut ids, &id, absorbed);
                         }
-                        held_ids
-                            .entry(id.clone())
-                            .or_insert_with(|| super::person_fill::records_of(&held.own));
+                        let own = super::person_fill::records_of(&held.own);
                         let mut linked = held.row;
                         if let Some(folded) = &folded {
                             linked.fill_missing(folded);
                         }
                         linked.fill_missing(&credit);
+                        let gains = gains_a_record(&own, &linked);
+                        if gains || gained_records.iter().any(|gained| gained.id == id) {
+                            stage_person_update(&mut gained_records, linked.clone());
+                        }
                         stage_person_update(&mut external_id_updates, linked);
                         id
                     }
@@ -354,35 +355,15 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
 
     identify_new_rows(&mut inserts, &mut ids);
 
-    let gained_records = gained_records(&external_id_updates, &merges, &held_ids);
     Ok(ResolvedPeople { ids, inserts, external_id_updates, gained_records, merges, unpicked })
 }
 
-/// The artists of `updates` that the write leaves with a MusicBrainz or
-/// Discogs id they did not hold in `held_ids`, as the write leaves them: with
-/// the ids of the artists `merges` fold into them.
-fn gained_records(
-    updates: &[DbPerson],
-    merges: &[PersonIdMerge],
-    held_ids: &HashMap<String, PersonRecords>,
-) -> Vec<DbPerson> {
-    updates
-        .iter()
-        .filter(|update| !merges.iter().any(|merge| merge.absorbed.id == update.id))
-        .filter_map(|update| {
-            let mut left = update.clone();
-            for merge in merges.iter().filter(|merge| merge.survivor == update.id) {
-                left.fill_missing(&merge.absorbed);
-            }
-            let before = held_ids
-                .get(&update.id)
-                .expect("an update is staged only for an artist whose ids were noted");
-            let now = super::person_fill::records_of(&left);
-            let gains = |now: &Option<String>, was: &Option<String>| now.is_some() && was.is_none();
-            (gains(&now.musicbrainz, &before.musicbrainz) || gains(&now.discogs, &before.discogs))
-                .then_some(left)
-        })
-        .collect()
+/// Whether `linked`, an existing artist as a write leaves them, holds a
+/// MusicBrainz or Discogs id that `before`, the ids they held, lacked.
+fn gains_a_record(before: &PersonRecords, linked: &DbPerson) -> bool {
+    let now = super::person_fill::records_of(linked);
+    (now.musicbrainz.is_some() && before.musicbrainz.is_none())
+        || (now.discogs.is_some() && before.discogs.is_none())
 }
 
 /// The library artist each of `credits` resolves to when one write commits
@@ -615,6 +596,7 @@ impl CatalogCredit for DbPerson {
 /// survivor wherever this write already resolved a credit to `absorbed`.
 fn merge_into(
     merges: &mut Vec<PersonIdMerge>,
+    gained_records: &mut Vec<DbPerson>,
     ids: &mut [String],
     survivor: &str,
     absorbed: DbPerson,
@@ -622,6 +604,7 @@ fn merge_into(
     for id in ids.iter_mut().filter(|id| **id == absorbed.id) {
         *id = survivor.to_string();
     }
+    gained_records.retain(|gained| gained.id != absorbed.id);
     if !merges.iter().any(|merge| merge.absorbed.id == absorbed.id) {
         merges.push(PersonIdMerge { survivor: survivor.to_string(), absorbed });
     }

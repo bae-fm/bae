@@ -54,6 +54,29 @@ coven::read!(
 "#
 );
 
+// The artists among the JSON array `people` that keep a picture.
+coven::read!(
+    writer PeopleKeepingPictures(people: String) { person_id: String },
+    r#"
+    SELECT DISTINCT image.person_id
+    FROM person_images AS image
+    WHERE image.person_id IN (SELECT asked.value FROM json_each(:people) AS asked)
+"#
+);
+
+/// The artists among `people` that keep a picture.
+pub(super) fn people_keeping_pictures<'a>(
+    sql: &impl bae_store::WriterRead,
+    people: impl Iterator<Item = &'a str>,
+) -> Result<Vec<String>, DbError> {
+    let people = serde_json::to_string(&people.collect::<Vec<_>>())
+        .expect("a list of ids serializes as JSON");
+    Ok(bae_store::statement_rows(sql, &PeopleKeepingPicturesParams { people })?
+        .into_iter()
+        .map(|row| row.person_id)
+        .collect())
+}
+
 /// Whether the artist `artist` keeps a picture.
 pub(super) fn keeps_person_picture(
     sql: &impl bae_store::WriterRead,

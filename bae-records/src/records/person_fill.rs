@@ -165,11 +165,15 @@ impl Records {
             .read_coven(move |sql| {
                 let resolved =
                     PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)?;
+                let keeping = super::image_writes::people_keeping_pictures(
+                    &sql,
+                    resolved.people_to_fill().map(|person| person.id.as_str()),
+                )?;
                 let mut targets = Vec::new();
                 for person in resolved.people_to_fill() {
                     let mut target = FillTarget::new_person(person)
                         .expect("a person the write fills links a record");
-                    target.picture &= !super::image_writes::keeps_person_picture(&sql, &person.id)?;
+                    target.picture &= !keeping.contains(&person.id);
                     targets.push(target);
                 }
                 Ok(targets)
