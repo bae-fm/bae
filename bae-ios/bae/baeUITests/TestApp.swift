@@ -31,13 +31,28 @@ struct LibraryFixture {
         let seconds: Int
     }
 
+    /// One of the person's own private playlists, holding `tracks` in
+    /// order.
+    struct Playlist: Encodable {
+        let name: String
+        let tracks: [PlaylistTrack]
+    }
+
+    /// The track titled `track` on the album titled `album`.
+    struct PlaylistTrack: Encodable {
+        let album: String
+        let track: String
+    }
+
     /// The library's albums in the order they were added, so the last is
     /// newest.
     var albums: [Album] = []
     var playing: Playing?
+    /// The playlists, in the order they were made.
+    var playlists: [Playlist] = []
 
     var isEmpty: Bool {
-        albums.isEmpty && playing == nil
+        albums.isEmpty && playing == nil && playlists.isEmpty
     }
 }
 
@@ -59,10 +74,12 @@ private struct EncodedFixture: Encodable {
 
     let albums: [LibraryFixture.Album]
     let playing: Playing?
+    let playlists: [LibraryFixture.Playlist]
 
     /// `fixture` with the playing album's track files written in `root`.
     init(_ fixture: LibraryFixture, under root: URL) throws {
         albums = fixture.albums
+        playlists = fixture.playlists
         playing = try fixture.playing.map { playing in
             Playing(
                 title: playing.title,

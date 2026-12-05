@@ -17,7 +17,75 @@ fn fixture_album(title: &str, artists: &[&str], tracks: &[&str]) -> crate::Fixtu
 
 /// The library fixture holding `albums` and nothing else.
 fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture {
-    crate::LibraryFixture { albums, watched_folders: Vec::new(), playing: None }
+    crate::LibraryFixture {
+        albums,
+        watched_folders: Vec::new(),
+        playing: None,
+        playlists: Vec::new(),
+    }
+}
+
+/// The entry of a fixture playlist naming the track `track` of the album
+/// `album`.
+fn playlist_track(album: &str, track: &str) -> crate::FixturePlaylistTrack {
+    crate::FixturePlaylistTrack { album: album.to_string(), track: track.to_string() }
+}
+
+/// A fixture's playlist lands as the person's own, holding the tracks it
+/// names in the fixture's order.
+#[tokio::test]
+async fn a_fixture_playlist_holds_its_tracks_in_order() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut fixture =
+        fixture_of_albums(vec![fixture_album("Album Title", &["Artist A"], &["One", "Two"])]);
+    fixture.playlists = vec![crate::FixturePlaylist {
+        name: "Evening".to_string(),
+        tracks: vec![playlist_track("Album Title", "Two"), playlist_track("Album Title", "One")],
+    }];
+
+    manager.write_fixture(&fixture).await.unwrap();
+
+    let listing =
+        crate::followed::query_matching(&mut views(manager).subscribe_playlists(), |_| true).await;
+    let [playlist] = listing.listed.as_slice() else {
+        panic!("the fixture makes one playlist: {:?}", listing.listed);
+    };
+    assert_eq!(playlist.name, "Evening");
+    assert!(playlist.yours);
+    let album = &views(manager).get_albums(&[]).await.unwrap()[0];
+    let release_id = manager.records.get_releases_for_album(&album.id).await.unwrap()[0].id.clone();
+    let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
+    let entries: Vec<String> = manager
+        .profiles
+        .playlist_entries(playlist.id)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.track_id)
+        .collect();
+    assert_eq!(entries, [tracks[1].id.clone(), tracks[0].id.clone()]);
+}
+
+/// A fixture playlist that names a track the fixture lacks refuses the
+/// fixture, naming the track.
+#[tokio::test]
+async fn a_fixture_playlist_naming_a_missing_track_is_refused() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut fixture =
+        fixture_of_albums(vec![fixture_album("Album Title", &["Artist A"], &["One"])]);
+    fixture.playlists = vec![crate::FixturePlaylist {
+        name: "Evening".to_string(),
+        tracks: vec![playlist_track("Album Title", "Missing")],
+    }];
+
+    let refused = manager.write_fixture(&fixture).await.unwrap_err();
+
+    assert!(
+        matches!(&refused, crate::LibraryFixtureError::Invalid(detail) if detail.contains("Missing")),
+        "{refused}"
+    );
 }
 
 /// A fixture's albums land as the grid lists them: added in the fixture's
@@ -244,6 +312,7 @@ async fn fixture_candidates_land_on_found_in_their_states() {
                 .collect(),
         }],
         playing: None,
+        playlists: Vec::new(),
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -315,6 +384,7 @@ async fn fixture_candidates_carry_what_their_states_name() {
             ],
         }],
         playing: None,
+        playlists: Vec::new(),
     };
 
     manager.write_fixture(&fixture).await.unwrap();
@@ -389,6 +459,7 @@ fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
         albums: Vec::new(),
         watched_folders: Vec::new(),
         playing: Some(playing),
+        playlists: Vec::new(),
     }
 }
 

@@ -277,7 +277,7 @@ if bundle == "baeAppShortLibraryTests":
     # Two rows of cards: five and one in the landscape window, three and three
     # in the portrait one.
     albums = albums[:6]
-fixture = {"albums": albums, "watched_folders": []}
+fixture = {"albums": albums, "watched_folders": [], "playlists": []}
 
 if bundle == "baeAppPlayingTests":
     # (title, seconds, pregap seconds) of each track of the playing album.

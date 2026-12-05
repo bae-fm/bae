@@ -35,6 +35,23 @@ pub struct LibraryFixture {
     pub watched_folders: Vec<FixtureWatchedFolder>,
     /// The album playback is on as the library opens, if any.
     pub playing: Option<FixturePlaying>,
+    /// The person's own private playlists, in the order they were made.
+    pub playlists: Vec<FixturePlaylist>,
+}
+
+/// One playlist of a [`LibraryFixture`]: `name`, holding `tracks` in order.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct FixturePlaylist {
+    pub name: String,
+    pub tracks: Vec<FixturePlaylistTrack>,
+}
+
+/// One entry of a [`FixturePlaylist`]: the track titled `track` on the
+/// fixture's album titled `album`.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct FixturePlaylistTrack {
+    pub album: String,
+    pub track: String,
 }
 
 /// One album of a [`LibraryFixture`]: one release of `tracks`, titled in
@@ -66,6 +83,8 @@ pub enum LibraryFixtureError {
     Invalid(String),
     #[error("write library fixture: {0}")]
     Write(#[from] LibraryError),
+    #[error("write a playlist of the library fixture: {0}")]
+    Playlist(#[from] bae_members::collections::CollectionError),
     #[cfg(desktop)]
     #[error("write library fixture: {0}")]
     WriteCandidate(#[from] bae_import::ImportError),
@@ -88,8 +107,9 @@ impl LibraryManager {
     /// Write `fixture` into the library: its albums and the album playing in
     /// one transaction, the playing album added now, the last album a second
     /// before it and each before that a second earlier, one artist row per
-    /// distinct name; then its watched folders, each write the one the scan or
-    /// identification makes; then where playback resumes.
+    /// distinct name; then its playlists, each the write that makes one; then
+    /// its watched folders, each write the one the scan or identification
+    /// makes; then where playback resumes.
     pub async fn write_fixture(&self, fixture: &LibraryFixture) -> Result<(), LibraryFixtureError> {
         let now = bae_store::utc_now(self.clock.as_ref());
         let playing = usize::from(fixture.playing.is_some());
@@ -122,10 +142,19 @@ impl LibraryManager {
             }
             None => None,
         };
+        let playlists = fixture
+            .playlists
+            .iter()
+            .map(|playlist| Ok((playlist, fixture_playlist_tracks(playlist, &albums)?)))
+            .collect::<Result<Vec<_>, LibraryFixtureError>>()?;
         // A write that changes nothing is refused, so a fixture of no albums
         // writes none.
         if !albums.is_empty() {
             self.records.insert_seeded_albums(artists, albums).await.map_err(LibraryError::from)?;
+        }
+        for (playlist, tracks) in playlists {
+            self.create_playlist(&playlist.name, bae_members::profiles::Sharing::Private, tracks)
+                .await?;
         }
         #[cfg(desktop)]
         self.write_fixture_watched_folders(&fixture.watched_folders).await?;
@@ -258,6 +287,31 @@ impl LibraryManager {
             },
         })
     }
+}
+
+/// The ids of `playlist`'s tracks, in its order, from the fixture's `albums`.
+fn fixture_playlist_tracks(
+    playlist: &FixturePlaylist,
+    albums: &[SeededAlbum],
+) -> Result<Vec<String>, LibraryFixtureError> {
+    playlist
+        .tracks
+        .iter()
+        .map(|entry| {
+            albums
+                .iter()
+                .filter(|album| album.album.title == entry.album)
+                .flat_map(|album| &album.tracks)
+                .find(|track| track.title == entry.track)
+                .map(|track| track.id.clone())
+                .ok_or_else(|| {
+                    LibraryFixtureError::Invalid(format!(
+                        "the playlist {} names the track {} of the album {}, which the fixture lacks",
+                        playlist.name, entry.track, entry.album
+                    ))
+                })
+        })
+        .collect()
 }
 
 #[cfg(test)]
