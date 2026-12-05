@@ -37,7 +37,7 @@ final class StorageWaitArcNSView: NSView {
     private static let strokeWidth: CGFloat = 2.5
     private static let turnKey = "turn"
 
-    private let arc = CAShapeLayer()
+    private let arc: CAShapeLayer = StillLayer.make()
 
     var color: NSColor {
         didSet { arc.strokeColor = color.cgColor }

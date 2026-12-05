@@ -11,8 +11,8 @@ import SwiftUI
 @MainActor
 final class ProgressTrackLayers {
     /// The track, and the parent of the spans and the fill.
-    let track = CALayer()
-    private let fill = CALayer()
+    let track: CALayer = StillLayer.make()
+    private let fill: CALayer = StillLayer.make()
     private var spanLayers: [CALayer] = []
     private var spans: [BridgeTrackSpan] = []
     /// The spans' color as `applyColors` last resolved it, for span layers
@@ -27,13 +27,11 @@ final class ProgressTrackLayers {
 
     /// Places the track at `rect` of the host's layer.
     func place(in rect: CGRect) {
-        withoutAnimation {
-            track.frame = rect
-            track.cornerRadius = rect.height / 2
-            fill.cornerRadius = rect.height / 2
-            placeSpans()
-            placeFill()
-        }
+        track.frame = rect
+        track.cornerRadius = rect.height / 2
+        fill.cornerRadius = rect.height / 2
+        placeSpans()
+        placeFill()
     }
 
     /// Fills the track to `fraction`, never narrower than its height; no fill
@@ -42,7 +40,7 @@ final class ProgressTrackLayers {
     func show(fraction: Double?) {
         guard fraction != self.fraction else { return }
         self.fraction = fraction
-        withoutAnimation { placeFill() }
+        placeFill()
     }
 
     /// Shows each of `spans`, fractions of the track from its start, under the
@@ -50,18 +48,16 @@ final class ProgressTrackLayers {
     func show(spans: [BridgeTrackSpan]) {
         guard spans != self.spans else { return }
         self.spans = spans
-        withoutAnimation {
-            while spanLayers.count < spans.count {
-                let layer = CALayer()
-                layer.backgroundColor = spanColor
-                track.insertSublayer(layer, below: fill)
-                spanLayers.append(layer)
-            }
-            while spanLayers.count > spans.count {
-                spanLayers.removeLast().removeFromSuperlayer()
-            }
-            placeSpans()
+        while spanLayers.count < spans.count {
+            let layer: CALayer = StillLayer.make()
+            layer.backgroundColor = spanColor
+            track.insertSublayer(layer, below: fill)
+            spanLayers.append(layer)
         }
+        while spanLayers.count > spans.count {
+            spanLayers.removeLast().removeFromSuperlayer()
+        }
+        placeSpans()
     }
 
     /// Colors each layer for `appearance`: the hairline track, the spans in
@@ -71,14 +67,12 @@ final class ProgressTrackLayers {
         spanColor: NSColor? = nil,
         appearance: NSAppearance
     ) {
-        withoutAnimation {
-            appearance.performAsCurrentDrawingAppearance {
-                track.backgroundColor = NSColor(Theme.hairline).cgColor
-                fill.backgroundColor = accent.cgColor
-                self.spanColor = spanColor?.cgColor
-                for layer in spanLayers {
-                    layer.backgroundColor = self.spanColor
-                }
+        appearance.performAsCurrentDrawingAppearance {
+            track.backgroundColor = NSColor(Theme.hairline).cgColor
+            fill.backgroundColor = accent.cgColor
+            self.spanColor = spanColor?.cgColor
+            for layer in spanLayers {
+                layer.backgroundColor = self.spanColor
             }
         }
     }
@@ -110,13 +104,6 @@ final class ProgressTrackLayers {
             )
         }
     }
-
-    private func withoutAnimation(_ change: () -> Void) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        change()
-        CATransaction.commit()
-    }
 }
 
 /// The shared progress bar: a fill for 0...1, or for `nil` a marching pill
@@ -139,8 +126,8 @@ class ProgressTrackNSView: NSView {
     }
 
     private let bar = ProgressTrackLayers()
-    private let indeterminateClip = CALayer()
-    private let indeterminatePill = CALayer()
+    private let indeterminateClip: CALayer = StillLayer.make()
+    private let indeterminatePill: CALayer = StillLayer.make()
     private static let marchAnimationKey = "march"
 
     var accent: NSColor {

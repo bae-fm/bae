@@ -11,7 +11,7 @@ final class AlbumGridShadowView: NSView {
     /// The panel's shadow, on a sublayer: AppKit manages the shadow of a
     /// layer-backed view's own layer (`NSView.shadow`) and resets what is
     /// set on it. The panel hides what stands inside the shadow's path.
-    private let face = CALayer()
+    private let face: CALayer = StillLayer.make()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -32,8 +32,6 @@ final class AlbumGridShadowView: NSView {
         super.layout()
         // The shadow follows the slot's frame on the frame it changes, not on
         // the layer's own animation.
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
         face.frame = bounds
         face.shadowPath = CGPath(
             roundedRect: bounds,
@@ -41,7 +39,6 @@ final class AlbumGridShadowView: NSView {
             cornerHeight: ThemeRadius.panel,
             transform: nil
         )
-        CATransaction.commit()
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }

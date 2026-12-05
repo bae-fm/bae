@@ -51,7 +51,7 @@ struct StorageProgressChip: View {
 /// frame while the release moves: the fill's width follows it. VoiceOver
 /// reads the chip's word, not the fill.
 final class ChipFillNSView: NSView {
-    private let bar = CALayer()
+    private let bar: CALayer = StillLayer.make()
     private var fraction: Double = 0
     private lazy var uploads = FrameFollowing<BridgeReleaseUploadTransfer>(
         view: self
@@ -124,15 +124,12 @@ final class ChipFillNSView: NSView {
     }
 
     private func place() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
         bar.frame = CGRect(
             x: 0,
             y: 0,
             width: bounds.width * fraction,
             height: bounds.height
         )
-        CATransaction.commit()
     }
 }
 

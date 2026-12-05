@@ -11,7 +11,7 @@ import UIKit
 /// draws, so a new share changes its width and runs no view layout.
 final class IosBarTrackView: UIProgressView {
     let thickness: CGFloat
-    private let fill = CALayer()
+    private let fill: CALayer = StillLayer.make()
     /// The moving fill's share of the track, how long it takes to cross,
     /// and where it stays with Reduce Motion on, as the board draws them.
     private static var movingWidth: CGFloat { 0.3 }
@@ -80,18 +80,12 @@ final class IosBarTrackView: UIProgressView {
     /// The accent, which the view's container sets again for each color
     /// scheme.
     private func colorFill() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
         fill.backgroundColor = accent.resolvedColor(with: traitCollection).cgColor
-        CATransaction.commit()
     }
 
     /// Fill the track to its share, or move a fill across it while it has
     /// none.
     private func layOutFill() {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
         let width = bounds.width
         let height = bounds.height
         if let share {

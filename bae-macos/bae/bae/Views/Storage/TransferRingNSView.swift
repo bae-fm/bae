@@ -10,8 +10,8 @@ final class TransferRingNSView: NSView {
     /// The ring's width.
     static let lineWidth: CGFloat = 1.75
 
-    private let track = CAShapeLayer()
-    private let fill = CAShapeLayer()
+    private let track: CAShapeLayer = StillLayer.make()
+    private let fill: CAShapeLayer = StillLayer.make()
     private lazy var following = FrameFollowing<Double>(view: self) {
         [weak self] fraction in self?.show(fraction)
     }
@@ -76,9 +76,6 @@ final class TransferRingNSView: NSView {
     }
 
     private func show(_ fraction: Double?) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
         fill.strokeEnd = CGFloat(min(max(fraction ?? 0, 0), 1))
-        CATransaction.commit()
     }
 }

@@ -7469,6 +7469,13 @@ and bae-cast connects each device and hands playback the channel or sink.
   lines and drop the rest, so bae doesn't fill a person's log with its detail.
   A desktop app run from a terminal also prints its lines there.
 
+### 11.3 Core Animation layers
+
+A layer that the Mac or iOS app's code creates and adds as a sublayer refuses
+implicit animations from its creation, through one BaeKit helper, so a change to
+it takes effect at once and needs no transaction around it. An animation that the
+code adds to the layer runs.
+
 ---
 ## Appendix A. Schema
 
