@@ -226,6 +226,9 @@ extension LibraryView {
                 )
             case .empty:
                 LibraryEmptyState(title: "No albums")
+                    // The last album left the list with no grid to see it
+                    // go, so no album stays open.
+                    .onAppear { uiStore.closeAlbumDetail() }
             case .grid(let albums):
                 MacAlbumGrid(
                     source: albums,
