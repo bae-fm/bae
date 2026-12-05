@@ -51,7 +51,7 @@ fn each_language_takes_wikipedias_bio_else_discogs() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages());
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
 
     assert_eq!(
         fill.texts,
@@ -107,7 +107,7 @@ fn a_languages_links_gather_every_sources_links() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages());
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
 
     let links: Vec<(&str, Vec<&str>)> = fill
         .texts
@@ -132,7 +132,8 @@ fn a_languages_links_gather_every_sources_links() {
 }
 
 /// The members and the bands each come from MusicBrainz where it names any,
-/// else from Discogs, and an end no catalog names anyone at is none.
+/// else from Discogs, and an end no catalog names anyone at is none; a fill
+/// that asks for no memberships has none.
 #[test]
 fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
     let answered = snapshot(vec![
@@ -153,10 +154,17 @@ fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages());
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
 
-    assert_eq!(fill.members, Some(vec![member(LookupCatalog::MusicBrainz, "mb-a", &["bass"])]));
-    assert_eq!(fill.bands, Some(vec![member(LookupCatalog::Discogs, "2", &[])]));
+    assert_eq!(
+        fill.memberships,
+        Some(FilledMemberships {
+            members: Some(vec![member(LookupCatalog::MusicBrainz, "mb-a", &["bass"])]),
+            bands: Some(vec![member(LookupCatalog::Discogs, "2", &[])]),
+        })
+    );
+    let unasked = PersonFill::of(&answered, &languages(), FillReach::WithoutMemberships);
+    assert_eq!(unasked.memberships, None, "a fill that asks for no memberships has none");
 
     let unnamed = PersonFill::of(
         &snapshot(vec![(
@@ -164,9 +172,9 @@ fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
             SourceState::Answered(SourceValues::default()),
         )]),
         &languages(),
+        FillReach::WithMemberships,
     );
-    assert_eq!(unnamed.members, None);
-    assert_eq!(unnamed.bands, None);
+    assert_eq!(unnamed.memberships, Some(FilledMemberships { members: None, bands: None }));
 }
 
 /// A source that could not be reached, or that needs a key, gives nothing.
@@ -184,7 +192,7 @@ fn a_source_that_did_not_answer_gives_nothing() {
         ),
     ]);
 
-    let fill = PersonFill::of(&answered, &languages());
+    let fill = PersonFill::of(&answered, &languages(), FillReach::WithMemberships);
 
     assert_eq!(
         fill,
@@ -197,8 +205,7 @@ fn a_source_that_did_not_answer_gives_nothing() {
                 }),
                 links: vec![],
             }],
-            members: None,
-            bands: None,
+            memberships: Some(FilledMemberships::default()),
         }
     );
 }

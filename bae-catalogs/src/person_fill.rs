@@ -40,11 +40,19 @@ pub struct FilledText {
 }
 
 /// What the sources give a person: the text of each library language they
-/// give anything in, and each end of the person's band memberships that a
-/// catalog names anyone at.
+/// give anything in, and, for a fill that asks for them, the person's band
+/// memberships.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PersonFill {
     pub texts: Vec<FilledText>,
+    /// The person's band memberships; none for a fill that does not ask for
+    /// them ([`FillReach::WithoutMemberships`]).
+    pub memberships: Option<FilledMemberships>,
+}
+
+/// Each end of a person's band memberships that a catalog names anyone at.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FilledMemberships {
     /// The person's members, as one catalog names them; none when no catalog
     /// that answered names any.
     pub members: Option<Vec<CatalogMembership>>,
@@ -55,14 +63,14 @@ pub struct PersonFill {
 
 impl PersonFill {
     /// What `snapshot`, every source's final answer, gives a person in the
-    /// library languages `languages`. A source that did not answer gives
-    /// nothing.
+    /// library languages `languages`, as far as `reach` says. A source that
+    /// did not answer gives nothing.
     ///
     /// In each language the bio is Wikipedia's in that language, else
     /// Discogs' in that language, and the links are every answering source's
     /// links for that language or for every language. The members and the
     /// bands are each MusicBrainz' where it names any, else Discogs'.
-    pub fn of(snapshot: &SourcesSnapshot, languages: &[String]) -> Self {
+    pub fn of(snapshot: &SourcesSnapshot, languages: &[String], reach: FillReach) -> Self {
         let answered = |source: FetchedSource| {
             snapshot.sources.iter().find_map(|(known, state)| match state {
                 SourceState::Answered(values) if *known == source => Some(values),
@@ -115,17 +123,20 @@ impl PersonFill {
                 .find(|named| !named.is_empty())
                 .cloned()
         };
-        Self {
-            texts,
-            members: named(|values| &values.members),
-            bands: named(|values| &values.bands),
-        }
+        let memberships = match reach {
+            FillReach::WithMemberships => Some(FilledMemberships {
+                members: named(|values| &values.members),
+                bands: named(|values| &values.bands),
+            }),
+            FillReach::WithoutMemberships => None,
+        };
+        Self { texts, memberships }
     }
 }
 
 /// The records a person links in the catalogs, which bae asks the sources
 /// about and finds what it fetched for the person by.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PersonRecords {
     pub musicbrainz: Option<String>,
     pub discogs: Option<String>,
@@ -212,9 +223,9 @@ impl PersonFetcher {
     }
 
     /// What the sources `records` leads to give the person, as far as `reach`
-    /// says, and, with `picture`, Discogs' picture of the person, as an import
-    /// has always fetched it. A source that can't be reached gives nothing;
-    /// a picture that can't be fetched fails the fetch.
+    /// says, and, with `picture`, Discogs' picture of the person when Discogs
+    /// has one. A source that can't be reached gives nothing; a picture that
+    /// can't be fetched fails the fetch.
     pub async fn fetch(
         &self,
         records: PersonRecords,
@@ -226,11 +237,7 @@ impl PersonFetcher {
             discogs: records.discogs.clone(),
             languages: self.languages.clone(),
         };
-        let mut fill = self.session.fetch_person_fill(request).await;
-        if reach == FillReach::WithoutMemberships {
-            fill.members = None;
-            fill.bands = None;
-        }
+        let fill = self.session.fetch_person_fill(request, reach).await;
         let picture = match records.discogs.as_deref().filter(|_| picture) {
             Some(discogs_id) => self.discogs_picture(discogs_id).await?,
             None => None,

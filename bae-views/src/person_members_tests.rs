@@ -6,7 +6,7 @@ use crate::person_page::{PersonSection, PersonSectionKind};
 use crate::person_page_tests::{seeded, OTHER, PERSON};
 use crate::*;
 use bae_catalogs::catalog::LookupCatalog;
-use bae_catalogs::person_fill::PersonFill;
+use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_records::test_fixtures::test_records;
 
@@ -25,7 +25,8 @@ fn member(id: &str, name: &str, instruments: &[&str]) -> CatalogMembership {
 
 /// Store `members` as the members of `PERSON`.
 async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
-    let fill = PersonFill { members: Some(members), ..PersonFill::default() };
+    let memberships = FilledMemberships { members: Some(members), bands: None };
+    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
     test_records(db).fill_person_for_test(PERSON, fill).await;
 }
 

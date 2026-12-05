@@ -27,6 +27,14 @@ pub struct PersonFillWrite {
     texts: Vec<FilledText>,
     /// An id for each link the fill gives, in the order of the texts.
     link_ids: Vec<String>,
+    /// The person's band memberships; none for a fill that asks for none.
+    memberships: Option<MembershipsWrite>,
+}
+
+/// Each end of a person's band memberships that a catalog names anyone at,
+/// as credits; none at an end no catalog names anyone at.
+#[derive(Debug, Clone)]
+struct MembershipsWrite {
     members: Option<Vec<MembershipCredit>>,
     bands: Option<Vec<MembershipCredit>>,
 }
@@ -51,12 +59,11 @@ impl PersonFillWrite {
                     .collect()
             })
         };
-        Self {
-            texts: fill.texts,
-            link_ids,
-            members: credits(fill.members),
-            bands: credits(fill.bands),
-        }
+        let memberships = fill.memberships.map(|memberships| MembershipsWrite {
+            members: credits(memberships.members),
+            bands: credits(memberships.bands),
+        });
+        Self { texts: fill.texts, link_ids, memberships }
     }
 
     /// Store the fill for the artist `person_id`, an artist of its own: in each
@@ -73,10 +80,13 @@ impl PersonFillWrite {
             fill_text_on(sql, person_id, text, &mut link_ids)?;
         }
         let mut added = Vec::new();
-        if let Some(members) = &self.members {
+        let Some(memberships) = &self.memberships else {
+            return Ok(added);
+        };
+        if let Some(members) = &memberships.members {
             added.extend(store_memberships_on(sql, person_id, End::Band, members)?);
         }
-        if let Some(bands) = &self.bands {
+        if let Some(bands) = &memberships.bands {
             added.extend(store_memberships_on(sql, person_id, End::Member, bands)?);
         }
         Ok(added)
@@ -245,8 +255,9 @@ impl Records {
             .collect();
         let named: BTreeMap<PersonRecords, &CatalogMembership> = people
             .iter()
-            .flat_map(|person| {
-                person.fill.members.iter().flatten().chain(person.fill.bands.iter().flatten())
+            .flat_map(|person| person.fill.memberships.iter())
+            .flat_map(|memberships| {
+                memberships.members.iter().flatten().chain(memberships.bands.iter().flatten())
             })
             .map(|membership| (PersonRecords::of_membership(membership), membership))
             .filter(|(records, _)| {

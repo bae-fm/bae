@@ -3,7 +3,8 @@
 
 use super::*;
 use crate::test_fixtures::library::RecordsFixture;
-use bae_catalogs::person_fill::PersonFill;
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
 
 const BAND: &str = "1a000000-0000-4000-8000-000000000001";
 const OTHER_BAND: &str = "2b000000-0000-4000-8000-000000000002";
@@ -43,13 +44,15 @@ async fn people(records: &Records) -> i64 {
 
 /// Store `members` as the members of the band `band`, as its fill does.
 async fn set_band_members(records: &Records, band: &str, members: Vec<CatalogMembership>) {
-    let fill = PersonFill { members: Some(members), ..PersonFill::default() };
+    let memberships = FilledMemberships { members: Some(members), bands: None };
+    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
     records.fill_person_for_test(band, fill).await;
 }
 
 /// Store `bands` as the bands of the member `member`, as its fill does.
 async fn set_member_bands(records: &Records, member: &str, bands: Vec<CatalogMembership>) {
-    let fill = PersonFill { bands: Some(bands), ..PersonFill::default() };
+    let memberships = FilledMemberships { members: None, bands: Some(bands) };
+    let fill = PersonFill { memberships: Some(memberships), ..PersonFill::default() };
     records.fill_person_for_test(member, fill).await;
 }
 
