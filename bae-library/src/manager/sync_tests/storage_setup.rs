@@ -96,7 +96,9 @@ async fn setting_up_s3_storage_tells_each_step_coven_reports() {
 /// The steps `storage_setup_finishing` names are past setup's point of no
 /// return: a cancel there answers `Finishing` and the setup lands, so the
 /// screen that hides Cancel at them hides it where it could no longer undo.
-/// Every step before is not finishing.
+/// Every step before is not finishing. coven hands the caller its steps
+/// from a watch as the setup runs, so the caller can hear the last step
+/// after the setup has ended, when a cancel answers `NoSetup`.
 #[tokio::test]
 async fn a_finishing_step_is_past_the_point_of_no_return() {
     let (test, _temp) = setup_test_manager().await;
@@ -118,10 +120,10 @@ async fn a_finishing_step_is_past_the_point_of_no_return() {
     let (before, finishing) = told.split_at(first_finishing);
     assert!(before.iter().all(|(_, answer)| answer.is_none()), "{told:?}");
     assert!(
-        finishing.iter().all(|step| step
-            == &(
-                coven::StorageSetupStep::CreatingStore,
-                Some(coven::SetupCancellation::Finishing)
+        finishing.iter().all(|(step, answer)| *step == coven::StorageSetupStep::CreatingStore
+            && matches!(
+                answer,
+                Some(coven::SetupCancellation::Finishing | coven::SetupCancellation::NoSetup)
             )),
         "{told:?}"
     );
