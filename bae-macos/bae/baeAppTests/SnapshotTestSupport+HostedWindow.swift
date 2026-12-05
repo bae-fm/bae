@@ -26,6 +26,7 @@ extension SnapshotTestSupport {
         NoticePools.install()
         weak var released: NSWindow?
         var retired = false
+        var closing = "never closed"
         let result: Value
         do {
             let (window, host) = autoreleasepool {
@@ -44,7 +45,7 @@ extension SnapshotTestSupport {
                 HostedInput.keep(window)
             }
             else {
-                autoreleasepool { close(window) }
+                closing = autoreleasepool { close(window) }
             }
         }
         // Closed is not gone: a window something still holds lives on in
@@ -61,7 +62,8 @@ extension SnapshotTestSupport {
             catch {
                 throw WindowNotReleased(
                     wait: error,
-                    state: autoreleasepool { describe(released) }
+                    state: autoreleasepool { describe(released) },
+                    closing: closing
                 )
             }
         }
@@ -85,8 +87,28 @@ extension SnapshotTestSupport {
             listed in the app's windows \(listed), \
             delegate \(window.delegate.map { "\(type(of: $0))" } ?? "none"), \
             app windows \(NSApp.windows.count), \
-            app active \(NSApp.isActive)
+            app active \(NSApp.isActive), \
+            window number \(window.windowNumber), \
+            the app's sheets \(sheets(of: window))
             """
+    }
+
+    /// Each sheet the app lists: its type, whether it is visible, and
+    /// whether its parent is `window`.
+    @MainActor
+    private static func sheets(of window: NSWindow) -> String {
+        let sheets = NSApp.windows.filter(\.isSheet)
+            .map {
+                "\(type(of: $0)) visible \($0.isVisible) on this window \($0.sheetParent === window)"
+            }
+        return sheets.isEmpty ? "none" : sheets.joined(separator: "; ")
+    }
+
+    /// Whether the app lists `window`, and its window number.
+    @MainActor
+    private static func listing(_ window: NSWindow) -> String {
+        let listed = NSApp.windows.contains { $0 === window }
+        return "listed \(listed), number \(window.windowNumber)"
     }
 
     @MainActor
@@ -162,12 +184,18 @@ extension SnapshotTestSupport {
     }
 
     /// End a hosted window: any sheet the test left on it, the window, and
-    /// the view tree it held.
+    /// the view tree it held. Returns what the app listed of the window
+    /// before and after the close, which a window that outlives its test
+    /// reports.
     @MainActor
-    private static func close(_ window: NSWindow) {
+    private static func close(_ window: NSWindow) -> String {
+        let before = listing(window)
+        let sheet = window.attachedSheet.map { "\(type(of: $0))" } ?? "none"
         hide(window)
         window.contentView = nil
         window.close()
+        return
+            "before the close \(before), attached sheet \(sheet); after it \(listing(window))"
     }
 
     /// A window origin past the right edge of every display the Mac has as
@@ -276,8 +304,10 @@ private enum NoticePools {
 struct WindowNotReleased: Error, CustomStringConvertible {
     let wait: any Error
     let state: String
+    /// What the app listed of the window as the test closed it.
+    let closing: String
 
     var description: String {
-        "a closed hosted window was never released (\(state)): \(wait)"
+        "a closed hosted window was never released (\(state); \(closing)): \(wait)"
     }
 }
