@@ -7,11 +7,13 @@ import org.junit.Test
 class AndroidErrorLineShots : BaeBoardShot() {
     @Test
     fun androidComponentErrorLineError() =
-        component("android.component.error-line.error") { AndroidErrorLine("bae couldn’t read the queue.") }
+        component("android.component.error-line.error") { AndroidErrorLine("bae could not read the queue.") }
 
     @Test
     fun androidComponentErrorLineLongError() =
         component("android.component.error-line.long-error") {
-            AndroidErrorLine("bae couldn’t read the queue. The library file on this phone is damaged; open the library again to repair it.")
+            AndroidErrorLine(
+                "bae could not read the queue. The library file on this phone is damaged; open the library again to repair it.",
+            )
         }
 }

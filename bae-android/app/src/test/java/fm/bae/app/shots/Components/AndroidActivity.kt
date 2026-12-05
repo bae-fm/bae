@@ -50,7 +50,7 @@ class AndroidActivityShots : BaeBoardShot() {
         component("android.component.activity.sync-needs-you") {
             Sheet(
                 activity = PreviewData.syncActivity(needsAttention = true),
-                words = ActivityWords(failure = DisplayError("Sync can’t send a change."), uploadsWait = null, pinsWait = null),
+                words = ActivityWords(failure = DisplayError("Sync cannot send a change."), uploadsWait = null, pinsWait = null),
             )
         }
 
