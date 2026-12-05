@@ -138,6 +138,29 @@ jobs:
         # Continue button of its own, the first time a test types into it.
         xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write \
           com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+        # The app's first launch on a new device takes about 40 s on this
+        # runner, most of the first test's minute, so the app launches once
+        # here, until it logs its launch (two minutes at most), and quits. It
+        # launches as a UI test's launch does, in a temporary bae directory
+        # with an in-memory keychain, so it leaves the tests nothing.
+        source scripts/xcode-trees.sh
+        APP="$XCODE_IOS_TREE/Build/Products/Debug-iphonesimulator/bae.app"
+        APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+        xcrun simctl install "$BUILDS_SIMULATOR" "$APP"
+        perl -e '
+          my $pid = open(my $log, "-|", @ARGV) or die "log stream: $!";
+          $SIG{ALRM} = sub { kill "TERM", $pid; die "The app logged no launch in two minutes.\n" };
+          alarm 120;
+          while (<$log>) {
+            if (/\[fm\.bae\.desktop:BaeApp\] application launched/) { kill "TERM", $pid; exit 0 }
+          }
+          die "The app log ended before the launch.\n";
+        ' -- xcrun simctl spawn "$BUILDS_SIMULATOR" log stream --level info \
+          --predicate 'subsystem == "fm.bae.desktop" AND eventMessage == "application launched"' &
+        LAUNCHED=$!
+        SIMCTL_CHILD_BAE_UI_TESTING=1 xcrun simctl launch "$BUILDS_SIMULATOR" "$APP_ID"
+        wait "$LAUNCHED" || echo "The tests start without a finished first launch."
+        xcrun simctl terminate "$BUILDS_SIMULATOR" "$APP_ID"
         BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh
 
     - name: Check the app loads only bundled or system libraries
