@@ -524,11 +524,8 @@ impl PreviewPlayer {
 
         // The offset is relative to the selected source window. No recorded
         // landing byte exists for an unimported file, so the decoder sample-seeks.
-        let (seek_to, seek_hold) = match seek {
-            None => (None, None),
-            Some((position, hold)) => (Some(position), Some(hold)),
-        };
-        let start_offset = seek_to.map_or(0, |position| position.frames(source.sample_rate));
+        let starts_at = seek.as_ref().map_or(StreamPosition::START, |(position, _)| *position);
+        let start_offset = starts_at.frames(source.sample_rate);
         let decode = StreamDecodeParams::new(
             vec![SegmentDecodeParams::new(
                 source.buffer.clone(),
@@ -546,7 +543,7 @@ impl PreviewPlayer {
         let fmt = TrackFmt {
             track_id: coven::path_text(source.target.path()),
             timeline: source.timeline(),
-            starts_at: seek_to.unwrap_or(StreamPosition::START),
+            starts_at,
             loudness: crate::TrackLoudness::unmeasured(),
         };
 
@@ -573,7 +570,7 @@ impl PreviewPlayer {
             move |pipeline, audio_events, ready| {
                 // A seek's kept chunks are released once the new decoder is
                 // ready to play, or gone.
-                if let Some(seek_hold) = seek_hold {
+                if let Some((_, seek_hold)) = seek {
                     diagnostics.spawn_reported(
                         &runtime,
                         "release a preview seek's kept chunks",
