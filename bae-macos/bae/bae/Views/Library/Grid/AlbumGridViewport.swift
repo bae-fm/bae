@@ -158,8 +158,9 @@ final class AlbumGridViewport {
     var area: AlbumGridArea?
     /// The height the scroll view shows, as its last layout pass had it.
     var visibleHeight: CGFloat = 0
-    /// How far the heading stood collapsed in the last layout pass.
-    private(set) var drawnCollapse: CGFloat = 0
+    /// Where the last layout pass placed the heading: where a motion starts
+    /// the heading from, and the collapse a scroll compares with.
+    private(set) var drawnHeading = AlbumGridHeadingPlace(collapse: 0, inset: 0)
     /// The row of the track the reveal names, while it is laid out.
     private var revealRow: PlacedTrackRow?
     /// The revealed track's row as its detail laid it out, while the content
@@ -549,21 +550,21 @@ extension AlbumGridViewport {
     /// so that all reach the screen in the same frame.
     ///
     /// `placeHeading` takes the collapse at which the change ends, or at
-    /// which the grid rests, places the heading at the collapse this frame
-    /// shows and the scroll view under it, and returns that collapse.
+    /// which the grid rests, places the heading where this frame shows it and
+    /// the scroll view under it, and returns that place.
     /// `placeSlots` places the slots for `placed`, lifted by `shift`; it runs
     /// once the document has its size and before the offset is set.
     func layoutPass(
         scrollView: NSScrollView,
         document: NSView,
         metrics: AlbumGridMetrics,
-        placeHeading: (CGFloat) -> CGFloat,
+        placeHeading: (CGFloat) -> AlbumGridHeadingPlace,
         placeSlots: (AlbumGridPlaced, CGFloat) -> Void
     ) {
         let clip = scrollView.contentView
         self.metrics = metrics
         writing = true
-        guard let placed = placed(), let rest = rest(placed) else {
+        guard let placed = placed(), let rest = rest() else {
             passWithNoRows(
                 clip: clip,
                 document: document,
@@ -573,7 +574,7 @@ extension AlbumGridViewport {
             return
         }
         drew(placed.builtSpan)
-        drawnCollapse = placeHeading(rest.collapse)
+        drawnHeading = placeHeading(rest.collapse)
         let size = clip.bounds.size
         visibleHeight = size.height
         let shift = shift()
@@ -628,10 +629,10 @@ extension AlbumGridViewport {
     private func passWithNoRows(
         clip: NSClipView,
         document: NSView,
-        placeHeading: (CGFloat) -> CGFloat,
+        placeHeading: (CGFloat) -> AlbumGridHeadingPlace,
         placeSlots: (AlbumGridPlaced, CGFloat) -> Void
     ) {
-        drawnCollapse = placeHeading(0)
+        drawnHeading = placeHeading(0)
         let size = clip.bounds.size
         visibleHeight = size.height
         document.setFrameSize(NSSize(width: size.width, height: 0))
@@ -652,8 +653,8 @@ extension AlbumGridViewport {
     /// waits to set the offset or moves the rows, and otherwise at the offset
     /// the person left, as far as the content's end allows with the heading
     /// collapsed as far as that offset collapses it.
-    private func rest(_ placed: AlbumGridPlaced) -> AlbumGridPlaced? {
-        if animating || applyPending { return placed }
+    private func rest() -> AlbumGridPlaced? {
+        if animating || applyPending { return placed() }
         guard let rows, let layout, let area else { return nil }
         return AlbumGridPlace.place(
             AlbumGridScrollState(offset: state.offset),
@@ -722,7 +723,7 @@ extension AlbumGridViewport {
             rows: rows,
             layout: layout
         )
-        if AlbumGridPlace.collapse(atOffset: offset) != drawnCollapse
+        if rest()?.collapse != drawnHeading.collapse
             || placed()?.builtSpan != builtSpan
         {
             requestLayout()

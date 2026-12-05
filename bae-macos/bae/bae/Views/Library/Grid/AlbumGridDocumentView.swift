@@ -57,8 +57,6 @@ final class AlbumGridDocumentView: NSView {
     /// A detail's motion shows the places the slots started from in its
     /// first pass, and its spring begins at the frame after it.
     var lateStart = LateStart()
-    /// Where the last pass placed the heading.
-    private(set) var drawnHeading = AlbumGridHeadingPlace(collapse: 0, inset: 0)
     #if DEBUG
         /// The grid has shown its first rows, which a UI test waits for.
         var announcedReady = false
@@ -99,7 +97,7 @@ final class AlbumGridDocumentView: NSView {
             metrics: viewport.metrics,
             shift: viewport.shift(),
             shown: slots.mapValues(\.frame),
-            heading: drawnHeading
+            heading: viewport.drawnHeading
         )
         clock.refresh()
     }
@@ -160,9 +158,8 @@ final class AlbumGridDocumentView: NSView {
                     inset: metrics.leadingInset,
                     reached: reached
                 )
-                drawnHeading = standing
                 placeHeading(standing.collapse, standing.inset)
-                return standing.collapse
+                return standing
             },
             placeSlots: { placed, shift in
                 place(
