@@ -67,13 +67,13 @@ struct AlbumGridColumnChangeTests {
         )
     }
 
-    /// A card's frame as the person sees it: below the top of the visible
-    /// area, whatever the scroll offset.
+    /// A card's frame in the grid's visible area, which the recording gives
+    /// for every pass whatever the scroll offset.
     private static func seen(
         _ key: String,
         in pass: MotionRecording.Pass
     ) -> CGRect? {
-        GridMotionChecks.slot(key, in: pass)?.offsetBy(dx: 0, dy: -pass.offset)
+        GridMotionChecks.slot(key, in: pass)
     }
 
     private func slide(
