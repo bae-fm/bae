@@ -438,8 +438,11 @@ extension MacAlbumGrid {
         return AlbumGridLayout(
             shape: held.shapes.shape(
                 totalCount: list.positionCount,
-                sections: groupByArtist ? list.sections : [],
-                everyCardShowsArtistLine: list.everyCardShowsArtistLine,
+                grouping: groupByArtist
+                    ? .byArtist(list.sections)
+                    : .flat(
+                        everyCardShowsArtistLine: list.everyCardShowsArtistLine
+                    ),
                 columnCount: columnCount
             ),
             idAt: { delivered?.row(at: $0)?.id },

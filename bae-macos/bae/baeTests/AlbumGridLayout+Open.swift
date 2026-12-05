@@ -3,8 +3,8 @@ import BaeKit
 @testable import bae
 
 extension AlbumGridLayout {
-    /// The layout of a list with these sections, with its shape worked out
-    /// for this layout alone.
+    /// The layout of a list with these sections, flat when there are none,
+    /// with its shape worked out for this layout alone.
     init(
         totalCount: Int,
         sections: [BridgeLibraryBrowseSection],
@@ -16,8 +16,9 @@ extension AlbumGridLayout {
         self.init(
             shape: AlbumGridShape(
                 totalCount: totalCount,
-                sections: sections,
-                everyCardShowsArtistLine: everyCardShowsArtistLine,
+                grouping: sections.isEmpty
+                    ? .flat(everyCardShowsArtistLine: everyCardShowsArtistLine)
+                    : .byArtist(sections),
                 columnCount: columnCount
             ),
             idAt: idAt,

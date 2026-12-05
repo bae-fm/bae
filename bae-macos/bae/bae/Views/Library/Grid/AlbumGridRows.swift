@@ -79,8 +79,8 @@ struct AlbumGridRows: Equatable {
     private let detailRows: [DetailRow]
 
     /// Nil until the grid has measured a card, with and without its artist
-    /// line, and, grouped, a heading. The layout says whether a card shows
-    /// an artist line, whether or not its row has loaded.
+    /// line, and a heading when it shows one. The layout says whether a card
+    /// shows an artist line, whether or not its row has loaded.
     init?(
         layout: AlbumGridLayout,
         metrics: AlbumGridMetrics,
@@ -95,11 +95,11 @@ struct AlbumGridRows: Equatable {
         )
         let heading: CGFloat
         switch layout.shape.groups {
-        case .flat:
-            heading = 0
-        case .sections:
+        case .sections(let groups) where !groups.sections.isEmpty:
             guard let measured = heights.heading else { return nil }
             heading = measured
+        case .flat, .sections:
+            heading = 0
         }
         let columns = metrics.columnCount
         self.columnCount = columns

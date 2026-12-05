@@ -66,6 +66,25 @@ struct AlbumGridRowsTests {
         #expect(rows.height == 3 * (card + gap) + card)
     }
 
+    @Test(
+        "grouped by artist before the sections arrive, the grid lays out no flat rows"
+    )
+    func groupedBeforeSections() throws {
+        let layout = AlbumGridLayout(
+            shape: AlbumGridShape(
+                totalCount: 10,
+                grouping: .byArtist([]),
+                columnCount: columns
+            ),
+            idAt: { "a\($0)" },
+            opens: []
+        )
+        #expect(layout.isEmpty)
+        let rows = try rows(layout)
+        #expect(rows.rows.isEmpty)
+        #expect(rows.height == 0)
+    }
+
     @Test("no rows until a card is measured")
     func noRowsUnmeasured() {
         #expect(

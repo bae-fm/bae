@@ -1,6 +1,16 @@
 import BaeKit
 import Foundation
 
+/// How the grid groups the list's cards, as the person chose: in one flat
+/// group, or under each artist's section as core sent the sections.
+enum AlbumGridGrouping {
+    /// One group of every card, where every card shows an artist line or
+    /// none does, as the list's count says.
+    case flat(everyCardShowsArtistLine: Bool)
+    /// A group for each artist's section; none until the sections arrive.
+    case byArtist([BridgeLibraryBrowseSection])
+}
+
 /// The album grid's slots and rows at one column count before any detail
 /// opens: the groups its slots fall in, the row each group starts at, and
 /// which card rows show an artist line. The grid works it out once for each
@@ -38,17 +48,16 @@ struct AlbumGridShape {
     let totalCount: Int
     let groups: Groups
 
-    init(
-        totalCount: Int,
-        sections: [BridgeLibraryBrowseSection],
-        everyCardShowsArtistLine: Bool,
-        columnCount: Int
-    ) {
+    init(totalCount: Int, grouping: AlbumGridGrouping, columnCount: Int) {
         self.columnCount = columnCount
         self.totalCount = totalCount
-        if sections.isEmpty {
+        let sections: [BridgeLibraryBrowseSection]
+        switch grouping {
+        case .flat(let everyCardShowsArtistLine):
             groups = .flat(everyCardShowsArtistLine: everyCardShowsArtistLine)
             return
+        case .byArtist(let byArtist):
+            sections = byArtist
         }
         var firstRows: [Int] = []
         firstRows.reserveCapacity(sections.count + 1)
@@ -93,17 +102,18 @@ struct AlbumGridShape {
     /// while the list keeps it.
     func isShape(
         totalCount: Int,
-        sections: [BridgeLibraryBrowseSection],
-        everyCardShowsArtistLine: Bool,
+        grouping: AlbumGridGrouping,
         columnCount: Int
     ) -> Bool {
         guard self.totalCount == totalCount, self.columnCount == columnCount
         else { return false }
-        switch groups {
-        case .flat(let every):
-            return sections.isEmpty && every == everyCardShowsArtistLine
-        case .sections(let groups):
+        switch (groups, grouping) {
+        case (.flat(let every), .flat(let everyCardShowsArtistLine)):
+            return every == everyCardShowsArtistLine
+        case (.sections(let groups), .byArtist(let sections)):
             return groups.sections == sections
+        case (.flat, .byArtist), (.sections, .flat):
+            return false
         }
     }
 
@@ -245,20 +255,18 @@ extension AlbumGridShape: Equatable {
     /// Shapes of the same inputs are the same shape: what the rest of the
     /// shape holds follows from them.
     static func == (lhs: AlbumGridShape, rhs: AlbumGridShape) -> Bool {
-        switch (lhs.groups, rhs.groups) {
-        case (.flat(let left), .flat(let right)):
-            lhs.totalCount == rhs.totalCount
-                && lhs.columnCount == rhs.columnCount && left == right
-        case (.sections(let left), .sections(_)):
-            rhs.isShape(
-                totalCount: lhs.totalCount,
-                sections: left.sections,
-                everyCardShowsArtistLine: false,
-                columnCount: lhs.columnCount
-            )
-        default:
-            false
+        let grouping: AlbumGridGrouping
+        switch lhs.groups {
+        case .flat(let every):
+            grouping = .flat(everyCardShowsArtistLine: every)
+        case .sections(let groups):
+            grouping = .byArtist(groups.sections)
         }
+        return rhs.isShape(
+            totalCount: lhs.totalCount,
+            grouping: grouping,
+            columnCount: lhs.columnCount
+        )
     }
 }
 
@@ -270,15 +278,13 @@ final class AlbumGridShapes {
 
     func shape(
         totalCount: Int,
-        sections: [BridgeLibraryBrowseSection],
-        everyCardShowsArtistLine: Bool,
+        grouping: AlbumGridGrouping,
         columnCount: Int
     ) -> AlbumGridShape {
         if let last,
             last.isShape(
                 totalCount: totalCount,
-                sections: sections,
-                everyCardShowsArtistLine: everyCardShowsArtistLine,
+                grouping: grouping,
                 columnCount: columnCount
             )
         {
@@ -286,8 +292,7 @@ final class AlbumGridShapes {
         }
         let shape = AlbumGridShape(
             totalCount: totalCount,
-            sections: sections,
-            everyCardShowsArtistLine: everyCardShowsArtistLine,
+            grouping: grouping,
             columnCount: columnCount
         )
         last = shape
