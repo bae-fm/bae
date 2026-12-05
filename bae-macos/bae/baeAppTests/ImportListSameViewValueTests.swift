@@ -24,7 +24,9 @@ struct ImportListSameViewValueTests {
             let before = try #require(slot.list?.row(at: position))
             slot.selection.select([selected.candidateKey])
             try await app.hosting { table in
-                try await Wait.until {
+                try await Wait.until(
+                    "the table to highlight row \(position): it highlights \(Array(table.selectedRowIndexes)) of \(table.numberOfRows); the slot keeps \(slot.selection.keys.count) keys; \(ImportListHosting.describe(slot))"
+                ) {
                     table.selectedRowIndexes == [position]
                 }
                 let window = try #require(table.window)
