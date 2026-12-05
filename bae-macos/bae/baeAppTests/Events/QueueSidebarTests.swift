@@ -20,8 +20,11 @@ struct QueueSidebarTests {
             try await run.scroll(to: .middle)
             let before = titles()
             try #require(before.count >= 2, "\(before)")
+            let scrolled = GridMotionChecks.timeline(
+                Array(recording.passes().suffix(1))
+            )
 
-            _ = try await run.toggleSidePane(opening: true)
+            let opening = try await run.toggleSidePane(opening: true)
             // The narrower grid has fewer columns, so its top row is
             // shorter.
             try await Wait.until("the grid to narrow: \(before)") {
@@ -32,10 +35,15 @@ struct QueueSidebarTests {
             let held = Set(opened[0])
             #expect(
                 !held.isDisjoint(with: before[0] + before[1]),
-                "\(before) then \(opened)"
+                """
+                \(before) then \(opened)
+                scrolled: \(scrolled)
+                opening:
+                \(GridMotionChecks.timeline(opening.passes))
+                """
             )
 
-            _ = try await run.toggleSidePane(opening: false)
+            let closing = try await run.toggleSidePane(opening: false)
             try await Wait.until("the grid to widen: \(opened)") {
                 titles().first?.count == before[0].count
             }
@@ -48,7 +56,11 @@ struct QueueSidebarTests {
             )
             #expect(
                 !held.isDisjoint(with: closed[0]),
-                "\(opened) then \(closed)"
+                """
+                \(opened) then \(closed)
+                closing:
+                \(GridMotionChecks.timeline(closing.passes))
+                """
             )
 
             // Still answering: a card opens its album's detail.

@@ -11,6 +11,23 @@ enum GridMotionChecks {
         String(format: "%.3f", pass.time)
     }
 
+    /// One line for each of `passes`, for a failure to print: when it ran,
+    /// how long after the pass before, whether a motion ran, the scroll
+    /// offset, the anchor, and the top card with its frame.
+    static func timeline(_ passes: [MotionRecording.Pass]) -> String {
+        zip([nil] + passes.map(Optional.some), passes)
+            .map { previous, pass in
+                let gap =
+                    previous.map {
+                        String(format: "+%.0f ms", (pass.time - $0.time) * 1000)
+                    } ?? "first"
+                let top = topCard(pass).map { "\($0.key) at \($0.frame)" }
+                return
+                    "\(at(pass)) \(gap) \(pass.motion ? "motion" : "rest") offset \(pass.offset) anchor \(pass.anchor) top \(top ?? "none")"
+            }
+            .joined(separator: "\n")
+    }
+
     /// The album cards of a pass, by slot name.
     static func cards(_ pass: MotionRecording.Pass) -> [String: CGRect] {
         pass.slots.filter { $0.key.hasPrefix("album(") }

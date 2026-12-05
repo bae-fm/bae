@@ -179,9 +179,9 @@ struct PlaybackProgressViewTests {
                 descendants.compactMap { $0 as? SeekBarNSView }.first
             )
             let labels = descendants.compactMap { $0 as? NSTextField }
-            try clickMiddle(of: slider, in: window)
-            #expect(seeks.count == 1)
-            #expect(abs(try #require(seeks.first) - 0.5) < 0.01)
+            let click = try clickMiddle(of: slider, in: window)
+            #expect(seeks.count == 1, "\(click)")
+            #expect(abs(try #require(seeks.first) - 0.5) < 0.01, "\(click)")
             #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
 
             positions.set(
@@ -293,8 +293,8 @@ struct PreviewSeekBarDropTests {
                 descendants.compactMap { $0 as? SeekBarNSView }.first
             )
             let labels = descendants.compactMap { $0 as? NSTextField }
-            try clickMiddle(of: slider, in: window)
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
+            let click = try clickMiddle(of: slider, in: window)
+            #expect(labels.map(\.stringValue) == ["1:30", "3:00"], "\(click)")
 
             preview.set(Self.clip(47_000, progress: 0.26, seeks: 0))
             bar.previews.frame()
@@ -353,8 +353,11 @@ struct SeekBarDragTests {
                 )
                 bar.tracks.frame()
             }
-            try clickMiddle(of: slider, in: window)
-            #expect(probe.shownDuringDrag == [showRemaining ? "-1:30" : "1:30"])
+            let click = try clickMiddle(of: slider, in: window)
+            #expect(
+                probe.shownDuringDrag == [showRemaining ? "-1:30" : "1:30"],
+                "\(click)"
+            )
             #expect(
                 labels.map(\.stringValue)
                     == [showRemaining ? "-1:30" : "1:30", "3:00"]
@@ -391,8 +394,8 @@ struct SeekBarDragTests {
                 descendants.compactMap { $0 as? SeekBarNSView }.first
             )
             let labels = descendants.compactMap { $0 as? NSTextField }
-            try clickMiddle(of: slider, in: window)
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
+            let click = try clickMiddle(of: slider, in: window)
+            #expect(labels.map(\.stringValue) == ["1:30", "3:00"], "\(click)")
 
             positions.set(
                 position(47_000, of: 180_000, progress: 0.26),
@@ -540,11 +543,62 @@ struct ProgressStripTests {
     }
 }
 
+/// Clicks the middle of the slider's track, and returns what the click did,
+/// for a failure to print: where it clicked, and each event the slider acted
+/// on with the value it took from it.
 @MainActor
-private func clickMiddle(of slider: SeekSlider, in window: NSWindow) throws {
+@discardableResult
+private func clickMiddle(of slider: SeekSlider, in window: NSWindow) throws
+    -> String
+{
     let rect = slider.trackRect
     let point = slider.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+    let record = ClickRecord(slider: slider)
+    defer { record.end() }
     try HostedInput.track(slider, at: point)
+    return """
+        clicked \(point) in window \(window.windowNumber) at \(window.frame), \
+        key \(window.isKeyWindow); slider at \(slider.convert(slider.bounds, to: nil)) \
+        in window \(slider.window?.windowNumber ?? -1)
+        \(record.lines.joined(separator: "\n"))
+        """
+}
+
+/// Stands in for the slider's target during a click: notes the event the
+/// application is handling and the value the slider took from it, then
+/// forwards the action to the target it stands in for.
+@MainActor
+private final class ClickRecord: NSObject {
+    private let slider: SeekSlider
+    private let target: AnyObject?
+    private let action: Selector?
+    private(set) var lines: [String] = []
+
+    init(slider: SeekSlider) {
+        self.slider = slider
+        self.target = slider.target
+        self.action = slider.action
+        super.init()
+        slider.target = self
+        slider.action = #selector(fired(_:))
+    }
+
+    /// Gives the slider back its own target.
+    func end() {
+        slider.target = target
+        slider.action = action
+    }
+
+    @objc
+    private func fired(_ sender: SeekSlider) {
+        let event = NSApp.currentEvent.map {
+            "\($0.type.rawValue) in window \($0.windowNumber) (\($0.window == slider.window ? "the slider's" : "another")) at \($0.locationInWindow), time \($0.timestamp)"
+        }
+        lines.append("value \(sender.value) from event \(event ?? "none")")
+        if let action {
+            NSApp.sendAction(action, to: target, from: sender)
+        }
+    }
 }
 
 /// Stands in for the slider's target during a press: forwards each action
