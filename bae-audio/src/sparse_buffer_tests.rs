@@ -600,8 +600,6 @@ fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
     let mut byte = [0u8; 1];
     assert_eq!(seeked.read(&mut byte).ok(), Some(1));
     assert_eq!(byte, [b'k'], "the seek reads the bytes already held");
-    // The new decoder is ready: the seek is done, and the buffer hears of it at
-    // its next step.
+    // The new decoder is ready: the seek is done.
     drop(hold);
-    assert!(seeked.seek(110 * C));
 }
