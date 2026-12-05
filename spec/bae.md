@@ -466,17 +466,16 @@ heading once a change has settled.
 
 When a detail opens, grows, closes or switches, the side pane opens or closes,
 or the window's width changes the column count, the grid moves every card and
-detail from where it stands to where the new rows put it, on the change's
-spring, while the scroll offset stays where it is. A card that comes into view
-moves from where the old rows put it, off screen too, and shows at full opacity
-throughout. A detail fades in as it grows open and fades out, with its shadow,
-as it shrinks closed. In the frame in which the spring comes to rest, the grid
-sets the scroll offset to the place the new rows give it, and nothing on screen
-moves in that frame. A change that comes while a motion still runs starts from
-where the cards stand, with no card jumping. The grid shows the new rows and
-scroll offset of a regroup, a resort, albums coming or going above the album on
-top, and a reveal's scroll in one frame. A card moves to another row only when
-the column count changes.
+detail from where it stands to where the
+new rows put it, on the change's spring, while the scroll offset stays where it
+is. A card that comes into view moves from where the old rows put it, off screen
+too, and shows at full opacity throughout. A detail fades in as it grows open and fades out, with its shadow, as it shrinks closed. In the frame in which the spring comes to rest, the grid sets the scroll
+offset to the place the new rows give it, and nothing on screen moves in that
+frame. The grid shows the new rows and scroll offset of a regroup, a resort,
+albums coming or going above the album on top, and a reveal's scroll in one
+frame. A card moves to another row only when the column count changes. A change
+that comes while a motion still runs starts from where the cards stand, with no
+card jumping.
 
 The slot on top is the first card of the top row, or of the row below when more
 than half of the top row is scrolled past, or the open detail while any of it
