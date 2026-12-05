@@ -413,8 +413,12 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     let nobody = unlinked.next().await.unwrap();
     assert!(nobody.name.rows.is_empty() && nobody.name.unreachable.is_none());
 
+    // The link stores what the sources give, which the held catalogs hold
+    // back, so the artist links the record with no answer.
     services
-        .link_person_catalog_record(
+        .inner
+        .records
+        .link_person_catalog_record_for_test(
             &artist,
             bae_catalogs::catalog::LookupCatalog::MusicBrainz,
             "mb-1",

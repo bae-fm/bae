@@ -188,6 +188,24 @@ impl AppServices {
         Ok(crate::WatchedValues::new(states, stop, |state| Some(state.clone())))
     }
 
+    /// Link the person `person_id` to the record `record_id` in `catalog`. A
+    /// person that takes the record has what its sources give fetched first,
+    /// through the session a person's page asks, and stored in the same
+    /// write.
+    pub async fn link_person_catalog_record(
+        &self,
+        person_id: &str,
+        catalog: LookupCatalog,
+        record_id: &str,
+    ) -> Result<(), PersonCatalogError> {
+        let session = self.person_catalog_session().await?;
+        Ok(self
+            .inner
+            .manager
+            .link_person_catalog_record(person_id, catalog, record_id, session)
+            .await?)
+    }
+
     /// The bytes of the picture a source shows at `url`, which core fetches
     /// and caches on every platform.
     pub async fn source_picture_bytes(&self, url: &str) -> Result<Vec<u8>, PersonCatalogError> {

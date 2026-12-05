@@ -124,6 +124,22 @@ impl From<DbError> for FillFetchError {
     }
 }
 
+// Whether the artist `artist` keeps a picture.
+coven::read!(
+    writer PersonKeepsPicture(artist: String) { keeps: bool },
+    r#"
+    SELECT EXISTS (
+        SELECT 1 FROM person_images AS image WHERE image.person_id = :artist
+    ) AS keeps
+"#
+);
+
+/// Whether the artist `artist` keeps a picture.
+fn keeps_picture<Q: bae_store::WriterRead>(sql: &Q, artist: &str) -> Result<bool, DbError> {
+    Ok(bae_store::statement_row(sql, &PersonKeepsPictureParams { artist: artist.to_owned() })?
+        .keeps)
+}
+
 impl Records {
     /// The people a write of `credits`, with `picked` and `gone` as the write
     /// takes them, would create as the library stands now, each that links a
@@ -148,6 +164,44 @@ impl Records {
             .filter(|records| !records.is_empty())
             .map(|records| FillTarget { picture: records.discogs.is_some(), records })
             .collect())
+    }
+
+    /// The person `person_id` as linking the record `record_id` in `catalog`
+    /// fills them: their records with the new one, and Discogs' picture when
+    /// they keep none. None when the link would give them no record: the
+    /// library no longer holds them, they link a record in `catalog`
+    /// already, or `record_id` is blank.
+    pub async fn linked_person_to_fill(
+        &self,
+        person_id: &str,
+        catalog: bae_catalogs::catalog::LookupCatalog,
+        record_id: &str,
+    ) -> Result<Option<FillTarget>, DbError> {
+        let person_id = person_id.to_owned();
+        let record_id = record_id.trim().to_owned();
+        self.store
+            .read_coven(move |sql| {
+                let statement =
+                    super::person_edits::CatalogIdsOfArtistParams { artist: person_id.clone() };
+                let Some(held) = bae_store::statement_optional(&sql, &statement)? else {
+                    return Ok(None);
+                };
+                let mut records = PersonRecords {
+                    musicbrainz: held.musicbrainz_artist_id,
+                    discogs: held.discogs_artist_id,
+                };
+                let held = match catalog {
+                    bae_catalogs::catalog::LookupCatalog::MusicBrainz => &mut records.musicbrainz,
+                    bae_catalogs::catalog::LookupCatalog::Discogs => &mut records.discogs,
+                };
+                if held.is_some() || record_id.is_empty() {
+                    return Ok(None);
+                }
+                *held = Some(record_id);
+                let picture = records.discogs.is_some() && !keeps_picture(&sql, &person_id)?;
+                Ok(Some(FillTarget { records, picture }))
+            })
+            .await
     }
 
     /// Fetch what the people `targets` are filled with, then what each person
@@ -353,6 +407,27 @@ impl PeopleFillsWrite {
         self.write_members_on(sql, staged, &added)
     }
 
+    /// Store the one fill fetched for the artist `person_id`, an artist of its
+    /// own the write links a record to. Its picture is kept only while the
+    /// artist keeps none.
+    pub fn write_for_person_on(
+        &self,
+        sql: &WriteContext<'_>,
+        staged: &StagedFillPictures,
+        person_id: &str,
+    ) -> Result<(), FillWriteError> {
+        let [person] = self.people.as_slice() else {
+            panic!("a fill of one person holds {} people", self.people.len());
+        };
+        let kept = keeps_picture(sql, person_id)?;
+        let person = FilledPersonWrite {
+            picture: person.picture.clone().filter(|_| !kept),
+            ..person.clone()
+        };
+        let added = self.write_person_on(sql, staged, person_id, &person)?;
+        self.write_members_on(sql, staged, &added)
+    }
+
     /// Store `person`'s fill for the artist `person_id`, returning the
     /// artists its memberships add.
     fn write_person_on(
@@ -435,6 +510,34 @@ impl Records {
             &*self.ids,
             self.store.now_utc(),
         )
+    }
+
+    /// Link the person `person_id` to the record `record_id` in `catalog` as
+    /// [`Records::link_person_catalog_record`] does when no source answers:
+    /// the person takes no data.
+    pub async fn link_person_catalog_record_for_test(
+        &self,
+        person_id: &str,
+        catalog: bae_catalogs::catalog::LookupCatalog,
+        record_id: &str,
+    ) -> Result<(), super::person_edits::PersonEditError> {
+        let target = self
+            .linked_person_to_fill(person_id, catalog, record_id)
+            .await
+            .expect("the person's records read");
+        let fill = target.map(|target| {
+            let fetched = FetchedPerson {
+                records: target.records,
+                fill: PersonFill::default(),
+                picture: None,
+            };
+            PeopleFillsWrite::new(
+                PeopleFills { people: vec![fetched], members: Vec::new() },
+                &*self.ids,
+                self.store.now_utc(),
+            )
+        });
+        self.link_person_catalog_record(person_id, catalog, record_id, fill).await
     }
 
     /// Store `fill` for the artist `person_id` in a write of its own.

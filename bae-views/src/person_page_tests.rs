@@ -124,7 +124,11 @@ async fn the_head_names_the_person_even_when_no_album_lists_them() {
     assert!(head.linked.is_empty());
     assert_eq!(head.unlinked, bae_catalogs::catalog::LookupCatalog::ALL);
     test_records(&db)
-        .link_person_catalog_record(PERSON, bae_catalogs::catalog::LookupCatalog::Discogs, "77")
+        .link_person_catalog_record_for_test(
+            PERSON,
+            bae_catalogs::catalog::LookupCatalog::Discogs,
+            "77",
+        )
         .await
         .unwrap();
     let head = live.next_inline().await.unwrap().result.unwrap().expect("a head");

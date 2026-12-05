@@ -59,13 +59,21 @@ impl LibraryManager {
     }
 
     /// Link the artist `person_id` to the record `record_id` in `catalog`.
+    /// An artist that takes the record first has what its sources give
+    /// fetched, asking the catalogs through `session`, and stores it in the
+    /// same write.
     pub async fn link_person_catalog_record(
         &self,
         person_id: &str,
         catalog: bae_catalogs::catalog::LookupCatalog,
         record_id: &str,
+        session: bae_catalogs::providers::CatalogSession,
     ) -> Result<(), LibraryError> {
-        Ok(self.records.link_person_catalog_record(person_id, catalog, record_id).await?)
+        let fill = match self.records.linked_person_to_fill(person_id, catalog, record_id).await? {
+            Some(target) => Some(self.fetch_people_fills(session, vec![target]).await?),
+            None => None,
+        };
+        Ok(self.records.link_person_catalog_record(person_id, catalog, record_id, fill).await?)
     }
 
     /// Keep a picture for the artist `person_id`: the image in `bytes`, in any

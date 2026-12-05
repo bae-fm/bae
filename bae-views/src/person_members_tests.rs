@@ -34,7 +34,7 @@ async fn store_members(db: &Store, members: Vec<CatalogMembership>) {
 async fn band() -> (Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = seeded().await;
     test_records(&db)
-        .link_person_catalog_record(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
+        .link_person_catalog_record_for_test(OTHER, LookupCatalog::Discogs, OTHER_DISCOGS_ID)
         .await
         .unwrap();
     store_members(

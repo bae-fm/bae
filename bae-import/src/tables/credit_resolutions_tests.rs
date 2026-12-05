@@ -376,7 +376,7 @@ async fn an_artist_write_answers_the_credits_it_reaches_again() {
     assert_eq!(answer(&db, "Printed Name").await, CreditResolution::New);
 
     records
-        .link_person_catalog_record(
+        .link_person_catalog_record_for_test(
             "named",
             bae_catalogs::catalog::LookupCatalog::MusicBrainz,
             "mb-9",
@@ -384,7 +384,7 @@ async fn an_artist_write_answers_the_credits_it_reaches_again() {
         .await
         .unwrap();
     records
-        .link_person_catalog_record(
+        .link_person_catalog_record_for_test(
             "named",
             bae_catalogs::catalog::LookupCatalog::Discogs,
             "discogs-9",
@@ -432,7 +432,7 @@ async fn a_deleted_artist_leaves_the_credits_naming_it() {
     bae_records::test_fixtures::seed_person_album_release(&db).await;
     let records = bae_records::test_fixtures::test_records(&db);
     records
-        .link_person_catalog_record(
+        .link_person_catalog_record_for_test(
             bae_records::test_fixtures::PERSON_PRIMARY,
             bae_catalogs::catalog::LookupCatalog::Discogs,
             "discogs-primary",

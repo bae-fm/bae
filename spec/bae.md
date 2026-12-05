@@ -716,7 +716,10 @@ automation tool's release update creates a person who links a MusicBrainz
 or Discogs record, bae asks the person's sources for their data before the
 write, and the write stores what the sources give in the same transaction,
 so the person joins the library with their data. A save waits for the
-sources, as an import does. bae
+sources, as an import does. When a person who links no record in a catalog
+links one (below, **Link <catalog>…**), bae looks them up the same way
+before the link's write, on every device, and stores their data on the
+person they end up as after any merge the link makes. bae
 fills each library language (§5.3). The bio is the Wikipedia article in
 that language, which bae finds through the Wikidata item the MusicBrainz or
 Discogs record names, else Discogs' profile, and the stored bio names its
@@ -968,7 +971,8 @@ can't be removed here: a line says a wrong link comes from a release's credit,
 to be fixed on Discogs or MusicBrainz. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
 yet (core says which, with the person's head); it searches that catalog for the person's name and lists each match with
-what the catalog says about it, and picking one links it. While it searches,
+what the catalog says about it, and picking one links it and looks the person
+up (above, "A person's data"). While it searches,
 the list shows that it is loading; Discogs without a stored key shows that it
 needs the key, and a catalog bae can't reach shows that bae can't reach it,
 each in the list's place. Another person who already links that record merges with this one, because one

@@ -769,7 +769,8 @@ fn person_edit_refusal_category(
         bae_records::PersonEditRefusal::PersonMissing(_)
         | bae_records::PersonEditRefusal::PictureMissing { .. }
         | bae_records::PersonEditRefusal::CatalogRecordTaken { .. }
-        | bae_records::PersonEditRefusal::OtherNameMissing { .. } => {
+        | bae_records::PersonEditRefusal::OtherNameMissing { .. }
+        | bae_records::PersonEditRefusal::PeopleChanged => {
             bae_diagnostics::UiErrorCategory::ChangedMeanwhile
         }
         bae_records::PersonEditRefusal::SamePerson(_)

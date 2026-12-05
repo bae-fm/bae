@@ -59,7 +59,11 @@ pub async fn merge_apart(devices: &TwoStores, (first, second): (&str, &str), dis
     devices.pause().await;
     for (device, id) in [(devices.a(), &first_id), (devices.b(), &second_id)] {
         test_records(device)
-            .link_person_catalog_record(id, bae_catalogs::catalog::LookupCatalog::Discogs, discogs)
+            .link_person_catalog_record_for_test(
+                id,
+                bae_catalogs::catalog::LookupCatalog::Discogs,
+                discogs,
+            )
             .await
             .unwrap();
     }

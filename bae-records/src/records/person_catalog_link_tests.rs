@@ -1,6 +1,7 @@
 //! A person's link to a catalog record: at most one in each catalog, filled
 //! in where there is none, and one id is one artist.
 
+use super::super::person_fill::PeopleFills;
 use super::*;
 use crate::test_fixtures::library::RecordsFixture;
 use bae_catalogs::catalog::LookupCatalog;
@@ -29,7 +30,10 @@ async fn a_catalog_with_no_record_takes_the_linked_one() {
         library(RecordsFixture::new().artist(FIRST, "First").catalog_ids(FIRST, Some("d1"), None))
             .await;
 
-    records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-1").await.unwrap();
+    records
+        .link_person_catalog_record_for_test(FIRST, LookupCatalog::MusicBrainz, "mb-1")
+        .await
+        .unwrap();
 
     assert_eq!(ids(&records, FIRST).await, (Some("d1".into()), Some("mb-1".into())));
 }
@@ -44,7 +48,10 @@ async fn linking_the_same_record_again_is_no_change() {
     ))
     .await;
 
-    records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-1").await.unwrap();
+    records
+        .link_person_catalog_record_for_test(FIRST, LookupCatalog::MusicBrainz, "mb-1")
+        .await
+        .unwrap();
 
     assert_eq!(ids(&records, FIRST).await, (None, Some("mb-1".into())));
 }
@@ -61,15 +68,18 @@ async fn a_second_record_in_a_catalog_a_blank_id_and_a_missing_artist_are_refuse
     ))
     .await;
 
-    let second =
-        records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2").await;
+    let second = records
+        .link_person_catalog_record_for_test(FIRST, LookupCatalog::MusicBrainz, "mb-2")
+        .await;
     assert!(matches!(
         second,
         Err(WriteError::Refused(PersonEditRefusal::CatalogRecordTaken { .. }))
     ));
-    let blank = records.link_person_catalog_record(FIRST, LookupCatalog::Discogs, "  ").await;
+    let blank =
+        records.link_person_catalog_record_for_test(FIRST, LookupCatalog::Discogs, "  ").await;
     assert!(matches!(blank, Err(WriteError::Refused(PersonEditRefusal::BlankCatalogRecord))));
-    let missing = records.link_person_catalog_record(ABSENT, LookupCatalog::Discogs, "d1").await;
+    let missing =
+        records.link_person_catalog_record_for_test(ABSENT, LookupCatalog::Discogs, "d1").await;
     assert!(matches!(missing, Err(WriteError::Refused(PersonEditRefusal::PersonMissing(_)))));
     assert_eq!(ids(&records, FIRST).await, (None, Some("mb-1".into())));
 }
@@ -86,8 +96,14 @@ async fn linking_a_record_another_artist_holds_merges_them() {
         ))
         .await;
 
-    records.link_person_catalog_record(SECOND, LookupCatalog::Discogs, "d2").await.unwrap();
-    records.link_person_catalog_record(FIRST, LookupCatalog::MusicBrainz, "mb-2").await.unwrap();
+    records
+        .link_person_catalog_record_for_test(SECOND, LookupCatalog::Discogs, "d2")
+        .await
+        .unwrap();
+    records
+        .link_person_catalog_record_for_test(FIRST, LookupCatalog::MusicBrainz, "mb-2")
+        .await
+        .unwrap();
 
     assert_eq!(ids(&records, FIRST).await, (Some("d2".into()), Some("mb-2".into())));
     let shown = records.find_person_by_id(SECOND).await.unwrap();
@@ -141,8 +157,71 @@ async fn the_survivor_of_a_linked_merge_keeps_its_own_sort_name() {
     )
     .await;
 
-    records.link_person_catalog_record(FIRST, LookupCatalog::Discogs, "d2").await.unwrap();
+    records.link_person_catalog_record_for_test(FIRST, LookupCatalog::Discogs, "d2").await.unwrap();
 
     let survivor = records.find_person_by_id(FIRST).await.unwrap().unwrap();
     assert_eq!((survivor.name.as_str(), survivor.sort_name), ("First", None));
+}
+
+/// An artist that takes a record stores what was fetched for them as
+/// linking it.
+#[tokio::test]
+async fn an_artist_that_takes_a_record_stores_what_was_fetched_for_it() {
+    let (records, _temp) = library(RecordsFixture::new().artist(FIRST, "First")).await;
+    let target = records
+        .linked_person_to_fill(FIRST, LookupCatalog::Discogs, "d1")
+        .await
+        .unwrap()
+        .expect("the link gives the artist a record");
+    let fetched = bae_catalogs::person_fill::FetchedPerson {
+        records: target.records,
+        fill: bae_catalogs::person_fill::PersonFill {
+            texts: vec![bae_catalogs::person_fill::FilledText {
+                language: "en".to_string(),
+                bio: Some(bae_catalogs::person_fill::FilledBio {
+                    text: "Discogs says so.".to_string(),
+                    source: bae_catalogs::person_fill::BioSource::Discogs,
+                }),
+                links: vec!["https://example.test/first".to_string()],
+            }],
+            ..Default::default()
+        },
+        picture: None,
+    };
+    let fill = PeopleFillsWrite::new(
+        PeopleFills { people: vec![fetched], members: Vec::new() },
+        &coven::UuidIds,
+        time::UtcDateTime::now(),
+    );
+
+    records
+        .link_person_catalog_record(FIRST, LookupCatalog::Discogs, "d1", Some(fill))
+        .await
+        .unwrap();
+
+    let texts = crate::test_fixtures::person_fills::texts_of(&records.store, FIRST).await;
+    let stored: Vec<_> = texts
+        .iter()
+        .map(|text| (text.language.as_str(), text.bio.as_deref(), text.links.clone()))
+        .collect();
+    assert_eq!(
+        stored,
+        [("en", Some("Discogs says so."), vec!["https://example.test/first".to_string()])]
+    );
+}
+
+/// A link that gives the artist a record nothing was fetched for is refused,
+/// and the artist keeps no record.
+#[tokio::test]
+async fn a_link_with_nothing_fetched_for_the_record_is_refused() {
+    let (records, _temp) = library(RecordsFixture::new().artist(FIRST, "First")).await;
+
+    let refused =
+        records.link_person_catalog_record(FIRST, LookupCatalog::Discogs, "d1", None).await;
+
+    assert!(
+        matches!(refused, Err(WriteError::Refused(PersonEditRefusal::PeopleChanged))),
+        "{refused:?}"
+    );
+    assert_eq!(ids(&records, FIRST).await, (None, None));
 }

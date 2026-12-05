@@ -192,7 +192,7 @@ async fn album_grid_sorts_by_credits_as_their_artists_change() {
     // A credit naming Alpha by its catalog id, with a sort name, gives Alpha
     // the one it lacks.
     test_records(&db)
-        .link_person_catalog_record(
+        .link_person_catalog_record_for_test(
             ALPHA,
             bae_catalogs::catalog::LookupCatalog::Discogs,
             "discogs-alpha",

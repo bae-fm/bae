@@ -40,6 +40,11 @@ pub enum PersonEditRefusal {
     /// no source for it: every bio comes from a source.
     #[error("the bio in {0:?} comes from no source")]
     BioWithoutSource(String),
+    /// A link gave the artist a record, and what was fetched for the artist
+    /// as linking it was fetched for no such change: another write linked
+    /// or merged the artist after the fetch.
+    #[error("the artist changed while their data was fetched")]
+    PeopleChanged,
 }
 
 /// Why a person's change to an artist did not commit.
