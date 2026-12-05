@@ -11,7 +11,7 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Section', h(B.IosEditSection, { title: 'Linked to' })),
-    W('Language', h('div', { style: { width: 354 } }, h(B.IosEditSection, { language: true }, h(B.IosSegmentedControl, { options: 'English,Svenska', selected: 'English' }))))));
+    W('Language', h('div', { style: { width: 354 } }, h(B.IosEditSection, { language: true }, h(B.IosSegmentedControl, { options: 'English,Svenska', selected: 'English', label: 'Language' }))))));
 </script>
 </body>
 </html>
