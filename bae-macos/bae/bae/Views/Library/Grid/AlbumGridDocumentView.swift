@@ -216,7 +216,10 @@ final class AlbumGridDocumentView: NSView {
             return 0
         }
         if lateStart.frameCame(), current.kind != .pane {
-            current = current.begun(at: clock.time)
+            // A pass that no tick runs reads the time of the clock's last
+            // tick or refresh, which a long first layout leaves far behind:
+            // the spring begins no earlier than now.
+            current = current.begun(at: max(clock.time, CACurrentMediaTime()))
             motion = current
             return 0
         }
