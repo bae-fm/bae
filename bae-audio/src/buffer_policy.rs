@@ -1,0 +1,410 @@
+//! What a playback file's buffer holds and fetches, as a pure policy.
+//!
+//! A file is a row of chunks, [`CHUNK_SIZE`] bytes each (coven's chunk size).
+//! [`BufferPolicy`] knows which chunk numbers the buffer holds, where each
+//! reader is, and which fetches are in flight. It does no I/O and touches no
+//! bytes: [`BufferPolicy::step`] takes one [`Event`] and returns the
+//! [`Action`]s the buffer carries out (fetch these chunks, store these landed
+//! chunks, drop those, wake the readers).
+//!
+//! The policy keeps, for each reader, the chunks within one window behind it and
+//! up to the high mark ahead of it, plus the file's head, the file's end when
+//! playback pinned it, and a hinted run until a reader reaches it. A fetch
+//! starts when a reader's contiguous bytes ahead fall below the low mark and
+//! runs, one run at a time, until the reader has the high mark ahead. A reader
+//! that has no track end yet (its decoder is still probing the file's header)
+//! gets one window ahead, no more: the decoder usually seeks away from the
+//! header, and read-ahead there would be fetched for nothing.
+//!
+//! Memory is bounded: at most `behind + high` chunks for each reader, plus the
+//! head, the pinned end and the hinted runs.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
+
+/// The size of one chunk, coven's: the unit the buffer holds, fetches and drops.
+pub(crate) const CHUNK_SIZE: u64 = coven::CHUNK_SIZE as u64;
+
+/// A reader of the buffer, by the id the buffer minted for it.
+pub(crate) type ReaderId = u64;
+
+/// The sizes the policy works to, in chunks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Shape {
+    /// The most chunks one fetch covers: one window.
+    run: u64,
+    /// How far behind a reader the buffer keeps chunks: one window.
+    behind: u64,
+    /// A reader with fewer contiguous chunks than this ahead of it starts a fetch.
+    low: u64,
+    /// A fetch runs until the reader has this many chunks ahead (eight windows).
+    high: u64,
+    /// The file's first chunks, never dropped: the first window and one AVIO
+    /// buffer past it.
+    head: u64,
+    /// The file's length in chunks.
+    total: u64,
+}
+
+impl Shape {
+    /// The shape for a file of `total_bytes` fetched `window` bytes at a time.
+    pub(crate) fn new(total_bytes: u64, window: u64) -> Self {
+        let window_chunks = window.div_ceil(CHUNK_SIZE).max(1);
+        Self {
+            run: window_chunks,
+            behind: window_chunks,
+            low: window_chunks,
+            high: 8 * window_chunks,
+            head: (window + crate::AVIO_BUFFER_SIZE as u64).div_ceil(CHUNK_SIZE),
+            total: total_bytes.div_ceil(CHUNK_SIZE),
+        }
+    }
+
+    /// Chunks one reader keeps at most: behind it and up to the high mark.
+    #[cfg(test)]
+    pub(crate) fn per_reader(&self) -> u64 {
+        self.behind + self.high
+    }
+}
+
+/// Why a run is fetched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FetchKind {
+    /// A reader needs the bytes, now or soon. One demand fetch runs at a time.
+    Demand,
+    /// Playback asked for the run ahead of any reader (a decode's start window,
+    /// the file's end). A failed hint fetch is forgotten, and the demand
+    /// fetches what a reader needs.
+    Hint,
+}
+
+/// A run of chunks to fetch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FetchRun {
+    pub(crate) chunks: Range<u64>,
+    pub(crate) kind: FetchKind,
+}
+
+/// What happened to the buffer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Event {
+    /// The fill's window is `window` bytes: the policy works to it from now on.
+    Window { window: u64 },
+    /// A reader is at chunk `at`, after a read or a seek. The first one opens
+    /// the reader.
+    Moved { reader: ReaderId, at: u64 },
+    /// A reader at chunk `at` plays until chunk `end` (exclusive), where its
+    /// track ends.
+    Ceiling { reader: ReaderId, at: u64, end: u64 },
+    /// A reader is gone.
+    Closed { reader: ReaderId },
+    /// Playback expects a reader to jump to `chunks` soon: fetch them, and
+    /// keep them until a reader reaches them.
+    Hint { chunks: Range<u64> },
+    /// Playback expects the demuxer to read the file's end: fetch `chunks` and
+    /// keep them for as long as the file is open.
+    PinEnd { chunks: Range<u64> },
+    /// The fetch of `run` landed.
+    FetchLanded { run: Range<u64> },
+    /// The fetch of `run` failed.
+    FetchFailed { run: Range<u64> },
+    /// The buffer lost everything it held and every fetch it had asked for (a
+    /// panic left its bytes unsound).
+    Lost,
+}
+
+/// What the buffer carries out for an event.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Action {
+    Fetch(FetchRun),
+    /// Keep these chunks of the fetch that just landed.
+    Store(Range<u64>),
+    /// Remove these held chunks.
+    Drop(Range<u64>),
+    /// Chunks arrived: readers waiting for bytes look again.
+    WakeReaders,
+}
+
+#[derive(Debug, Clone)]
+struct ReaderState {
+    at: u64,
+    /// Where the reader's track ends, in chunks, once its decoder knows.
+    ceiling_end: Option<u64>,
+    /// A fetch for this reader started and has not yet reached its end.
+    filling: bool,
+}
+
+/// The policy's state. See the module docs.
+#[derive(Debug)]
+pub(crate) struct BufferPolicy {
+    shape: Shape,
+    held: BTreeSet<u64>,
+    readers: BTreeMap<ReaderId, ReaderState>,
+    in_flight: Vec<FetchRun>,
+    hints: Vec<Range<u64>>,
+    end: Option<Range<u64>>,
+}
+
+impl BufferPolicy {
+    pub(crate) fn new(total_bytes: u64, window: u64) -> Self {
+        Self {
+            shape: Shape::new(total_bytes, window),
+            held: BTreeSet::new(),
+            readers: BTreeMap::new(),
+            in_flight: Vec::new(),
+            hints: Vec::new(),
+            end: None,
+        }
+    }
+
+    /// Take `event` and say what the buffer does about it.
+    pub(crate) fn step(&mut self, event: Event) -> Vec<Action> {
+        let mut actions = Vec::new();
+        match event {
+            Event::Window { window } => {
+                self.shape = Shape::new(self.shape.total * CHUNK_SIZE, window);
+            }
+            Event::Moved { reader, at } => match self.readers.get_mut(&reader) {
+                Some(state) if state.at == at => return actions,
+                Some(state) => state.at = at,
+                None => {
+                    self.readers
+                        .insert(reader, ReaderState { at, ceiling_end: None, filling: false });
+                }
+            },
+            Event::Ceiling { reader, at, end } => {
+                self.readers
+                    .entry(reader)
+                    .or_insert(ReaderState { at, ceiling_end: None, filling: false })
+                    .ceiling_end = Some(end);
+            }
+            Event::Closed { reader } => {
+                self.readers.remove(&reader);
+            }
+            Event::Hint { chunks } => {
+                let chunks = self.clamped(chunks);
+                if !chunks.is_empty() {
+                    self.hints.push(chunks.clone());
+                    self.release_hints();
+                    if self.hints.contains(&chunks) {
+                        self.fetch_missing(chunks, &mut actions);
+                    }
+                }
+            }
+            Event::PinEnd { chunks } => {
+                let chunks = self.clamped(chunks);
+                if !chunks.is_empty() {
+                    self.end = Some(chunks.clone());
+                    self.fetch_missing(chunks, &mut actions);
+                }
+            }
+            Event::FetchLanded { run } => self.land(run, &mut actions),
+            Event::FetchFailed { run } => {
+                if let Some(index) = self.in_flight.iter().position(|f| f.chunks == run) {
+                    let failed = self.in_flight.remove(index);
+                    if failed.kind == FetchKind::Hint {
+                        self.hints.retain(|hint| *hint != failed.chunks);
+                    }
+                }
+            }
+            Event::Lost => {
+                // Fetches in flight are forgotten with the chunks: whatever
+                // lands later is kept only if a reader wants it, and the
+                // readers' chunks are fetched again.
+                self.in_flight.clear();
+                let lost = std::mem::take(&mut self.held);
+                actions.extend(runs(lost.into_iter()).into_iter().map(Action::Drop));
+            }
+        }
+        self.release_hints();
+        self.drop_unkept(&mut actions);
+        self.fetch_for_readers(&mut actions);
+        actions
+    }
+
+    /// The runs of chunks held, ascending and none touching.
+    pub(crate) fn held_runs(&self) -> Vec<Range<u64>> {
+        runs(self.held.iter().copied())
+    }
+
+    /// How many chunks are held.
+    pub(crate) fn held_count(&self) -> u64 {
+        self.held.len() as u64
+    }
+
+    /// How many readers the policy knows.
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    pub(crate) fn reader_count(&self) -> usize {
+        self.readers.len()
+    }
+
+    /// The runs of chunks the policy keeps now, for the checks of its tests.
+    #[cfg(test)]
+    pub(crate) fn keep_set(&self) -> Vec<Range<u64>> {
+        self.keep_ranges()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn reader_at(&self, reader: ReaderId) -> u64 {
+        self.readers[&reader].at
+    }
+
+    #[cfg(test)]
+    pub(crate) fn shape(&self) -> Shape {
+        self.shape
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pinned_end_len(&self) -> u64 {
+        self.end.as_ref().map_or(0, |end| end.end - end.start)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hinted_len(&self) -> u64 {
+        self.hints.iter().map(|hint| hint.end - hint.start).sum()
+    }
+
+    fn clamped(&self, chunks: Range<u64>) -> Range<u64> {
+        chunks.start.min(self.shape.total)..chunks.end.min(self.shape.total)
+    }
+
+    /// Where the fetch for `reader` stops: the high mark ahead of it, or its
+    /// track's end when that is nearer. A reader with no track end, or past it
+    /// (a decoder reading the frame that straddles the boundary), gets one
+    /// window.
+    fn reader_end(&self, reader: &ReaderState) -> u64 {
+        let reach = match reader.ceiling_end {
+            Some(end) if reader.at < end => end.min(reader.at + self.shape.high),
+            _ => reader.at + self.shape.low,
+        };
+        reach.min(self.shape.total)
+    }
+
+    /// The chunks the policy keeps, as runs that may overlap.
+    fn keep_ranges(&self) -> Vec<Range<u64>> {
+        let shape = &self.shape;
+        let mut keep = vec![0..shape.head.min(shape.total)];
+        keep.extend(self.end.clone());
+        keep.extend(self.hints.iter().cloned());
+        for reader in self.readers.values() {
+            keep.push(
+                reader.at.saturating_sub(shape.behind)..(reader.at + shape.high).min(shape.total),
+            );
+        }
+        keep
+    }
+
+    /// A hint ends when a reader reaches or passes its first chunk: from there
+    /// the reader's own window keeps it.
+    fn release_hints(&mut self) {
+        let readers = &self.readers;
+        self.hints.retain(|hint| !readers.values().any(|reader| reader.at >= hint.start));
+    }
+
+    fn drop_unkept(&mut self, actions: &mut Vec<Action>) {
+        let keep = self.keep_ranges();
+        let doomed: Vec<u64> = self
+            .held
+            .iter()
+            .copied()
+            .filter(|chunk| !keep.iter().any(|range| range.contains(chunk)))
+            .collect();
+        for chunk in &doomed {
+            self.held.remove(chunk);
+        }
+        actions.extend(runs(doomed.into_iter()).into_iter().map(Action::Drop));
+    }
+
+    fn land(&mut self, run: Range<u64>, actions: &mut Vec<Action>) {
+        if let Some(index) = self.in_flight.iter().position(|f| f.chunks == run) {
+            self.in_flight.remove(index);
+        }
+        // A hint's run is kept only while the hint is: a reader that passed it
+        // while it was in flight released it.
+        self.release_hints();
+        let keep = self.keep_ranges();
+        let run = self.clamped(run);
+        let stored: Vec<u64> = run
+            .filter(|chunk| keep.iter().any(|range| range.contains(chunk)))
+            .filter(|chunk| self.held.insert(*chunk))
+            .collect();
+        let stored = runs(stored.into_iter());
+        if !stored.is_empty() {
+            actions.extend(stored.into_iter().map(Action::Store));
+            actions.push(Action::WakeReaders);
+        }
+    }
+
+    fn in_flight_has(&self, chunk: u64) -> bool {
+        self.in_flight.iter().any(|fetch| fetch.chunks.contains(&chunk))
+    }
+
+    /// Fetch the chunks of `chunks` nobody holds or is fetching, each
+    /// contiguous stretch as one run.
+    fn fetch_missing(&mut self, chunks: Range<u64>, actions: &mut Vec<Action>) {
+        let missing: Vec<u64> = chunks
+            .filter(|chunk| !self.held.contains(chunk) && !self.in_flight_has(*chunk))
+            .collect();
+        for chunks in runs(missing.into_iter()) {
+            let fetch = FetchRun { chunks, kind: FetchKind::Hint };
+            self.in_flight.push(fetch.clone());
+            actions.push(Action::Fetch(fetch));
+        }
+    }
+
+    /// Start the next demand fetch, if a reader needs one and none runs. The
+    /// most-behind reader goes first: it is the playing track, and a reader
+    /// ahead of it is a gapless preload.
+    fn fetch_for_readers(&mut self, actions: &mut Vec<Action>) {
+        if self.in_flight.iter().any(|fetch| fetch.kind == FetchKind::Demand) {
+            return;
+        }
+        let mut order: Vec<(u64, ReaderId)> =
+            self.readers.iter().map(|(id, reader)| (reader.at, *id)).collect();
+        order.sort_unstable();
+        for (at, id) in order {
+            let end = self.reader_end(&self.readers[&id]);
+            let Some(gap) = (at..end).find(|chunk| !self.held.contains(chunk)) else {
+                self.readers.get_mut(&id).expect("a reader of the order").filling = false;
+                continue;
+            };
+            let low = self.shape.low;
+            let reader = self.readers.get_mut(&id).expect("a reader of the order");
+            if !reader.filling && gap - at < low {
+                reader.filling = true;
+            }
+            if !reader.filling {
+                continue;
+            }
+            let Some(start) =
+                (gap..end).find(|chunk| !self.held.contains(chunk) && !self.in_flight_has(*chunk))
+            else {
+                continue;
+            };
+            let limit = end.min(start + self.shape.run);
+            let stop = (start..limit)
+                .find(|chunk| self.held.contains(chunk) || self.in_flight_has(*chunk))
+                .unwrap_or(limit);
+            let fetch = FetchRun { chunks: start..stop, kind: FetchKind::Demand };
+            self.in_flight.push(fetch.clone());
+            actions.push(Action::Fetch(fetch));
+            return;
+        }
+    }
+}
+
+/// `chunks`, ascending, as runs of consecutive numbers.
+fn runs(chunks: impl Iterator<Item = u64>) -> Vec<Range<u64>> {
+    let mut runs: Vec<Range<u64>> = Vec::new();
+    for chunk in chunks {
+        match runs.last_mut() {
+            Some(last) if last.end == chunk => last.end += 1,
+            _ => runs.push(chunk..chunk + 1),
+        }
+    }
+    runs
+}
+
+#[cfg(test)]
+#[path = "buffer_policy_tests.rs"]
+mod tests;

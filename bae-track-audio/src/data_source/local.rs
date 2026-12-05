@@ -49,7 +49,7 @@ impl AudioDataReader for LocalReader {
             let file = tokio::sync::Mutex::new(file);
 
             fill_buffer
-                .fill_on_demand(FILL_WINDOW_SIZE, |src_off, len| {
+                .fill_on_demand(|src_off, len| {
                     let file = &file;
                     let path = &path;
                     async move {

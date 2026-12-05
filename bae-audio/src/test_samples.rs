@@ -1,10 +1,12 @@
 //! Audio bytes to decode, and comparing captured playback samples against a
 //! decoded reference.
 
-/// A sparse buffer pre-filled with the whole byte slice, so a decode exercises
-/// the window logic without waiting on a fill.
+/// A sparse buffer pre-filled with the whole byte slice, so a decode never
+/// waits on a fill. The buffer pins the whole file as it pins a file's end, so
+/// it keeps every chunk wherever the decode reads.
 pub fn filled_sparse_buffer(bytes: &[u8]) -> crate::sparse_buffer::SharedSparseBuffer {
     let buffer = crate::sparse_buffer::create_sparse_buffer(bytes.len() as u64);
+    buffer.pin_end(bytes.len() as u64);
     buffer.append_at(0, bytes);
     buffer
 }

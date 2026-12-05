@@ -387,13 +387,14 @@ async fn scrub_fetching(
 ) -> (Vec<f32>, Vec<(u64, u64)>) {
     let bytes = Arc::new(mp3.bytes.clone());
     let buffer = create_sparse_buffer(bytes.len() as u64);
+    buffer.set_window(FETCH_WINDOW);
     let log = Arc::new(std::sync::Mutex::new(Vec::new()));
     let fill = {
         let buffer = buffer.clone();
         let log = log.clone();
         bae_util::test_spawn::task(async move {
             buffer
-                .fill_on_demand(FETCH_WINDOW, move |start, len| {
+                .fill_on_demand(move |start, len| {
                     let bytes = bytes.clone();
                     let log = log.clone();
                     async move {
@@ -458,12 +459,16 @@ async fn a_scrub_deep_into_a_long_mp3_fetches_its_head_and_the_window_from_its_p
         // as the probe reads on (one window ahead of the reader until the
         // decode seeks), up to the probe's last read.
         let head_end = FETCH_WINDOW + 4 * bae_audio::AVIO_BUFFER_SIZE as u64;
-        let id3v1 = (size - 128, size);
+        // The fetch is whole chunks, so the last 128 bytes come as the chunks
+        // that hold them, to the file's end.
+        let chunk = coven::CHUNK_SIZE as u64;
+        let id3v1 = ((size - 128) / chunk * chunk, size);
+        let point_chunk = point.byte / chunk * chunk;
         let tagged = mp3.bytes.starts_with(b"ID3");
         assert_eq!(fetches[0].0, 0, "{name}: the first fetch is the head");
         assert!(
             fetches.iter().all(|&range| range.1 <= head_end
-                || range.0 >= point.byte
+                || range.0 >= point_chunk
                 || (!tagged && range == id3v1)),
             "{name}: the scrub fetched between the head and the point: {fetches:?}"
         );

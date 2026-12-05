@@ -159,9 +159,20 @@ fn start_recording_fill(
     gate: Option<Arc<ReadGate>>,
     buffer: &SharedSparseBuffer,
 ) -> ReadLog {
+    start_recording_fill_with_window(FILL_WINDOW_SIZE, contents, gate, buffer)
+}
+
+/// [`start_recording_fill`] with fetches of `window` bytes at a time.
+fn start_recording_fill_with_window(
+    window: u64,
+    contents: Vec<u8>,
+    gate: Option<Arc<ReadGate>>,
+    buffer: &SharedSparseBuffer,
+) -> ReadLog {
     let read_log: ReadLog = Arc::new(Mutex::new(Vec::new()));
     let contents = Arc::new(contents);
     let fill_buffer = buffer.clone();
+    fill_buffer.set_window(window);
     let log = read_log.clone();
     bae_util::test_spawn::task(async move {
         // Normal teardown (the buffer cancelled or its weak ref dropped)
@@ -169,7 +180,7 @@ fn start_recording_fill(
         // `Err`. So `expect` here fails the test on a genuine fill error
         // without firing on clean teardown.
         fill_buffer
-            .fill_on_demand(FILL_WINDOW_SIZE, move |start, len| {
+            .fill_on_demand(move |start, len| {
                 let contents = contents.clone();
                 let log = log.clone();
                 let gate = gate.clone();
@@ -275,14 +286,14 @@ async fn read_at_the_ceiling_is_served_not_starved() {
     assert_eq!(one, Some(1));
 }
 
-/// The parallel prefetch removes the serial fetch at the track's start byte:
-/// with the landing window already buffered (the prefetch completed), the fill
-/// serves the seek target without fetching it; with a cold buffer the fill must
-/// fetch that window. This is the whole point of pulling the start byte in
-/// parallel with the header probe -- the decoder's seek lands on buffered bytes
-/// instead of a second round-trip.
+/// A hinted start window is fetched once, ahead of the reader: the reader that
+/// then jumps to the track's start byte finds it buffered and the fill does
+/// not fetch it again. A cold buffer fetches that window when the reader asks.
+/// This is the point of fetching the start byte in parallel with the header
+/// probe -- the decoder's jump lands on buffered bytes instead of a second
+/// round-trip.
 #[tokio::test]
-async fn prefetched_start_window_removes_the_seek_target_fetch() {
+async fn a_hinted_start_window_is_fetched_before_the_reader_jumps_to_it() {
     let source_size = 8 * WINDOW;
     let contents: Vec<u8> = (0..source_size).map(|i| (i % 251) as u8).collect();
     let start_byte = 3 * WINDOW; // a deep track's landing
@@ -292,10 +303,16 @@ async fn prefetched_start_window_removes_the_seek_target_fetch() {
         buffer: SharedSparseBuffer,
         contents: Vec<u8>,
         start_byte: u64,
+        hinted: bool,
     ) -> Vec<(u64, u64)> {
+        let read_log = start_recording_fill(contents, None, &buffer);
+        if hinted {
+            buffer.hint_window(start_byte, WINDOW);
+            // The hint has landed once the fill finds nothing left to fetch.
+            buffer.wait_until_fill_settled().await;
+        }
         let mut reader = buffer.new_reader();
         assert!(reader.seek(start_byte));
-        let read_log = start_recording_fill(contents, None, &buffer);
         let served = bae_util::test_spawn::on_blocking_pool(move || {
             let mut b = [0u8; 1];
             let n = reader.read(&mut b).ok();
@@ -304,32 +321,25 @@ async fn prefetched_start_window_removes_the_seek_target_fetch() {
         })
         .await;
         assert_eq!(served, Some(1), "the seek target byte must be served");
-        // The dropped reader woke the fill; once it settles, its read-ahead
-        // fetches are recorded.
         buffer.wait_until_fill_settled().await;
         buffer.cancel();
         let log = read_log.lock().unwrap().clone();
         log
     }
 
-    // With the landing window already buffered (the prefetch completed), the
-    // fill must not fetch it.
-    let prefetched = create_sparse_buffer(source_size);
-    prefetched
-        .append_at(start_byte, &contents[start_byte as usize..(start_byte + WINDOW) as usize]);
-    let with = seek_and_log(prefetched, contents.clone(), start_byte).await;
-    assert!(
-        !with.iter().any(|&(start, _)| start == start_byte),
-        "prefetched: the fill must not re-fetch the already-buffered start \
-         window; log: {with:?}"
+    let hinted =
+        seek_and_log(create_sparse_buffer(source_size), contents.clone(), start_byte, true).await;
+    assert_eq!(
+        hinted.iter().filter(|&&(start, _)| start == start_byte).count(),
+        1,
+        "hinted: the start window is fetched once, by the hint; log: {hinted:?}"
     );
 
-    // Cold buffer: the fill must fetch the start window to serve the seek.
-    let cold = create_sparse_buffer(source_size);
-    let without = seek_and_log(cold, contents, start_byte).await;
-    assert!(
-        without.iter().any(|&(start, _)| start == start_byte),
-        "cold: the fill must fetch the start window; log: {without:?}"
+    let cold = seek_and_log(create_sparse_buffer(source_size), contents, start_byte, false).await;
+    assert_eq!(
+        cold.iter().filter(|&&(start, _)| start == start_byte).count(),
+        1,
+        "cold: the fill fetches the start window when the reader asks; log: {cold:?}"
     );
 }
 
@@ -350,10 +360,12 @@ async fn forward_play_keeps_the_head_and_evicts_behind_the_playhead() {
     let out = drain_async(buffer.clone()).await;
     assert_eq!(out, contents, "front-to-back play must recover the whole file");
 
-    // No ceiling is set on this reader, so it fetches the cushion ahead and
-    // evicts behind: the whole file passes through but only the head and a
-    // few windows at the playhead are retained.
-    let head = WINDOW + bae_audio::AVIO_BUFFER_SIZE as u64;
+    // No ceiling is set on this reader, so it fetches one window ahead and
+    // drops what it left behind: the whole file passes through but only the
+    // head and a few windows at the playhead are retained.
+    // The head is the first window and the AVIO buffer past it, in whole chunks.
+    let head = (WINDOW + bae_audio::AVIO_BUFFER_SIZE as u64).div_ceil(coven::CHUNK_SIZE as u64)
+        * coven::CHUNK_SIZE as u64;
     let ranges = buffer.get_ranges();
     assert_eq!(ranges.first(), Some(&(0, head)), "the file's head is kept: {ranges:?}");
     assert!(
@@ -415,21 +427,19 @@ async fn a_jump_to_the_end_and_back_fetches_the_head_once() {
     );
 }
 
-/// A reader with a track ceiling set has the fill buffer the whole track
-/// ahead of it -- up to the ceiling -- not just the fixed cushion, and it
-/// stops at the ceiling rather than fetching the rest of the file. This is
-/// the "keep the whole current track" behavior: a single-file album fetches
-/// its current track's byte range; a per-track file sets the ceiling to the
-/// whole file. Sabotage -- ignore the ceiling and fetch only the cushion --
-/// and the reader stalls well short of the ceiling, failing the wait.
+/// A reader with a track ceiling set has the fill buffer ahead of it up to the
+/// ceiling -- not just the one-window cushion -- and stop at the ceiling rather
+/// than fetching the rest of the file. Sabotage -- ignore the ceiling and
+/// fetch only the cushion -- and the reader stalls well short of the ceiling,
+/// failing the wait.
 #[tokio::test]
-async fn a_ceiling_fetches_the_whole_track_then_stops() {
+async fn a_ceiling_fetches_the_track_ahead_then_stops() {
     let source_size = 16 * WINDOW;
     let contents: Vec<u8> = (0..source_size).map(|i| (i % 251) as u8).collect();
 
-    // The track ends at 12 windows -- past the one-window cushion a reader
-    // with no ceiling gets, and short of the 16-window file.
-    let ceiling = 12 * WINDOW;
+    // The track ends at 6 windows -- past the one-window cushion a reader
+    // with no ceiling gets, inside the 8 windows the buffer reads ahead.
+    let ceiling = 6 * WINDOW;
     let buffer = create_sparse_buffer(source_size);
     let mut reader = buffer.new_reader();
     reader.set_readahead_ceiling(ceiling);
@@ -439,18 +449,40 @@ async fn a_ceiling_fetches_the_whole_track_then_stops() {
     // The reader sits at 0 (held, not draining); the fill buffers up to the
     // ceiling and settles there.
     buffer.wait_until_fill_settled().await;
-    let reached = buffer.is_buffered(ceiling - 1);
     assert!(
-        reached,
+        buffer.is_buffered(ceiling - 1),
         "the fill must buffer up to the track ceiling ({}W), not stop at the \
-         {}W cushion",
+         one-window cushion",
         ceiling / WINDOW,
-        FILL_WINDOW_SIZE / WINDOW,
     );
     assert!(
         !buffer.is_buffered(ceiling + WINDOW),
         "the fill must stop at the ceiling, not fetch the rest of the file"
     );
+
+    drop(reader);
+    buffer.cancel();
+}
+
+/// A ceiling past the read-ahead mark does not make the buffer hold the track:
+/// the fill stops 8 windows ahead of the reader, so memory does not grow with
+/// the track's length. One-chunk windows keep the file small.
+#[tokio::test]
+async fn a_ceiling_far_ahead_is_read_to_the_high_mark_only() {
+    let window = coven::CHUNK_SIZE as u64;
+    let source_size = 16 * window;
+    let contents: Vec<u8> = (0..source_size).map(|i| (i % 251) as u8).collect();
+
+    let buffer = create_sparse_buffer(source_size);
+    buffer.set_window(window);
+    let mut reader = buffer.new_reader();
+    reader.set_readahead_ceiling(source_size);
+    assert!(reader.seek(0));
+    let _read_log = start_recording_fill_with_window(window, contents, None, &buffer);
+
+    buffer.wait_until_fill_settled().await;
+    assert!(buffer.is_buffered(8 * window - 1), "the fill reads 8 windows ahead");
+    assert!(!buffer.is_buffered(8 * window), "and no further");
 
     drop(reader);
     buffer.cancel();
@@ -522,13 +554,10 @@ async fn fill_follows_the_buffer_and_exits_when_it_is_dropped() {
     let contents: Vec<u8> = (0..source_size).map(|i| (i % 251) as u8).collect();
     let buffer = create_sparse_buffer(source_size);
     let weak = Arc::downgrade(&buffer);
-    let fill = bae_util::test_spawn::task(buffer.clone().fill_on_demand(
-        FILL_WINDOW_SIZE,
-        move |start, len| {
-            let bytes = contents[start as usize..(start + len) as usize].to_vec();
-            async move { Ok::<_, TrackReadError>(bytes) }
-        },
-    ));
+    let fill = bae_util::test_spawn::task(buffer.clone().fill_on_demand(move |start, len| {
+        let bytes = contents[start as usize..(start + len) as usize].to_vec();
+        async move { Ok::<_, TrackReadError>(bytes) }
+    }));
 
     // Let the spawned fill run to its park. With no reader it fetches nothing
     // and holds only a weak ref, leaving the test as the buffer's sole owner.
@@ -614,20 +643,17 @@ async fn a_failed_fetch_fails_the_buffer_with_the_read_error() {
     // The reader waits on the second window, which the fetch can't read.
     let mut reader = buffer.new_reader();
     assert!(reader.seek(WINDOW));
-    let fill = bae_util::test_spawn::task(buffer.clone().fill_on_demand(
-        FILL_WINDOW_SIZE,
-        move |start, len| {
-            let result = if start == 0 {
-                Ok(contents[..len as usize].to_vec())
-            } else {
-                Err(TrackReadError::io(
-                    format!("Failed to read {len} bytes at {start} from /volume/track.flac"),
-                    std::io::Error::from(std::io::ErrorKind::StorageFull),
-                ))
-            };
-            async move { result }
-        },
-    ));
+    let fill = bae_util::test_spawn::task(buffer.clone().fill_on_demand(move |start, len| {
+        let result = if start == 0 {
+            Ok(contents[..len as usize].to_vec())
+        } else {
+            Err(TrackReadError::io(
+                format!("Failed to read {len} bytes at {start} from /volume/track.flac"),
+                std::io::Error::from(std::io::ErrorKind::StorageFull),
+            ))
+        };
+        async move { result }
+    }));
 
     let stop = timeout(
         HANG_GUARD,
@@ -661,16 +687,13 @@ async fn a_fetch_failing_after_teardown_reports_nothing() {
     let mut reader = buffer.new_reader();
     assert!(reader.seek(0));
     let fetch_gate = gate.clone();
-    let fill = bae_util::test_spawn::task(buffer.clone().fill_on_demand(
-        FILL_WINDOW_SIZE,
-        move |start, _len| {
-            let gate = fetch_gate.clone();
-            async move {
-                gate.wait_for(start).await;
-                Err::<Vec<u8>, _>(TrackReadError::internal("late read failure"))
-            }
-        },
-    ));
+    let fill = bae_util::test_spawn::task(buffer.clone().fill_on_demand(move |start, _len| {
+        let gate = fetch_gate.clone();
+        async move {
+            gate.wait_for(start).await;
+            Err::<Vec<u8>, _>(TrackReadError::internal("late read failure"))
+        }
+    }));
     gate.entered(0).await;
 
     buffer.cancel();

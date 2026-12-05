@@ -95,11 +95,14 @@ async fn the_playing_tracks_stretches_follow_its_buffer() {
     let mut follow = TrackBufferedFollow::new(playing_rx);
     assert_eq!(follow.next().await, Some(None));
 
-    let buffer = bae_audio::sparse_buffer::create_sparse_buffer(1_000);
-    buffer.append_at(0, &[0; 250]);
+    // Four chunks: the buffer holds whole chunks.
+    let chunk = coven::CHUNK_SIZE;
+    let size = 4 * chunk as u64;
+    let buffer = bae_audio::sparse_buffer::create_sparse_buffer(size);
+    buffer.append_at(0, &vec![0; chunk]);
     playing_tx.send_replace(Some(PlayingBytes::new(
         "track-1".into(),
-        TrackBytes::new(span(None, None), 1_000, &[], 1_000),
+        TrackBytes::new(span(None, None), size, &[], size),
         buffer.subscribe_held(),
     )));
     assert_eq!(
@@ -107,7 +110,7 @@ async fn the_playing_tracks_stretches_follow_its_buffer() {
         Some(Some(TrackBuffered { track_id: "track-1".into(), ranges: vec![stretch(0.0, 0.25)] }))
     );
 
-    buffer.append_at(250, &[0; 750]);
+    buffer.append_at(chunk as u64, &vec![0; 3 * chunk]);
     assert_eq!(
         follow.next().await,
         Some(Some(TrackBuffered { track_id: "track-1".into(), ranges: vec![stretch(0.0, 1.0)] }))

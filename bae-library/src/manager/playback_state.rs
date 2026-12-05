@@ -13,7 +13,6 @@ impl LibraryManager {
         lease: coven::FileLease,
     ) -> Box<dyn bae_track_audio::data_source::AudioDataReader> {
         Box::new(bae_track_audio::data_source::CovenFileReader::new(
-            self.runtime_handle.clone(),
             self.records.clone(),
             file,
             self.diagnostics.clone(),

@@ -6256,9 +6256,16 @@ storage a range at a time
 Reading ahead keeps playback from waiting on the network, and a seek fetches
 only what is under the new position. One buffer per file serves every track
 that plays from it, so the eleven tracks of a disc image share one. The buffer
-fetches a 4 MiB window at a time and drops what lies more than a window behind
-the track furthest back in the file, keeping the file's start while the file
-is open.
+holds the file in memory as 64 KiB chunks and fetches up to a 4 MiB window at a
+time. For each position a track plays from, it keeps the window behind the
+position and up to 32 MiB ahead of it, and it drops every other chunk, so the
+memory a track uses does not grow with its length. When fewer than 4 MiB are
+buffered ahead of a position, the buffer fetches until 32 MiB are. A position
+whose track end is not known yet, as while the decoder reads the file's header,
+gets one window ahead. The buffer keeps the file's start while the file is open, and the file's
+end when the demuxer reads it as it opens the file. When a track starts deep in
+a file, the buffer fetches the window the decoder reads first beside the
+header, and keeps it until a position reaches it.
 
 A track starts at its first sample, and a seek inside a track plays from the
 sample asked for, in every format bae plays: bae uses where import recorded
@@ -6292,9 +6299,9 @@ On a Mac, the seek bar shows which ranges of the current track its file's
 buffer holds. bae maps each buffered byte range to the track's timeline using
 its first and last bytes and its scrub points (§3.7), and spreads the bytes
 between two points evenly over the time between them. The bar updates as
-windows arrive, before and after the first sound. bae stops showing any
-range the buffer drops, including behind the playhead, until the buffer
-gets it again. The bar shows no buffered ranges for a track a receiver plays (§7.7) or a track of
+chunks arrive, before and after the first sound. bae stops showing any
+range the buffer drops, including more than a window behind the playhead,
+until the buffer gets it again. The bar shows no buffered ranges for a track a receiver plays (§7.7) or a track of
 unknown length. The full player on Android and iOS shows no buffered ranges.
 
 While the person drags a seek bar, on every platform and in every bar (the

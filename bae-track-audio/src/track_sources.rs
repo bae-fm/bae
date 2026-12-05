@@ -63,11 +63,10 @@ impl SourceStream {
     /// `file`, of the stored size
     /// `size`, start to finish for `work` nobody listens to while it reads
     /// (a save, a loudness pass): coven reads it from wherever it has it, in
-    /// a place of `lease`, with prefetches on `runtime`. A failed read, or a
+    /// a place of `lease`. A failed read, or a
     /// file shorter than `size`, fails the stream's readers, and bae logs it
     /// naming `work` and the file.
     pub fn of_release_file(
-        runtime: tokio::runtime::Handle,
         records: bae_records::Records,
         file: coven::FileId,
         size: u64,
@@ -75,8 +74,7 @@ impl SourceStream {
         lease: FileLease,
         work: &'static str,
     ) -> Self {
-        let reader =
-            crate::data_source::CovenFileReader::new(runtime, records, file, diagnostics, lease);
+        let reader = crate::data_source::CovenFileReader::new(records, file, diagnostics, lease);
         Self::start(
             Box::new(reader),
             size,

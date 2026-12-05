@@ -8,6 +8,7 @@
 //! also reads the art an audio file's tags carry ([`tag_art`]).
 
 mod avio;
+mod buffer_policy;
 mod decode;
 mod encode;
 mod probe;

@@ -310,7 +310,6 @@ pub(super) fn playback_service_and_commands_over(
         preview,
         position_update_interval_ms: 50,
         file_buffers: FileBuffers::new(
-            tokio::runtime::Handle::current(),
             FetchArbiter::new(),
             tokio::sync::watch::channel(None).0,
             coven::FileBudget::for_test(),

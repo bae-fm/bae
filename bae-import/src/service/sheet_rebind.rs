@@ -182,7 +182,6 @@ pub async fn rebound_sheet_audio(
     let loudness = crate::loudness::measure_library_tracks(
         records,
         budget,
-        runtime,
         &mut formats,
         &segments,
         &measured,

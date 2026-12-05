@@ -23,6 +23,11 @@ bae-types = { workspace = true }
 coven = { workspace = true }
 # The lock-free ring a decode writes one track's PCM into (src/track_stream.rs).
 rtrb = { workspace = true }
+# The bytes a fetch delivered, which each held chunk slices without copying
+# (src/sparse_buffer.rs).
+bytes = { workspace = true }
+# The fill's running fetches (src/sparse_buffer.rs).
+futures-util = { workspace = true }
 # The fill's wake signal (src/sparse_buffer.rs) and a track's ready signal
 # (src/track_stream.rs).
 tokio = { workspace = true, features = ["sync"] }
@@ -42,6 +47,8 @@ ffmpeg-next = { workspace = true, features = ["codec", "format", "software-resam
 ffmpeg-sys-next = { workspace = true, features = ["avcodec", "avformat", "swresample"] }
 
 [dev-dependencies]
+# The random runs the buffer policy's property tests check (src/buffer_policy_tests.rs).
+rand = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 # The hang guard the buffer's and the stream's test waits are bounded by.
 bae-util = { workspace = true, features = ["test-utils"] }

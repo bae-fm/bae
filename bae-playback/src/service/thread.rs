@@ -302,7 +302,6 @@ impl PlaybackThread {
             ),
             position_update_interval_ms: self.position_update_interval_ms,
             file_buffers: FileBuffers::new(
-                runtime.clone(),
                 self.arbiter.clone(),
                 self.playing_bytes.clone(),
                 self.files.clone(),

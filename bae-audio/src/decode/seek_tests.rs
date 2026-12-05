@@ -746,7 +746,7 @@ fn a_recorded_frame_for_a_format_with_none_fails_the_decode() {
 fn a_recorded_byte_beyond_the_fetched_part_is_not_past_the_files_end() {
     init();
     let bytes = lossy_sweep(EncodeFormat::OpusOgg { bitrate_kbps: 128 });
-    let fetched = bytes.len() / 4;
+    let fetched = coven::CHUNK_SIZE;
     let byte = (bytes.len() / 2) as u64;
     let buffer = crate::sparse_buffer::create_sparse_buffer(bytes.len() as u64);
     buffer.append_at(0, &bytes[..fetched]);

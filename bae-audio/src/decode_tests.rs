@@ -410,10 +410,10 @@ fn i32_decode_fails_loud_when_the_buffer_is_cancelled_mid_stream() {
     let wav =
         encode_i32(EncodeFormat::PcmWav { bits_per_sample: 16 }, &samples, 44_100, 2).unwrap();
 
-    // Only the front half is ever delivered; the decode blocks on the rest
+    // Only the first chunk is ever delivered; the decode blocks on the rest
     // until the cancel below unblocks it.
     let buffer = create_sparse_buffer(wav.len() as u64);
-    buffer.append_at(0, &wav[..wav.len() / 2]);
+    buffer.append_at(0, &wav[..coven::CHUNK_SIZE]);
 
     let decode_buffer = buffer.clone();
     let handle = bae_util::test_spawn::thread(move || {
@@ -666,20 +666,17 @@ fn spawn_fill_failing_from(
     bytes: Vec<u8>,
     fail_from: u64,
 ) {
-    bae_util::test_spawn::task(buffer.clone().fill_on_demand(
-        crate::test_source::TEST_WINDOW,
-        move |start, len| {
-            let result = if start + len <= fail_from {
-                Ok(bytes[start as usize..(start + len) as usize].to_vec())
-            } else {
-                Err(crate::test_source::TestReadError::io(
-                    format!("Failed to read {len} bytes at {start} from /volume/track.wav"),
-                    std::io::ErrorKind::StorageFull,
-                ))
-            };
-            async move { result }
-        },
-    ));
+    bae_util::test_spawn::task(buffer.clone().fill_on_demand(move |start, len| {
+        let result = if start + len <= fail_from {
+            Ok(bytes[start as usize..(start + len) as usize].to_vec())
+        } else {
+            Err(crate::test_source::TestReadError::io(
+                format!("Failed to read {len} bytes at {start} from /volume/track.wav"),
+                std::io::ErrorKind::StorageFull,
+            ))
+        };
+        async move { result }
+    }));
 }
 
 struct NullSink;

@@ -70,7 +70,6 @@ impl LibraryManager {
         lease: &coven::FileLease,
     ) -> SourceStream {
         SourceStream::of_release_file(
-            self.runtime_handle.clone(),
             self.records.clone(),
             file,
             size,

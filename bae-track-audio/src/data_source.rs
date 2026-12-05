@@ -18,12 +18,7 @@ use tracing::{debug, error, info};
 mod local;
 pub use local::LocalReader;
 
-/// How much a fill fetches at a time: 64 of coven's chunks, 4 MiB. The buffer
-/// keeps one window ahead of a reader that hasn't set its ceiling, one behind
-/// the most-behind reader, and the file's first window with one AVIO buffer
-/// past it; import spaces a FLAC's scrub points so a seek to one reads from a
-/// single window (an MP3's 10 seconds fit in one at any bitrate).
-pub const FILL_WINDOW_SIZE: u64 = coven::CHUNK_SIZE as u64 * 64;
+pub use bae_audio::sparse_buffer::FILL_WINDOW_SIZE;
 
 /// Prioritizes audio byte fetches so the track the user is waiting to hear gets
 /// the bandwidth. One foreground track is designated at a time -- the playing
@@ -160,13 +155,13 @@ pub type FillErrorHandler = Box<dyn FnOnce(Arc<TrackReadError>) + Send>;
 pub trait AudioDataReader: Send + 'static {
     /// Start reading data into the buffer.
     ///
-    /// Spawns an async task that follows the readers: it fetches the window each
-    /// reader needs next (read-ahead), evicts what they have passed, and idles
-    /// when every read-ahead window is full -- so playback starts after one
-    /// window and memory stays bounded to a window around the playhead, plus
-    /// the file's first window and one AVIO buffer past it, instead of the
-    /// whole file. Coven's opened file stream supplies verified plaintext for
-    /// each requested window.
+    /// Spawns an async task that fetches what the buffer's policy asks for: the
+    /// windows each reader needs next (read-ahead), and the runs playback hinted.
+    /// It idles when the readers have all they need -- so playback starts after
+    /// one window and memory stays bounded to a window behind each reader and
+    /// eight ahead, plus the file's first window and one AVIO buffer past it,
+    /// instead of the whole file. Coven's opened file stream supplies verified
+    /// plaintext for each requested window.
     ///
     /// Returns the fill task, which holds the source open until the buffer is
     /// stopped or dropped. A caller that must know the source is closed awaits
@@ -296,8 +291,6 @@ async fn read_error_for_file_read(
 /// identity when the stream opens, so no reader branches on locality and every
 /// window after that costs only its own bytes.
 pub struct CovenFileReader {
-    /// The runtime the fill's window prefetches run on.
-    runtime: tokio::runtime::Handle,
     records: bae_records::Records,
     /// The coven file the release file's row references.
     file: coven::FileId,
@@ -334,13 +327,12 @@ impl CovenFileReader {
     /// while it reads — a save, a transcode, a decode for import. The fill
     /// opens the file's stream in one place of `lease`.
     pub fn new(
-        runtime: tokio::runtime::Handle,
         records: bae_records::Records,
         file: coven::FileId,
         diagnostics: Diagnostics,
         lease: FileLease,
     ) -> Self {
-        Self { runtime, records, file, playback: None, diagnostics, lease }
+        Self { records, file, playback: None, diagnostics, lease }
     }
 
     /// A reader of `file` for playback: its fetches gated by `arbiter`,
@@ -348,7 +340,6 @@ impl CovenFileReader {
     /// file's last window fetched up front. The fill opens the file's stream
     /// in one place of `lease`.
     pub fn for_playback(
-        runtime: tokio::runtime::Handle,
         records: bae_records::Records,
         file: coven::FileId,
         arbiter: Arc<FetchArbiter>,
@@ -358,7 +349,7 @@ impl CovenFileReader {
         lease: FileLease,
     ) -> Self {
         let playback = PlaybackRead { arbiter, prefetch_byte, prefetch_file_end };
-        Self { runtime, records, file, playback: Some(playback), diagnostics, lease }
+        Self { records, file, playback: Some(playback), diagnostics, lease }
     }
 }
 
@@ -391,17 +382,15 @@ impl AudioDataReader for CovenFileReader {
         buffer: SharedSparseBuffer,
         on_error: FillErrorHandler,
     ) -> FillTask {
-        let CovenFileReader {
-            runtime: prefetch_runtime,
-            records,
-            file,
-            playback,
-            diagnostics,
-            lease,
-        } = *self;
+        let CovenFileReader { records, file, playback, diagnostics, lease } = *self;
         let buffer_id = buffer.id();
         let fill_buffer = buffer.clone();
-        let prefetch_diagnostics = diagnostics.clone();
+        // Playback fetches the window its arbiter names; a read nobody waits to
+        // hear fetches the production window. The buffer works to it before a
+        // decoder reads, so its first fetch is no larger.
+        let window =
+            playback.as_ref().map_or(FILL_WINDOW_SIZE, |playback| playback.arbiter.window());
+        buffer.set_window(window);
 
         spawn_fill(diagnostics, &buffer, on_error, async move {
             let buffer = fill_buffer;
@@ -416,47 +405,30 @@ impl AudioDataReader for CovenFileReader {
             // The length coven proved when it opened the stream, not a number the
             // caller tracked: it bounds the prefetch windows below.
             let source_size = stream.plaintext_size();
-            // Playback fetches the window its arbiter names; a read nobody
-            // waits to hear fetches the production window.
-            let window =
-                playback.as_ref().map_or(FILL_WINDOW_SIZE, |playback| playback.arbiter.window());
-
             if let Some(playback) = &playback {
-                let prefetch = |start: u64, what: &'static str| {
-                    spawn_window_prefetch(
-                        &prefetch_runtime,
-                        &prefetch_diagnostics,
-                        stream.clone(),
-                        playback.arbiter.clone(),
-                        &buffer,
-                        source_size,
-                        start,
-                        what,
-                    )
-                };
-
-                // Prefetch the decode's first window in parallel with the
+                // Ask for the decode's first window in parallel with the
                 // demuxer's header probe. The decoder reads the header at byte 0,
-                // then jumps to where it starts, and the fill only fetches what a
-                // registered reader is already demanding — so without this the
-                // jump blocks while the fill notices the new demand and comes
-                // round to it. The byte is exact (a track's stored landing, which
-                // a by-byte FLAC seek jumps straight to and APE sample-seeks its
-                // index to, or a stored scrub point), so pull that window now,
-                // concurrent with the probe, so the jump lands on buffered bytes.
+                // then jumps to where it starts, and the buffer only fetches
+                // what a registered reader demands -- so without this the jump
+                // blocks while the fill notices the new demand and comes round to
+                // it. The byte is exact (a track's stored landing, which a
+                // by-byte FLAC seek jumps straight to and APE sample-seeks its
+                // index to, or a stored scrub point), so the fill pulls that
+                // window now, concurrent with the probe, and the buffer keeps
+                // it until the jump lands on buffered bytes.
                 if let Some(start) = playback.prefetch_byte {
                     if start < source_size {
-                        prefetch(start, "decode-start");
+                        buffer.hint_window(start, window.min(source_size - start));
                     }
                 }
 
                 // APE reads the file's end when its demuxer opens (its index lives in
-                // the tail), so prefetch that window too — otherwise the open stalls
+                // the tail), so fetch that window too -- otherwise the open stalls
                 // the same way, waiting for the fill to come round to a tail nobody
                 // had demanded yet. Skipped when the file is a single window (the
                 // fill covers it).
                 if playback.prefetch_file_end && source_size > window {
-                    prefetch(source_size - window, "file-end");
+                    buffer.pin_end(window);
                 }
             }
 
@@ -468,7 +440,7 @@ impl AudioDataReader for CovenFileReader {
             let fetched = AtomicU64::new(0);
             let started = Instant::now();
             buffer
-                .fill_on_demand(window, |src_off, len| {
+                .fill_on_demand(|src_off, len| {
                     let stream = &stream;
                     let playback = playback.as_ref();
                     let fetched = &fetched;
@@ -504,62 +476,6 @@ impl AudioDataReader for CovenFileReader {
                 .map_err(FillFailure::Read)
         })
     }
-}
-
-// The fill fetches one window at a time off the reader's opened `bae_store::FileStream`, where
-// a read is a positioned read of an already-proven handle -- so a window costs its
-// own bytes and nothing more, and the window size is purely a
-// readahead-vs-memory choice rather than a way to amortize per-call overhead.
-// 4 MiB keeps both modest.
-
-/// Fetch one window starting at `off` up front, in parallel with the demuxer's
-/// header probe, and append it to `buffer` so a later read finds it buffered
-/// instead of waiting for the fill to notice a demand there. Arbiter-gated exactly
-/// like the fill: the playing track fetches immediately; a preload yields while
-/// the playing track has a fetch in flight, so preloading the next track can't
-/// steal the current track's startup bandwidth. Best-effort — a failed prefetch
-/// just leaves the fill to fetch the window on demand, and so does one that
-/// panicked, which is reported. `what` labels the window (decode-start /
-/// file-end) in the log.
-fn spawn_window_prefetch(
-    runtime: &tokio::runtime::Handle,
-    diagnostics: &Diagnostics,
-    stream: Arc<bae_store::FileStream>,
-    arbiter: Arc<FetchArbiter>,
-    buffer: &SharedSparseBuffer,
-    source_size: u64,
-    off: u64,
-    what: &'static str,
-) {
-    let buffer_id = buffer.id();
-    let weak = Arc::downgrade(buffer);
-    let window = arbiter.window().min(source_size - off);
-    let started = Instant::now();
-    diagnostics.spawn_reported(
-        runtime,
-        "prefetch a playback buffer window",
-        async move {
-            let foreground = arbiter.is_foreground(buffer_id);
-            let read = arbiter.read_progress(buffer_id);
-            let result = arbiter
-                .run_gated(foreground, stream.read_at_reporting(off, window, read.progress()))
-                .await;
-            match result {
-                Ok(data) => {
-                    if let Some(buf) = weak.upgrade() {
-                        debug!(
-                            "prefetch buffer={buffer_id} {what} off={off} len={window} {}ms",
-                            started.elapsed().as_millis()
-                        );
-                        buf.append_at(off, &data);
-                    }
-                }
-                Err(e) => debug!("prefetch buffer={buffer_id} {what} off={off} failed: {e}"),
-            }
-        },
-        // Nothing waits on a prefetch: the fill fetches the window on demand.
-        |_| {},
-    );
 }
 
 #[cfg(test)]

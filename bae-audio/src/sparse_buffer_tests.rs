@@ -1,6 +1,13 @@
 use super::*;
 use crate::test_source::{io_kind, TestReadError};
 
+const C: u64 = CHUNK_SIZE;
+
+/// `count` chunks of `fill`.
+fn chunks(count: u64, fill: u8) -> Vec<u8> {
+    vec![fill; (count * C) as usize]
+}
+
 #[test]
 fn test_append_and_read_single_range() {
     let buffer = create_sparse_buffer(11);
@@ -26,47 +33,44 @@ fn test_is_buffered_single_range() {
 
 #[test]
 fn test_multiple_non_contiguous_ranges() {
-    let buffer = SparseStreamingBuffer::new(104);
-    buffer.append_at(0, b"aaaa"); // 0-3
-    buffer.append_at(100, b"bbbb"); // 100-103
+    let buffer = SparseStreamingBuffer::new(3 * C);
+    buffer.append_at(0, &chunks(1, b'a'));
+    buffer.append_at(2 * C, &chunks(1, b'b'));
 
     assert!(buffer.is_buffered(2));
-    assert!(!buffer.is_buffered(50));
-    assert!(buffer.is_buffered(101));
-    assert_eq!(buffer.ranges_count(), 2);
+    assert!(!buffer.is_buffered(C + 50));
+    assert!(buffer.is_buffered(2 * C + 1));
+    assert_eq!(buffer.get_ranges(), vec![(0, C), (2 * C, 3 * C)]);
 }
 
 #[test]
-fn test_adjacent_ranges_merge() {
-    let buffer = create_sparse_buffer(8);
-    buffer.append_at(0, b"aaaa"); // 0-3
-    buffer.append_at(4, b"bbbb"); // 4-7, should merge with above
+fn adjacent_chunks_are_one_held_range_and_read_through() {
+    let buffer = create_sparse_buffer(2 * C);
+    buffer.append_at(0, &chunks(1, b'a'));
+    buffer.append_at(C, &chunks(1, b'b'));
 
-    assert_eq!(buffer.ranges_count(), 1);
-    assert!(buffer.is_buffered(5));
+    assert_eq!(buffer.get_ranges(), vec![(0, 2 * C)]);
 
-    // Verify data is correct after merge
+    // A read across the boundary takes bytes of both chunks.
     let mut reader = buffer.new_reader();
-    reader.seek(0);
-    let mut buf = [0u8; 8];
-    assert_eq!(reader.read(&mut buf).ok(), Some(8));
-    assert_eq!(&buf, b"aaaabbbb");
+    assert!(reader.seek(C - 2));
+    let mut buf = [0u8; 4];
+    assert_eq!(reader.read(&mut buf).ok(), Some(4));
+    assert_eq!(&buf, b"aabb");
 }
 
 #[test]
-fn test_overlapping_ranges_merge() {
-    let buffer = create_sparse_buffer(10);
-    buffer.append_at(0, b"aaaaaa"); // 0-5
-    buffer.append_at(4, b"bbbbbb"); // 4-9, overlaps
+fn a_chunk_landed_again_keeps_its_first_bytes_where_they_are() {
+    let buffer = create_sparse_buffer(C);
+    buffer.append_at(0, &chunks(1, b'a'));
+    let first = buffer.chunk_address(0);
+    buffer.append_at(0, &chunks(1, b'b'));
 
-    assert_eq!(buffer.ranges_count(), 1);
-
+    assert_eq!(buffer.chunk_address(0), first);
     let mut reader = buffer.new_reader();
-    reader.seek(0);
-    let mut buf = [0u8; 10];
-    assert_eq!(reader.read(&mut buf).ok(), Some(10));
-    // First 4 bytes are 'a', bytes 4-9 are 'b'
-    assert_eq!(&buf, b"aaaabbbbbb");
+    let mut buf = [0u8; 2];
+    assert_eq!(reader.read(&mut buf).ok(), Some(2));
+    assert_eq!(&buf, b"aa");
 }
 
 #[test]
@@ -88,21 +92,10 @@ fn test_read_blocks_until_data_available() {
 }
 
 #[test]
-fn test_contiguous_bytes_from_position() {
-    let buffer = SparseStreamingBuffer::new(24);
-    buffer.append_at(0, b"0123456789"); // 0-9
-    buffer.append_at(20, b"abcd"); // 20-23
-
-    assert_eq!(buffer.contiguous_from(5), 5); // 5 bytes until end of first range
-    assert_eq!(buffer.contiguous_from(20), 4); // 4 bytes in second range
-    assert_eq!(buffer.contiguous_from(15), 0); // Not buffered
-}
-
-#[test]
 fn test_seek_and_read_from_different_ranges() {
-    let buffer = create_sparse_buffer(106);
-    buffer.append_at(0, b"first");
-    buffer.append_at(100, b"second");
+    let buffer = create_sparse_buffer(2 * C + 6);
+    buffer.append_at(0, &chunks(1, b'f'));
+    buffer.append_at(2 * C, b"second");
 
     let mut reader = buffer.new_reader();
 
@@ -110,10 +103,10 @@ fn test_seek_and_read_from_different_ranges() {
     reader.seek(0);
     let mut buf = [0u8; 5];
     assert_eq!(reader.read(&mut buf).ok(), Some(5));
-    assert_eq!(&buf, b"first");
+    assert_eq!(&buf, b"fffff");
 
     // Seek to second range and read
-    reader.seek(100);
+    reader.seek(2 * C);
     let mut buf = [0u8; 6];
     assert_eq!(reader.read(&mut buf).ok(), Some(6));
     assert_eq!(&buf, b"second");
@@ -155,38 +148,22 @@ fn test_eof_with_total_size() {
 }
 
 #[test]
-fn test_merge_three_ranges() {
-    let buffer = SparseStreamingBuffer::new(12);
-    buffer.append_at(0, b"aa"); // 0-1
-    buffer.append_at(10, b"cc"); // 10-11
-    assert_eq!(buffer.ranges_count(), 2);
-
-    // Add range that bridges them
-    buffer.append_at(2, b"bbbbbbbb"); // 2-9, should merge all into one
-
-    assert_eq!(buffer.ranges_count(), 1);
-    assert!(buffer.is_buffered(0));
-    assert!(buffer.is_buffered(5));
-    assert!(buffer.is_buffered(11));
-}
-
-#[test]
 fn test_get_ranges() {
-    let buffer = SparseStreamingBuffer::new(104);
-    buffer.append_at(0, b"aaaa");
-    buffer.append_at(100, b"bbbb");
+    let buffer = SparseStreamingBuffer::new(3 * C + 4);
+    buffer.append_at(0, &chunks(1, b'a'));
+    buffer.append_at(3 * C, b"bbbb");
 
     let ranges = buffer.get_ranges();
-    assert_eq!(ranges, vec![(0, 4), (100, 104)]);
+    assert_eq!(ranges, vec![(0, C), (3 * C, 3 * C + 4)]);
 }
 
 #[test]
 fn test_total_buffered() {
-    let buffer = SparseStreamingBuffer::new(106);
-    buffer.append_at(0, b"aaaa"); // 4 bytes
-    buffer.append_at(100, b"bbbbbb"); // 6 bytes
+    let buffer = SparseStreamingBuffer::new(3 * C + 6);
+    buffer.append_at(0, &chunks(1, b'a'));
+    buffer.append_at(3 * C, b"bbbbbb");
 
-    assert_eq!(buffer.total_buffered(), 10);
+    assert_eq!(buffer.total_buffered(), C + 6);
 }
 
 #[test]
@@ -234,10 +211,10 @@ fn token_cancel_only_affects_one_reader() {
 
     assert_eq!(join_within(handle), Some(true));
 
-    buffer.append_at(0, b"hello");
+    buffer.append_at(0, &[b'h'; 100]);
     let mut buf = [0u8; 5];
     assert_eq!(reader2.read(&mut buf).ok(), Some(5));
-    assert_eq!(&buf, b"hello");
+    assert_eq!(&buf, b"hhhhh");
 }
 
 /// A failed fill unblocks a waiting reader with the read's own error, and the
@@ -310,222 +287,105 @@ fn join_within<T: Send + 'static>(handle: std::thread::JoinHandle<T>) -> Option<
 }
 
 #[test]
-fn next_gap_reports_boundaries_within_the_window() {
-    let buffer = SparseStreamingBuffer::new(20);
-    buffer.append_at(0, b"aaaa"); // [0, 4)
-    buffer.append_at(10, b"bbbb"); // [10, 14)
-
-    // Front gap between the cursor and the first range.
-    assert_eq!(buffer.next_gap(0, 20), Some((4, 10)));
-    // Starting inside the first range skips to the gap after it.
-    assert_eq!(buffer.next_gap(2, 20), Some((4, 10)));
-    // The window clamps the gap end to `limit`.
-    assert_eq!(buffer.next_gap(4, 8), Some((4, 8)));
-    // Starting inside the second range, past all data, is the trailing gap.
-    assert_eq!(buffer.next_gap(12, 20), Some((14, 20)));
-    // A fully buffered window has no gap.
-    assert_eq!(buffer.next_gap(0, 4), None);
-    assert_eq!(buffer.next_gap(10, 14), None);
-    // An empty/inverted window has no gap.
-    assert_eq!(buffer.next_gap(5, 5), None);
-    assert_eq!(buffer.next_gap(8, 4), None);
-}
-
-#[test]
-fn next_gap_is_none_when_window_fully_buffered_across_merged_ranges() {
-    let buffer = SparseStreamingBuffer::new(12);
-    buffer.append_at(0, b"aaaa");
-    buffer.append_at(4, b"bbbb"); // merges into [0, 8)
-    assert_eq!(buffer.ranges_count(), 1);
-    assert_eq!(buffer.next_gap(0, 8), None);
-    assert_eq!(buffer.next_gap(2, 6), None);
-    assert_eq!(buffer.next_gap(0, 12), Some((8, 12)));
-}
-
-#[test]
-fn read_publishes_demand_at_the_advanced_position() {
+fn a_reader_is_known_from_its_first_read_or_seek_until_it_drops() {
     let buffer = create_sparse_buffer(10);
     buffer.append_at(0, b"0123456789");
 
     let mut reader = buffer.new_reader();
-    // A reader that hasn't read or sought yet has no registered demand, so
-    // it doesn't pull a fetch toward byte 0 or pin the eviction floor there.
-    assert!(buffer.demands_sorted().is_empty());
+    // A reader that hasn't read or sought yet is not known to the policy, so
+    // it doesn't pull a fetch toward byte 0 or keep the chunks around it.
+    assert_eq!(buffer.reader_count(), 0);
 
     let mut buf = [0u8; 4];
     assert_eq!(reader.read(&mut buf).ok(), Some(4));
-    // After reading 4 bytes the demand has advanced to where the next read
-    // will land, so the fill loop reads ahead of the playhead.
-    assert_eq!(buffer.demands_sorted(), vec![4]);
+    assert_eq!(buffer.reader_count(), 1);
+
+    drop(reader);
+    assert_eq!(buffer.reader_count(), 0);
 }
 
 #[test]
-fn seek_publishes_demand_at_the_target() {
-    let buffer = create_sparse_buffer(10);
-    buffer.append_at(0, b"0123456789");
-
-    let mut reader = buffer.new_reader();
-    assert!(reader.seek(7));
-    assert_eq!(
-        buffer.demands_sorted(),
-        vec![7],
-        "seek must publish the target as the reader's demand"
-    );
-}
-
-#[test]
-fn two_readers_keep_independent_demands() {
-    // Per-reader demand is the real shape: a CUE+APE album reads the playing
-    // track's decoder and the gapless-preload decoder on ONE shared buffer at
-    // DIFFERENT offsets. A single scalar (last-writer-wins) could not hold both
-    // at once — this test asserts both demands coexist, which is exactly what a
-    // scalar cannot express.
-    let buffer = create_sparse_buffer(200);
-    buffer.append_at(0, &[0u8; 200]);
+fn two_readers_are_known_at_once() {
+    // A CUE+APE album reads the playing track's decoder and the gapless-preload
+    // decoder on ONE shared buffer at DIFFERENT offsets.
+    let buffer = create_sparse_buffer(2 * C);
+    buffer.append_at(0, &chunks(2, 0));
 
     let mut playing = buffer.new_reader();
     let mut preload = buffer.new_reader();
-
     assert!(playing.seek(10));
-    assert!(preload.seek(150));
+    assert!(preload.seek(C + 50));
+    assert_eq!(buffer.reader_count(), 2);
 
-    assert_eq!(
-        buffer.demands_sorted(),
-        vec![10, 150],
-        "both readers' positions must be visible to the fill loop at once"
-    );
-    assert_eq!(buffer.demand_count(), 2);
-
-    // Dropping the preload reader removes only its demand; the playing
-    // track's stays so the fill loop keeps feeding it.
     drop(preload);
-    assert_eq!(buffer.demands_sorted(), vec![10]);
-    assert_eq!(buffer.demand_count(), 1);
-
+    assert_eq!(buffer.reader_count(), 1);
     drop(playing);
-    assert!(buffer.demands_sorted().is_empty());
-    assert_eq!(buffer.demand_count(), 0);
+    assert_eq!(buffer.reader_count(), 0);
 }
 
 #[test]
-fn demand_windows_carry_the_per_reader_ceiling() {
-    let buffer = create_sparse_buffer(1000);
-    buffer.append_at(0, &[0u8; 500]);
-
-    let mut a = buffer.new_reader();
-    let mut b = buffer.new_reader();
-    assert!(a.seek(100));
-    assert!(b.seek(300));
-    a.set_readahead_ceiling(250);
-    // `b` has no ceiling set -> None, so the fill falls back to its cushion.
-
-    assert_eq!(
-        buffer.demand_windows(),
-        vec![
-            ReaderDemand { pos: 100, ceiling: Some(250) },
-            ReaderDemand { pos: 300, ceiling: None },
-        ],
-        "each reader carries its own position and ceiling, ascending by position"
-    );
-
-    // Dropping a reader removes both its demand and its ceiling.
-    drop(a);
-    assert_eq!(buffer.demand_windows(), vec![ReaderDemand { pos: 300, ceiling: None }]);
-}
-
-#[test]
-fn blocked_reader_publishes_demand_at_its_blocked_position() {
-    // A reader that seeks past buffered data and blocks must leave its demand
-    // at the blocked position so the fill loop knows where to fetch.
-    // Size exceeds the seek target so the reader blocks (not EOF) until data lands.
-    let buffer = create_sparse_buffer(1000);
-    buffer.append_at(0, b"front");
+fn a_blocked_reader_waits_for_the_chunk_it_is_at() {
+    // A reader that seeks past held data and blocks reads once its chunk lands.
+    // The size exceeds the seek target so the reader blocks (not EOF) until then.
+    let buffer = create_sparse_buffer(10 * C);
+    buffer.append_at(0, &chunks(1, b'f'));
 
     let buf = buffer.clone();
     let handle = bae_util::test_spawn::thread(move || {
         let mut reader = buf.new_reader();
-        assert!(reader.seek(500));
+        assert!(reader.seek(5 * C));
         let mut out = [0u8; 4];
-        reader.read(&mut out).ok()
+        reader.read(&mut out).ok().map(|n| (n, out))
     });
 
-    // Once the reader is blocked in its read, inspect its published demand.
     buffer.wait_until_parked(1);
-    assert_eq!(
-        buffer.demands_sorted(),
-        vec![500],
-        "a blocked reader's demand must point at the position it's waiting for"
-    );
+    assert_eq!(buffer.reader_count(), 1, "the blocked reader is known at its position");
 
-    // Satisfy the demand and let the reader finish.
-    buffer.append_at(500, b"late");
-    assert_eq!(join_within(handle), Some(Some(4)));
+    buffer.append_at(5 * C, &chunks(1, b'l'));
+    assert_eq!(join_within(handle), Some(Some((4, *b"llll"))));
 }
 
+/// Chunks outside a reader's window are dropped when it moves away, and the
+/// chunks kept are the same bytes they were.
 #[test]
-fn evict_drops_ranges_inside_and_keeps_the_bytes_outside() {
-    let buffer = create_sparse_buffer(40);
-    buffer.append_at(0, b"0123456789"); // [0, 10)
-    buffer.append_at(20, b"abcd"); // [20, 24)
-    buffer.append_at(30, b"ABCDEFGHIJ"); // [30, 40)
-
-    // A range spanning the evicted bytes splits around them; one reaching
-    // past the evicted end is trimmed at its front.
-    buffer.evict(3..7);
-    assert_eq!(buffer.get_ranges(), vec![(0, 3), (7, 10), (20, 24), (30, 40)]);
-    buffer.evict(8..32);
-    assert_eq!(buffer.get_ranges(), vec![(0, 3), (7, 8), (32, 40)]);
-
-    // The retained bytes are still correct after the split and trims.
+fn chunks_a_reader_left_far_behind_are_dropped() {
+    let total = 400 * C;
+    let buffer = create_sparse_buffer(total);
     let mut reader = buffer.new_reader();
-    let mut buf = [0u8; 3];
-    assert_eq!(reader.read(&mut buf).ok(), Some(3));
-    assert_eq!(&buf, b"012");
-    assert!(reader.seek(7));
-    assert_eq!(reader.read(&mut buf).ok(), Some(1));
-    assert_eq!(&buf[..1], b"7");
-    assert!(reader.seek(32));
-    assert_eq!(reader.read(&mut buf).ok(), Some(3));
-    assert_eq!(&buf, b"CDE");
-    drop(reader);
+    assert!(reader.seek(105 * C));
+    buffer.append_at(100 * C, &chunks(10, b'm'));
+    assert_eq!(buffer.get_ranges(), vec![(100 * C, 110 * C)]);
+    let kept = buffer.chunk_address(105);
 
-    // Ranges ending at the evicted start or starting at its end are kept, and
-    // an empty range evicts nothing.
-    buffer.evict(3..7);
-    assert_eq!(buffer.get_ranges(), vec![(0, 3), (7, 8), (32, 40)]);
-    buffer.evict(8..8);
-    assert_eq!(buffer.get_ranges(), vec![(0, 3), (7, 8), (32, 40)]);
+    // A reader a little way on keeps them: they are inside its window behind.
+    assert!(reader.seek(120 * C));
+    assert_eq!(buffer.get_ranges(), vec![(100 * C, 110 * C)]);
+    assert_eq!(buffer.chunk_address(105), kept, "a held chunk's bytes stay where they are");
+
+    // A reader far past them drops them.
+    assert!(reader.seek(300 * C));
+    assert_eq!(buffer.get_ranges(), Vec::<(u64, u64)>::new());
 }
 
-/// Appending a range that sits entirely before an existing one (a backward
-/// seek fetched an earlier window) inserts it ahead in the sorted range list
-/// rather than at the end. Both ranges stay independently readable.
+/// The file's head is never dropped, wherever the readers are.
 #[test]
-fn append_before_an_existing_range_inserts_in_sorted_order() {
-    let buffer = create_sparse_buffer(104);
-    buffer.append_at(100, b"bbbb"); // [100, 104)
-    buffer.append_at(0, b"aaaa"); // [0, 4) — disjoint, belongs before the first
-
-    assert_eq!(buffer.get_ranges(), vec![(0, 4), (100, 104)]);
-    assert_eq!(buffer.ranges_count(), 2);
-
+fn the_head_stays_when_the_reader_jumps_to_the_end() {
+    let total = 400 * C;
+    let buffer = create_sparse_buffer(total);
     let mut reader = buffer.new_reader();
-    let mut buf = [0u8; 4];
-    reader.seek(0);
-    assert_eq!(reader.read(&mut buf).ok(), Some(4));
-    assert_eq!(&buf, b"aaaa");
-    reader.seek(100);
-    assert_eq!(reader.read(&mut buf).ok(), Some(4));
-    assert_eq!(&buf, b"bbbb");
+    assert!(reader.seek(10));
+    buffer.append_at(0, &chunks(4, b'h'));
+    assert!(reader.seek(total - 128));
+    assert_eq!(buffer.get_ranges(), vec![(0, 4 * C)]);
 }
 
-/// An empty append is a no-op: no range is created and no bytes are counted
-/// as fetched, so it neither perturbs the range list nor the fetch tally.
+/// An empty append is a no-op: no chunk is held and no bytes are counted as
+/// fetched.
 #[test]
 fn empty_append_is_a_noop() {
-    let buffer = create_sparse_buffer(10);
+    let buffer = create_sparse_buffer(4);
     buffer.append_at(0, b"");
-    assert_eq!(buffer.ranges_count(), 0);
+    assert_eq!(buffer.get_ranges(), Vec::<(u64, u64)>::new());
     assert_eq!(buffer.bytes_fetched(), 0);
 
     // A subsequent real append still lands and is counted.
@@ -534,28 +394,30 @@ fn empty_append_is_a_noop() {
     assert_eq!(buffer.bytes_fetched(), 4);
 }
 
-/// The held ranges are told as windows land, merged where they touch, and
-/// as bytes are dropped; an eviction that drops nothing tells nothing.
+/// The held ranges are told as chunks land, merged where they touch, and as
+/// chunks are dropped; a move that drops nothing tells nothing.
 #[test]
 fn the_held_ranges_are_told_as_they_change() {
-    let buffer = create_sparse_buffer(40);
+    let total = 400 * C;
+    let buffer = create_sparse_buffer(total);
     let mut held = buffer.subscribe_held();
     assert_eq!(held.held(), Vec::<Range<u64>>::new());
 
-    buffer.append_at(10, b"0123456789");
+    let mut reader = buffer.new_reader();
+    assert!(reader.seek(110 * C));
+    buffer.append_at(100 * C, &chunks(2, b'a'));
     assert!(held.has_changed().expect("the buffer is alive"));
-    assert_eq!(held.held(), vec![10..20]);
+    assert_eq!(held.held(), vec![100 * C..102 * C]);
 
-    buffer.append_at(0, b"abcd");
-    buffer.append_at(4, b"efghij");
-    assert_eq!(held.held(), vec![0..20]);
-    buffer.append_at(30, b"ABCD");
-    assert_eq!(held.held(), vec![0..20, 30..34]);
+    buffer.append_at(102 * C, &chunks(1, b'b'));
+    assert_eq!(held.held(), vec![100 * C..103 * C]);
+    buffer.append_at(108 * C, &chunks(1, b'c'));
+    assert_eq!(held.held(), vec![100 * C..103 * C, 108 * C..109 * C]);
 
-    buffer.evict(20..30);
+    assert!(reader.seek(111 * C));
     assert!(!held.has_changed().expect("the buffer is alive"), "nothing held was dropped");
-    buffer.evict(5..15);
-    assert_eq!(held.held(), vec![0..5, 15..20, 30..34]);
+    assert!(reader.seek(300 * C));
+    assert_eq!(held.held(), Vec::<Range<u64>>::new());
 }
 
 /// Poison `buffer`'s state the way a panic partway through a change does.
@@ -563,7 +425,7 @@ fn poison(buffer: &SharedSparseBuffer) {
     let poisoner = buffer.clone();
     let panicked = bae_util::test_spawn::thread(move || {
         let _held = poisoner.inner.lock().unwrap();
-        panic!("merge index out of range");
+        panic!("chunk index out of range");
     })
     .join();
     assert!(panicked.is_err());
@@ -577,7 +439,7 @@ fn poison(buffer: &SharedSparseBuffer) {
 #[test]
 fn a_poisoned_buffer_drops_its_bytes_and_serves_on() {
     let buffer = create_sparse_buffer(8);
-    buffer.append_at(0, &[1, 2, 3, 4]);
+    buffer.append_at(0, &[1, 2, 3, 4, 0, 0, 0, 0]);
     let mut reader = buffer.new_reader();
     poison(&buffer);
 
@@ -592,4 +454,120 @@ fn a_poisoned_buffer_drops_its_bytes_and_serves_on() {
     poison(&buffer);
     buffer.cancel();
     assert!(buffer.is_cancelled());
+}
+
+/// A held chunk's bytes stay at one address for as long as it is held, however
+/// many other chunks land and drop around it.
+#[test]
+fn a_held_chunk_never_moves() {
+    let buffer = create_sparse_buffer(400 * C);
+    let mut reader = buffer.new_reader();
+    assert!(reader.seek(100 * C));
+    buffer.append_at(100 * C, &chunks(8, b'p'));
+    let addresses: Vec<_> = (100..108).map(|chunk| buffer.chunk_address(chunk)).collect();
+    assert!(addresses.iter().all(Option::is_some));
+
+    // More chunks land (the store grows), a reader leaves and another comes.
+    for chunk in 108..140 {
+        buffer.append_at(chunk * C, &chunks(1, b'q'));
+        assert!(reader.seek(chunk * C));
+    }
+    assert!(reader.seek(112 * C));
+    let still: Vec<_> = (104..108).map(|chunk| buffer.chunk_address(chunk)).collect();
+    assert_eq!(still, addresses[4..], "the chunks still held did not move");
+}
+
+mod allocation {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::cell::Cell;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    /// Counts the bytes the thread that turned counting on allocates.
+    pub(super) struct Counting;
+
+    static ALLOCATED: AtomicU64 = AtomicU64::new(0);
+
+    thread_local! {
+        static COUNTING: Cell<bool> = const { Cell::new(false) };
+    }
+
+    #[expect(
+        unsafe_code,
+        reason = "a global allocator is an unsafe trait; this one delegates to System"
+    )]
+    // SAFETY: every call passes its arguments to `System`, which upholds the contract.
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+            if COUNTING.with(Cell::get) {
+                ALLOCATED.fetch_add(layout.size() as u64, Ordering::Relaxed);
+            }
+            System.alloc(layout)
+        }
+
+        unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+            System.dealloc(ptr, layout)
+        }
+
+        unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+            if COUNTING.with(Cell::get) {
+                ALLOCATED.fetch_add(new_size as u64, Ordering::Relaxed);
+            }
+            System.realloc(ptr, layout, new_size)
+        }
+    }
+
+    /// The bytes `work` allocates on this thread.
+    pub(super) fn allocated_by(work: impl FnOnce()) -> u64 {
+        ALLOCATED.store(0, Ordering::Relaxed);
+        COUNTING.with(|counting| counting.set(true));
+        work();
+        COUNTING.with(|counting| counting.set(false));
+        ALLOCATED.load(Ordering::Relaxed)
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: allocation::Counting = allocation::Counting;
+
+/// Keeping a fetched run allocates a sliver of the bytes it keeps: the run's
+/// own buffer is the only copy, sliced into chunks, never copied into new ones.
+#[test]
+fn landing_a_fetch_allocates_next_to_nothing_for_the_bytes_it_keeps() {
+    let buffer = create_sparse_buffer(64 * C);
+    let mut reader = buffer.new_reader();
+    assert!(reader.seek(0));
+    let fetched = Bytes::from(chunks(64, b'x'));
+
+    let allocated = allocation::allocated_by(|| buffer.land(0..64, fetched));
+
+    assert_eq!(buffer.get_ranges(), vec![(0, 64 * C)]);
+    // The bookkeeping of 64 chunks (a map entry and a slice handle each) is
+    // under 1/100 of the 4 MiB kept.
+    assert!(allocated < 64 * C / 100, "{allocated} bytes allocated to keep {} bytes", 64 * C);
+}
+
+/// A window set before the first read bounds the first fetch to it.
+#[test]
+fn a_window_set_before_the_first_read_bounds_the_first_fetch() {
+    let buffer = create_sparse_buffer(100 * C);
+    buffer.set_window(2 * C);
+    let mut reader = buffer.new_reader();
+    assert!(reader.seek(0));
+    let fetches = buffer.take_fetches();
+    assert_eq!(fetches.len(), 1);
+    assert_eq!(fetches[0].chunks, 0..2);
+}
+
+/// A panic that poisoned the buffer while a fetch was asked for and not yet
+/// started leaves the readers' chunks fetched again, not waited on forever.
+#[test]
+fn a_poisoned_buffer_asks_again_for_the_fetch_it_lost() {
+    let buffer = create_sparse_buffer(100 * C);
+    let mut reader = buffer.new_reader();
+    assert!(reader.seek(0));
+    poison(&buffer);
+
+    let fetches = buffer.take_fetches();
+    assert_eq!(fetches.len(), 1, "one fetch for the reader, not the lost one and a new one");
+    assert_eq!(fetches[0].chunks.start, 0);
 }
