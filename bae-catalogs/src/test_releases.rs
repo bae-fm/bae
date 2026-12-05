@@ -160,10 +160,27 @@ pub fn discogs_test_release(
     }
 }
 
+/// Answer each artist `raw_json`, a catalog's document, names under any of
+/// `keys` as an artist the catalog does not have (404), at the address
+/// `artist_url` gives, unless `responses` holds an answer there already.
+pub(crate) fn seed_named_artists_absent(
+    responses: &bae_util::session_cache::SessionCache<bae_util::http::CachedResponse>,
+    raw_json: &str,
+    keys: &[&str],
+    artist_url: fn(&str) -> String,
+) {
+    for artist_id in named_ids(raw_json, keys) {
+        let key = bae_util::http::response_key(&artist_url(&artist_id));
+        if responses.get_cloned(&key).is_none() {
+            responses.put(key, bae_util::http::CachedResponse { status: 404, body: String::new() });
+        }
+    }
+}
+
 /// The ids of the artists `raw_json`, a catalog's document, names under any
 /// of `keys`: an object's `id`, under a key that holds an object or a list of
 /// them. A document that isn't JSON names none.
-pub(crate) fn named_ids(raw_json: &str, keys: &[&str]) -> std::collections::BTreeSet<String> {
+fn named_ids(raw_json: &str, keys: &[&str]) -> std::collections::BTreeSet<String> {
     fn collect(
         value: &serde_json::Value,
         keys: &[&str],

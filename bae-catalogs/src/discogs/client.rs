@@ -106,12 +106,12 @@ impl Discogs {
     /// transport.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_release_cache(&self, id: &str, raw_json: String) {
-        for artist_id in crate::test_releases::named_ids(&raw_json, &["artists", "extraartists"]) {
-            let url = artist_url(&artist_id);
-            if self.responses.get_cloned(&bae_util::http::response_key(&url)).is_none() {
-                self.seed_response(&url, 404, String::new());
-            }
-        }
+        crate::test_releases::seed_named_artists_absent(
+            &self.responses,
+            &raw_json,
+            &["artists", "extraartists"],
+            artist_url,
+        );
         self.seed_response(&release_url(id), 200, raw_json);
     }
 
