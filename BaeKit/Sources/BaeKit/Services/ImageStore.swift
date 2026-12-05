@@ -614,27 +614,41 @@ private final class LoadControl: @unchecked Sendable {
 }
 
 private final class InFlightImageLoad: @unchecked Sendable {
-    let control: LoadControl
+    let control = LoadControl()
     let turn: LoadTurn
-    let task: Task<DecodedImage?, Error>
+    /// The load's fetch and decode, which `start` begins once the first
+    /// request has joined, so that the read follows that request's turn from
+    /// its start. Set once, under the owning `InFlightImageLoads`' lock,
+    /// before `join` returns.
+    private var started: Task<DecodedImage?, Error>?
     /// The requests still waiting on this load. Guarded by the owning
     /// `InFlightImageLoads`' lock.
     fileprivate var waiters = 0
 
-    /// `onEnd` runs when the load's task ends, however it ends. `first` is
-    /// the turn of the request that starts the load.
-    init(
-        first: BridgePictureTurn,
-        operation:
+    /// `first` is the turn of the request that starts the load.
+    init(first: BridgePictureTurn) {
+        turn = LoadTurn(first)
+    }
+
+    /// The load's task, which `join` started before it returned the load.
+    var task: Task<DecodedImage?, Error> {
+        guard let started else {
+            preconditionFailure("a load's task starts before join returns")
+        }
+        return started
+    }
+
+    /// Begins the load's fetch and decode. `onEnd` runs when the task ends,
+    /// however it ends.
+    func start(
+        _ operation:
             @escaping @Sendable (LoadControl, LoadTurn) async throws ->
             DecodedImage?,
         onEnd: @escaping @Sendable (LoadControl) -> Void
     ) {
-        let control = LoadControl()
-        self.control = control
-        let turn = LoadTurn(first)
-        self.turn = turn
-        task = Task {
+        let control = control
+        let turn = turn
+        started = Task {
             defer { onEnd(control) }
             return try await operation(control, turn)
         }
@@ -674,23 +688,19 @@ private final class InFlightImageLoads: @unchecked Sendable {
     ) -> InFlightImageWaiter {
         lock.lock()
         defer { lock.unlock() }
-        let load: InFlightImageLoad
-        if let existing = loads[key] {
-            load = existing
-        }
-        else {
-            load = InFlightImageLoad(
-                first: turn.current,
-                operation: operation
-            ) {
-                [self] control in
-                ended(key, control: control)
-            }
-            loads[key] = load
-        }
+        let existing = loads[key]
+        let load = existing ?? InFlightImageLoad(first: turn.current)
+        loads[key] = load
         load.waiters += 1
         let waiter = InFlightImageWaiter(load: load, key: key)
         load.turn.add(ObjectIdentifier(waiter), asking: turn)
+        // A new load starts once its first request follows its turn, so a
+        // change of that turn reaches core's read from the read's start.
+        if existing == nil {
+            load.start(operation) { [self] control in
+                ended(key, control: control)
+            }
+        }
         return waiter
     }
 
