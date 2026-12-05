@@ -1,3 +1,5 @@
+// periphery:ignore:all - baeAppTests makes the recorder, starts and stops it
+// and reads what it records.
 #if DEBUG
     import AppKit
     import CoreMedia
@@ -23,8 +25,6 @@
     final class MotionRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
         @ObservationIgnored
         let folder: URL
-        @ObservationIgnored
-        var window: NSWindow?
         /// The stream of the window's pictures while it runs.
         var stream: SCStream?
         @ObservationIgnored
@@ -107,7 +107,6 @@
 
         /// Starts recording `window` once it is on screen.
         func record(_ window: NSWindow) {
-            self.window = window
             Task { [weak self] in
                 do {
                     await Self.drawn(window)

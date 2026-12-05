@@ -1,3 +1,5 @@
+// periphery:ignore:all - baeAppTests makes the recorder, starts and stops it
+// and reads what it records.
 #if DEBUG
     import AppKit
     import CoreMedia

@@ -176,8 +176,6 @@ final class GridWindow {
             ),
             display: false
         )
-        // Only this window's grid reports its passes.
-        recorder.window = window
         // The window shows at once, with no zoom, which the recording and the
         // grid's passes would catch half done.
         window.animationBehavior = .none
