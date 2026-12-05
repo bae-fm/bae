@@ -36,7 +36,7 @@ enum TrackDragPayload {
             .map(String.init)
         guard lines.first == marker else { return nil }
         guard lines.count > 2, let list = BridgeTrackList(line: lines[1]) else {
-            throw MalformedTrackDrag(payload: payload)
+            throw MalformedTrackDrag()
         }
         return DraggedTracks(list: list, trackIds: Array(lines.dropFirst(2)))
     }
@@ -44,6 +44,4 @@ enum TrackDragPayload {
 
 /// A string that carries a drag of several tracks' marker and no list and
 /// tracks after it.
-struct MalformedTrackDrag: Error {
-    let payload: String
-}
+struct MalformedTrackDrag: Error {}
