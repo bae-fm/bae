@@ -149,10 +149,12 @@ pub(crate) struct BufferPolicy {
     in_flight: Vec<FetchRun>,
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
-    /// What the last reader to close kept, until a decoder sets a track end: a seek
-    /// replaces its decoder, whose new reader reads the header at the file's
-    /// start (and for some formats its end) before it jumps, and the new reader
-    /// finds the chunks the seek bar showed as buffered. Another close replaces it.
+    /// What the last reader to close kept, until a decoder sets a track end or
+    /// another reader closes: a seek replaces its decoder, whose new reader reads
+    /// the header at the file's start (and for some formats its end) before it
+    /// jumps, and the new reader finds the chunks the seek bar showed as
+    /// buffered. When the new decoder sets its track end before the old reader
+    /// closes, the chunks stay until the next of those events.
     retained: Option<Range<u64>>,
 }
 
