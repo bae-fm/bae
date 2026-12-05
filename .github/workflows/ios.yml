@@ -133,7 +133,15 @@ jobs:
       run: |
         DEVICE_TYPE="$(awk '$1 == "simulator" && $2 == "ios" { print $3 }' .app-build)"
         BUILDS_SIMULATOR="$(xcrun simctl create builds "$DEVICE_TYPE")"
-        xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+        # The runner's first boot of a new device can end with the device
+        # not booted, in its data migration; a second boot starts it.
+        for attempt in 1 2; do
+          xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+          if xcrun simctl list devices | grep -q "($BUILDS_SIMULATOR) (Booted)"; then
+            break
+          fi
+          echo "Boot $attempt of the simulator ended with it not booted."
+        done
         # A new device shows the keyboard's swipe-typing introduction, with a
         # Continue button of its own, the first time a test types into it.
         xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write \
