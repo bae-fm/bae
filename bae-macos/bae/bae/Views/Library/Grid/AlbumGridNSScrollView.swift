@@ -31,7 +31,10 @@ final class AlbumGridNSScrollView: NSScrollView {
 
     /// The width the vertical scroller takes from the grid's columns: a
     /// legacy scroller shows beside the content and takes its width, and an
-    /// overlay scroller shows over the content and takes none.
+    /// overlay scroller shows over the content and takes none. A legacy
+    /// scroller takes its width also while the cards fit and it hides: a
+    /// column count that followed its showing would change the content's
+    /// height, which decides whether it shows.
     static var scrollerWidth: CGFloat {
         guard NSScroller.preferredScrollerStyle == .legacy else { return 0 }
         return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
