@@ -553,31 +553,46 @@ private func clickMiddle(of slider: SeekSlider, in window: NSWindow) throws
 {
     let rect = slider.trackRect
     let point = slider.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
-    let record = ClickRecord(slider: slider)
-    defer { record.end() }
+    var acted: [String] = []
+    let standIn = SliderStandIn(
+        slider: slider,
+        before: { sender in
+            let event = NSApp.currentEvent.map {
+                "\($0.type.rawValue) in window \($0.windowNumber) (\($0.window == sender.window ? "the slider's" : "another")) at \($0.locationInWindow), time \($0.timestamp)"
+            }
+            acted.append("value \(sender.value) from event \(event ?? "none")")
+        }
+    )
+    defer { standIn.end() }
     try HostedInput.track(slider, at: point)
     return """
         clicked \(point) in window \(window.windowNumber) at \(window.frame), \
         key \(window.isKeyWindow); slider at \(slider.convert(slider.bounds, to: nil)) \
         in window \(slider.window?.windowNumber ?? -1)
-        \(record.lines.joined(separator: "\n"))
+        \(acted.joined(separator: "\n"))
         """
 }
 
-/// Stands in for the slider's target during a click: notes the event the
-/// application is handling and the value the slider took from it, then
-/// forwards the action to the target it stands in for.
+/// Stands in for the slider's target during a press: runs `before`, forwards
+/// each action to the target it stands in for, then runs `after`.
 @MainActor
-private final class ClickRecord: NSObject {
+private final class SliderStandIn: NSObject {
     private let slider: SeekSlider
     private let target: AnyObject?
     private let action: Selector?
-    private(set) var lines: [String] = []
+    private let before: (SeekSlider) -> Void
+    private let after: (SeekSlider) -> Void
 
-    init(slider: SeekSlider) {
+    init(
+        slider: SeekSlider,
+        before: @escaping (SeekSlider) -> Void = { _ in },
+        after: @escaping (SeekSlider) -> Void = { _ in }
+    ) {
         self.slider = slider
         self.target = slider.target
         self.action = slider.action
+        self.before = before
+        self.after = after
         super.init()
         slider.target = self
         slider.action = #selector(fired(_:))
@@ -591,13 +606,11 @@ private final class ClickRecord: NSObject {
 
     @objc
     private func fired(_ sender: SeekSlider) {
-        let event = NSApp.currentEvent.map {
-            "\($0.type.rawValue) in window \($0.windowNumber) (\($0.window == slider.window ? "the slider's" : "another")) at \($0.locationInWindow), time \($0.timestamp)"
-        }
-        lines.append("value \(sender.value) from event \(event ?? "none")")
+        before(sender)
         if let action {
             NSApp.sendAction(action, to: target, from: sender)
         }
+        after(sender)
     }
 }
 
@@ -605,30 +618,19 @@ private final class ClickRecord: NSObject {
 /// to the bar, then makes `during` happen mid-drag and records the leading
 /// label after it.
 @MainActor
-private final class DragProbe: NSObject {
-    private let slider: SeekSlider
-    private let target: AnyObject?
-    private let action: Selector?
-    private let during: () -> Void
+private final class DragProbe {
     private(set) var shownDuringDrag: [String] = []
+    private var standIn: SliderStandIn?
 
     init(slider: SeekSlider, during: @escaping () -> Void) {
-        self.slider = slider
-        self.target = slider.target
-        self.action = slider.action
-        self.during = during
-        super.init()
-        slider.target = self
-        slider.action = #selector(fired(_:))
-    }
-
-    @objc
-    private func fired(_ sender: SeekSlider) {
-        if let action {
-            NSApp.sendAction(action, to: target, from: sender)
-        }
-        during()
-        let host = slider.superview?.subviews.compactMap { $0 as? NSTextField }
-        shownDuringDrag.append(host?.first?.stringValue ?? "")
+        standIn = SliderStandIn(
+            slider: slider,
+            after: { [unowned self] sender in
+                during()
+                let host = sender.superview?.subviews
+                    .compactMap { $0 as? NSTextField }
+                shownDuringDrag.append(host?.first?.stringValue ?? "")
+            }
+        )
     }
 }
