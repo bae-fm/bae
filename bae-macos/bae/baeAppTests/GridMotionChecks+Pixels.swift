@@ -92,7 +92,7 @@ extension GridMotionChecks {
     /// may show a pass `problems` cannot judge, and shows none of the passes
     /// it can judge in whole, is skipped: it may show the pass not judged.
     /// A picture that cannot be read, or that no pass came before, is a
-    /// problem.
+    /// problem, and so is a change whose pictures are all skipped.
     static func pictureProblems(
         _ change: RecordedChange,
         _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
@@ -100,6 +100,7 @@ extension GridMotionChecks {
         if change.frames.isEmpty { return ["the change has no picture"] }
         var found: [String] = []
         var shown = 0
+        var judged = 0
         let passes = (change.before.map { [$0] } ?? []) + change.passes
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
@@ -113,23 +114,15 @@ extension GridMotionChecks {
                 continue
             }
             shown = min(shown, last)
-            var best: (index: Int, problems: [String])?
-            var unjudged = false
-            // The earliest pass the picture can show leaves the later
-            // pictures the most passes to show.
-            for index in shown...last {
-                guard let wrong = problems(passes[index], pixels) else {
-                    unjudged = true
-                    continue
-                }
-                if wrong.count < (best?.problems.count ?? .max) {
-                    best = (index, wrong)
-                }
-                if wrong.isEmpty { break }
-            }
-            guard let best, best.problems.isEmpty || !unjudged else {
-                continue
-            }
+            guard
+                let best = shownPass(
+                    among: passes,
+                    in: shown...last,
+                    by: pixels,
+                    problems
+                )
+            else { continue }
+            judged += 1
             if !best.problems.isEmpty {
                 found.append(
                     "\(time): "
@@ -144,7 +137,40 @@ extension GridMotionChecks {
             shown = best.index
             found += best.problems.map { "\(time): \($0)" }
         }
+        if judged == 0 {
+            found.append(
+                "none of the change's \(change.frames.count) pictures shows a pass the check can judge"
+            )
+        }
         return found
+    }
+
+    /// Of the passes in `range`, the earliest that the picture `pixels`
+    /// shows in whole, by `problems`, else the one it shows with the fewest
+    /// problems; nil when `problems` judges none of them, or when the
+    /// picture shows none of the judged ones in whole and may show one not
+    /// judged. The earliest pass the picture can show leaves the later
+    /// pictures the most passes to show.
+    private static func shownPass(
+        among passes: [MotionRecording.Pass],
+        in range: ClosedRange<Int>,
+        by pixels: MotionRecording.Pixels,
+        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
+    ) -> (index: Int, problems: [String])? {
+        var best: (index: Int, problems: [String])?
+        var unjudged = false
+        for index in range {
+            guard let wrong = problems(passes[index], pixels) else {
+                unjudged = true
+                continue
+            }
+            if wrong.count < (best?.problems.count ?? .max) {
+                best = (index, wrong)
+            }
+            if wrong.isEmpty { break }
+        }
+        guard let best, best.problems.isEmpty || !unjudged else { return nil }
+        return best
     }
 
     /// Which pass of the whole change the picture `pixels` shows with the
