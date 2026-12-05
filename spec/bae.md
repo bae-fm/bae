@@ -533,7 +533,10 @@ another on the way may show, and the card or detail the grid holds stays at the
 top of the view, as far as the content allows, so that a width that crosses back
 puts the same card or detail at the top again. Cards that enter or leave the
 view slide in or out the same way. When the width crosses another threshold
-while the cards still move, they move on from where they stand.
+while the cards still move, they move on from where they stand. The grid lays
+its columns out in the width its scroll bar leaves: a scroll bar that macOS
+shows beside the content takes its width from the columns, and one that macOS
+shows over the content takes none.
 
 When the person opens or closes the side pane, the album grid lays its columns
 out for the width it has once the pane stops, as soon as the pane starts to

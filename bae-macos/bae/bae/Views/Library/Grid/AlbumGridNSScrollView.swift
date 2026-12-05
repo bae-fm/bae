@@ -29,6 +29,14 @@ final class AlbumGridNSScrollView: NSScrollView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    /// The width the vertical scroller takes from the grid's columns: a
+    /// legacy scroller shows beside the content and takes its width, and an
+    /// overlay scroller shows over the content and takes none.
+    static var scrollerWidth: CGFloat {
+        guard NSScroller.preferredScrollerStyle == .legacy else { return 0 }
+        return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+    }
+
     override var acceptsFirstResponder: Bool { true }
 
     override func keyDown(with event: NSEvent) {

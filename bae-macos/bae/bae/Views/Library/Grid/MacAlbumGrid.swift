@@ -54,6 +54,10 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// or the person scrolls, clicks a card or opens another album.
     @State
     private var reveal: AlbumReveal?
+    /// The width the grid's scroller takes beside its columns, which
+    /// follows the system's scroller style.
+    @State
+    private var scrollerWidth = AlbumGridNSScrollView.scrollerWidth
 
     private var held: AlbumGridState { state ?? ownState }
     private var viewport: AlbumGridViewport { held.viewport }
@@ -186,7 +190,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     var body: some View {
         GeometryReader { geometry in
             let metrics = AlbumGridMetrics(
-                width: columnsWidth ?? contentRest.width,
+                width: (columnsWidth ?? contentRest.width) - scrollerWidth,
                 fullWidth: fullWidth
             )
             // swiftlint:disable:next redundant_discardable_let
@@ -311,6 +315,13 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
             }
             .onReceive(uiStore.albumReveals.requests) { request in
                 reveal = request
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: NSScroller.preferredScrollerStyleDidChangeNotification
+                )
+            ) { _ in
+                scrollerWidth = AlbumGridNSScrollView.scrollerWidth
             }
             .onChange(of: reveal) { _, reveal in
                 // The reveal that ends has no row to wait for.
