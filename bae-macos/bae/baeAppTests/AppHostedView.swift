@@ -90,14 +90,18 @@ extension AppHostedView {
         what: String,
         probe: (@escaping (Value) -> Void) -> some View
     ) async throws -> Value {
-        var read: Value?
+        let read = Recorded<Value?>(nil)
         try await SnapshotTestSupport.withHostedWindow(
-            service.installEnvironment(probe { read = $0 }),
+            service.installEnvironment(
+                probe { value in read.change { $0 = value } }
+            ),
             size: NSSize(width: 10, height: 10)
         ) { _, _ in
-            try await Wait.until(what) { read != nil }
+            try await Wait.until(what) { read.value != nil }
         }
-        guard let read else { preconditionFailure("the probe read a value") }
-        return read
+        guard let value = read.value else {
+            preconditionFailure("the probe read a value")
+        }
+        return value
     }
 }
