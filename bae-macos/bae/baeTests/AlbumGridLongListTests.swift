@@ -75,8 +75,7 @@ struct AlbumGridLongListTests {
 
         let rows = try #require(
             AlbumGridRows(
-                layout: layout,
-                metrics: metrics,
+                fit: AlbumGridFit(metrics: metrics) { _ in layout },
                 heights: AlbumGridRowHeights(
                     cardText: 60,
                     cardTextWithoutArtists: 44,

@@ -5,8 +5,7 @@ import SwiftUI
 /// What the grid's SwiftUI side gives its document: the slots, the columns
 /// they stand in, the views that draw them, and the heading above them.
 struct AlbumGridInput {
-    let layout: AlbumGridLayout
-    let metrics: AlbumGridMetrics
+    let fit: AlbumGridFit
     /// The library's heading above the grid, collapsed by the share it is
     /// given, 0 at its full size and 1 collapsed.
     let heading: (CGFloat) -> AnyView
@@ -131,7 +130,7 @@ final class AlbumGridDocumentView: NSView {
         guard let viewport, let input, let scrollView = enclosingScrollView,
             !viewport.awaitsInput
         else { return }
-        let metrics = input.metrics
+        let metrics = input.fit.metrics
 
         viewport.area = area
         probes.measure(
@@ -139,11 +138,7 @@ final class AlbumGridDocumentView: NSView {
             cardWidth: metrics.cardWidth,
             hosted: hosted
         )
-        let rows = AlbumGridRows(
-            layout: input.layout,
-            metrics: metrics,
-            heights: viewport.heights
-        )
+        let rows = AlbumGridRows(fit: input.fit, heights: viewport.heights)
         // A new column count moves the cards on the spring from where they
         // stand, also while an earlier motion still runs. While the side pane
         // moves, its own motion carries the column change.
@@ -153,7 +148,7 @@ final class AlbumGridDocumentView: NSView {
         {
             viewport.animated(.own, armed: true) {}
         }
-        viewport.lay(rows, of: input.layout, albumPlace: input.albumPlace)
+        viewport.lay(rows, of: input.fit.layout, albumPlace: input.albumPlace)
 
         beginPendingMotion(rows: rows, input: input, viewport: viewport)
         let reached = progress(viewport)
@@ -196,7 +191,8 @@ final class AlbumGridDocumentView: NSView {
         self.pending = nil
         if let rows,
             pending.rows != rows
-                || pending.metrics?.leadingInset != input.metrics.leadingInset
+                || pending.metrics?.leadingInset
+                    != input.fit.metrics.leadingInset
         {
             startMotion(
                 pending,
@@ -262,7 +258,8 @@ final class AlbumGridDocumentView: NSView {
         drawnInput = inputCount
         var kept: Set<AlbumGridCell.Identity> = []
         let built =
-            rows.map { $0.slots(of: input.layout, in: placed.builtSpan) } ?? []
+            rows.map { $0.slots(of: input.fit.layout, in: placed.builtSpan) }
+            ?? []
         for slot in built {
             kept.insert(slot.id)
             let view: AlbumGridSlotView
@@ -279,7 +276,7 @@ final class AlbumGridDocumentView: NSView {
             }
             let to = documentFrame(
                 slot.frame,
-                metrics: input.metrics,
+                metrics: input.fit.metrics,
                 shift: shift
             )
             if let motion {

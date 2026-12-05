@@ -41,8 +41,7 @@ struct AlbumGridRowsTests {
     ) throws -> AlbumGridRows {
         try #require(
             AlbumGridRows(
-                layout: layout,
-                metrics: metrics,
+                fit: AlbumGridFit(metrics: metrics) { _ in layout },
                 heights: AlbumGridRowHeights(
                     cardText: cardText,
                     cardTextWithoutArtists: cardTextWithoutArtists,
@@ -89,8 +88,7 @@ struct AlbumGridRowsTests {
     func noRowsUnmeasured() {
         #expect(
             AlbumGridRows(
-                layout: layout(count: 10),
-                metrics: metrics,
+                fit: AlbumGridFit(metrics: metrics) { _ in layout(count: 10) },
                 heights: AlbumGridRowHeights()
             ) == nil
         )
@@ -132,8 +130,7 @@ struct AlbumGridRowsTests {
         let layout = layout(count: 5, sections: sections)
         #expect(
             AlbumGridRows(
-                layout: layout,
-                metrics: metrics,
+                fit: AlbumGridFit(metrics: metrics) { _ in layout },
                 heights: AlbumGridRowHeights(
                     cardText: cardText,
                     cardTextWithoutArtists: cardTextWithoutArtists
@@ -262,8 +259,7 @@ struct AlbumGridAnchorTests {
             }
         )
         let rows = AlbumGridRows(
-            layout: layout,
-            metrics: metrics,
+            fit: AlbumGridFit(metrics: metrics) { _ in layout },
             heights: AlbumGridRowHeights(
                 cardText: 60,
                 cardTextWithoutArtists: 44,

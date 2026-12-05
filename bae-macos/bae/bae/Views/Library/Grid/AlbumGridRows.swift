@@ -20,6 +20,23 @@ struct AlbumGridRowHeights: Equatable {
     var details: [String: CGFloat] = [:]
 }
 
+/// The grid's slots and the sizes of its columns at one column count: the
+/// metrics give the column count, and the layout is built at it.
+struct AlbumGridFit {
+    let metrics: AlbumGridMetrics
+    let layout: AlbumGridLayout
+
+    /// The fit of `metrics`, with the layout `layout` builds at their
+    /// column count.
+    init(
+        metrics: AlbumGridMetrics,
+        layout: (_ columnCount: Int) -> AlbumGridLayout
+    ) {
+        self.metrics = metrics
+        self.layout = layout(metrics.columnCount)
+    }
+}
+
 /// Where each row of the album grid lies in its content, worked out from
 /// the rows' heights, so that every row has one place however far the grid
 /// is from it, and a scroll to a slot lands on it.
@@ -81,18 +98,12 @@ struct AlbumGridRows: Equatable {
     /// Nil until the grid has measured a card, with and without its artist
     /// line, and a heading when it shows one. The layout says whether a card
     /// shows an artist line, whether or not its row has loaded.
-    init?(
-        layout: AlbumGridLayout,
-        metrics: AlbumGridMetrics,
-        heights: AlbumGridRowHeights
-    ) {
+    init?(fit: AlbumGridFit, heights: AlbumGridRowHeights) {
         guard let cardText = heights.cardText,
             let cardTextWithoutArtists = heights.cardTextWithoutArtists
         else { return nil }
-        precondition(
-            layout.shape.columnCount == metrics.columnCount,
-            "the layout and the metrics have one column count"
-        )
+        let layout = fit.layout
+        let metrics = fit.metrics
         let heading: CGFloat
         switch layout.shape.groups {
         case .sections(let groups) where !groups.sections.isEmpty:

@@ -189,15 +189,16 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 width: columnsWidth ?? contentRest.width,
                 fullWidth: fullWidth
             )
-            let layout = cells(columnCount: metrics.columnCount)
             // swiftlint:disable:next redundant_discardable_let
             let _ = connectViewport()
             AlbumGridView(
                 viewport: viewport,
                 clock: clock,
                 input: AlbumGridInput(
-                    layout: layout,
-                    metrics: metrics,
+                    fit: AlbumGridFit(
+                        metrics: metrics,
+                        layout: cells(columnCount:)
+                    ),
                     heading: heading,
                     albumPlace: keptPlace,
                     slot: { cell in AnyView(slot(cell, metrics: metrics)) },
