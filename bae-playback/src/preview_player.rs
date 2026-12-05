@@ -132,6 +132,14 @@ pub(crate) struct PreviewPlayer {
 /// format it decodes to, and the buffer its bytes stream through. A seek
 /// rebuilds the pipeline over exactly this — the buffer included, so the reader
 /// is not restarted.
+/// How a preview's pipeline starts: from the beginning, or after a seek, which
+/// carries the position and the hold that keeps the old decoder's chunks until
+/// the new decoder is ready.
+enum PreviewStart {
+    Fresh,
+    Seek { position: StreamPosition, hold: bae_audio::sparse_buffer::SeekHold },
+}
+
 #[derive(Clone)]
 struct PreviewSource {
     target: PreviewTarget,
@@ -275,9 +283,8 @@ impl PreviewPlayer {
                     channels: probe.channels.get(),
                     buffer,
                 },
-                None,
+                PreviewStart::Fresh,
                 false,
-                None,
                 audio_device,
             )
             .await;
@@ -346,7 +353,12 @@ impl PreviewPlayer {
         active.pipeline.shutdown_for_seek(&self.diagnostics, std::slice::from_ref(&buffer)).await;
 
         let started = self
-            .start_streaming(source, Some(position), was_paused, Some(seek_hold), audio_device)
+            .start_streaming(
+                source,
+                PreviewStart::Seek { position, hold: seek_hold },
+                was_paused,
+                audio_device,
+            )
             .await;
 
         // The rebuild failed: the old pipeline is torn down and `start_streaming`
@@ -498,14 +510,13 @@ impl PreviewPlayer {
     }
 
     /// Build and start the shared streaming pipeline for a preview. Shared by
-    /// `play` (`seek_to=None`) and `seek`. On success installs the `ActivePreview`
+    /// `play` (`PreviewStart::Fresh`) and `seek`. On success installs the `ActivePreview`
     /// and returns true; on failure cancels the buffer and returns false.
     async fn start_streaming(
         &mut self,
         source: PreviewSource,
-        seek_to: Option<StreamPosition>,
+        start: PreviewStart,
         paused: bool,
-        seek_hold: Option<bae_audio::sparse_buffer::SeekHold>,
         audio_device: &dyn AudioOutputDevice,
     ) -> bool {
         if self.audio_output.is_none() {
@@ -526,6 +537,10 @@ impl PreviewPlayer {
 
         // The offset is relative to the selected source window. No recorded
         // landing byte exists for an unimported file, so the decoder sample-seeks.
+        let (seek_to, seek_hold) = match start {
+            PreviewStart::Fresh => (None, None),
+            PreviewStart::Seek { position, hold } => (Some(position), Some(hold)),
+        };
         let start_offset = seek_to.map_or(0, |position| position.frames(source.sample_rate));
         let decode = StreamDecodeParams::new(
             vec![SegmentDecodeParams::new(
