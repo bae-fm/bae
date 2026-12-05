@@ -106,11 +106,17 @@ final class AlbumGridDocumentView: NSView {
         pending?.armed = true
     }
 
-    func tick() {
+    /// A tick of the clock at `time` lays the grid out at it. The first tick
+    /// after a motion's first layout begins the motion's spring at the
+    /// tick's time; the pane's motion begins with the pane's own first tick.
+    func tick(at time: CFTimeInterval) {
         #if DEBUG
             let began = CACurrentMediaTime()
             defer { recorder?.tick(began: began) }
         #endif
+        if lateStart.frameCame(), let current = motion, current.kind != .pane {
+            motion = current.begun(at: time)
+        }
         gridView?.needsLayout = true
         gridView?.layoutSubtreeIfNeeded()
     }
@@ -209,18 +215,12 @@ final class AlbumGridDocumentView: NSView {
     /// How far the running animated change has come, 1 with none; ends it
     /// once its spring has settled.
     private func progress(_ viewport: AlbumGridViewport) -> CGFloat {
-        guard var current = motion else { return 1 }
-        // A detail's motion begins with this frame; the pane's began with the
-        // pane's own first frame, which this frame may follow.
-        if lateStart.layoutRan(), current.kind != .pane {
-            return 0
-        }
-        if lateStart.frameCame(), current.kind != .pane {
-            // A pass that no tick runs reads the time of the clock's last
-            // tick or refresh, which a long first layout leaves far behind:
-            // the spring begins no earlier than now.
-            current = current.begun(at: max(clock.time, CACurrentMediaTime()))
-            motion = current
+        guard let current = motion else { return 1 }
+        // A detail's motion begins with the tick after this layout; the
+        // pane's began with the pane's own first frame, which this frame may
+        // follow. Until that tick, no pass moves the slots.
+        let firstLayout = lateStart.layoutRan()
+        if current.kind != .pane, firstLayout || lateStart.awaitsFrame {
             return 0
         }
         // The pane's motion ends with the window's pane track, which the

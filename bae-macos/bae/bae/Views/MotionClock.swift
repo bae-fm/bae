@@ -98,6 +98,10 @@ struct LateStart {
         return true
     }
 
+    /// Whether the first layout has run and the frame after it has not
+    /// come.
+    var awaitsFrame: Bool { phase == .awaitsFrame }
+
     /// A frame comes: whether it is the one after the first layout, which
     /// the spring begins at.
     mutating func frameCame() -> Bool {

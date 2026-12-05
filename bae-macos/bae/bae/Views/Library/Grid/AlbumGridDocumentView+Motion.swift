@@ -163,8 +163,8 @@ extension AlbumGridDocumentView {
             distance: distance
         )
         lateStart.begin()
-        clock.follow(self) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+        clock.follow(self) { [weak self] time in
+            MainActor.assumeIsolated { self?.tick(at: time) }
         }
     }
 }
