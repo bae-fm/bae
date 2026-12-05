@@ -347,6 +347,31 @@ async fn a_failed_files_bytes_never_count() {
     })
     .await
     .unwrap_or_else(|_| panic!("the pin counts {at_hold} bytes at the hold: {seen:?}"));
+    // The pin counts the first file whole once its bytes have all arrived,
+    // before its download checks, syncs and keeps the copy, and the failing
+    // download's failure drops the pin's downloads still running: the failing
+    // one goes on only once the first has ended. A watch's first read names
+    // every file in flight, so a fresh one tells whether the first still is.
+    let mut ends = manager.store.subscribe_download_file_transfers();
+    let mut whole_in_flight = true;
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        while whole_in_flight {
+            for change in ends.next().await.unwrap() {
+                match change {
+                    coven::TransferChange::Reset(all) => {
+                        whole_in_flight = all.contains_key(&whole.id());
+                    }
+                    coven::TransferChange::Removed { file, end } if file == whole.id() => {
+                        assert_eq!(end, coven::TransferEnd::Finished, "the first file's download");
+                        whole_in_flight = false;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    })
+    .await
+    .expect("the first file's download ends");
 
     resume.send(()).unwrap();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
