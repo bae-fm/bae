@@ -7,15 +7,11 @@ import SwiftUI
 struct FormerDevices: View {
     let member: BridgeMember
 
-    @State
-    private var isOpen = false
-
     var body: some View {
         if member.formerDeviceCount > 0 {
             IosSection {
                 IosDisclosure(
-                    Text("Removed devices (\(Int(member.formerDeviceCount)))"),
-                    isOpen: $isOpen
+                    Text("Removed devices (\(Int(member.formerDeviceCount)))")
                 ) {
                     ForEach(member.formerDevices, id: \.id) { device in
                         IosRow(

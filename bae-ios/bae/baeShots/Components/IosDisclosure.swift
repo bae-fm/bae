@@ -14,7 +14,7 @@ extension ShotScene {
     ]
 
     private static func disclosure(isOpen: Bool) -> some View {
-        IosDisclosure(Text("Removed devices (2)"), isOpen: .constant(isOpen)) {
+        IosDisclosure(Text("Removed devices (2)"), startsOpen: isOpen) {
             IosRow(Text("Tablet"))
             IosRow(Text("Laptop"))
         }

@@ -4,20 +4,22 @@ import SwiftUI
 /// A disclosure group in its own list, as SwiftUI's `DisclosureGroup` draws
 /// one in an inset grouped list: the row with its `label` and the chevron in
 /// the accent at its end, pointing forward while closed and down while open.
-/// The rows it shows (the children) follow in the same list.
+/// The rows it shows (the children) follow in the same list. The disclosure
+/// keeps whether it is open, which nothing else reads.
 struct IosDisclosure<Children: View>: View {
     private let label: Text
-    @Binding
+    @State
     private var isOpen: Bool
     private let children: Children
 
+    /// A disclosure that starts closed, or open when `startsOpen`.
     init(
         _ label: Text,
-        isOpen: Binding<Bool>,
+        startsOpen: Bool = false,
         @ViewBuilder children: () -> Children
     ) {
         self.label = label
-        self._isOpen = isOpen
+        self._isOpen = State(initialValue: startsOpen)
         self.children = children()
     }
 
