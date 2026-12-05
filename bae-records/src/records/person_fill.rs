@@ -106,6 +106,8 @@ pub(super) fn records_of(person: &DbPerson) -> PersonRecords {
 /// it fetches Discogs' picture, which it does for a person who keeps none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FillTarget {
+    /// The person's id in the library.
+    pub person_id: String,
     pub name: String,
     pub records: PersonRecords,
     pub picture: bool,
@@ -118,6 +120,7 @@ impl FillTarget {
     fn new_person(person: &DbPerson) -> Option<Self> {
         let records = records_of(person);
         (!records.is_empty()).then(|| Self {
+            person_id: person.id.clone(),
             name: person.name.clone(),
             picture: records.discogs.is_some(),
             records,
@@ -165,18 +168,13 @@ impl Records {
             .read_coven(move |sql| {
                 let resolved =
                     PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)?;
-                let keeping = super::image_writes::people_keeping_pictures(
-                    &sql,
-                    resolved.people_to_fill().map(|person| person.id.as_str()),
-                )?;
-                let mut targets = Vec::new();
-                for person in resolved.people_to_fill() {
-                    let mut target = FillTarget::new_person(person)
-                        .expect("a person the write fills links a record");
-                    target.picture &= !keeping.contains(&person.id);
-                    targets.push(target);
-                }
-                Ok(targets)
+                Ok(resolved
+                    .people_to_fill()
+                    .map(|person| {
+                        FillTarget::new_person(person)
+                            .expect("a person the write fills links a record")
+                    })
+                    .collect())
             })
             .await
     }
@@ -211,9 +209,8 @@ impl Records {
                     return Ok(None);
                 }
                 *held = Some(record_id);
-                let picture = records.discogs.is_some()
-                    && !super::image_writes::keeps_person_picture(&sql, &person_id)?;
-                Ok(Some(FillTarget { name, records, picture }))
+                let picture = records.discogs.is_some();
+                Ok(Some(FillTarget { person_id, name, records, picture }))
             })
             .await
     }
@@ -226,8 +223,18 @@ impl Records {
     pub async fn fetch_people_fills(
         &self,
         fetcher: &PersonFetcher,
-        targets: Vec<FillTarget>,
+        mut targets: Vec<FillTarget>,
     ) -> Result<PeopleFills, FillFetchError> {
+        let ids: Vec<String> = targets.iter().map(|target| target.person_id.clone()).collect();
+        let keeping = self
+            .store
+            .read_coven(move |sql| {
+                super::image_writes::people_keeping_pictures(&sql, ids.iter().map(String::as_str))
+            })
+            .await?;
+        for target in &mut targets {
+            target.picture &= !keeping.contains(&target.person_id);
+        }
         let mut people = Vec::with_capacity(targets.len());
         for target in targets {
             people.push(fetch_target(fetcher, target, FillReach::WithMemberships).await?);

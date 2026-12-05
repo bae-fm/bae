@@ -321,10 +321,8 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
                         }
                         linked.fill_missing(&credit);
                         let gains = gains_a_record(&own, &linked);
-                        if gains || gained_records.iter().any(|gained| gained.id == id) {
-                            stage_person_update(&mut gained_records, linked.clone());
-                        }
-                        stage_person_update(&mut external_id_updates, linked);
+                        stage_person_update(&mut gained_records, linked.clone(), gains);
+                        stage_person_update(&mut external_id_updates, linked, true);
                         id
                     }
                     Holder::New(pending) => {
@@ -604,7 +602,7 @@ fn merge_into(
     for id in ids.iter_mut().filter(|id| **id == absorbed.id) {
         *id = survivor.to_string();
     }
-    gained_records.retain(|gained| gained.id != absorbed.id);
+    remove_pending_people(gained_records, ids, std::slice::from_ref(&absorbed), survivor);
     if !merges.iter().any(|merge| merge.absorbed.id == absorbed.id) {
         merges.push(PersonIdMerge { survivor: survivor.to_string(), absorbed });
     }
@@ -614,10 +612,13 @@ fn merge_into(
     clippy::read_pick,
     reason = "kept finding: finds the staged update of the artist among this write's staged updates"
 )]
-fn stage_person_update(staged_updates: &mut Vec<DbPerson>, artist: DbPerson) {
+/// Stage `artist` over its staged update; with none staged, stage it only
+/// when `adds`.
+fn stage_person_update(staged_updates: &mut Vec<DbPerson>, artist: DbPerson, adds: bool) {
     match staged_updates.iter_mut().find(|staged| staged.id == artist.id) {
         Some(staged) => *staged = artist,
-        None => staged_updates.push(artist),
+        None if adds => staged_updates.push(artist),
+        None => {}
     }
 }
 
