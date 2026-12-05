@@ -18,8 +18,8 @@
 //!
 //! A seek replaces its decoder, and the new decoder's reader reads the file's
 //! header, and for some formats its end, before it jumps to where it plays. The
-//! chunks the last reader to close kept stay kept until a reader is inside them,
-//! so the seek finds what the buffer held.
+//! chunks the last reader to close kept stay kept until a reader plays inside
+//! them, so the seek finds what the buffer held.
 //!
 //! Memory is bounded: at most `behind + high` chunks for each reader and for the
 //! last closed one, plus the head, the pinned end and the hinted runs.
@@ -148,7 +148,7 @@ pub(crate) struct BufferPolicy {
     in_flight: Vec<FetchRun>,
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
-    /// What the last reader to close kept, until a reader is inside it: a seek
+    /// What the last reader to close kept, until a reader plays inside it: a seek
     /// replaces its decoder, whose new reader reads the header at the file's
     /// start (and for some formats its end) before it jumps, and the new reader
     /// finds the chunks the seek bar showed as buffered. Another close replaces it.
@@ -236,12 +236,16 @@ impl BufferPolicy {
         actions
     }
 
-    /// The retained chunks end once a reader is inside them: its own window
-    /// keeps what it needs. A new decoder's reader first reads the file's header
-    /// and may read its end, outside them, before it jumps to where it plays.
+    /// The retained chunks end once a reader plays inside them: its own window
+    /// keeps what it needs. A new decoder's reader first probes the file, reading
+    /// its header (the head) and for some formats its end (the last window), before
+    /// it jumps to where it plays; those positions are not where it plays.
     fn release_retained(&mut self) {
         let Some(retained) = &self.retained else { return };
-        if self.readers.values().any(|reader| retained.contains(&reader.at)) {
+        let probing =
+            |at: u64| at < self.shape.head || at >= self.shape.total.saturating_sub(self.shape.run);
+        if self.readers.values().any(|reader| retained.contains(&reader.at) && !probing(reader.at))
+        {
             self.retained = None;
         }
     }

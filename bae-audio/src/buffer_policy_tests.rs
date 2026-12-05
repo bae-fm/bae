@@ -453,13 +453,17 @@ fn a_reader_closing_after_the_new_one_opened_in_the_header_still_leaves_its_chun
 #[test]
 fn a_new_reader_reading_the_files_end_first_keeps_what_the_closed_reader_held() {
     let mut model = Model::new();
-    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
+    // The closed reader was near the end, so what it kept includes the file's last chunk.
+    let near_end = TOTAL_CHUNKS - 10;
+    model.step(Event::Ceiling { reader: 0, at: near_end, end: TOTAL_CHUNKS });
     model.settle();
     model.step(Event::Closed { reader: 0 });
     model.step(Event::Moved { reader: 1, at: 0 });
     model.step(Event::Moved { reader: 1, at: TOTAL_CHUNKS - 1 });
     model.settle();
     model.step(Event::Moved { reader: 1, at: 0 });
-    let actions = model.step(Event::Moved { reader: 1, at: 110 });
+    model.settle();
+    let actions = model.step(Event::Moved { reader: 1, at: near_end + 2 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+    assert_eq!(model.policy.retained_len(), 0);
 }
