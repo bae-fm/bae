@@ -49,9 +49,12 @@ internal fun BridgeFetchedSource.siteName(): String {
 /** The names of sources on one line, the last after "or" ("Wikipedia or Discogs"). */
 @Composable
 internal fun List<String>.orLine(): String {
-    val context = LocalContext.current
     val last = lastOrNull() ?: return ""
-    return if (size == 1) last else context.getString(R.string.source_names_or, context.namesLine(dropLast(1)), last)
+    return if (size == 1) {
+        last
+    } else {
+        stringResource(R.string.source_names_or, LocalContext.current.namesLine(dropLast(1)), last)
+    }
 }
 
 /**
