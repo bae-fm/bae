@@ -102,9 +102,11 @@ struct IosRowLongPress: UIViewRepresentable {
                     .filter { $0 !== self && $0.state != .possible }
                     .map { "\(type(of: $0)) state \($0.state.rawValue)" }
                     .joined(separator: ", ")
-                let offset = (view as? UIScrollView)?.contentOffset.y ?? -1
+                let offset =
+                    (view as? UIScrollView).map { "scroll offset \($0.contentOffset.y)" }
+                    ?? "no scroll view"
                 logger.debug(
-                    "The system cancels the touch on the row; scroll offset \(offset); recognizers past possible: \(others)"
+                    "The system cancels the touch on the row; \(offset); recognizers past possible: \(others)"
                 )
             }
             super.touchesCancelled(touches, with: event)
