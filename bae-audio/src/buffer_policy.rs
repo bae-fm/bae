@@ -283,7 +283,8 @@ impl BufferPolicy {
     /// The chunks the policy keeps, as runs that may overlap.
     fn keep_ranges(&self) -> Vec<Range<u64>> {
         let shape = &self.shape;
-        let mut keep = vec![0..shape.head.min(shape.total)];
+        let mut keep = Vec::new();
+        keep.push(0..shape.head.min(shape.total));
         keep.extend(self.end.clone());
         keep.extend(self.hints.iter().cloned());
         for reader in self.readers.values() {

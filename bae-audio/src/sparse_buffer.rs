@@ -394,7 +394,8 @@ impl SparseStreamingBuffer {
         }
         let end = offset + bytes.len() as u64;
         assert!(
-            offset % CHUNK_SIZE == 0 && (end % CHUNK_SIZE == 0 || end == self.total_size),
+            offset.is_multiple_of(CHUNK_SIZE)
+                && (end.is_multiple_of(CHUNK_SIZE) || end == self.total_size),
             "a fixture lands whole chunks: {offset}..{end} of {} bytes",
             self.total_size
         );
