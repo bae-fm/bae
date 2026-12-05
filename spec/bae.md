@@ -522,9 +522,10 @@ that crosses back puts the same card or detail at the top again.
 When the person opens or closes the side pane, the album grid lays its columns
 out for the width it has once the pane stops, as soon as the pane starts to
 move. Every card moves and resizes to its final place on the pane's own
-animation, and the album the person last scrolled to the top keeps its place on
-screen, so that after the pane opens and closes, the grid shows the same albums
-in the same places as before. When the pane stops, the grid scrolls to the place
+animation, and the album the grid keeps on top keeps its place on screen: the
+album the person last opened or closed, or, once they have scrolled since, the
+album they scrolled to the top. After the pane opens and closes, the grid shows
+the same albums in the same places as before. When the pane stops, the grid scrolls to the place
 of the album it keeps on top in the new columns, in the same frame in which its
 rows take their places. When the grid finds no place for that album, it logs a
 warning that names its slot and leaves the scroll where it is. While the pane
