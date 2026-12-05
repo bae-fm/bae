@@ -199,18 +199,11 @@ enum HostedInput {
         let window = try #require(control.window)
         try autoreleasepool {
             NSApp.postEvent(
-                try #require(
-                    NSEvent.mouseEvent(
-                        with: .leftMouseUp,
-                        location: point,
-                        modifierFlags: modifiers,
-                        timestamp: ProcessInfo.processInfo.systemUptime,
-                        windowNumber: 0,
-                        context: nil,
-                        eventNumber: 0,
-                        clickCount: 1,
-                        pressure: 0
-                    )
+                try mouseEvent(
+                    .leftMouseUp,
+                    at: point,
+                    in: nil,
+                    modifiers: modifiers
                 ),
                 atStart: true
             )
@@ -251,21 +244,23 @@ enum HostedInput {
         }
     }
 
+    /// A mouse event at `point` in `window`, which it marks as pressed, or
+    /// with no window for `nil`, at `point` as given.
     private static func mouseEvent(
         _ type: NSEvent.EventType,
         at point: NSPoint,
-        in window: NSWindow,
+        in window: NSWindow?,
         count: Int = 1,
         modifiers: NSEvent.ModifierFlags = []
     ) throws -> NSEvent {
-        pressed(window)
+        if let window { pressed(window) }
         return try #require(
             NSEvent.mouseEvent(
                 with: type,
                 location: point,
                 modifierFlags: modifiers,
                 timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber,
+                windowNumber: window?.windowNumber ?? 0,
                 context: nil,
                 eventNumber: 0,
                 clickCount: count,
