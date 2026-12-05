@@ -173,8 +173,13 @@ extension GridWindow {
                 let remaining = end(of: pass) - pass.offset
                 if remaining < 1 { break }
                 // The first turn only learns the scale: a turn that is too
-                // long scrolls past the end.
-                let delta = remaining * (step == 0 ? 0.7 : 0.97) / scale
+                // long scrolls past the end. The wheel turns by whole pixels,
+                // and a turn of none moves nothing.
+                let delta = max(
+                    1,
+                    (remaining * (step == 0 ? 0.7 : 0.97) / scale)
+                        .rounded(.down)
+                )
                 try await scroll(by: delta)
                 let moved = try last().offset - pass.offset
                 if moved > 1 { scale = moved / delta }
