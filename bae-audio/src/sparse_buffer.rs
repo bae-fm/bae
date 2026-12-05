@@ -410,6 +410,14 @@ impl SparseStreamingBuffer {
         self.step(&mut inner, Event::Window { window }, None);
     }
 
+    /// Tell the buffer a seek is replacing the decoder of its reader, before the
+    /// old reader closes: the chunks that reader kept stay held until the new
+    /// decoder sets its track end, so the seek reuses what the buffer holds.
+    pub fn keep_for_seek(&self) {
+        let mut inner = self.state();
+        self.step(&mut inner, Event::Seek, None);
+    }
+
     /// Ask for the bytes `start..start + len`, which a reader will jump to soon,
     /// to be fetched ahead of it and kept until a reader gets there. The fill
     /// fetches them at once, in parallel with the demand for the header the

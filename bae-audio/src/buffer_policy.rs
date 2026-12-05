@@ -18,9 +18,10 @@
 //!
 //! A seek replaces its decoder, and the new decoder's reader reads the file's
 //! header, and for some formats its end, before it jumps to where it plays. The
-//! chunks the last reader to close kept stay kept until a decoder sets a reader's
-//! track end, which it does once it has landed on where it plays, so the seek
-//! finds what the buffer held.
+//! seek tells the buffer ([`Event::Seek`]); the chunks the reader that closes
+//! afterwards kept stay kept until a decoder sets a reader's track end, which it
+//! does once it has landed on where it plays, so the seek finds what the buffer
+//! held. A reader that closes with no seek leaves nothing.
 //!
 //! Memory is bounded: at most `behind + high` chunks for each reader and for the
 //! last closed one, plus the head, the pinned end and the hinted runs.
@@ -102,6 +103,9 @@ pub(crate) enum Event {
     /// A reader at chunk `at` plays until chunk `end` (exclusive), where its
     /// track ends.
     Ceiling { reader: ReaderId, at: u64, end: u64 },
+    /// A seek is replacing the decoder of the buffer's reader. The reader that
+    /// closes next leaves its chunks kept until a decoder sets a track end.
+    Seek,
     /// A reader is gone.
     Closed { reader: ReaderId },
     /// Playback expects a reader to jump to `chunks` soon: fetch them, and
@@ -149,12 +153,15 @@ pub(crate) struct BufferPolicy {
     in_flight: Vec<FetchRun>,
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
-    /// What a reader that closed kept, while no reader knows where it plays: a
-    /// seek replaces its decoder, whose new reader reads the header at the file's
-    /// start (and for some formats its end) before it jumps, and the new reader
-    /// finds the chunks the seek bar showed as buffered. A reader's track end,
-    /// or another close, ends it.
+    /// What the reader that closed during a seek kept, until the seek's new
+    /// decoder sets a track end: the new reader reads the header at the file's
+    /// start (and for some formats its end) before it jumps, and finds the chunks
+    /// the seek bar showed as buffered. The seek says it replaces the decoder; the
+    /// policy does not guess which reader replaces which.
     retained: Option<Range<u64>>,
+    /// A seek is replacing the decoder: until the new one sets a track end, the
+    /// reader that closes leaves its chunks in `retained`.
+    seeking: bool,
 }
 
 impl BufferPolicy {
@@ -167,6 +174,7 @@ impl BufferPolicy {
             hints: Vec::new(),
             end: None,
             retained: None,
+            seeking: false,
         }
     }
 
@@ -189,20 +197,17 @@ impl BufferPolicy {
                 // A decoder sets its reader's track end once it has landed on
                 // where it plays: the probe reads are over, and the reader's own
                 // window keeps what it needs.
+                self.seeking = false;
                 self.retained = None;
                 self.readers
                     .entry(reader)
                     .or_insert(ReaderState { at, ceiling_end: None, filling: false })
                     .ceiling_end = Some(end);
             }
+            Event::Seek => self.seeking = true,
             Event::Closed { reader } => {
                 if let Some(closed) = self.readers.remove(&reader) {
-                    // A reader still probing (no track end yet), or none yet,
-                    // is a seek's new decoder; readers that all know where they
-                    // play have no use for the closed reader's chunks.
-                    let probing = self.readers.values().any(|r| r.ceiling_end.is_none());
-                    self.retained =
-                        (probing || self.readers.is_empty()).then(|| self.reader_keep(&closed));
+                    self.retained = self.seeking.then(|| self.reader_keep(&closed));
                 }
             }
             Event::Hint { chunks } => {

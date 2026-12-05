@@ -584,6 +584,8 @@ fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
     buffer.land(asked[0].chunks.clone(), Bytes::from(chunks(64, b'k')));
     let held = buffer.get_ranges();
     assert_eq!(held, vec![(100 * C, 164 * C)]);
+    // The seek says it replaces the decoder, then the old reader closes.
+    buffer.keep_for_seek();
     drop(old);
     assert_eq!(buffer.get_ranges(), held, "closing the last reader drops nothing");
 

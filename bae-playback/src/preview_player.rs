@@ -339,6 +339,7 @@ impl PreviewPlayer {
         // Shut the old pipeline down — cancelling the decoder and joining it —
         // so the fresh decoder can reuse the retained buffer.
         let active = self.active.take().unwrap();
+        buffer.keep_for_seek();
         active.listener_handle.abort();
         active.pipeline.shutdown_for_seek(&self.diagnostics, std::slice::from_ref(&buffer)).await;
 

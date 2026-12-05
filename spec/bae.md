@@ -6271,12 +6271,11 @@ gets one window ahead. The buffer keeps the file's start while the file is open,
 end when the demuxer reads it as it opens the file. When a track starts deep in
 a file, the buffer fetches the window the decoder reads first beside the
 header, and keeps it until a position reaches it.
-A seek into a range the buffer holds fetches nothing for that range: when a
-position leaves the file while no other position knows where it plays, the
-buffer keeps what that position kept until a decoder sets the end of its track
-for a position, or another position leaves. A seek's new decoder reads the
-file's header, and for some formats its end, before it jumps and sets its
-track's end.
+A seek into a range the buffer holds fetches nothing for that range: a seek
+tells the buffer it replaces the decoder, and the buffer keeps what the old
+decoder's position kept until the new decoder has landed on where it plays. The
+new decoder reads the file's header, and for some formats its end, before it
+jumps. A position that closes with no seek leaves nothing kept.
 
 A track starts at its first sample, and a seek inside a track plays from the
 sample asked for, in every format bae plays: bae uses where import recorded

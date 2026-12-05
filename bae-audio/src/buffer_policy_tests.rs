@@ -208,6 +208,9 @@ fn random_run(seed: u64) {
                     let len = rng.random_range(1..=WINDOW + 1);
                     model.step(Event::PinEnd { chunks: TOTAL_CHUNKS - len..TOTAL_CHUNKS });
                 }
+                53 => {
+                    model.step(Event::Seek);
+                }
                 48 => {
                     model.step(Event::Lost);
                 }
@@ -363,21 +366,6 @@ fn a_fetch_that_lands_outside_the_keep_set_is_not_kept() {
 }
 
 #[test]
-fn a_closed_readers_chunks_drop_when_the_next_reader_closes_without_reaching_them() {
-    let mut model = Model::new();
-    model.step(Event::Moved { reader: 0, at: 100 });
-    model.settle();
-    model.step(Event::Closed { reader: 0 });
-    model.step(Event::Moved { reader: 1, at: 10 });
-    assert!(model.policy.retained_len() > 0, "the closed reader's chunks are kept for a seek");
-
-    // The next reader closes too: its chunks replace the first's.
-    model.settle();
-    model.step(Event::Closed { reader: 1 });
-    assert!(!model.held().iter().any(|run| run.start <= 100 && run.end > 100));
-}
-
-#[test]
 fn lost_chunks_are_fetched_again() {
     let mut model = Model::new();
     model.step(Event::Moved { reader: 0, at: 0 });
@@ -387,97 +375,64 @@ fn lost_chunks_are_fetched_again() {
     assert_eq!(model.outstanding.len(), 1, "the reader's window is fetched again");
 }
 
-#[test]
-fn the_last_closed_readers_chunks_stay_until_the_next_reader_opens() {
+/// A model whose reader 0 plays at `at` with its track end set and has
+/// settled, then a seek begins and reader 0 closes.
+fn closed_during_a_seek(at: u64) -> Model {
     let mut model = Model::new();
-    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
+    model.step(Event::Ceiling { reader: 0, at, end: TOTAL_CHUNKS });
     model.settle();
+    model.step(Event::Seek);
+    model
+}
+
+#[test]
+fn a_reader_closed_by_a_seek_leaves_its_chunks_until_the_new_decoder_sets_its_track_end() {
+    let mut model = closed_during_a_seek(100);
     let held = model.held();
     let actions = model.step(Event::Closed { reader: 0 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
     assert_eq!(model.held(), held);
 
-    // A seek: the next reader opens inside what was held, and fetches nothing.
+    // The new decoder reads the header, then jumps into what was held.
+    model.step(Event::Moved { reader: 1, at: 0 });
+    model.settle();
     let actions = model.step(Event::Moved { reader: 1, at: 120 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
     assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
-    // Once its decoder has found where it plays, the reader's window replaces them.
+    assert!(model.policy.retained_len() > 0);
+
+    // Once its decoder has landed, the reader's own window replaces them.
     model.step(Event::Ceiling { reader: 1, at: 120, end: TOTAL_CHUNKS });
     assert_eq!(model.policy.retained_len(), 0);
-    // Its own window replaces the old set: what lies outside it drops.
-    assert!(model.held().iter().all(|run| run.start >= 120 - model.policy.shape().behind
-        || run.end <= model.policy.shape().head));
 }
 
 #[test]
-fn a_reader_closing_beside_readers_that_know_where_they_play_leaves_nothing() {
-    // A staged next track's reader shares the buffer with its track end set,
-    // as does a seek's new decoder that landed before the old reader closed.
-    let mut model = Model::new();
-    model.step(Event::Ceiling { reader: 1, at: 150, end: TOTAL_CHUNKS });
-    model.step(Event::Moved { reader: 0, at: 100 });
+fn a_new_decoder_that_landed_before_the_old_reader_closed_needs_no_kept_chunks() {
+    let mut model = closed_during_a_seek(100);
+    model.step(Event::Moved { reader: 1, at: 0 });
+    model.step(Event::Ceiling { reader: 1, at: 110, end: TOTAL_CHUNKS });
     model.settle();
     model.step(Event::Closed { reader: 0 });
     assert_eq!(model.policy.retained_len(), 0);
 }
 
 #[test]
-fn a_reader_closing_beside_a_probing_reader_leaves_its_chunks() {
+fn a_staged_readers_track_end_does_not_release_the_chunks_of_a_seek() {
     let mut model = Model::new();
-    model.step(Event::Ceiling { reader: 1, at: 150, end: TOTAL_CHUNKS });
-    model.step(Event::Moved { reader: 2, at: 0 });
-    model.step(Event::Moved { reader: 0, at: 100 });
+    model.step(Event::Ceiling { reader: 2, at: 150, end: TOTAL_CHUNKS });
+    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
     model.settle();
+    model.step(Event::Seek);
     let actions = model.step(Event::Closed { reader: 0 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
     assert!(model.policy.retained_len() > 0);
 }
 
 #[test]
-fn a_new_reader_reading_the_header_keeps_what_the_closed_reader_held_until_it_jumps() {
-    let mut model = Model::new();
-    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
-    model.settle();
-    model.step(Event::Closed { reader: 0 });
-    let held = model.held();
-
-    // The new decoder reads the header at the file's start first.
-    model.step(Event::Moved { reader: 1, at: 0 });
-    model.settle();
-    assert!(held
-        .iter()
-        .all(|run| model.held().iter().any(|now| now.start <= run.start && now.end >= run.end)));
-
-    // Then it jumps into what the buffer held, and fetches nothing there.
-    let actions = model.step(Event::Moved { reader: 1, at: 120 });
-    assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
-    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
-    // Once its decoder has found where it plays, the reader's window replaces them.
-    model.step(Event::Ceiling { reader: 1, at: 120, end: TOTAL_CHUNKS });
-    assert_eq!(model.policy.retained_len(), 0);
-}
-
-#[test]
-fn a_reader_closing_after_the_new_one_opened_in_the_header_still_leaves_its_chunks() {
-    let mut model = Model::new();
-    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
-    model.settle();
-    model.step(Event::Moved { reader: 1, at: 0 });
-    model.settle();
-    let actions = model.step(Event::Closed { reader: 0 });
-    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
-
-    let actions = model.step(Event::Moved { reader: 1, at: 110 });
-    assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
-}
-
-#[test]
-fn a_new_reader_reading_the_files_end_first_keeps_what_the_closed_reader_held() {
-    let mut model = Model::new();
+fn a_new_decoder_probing_the_files_end_keeps_what_the_closed_reader_held() {
     // The closed reader was near the end, so what it kept includes the file's last chunk.
     let near_end = TOTAL_CHUNKS - 10;
-    model.step(Event::Ceiling { reader: 0, at: near_end, end: TOTAL_CHUNKS });
-    model.settle();
+    let mut model = closed_during_a_seek(near_end);
     model.step(Event::Closed { reader: 0 });
     model.step(Event::Moved { reader: 1, at: 0 });
     model.step(Event::Moved { reader: 1, at: TOTAL_CHUNKS - 1 });
@@ -488,4 +443,26 @@ fn a_new_reader_reading_the_files_end_first_keeps_what_the_closed_reader_held() 
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
     model.step(Event::Ceiling { reader: 1, at: near_end + 2, end: TOTAL_CHUNKS });
     assert_eq!(model.policy.retained_len(), 0);
+}
+
+#[test]
+fn a_reader_that_closes_without_a_seek_leaves_nothing() {
+    let mut model = Model::new();
+    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
+    model.step(Event::Moved { reader: 1, at: 0 });
+    model.settle();
+    model.step(Event::Closed { reader: 0 });
+    assert_eq!(model.policy.retained_len(), 0);
+    assert!(!model.held().iter().any(|run| run.start <= 100 && run.end > 100));
+}
+
+#[test]
+fn the_next_close_without_a_seek_replaces_the_chunks_a_seek_kept() {
+    let mut model = closed_during_a_seek(100);
+    model.step(Event::Closed { reader: 0 });
+    model.step(Event::Moved { reader: 1, at: 10 });
+    assert!(model.policy.retained_len() > 0);
+    model.settle();
+    model.step(Event::Closed { reader: 1 });
+    assert!(!model.held().iter().any(|run| run.start <= 100 && run.end > 100));
 }
