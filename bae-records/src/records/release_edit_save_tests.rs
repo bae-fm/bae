@@ -67,6 +67,7 @@ async fn a_save_is_refused_once_the_release_changed_after_the_editor_opened() {
                 None,
                 |_, _| Ok(()),
                 |_| Ok(()),
+                PeopleFillsWrite::default(),
             )
             .await
     };
@@ -121,6 +122,7 @@ async fn save_crediting_a_gone_person(
             None,
             |_, _| Ok(()),
             |_| Ok(()),
+            PeopleFillsWrite::default(),
         )
         .await
 }
@@ -180,6 +182,118 @@ async fn a_save_that_refuses_gone_picks_refuses_a_picked_artist_the_library_no_l
             Err(WriteError::Refused(ReleaseEditRefusal::Identity(IdentityRefusal::PersonGone(id))))
                 if id == GONE_PERSON
         ),
+        "{refused:?}"
+    );
+    assert_eq!(records.get_people_for_album(ALBUM_A).await.unwrap(), before);
+}
+
+/// The Discogs artist a save credits as a new person.
+const NEW_DISCOGS_PERSON: &str = "7001";
+
+/// An editor's fields-only save of release A crediting the album to a new
+/// person who links Discogs artist `NEW_DISCOGS_PERSON`, storing `fills` for
+/// the people it creates.
+async fn save_crediting_a_new_person(
+    records: &Records,
+    fills: PeopleFillsWrite,
+) -> Result<(), ReleaseEditSaveError> {
+    let mut metadata = records.release_metadata_for_test(RELEASE_A).await.unwrap();
+    let now = time::UtcDateTime::now();
+    let person_id = coven::IdSource::new_id(&coven::UuidIds).to_string();
+    metadata.credits = vec![DbPerson {
+        id: person_id.clone(),
+        name: "New Artist".to_string(),
+        sort_name: None,
+        discogs_artist_id: Some(NEW_DISCOGS_PERSON.to_string()),
+        musicbrainz_artist_id: None,
+        created_at: now,
+    }];
+    metadata.picked = Vec::new();
+    metadata.album_people = vec![DbAlbumPerson::new(&coven::UuidIds, ALBUM_A, &person_id, 0, now)];
+    records
+        .save_release_edit_atomic(
+            ReleaseEditPlan {
+                change: None,
+                write: ReleaseEditWrite::Fields(metadata),
+                album_fields: AlbumFields::Written,
+            },
+            GonePicks::Refuse,
+            |_| Ok(Ok(())),
+            |_| Ok(None),
+            None,
+            |_, _| Ok(()),
+            |_| Ok(()),
+            fills,
+        )
+        .await
+}
+
+/// A save that creates a person who links a catalog record stores what was
+/// fetched for them in the same write.
+#[tokio::test]
+async fn a_save_stores_the_data_fetched_for_the_people_it_creates() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    crate::test_fixtures::album_with_tracks(
+        &records,
+        (ALBUM_A, "Album Title"),
+        RELEASE_A,
+        &[(TRACK_A, "Track Title")],
+    )
+    .await;
+    let fetched = bae_catalogs::person_fill::FetchedPerson {
+        records: bae_catalogs::person_fill::PersonRecords {
+            musicbrainz: None,
+            discogs: Some(NEW_DISCOGS_PERSON.to_string()),
+        },
+        fill: bae_catalogs::person_fill::PersonFill {
+            texts: vec![bae_catalogs::person_fill::FilledText {
+                language: "en".to_string(),
+                bio: Some(bae_catalogs::person_fill::FilledBio {
+                    text: "Discogs says so.".to_string(),
+                    source: bae_catalogs::person_fill::BioSource::Discogs,
+                }),
+                links: Vec::new(),
+            }],
+            ..Default::default()
+        },
+        picture: None,
+    };
+    let fills = PeopleFillsWrite::new(
+        super::person_fill::PeopleFills { people: vec![fetched], members: Vec::new() },
+        &coven::UuidIds,
+        time::UtcDateTime::now(),
+    );
+
+    save_crediting_a_new_person(&records, fills).await.expect("the save writes the credit");
+
+    let credits = records.get_people_for_album(ALBUM_A).await.unwrap();
+    let [credit] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
+    let texts = crate::test_fixtures::person_fills::texts_of(&db, &credit.artist.id).await;
+    let bios: Vec<_> =
+        texts.iter().map(|text| (text.language.as_str(), text.bio.as_deref())).collect();
+    assert_eq!(bios, [("en", Some("Discogs says so."))]);
+}
+
+/// A save refuses, writing nothing, when it would create a person bae
+/// fetched no data for: the library's people changed after the fetch.
+#[tokio::test]
+async fn a_save_creating_a_person_it_fetched_nothing_for_is_refused() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(crate::test_fixtures::TEST_SCHEMA).await;
+    let records = crate::test_fixtures::test_records(&db);
+    crate::test_fixtures::album_with_tracks(
+        &records,
+        (ALBUM_A, "Album Title"),
+        RELEASE_A,
+        &[(TRACK_A, "Track Title")],
+    )
+    .await;
+    let before = records.get_people_for_album(ALBUM_A).await.unwrap();
+
+    let refused = save_crediting_a_new_person(&records, PeopleFillsWrite::default()).await;
+
+    assert!(
+        matches!(&refused, Err(WriteError::Refused(ReleaseEditRefusal::PeopleChanged))),
         "{refused:?}"
     );
     assert_eq!(records.get_people_for_album(ALBUM_A).await.unwrap(), before);

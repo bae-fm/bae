@@ -49,6 +49,7 @@ mod document;
 mod downloads;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod fixture;
+mod person_fills;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use fixture::{
     FixtureAlbum, FixturePlaying, FixturePlayingAudio, FixturePlayingTrack, LibraryFixture,
@@ -248,6 +249,14 @@ pub enum LibraryError {
     /// The image picked for an artist's picture cannot be decoded or resized.
     #[error("the artist picture failed: {detail}")]
     PictureImage { detail: String },
+    /// Discogs' picture of a person a write fills could not be fetched, so
+    /// the write wrote nothing.
+    #[error(transparent)]
+    PersonPicture(bae_catalogs::person_fill::PictureFetchError),
+    /// The people a write creates or links are not the people bae fetched
+    /// the data of before the write: another write changed them meanwhile.
+    #[error("the library's people changed while their data was fetched")]
+    PeopleChanged,
     /// Making a release local again failed; coven removed what the call
     /// made, so the release stays in the cloud.
     #[error("make release local: {0}")]
@@ -483,6 +492,8 @@ impl LibraryError {
                 write_error_category(error, person_edit_refusal_category)
             }
             LibraryError::PictureImage { .. } => C::Config,
+            LibraryError::PersonPicture(error) => person_fills::person_picture_category(error),
+            LibraryError::PeopleChanged => C::ChangedMeanwhile,
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {
                 write_error_category(error, image_write_refusal_category)
@@ -922,8 +933,11 @@ pub struct LibraryManager {
     tiles: bae_pictures::tile_cache::PictureTiles,
     /// Session cache of provider image responses, keyed by URL. Candidate
     /// preparation and library images own their bytes independently.
-    #[cfg(desktop)]
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    /// The catalogs a write that creates people asks what they are filled
+    /// with, which import's services ask too.
+    #[cfg(desktop)]
+    catalogs: bae_import::CatalogSessions,
     /// Where import reads a catalog release, which import's services hold
     /// too.
     #[cfg(desktop)]

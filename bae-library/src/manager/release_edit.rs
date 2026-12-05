@@ -139,6 +139,10 @@ impl LibraryManager {
     /// what the save does. The same write reads the release as this save
     /// wrote it, and the method returns the form opened on that.
     ///
+    /// Before the write, the save fetches what the sources give each person
+    /// it creates who links a catalog record, and the write stores it (§2.3,
+    /// "A person's data"). A picture that can't be fetched fails the save.
+    ///
     /// Refused with [`LibraryError::ReleaseEditStale`], writing nothing, when
     /// the library no longer holds the release as the form opened on it, or
     /// holds anything the save read differently by the time it writes. The
@@ -211,6 +215,8 @@ impl LibraryManager {
         let saved = move |sql: &bae_store::WriteContext<'_>| {
             bae_import::tables::release_edit_form_on(sql, &saved_id)
         };
+        let (credits, picked) = plan.credits();
+        let fills = self.new_people_fills(credits, picked, gone.people()).await?;
         self.records
             .save_release_edit_atomic(
                 plan,
@@ -220,6 +226,7 @@ impl LibraryManager {
                 rebound,
                 sheet_decisions,
                 saved,
+                fills,
             )
             .await
             .map_err(|error| release_edit_save_error(error, &release_id))
@@ -381,6 +388,7 @@ fn release_edit_save_error(
         R::Stale => LibraryError::ReleaseEditStale { release_id: release_id.to_string() },
         R::Gone => LibraryError::release_missing(release_id, super::ReleaseWork::Edit),
         R::AlbumGone { album_id } => LibraryError::AlbumMissing { album_id },
+        R::PeopleChanged => LibraryError::PeopleChanged,
         R::Identity(refusal) => LibraryError::Identity(refusal),
     })
 }

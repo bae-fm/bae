@@ -96,6 +96,8 @@ impl From<LibraryError> for AutomationError {
             | LibraryError::CreditName(_)
             | LibraryError::PersonEdit(_)
             | LibraryError::PictureImage { .. }
+            | LibraryError::PersonPicture(_)
+            | LibraryError::PeopleChanged
             | LibraryError::Deletion(_)
             | LibraryError::Identity(_)
             | LibraryError::ImageWrite(_)) => {

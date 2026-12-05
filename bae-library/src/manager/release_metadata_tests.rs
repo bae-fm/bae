@@ -311,3 +311,69 @@ async fn changing_one_track_credit_saves_the_credits_the_edit_names() {
         [["Track Artist One", "Track Artist Four"], ["Track Artist One", "Track Artist Three"]]
     );
 }
+
+/// A metadata edit that credits a new person who links a Discogs artist
+/// stores what Discogs gives them in the library's languages.
+#[tokio::test]
+async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
+    let (manager, _temp_dir, album, release) = manager_with_release().await;
+    manager
+        .library
+        .catalogs()
+        .store_discogs_key("test-discogs-token", bae_preferences::DiscogsValidation::Valid)
+        .await
+        .unwrap();
+    manager.library.profiles().set_library_languages(vec!["en".to_string()]).await.unwrap();
+    manager.fakes.seed_discogs_artist(
+        "4242",
+        serde_json::json!({
+            "id": 4242,
+            "name": "Catalog Artist",
+            "profile": "A person made up for tests.",
+            "urls": ["https://example.test/catalog-artist"],
+        })
+        .to_string(),
+    );
+    let credit = bae_catalogs::credits::ArtistCredit {
+        discogs_artist_id: Some("4242".to_string()),
+        ..bae_catalogs::credits::ArtistCredit::named("Catalog Artist")
+    };
+
+    manager
+        .library
+        .manager()
+        .apply_release_metadata_user_edit(
+            &release.id,
+            &bae_import::ReleaseMetadataEdit {
+                album_title: "Album Title".to_string(),
+                album_person_assignments: vec![bae_import::Credited::plain(
+                    bae_import::PersonAssignment::Credit { credit },
+                )],
+                album_year: None,
+                pressing: Default::default(),
+                tracks: Vec::new(),
+            },
+        )
+        .await
+        .unwrap();
+
+    let credits = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
+    let [credit] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
+    let texts = bae_records::test_fixtures::person_fills::texts_of(
+        manager.library.store(),
+        &credit.artist.id,
+    )
+    .await;
+    let stored: Vec<_> = texts
+        .iter()
+        .map(|text| (text.language.as_str(), text.bio.as_deref(), text.links.clone()))
+        .collect();
+    assert_eq!(
+        stored,
+        [(
+            "en",
+            Some("A person made up for tests."),
+            vec!["https://example.test/catalog-artist".to_string()]
+        )]
+    );
+}

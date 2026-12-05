@@ -285,7 +285,9 @@ impl Records {
             rows.release.pressing.facts, facts,
             "a metadata save keeps what the pressing is: change_release_pressing_facts changes it"
         );
-        self.update_release_metadata_user_edit(rows, read).await
+        let fills =
+            self.unanswered_fills_for_test(&rows.credits, &rows.picked, GonePicked::Refuse).await;
+        self.update_release_metadata_user_edit(rows, read, fills).await
     }
 
     /// `release_id`'s metadata as an edit of it starts from: the album, the
@@ -398,7 +400,7 @@ impl Records {
                 artists.push(self.find_person_by_id(person_id).await?.expect("a linked artist"));
             }
         }
-        let picked = artists.iter().map(|artist| artist.id.clone()).collect();
+        let picked: Vec<String> = artists.iter().map(|artist| artist.id.clone()).collect();
         let rows = ReleaseRows {
             album: metadata.album,
             release: metadata.release,
@@ -429,6 +431,8 @@ impl Records {
             release_person_roles: links.release_person_roles,
             track_person_roles: links.track_person_roles,
         };
+        let fills =
+            self.unanswered_fills_for_test(&rows.artists, &picked, GonePicked::Refuse).await;
         self.save_release_edit_atomic(
             ReleaseEditPlan {
                 change: None,
@@ -441,6 +445,7 @@ impl Records {
             None,
             |_, _| Ok(()),
             |_| Ok(()),
+            fills,
         )
         .await
     }

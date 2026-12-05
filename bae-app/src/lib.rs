@@ -698,8 +698,9 @@ fn open_library(
                 diagnostics.clone(),
                 runtime.handle().clone(),
                 tiles.clone(),
-                #[cfg(desktop)]
                 remote_images.clone(),
+                #[cfg(desktop)]
+                catalogs.clone(),
             ))
         })
         .map_err(classify_open_error)?;

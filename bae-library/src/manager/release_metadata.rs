@@ -19,6 +19,10 @@ impl LibraryManager {
     /// the release, its album and its tracks in one statement, and its write
     /// runs that statement again: a release changed in between is refused as
     /// [`LibraryError::ReleaseChangedDuringEdit`], writing nothing.
+    ///
+    /// Before the write, the edit fetches what the sources give each person
+    /// it creates who links a catalog record, and the write stores it (§2.3,
+    /// "A person's data"). A picture that can't be fetched fails the edit.
     pub async fn apply_release_metadata_user_edit(
         &self,
         release_id: &str,
@@ -38,17 +42,23 @@ impl LibraryManager {
             &read.tracks,
             &edit,
         )?;
-        self.records.update_release_metadata_user_edit(metadata, read).await.map_err(|error| {
-            use bae_records::ReleaseEditRefusal as R;
-            LibraryError::of_write(error, &|refusal| match refusal {
-                R::Stale => {
-                    LibraryError::ReleaseChangedDuringEdit { release_id: release_id.to_string() }
-                }
-                R::Gone => missing(),
-                R::AlbumGone { album_id } => LibraryError::AlbumMissing { album_id },
-                R::Identity(refusal) => LibraryError::Identity(refusal),
-            })
-        })
+        let fills = self
+            .new_people_fills(&metadata.credits, &metadata.picked, bae_records::GonePicked::Refuse)
+            .await?;
+        self.records.update_release_metadata_user_edit(metadata, read, fills).await.map_err(
+            |error| {
+                use bae_records::ReleaseEditRefusal as R;
+                LibraryError::of_write(error, &|refusal| match refusal {
+                    R::Stale => LibraryError::ReleaseChangedDuringEdit {
+                        release_id: release_id.to_string(),
+                    },
+                    R::Gone => missing(),
+                    R::AlbumGone { album_id } => LibraryError::AlbumMissing { album_id },
+                    R::PeopleChanged => LibraryError::PeopleChanged,
+                    R::Identity(refusal) => LibraryError::Identity(refusal),
+                })
+            },
+        )
     }
 
     /// Make one choice of what a library release's pressing is, such as one

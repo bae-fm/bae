@@ -411,6 +411,32 @@ impl PeopleFillsWrite {
 
 #[cfg(any(test, feature = "test-utils"))]
 impl Records {
+    /// What a write of `credits`, with `picked` and `gone` as the write takes
+    /// them, stores for the people it creates when no source answers: no data
+    /// for each.
+    pub async fn unanswered_fills_for_test(
+        &self,
+        credits: &[DbPerson],
+        picked: &[String],
+        gone: GonePicked,
+    ) -> PeopleFillsWrite {
+        let targets =
+            self.new_people_to_fill(credits, picked, gone).await.expect("the credits resolve");
+        let people = targets
+            .into_iter()
+            .map(|target| FetchedPerson {
+                records: target.records,
+                fill: PersonFill::default(),
+                picture: None,
+            })
+            .collect();
+        PeopleFillsWrite::new(
+            PeopleFills { people, members: Vec::new() },
+            &*self.ids,
+            self.store.now_utc(),
+        )
+    }
+
     /// Store `fill` for the artist `person_id` in a write of its own.
     pub async fn fill_person_for_test(&self, person_id: &str, fill: PersonFill) {
         let fill = PersonFillWrite::new(fill, &*self.ids, self.store.now_utc());

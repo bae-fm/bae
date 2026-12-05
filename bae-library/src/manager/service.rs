@@ -47,7 +47,8 @@ impl LibraryManager {
         diagnostics: Diagnostics,
         runtime_handle: tokio::runtime::Handle,
         tiles: bae_pictures::tile_cache::PictureTiles,
-        #[cfg(desktop)] remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
         #[cfg(desktop)] release_reads: bae_import::ReleaseReads,
         #[cfg(desktop)] import_tables: bae_import::tables::ImportTables,
         downloads: bae_transfers::Downloads,
@@ -66,6 +67,8 @@ impl LibraryManager {
         sync_status.clear_sync_start_failure().await?;
         let manager = LibraryManager {
             #[cfg(desktop)]
+            catalogs,
+            #[cfg(desktop)]
             release_reads,
             #[cfg(desktop)]
             import_tables,
@@ -77,7 +80,6 @@ impl LibraryManager {
             sync_status,
             app_dir,
             tiles,
-            #[cfg(desktop)]
             remote_images,
             clock,
             ids,

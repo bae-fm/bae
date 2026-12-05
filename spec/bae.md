@@ -711,10 +711,12 @@ Artists credit albums, releases, tracks and works:
 An artist row holds a name, a sort name, and the artist's MusicBrainz and
 Discogs ids where known. It carries the person's kept pictures, one of them the main picture (§4.1), and a bio and links for each library language (§5.3).
 
-**A person's data.** When an import creates a person who links a
-MusicBrainz or Discogs record, bae asks the person's sources for their data
-before the import writes, and the import stores what the sources give in
-the same transaction, so the person joins the library with their data. bae
+**A person's data.** When an import, a release editor's save or the
+automation tool's release update creates a person who links a MusicBrainz
+or Discogs record, bae asks the person's sources for their data before the
+write, and the write stores what the sources give in the same transaction,
+so the person joins the library with their data. A save waits for the
+sources, as an import does. bae
 fills each library language (§5.3). The bio is the Wikipedia article in
 that language, which bae finds through the Wikidata item the MusicBrainz or
 Discogs record names, else Discogs' profile, and the stored bio names its

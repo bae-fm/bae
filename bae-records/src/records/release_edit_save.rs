@@ -2,6 +2,8 @@
 //! row a catalog applied in the editor makes, with the release's new records
 //! and album, in one transaction.
 
+#[cfg(desktop)]
+use super::person_fill::{FillRefusal, PeopleFillsWrite};
 use super::release::AlbumFields;
 use super::*;
 use bae_store::WriteStatements as _;
@@ -43,6 +45,17 @@ pub enum GonePicks {
     Refuse,
 }
 
+#[cfg(desktop)]
+impl GonePicks {
+    /// What the save does with a picked artist the library no longer holds.
+    pub fn people(&self) -> GonePicked {
+        match self {
+            Self::Unpick { .. } => GonePicked::AsCredit,
+            Self::Refuse => GonePicked::Refuse,
+        }
+    }
+}
+
 /// What a save writes: where the release goes and its records (see
 /// `set_records_on`), the rows it writes over the release's, and whether
 /// the album's own fields are written.
@@ -55,6 +68,15 @@ pub struct ReleaseEditPlan {
 
 #[cfg(desktop)]
 impl ReleaseEditPlan {
+    /// The credits the plan writes, and the ones of them that are library
+    /// artists a person picked.
+    pub fn credits(&self) -> (&[DbPerson], &[String]) {
+        match &self.write {
+            ReleaseEditWrite::Fields(metadata) => (&metadata.credits, &metadata.picked),
+            ReleaseEditWrite::Applied { rows, picked } => (&rows.artists, picked),
+        }
+    }
+
     /// The library album the plan moves the release into, when it moves it
     /// into one the library holds already rather than a new one.
     fn existing_target(&self) -> Option<&str> {
@@ -102,8 +124,22 @@ pub enum ReleaseEditRefusal {
     /// release into, and the caller gave no plan for that.
     #[error("album {album_id} is gone")]
     AlbumGone { album_id: String },
+    /// The people the edit creates are not the people bae fetched the data
+    /// of before the write.
+    #[error("the library's people changed while their data was fetched")]
+    PeopleChanged,
     #[error(transparent)]
     Identity(#[from] IdentityRefusal),
+}
+
+#[cfg(desktop)]
+impl From<FillRefusal> for ReleaseEditRefusal {
+    fn from(refusal: FillRefusal) -> Self {
+        match refusal {
+            FillRefusal::PeopleChanged => Self::PeopleChanged,
+            FillRefusal::Identity(refusal) => Self::Identity(refusal),
+        }
+    }
 }
 
 /// Why an edit of a release did not commit.
@@ -114,7 +150,8 @@ pub type ReleaseEditSaveError = WriteError<ReleaseEditRefusal>;
 impl Records {
     /// Write the rows a metadata edit leaves a release, which it made from
     /// `read`, in one transaction (see `write_release_metadata_on`), keeping
-    /// what the release's pressing is as the library holds it. The write
+    /// what the release's pressing is as the library holds it, and store
+    /// `fills` for the people the edit creates. The write
     /// reads the release again first, and refuses one that is not as `read`
     /// holds it as [`ReleaseEditRefusal::Stale`], and one the library no
     /// longer holds as [`ReleaseEditRefusal::Gone`].
@@ -122,32 +159,40 @@ impl Records {
         &self,
         metadata: ReleaseMetadataRows,
         read: super::ReleaseToEdit,
+        mut fills: PeopleFillsWrite,
     ) -> Result<(), ReleaseEditSaveError> {
         let pressing =
             PressingParts::new(&*self.ids, self.store.now_utc(), &metadata.release.pressing);
         let now = self.store.now_utc().to_rfc3339();
+        let pictures = fills.take_pictures();
         self.store
-            .write(move |sql| {
-                match super::release_to_edit_on(&sql, &read.release.id)? {
-                    None => return Err(WriteError::Refused(ReleaseEditRefusal::Gone)),
-                    Some(held) if held != read => {
-                        return Err(WriteError::Refused(ReleaseEditRefusal::Stale))
+            .write_staged(
+                move |batch| Ok(pictures.stage_on(batch)),
+                move |sql, staged| {
+                    match super::release_to_edit_on(&sql, &read.release.id)? {
+                        None => return Err(WriteError::Refused(ReleaseEditRefusal::Gone)),
+                        Some(held) if held != read => {
+                            return Err(WriteError::Refused(ReleaseEditRefusal::Stale))
+                        }
+                        Some(_) => {}
                     }
-                    Some(_) => {}
-                }
-                let emptiable = Emptiable::of_releases(&sql, &[metadata.release.id.as_str()])?;
-                write_release_metadata_on(
-                    &sql,
-                    &metadata,
-                    AlbumFields::Written,
-                    super::release::PressingFactsWrite::Kept,
-                    &now,
-                    &pressing_write(&pressing),
-                    GonePicked::Refuse,
-                )
-                .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
-                Ok(emptiable.remove_emptied(&sql)?)
-            })
+                    let emptiable = Emptiable::of_releases(&sql, &[metadata.release.id.as_str()])?;
+                    let inserted = write_release_metadata_on(
+                        &sql,
+                        &metadata,
+                        AlbumFields::Written,
+                        super::release::PressingFactsWrite::Kept,
+                        &now,
+                        &pressing_write(&pressing),
+                        GonePicked::Refuse,
+                    )
+                    .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
+                    fills
+                        .write_for_new_people_on(&sql, &staged, &inserted)
+                        .map_err(|error| error.map_refusal(ReleaseEditRefusal::from))?;
+                    Ok(emptiable.remove_emptied(&sql)?)
+                },
+            )
             .await
     }
 
@@ -159,7 +204,8 @@ impl Records {
     /// files and the tracks it deletes and adds, then the layout of the
     /// tracks `layout` read before that, when it read one, then what
     /// `sheet_decisions` writes of the person's choices about CUE sheets,
-    /// given the picked sides that layout gave its sheets.
+    /// given the picked sides that layout gave its sheets, and `fills` for
+    /// the people the save creates.
     /// `gone` says what the save does with a picked artist or
     /// album the library no longer holds. Last it reads what `saved` reads
     /// of the release as this save wrote it, and returns that.
@@ -188,77 +234,98 @@ impl Records {
             + Send
             + 'static,
         saved: impl for<'ctx> FnOnce(&WriteContext<'ctx>) -> Result<Saved, DbError> + Send + 'static,
+        mut fills: PeopleFillsWrite,
     ) -> Result<Saved, ReleaseEditSaveError> {
         let now_dt = self.store.now_utc();
         let ids = self.ids.clone();
+        let pictures = fills.take_pictures();
         self.store
-            .write(move |sql| {
-                inputs_unchanged(&sql)?.map_err(WriteError::Refused)?;
-                let (unpicked, gone_people) = match gone {
-                    GonePicks::Unpick { unpicked } => (unpicked, GonePicked::AsCredit),
-                    GonePicks::Refuse => (None, GonePicked::Refuse),
-                };
-                let plan = match plan.existing_target() {
-                    Some(album_id) if !super::release_records::album_held_on(&sql, album_id)? => {
-                        unpicked.ok_or_else(|| {
-                            WriteError::Refused(ReleaseEditRefusal::AlbumGone {
-                                album_id: album_id.to_string(),
-                            })
-                        })?
-                    }
-                    _ => plan,
-                };
-                let pressing = PressingParts::new(&*ids, now_dt, plan.pressing());
-                let emptiable = Emptiable::of_releases(&sql, &[plan.release_id()])?
-                    .including_album(&sql, plan.album_id())?;
-                if let Some(change) = &plan.change {
-                    super::release_records::set_records_on(&sql, change, now_dt, &*ids)?;
-                }
-                let now = now_dt.to_rfc3339();
-                match &plan.write {
-                    ReleaseEditWrite::Fields(metadata) => write_release_metadata_on(
-                        &sql,
-                        metadata,
-                        plan.album_fields,
-                        super::release::PressingFactsWrite::Written,
-                        &now,
-                        &pressing_write(&pressing),
-                        gone_people,
-                    ),
-                    ReleaseEditWrite::Applied { rows, picked } => write_applied_rows_on(
-                        &sql,
-                        rows,
-                        picked,
-                        plan.album_fields,
-                        &now,
-                        &pressing_write(&pressing),
-                        gone_people,
-                    ),
-                }
-                .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
-                // The layout is read before the rebound audio deletes and adds
-                // tracks, since it reads the tracks the release holds now.
-                let (mut layout, honored) = match layout(&sql)? {
-                    Some(laid) => (Some(laid.layout), laid.honored),
-                    None => (None, Vec::new()),
-                };
-                if let Some(rebound) = &rebound {
-                    super::sheet_files::write_rebound_audio_on(&sql, plan.release_id(), rebound)?;
-                    for track in layout.iter_mut().flat_map(|layout| &mut layout.tracks) {
-                        if let Some(added) =
-                            rebound.added.iter().find(|added| added.file_id == track.track_id)
+            .write_staged(
+                move |batch| Ok(pictures.stage_on(batch)),
+                move |sql, staged| {
+                    inputs_unchanged(&sql)?.map_err(WriteError::Refused)?;
+                    let gone_people = gone.people();
+                    let unpicked = match gone {
+                        GonePicks::Unpick { unpicked } => unpicked,
+                        GonePicks::Refuse => None,
+                    };
+                    let plan = match plan.existing_target() {
+                        Some(album_id)
+                            if !super::release_records::album_held_on(&sql, album_id)? =>
                         {
-                            track.track_id.clone_from(&added.track.id);
+                            unpicked.ok_or_else(|| {
+                                WriteError::Refused(ReleaseEditRefusal::AlbumGone {
+                                    album_id: album_id.to_string(),
+                                })
+                            })?
+                        }
+                        _ => plan,
+                    };
+                    let pressing = PressingParts::new(&*ids, now_dt, plan.pressing());
+                    let emptiable = Emptiable::of_releases(&sql, &[plan.release_id()])?
+                        .including_album(&sql, plan.album_id())?;
+                    if let Some(change) = &plan.change {
+                        super::release_records::set_records_on(&sql, change, now_dt, &*ids)?;
+                    }
+                    let now = now_dt.to_rfc3339();
+                    let inserted = match &plan.write {
+                        ReleaseEditWrite::Fields(metadata) => write_release_metadata_on(
+                            &sql,
+                            metadata,
+                            plan.album_fields,
+                            super::release::PressingFactsWrite::Written,
+                            &now,
+                            &pressing_write(&pressing),
+                            gone_people,
+                        ),
+                        ReleaseEditWrite::Applied { rows, picked } => write_applied_rows_on(
+                            &sql,
+                            rows,
+                            picked,
+                            plan.album_fields,
+                            &now,
+                            &pressing_write(&pressing),
+                            gone_people,
+                        ),
+                    }
+                    .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
+                    fills
+                        .write_for_new_people_on(&sql, &staged, &inserted)
+                        .map_err(|error| error.map_refusal(ReleaseEditRefusal::from))?;
+                    // The layout is read before the rebound audio deletes and adds
+                    // tracks, since it reads the tracks the release holds now.
+                    let (mut layout, honored) = match layout(&sql)? {
+                        Some(laid) => (Some(laid.layout), laid.honored),
+                        None => (None, Vec::new()),
+                    };
+                    if let Some(rebound) = &rebound {
+                        super::sheet_files::write_rebound_audio_on(
+                            &sql,
+                            plan.release_id(),
+                            rebound,
+                        )?;
+                        for track in layout.iter_mut().flat_map(|layout| &mut layout.tracks) {
+                            if let Some(added) =
+                                rebound.added.iter().find(|added| added.file_id == track.track_id)
+                            {
+                                track.track_id.clone_from(&added.track.id);
+                            }
                         }
                     }
-                }
-                if let Some(layout) = layout {
-                    super::layout::write_layout_on(&sql, plan.release_id(), &layout, &*ids, &now)?;
-                }
-                sheet_decisions(&sql, &honored)?;
-                emptiable.remove_emptied(&sql)?;
-                Ok(saved(&sql)?)
-            })
+                    if let Some(layout) = layout {
+                        super::layout::write_layout_on(
+                            &sql,
+                            plan.release_id(),
+                            &layout,
+                            &*ids,
+                            &now,
+                        )?;
+                    }
+                    sheet_decisions(&sql, &honored)?;
+                    emptiable.remove_emptied(&sql)?;
+                    Ok(saved(&sql)?)
+                },
+            )
             .await
     }
 }
@@ -303,7 +370,8 @@ coven::write!(
 /// Write `rows` over the release they name: its album's fields and credits,
 /// its pressing, its mediums and each track's place, title, listed length and
 /// credits, and its roles and works, every one the rows hold and no other, a
-/// picked artist the library no longer holds as `gone` says.
+/// picked artist the library no longer holds as `gone` says. Returns the
+/// artists the write creates.
 #[cfg(desktop)]
 fn write_applied_rows_on(
     tx: &WriteContext<'_>,
@@ -313,7 +381,7 @@ fn write_applied_rows_on(
     now: &str,
     pressing: &super::PressingWrite<'_>,
     gone: GonePicked,
-) -> Result<(), IdentityWriteError> {
+) -> Result<Vec<DbPerson>, IdentityWriteError> {
     let resolved = PersonCredits { credits: &rows.artists, picked }.resolve_on(tx, gone)?;
     resolved.write_on(tx)?;
     let (album_people, track_people) =
@@ -405,7 +473,7 @@ fn write_applied_rows_on(
     for track_work in &rows.work_graph.track_works {
         insert_track_work_row(tx, track_work)?;
     }
-    Ok(())
+    Ok(resolved.inserts)
 }
 
 #[cfg(all(test, desktop))]

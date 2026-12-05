@@ -30,7 +30,8 @@ pub async fn open_library_manager(
     diagnostics: Diagnostics,
     runtime_handle: tokio::runtime::Handle,
     tiles: bae_pictures::tile_cache::PictureTiles,
-    #[cfg(desktop)] remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
 ) -> Result<LibraryManager, DbError> {
     let downloads = bae_transfers::Downloads::new(store.clone());
     #[cfg(desktop)]
@@ -49,8 +50,9 @@ pub async fn open_library_manager(
         diagnostics,
         runtime_handle,
         tiles,
-        #[cfg(desktop)]
         remote_images,
+        #[cfg(desktop)]
+        catalogs,
         #[cfg(desktop)]
         release_reads,
         #[cfg(desktop)]

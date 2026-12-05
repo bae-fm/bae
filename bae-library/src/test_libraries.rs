@@ -133,6 +133,7 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
             tiles.clone(),
             remote_images.clone(),
+            catalogs.clone(),
         )
         .await
         .expect("open the test library");
