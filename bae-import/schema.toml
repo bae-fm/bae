@@ -137,7 +137,9 @@ sql = [
 sql = [
     "src/tables/credit_resolutions.sql",
 ]
-before_commit = "crate::tables::credit_resolutions::answer_due_credits"
+before_commit = { function = "crate::tables::credit_resolutions::answer_due_credits", tables = [
+    "import_credit_resolution_due",
+] }
 
 [[part]]
 sql = [

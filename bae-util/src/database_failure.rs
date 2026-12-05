@@ -81,8 +81,11 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         E::FileCleanup { write: Ok(()), .. } => Refused,
         // bae's own SQL wrote a synced table where coven allows device-local
         // tables only: in a bulk write, or in the before-commit function the
-        // app registers. Made again, the write breaks the same rule.
-        E::SyncedTableInBulkWrite { .. } | E::SyncedTableBeforeCommit { .. } => Refused,
+        // app registers. Or a before-commit function may write a table that
+        // an earlier one follows. Made again, the write breaks the same rule.
+        E::SyncedTableInBulkWrite { .. }
+        | E::SyncedTableBeforeCommit { .. }
+        | E::BeforeCommitOrder { .. } => Refused,
         // bae's build compiled the read against another schema or another
         // coven: made again, the read brings the same plan.
         E::CompiledSchemaDiffers(_) | E::UndecodablePlan(_) => Refused,

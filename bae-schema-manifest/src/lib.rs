@@ -103,7 +103,17 @@ struct Part {
     synced: Option<Synced>,
     first_write: Option<String>,
     joining_write: Option<String>,
-    before_commit: Option<String>,
+    before_commit: Option<BeforeCommit>,
+}
+
+/// A part's function before each commit and the tables it follows: coven runs
+/// it in a transaction whose statements may write one of them.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BeforeCommit {
+    /// The Rust path, from the crate root, of the function.
+    function: String,
+    tables: Vec<String>,
 }
 
 /// bae-library's `schema.toml`: the crates whose parts make the migration, in
@@ -229,14 +239,21 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
         if let Some(Synced { tables, namespaces }) = &part.synced {
             push_line(&mut parts, format!(".synced({tables}, {namespaces})"));
         }
-        for (method, path) in [
-            ("first_write", &part.first_write),
-            ("joining_write", &part.joining_write),
-            ("before_commit", &part.before_commit),
-        ] {
+        for (method, path) in
+            [("first_write", &part.first_write), ("joining_write", &part.joining_write)]
+        {
             if let Some(path) = path {
                 push_line(&mut parts, format!(".{method}({path})"));
             }
+        }
+        if let Some(BeforeCommit { function, tables }) = &part.before_commit {
+            if tables.is_empty() {
+                return Err(ManifestError(format!(
+                    "{part_name}: `before_commit` names no table it follows"
+                )));
+            }
+            let tables = tables.iter().map(|table| format!("{table:?}")).collect::<Vec<_>>();
+            push_line(&mut parts, format!(".before_commit({function}, &[{}])", tables.join(", ")));
         }
         parts.push_str(",\n");
     }

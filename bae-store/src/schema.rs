@@ -26,10 +26,11 @@ pub type JoiningWrite =
 /// it writes are there on every device that ever reads the library.
 pub type FirstWrite = fn(&crate::MemberContext<'_>) -> rusqlite::Result<()>;
 
-/// A domain's function that coven runs last in each transaction that changes
-/// the app's rows, this device's write or one applied from another device
-/// alike, to store in the domain's device-local tables what its Rust rules
-/// compute from the transaction's rows. Its error rolls the transaction back.
+/// A domain's function that coven runs last in each transaction where a
+/// statement may write one of the tables the function follows, this device's
+/// write or one applied from another device alike, to store in the domain's
+/// device-local tables what its Rust rules compute from the transaction's
+/// rows. Its error rolls the transaction back.
 pub type BeforeCommit = fn(&crate::CommitContext<'_>) -> Result<(), coven::DbError>;
 
 /// One domain's share of the schema: its SQL files, which run in the order
@@ -45,7 +46,7 @@ pub struct SchemaPart {
     namespaces: fn() -> Vec<coven::Namespace>,
     first_write: Option<FirstWrite>,
     joining_write: Option<JoiningWrite>,
-    before_commit: Option<BeforeCommit>,
+    before_commit: Option<(BeforeCommit, &'static [&'static str])>,
 }
 
 fn no_synced_tables() -> Vec<coven::SyncedTable> {
@@ -105,9 +106,14 @@ impl SchemaPart {
         self
     }
 
-    /// This part's function before each commit.
-    pub const fn before_commit(mut self, function: BeforeCommit) -> Self {
-        self.before_commit = Some(function);
+    /// This part's function before each commit, which coven runs in a
+    /// transaction whose statements may write one of `tables`.
+    pub const fn before_commit(
+        mut self,
+        function: BeforeCommit,
+        tables: &'static [&'static str],
+    ) -> Self {
+        self.before_commit = Some((function, tables));
         self
     }
 }
@@ -239,8 +245,11 @@ impl Schema {
         self.parts().filter_map(|part| part.joining_write).collect()
     }
 
-    /// The parts' functions before each commit, in part order.
-    pub fn before_commits(self) -> Vec<BeforeCommit> {
+    /// The parts' functions before each commit with the tables each follows,
+    /// in part order. coven runs them in this order, and fails a transaction
+    /// where a function writes a table an earlier one follows, so a part
+    /// that follows another part's output goes after it.
+    pub fn before_commits(self) -> Vec<(BeforeCommit, &'static [&'static str])> {
         self.parts().filter_map(|part| part.before_commit).collect()
     }
 
@@ -289,12 +298,8 @@ pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::C
             joining_writes.iter().try_for_each(|write| write(&sql, joining))
         });
     }
-    let before_commits = schema.before_commits();
-    if !before_commits.is_empty() {
-        builder = builder.before_commit(move |sql| {
-            let sql = crate::CommitContext { sql };
-            before_commits.iter().try_for_each(|function| function(&sql))
-        });
+    for (function, tables) in schema.before_commits() {
+        builder = builder.before_commit(tables, move |sql| function(&crate::CommitContext { sql }));
     }
     for function in schema.functions() {
         let compute = function.compute;

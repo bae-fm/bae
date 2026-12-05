@@ -7627,7 +7627,7 @@ Beside the drafts, keyed by a credit's folded name and catalog ids:
 | Table | Holds |
 |---|---|
 | `import_credit_resolution`, `import_credit_resolution_person` | for each distinct artist credit a draft holds, the library artist the rules of §2.3 name for it: none when importing would make a new artist, else one, with the ids and sort name the rules give it. The write that adds or changes a credit, or changes an artist the rules can name for it, stores the answer in the same transaction, whether this device made the write or applied another device's, and the write that removes the last credit holding a key deletes its answer |
-| `import_credit_resolution_due` | the credits whose answer a transaction's writes may have changed; bae answers each one and empties the table before the transaction commits |
+| `import_credit_resolution_due` | the credits whose answer a transaction's writes may have changed; bae answers each one and empties the table before the transaction commits. The function that does so follows this table: coven runs it only in a transaction where a statement may write the table (a statement, or a trigger it fires, that inserts into, updates or deletes from it), so a write that changes no credit, such as a playback save, runs none of the import's before-commit work |
 
 Beside them, keyed by the release an import made:
 

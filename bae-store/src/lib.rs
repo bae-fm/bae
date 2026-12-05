@@ -57,3 +57,6 @@ pub mod test_fixtures;
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod before_commit_tests;
