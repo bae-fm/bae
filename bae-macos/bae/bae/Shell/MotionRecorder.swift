@@ -61,7 +61,8 @@
             return storedPasses
         }
 
-        /// The ticks of the display link so far.
+        /// The ticks of the window's clock so far, one for each callback of
+        /// its display link.
         var ticks: [Tick] {
             access(keyPath: \.ticks)
             return storedTicks
@@ -134,12 +135,14 @@
             withMutation(keyPath: \.passes) { storedPasses.append(pass) }
         }
 
-        /// Records that a tick of the display link laid the grid out and its
-        /// slots under it from `began` until now.
-        func tick(began: CFTimeInterval) {
+        /// Records that a tick of the window's clock ran its followers from
+        /// `began` until now, in the display link's callback for a display
+        /// frame of `frame` seconds.
+        func tick(began: CFTimeInterval, frame: CFTimeInterval) {
             let tick = Tick(
                 began: began,
-                seconds: CACurrentMediaTime() - began
+                seconds: CACurrentMediaTime() - began,
+                frame: frame
             )
             withMutation(keyPath: \.ticks) { storedTicks.append(tick) }
         }

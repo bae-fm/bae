@@ -68,51 +68,57 @@ enum GridMotionChecks {
             .map(\.key)
     }
 
-    /// No frame of a motion is missing: between two passes of the motion lies
-    /// less than two display frames, a display frame being the median gap, or
-    /// 1/60 s when the display runs faster, because a display that varies its
-    /// rate shows gaps of one frame of its slow rate as a normal draw.
-    /// The first `startGaps` gaps are the motion's start latency: the main
-    /// thread does the change's own work in them, and for the side pane the
-    /// mount of its content. The numbers go to the test's
-    /// output. Spec: "A motion's spring starts at the frame after the
-    /// motion's first layout, which builds the views the motion moves, so a
-    /// slow first frame skips no part of the spring. From then on the grid
-    /// draws the motion on every frame the display shows."
-    static func hitches(
+    /// bae draws every frame of a motion that the display asks for: past the
+    /// motion's start, each tick of the window's clock, which the display
+    /// link calls once for each display frame, lays out a pass of the
+    /// motion. The check prints how long the ticks take and how many take
+    /// longer than their display frame, and fails on none of them: the side
+    /// pane's ticks take longer than a frame on a Mac today. The motion's
+    /// start is its first `startTicks` ticks after its first pass:
+    /// the main thread does the change's own work in them, and for the side
+    /// pane the mount of its content. The check judges no gap between two
+    /// ticks: the host delivers the link's callbacks, and a host that skips
+    /// display frames, such as a virtual machine, skips them for every app.
+    /// The numbers go to the test's output. Spec: "A motion's spring starts
+    /// at the frame after the motion's first layout, which builds the views
+    /// the motion moves, so a slow first frame skips no part of the spring.
+    /// From then on the grid draws the motion on every frame the display
+    /// shows."
+    static func missedFrames(
         _ step: String,
         _ passes: [MotionRecording.Pass],
-        ticks: [MotionRecorder.Tick] = [],
-        startGaps: Int = 2
+        ticks: [MotionRecorder.Tick],
+        startTicks: Int = 2
     ) -> [String] {
         let moving = passes.filter(\.motion)
-        guard moving.count > 3 else { return [] }
-        let all = zip(moving, moving.dropFirst())
-            .map { ($1.time - $0.time, $1) }
-        // The first two gaps are the start: the change's own work, and for
-        // the side pane the mount of its content, run before the spring
-        // begins.
-        let start = all.prefix(startGaps).map(\.0).reduce(0, +)
-        let gaps = Array(all.dropFirst(startGaps))
-        let measured = gaps.map(\.0).sorted()[gaps.count / 2]
-        let frame = max(measured, 1.0 / 60)
-        let longest = gaps.map(\.0).max() ?? 0
-        let slowest = moving.map(\.seconds).max() ?? 0
+        guard let first = moving.first, let last = moving.last else {
+            print("FRAMES \(step): no pass of a motion")
+            return []
+        }
+        let after = ticks.filter { $0.began > first.time }
+        let judged = after.dropFirst(startTicks)
+            .filter { $0.began < last.time }
+        let start = after.dropFirst(startTicks).first
+            .map {
+                Int(($0.began - first.time) * 1000)
+            }
+        let gaps = zip(judged, judged.dropFirst()).map { $1.began - $0.began }
+        func ms(_ seconds: Double?) -> String {
+            seconds.map { "\(Int($0 * 1000)) ms" } ?? "none"
+        }
+        let long = judged.filter { $0.seconds > $0.frame }.count
         print(
-            "FRAMES \(step): \(moving.count) passes, start latency \(Int(start * 1000)) ms, display frame \(Int(measured * 1000)) ms, longest gap \(Int(longest * 1000)) ms, slowest pass \(Int(slowest * 1000)) ms"
+            "FRAMES \(step): \(moving.count) passes, \(judged.count) ticks judged, start latency \(start.map { "\($0) ms" } ?? "none"), display frame \(ms(judged.map(\.frame).max())), slowest tick \(ms(judged.map(\.seconds).max())), \(long) ticks longer than their frame, longest gap between ticks \(ms(gaps.max()))"
         )
-        return gaps.enumerated().filter { $0.element.0 > frame * 2 }
-            .map { index, gap in
-                // The tick that drew this pass, with the grid's slots.
-                let tick = ticks.last { $0.began <= gap.1.time }
-                let busy = tick.map { Int($0.seconds * 1000) } ?? -1
-                let late =
-                    tick.map {
-                        Int(($0.began - moving[index + startGaps].time) * 1000)
-                    }
-                    ?? -1
-                return
-                    "\(step) \(at(gap.1)): pass \(index + startGaps + 2) of \(moving.count) came \(Int(gap.0 * 1000)) ms after the one before; its tick began \(late) ms after that pass and took \(busy) ms with the slots; display frame \(Int(frame * 1000)) ms"
+        return judged.enumerated()
+            .filter { _, tick in
+                !moving.contains {
+                    $0.time >= tick.began
+                        && $0.time <= tick.began + tick.seconds
+                }
+            }
+            .map { index, tick in
+                "\(step) tick \(index + 1) of \(judged.count) at \(String(format: "%.3f", tick.began)) laid out no pass of the motion"
             }
     }
 

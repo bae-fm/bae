@@ -35,11 +35,15 @@
             let passes: Int
         }
 
-        /// One tick of the display link: when it began and how long the grid
-        /// and its slots took to lay out under it.
+        /// One tick of the window's clock, which the display link calls once
+        /// for each display frame: when it began, how long its followers took
+        /// to move and lay out the window, and the display frame the link
+        /// gave it.
         struct Tick: Sendable {
             let began: Double
             let seconds: Double
+            /// The display frame's length, in seconds.
+            let frame: Double
         }
 
         /// One picture of the window.

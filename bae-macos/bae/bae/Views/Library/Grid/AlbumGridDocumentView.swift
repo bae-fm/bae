@@ -110,10 +110,6 @@ final class AlbumGridDocumentView: NSView {
     /// after a motion's first layout begins the motion's spring at the
     /// tick's time; the pane's motion begins with the pane's own first tick.
     func tick(at time: CFTimeInterval) {
-        #if DEBUG
-            let began = CACurrentMediaTime()
-            defer { recorder?.tick(began: began) }
-        #endif
         if lateStart.frameCame(), let current = motion, current.kind != .pane {
             motion = current.begun(at: time)
         }

@@ -136,6 +136,10 @@ final class MotionClock {
     /// The time of the last tick, or of the last `refresh`.
     private(set) var time: CFTimeInterval = CACurrentMediaTime()
 
+    /// The recorder of the window's motion, when a test made one, which
+    /// records each tick.
+    var recorder: MotionRecorderHandle?
+
     func attach(to view: NSView) {
         guard self.view !== view else { return }
         self.view = view
@@ -176,7 +180,13 @@ final class MotionClock {
         running?.link.isPaused = false
     }
 
-    fileprivate func tick(at timestamp: CFTimeInterval) {
+    /// Runs each follower at `timestamp`, in the display link's callback for
+    /// a display frame of `frame` seconds.
+    fileprivate func tick(at timestamp: CFTimeInterval, frame: CFTimeInterval) {
+        #if DEBUG
+            let began = CACurrentMediaTime()
+            defer { recorder?.tick(began: began, frame: frame) }
+        #endif
         time = timestamp
         for follower in Array(followers.values) {
             follower(time)
@@ -196,7 +206,11 @@ final class MotionClock {
 
         @objc
         func tick(_ link: CADisplayLink) {
-            clock?.tick(at: link.targetTimestamp)
+            clock?
+                .tick(
+                    at: link.targetTimestamp,
+                    frame: link.targetTimestamp - link.timestamp
+                )
         }
     }
 }

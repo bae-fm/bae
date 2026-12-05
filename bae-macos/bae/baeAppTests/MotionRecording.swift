@@ -86,8 +86,8 @@ struct MotionRecording {
     /// The passes recorded so far, in order.
     func passes() -> [Pass] { recorder.passes }
 
-    /// The ticks of the display link recorded so far: when each began and
-    /// how long the grid and its slots took to lay out.
+    /// The ticks of the window's clock recorded so far: when each began,
+    /// how long its followers took, and its display frame.
     func ticks() -> [MotionRecorder.Tick] { recorder.ticks }
 
     /// The pictures recorded so far, oldest first.

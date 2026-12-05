@@ -56,6 +56,7 @@ final class MacMainWindowLayoutView: NSView {
         self.parts = parts
         self.hosted = hosted
         self.recorder = recorder
+        clock.recorder = recorder
         if first {
             sidePaneShown = showSidePane
             paneShare = showSidePane ? 1 : 0
