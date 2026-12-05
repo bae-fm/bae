@@ -746,10 +746,6 @@
                 media: [BridgeMediaCount(medium: .cd, count: 1)]
             ),
         ]
-
-        static let albumDetails: [String: BridgeAlbumDetail] = Dictionary(
-            uniqueKeysWithValues: albumDetailList.map { ($0.album.id, $0) }
-        )
     }
 
     extension BridgeAlbumDetail {
