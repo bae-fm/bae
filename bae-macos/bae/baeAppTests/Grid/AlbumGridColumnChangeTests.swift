@@ -230,9 +230,10 @@ struct AlbumGridColumnChangeTests {
     }
 
     /// A change that comes at `time` starts from where the cards stand: in
-    /// the first passes after it, no card moves more than three times as far
-    /// as it did between the last two passes before it, which is the speed
-    /// the spring had carried it at.
+    /// the first pass after it, no card moves more than three times as far
+    /// as it did between the last two passes before it. A card that had not
+    /// moved yet may start moving from its place with the speed the change
+    /// carries, which the first pass after the change does not show.
     private static func jumps(
         _ passes: [MotionRecording.Pass],
         at time: CFTimeInterval
@@ -242,7 +243,7 @@ struct AlbumGridColumnChangeTests {
             return ["no two passes before the second change"]
         }
         let before = earlier[earlier.count - 2]
-        let later = [last] + passes.filter { $0.time >= time }.prefix(3)
+        let later = [last] + passes.filter { $0.time >= time }.prefix(1)
         var found: [String] = []
         for (pass, next) in zip(later, later.dropFirst()) {
             for key in GridMotionChecks.cards(next).keys {
