@@ -610,8 +610,13 @@ mod disagreeing_source_ids {
     use bae_library::test_libraries::{ImportedRelease, TestLibrary};
 
     /// A library release of one track, imported, and the automation over it.
-    pub(super) async fn imported_release() -> (TestLibrary, ImportedRelease, Automation) {
+    /// `seed` gives the catalogs the answers the test's credits need: the
+    /// people a credit links are looked up there.
+    pub(super) async fn imported_release(
+        seed: impl FnOnce(&bae_catalogs::fake_catalogs::FakeCatalogs),
+    ) -> (TestLibrary, ImportedRelease, Automation) {
         let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
+        seed(&fakes);
         let (library, imported) = bae_library::test_libraries::imported_release_setup_with(
             &fakes,
             bae_catalogs::test_releases::discogs_test_release(
@@ -702,8 +707,13 @@ mod disagreeing_source_ids {
     /// Discogs id the first gives it; the second's is dropped.
     #[tokio::test(flavor = "multi_thread")]
     async fn two_credits_naming_one_artist_by_different_discogs_ids_keep_the_first() {
-        let (library, imported, automation) = imported_release().await;
         let musicbrainz = "00000000-0000-4000-8000-000000000001";
+        let (library, imported, automation) = imported_release(|fakes| {
+            fakes.seed_musicbrainz_artist_absent(musicbrainz);
+            fakes.seed_discogs_artist_absent("1001");
+            fakes.seed_discogs_artist_absent("1002");
+        })
+        .await;
 
         update(
             &automation,
@@ -742,8 +752,13 @@ mod disagreeing_source_ids {
     /// id decides, and it keeps the Discogs id it holds.
     #[tokio::test(flavor = "multi_thread")]
     async fn discogs_various_artists_is_the_various_artists_artist_holding_another_discogs_id() {
-        let (library, imported, automation) = imported_release().await;
         let various = &bae_records::VARIOUS_ARTISTS;
+        let (library, imported, automation) = imported_release(|fakes| {
+            fakes.seed_musicbrainz_artist_absent(various.musicbrainz);
+            fakes.seed_discogs_artist_absent("1001");
+            fakes.seed_discogs_artist_absent(various.discogs);
+        })
+        .await;
 
         update(
             &automation,
@@ -792,7 +807,7 @@ mod library_pressing {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn each_fact_request_changes_one_value_and_a_metadata_edit_keeps_them() {
-        let (library, imported, automation) = imported_release().await;
+        let (library, imported, automation) = imported_release(|_| {}).await;
         let release_id = imported.release_id.as_str();
         let before = facts(&library, release_id).await;
         let stereo = serde_json::to_value(DiscogsDetail::Stereo).unwrap();

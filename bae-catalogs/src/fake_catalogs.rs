@@ -63,6 +63,12 @@ impl FakeCatalogs {
         self.musicbrainz.seed_release_group_json_cache(release_group_id, raw_json);
     }
 
+    /// MusicBrainz answers artist `artist_id` as an artist it does not have,
+    /// so a person linking the artist takes nothing from it.
+    pub fn seed_musicbrainz_artist_absent(&self, artist_id: &str) {
+        self.musicbrainz.seed_artist_absent(artist_id);
+    }
+
     /// MusicBrainz answers its lookup of the Discogs pages in `answers`, each
     /// with the release group linking it or with nothing.
     pub fn seed_discogs_page_lookup(&self, answers: &[(DiscogsPage, Option<&str>)]) {
@@ -83,6 +89,12 @@ impl FakeCatalogs {
     /// `image_url`, or as an artist it does not have.
     pub fn seed_discogs_artist_image(&self, artist_id: &str, image_url: Option<String>) {
         self.discogs.seed_artist_image_response(artist_id, image_url);
+    }
+
+    /// Discogs answers artist `artist_id` as an artist it does not have, so a
+    /// person linking the artist takes nothing from it.
+    pub fn seed_discogs_artist_absent(&self, artist_id: &str) {
+        self.discogs.seed_artist_absent(artist_id);
     }
 
     /// Discogs refuses to answer about artist `artist_id`, so the artist's

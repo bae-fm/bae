@@ -7,7 +7,16 @@ use std::sync::Arc;
 fn bridge_handle_holding(
     fixture: &bae_library::LibraryFixture,
 ) -> crate::handle::tests::TestHandle {
-    let (runtime, library, root) = crate::handle::tests::fresh_test_library();
+    bridge_handle_holding_asking(fixture, &bae_catalogs::fake_catalogs::FakeCatalogs::offline())
+}
+
+/// [`bridge_handle_holding`] over a library asking `fakes`, the test's own
+/// seeded catalogs.
+fn bridge_handle_holding_asking(
+    fixture: &bae_library::LibraryFixture,
+    fakes: &bae_catalogs::fake_catalogs::FakeCatalogs,
+) -> crate::handle::tests::TestHandle {
+    let (runtime, library, root) = crate::handle::tests::fresh_test_library_asking(fakes);
     runtime.block_on(library.manager().write_fixture(fixture)).expect("write the library fixture");
     crate::handle::tests::start_test_handle(runtime, library, root)
 }
@@ -173,11 +182,19 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         tracks: vec!["Track Title".to_string()],
         cover: None,
     };
-    let handle = bridge_handle_holding(&bae_library::LibraryFixture {
-        albums: vec![album("First Album", "Artist Name A"), album("Second Album", "Artist Name B")],
-        watched_folders: Vec::new(),
-        playing: None,
-    });
+    let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();
+    fakes.seed_musicbrainz_artist_absent("mb-record");
+    let handle = bridge_handle_holding_asking(
+        &bae_library::LibraryFixture {
+            albums: vec![
+                album("First Album", "Artist Name A"),
+                album("Second Album", "Artist Name B"),
+            ],
+            watched_folders: Vec::new(),
+            playing: None,
+        },
+        &fakes,
+    );
     let runtime = &handle.handle().runtime;
     let artists = || {
         let list = crate::types::BridgeList::Artists { sort: Vec::new() };

@@ -129,6 +129,13 @@ impl Discogs {
         self.seed_response(&artist_url(artist_id), 200, raw_json);
     }
 
+    /// Pre-populate the answer for `artist_id` as an artist Discogs does not
+    /// have (404), which the person's sources read as nothing to give.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_artist_absent(&self, artist_id: &str) {
+        self.seed_response(&artist_url(artist_id), 404, String::new());
+    }
+
     /// Pre-populate the answer for `artist_id` as Discogs refusing the
     /// request (400), a failure the client does not retry and the person's
     /// sources read as Discogs out of reach.

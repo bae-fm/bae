@@ -677,6 +677,13 @@ impl MusicBrainz {
         self.seed_response(&release_url(release_id), 200, raw_json);
     }
 
+    /// Pre-populate the answer for `artist_id` as an artist MusicBrainz does
+    /// not have (404), which the person's sources read as nothing to give.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn seed_artist_absent(&self, artist_id: &str) {
+        self.seed_response(&artist::artist_url(artist_id), 404, String::new());
+    }
+
     /// Pre-populate a release-group document. Pairs with `seed_release_cache`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn seed_release_group_json_cache(&self, release_group_id: &str, raw_json: String) {

@@ -148,6 +148,18 @@ pub(super) fn fresh_test_library() -> (
     bae_library::test_libraries::TestLibrary,
     bae_util::test_files::TestFolder,
 ) {
+    fresh_test_library_asking(&bae_catalogs::fake_catalogs::FakeCatalogs::offline())
+}
+
+/// [`fresh_test_library`] asking `fakes`, the test's own seeded catalogs,
+/// rather than catalogs that answer nothing.
+pub(super) fn fresh_test_library_asking(
+    fakes: &bae_catalogs::fake_catalogs::FakeCatalogs,
+) -> (
+    tokio::runtime::Runtime,
+    bae_library::test_libraries::TestLibrary,
+    bae_util::test_files::TestFolder,
+) {
     let root = bae_util::test_files::TestFolder::new();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .thread_stack_size(16 * 1024 * 1024)
@@ -168,7 +180,7 @@ pub(super) fn fresh_test_library() -> (
     let library = runtime.block_on(bae_library::test_libraries::test_library_from_handle(
         handle,
         root.path(),
-        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        fakes.providers(),
         bae_util::http::Http::for_test(),
         &sources,
     ));
