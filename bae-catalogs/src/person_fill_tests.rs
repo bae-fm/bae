@@ -1,0 +1,204 @@
+use super::*;
+use crate::catalog::LookupCatalog;
+use crate::person_sources::SourceLink;
+use std::collections::BTreeMap;
+
+fn languages() -> Vec<String> {
+    vec!["en".to_string(), "de".to_string(), "fr".to_string()]
+}
+
+fn link(language: Option<&str>, url: &str) -> SourceLink {
+    SourceLink { language: language.map(str::to_string), url: url.to_string() }
+}
+
+fn bios(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+    pairs.iter().map(|(language, bio)| (language.to_string(), bio.to_string())).collect()
+}
+
+fn member(catalog: LookupCatalog, id: &str, instruments: &[&str]) -> CatalogMembership {
+    CatalogMembership {
+        catalog,
+        id: id.to_string(),
+        name: format!("Member {id}"),
+        instruments: instruments.iter().map(|instrument| instrument.to_string()).collect(),
+    }
+}
+
+fn snapshot(sources: Vec<(FetchedSource, SourceState)>) -> SourcesSnapshot {
+    SourcesSnapshot { sources }
+}
+
+/// Each language takes Wikipedia's bio where Wikipedia has an article in it,
+/// else Discogs' bio in it, and a language neither gives a bio or a link in
+/// gets no text.
+#[test]
+fn each_language_takes_wikipedias_bio_else_discogs() {
+    let answered = snapshot(vec![
+        (FetchedSource::MusicBrainz, SourceState::Answered(SourceValues::default())),
+        (
+            FetchedSource::Discogs,
+            SourceState::Answered(SourceValues {
+                bios: bios(&[("en", "Discogs says so.")]),
+                ..SourceValues::default()
+            }),
+        ),
+        (
+            FetchedSource::Wikipedia,
+            SourceState::Answered(SourceValues {
+                bios: bios(&[("de", "Wikipedia sagt es.")]),
+                ..SourceValues::default()
+            }),
+        ),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages());
+
+    assert_eq!(
+        fill.texts,
+        [
+            FilledText {
+                language: "en".into(),
+                bio: Some(FilledBio {
+                    text: "Discogs says so.".into(),
+                    source: BioSource::Discogs
+                }),
+                links: vec![],
+            },
+            FilledText {
+                language: "de".into(),
+                bio: Some(FilledBio {
+                    text: "Wikipedia sagt es.".into(),
+                    source: BioSource::Wikipedia,
+                }),
+                links: vec![],
+            },
+        ]
+    );
+}
+
+/// A language's links are every answering source's links for it or for every
+/// language, each once, and an address that is no web address is left out.
+#[test]
+fn a_languages_links_gather_every_sources_links() {
+    let answered = snapshot(vec![
+        (
+            FetchedSource::MusicBrainz,
+            SourceState::Answered(SourceValues {
+                links: vec![
+                    link(None, "https://example.test/home"),
+                    link(None, "https://www.wikidata.org/wiki/Q42"),
+                ],
+                ..SourceValues::default()
+            }),
+        ),
+        (
+            FetchedSource::Discogs,
+            SourceState::Answered(SourceValues {
+                links: vec![link(None, " https://example.test/home "), link(None, "not a link")],
+                ..SourceValues::default()
+            }),
+        ),
+        (
+            FetchedSource::Wikipedia,
+            SourceState::Answered(SourceValues {
+                links: vec![link(Some("de"), "https://de.wikipedia.org/wiki/Test")],
+                ..SourceValues::default()
+            }),
+        ),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages());
+
+    let links: Vec<(&str, Vec<&str>)> = fill
+        .texts
+        .iter()
+        .map(|text| (text.language.as_str(), text.links.iter().map(String::as_str).collect()))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("en", vec!["https://example.test/home", "https://www.wikidata.org/wiki/Q42"]),
+            (
+                "de",
+                vec![
+                    "https://example.test/home",
+                    "https://www.wikidata.org/wiki/Q42",
+                    "https://de.wikipedia.org/wiki/Test",
+                ]
+            ),
+            ("fr", vec!["https://example.test/home", "https://www.wikidata.org/wiki/Q42"]),
+        ]
+    );
+}
+
+/// The members and the bands each come from MusicBrainz where it names any,
+/// else from Discogs, and an end no catalog names anyone at is none.
+#[test]
+fn memberships_take_musicbrainz_where_it_names_any_else_discogs() {
+    let answered = snapshot(vec![
+        (
+            FetchedSource::MusicBrainz,
+            SourceState::Answered(SourceValues {
+                members: vec![member(LookupCatalog::MusicBrainz, "mb-a", &["bass"])],
+                ..SourceValues::default()
+            }),
+        ),
+        (
+            FetchedSource::Discogs,
+            SourceState::Answered(SourceValues {
+                members: vec![member(LookupCatalog::Discogs, "1", &[])],
+                bands: vec![member(LookupCatalog::Discogs, "2", &[])],
+                ..SourceValues::default()
+            }),
+        ),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages());
+
+    assert_eq!(fill.members, Some(vec![member(LookupCatalog::MusicBrainz, "mb-a", &["bass"])]));
+    assert_eq!(fill.bands, Some(vec![member(LookupCatalog::Discogs, "2", &[])]));
+
+    let unnamed = PersonFill::of(
+        &snapshot(vec![(
+            FetchedSource::MusicBrainz,
+            SourceState::Answered(SourceValues::default()),
+        )]),
+        &languages(),
+    );
+    assert_eq!(unnamed.members, None);
+    assert_eq!(unnamed.bands, None);
+}
+
+/// A source that could not be reached, or that needs a key, gives nothing.
+#[test]
+fn a_source_that_did_not_answer_gives_nothing() {
+    let answered = snapshot(vec![
+        (FetchedSource::MusicBrainz, SourceState::Unreachable),
+        (FetchedSource::Discogs, SourceState::NeedsKey),
+        (
+            FetchedSource::Wikipedia,
+            SourceState::Answered(SourceValues {
+                bios: bios(&[("fr", "Wikipédia le dit.")]),
+                ..SourceValues::default()
+            }),
+        ),
+    ]);
+
+    let fill = PersonFill::of(&answered, &languages());
+
+    assert_eq!(
+        fill,
+        PersonFill {
+            texts: vec![FilledText {
+                language: "fr".into(),
+                bio: Some(FilledBio {
+                    text: "Wikipédia le dit.".into(),
+                    source: BioSource::Wikipedia,
+                }),
+                links: vec![],
+            }],
+            members: None,
+            bands: None,
+        }
+    );
+}

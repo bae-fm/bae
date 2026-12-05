@@ -11,6 +11,13 @@ const ARTIST_DOCUMENT: &str = r#"{
   "images": [
     { "type": "secondary", "uri": "https://img.example.test/two.jpg", "uri150": "https://img.example.test/two-150.jpg" },
     { "type": "primary", "uri": "https://img.example.test/one.jpg", "uri150": "https://img.example.test/one-150.jpg" }
+  ],
+  "members": [
+    { "id": 11, "name": "First Member (2)", "active": true, "resource_url": "https://api.discogs.com/artists/11" },
+    { "id": 12, "name": " ", "active": false }
+  ],
+  "groups": [
+    { "id": 21, "name": "Bigger Band", "active": true }
   ]
 }"#;
 
@@ -36,6 +43,26 @@ async fn an_artist_lookup_reads_the_profile_links_names_and_pictures() {
         ["https://img.example.test/one.jpg", "https://img.example.test/two.jpg"]
     );
     assert_eq!(requests.load(Ordering::SeqCst), 1);
+}
+
+/// An artist's document gives the members it has and the bands it is in, each
+/// by its Discogs id and its name without Discogs' number, with no
+/// instrument, and leaves out an artist with no name.
+#[tokio::test]
+async fn an_artist_lookup_reads_its_members_and_its_bands() {
+    let (url, _requests) = scripted_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
+    let client = DiscogsClient::new(served_by(&url), "token".into());
+
+    let artist = client.get_artist("4242", CallClass::REQUESTED).await.unwrap();
+
+    let named = |id: &str, name: &str| CatalogMembership {
+        catalog: LookupCatalog::Discogs,
+        id: id.into(),
+        name: name.into(),
+        instruments: vec![],
+    };
+    assert_eq!(artist.members, [named("11", "First Member")]);
+    assert_eq!(artist.bands, [named("21", "Bigger Band")]);
 }
 
 /// An artist Discogs lacks is not found.

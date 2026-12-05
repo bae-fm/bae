@@ -17,6 +17,7 @@ pub mod person_catalog_link;
 pub mod person_credit_names;
 pub mod person_edit;
 pub mod person_edits;
+pub mod person_fill;
 pub mod person_members;
 pub mod person_pictures;
 pub(crate) mod person_sql;

@@ -30,6 +30,14 @@ impl PersonSource {
         }
     }
 
+    /// The source a filled bio's source is.
+    fn of_filled(source: bae_catalogs::person_fill::BioSource) -> Self {
+        match source {
+            bae_catalogs::person_fill::BioSource::Wikipedia => Self::Wikipedia,
+            bae_catalogs::person_fill::BioSource::Discogs => Self::Discogs,
+        }
+    }
+
     /// The source a stored key names.
     pub fn from_key(key: &str) -> Result<Self, DbError> {
         match key {
@@ -352,56 +360,44 @@ coven::read!(
 "#
 );
 
-/// Apply `edit` to what the artist keeps in its language, writing only what it
-/// changes. A bio keeps its source unless the person picked one, and a
-/// language left with no bio and no links keeps no row.
-fn edit_text_on(
+/// What the artist `artist` keeps in the language `language`, as its page
+/// shows it; none when it keeps nothing there.
+fn stored_text_on(
     conn: &WriteContext<'_>,
     artist: &str,
-    edit: &LanguageTextEdit,
-    link_ids: &mut impl Iterator<Item = String>,
-) -> Result<(), PersonEditError> {
-    let language = edit.language.as_str();
+    language: &str,
+) -> Result<Option<PersonText>, DbError> {
     let statement =
         TextInLanguageParams { artist: artist.to_owned(), language: language.to_owned() };
-    let stored = bae_store::statement_optional(conn, &statement)?
-        .map(|row| row.text.into_text())
-        .transpose()?;
-    let stored_bio = stored.as_ref().and_then(|text| text.bio.as_ref());
+    bae_store::statement_optional(conn, &statement)?.map(|row| row.text.into_text()).transpose()
+}
+
+/// What an artist is to keep in one language: the bio, the links in order and
+/// the source the links were picked from.
+struct TextTarget<'a> {
+    bio: Option<PersonBio>,
+    links: Vec<&'a str>,
+    links_source: Option<PersonSource>,
+}
+
+/// Make what the artist keeps in `language`, stored as `stored`, what
+/// `target` says, writing only what changes. A language left with no bio and
+/// no links keeps no row.
+fn write_text_on(
+    conn: &WriteContext<'_>,
+    artist: &str,
+    language: &str,
+    stored: Option<&PersonText>,
+    target: TextTarget<'_>,
+    link_ids: &mut impl Iterator<Item = String>,
+) -> Result<(), DbError> {
+    let TextTarget { bio, links, links_source } = target;
+    let stored_bio = stored.and_then(|text| text.bio.as_ref());
     let stored_links: Vec<&str> =
         stored.iter().flat_map(|text| text.links.iter()).map(|link| link.url.as_str()).collect();
-
-    let bio = match &edit.bio {
-        None => stored_bio.cloned(),
-        Some(typed) => match typed.text.trim() {
-            "" => None,
-            text => {
-                let source =
-                    typed.picked.or_else(|| stored_bio.map(|bio| bio.source)).ok_or_else(|| {
-                        WriteError::Refused(PersonEditRefusal::BioWithoutSource(
-                            language.to_owned(),
-                        ))
-                    })?;
-                Some(PersonBio { text: text.to_owned(), source })
-            }
-        },
-    };
-    let links: Vec<&str> = match &edit.links {
-        None => stored_links.clone(),
-        Some(links) => links.urls.iter().map(String::as_str).collect(),
-    };
-
+    let stored_links_source = stored.and_then(|text| text.links_source);
     let bio_changes = bio.as_ref() != stored_bio;
     let links_change = links != stored_links;
-    let stored_links_source = stored.as_ref().and_then(|text| text.links_source);
-    let links_source = if links.is_empty() {
-        None
-    } else {
-        match &edit.links {
-            None => stored_links_source,
-            Some(links) => links.source.or_else(|| stored_links_source.filter(|_| !links_change)),
-        }
-    };
     let source_changes = links_source != stored_links_source;
     if !bio_changes && !links_change && !source_changes {
         return Ok(());
@@ -439,6 +435,90 @@ fn edit_text_on(
         })?;
     }
     Ok(())
+}
+
+/// Apply `edit` to what the artist keeps in its language, writing only what it
+/// changes. A bio keeps its source unless the person picked one, and a
+/// language left with no bio and no links keeps no row.
+fn edit_text_on(
+    conn: &WriteContext<'_>,
+    artist: &str,
+    edit: &LanguageTextEdit,
+    link_ids: &mut impl Iterator<Item = String>,
+) -> Result<(), PersonEditError> {
+    let language = edit.language.as_str();
+    let stored = stored_text_on(conn, artist, language)?;
+    let stored_bio = stored.as_ref().and_then(|text| text.bio.as_ref());
+    let stored_links: Vec<&str> =
+        stored.iter().flat_map(|text| text.links.iter()).map(|link| link.url.as_str()).collect();
+
+    let bio = match &edit.bio {
+        None => stored_bio.cloned(),
+        Some(typed) => match typed.text.trim() {
+            "" => None,
+            text => {
+                let source =
+                    typed.picked.or_else(|| stored_bio.map(|bio| bio.source)).ok_or_else(|| {
+                        WriteError::Refused(PersonEditRefusal::BioWithoutSource(
+                            language.to_owned(),
+                        ))
+                    })?;
+                Some(PersonBio { text: text.to_owned(), source })
+            }
+        },
+    };
+    let links: Vec<&str> = match &edit.links {
+        None => stored_links.clone(),
+        Some(links) => links.urls.iter().map(String::as_str).collect(),
+    };
+    let links_change = links != stored_links;
+    let stored_links_source = stored.as_ref().and_then(|text| text.links_source);
+    let links_source = if links.is_empty() {
+        None
+    } else {
+        match &edit.links {
+            None => stored_links_source,
+            Some(links) => links.source.or_else(|| stored_links_source.filter(|_| !links_change)),
+        }
+    };
+    let target = TextTarget { bio, links, links_source };
+    Ok(write_text_on(conn, artist, language, stored.as_ref(), target, link_ids)?)
+}
+
+/// Give the artist `artist` what `filled` gives it in its language where the
+/// artist keeps nothing of that field: the bio where it keeps no bio, and the
+/// links, with no source picked, where it keeps no link.
+pub(super) fn fill_text_on(
+    conn: &WriteContext<'_>,
+    artist: &str,
+    filled: &bae_catalogs::person_fill::FilledText,
+    link_ids: &mut impl Iterator<Item = String>,
+) -> Result<(), DbError> {
+    let language = filled.language.as_str();
+    let stored = stored_text_on(conn, artist, language)?;
+    let stored_bio = stored.as_ref().and_then(|text| text.bio.clone());
+    let bio = stored_bio.or_else(|| {
+        filled.bio.as_ref().map(|bio| PersonBio {
+            text: bio.text.clone(),
+            source: PersonSource::of_filled(bio.source),
+        })
+    });
+    let stored_links: Vec<&str> =
+        stored.iter().flat_map(|text| text.links.iter()).map(|link| link.url.as_str()).collect();
+    let target = if stored_links.is_empty() {
+        TextTarget {
+            bio,
+            links: filled.links.iter().map(String::as_str).collect(),
+            links_source: None,
+        }
+    } else {
+        TextTarget {
+            bio,
+            links: stored_links,
+            links_source: stored.as_ref().and_then(|text| text.links_source),
+        }
+    };
+    write_text_on(conn, artist, language, stored.as_ref(), target, link_ids)
 }
 
 impl Records {

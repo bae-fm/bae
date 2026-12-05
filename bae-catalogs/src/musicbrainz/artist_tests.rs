@@ -18,13 +18,22 @@ const ARTIST_DOCUMENT: &str = r#"{
       "url": { "resource": "https://example.test/band" } },
     { "type": "wikidata", "target-type": "url",
       "url": { "resource": "https://www.wikidata.org/wiki/Q42" } },
-    { "type": "member of band", "target-type": "artist",
-      "artist": { "id": "other", "name": "Other" } }
+    { "type": "member of band", "target-type": "artist", "direction": "forward",
+      "attributes": ["original"],
+      "artist": { "id": "other", "name": "Other" } },
+    { "type": "member of band", "target-type": "artist", "direction": "backward",
+      "attributes": ["original", "additional", "bass guitar", "lead vocals"],
+      "attribute-credits": { "bass guitar": "bass" },
+      "artist": { "id": "member-1", "name": "First Member" } },
+    { "type": "member of band", "target-type": "artist", "direction": "backward",
+      "artist": { "name": "Member Without Id" } },
+    { "type": "is person", "target-type": "artist", "direction": "backward",
+      "artist": { "id": "alias-1", "name": "Other Name" } }
   ]
 }"#;
 
 /// An artist's document gives its name, annotation, other names and the
-/// addresses it links, and leaves out the relations to other artists.
+/// addresses it links.
 #[tokio::test]
 async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     let (url, requests, paths) = recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
@@ -39,8 +48,40 @@ async fn an_artist_lookup_reads_the_name_annotation_aliases_and_links() {
     assert_eq!(requests.load(Ordering::SeqCst), 1);
     let path = paths.lock().unwrap()[0].clone();
     assert!(
-        path.contains("/ws/2/artist/artist-1?inc=url-rels+aliases+annotation&fmt=json"),
+        path.contains("/ws/2/artist/artist-1?inc=url-rels+artist-rels+aliases+annotation&fmt=json"),
         "{path}"
+    );
+}
+
+/// An artist's document gives the members it has and the bands it is in,
+/// each by its MusicBrainz id, with the instruments the membership names in
+/// the words its credit prints, and leaves out every other relation to an
+/// artist, a membership whose artist has no id, and the attributes that name
+/// no instrument.
+#[tokio::test]
+async fn an_artist_lookup_reads_its_members_and_its_bands() {
+    let (url, _requests, _paths) = recording_server(vec![(200, ARTIST_DOCUMENT.to_string())]).await;
+    let musicbrainz = served_by(&url);
+
+    let artist = musicbrainz.lookup_artist("artist-1", CallClass::REQUESTED).await.unwrap();
+
+    assert_eq!(
+        artist.members,
+        [CatalogMembership {
+            catalog: LookupCatalog::MusicBrainz,
+            id: "member-1".into(),
+            name: "First Member".into(),
+            instruments: vec!["bass".into(), "lead vocals".into()],
+        }]
+    );
+    assert_eq!(
+        artist.bands,
+        [CatalogMembership {
+            catalog: LookupCatalog::MusicBrainz,
+            id: "other".into(),
+            name: "Other".into(),
+            instruments: vec![],
+        }]
     );
 }
 

@@ -230,6 +230,21 @@ impl CatalogSession {
             .await;
     }
 
+    /// What the sources the records of `request` lead to give the person, in
+    /// each language `request` names, once every source has answered. A
+    /// source that can't be reached, or Discogs without a key, gives nothing.
+    pub async fn fetch_person_fill(
+        &self,
+        request: crate::person_sources::PersonSourcesRequest,
+    ) -> crate::person_fill::PersonFill {
+        let languages = request.languages.clone();
+        let (states, _) =
+            tokio::sync::watch::channel(crate::person_sources::SourcesSnapshot::asking(&request));
+        self.ask_person_sources(request, &states).await;
+        let answered = states.borrow();
+        crate::person_fill::PersonFill::of(&answered, &languages)
+    }
+
     /// The artists `catalog` lists under `name`; Discogs is refused without a
     /// key.
     pub async fn search_artists(

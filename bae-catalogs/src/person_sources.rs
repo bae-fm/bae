@@ -1,6 +1,8 @@
-//! What each source says of a person, asked when a person's editor opens and
-//! stored nowhere: MusicBrainz, Discogs, Wikipedia and Wikimedia Commons, each
-//! asked for the person's linked records.
+//! What each source says of a person: MusicBrainz, Discogs, Wikipedia and
+//! Wikimedia Commons, each asked for the person's linked records. A person's
+//! editor asks them when it opens and stores only what the person picks, and
+//! bae asks them when a person joins the library or links a record, and
+//! stores what `person_fill` takes from their answers.
 //!
 //! The ask publishes every source's state as it stands: still asking,
 //! answered with the values its fields can take (an answer with none is a
@@ -38,6 +40,22 @@ pub struct SourceLink {
     pub url: String,
 }
 
+/// One artist a catalog names at the other end of a person's band
+/// membership, a member of the band or a band of the member, by the catalog's
+/// id for it, with what the member plays there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogMembership {
+    /// The catalog that names the other artist.
+    pub catalog: crate::catalog::LookupCatalog,
+    /// The catalog's id for the other artist, which finds it in the library
+    /// as a credit's id does.
+    pub id: String,
+    pub name: String,
+    /// What the member plays in the band, in the catalog's words; none when
+    /// the catalog names none.
+    pub instruments: Vec<String>,
+}
+
 /// What a source says of a person, by field.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SourceValues {
@@ -48,6 +66,10 @@ pub struct SourceValues {
     pub other_names: Vec<String>,
     /// The addresses of the source's pictures of the person.
     pub pictures: Vec<String>,
+    /// The members the source names of the person, a band.
+    pub members: Vec<CatalogMembership>,
+    /// The bands the source names the person a member of.
+    pub bands: Vec<CatalogMembership>,
 }
 
 /// Where one source's answer stands.
@@ -202,6 +224,8 @@ pub(crate) async fn ask_sources(
                         .collect(),
                     other_names: artist.aliases,
                     pictures: Vec::new(),
+                    members: artist.members,
+                    bands: artist.bands,
                 }
             });
         Some(publish(FetchedSource::MusicBrainz, state_of("MusicBrainz", answer)))
@@ -226,6 +250,8 @@ pub(crate) async fn ask_sources(
                             .collect(),
                         other_names: artist.name_variations,
                         pictures: artist.pictures,
+                        members: artist.members,
+                        bands: artist.bands,
                     }
                 });
                 state_of("Discogs", answer)

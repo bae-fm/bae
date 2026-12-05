@@ -41,6 +41,7 @@ pub mod medium_coverage;
 pub mod musicbrainz;
 pub mod musicbrainz_mapper;
 pub mod payloads;
+pub mod person_fill;
 pub mod person_sources;
 pub mod providers;
 pub mod reading;

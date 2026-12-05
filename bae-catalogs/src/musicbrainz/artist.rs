@@ -1,15 +1,27 @@
 //! MusicBrainz's artists, as a person's page asks about them: one artist's
-//! document for the values its fields can take, and a search of the name for
-//! the artist to link.
+//! document for the values its fields can take and the bands it is in or the
+//! members it has, and a search of the name for the artist to link.
 
 use super::*;
+use crate::catalog::LookupCatalog;
+use crate::person_sources::CatalogMembership;
+use bae_types::credit_role::QualifierKind;
 use serde::Deserialize;
 
 /// Where an artist's own document is fetched from, with what a person's
-/// fields read of it: its links, other names and annotation.
+/// fields read of it: its links, its relations to other artists, other names
+/// and annotation.
 fn artist_url(artist_id: &str) -> String {
-    ws2(&format!("artist/{artist_id}?inc=url-rels+aliases+annotation&fmt=json"))
+    ws2(&format!("artist/{artist_id}?inc=url-rels+artist-rels+aliases+annotation&fmt=json"))
 }
+
+/// The relation MusicBrainz states between a member and its band.
+const MEMBER_OF_BAND: &str = "member of band";
+
+/// The attribute of a band membership that says the member founded the band,
+/// which is no instrument. Every other attribute it can carry names an
+/// instrument or a voice, or is a modifier bae names.
+const FOUNDING_MEMBER: &str = "original";
 
 /// One MusicBrainz artist as a person's fields read it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +34,10 @@ pub struct MbArtist {
     pub aliases: Vec<String>,
     /// The addresses the artist links.
     pub links: Vec<String>,
+    /// The members of the artist, when it is a band, in MusicBrainz's order.
+    pub members: Vec<CatalogMembership>,
+    /// The bands the artist is a member of, in MusicBrainz's order.
+    pub bands: Vec<CatalogMembership>,
 }
 
 /// What kind of artist MusicBrainz says one is: its own fixed list.
@@ -71,7 +87,7 @@ struct ArtistDocument {
     #[serde(default)]
     aliases: Vec<AliasDocument>,
     #[serde(default)]
-    relations: Vec<RelationDocument>,
+    relations: Vec<MbRelation>,
 }
 
 #[derive(Deserialize)]
@@ -79,15 +95,42 @@ struct AliasDocument {
     name: String,
 }
 
-#[derive(Deserialize)]
-struct RelationDocument {
-    #[serde(default)]
-    url: Option<UrlDocument>,
+/// Which end of a band membership the artist looked up is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MembershipEnd {
+    /// The other artist is a member of the artist looked up.
+    Band,
+    /// The artist looked up is a member of the other artist.
+    Member,
 }
 
-#[derive(Deserialize)]
-struct UrlDocument {
-    resource: String,
+/// The band membership `relation` states, with the end of it the artist
+/// looked up is; none for any other relation, or one that names the other
+/// artist by no id or no name.
+fn membership(relation: &MbRelation) -> Option<(MembershipEnd, CatalogMembership)> {
+    if relation.relation_type.as_deref() != Some(MEMBER_OF_BAND) {
+        return None;
+    }
+    let other = relation.artist.as_ref()?;
+    let id = other.id.clone().filter(|id| !id.trim().is_empty());
+    let name = other.name.clone().filter(|name| !name.trim().is_empty());
+    let (Some(id), Some(name)) = (id, name) else {
+        warn!(artist = ?other, "MusicBrainz names a band membership's artist by no id or no name");
+        return None;
+    };
+    // MusicBrainz states the relation from the member to the band, so a
+    // forward one leads from the artist looked up to its band.
+    let end = match relation.direction.as_deref() {
+        Some("backward") => MembershipEnd::Band,
+        _ => MembershipEnd::Member,
+    };
+    let instruments = relation
+        .attributes
+        .iter()
+        .filter(|name| *name != FOUNDING_MEMBER && QualifierKind::from_key(name).is_none())
+        .map(|name| relation.attribute_credits.get(name).unwrap_or(name).clone())
+        .collect();
+    Some((end, CatalogMembership { catalog: LookupCatalog::MusicBrainz, id, name, instruments }))
 }
 
 #[derive(Deserialize)]
@@ -123,7 +166,8 @@ struct LifeSpanDocument {
 }
 
 impl MusicBrainz {
-    /// The artist `artist_id`: its name, annotation, other names and links.
+    /// The artist `artist_id`: its name, annotation, other names, links, and
+    /// its members or the bands it is in.
     pub async fn lookup_artist(
         &self,
         artist_id: &str,
@@ -140,6 +184,14 @@ impl MusicBrainz {
             let document: ArtistDocument = serde_json::from_str(&body).map_err(|error| {
                 MusicBrainzError::Other(format!("Failed to parse artist JSON: {error}"))
             })?;
+            let mut members = Vec::new();
+            let mut bands = Vec::new();
+            for (end, membership) in document.relations.iter().filter_map(membership) {
+                match end {
+                    MembershipEnd::Band => members.push(membership),
+                    MembershipEnd::Member => bands.push(membership),
+                }
+            }
             Ok(MbArtist {
                 id: document.id,
                 name: document.name,
@@ -148,8 +200,10 @@ impl MusicBrainz {
                 links: document
                     .relations
                     .into_iter()
-                    .filter_map(|relation| relation.url.map(|url| url.resource))
+                    .filter_map(|relation| relation.url.and_then(|url| url.resource))
                     .collect(),
+                members,
+                bands,
             })
         })
         .await

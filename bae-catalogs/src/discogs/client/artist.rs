@@ -3,8 +3,10 @@
 //! the artist to link.
 
 use super::*;
+use crate::catalog::LookupCatalog;
 use crate::discogs::documents::without_suffix;
 use crate::discogs::markup::shown_text;
+use crate::person_sources::CatalogMembership;
 use serde::Deserialize;
 
 /// One Discogs artist as a person's fields read it.
@@ -22,6 +24,11 @@ pub struct DiscogsArtistDocument {
     pub name_variations: Vec<String>,
     /// The addresses of the artist's pictures, the primary one first.
     pub pictures: Vec<String>,
+    /// The members of the artist, when it is a band, in Discogs' order.
+    /// Discogs names no instrument.
+    pub members: Vec<CatalogMembership>,
+    /// The bands the artist is a member of, in Discogs' order.
+    pub bands: Vec<CatalogMembership>,
 }
 
 /// One artist a search found.
@@ -44,6 +51,38 @@ struct ArtistResponse {
     namevariations: Vec<String>,
     #[serde(default)]
     images: Vec<ImageResponse>,
+    #[serde(default)]
+    members: Vec<RelatedArtistResponse>,
+    #[serde(default)]
+    groups: Vec<RelatedArtistResponse>,
+}
+
+/// An artist a Discogs artist names as one of its members or groups.
+#[derive(Deserialize)]
+struct RelatedArtistResponse {
+    id: u64,
+    name: String,
+}
+
+impl RelatedArtistResponse {
+    /// The membership the artist stands at the other end of, none when
+    /// Discogs gives it no name.
+    fn membership(self) -> Option<CatalogMembership> {
+        let name = without_suffix(&self.name);
+        if name.trim().is_empty() {
+            warn!(
+                discogs_artist_id = self.id,
+                "Discogs names a band membership's artist by no name"
+            );
+            return None;
+        }
+        Some(CatalogMembership {
+            catalog: LookupCatalog::Discogs,
+            id: self.id.to_string(),
+            name,
+            instruments: Vec::new(),
+        })
+    }
 }
 
 #[derive(Deserialize)]
@@ -77,7 +116,8 @@ fn trimmed(text: &str) -> Option<String> {
 }
 
 impl DiscogsClient {
-    /// The artist `artist_id`: its profile, links, other names and pictures.
+    /// The artist `artist_id`: its profile, links, other names, pictures, and
+    /// its members or the bands it is in.
     pub async fn get_artist(
         &self,
         artist_id: &str,
@@ -115,6 +155,16 @@ impl DiscogsClient {
                 links: artist.urls.iter().filter_map(|link| trimmed(link)).collect(),
                 name_variations: artist.namevariations,
                 pictures: pictures.into_iter().map(|(_, uri)| uri).collect(),
+                members: artist
+                    .members
+                    .into_iter()
+                    .filter_map(RelatedArtistResponse::membership)
+                    .collect(),
+                bands: artist
+                    .groups
+                    .into_iter()
+                    .filter_map(RelatedArtistResponse::membership)
+                    .collect(),
             })
         })
         .await

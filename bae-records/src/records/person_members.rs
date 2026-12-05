@@ -1,25 +1,45 @@
 //! A band's members (§2.3): rows between two artists, each with what the
 //! member plays in the band. A catalog states them (MusicBrainz' member-of-band
 //! relationships with their instruments, else Discogs' members and groups), and
-//! a write stores what one catalog says about one artist, resolving each
-//! artist it names as a credit is resolved. An artist a membership names is
-//! kept while the membership is, however few credits it has.
+//! a person's fill stores what one catalog says about one artist, finding each
+//! artist it names by its catalog id as a credit's artist is found. An artist a
+//! membership names is kept while the membership is, however few credits it
+//! has.
 
-use super::person_edits::{person_to_edit_on, PersonEditError, PersonEditRefusal};
 use super::*;
+use bae_catalogs::catalog::LookupCatalog;
+use bae_catalogs::person_sources::CatalogMembership;
 use bae_store::WriteStatements as _;
 use std::collections::BTreeMap;
 
-/// One artist a catalog names as a member of a band, or as a band of a
-/// member, and what the member plays there.
+/// The other artist of a membership a catalog names, as a credit carrying the
+/// catalog's id for it, and what the member plays there.
 #[derive(Debug, Clone)]
-pub struct CatalogMembership {
-    /// The other artist, as a credit says it: the write finds the library
-    /// artist it is, or adds it.
-    pub artist: DbPerson,
-    /// What the member plays in the band, in the catalog's words; none when
-    /// the catalog names none.
-    pub instruments: Vec<String>,
+pub(super) struct MembershipCredit {
+    credit: DbPerson,
+    instruments: Vec<String>,
+}
+
+impl MembershipCredit {
+    /// `membership` as a credit, which takes the id `id` and the time `now`
+    /// when it makes a new artist.
+    pub(super) fn of(membership: &CatalogMembership, id: String, now: time::UtcDateTime) -> Self {
+        let (musicbrainz_artist_id, discogs_artist_id) = match membership.catalog {
+            LookupCatalog::MusicBrainz => (Some(membership.id.clone()), None),
+            LookupCatalog::Discogs => (None, Some(membership.id.clone())),
+        };
+        Self {
+            credit: DbPerson {
+                id,
+                name: membership.name.clone(),
+                sort_name: None,
+                discogs_artist_id,
+                musicbrainz_artist_id,
+                created_at: now,
+            },
+            instruments: membership.instruments.clone(),
+        }
+    }
 }
 
 // The members of the band `band`.
@@ -129,102 +149,67 @@ fn stored_instruments(instruments: &[String]) -> Vec<String> {
 
 /// Which end of its memberships the artist a write stores them for is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum End {
+pub(super) enum End {
     /// The artist is the band: the memberships are its members.
     Band,
     /// The artist is the member: the memberships are its bands.
     Member,
 }
 
-impl Records {
-    /// Store the members `members` name for the band `band_id`, in place of
-    /// the members it had. A member the library holds no artist for is added
-    /// as an artist; a member that no credit and no other membership names
-    /// any more is deleted. Refused when the library no longer holds the band
-    /// as an artist of its own.
-    pub async fn set_band_members(
-        &self,
-        band_id: &str,
-        members: Vec<CatalogMembership>,
-    ) -> Result<(), PersonEditError> {
-        self.set_memberships(band_id, End::Band, members).await
+/// Store the memberships `others` name for the artist `artist`, at its end
+/// `end`, in place of the ones it had there. Each other artist is the library
+/// artist holding the catalog id it carries, else a new artist. A member that
+/// no credit and no other membership names any more is deleted.
+pub(super) fn store_memberships_on(
+    sql: &WriteContext<'_>,
+    artist: &str,
+    end: End,
+    others: &[MembershipCredit],
+) -> Result<(), IdentityWriteError> {
+    let credits: Vec<DbPerson> = others.iter().map(|other| other.credit.clone()).collect();
+    let resolved =
+        PersonCredits { credits: &credits, picked: &[] }.resolve_on(sql, GonePicked::Refuse)?;
+    resolved.write_on(sql)?;
+    let mut stored: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (other, id) in others.iter().zip(&resolved.ids) {
+        if id == artist {
+            tracing::warn!(person_id = %artist, "catalog names an artist as its own member or band");
+            continue;
+        }
+        let held = stored.entry(id.clone()).or_default();
+        held.extend(other.instruments.iter().cloned());
     }
-
-    /// Store the bands `bands` name for the member `member_id`, in place of
-    /// the bands it had, as [`Self::set_band_members`] does for members.
-    pub async fn set_member_bands(
-        &self,
-        member_id: &str,
-        bands: Vec<CatalogMembership>,
-    ) -> Result<(), PersonEditError> {
-        self.set_memberships(member_id, End::Member, bands).await
+    let before: Vec<String> = match end {
+        End::Band => {
+            bae_store::statement_rows(sql, &MemberIdsOfBandParams { band: artist.to_owned() })?
+                .into_iter()
+                .map(|row| row.member_id)
+                .collect()
+        }
+        End::Member => {
+            bae_store::statement_rows(sql, &BandIdsOfMemberParams { member: artist.to_owned() })?
+                .into_iter()
+                .map(|row| row.band_id)
+                .collect()
+        }
+    };
+    match end {
+        End::Band => sql.run(&DeleteMembersOfBandParams { band: artist })?,
+        End::Member => sql.run(&DeleteBandsOfMemberParams { member: artist })?,
+    };
+    for (other, instruments) in &stored {
+        let instruments = serde_json::to_string(&stored_instruments(instruments))
+            .expect("instruments serialize as JSON");
+        let (band, member) = match end {
+            End::Band => (artist, other.as_str()),
+            End::Member => (other.as_str(), artist),
+        };
+        sql.run(&InsertMembershipParams { band, member, instruments: &instruments })?;
     }
-
-    async fn set_memberships(
-        &self,
-        person_id: &str,
-        end: End,
-        others: Vec<CatalogMembership>,
-    ) -> Result<(), PersonEditError> {
-        let artist = person_id.to_owned();
-        self.store
-            .write(move |sql| {
-                let artist = person_to_edit_on(&sql, &artist)?.id;
-                let credits: Vec<DbPerson> =
-                    others.iter().map(|other| other.artist.clone()).collect();
-                let resolved = PersonCredits { credits: &credits, picked: &[] }
-                    .resolve_on(&sql, GonePicked::Refuse)
-                    .map_err(|error| {
-                        error.map_refusal(|IdentityRefusal::PersonGone(id)| {
-                            PersonEditRefusal::PersonMissing(id)
-                        })
-                    })?;
-                resolved.write_on(&sql)?;
-                let mut stored: BTreeMap<String, Vec<String>> = BTreeMap::new();
-                for (other, id) in others.iter().zip(&resolved.ids) {
-                    if *id == artist {
-                        tracing::warn!(person_id = %artist, "catalog names an artist as its own member or band");
-                        continue;
-                    }
-                    let held = stored.entry(id.clone()).or_default();
-                    held.extend(other.instruments.iter().cloned());
-                }
-                let before: Vec<String> = match end {
-                    End::Band => bae_store::statement_rows(
-                        &sql,
-                        &MemberIdsOfBandParams { band: artist.clone() },
-                    )?
-                    .into_iter()
-                    .map(|row| row.member_id)
-                    .collect(),
-                    End::Member => bae_store::statement_rows(
-                        &sql,
-                        &BandIdsOfMemberParams { member: artist.clone() },
-                    )?
-                    .into_iter()
-                    .map(|row| row.band_id)
-                    .collect(),
-                };
-                match end {
-                    End::Band => sql.run(&DeleteMembersOfBandParams { band: &artist })?,
-                    End::Member => sql.run(&DeleteBandsOfMemberParams { member: &artist })?,
-                };
-                for (other, instruments) in &stored {
-                    let instruments = serde_json::to_string(&stored_instruments(instruments))
-                        .expect("instruments serialize as JSON");
-                    let (band, member) = match end {
-                        End::Band => (artist.as_str(), other.as_str()),
-                        End::Member => (other.as_str(), artist.as_str()),
-                    };
-                    sql.run(&InsertMembershipParams { band, member, instruments: &instruments })?;
-                }
-                for left in before.iter().filter(|id| !stored.contains_key(*id)) {
-                    super::emptied::delete_uncredited_person(&sql, left)?;
-                }
-                Ok(())
-            })
-            .await
+    for left in before.iter().filter(|id| !stored.contains_key(*id)) {
+        super::emptied::delete_uncredited_person(sql, left)?;
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -238,6 +223,10 @@ coven::read!(
     ORDER BY entry.entry_sort_key, entry.entry_person
 "#
 );
+
+// How many artists the library holds, which a test counts.
+#[cfg(test)]
+coven::read!(writer PeopleCount { people: i64 }, "SELECT COUNT(*) AS people FROM people AS person");
 
 #[cfg(test)]
 #[path = "person_members_tests.rs"]
