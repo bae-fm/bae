@@ -223,8 +223,8 @@ fn a_done_row_follows_its_library_album() {
         assert_eq!(
             lib.moved_after(merge_apart(devices, ("Renamed A", "Survivor"), "discogs-merged"))
                 .await,
-            moved_to("Retitled", "Survivor, Printed Bee"),
-            "a merged artist prints as the artist it shows as"
+            moves([]),
+            "a merged artist's credit goes on printing the absorbed artist's name"
         );
         assert_eq!(
             lib.moved_after(credited(vec![credit(&person_a, 0, None, None)])).await,
