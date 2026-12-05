@@ -16,8 +16,13 @@
 //! gets one window ahead, no more: the decoder usually seeks away from the
 //! header, and read-ahead there would be fetched for nothing.
 //!
-//! Memory is bounded: at most `behind + high` chunks for each reader, plus the
-//! head, the pinned end and the hinted runs.
+//! A seek closes its decoder's reader before the next decoder opens one. The
+//! last reader to close leaves its chunks kept until the next reader opens, so
+//! the seek finds what the buffer held.
+//!
+//! Memory is bounded: at most `behind + high` chunks for each reader, and for
+//! the last closed one when no reader is open, plus the head, the pinned end and
+//! the hinted runs.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -143,6 +148,10 @@ pub(crate) struct BufferPolicy {
     in_flight: Vec<FetchRun>,
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
+    /// What the last reader to close kept, until another reader opens: a seek
+    /// closes its decoder's reader before the next decoder opens one, and the
+    /// next reader finds the chunks the seek bar showed as buffered.
+    retained: Option<Range<u64>>,
 }
 
 impl BufferPolicy {
@@ -154,6 +163,7 @@ impl BufferPolicy {
             in_flight: Vec::new(),
             hints: Vec::new(),
             end: None,
+            retained: None,
         }
     }
 
@@ -168,18 +178,26 @@ impl BufferPolicy {
                 Some(state) if state.at == at => return actions,
                 Some(state) => state.at = at,
                 None => {
+                    self.retained = None;
                     self.readers
                         .insert(reader, ReaderState { at, ceiling_end: None, filling: false });
                 }
             },
             Event::Ceiling { reader, at, end } => {
+                if !self.readers.contains_key(&reader) {
+                    self.retained = None;
+                }
                 self.readers
                     .entry(reader)
                     .or_insert(ReaderState { at, ceiling_end: None, filling: false })
                     .ceiling_end = Some(end);
             }
             Event::Closed { reader } => {
-                self.readers.remove(&reader);
+                if let Some(closed) = self.readers.remove(&reader) {
+                    if self.readers.is_empty() {
+                        self.retained = Some(self.reader_keep(&closed));
+                    }
+                }
             }
             Event::Hint { chunks } => {
                 let chunks = self.clamped(chunks);
@@ -260,6 +278,11 @@ impl BufferPolicy {
     }
 
     #[cfg(test)]
+    pub(crate) fn retained_len(&self) -> u64 {
+        self.retained.as_ref().map_or(0, |kept| kept.end - kept.start)
+    }
+
+    #[cfg(test)]
     pub(crate) fn hinted_len(&self) -> u64 {
         self.hints.iter().map(|hint| hint.end - hint.start).sum()
     }
@@ -280,6 +303,13 @@ impl BufferPolicy {
         reach.min(self.shape.total)
     }
 
+    /// The chunks kept for `reader`: the window behind it and up to the high
+    /// mark ahead.
+    fn reader_keep(&self, reader: &ReaderState) -> Range<u64> {
+        reader.at.saturating_sub(self.shape.behind)
+            ..(reader.at + self.shape.high).min(self.shape.total)
+    }
+
     /// The chunks the policy keeps, as runs that may overlap.
     fn keep_ranges(&self) -> Vec<Range<u64>> {
         let shape = &self.shape;
@@ -287,11 +317,8 @@ impl BufferPolicy {
         keep.push(0..shape.head.min(shape.total));
         keep.extend(self.end.clone());
         keep.extend(self.hints.iter().cloned());
-        for reader in self.readers.values() {
-            keep.push(
-                reader.at.saturating_sub(shape.behind)..(reader.at + shape.high).min(shape.total),
-            );
-        }
+        keep.extend(self.readers.values().map(|reader| self.reader_keep(reader)));
+        keep.extend(self.retained.clone());
         keep
     }
 

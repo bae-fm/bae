@@ -571,3 +571,27 @@ fn a_poisoned_buffer_asks_again_for_the_fetch_it_lost() {
     assert_eq!(fetches.len(), 1, "one fetch for the reader, not the lost one and a new one");
     assert_eq!(fetches[0].chunks.start, 0);
 }
+
+/// A seek closes the old decoder's reader before the new decoder opens one: the
+/// new reader, opened inside what the buffer held, finds it and starts no fetch.
+#[test]
+fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
+    let buffer = create_sparse_buffer(400 * C);
+    let mut old = buffer.new_reader();
+    assert!(old.seek(100 * C));
+    let asked = buffer.take_fetches();
+    assert_eq!(asked.len(), 1);
+    buffer.land(asked[0].chunks.clone(), Bytes::from(chunks(64, b'k')));
+    let held = buffer.get_ranges();
+    assert_eq!(held, vec![(100 * C, 164 * C)]);
+    drop(old);
+    assert_eq!(buffer.get_ranges(), held, "closing the last reader drops nothing");
+
+    let mut seeked = buffer.new_reader();
+    assert!(seeked.seek(103 * C));
+    // Nothing is fetched for the held range: the next fetch reads on past it.
+    assert_eq!(buffer.take_fetches().first().map(|run| run.chunks.start), Some(164));
+    let mut byte = [0u8; 1];
+    assert_eq!(seeked.read(&mut byte).ok(), Some(1));
+    assert_eq!(byte, [b'k'], "the seek reads the bytes already held");
+}

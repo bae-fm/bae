@@ -124,6 +124,7 @@ impl Model {
         }
         let shape = policy.shape();
         let bound = policy.reader_count() as u64 * shape.per_reader()
+            + policy.retained_len()
             + shape.head
             + policy.pinned_end_len()
             + policy.hinted_len();
@@ -362,12 +363,17 @@ fn a_fetch_that_lands_outside_the_keep_set_is_not_kept() {
 }
 
 #[test]
-fn a_closed_readers_chunks_drop_but_the_head_stays() {
+fn a_closed_readers_chunks_drop_when_the_next_reader_opens_far_away_but_the_head_stays() {
     let mut model = Model::new();
     model.step(Event::Moved { reader: 0, at: 100 });
     model.settle();
     model.step(Event::Closed { reader: 0 });
-    assert!(model.held().iter().all(|run| run.end <= model.policy.shape().head));
+    model.step(Event::Moved { reader: 1, at: 10 });
+    assert!(model
+        .held()
+        .iter()
+        .all(|run| run.end <= model.policy.shape().head + WINDOW + 1 || run.start >= 10 - WINDOW));
+    assert!(!model.held().iter().any(|run| run.start <= 100 && run.end > 100));
 }
 
 #[test]
@@ -378,4 +384,32 @@ fn lost_chunks_are_fetched_again() {
     model.step(Event::Lost);
     assert_eq!(model.held(), Vec::<Range<u64>>::new());
     assert_eq!(model.outstanding.len(), 1, "the reader's window is fetched again");
+}
+
+#[test]
+fn the_last_closed_readers_chunks_stay_until_the_next_reader_opens() {
+    let mut model = Model::new();
+    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
+    model.settle();
+    let held = model.held();
+    let actions = model.step(Event::Closed { reader: 0 });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
+    assert_eq!(model.held(), held);
+
+    // A seek: the next reader opens inside what was held, and fetches nothing.
+    let actions = model.step(Event::Moved { reader: 1, at: 120 });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+    assert_eq!(model.policy.retained_len(), 0);
+    // Its own window replaces the old set: what lies outside it drops.
+    assert!(model.held().iter().all(|run| run.start >= 120 - model.policy.shape().behind
+        || run.end <= model.policy.shape().head));
+}
+
+#[test]
+fn a_reader_closing_while_another_plays_retains_nothing() {
+    let mut model = Model::new();
+    model.step(Event::Moved { reader: 0, at: 100 });
+    model.step(Event::Moved { reader: 1, at: 10 });
+    model.step(Event::Closed { reader: 0 });
+    assert_eq!(model.policy.retained_len(), 0);
 }
