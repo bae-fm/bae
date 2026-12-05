@@ -35,7 +35,7 @@ impl LibraryManager {
         picked: &[String],
         gone: bae_records::GonePicked,
     ) -> Result<bae_records::PeopleFillsWrite, LibraryError> {
-        let targets = self.records.new_people_to_fill(credits, picked, gone).await?;
+        let targets = self.records.people_to_fill(credits, picked, gone).await?;
         if targets.is_empty() {
             return Ok(bae_records::PeopleFillsWrite::default());
         }

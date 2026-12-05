@@ -95,6 +95,11 @@ pub struct ResolvedPeople {
     /// Existing artists whose empty catalog ids and sort names this write
     /// fills in, as it leaves them.
     pub external_id_updates: Vec<DbPerson>,
+    /// The existing artists, among those of `external_id_updates` and the
+    /// survivors of `merges`, that this write gives a MusicBrainz or Discogs
+    /// id they lacked, as the write leaves them: a lookup of their data
+    /// follows, as for an artist who links a catalog record.
+    pub gained_records: Vec<DbPerson>,
     /// Library artists holding one catalog id, each merged into the artist
     /// with the smallest id.
     pub merges: Vec<PersonIdMerge>,
@@ -115,6 +120,16 @@ pub struct PersonIdMerge {
 }
 
 impl ResolvedPeople {
+    /// The artists this write fills with their sources' data (§2.3, "A
+    /// person's data"): the new ones that link a record, and the existing
+    /// ones that gain one.
+    pub fn people_to_fill(&self) -> impl Iterator<Item = &DbPerson> {
+        let links_record = |person: &&DbPerson| {
+            person.musicbrainz_artist_id.is_some() || person.discogs_artist_id.is_some()
+        };
+        self.inserts.iter().filter(links_record).chain(&self.gained_records)
+    }
+
     /// Insert the new artists and fill in the linked ones, before any link
     /// that points at them is written.
     pub fn write_on(&self, tx: &WriteContext<'_>) -> Result<(), DbError> {
@@ -267,6 +282,8 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
     let mut external_id_updates: Vec<DbPerson> = Vec::new();
     let mut merges: Vec<PersonIdMerge> = Vec::new();
     let mut unpicked = Vec::new();
+    // The catalog ids each existing artist held before this write, by id.
+    let mut held_ids: HashMap<String, (Option<String>, Option<String>)> = HashMap::new();
 
     let looked_up = credits
         .iter()
@@ -299,6 +316,9 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
                         for absorbed in held.absorbed {
                             merge_into(&mut merges, &mut ids, &id, absorbed);
                         }
+                        held_ids.entry(id.clone()).or_insert_with(|| {
+                            (held.own.musicbrainz_artist_id, held.own.discogs_artist_id)
+                        });
                         let mut linked = held.row;
                         if let Some(folded) = &folded {
                             linked.fill_missing(folded);
@@ -335,7 +355,33 @@ pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
 
     identify_new_rows(&mut inserts, &mut ids);
 
-    Ok(ResolvedPeople { ids, inserts, external_id_updates, merges, unpicked })
+    let gained_records = gained_records(&external_id_updates, &merges, &held_ids);
+    Ok(ResolvedPeople { ids, inserts, external_id_updates, gained_records, merges, unpicked })
+}
+
+/// The artists of `updates` that the write leaves with a MusicBrainz or
+/// Discogs id they did not hold in `held_ids`, as the write leaves them: with
+/// the ids of the artists `merges` fold into them.
+fn gained_records(
+    updates: &[DbPerson],
+    merges: &[PersonIdMerge],
+    held_ids: &HashMap<String, (Option<String>, Option<String>)>,
+) -> Vec<DbPerson> {
+    updates
+        .iter()
+        .filter(|update| !merges.iter().any(|merge| merge.absorbed.id == update.id))
+        .filter_map(|update| {
+            let mut left = update.clone();
+            for merge in merges.iter().filter(|merge| merge.survivor == update.id) {
+                left.fill_missing(&merge.absorbed);
+            }
+            let before = held_ids.get(&update.id)?;
+            let gains = |now: &Option<String>, was: &Option<String>| now.is_some() && was.is_none();
+            (gains(&left.musicbrainz_artist_id, &before.0)
+                || gains(&left.discogs_artist_id, &before.1))
+            .then_some(left)
+        })
+        .collect()
 }
 
 /// The library artist each of `credits` resolves to when one write commits
@@ -614,3 +660,7 @@ fn remove_pending_people(
 #[cfg(test)]
 #[path = "person_resolution_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "person_resolution_gained_tests.rs"]
+mod gained_tests;

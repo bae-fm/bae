@@ -240,7 +240,7 @@ impl ImportService {
         // import, and importing again fetches again.
         let new_people = self
             .records
-            .new_people_to_fill(
+            .people_to_fill(
                 &prepared.person_credits,
                 &prepared.picked_people,
                 bae_records::GonePicked::Refuse,

@@ -628,20 +628,19 @@ impl ImportTables {
                     if let (Some(cover), Some(staged)) = (&cover, &staged_cover) {
                         upsert_cover_row(tx, cover, staged)?;
                     }
-                    // The people the import creates take what was fetched
-                    // for them once every credit names them.
-                    fills.write_for_new_people_on(tx, &person_files, &resolved.inserts).map_err(
-                        |error| {
-                            error.map_refusal(|refusal| match refusal {
-                                bae_records::FillRefusal::PeopleChanged => {
-                                    ImportCommitRefusal::LibraryChanged
-                                }
-                                bae_records::FillRefusal::Identity(refusal) => {
-                                    ImportCommitRefusal::Write(refusal)
-                                }
-                            })
-                        },
-                    )?;
+                    // The people the import creates or gives a record take what
+                    // was fetched for them once every credit names them.
+                    let to_fill: Vec<_> = resolved.people_to_fill().cloned().collect();
+                    fills.write_for_people_on(tx, &person_files, &to_fill).map_err(|error| {
+                        error.map_refusal(|refusal| match refusal {
+                            bae_records::FillRefusal::PeopleChanged => {
+                                ImportCommitRefusal::LibraryChanged
+                            }
+                            bae_records::FillRefusal::Identity(refusal) => {
+                                ImportCommitRefusal::Write(refusal)
+                            }
+                        })
+                    })?;
 
                     Ok(release.album_id)
                 },

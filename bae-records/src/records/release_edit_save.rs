@@ -177,7 +177,7 @@ impl Records {
                         Some(_) => {}
                     }
                     let emptiable = Emptiable::of_releases(&sql, &[metadata.release.id.as_str()])?;
-                    let inserted = write_release_metadata_on(
+                    let to_fill = write_release_metadata_on(
                         &sql,
                         &metadata,
                         AlbumFields::Written,
@@ -188,7 +188,7 @@ impl Records {
                     )
                     .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
                     fills
-                        .write_for_new_people_on(&sql, &staged, &inserted)
+                        .write_for_people_on(&sql, &staged, &to_fill)
                         .map_err(|error| error.map_refusal(ReleaseEditRefusal::from))?;
                     Ok(emptiable.remove_emptied(&sql)?)
                 },
@@ -268,7 +268,7 @@ impl Records {
                         super::release_records::set_records_on(&sql, change, now_dt, &*ids)?;
                     }
                     let now = now_dt.to_rfc3339();
-                    let inserted = match &plan.write {
+                    let to_fill = match &plan.write {
                         ReleaseEditWrite::Fields(metadata) => write_release_metadata_on(
                             &sql,
                             metadata,
@@ -290,7 +290,7 @@ impl Records {
                     }
                     .map_err(|error| error.map_refusal(ReleaseEditRefusal::Identity))?;
                     fills
-                        .write_for_new_people_on(&sql, &staged, &inserted)
+                        .write_for_people_on(&sql, &staged, &to_fill)
                         .map_err(|error| error.map_refusal(ReleaseEditRefusal::from))?;
                     // The layout is read before the rebound audio deletes and adds
                     // tracks, since it reads the tracks the release holds now.
@@ -371,7 +371,8 @@ coven::write!(
 /// its pressing, its mediums and each track's place, title, listed length and
 /// credits, and its roles and works, every one the rows hold and no other, a
 /// picked artist the library no longer holds as `gone` says. Returns the
-/// artists the write creates.
+/// artists the write fills with their sources' data: those it creates and
+/// those it gives a record.
 #[cfg(desktop)]
 fn write_applied_rows_on(
     tx: &WriteContext<'_>,
@@ -473,7 +474,7 @@ fn write_applied_rows_on(
     for track_work in &rows.work_graph.track_works {
         insert_track_work_row(tx, track_work)?;
     }
-    Ok(resolved.inserts)
+    Ok(resolved.people_to_fill().cloned().collect())
 }
 
 #[cfg(all(test, desktop))]

@@ -135,6 +135,9 @@ impl<R> Holder<R> {
 /// The library row a catalog id names, and the other library rows holding
 /// it, which the write merges into it.
 pub(super) struct Held<R> {
+    /// The row as the library, or this write's earlier fills, leave it,
+    /// before it takes the ids of `absorbed`.
+    pub(super) own: R,
     pub(super) row: R,
     pub(super) absorbed: Vec<R>,
 }
@@ -161,7 +164,8 @@ pub(super) fn catalog_match<L: CatalogLibrary<R>, R: CatalogRow>(
         {
             let mut absorbed = discogs.absorbed;
             absorbed.extend(musicbrainz.absorbed);
-            let holder = Holder::Library(Held { row: musicbrainz.row, absorbed });
+            let holder =
+                Holder::Library(Held { own: musicbrainz.own, row: musicbrainz.row, absorbed });
             match agrees(&holder) {
                 true => CatalogMatch::Found(CatalogFound { holder, folded: None }),
                 false => CatalogMatch::Disagrees,
@@ -259,10 +263,11 @@ fn exact_holder<R: CatalogRow>(
     let mut named = named.into_iter();
     let mut row = named.next()?;
     let absorbed: Vec<R> = named.collect();
+    let own = row.clone();
     for other in &absorbed {
         row.fill_missing(other);
     }
-    Some(Held { row, absorbed })
+    Some(Held { own, row, absorbed })
 }
 
 /// Give each new row of a write that a catalog names the id its catalog entry

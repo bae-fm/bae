@@ -12,11 +12,11 @@ use time::UtcDateTime;
 
 const NOW: &str = "2026-01-01T00:00:00Z";
 
-async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
+pub(super) async fn library() -> (bae_store::Store, bae_util::test_files::TestFolder) {
     temp_db(crate::test_fixtures::TEST_SCHEMA).await
 }
 
-async fn add_person(
+pub(super) async fn add_person(
     db: &bae_store::Store,
     id: &str,
     name: &str,
@@ -29,7 +29,7 @@ async fn add_person(
         .unwrap();
 }
 
-fn credit(
+pub(super) fn credit(
     id: &str,
     name: &str,
     discogs_artist_id: Option<&str>,
@@ -45,7 +45,7 @@ fn credit(
     }
 }
 
-async fn resolve(db: &bae_store::Store, credits: &[DbPerson]) -> ResolvedPeople {
+pub(super) async fn resolve(db: &bae_store::Store, credits: &[DbPerson]) -> ResolvedPeople {
     let credits = credits.to_vec();
     db.read_coven(move |sql| resolve_people_on(&sql, &credits, &HashSet::new(), GonePicked::Refuse))
         .await

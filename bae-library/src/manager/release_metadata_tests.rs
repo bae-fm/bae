@@ -414,3 +414,50 @@ async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
         )]
     );
 }
+
+/// A metadata edit that gives a credited person a MusicBrainz id they lacked
+/// asks their sources again, so one that can't be asked fails the edit with
+/// an error naming the person, and writes nothing.
+#[tokio::test]
+async fn an_edit_giving_a_person_a_missing_catalog_id_asks_their_sources() {
+    let (manager, _temp_dir, album, release) = manager_with_release().await;
+    store_discogs_key_and_english(&manager).await;
+    manager.fakes.seed_discogs_artist(
+        "4242",
+        serde_json::json!({ "id": 4242, "name": "Catalog Artist" }).to_string(),
+    );
+    manager
+        .library
+        .manager()
+        .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
+        .await
+        .unwrap();
+    manager.fakes.seed_discogs_artist_refused("4242");
+    let before = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
+    let mut edit = edit_crediting_a_catalog_person();
+    let bae_import::PersonAssignment::Credit { credit } =
+        &mut edit.album_person_assignments[0].artist
+    else {
+        panic!("the edit credits a person by their record");
+    };
+    credit.musicbrainz_artist_id = Some("a1b2c3d4-0000-4000-8000-000000000001".to_string());
+
+    let error = manager
+        .library
+        .manager()
+        .apply_release_metadata_user_edit(&release.id, &edit)
+        .await
+        .expect_err("an unreachable source fails the edit");
+
+    assert_eq!(
+        error.category(),
+        bae_diagnostics::UiErrorCategory::PersonLookupFailed {
+            person: "Catalog Artist".to_string()
+        }
+    );
+    assert_eq!(
+        manager.library.manager().get_people_for_album(&album.id).await.unwrap(),
+        before,
+        "the failed edit gave the person no id"
+    );
+}

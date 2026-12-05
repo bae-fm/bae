@@ -155,7 +155,8 @@ coven::write!(
 /// and those tracks' artist links, and — unless `album_fields` keeps the
 /// album's own — the album's title, year, compilation flag and artist links.
 /// The links are made exactly the edit's, a picked artist the library no
-/// longer holds as `gone` says. Returns the artists the write creates.
+/// longer holds as `gone` says. Returns the artists the write fills with their
+/// sources' data: the ones it creates and the ones it gives a record.
 ///
 /// Deliberately untouched: the stored catalog release (what the source said,
 /// independent of a user edit) and the release's records and where the draft
@@ -205,7 +206,7 @@ pub(super) fn write_release_metadata_on(
     let track_ids: Vec<&str> = track_updates.iter().map(|(id, _)| id.as_str()).collect();
     replace_track_people(tx, &track_ids, &track_people, now)?;
 
-    Ok(resolved.inserts)
+    Ok(resolved.people_to_fill().cloned().collect())
 }
 
 coven::write!(DeleteRelease(release_id: &'p str), "DELETE FROM releases WHERE id = :release_id");

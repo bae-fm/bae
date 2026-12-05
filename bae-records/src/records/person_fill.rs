@@ -112,9 +112,9 @@ pub struct FillTarget {
 }
 
 impl FillTarget {
-    /// `person`, a person a write creates, as the write fills them: with
-    /// Discogs' picture when they link a Discogs record. None when they link
-    /// no record.
+    /// `person`, a person a write creates or gives a record, as the write
+    /// fills them: with Discogs' picture when they link a Discogs record.
+    /// None when they link no record.
     fn new_person(person: &DbPerson) -> Option<Self> {
         let records = records_of(person);
         (!records.is_empty()).then(|| Self {
@@ -151,22 +151,29 @@ impl From<DbError> for FillFetchError {
 
 impl Records {
     /// The people a write of `credits`, with `picked` and `gone` as the write
-    /// takes them, would create as the library stands now, each that links a
-    /// record: the people the write fills.
-    pub async fn new_people_to_fill(
+    /// takes them, would fill as the library stands now: each it creates that
+    /// links a record, and each it gives a MusicBrainz or Discogs id they
+    /// lacked.
+    pub async fn people_to_fill(
         &self,
         credits: &[DbPerson],
         picked: &[String],
         gone: GonePicked,
     ) -> Result<Vec<FillTarget>, IdentityWriteError> {
         let (credits, picked) = (credits.to_vec(), picked.to_vec());
-        let resolved = self
-            .store
+        self.store
             .read_coven(move |sql| {
-                PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)
+                let resolved =
+                    PersonCredits { credits: &credits, picked: &picked }.resolve_on(&sql, gone)?;
+                let mut targets = Vec::new();
+                for person in resolved.people_to_fill() {
+                    let Some(mut target) = FillTarget::new_person(person) else { continue };
+                    target.picture &= !super::image_writes::keeps_person_picture(&sql, &person.id)?;
+                    targets.push(target);
+                }
+                Ok(targets)
             })
-            .await?;
-        Ok(resolved.inserts.iter().filter_map(FillTarget::new_person).collect())
+            .await
     }
 
     /// The person `person_id` as linking the record `record_id` in `catalog`
@@ -388,17 +395,17 @@ impl PeopleFillsWrite {
         FillPictures(std::mem::take(&mut self.pictures))
     }
 
-    /// Store the fills for the people `inserted`, the artists the write
-    /// creates: each that links a record takes the fill fetched for its
-    /// records. Refused when they are not the people the fills were fetched
-    /// for.
-    pub fn write_for_new_people_on(
+    /// Store the fills for the people `to_fill`, the artists the write
+    /// creates or gives a record: each that links a record takes the fill
+    /// fetched for its records, and its picture only while it keeps none.
+    /// Refused when they are not the people the fills were fetched for.
+    pub fn write_for_people_on(
         &self,
         sql: &WriteContext<'_>,
         staged: &StagedFillPictures,
-        inserted: &[DbPerson],
+        to_fill: &[DbPerson],
     ) -> Result<(), FillWriteError> {
-        let filled: Vec<(&str, PersonRecords)> = inserted
+        let filled: Vec<(&str, PersonRecords)> = to_fill
             .iter()
             .map(|person| (person.id.as_str(), records_of(person)))
             .filter(|(_, records)| !records.is_empty())
@@ -415,8 +422,13 @@ impl PeopleFillsWrite {
                 .people
                 .iter()
                 .find(|person| person.records == *records)
-                .expect("every person created was fetched for, checked above");
-            added.extend(self.write_person_on(sql, staged, person_id, person)?);
+                .expect("every person filled was fetched for, checked above");
+            let kept = super::image_writes::keeps_person_picture(sql, person_id)?;
+            let person = FilledPersonWrite {
+                picture: person.picture.clone().filter(|_| !kept),
+                ..person.clone()
+            };
+            added.extend(self.write_person_on(sql, staged, person_id, &person)?);
         }
         self.write_members_on(sql, staged, &added)
     }
@@ -510,7 +522,7 @@ impl Records {
         gone: GonePicked,
     ) -> PeopleFillsWrite {
         let targets =
-            self.new_people_to_fill(credits, picked, gone).await.expect("the credits resolve");
+            self.people_to_fill(credits, picked, gone).await.expect("the credits resolve");
         let people = targets
             .into_iter()
             .map(|target| FetchedPerson {
