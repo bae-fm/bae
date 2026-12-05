@@ -135,10 +135,48 @@ extension GridMotionChecks {
                 if problems.isEmpty { break }
             }
             guard let best else { continue }
+            if !best.problems.isEmpty {
+                found.append(
+                    "\(time): "
+                        + closest(
+                            of: pixels,
+                            passes: passes,
+                            titles: titles,
+                            sizes: sizes,
+                            may: shown...last
+                        )
+                )
+            }
             shown = best.index
             found += best.problems.map { "\(time): \($0)" }
         }
         return found
+    }
+
+    /// Which pass of the whole change the picture `pixels` shows with the
+    /// fewest problems, beside the passes it may show (`may`): whether the
+    /// picture shows a pass before or after those, which a failure prints.
+    private static func closest(
+        of pixels: MotionRecording.Pixels,
+        passes: [MotionRecording.Pass],
+        titles: [String: String],
+        sizes: Bool,
+        may: ClosedRange<Int>
+    ) -> String {
+        let counts = passes.indices.map {
+            coverProblems(
+                of: passes[$0],
+                in: pixels,
+                titles: titles,
+                sizes: sizes
+            )
+            .count
+        }
+        let best = counts.indices.min { counts[$0] < counts[$1] } ?? 0
+        let times = { (index: Int) in String(format: "%.3f", passes[index].time)
+        }
+        return
+            "the picture shows pass \(best) of \(passes.count) (at \(times(best))) best, with \(counts[best]) problems; it may show passes \(may.lowerBound) to \(may.upperBound) (at \(times(may.lowerBound)) to \(times(may.upperBound))), with \(counts[may].map(String.init).joined(separator: " "))"
     }
 
     /// What the picture `pixels` shows wrong of the covers if it shows

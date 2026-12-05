@@ -97,7 +97,7 @@ struct LibraryPixelMotionTests {
             }
             #expect(
                 found.isEmpty,
-                "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+                "\(place): \(found.count) problems: \(found.prefix(12).joined(separator: " / "))"
             )
         }
     }
