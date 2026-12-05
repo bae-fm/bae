@@ -734,9 +734,11 @@ bio, links and picture, and bae looks up no members or bands of theirs, so
 a lookup goes one level deep. bae fetches Discogs' picture of each person it
 looks up who has none. A source bae can't reach, or a picture bae can't
 fetch, fails the write, which stores nothing, with an error that names the
-person ("bae could not get Test Person's data from their sources. Try again
-later."); an import's failure names them in its details. Doing the write
-again asks again. A Discogs record bae holds no key to ask about gives
+person. When asking again can pass, as for a source out of reach or a
+picture whose download failed, the error's line names them ("bae could not
+get Test Person's data from their sources. Try again later."); otherwise,
+as for a picture that is no image, and for an import's failure, its details
+name them. Doing the write again asks again. A Discogs record bae holds no key to ask about gives
 nothing. A person who links no record, such as one entered by hand, needs no
 lookup, so the person can remove a credit's record and enter the person by
 hand to write while offline. When another write changes who the write
@@ -8032,8 +8034,8 @@ detail:
 | `SyncUpdateRequired` | updates the app |
 | `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one or the member's keys changed, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
-| `Import`, `ImportData` | reads the detail: an import couldn't finish, because a catalog or a source couldn't answer or be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands |
-| `PersonLookupFailed` | tries again later, or removes the credit's record and enters the person by hand: a source of a person that an import, a release editor's save or a link looks up could not be reached, or Discogs' picture of them could not be fetched, so the write stored nothing; the line names the person and the detail names the source (§2.3, "A person's data") |
+| `Import`, `ImportData` | reads the detail: an import couldn't finish, because a catalog or a source couldn't answer or be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands; or an import, a release editor's save or a link stored nothing because Discogs' picture of a person it looks up is no image, and the detail names the person |
+| `PersonLookupFailed` | tries again later, or removes the credit's record and enters the person by hand: a source of a person that an import, a release editor's save or a link looks up could not be reached, or the download of Discogs' picture of them failed in a way that asking again can pass, so the write stored nothing; the line names the person and the detail names the source (§2.3, "A person's data") |
 | `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
 | `InvalidEdit` | fixes what they typed, as the line says: an album title, an artist, an artist's name, a year |
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
