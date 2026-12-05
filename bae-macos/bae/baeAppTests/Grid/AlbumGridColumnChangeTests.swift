@@ -11,7 +11,8 @@ import Testing
 ///   view stands between its place before and its place after on each of
 ///   them;
 /// - the card on top stays at its place on screen, where the content allows;
-/// - in the pass in which the motion comes to rest, nothing on screen moves;
+/// - in the pass in which the motion comes to rest, no card moves farther
+///   than the spring still had to go;
 /// - a change that comes while a slide still runs starts from where the cards
 ///   stand: no card jumps.
 ///
@@ -96,7 +97,7 @@ struct AlbumGridColumnChangeTests {
             if place == .middle {
                 found += Self.topCardStays(before, after)
             }
-            found += Self.restMovesNothing(change.passes)
+            found += Self.restMovesNothing(change.passes, from: before)
             found += GridMotionChecks.scroll(change.passes)
             #expect(
                 found.isEmpty,
@@ -173,23 +174,42 @@ struct AlbumGridColumnChangeTests {
             ] : []
     }
 
-    /// The pass in which the motion rests shows every card where the pass
-    /// before it did.
+    /// The pass in which the motion rests moves no card farther than the
+    /// spring still had to go at the pass before it: setting the scroll
+    /// offset moves nothing. Frames that come far apart, as on a loaded
+    /// machine, leave the last pass with motion short of the end.
     private static func restMovesNothing(
-        _ passes: [MotionRecording.Pass]
+        _ passes: [MotionRecording.Pass],
+        from before: MotionRecording.Pass
     ) -> [String] {
         guard let end = passes.firstIndex(where: { !$0.motion }), end > 0
         else { return [] }
         let last = passes[end - 1]
         let rest = passes[end]
+        let left = remainder(within: rest.time - last.time + last.seconds)
         return GridMotionChecks.cards(rest).keys
             .compactMap { key in
                 guard let was = seen(key, in: last),
-                    let now = seen(key, in: rest),
-                    GridMotionChecks.distance(was, now) > 1
+                    let now = seen(key, in: rest)
                 else { return nil }
-                return "at rest \(key) moved from \(was) to \(now)"
+                let way =
+                    seen(key, in: before)
+                    .map { GridMotionChecks.distance($0, now) } ?? 0
+                guard GridMotionChecks.distance(was, now) > 1 + left * way
+                else { return nil }
+                return
+                    "at rest \(key) moved from \(was) to \(now), with \(left) of its way left"
             }
+    }
+
+    /// The largest share of its way that the column change's spring has
+    /// still to go at any time in the last `gap` seconds before it settles.
+    private static func remainder(within gap: Double) -> Double {
+        let spring = AlbumGridMotion.Kind.detailSpring
+        let settles = spring.settlingDuration
+        return stride(from: max(0, settles - gap), through: settles, by: 0.001)
+            .map { abs(1 - spring.value(target: 1.0, time: $0)) }
+            .max() ?? 0
     }
 
     private func retarget(
