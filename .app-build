@@ -161,10 +161,14 @@ test mac:app-closing ./bae-macos/test.sh --run-only --bundle baeAppClosingTests 
 # and the test waits for the chooser at most 15 s of its 20 s. It ran 4.2 s.
 test-time mac:app-closing 20s 15s
 test mac:app-short ./bae-macos/test.sh --run-only --bundle baeAppShortLibraryTests {class}
-# The short library's test opens a window at each of two sizes, and in each
-# opens an album, scrolls and closes it, waiting for the app's events and for
-# its pictures of the window to catch up. It ran 3.5 s on a quiet host and
-# 9.5 s on one with every core booked, so a test gets 20 s and a step 5 s.
+# The short library's test runs at two window sizes. At each it opens a window
+# on the virtual display, builds the library of six albums in it and waits for
+# the grid's first rows, as the grid and event tests do. Then it opens an album
+# and waits out the detail's spring, scrolls and waits for the scroll to rest,
+# and closes the album and waits out the closing spring and the window's
+# pictures of every frame of it, which the test reads. The test ran 3.5 s.
+# Its work is a window and two springs at each size, the work of the event
+# tests, so it gets their 20 s, and a step 5 s.
 test-time mac:app-short 20s 5s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A smoke test launches the app and its library (a few seconds), then each
