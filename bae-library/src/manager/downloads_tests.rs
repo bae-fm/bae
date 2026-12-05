@@ -306,7 +306,7 @@ async fn pinning_a_failed_download_queues_it_again_in_its_place() {
     assert_eq!(queue.total.failed, 0);
 }
 
-/// Queue `release_id` to pin, which the queue takes.
+/// Queue `release_id` to pin, which the queue takes, and let the worker park.
 async fn queue_pin(manager: &LibraryManager, release_id: &str) {
     let entry = bae_transfers::QueuedPin {
         release_id: release_id.to_string(),
@@ -314,6 +314,7 @@ async fn queue_pin(manager: &LibraryManager, release_id: &str) {
         payload: bae_transfers::DownloadRequest::Pin,
     };
     assert!(manager.downloads.enqueue_all(vec![entry]).await.unwrap().added);
+    manager.settle_download_worker_for_test().await;
 }
 
 /// Each step of bytes a pin drives reaches the active download's progress,
