@@ -411,7 +411,7 @@ async fn failed_preview_stream_start_leaves_no_active_preview() {
     let buffer = create_sparse_buffer(0);
 
     let started = player
-        .start_streaming(preview_source(buffer.clone()), None, false, &FailingAudioDevice)
+        .start_streaming(preview_source(buffer.clone()), None, false, None, &FailingAudioDevice)
         .await;
 
     assert!(!started);
@@ -432,7 +432,8 @@ async fn failed_preview_stream_start_leaves_no_active_preview() {
     let device = CaptureAudioDevice::new(captured);
     let next_buffer = create_sparse_buffer(0);
 
-    let started = player.start_streaming(preview_source(next_buffer), None, false, &device).await;
+    let started =
+        player.start_streaming(preview_source(next_buffer), None, false, None, &device).await;
 
     assert!(started);
     assert_eq!(player.current_target(), Some(&PreviewTarget::whole_file("preview.wav".into())));
@@ -543,7 +544,7 @@ async fn failed_preview_seek_surfaces_idle() {
     let (captured, _capture_rx) = tokio_mpsc::unbounded_channel();
     let device = CaptureAudioDevice::new(captured);
     let buffer = create_sparse_buffer(0);
-    assert!(player.start_streaming(preview_source(buffer), None, false, &device).await);
+    assert!(player.start_streaming(preview_source(buffer), None, false, None, &device).await);
     assert!(player.is_active());
 
     // The retained output now fails to build a stream — a device that went

@@ -36,7 +36,7 @@ async fn start_stream_pipeline_failure_returns_err_and_cancels_decoder() {
         ),
         TrackFmt::for_test("unit"),
         50,
-        |pipeline, _audio_events| pipeline,
+        |pipeline, _audio_events, _ready| pipeline,
     )
     .await;
 
@@ -71,7 +71,7 @@ async fn start_stream_pipeline_success_builds_pipeline() {
         ),
         TrackFmt::for_test("unit"),
         50,
-        |pipeline, _audio_events| pipeline,
+        |pipeline, _audio_events, _ready| pipeline,
     )
     .await
     .expect("stream builds over a working output");

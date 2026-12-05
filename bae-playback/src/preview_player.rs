@@ -112,11 +112,6 @@ pub(crate) struct PreviewPlayer {
     audio_output: Option<PlayerOutput>,
     /// The currently-loaded preview, if any.
     active: Option<ActivePreview>,
-    /// The seek under way on the preview's buffer: the old reader's chunks stay
-    /// held for the new decoder until the next seek or the player is dropped. A
-    /// preview shows no loading state, so nothing says when the new decoder is
-    /// ready.
-    seek_hold: Option<bae_audio::sparse_buffer::SeekHold>,
     /// Set when starting a preview paused the main player, so ending the preview
     /// resumes it. Switching to another preview keeps it — the main player stays
     /// paused across the switch and is still owed its resume.
@@ -181,7 +176,6 @@ impl PreviewPlayer {
             position_update_interval_ms,
             audio_output: None,
             active: None,
-            seek_hold: None,
             paused_main_player: false,
             diagnostics,
             files,
@@ -283,6 +277,7 @@ impl PreviewPlayer {
                 },
                 None,
                 false,
+                None,
                 audio_device,
             )
             .await;
@@ -345,11 +340,14 @@ impl PreviewPlayer {
         // Shut the old pipeline down — cancelling the decoder and joining it —
         // so the fresh decoder can reuse the retained buffer.
         let active = self.active.take().unwrap();
-        self.seek_hold = Some(buffer.keep_for_seek());
+        // The old reader's chunks stay held until the new decoder is ready.
+        let seek_hold = buffer.keep_for_seek();
         active.listener_handle.abort();
         active.pipeline.shutdown_for_seek(&self.diagnostics, std::slice::from_ref(&buffer)).await;
 
-        let started = self.start_streaming(source, Some(position), was_paused, audio_device).await;
+        let started = self
+            .start_streaming(source, Some(position), was_paused, Some(seek_hold), audio_device)
+            .await;
 
         // The rebuild failed: the old pipeline is torn down and `start_streaming`
         // cancelled the buffer, so the preview is gone (no zombie). Surface Idle
@@ -507,6 +505,7 @@ impl PreviewPlayer {
         source: PreviewSource,
         seek_to: Option<StreamPosition>,
         paused: bool,
+        seek_hold: Option<bae_audio::sparse_buffer::SeekHold>,
         audio_device: &dyn AudioOutputDevice,
     ) -> bool {
         if self.audio_output.is_none() {
@@ -569,16 +568,31 @@ impl PreviewPlayer {
             setup,
             fmt,
             self.position_update_interval_ms,
-            move |pipeline, audio_events| ActivePreview {
-                source,
-                listener_handle: spawn_preview_listener(
-                    &runtime,
-                    &diagnostics,
-                    progress_tx,
-                    command_tx,
-                    audio_events,
-                ),
-                pipeline,
+            move |pipeline, audio_events, ready| {
+                // A seek's kept chunks are released once the new decoder is
+                // ready to play, or gone.
+                if let Some(seek_hold) = seek_hold {
+                    diagnostics.spawn_reported(
+                        &runtime,
+                        "release a preview seek's kept chunks",
+                        async move {
+                            drop(ready.await);
+                            drop(seek_hold);
+                        },
+                        |_| {},
+                    );
+                }
+                ActivePreview {
+                    source,
+                    listener_handle: spawn_preview_listener(
+                        &runtime,
+                        &diagnostics,
+                        progress_tx,
+                        command_tx,
+                        audio_events,
+                    ),
+                    pipeline,
+                }
             },
         )
         .await

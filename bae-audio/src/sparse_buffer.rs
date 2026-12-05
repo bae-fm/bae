@@ -417,7 +417,7 @@ impl SparseStreamingBuffer {
     pub fn keep_for_seek(self: &Arc<Self>) -> SeekHold {
         let mut inner = self.state();
         self.step(&mut inner, Event::Seek, None);
-        SeekHold(self.clone())
+        SeekHold(Arc::downgrade(self))
     }
 
     /// Ask for the bytes `start..start + len`, which a reader will jump to soon,
@@ -670,12 +670,14 @@ impl Drop for SparseStreamingBuffer {
 
 /// A seek under way on a buffer: the chunks of a reader that closes meanwhile
 /// stay held until this drops.
-pub struct SeekHold(SharedSparseBuffer);
+pub struct SeekHold(std::sync::Weak<SparseStreamingBuffer>);
 
 impl Drop for SeekHold {
     fn drop(&mut self) {
-        let mut inner = self.0.state();
-        self.0.step(&mut inner, Event::SeekDone, None);
+        if let Some(buffer) = self.0.upgrade() {
+            let mut inner = buffer.state();
+            buffer.step(&mut inner, Event::SeekDone, None);
+        }
     }
 }
 

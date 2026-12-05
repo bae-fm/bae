@@ -148,14 +148,12 @@ pub(crate) async fn start_stream_pipeline<T, F>(
     compose: F,
 ) -> Result<T, PlaybackError>
 where
-    F: FnOnce(StreamPipeline, AudioEventReceiver) -> T,
+    F: FnOnce(StreamPipeline, AudioEventReceiver, ReadyReceiver) -> T,
 {
-    let (track_stream, handle, cancel_token) = spawn_decoder(
-        diagnostics,
-        setup,
-        // Preview has no Loading state; the ready signal goes unused.
-        |track_stream, handle, cancel_token, _ready| (track_stream, handle, cancel_token),
-    )?;
+    let (track_stream, handle, cancel_token, ready) =
+        spawn_decoder(diagnostics, setup, |track_stream, handle, cancel_token, ready| {
+            (track_stream, handle, cancel_token, ready)
+        })?;
 
     let (stream, source, audio_events) = match build_and_play_stream(
         diagnostics,
@@ -183,6 +181,7 @@ where
     Ok(compose(
         StreamPipeline { stream, source, decoder_handle: handle, cancel_token },
         audio_events,
+        ready,
     ))
 }
 
