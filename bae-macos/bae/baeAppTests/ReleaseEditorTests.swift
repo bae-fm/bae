@@ -474,7 +474,11 @@ extension ReleaseEditorTests {
         await second.value
         #expect(await core.titles == ["", "Album Title"])
         #expect(session.values.albumTitle == "Album Title")
-        #expect(session.validationMessage == nil)
+        // The editor reads each draft from its subscription after the change
+        // returns: the second change's draft is the one changed and savable.
+        try await Wait.until("the draft of the second change") {
+            session.draft?.changed == true && session.validationMessage == nil
+        }
 
         await session.fieldWriter.setField(.albumTitle, "")
         try await Wait.until { session.validationMessage != nil }
