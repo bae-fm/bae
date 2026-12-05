@@ -53,6 +53,20 @@ struct LibraryArtworkBrowserTests {
                 try await SnapshotTestSupport.settle(host)
                 #expect(!dismissed.value)
                 try HostedInput.keyDown(.rightArrow, in: window)
+                // The preview shows the next picture once core answers for
+                // the focus the arrow moved, and Use as cover, which Return
+                // presses, is enabled only for a picture that isn't the
+                // cover.
+                try await Wait.untilLaidOut(host) {
+                    try AccessibilityTree.read(
+                        of: window,
+                        subject: "the gallery"
+                    )
+                    .nodes
+                    .contains {
+                        $0.controlName == "Use as cover" && $0.enabled
+                    }
+                }
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.return, in: host)
                 try await Wait.until { dismissed.value }
