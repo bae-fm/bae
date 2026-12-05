@@ -66,14 +66,26 @@ extension AppHostedView {
     static func store<Store: AnyObject & Observable>(
         _ type: Store.Type
     ) async throws -> Store {
-        var read: Store?
-        try await open(
-            AppStoreProbe<Store> { read = $0 },
+        try await GridHost.alone {
+            try await store(type, in: GridHost.service())
+        }
+    }
+
+    /// The `Store` that `service` installs, read in a window of its own. It
+    /// runs inside `GridHost.alone` already, so a caller there uses it.
+    static func store<Store: AnyObject & Observable>(
+        _ type: Store.Type,
+        in service: AppService
+    ) async throws -> Store {
+        let (reads, found) = AsyncStream<Store>.makeStream()
+        return try await SnapshotTestSupport.withHostedWindow(
+            service.installEnvironment(
+                AppStoreProbe<Store> { found.yield($0) }
+            ),
             size: NSSize(width: 10, height: 10)
         ) { _, _ in
-            try await Wait.until("the \(type) to be read") { read != nil }
+            for await store in reads { return store }
+            preconditionFailure("the \(type) was read")
         }
-        guard let read else { preconditionFailure("the store was read") }
-        return read
     }
 }
