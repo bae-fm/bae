@@ -33,7 +33,9 @@ private struct PersonSectionRead: ViewModifier {
     let onError: (any Error) -> Void
 
     private struct ReadKey: Hashable {
+        // periphery:ignore - a `.task(id:)` identity: compared, never read.
         let personId: String
+        // periphery:ignore - a `.task(id:)` identity: compared, never read.
         let title: String
     }
 

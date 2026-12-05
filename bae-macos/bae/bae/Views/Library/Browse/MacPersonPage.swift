@@ -68,7 +68,9 @@ struct MacPersonPage: View {
     }
 
     private struct SectionsRead: Hashable {
+        // periphery:ignore - a `.task(id:)` identity: compared, never read.
         let personId: String
+        // periphery:ignore - a `.task(id:)` identity: compared, never read.
         let columns: Int
     }
 

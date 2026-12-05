@@ -255,7 +255,9 @@ extension MacPersonEditor {
 /// What asks the sources for the editor's menus: a menu is open, for the
 /// library language the fields show.
 private struct MenuAsk: Hashable {
+    // periphery:ignore - a `.task(id:)` identity: compared, never read.
     let isOpen: Bool
+    // periphery:ignore - a `.task(id:)` identity: compared, never read.
     let language: String?
 }
 
