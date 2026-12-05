@@ -149,12 +149,11 @@ pub(crate) struct BufferPolicy {
     in_flight: Vec<FetchRun>,
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
-    /// What the last reader to close kept, until a decoder sets a track end or
-    /// another reader closes: a seek replaces its decoder, whose new reader reads
-    /// the header at the file's start (and for some formats its end) before it
-    /// jumps, and the new reader finds the chunks the seek bar showed as
-    /// buffered. When the new decoder sets its track end before the old reader
-    /// closes, the chunks stay until the next of those events.
+    /// What a reader that closed kept, while no reader knows where it plays: a
+    /// seek replaces its decoder, whose new reader reads the header at the file's
+    /// start (and for some formats its end) before it jumps, and the new reader
+    /// finds the chunks the seek bar showed as buffered. A reader's track end,
+    /// or another close, ends it.
     retained: Option<Range<u64>>,
 }
 
@@ -198,7 +197,12 @@ impl BufferPolicy {
             }
             Event::Closed { reader } => {
                 if let Some(closed) = self.readers.remove(&reader) {
-                    self.retained = Some(self.reader_keep(&closed));
+                    // A reader still probing (no track end yet), or none yet,
+                    // is a seek's new decoder; readers that all know where they
+                    // play have no use for the closed reader's chunks.
+                    let probing = self.readers.values().any(|r| r.ceiling_end.is_none());
+                    self.retained =
+                        (probing || self.readers.is_empty()).then(|| self.reader_keep(&closed));
                 }
             }
             Event::Hint { chunks } => {
