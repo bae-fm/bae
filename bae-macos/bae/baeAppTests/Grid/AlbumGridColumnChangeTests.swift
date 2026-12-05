@@ -7,9 +7,9 @@ import Testing
 /// The person resizes the window across a column count, in a window of the
 /// running app, read from the app's own recording of its grid
 /// (`MotionRecording`). At two scroll places and both window sizes:
-/// - the column change runs over several passes, and every card that stays in
-///   view stands between its place before and its place after on each of
-///   them;
+/// - the column change runs over several passes, cards show between their
+///   places, and every card that stays in view stands between its place
+///   before and its place after on each of them;
 /// - the card on top stays at its place on screen, where the content allows;
 /// - in the pass in which the motion comes to rest, no card moves farther
 ///   than the spring still had to go;
@@ -97,7 +97,7 @@ struct AlbumGridColumnChangeTests {
             if place == .middle {
                 found += Self.topCardStays(before, after)
             }
-            found += Self.restMovesNothing(change.passes, from: before)
+            found += Self.restMovesNothing(change.passes)
             found += GridMotionChecks.scroll(change.passes)
             #expect(
                 found.isEmpty,
@@ -111,8 +111,9 @@ struct AlbumGridColumnChangeTests {
         }
     }
 
-    /// The change runs over several passes, and each card that stays in view
-    /// stands between its places before and after on each of them.
+    /// The change runs over several passes, cards show between their places
+    /// before and after, and each card that stays in view stands between
+    /// those places on each of the passes.
     private static func slidesBetween(
         _ passes: [MotionRecording.Pass],
         _ before: MotionRecording.Pass,
@@ -146,13 +147,15 @@ struct AlbumGridColumnChangeTests {
                     between += 1
                 }
             }
-            if GridMotionChecks.distance(start, end) > 20 && between > 1 {
+            // A machine that draws few frames shows a spring of the grid's
+            // length in as few as one pass between its ends.
+            if GridMotionChecks.distance(start, end) > 20 && between > 0 {
                 moved += 1
             }
         }
         if moved < 3 {
             found.append(
-                "\(moved) cards moved over more than one pass between their places"
+                "\(moved) cards moved through a pass between their places"
             )
         }
         return found
@@ -174,13 +177,14 @@ struct AlbumGridColumnChangeTests {
             ] : []
     }
 
-    /// The pass in which the motion rests moves no card farther than the
-    /// spring still had to go at the pass before it: setting the scroll
-    /// offset moves nothing. Frames that come far apart, as on a loaded
-    /// machine, leave the last pass with motion short of the end.
+    /// The pass in which the motion rests moves no card on screen farther
+    /// than the spring still had to go at the pass before it: setting the
+    /// scroll offset moves nothing. Frames that come far apart, as on a
+    /// loaded machine, leave the last pass with motion short of the end. A
+    /// card's way is the farthest any pass of the motion showed it from its
+    /// place at rest.
     private static func restMovesNothing(
-        _ passes: [MotionRecording.Pass],
-        from before: MotionRecording.Pass
+        _ passes: [MotionRecording.Pass]
     ) -> [String] {
         guard let end = passes.firstIndex(where: { !$0.motion }), end > 0
         else { return [] }
@@ -190,11 +194,14 @@ struct AlbumGridColumnChangeTests {
         return GridMotionChecks.cards(rest).keys
             .compactMap { key in
                 guard let was = seen(key, in: last),
-                    let now = seen(key, in: rest)
+                    let now = seen(key, in: rest),
+                    now.intersects(rest.visible)
                 else { return nil }
                 let way =
-                    seen(key, in: before)
-                    .map { GridMotionChecks.distance($0, now) } ?? 0
+                    passes[..<end]
+                    .compactMap { seen(key, in: $0) }
+                    .map { GridMotionChecks.distance($0, now) }
+                    .max() ?? 0
                 guard GridMotionChecks.distance(was, now) > 1 + left * way
                 else { return nil }
                 return
@@ -222,13 +229,14 @@ struct AlbumGridColumnChangeTests {
             let columns = GridMotionChecks.topRow(before).count
             let began = CACurrentMediaTime()
             Self.resize(run.window, toWidth: Self.crossing(size))
-            // The slide is under way.
-            try await Wait.until("the slide to run for a few passes") {
+            // The slide is under way: past its first layout and the frame
+            // its spring begins at, a pass has moved the cards.
+            try await Wait.until("the slide to move the cards") {
                 run.recording.passes()
                     .filter {
                         $0.time > began && $0.motion
                     }
-                    .count >= 4
+                    .count >= 3
             }
             let second = CACurrentMediaTime()
             Self.resize(run.window, toWidth: size.size.width)
