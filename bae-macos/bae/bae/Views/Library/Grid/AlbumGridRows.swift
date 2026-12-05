@@ -201,6 +201,13 @@ struct AlbumGridRows {
             }
     }
 
+    /// Where the rows put slot `index`, nil when they hold no such slot.
+    func frame(ofSlot index: Int, spansRow: Bool) -> CGRect? {
+        let row = index / columnCount
+        guard rows.indices.contains(row) else { return nil }
+        return frame(ofSlot: index, in: rows[row], spansRow: spansRow)
+    }
+
     /// Where slot `index` of `row` is laid out: its column's place and a
     /// card's size, or the whole row for a heading or the detail.
     func frame(ofSlot index: Int, in row: Row, spansRow: Bool) -> CGRect {

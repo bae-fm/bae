@@ -56,9 +56,11 @@ struct AlbumGridMotion {
     }
 
     /// Where a slot that the rows put at `to` stands once the motion has
-    /// `reached` that share of its way, and how opaque it is: a slot that
-    /// stood somewhere moves from there, the detail opens from the height 0,
-    /// and any other slot that arrives fades in where it stands.
+    /// `reached` that share of its way, and how opaque it is: a slot moves
+    /// from where the old rows put it, and the detail that the old rows did
+    /// not hold opens from the height 0 and fades in. A slot that the old
+    /// rows did not hold at all, such as an album that is new to the list,
+    /// stands where the new rows put it.
     func frame(
         of id: AlbumGridCell.Identity,
         at to: CGRect,
@@ -71,11 +73,11 @@ struct AlbumGridMotion {
             }
             return (Self.between(before, to, reached), 1)
         }
-        let fade = min(max(reached, 0), 1)
         if id.isDetail {
+            let fade = min(max(reached, 0), 1)
             return (Self.between(Self.collapsed(to), to, reached), fade)
         }
-        return (to, fade)
+        return (to, 1)
     }
 
     /// Where the heading stands once the motion has `reached` that share of

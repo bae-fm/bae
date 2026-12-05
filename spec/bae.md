@@ -467,7 +467,8 @@ heading once a change has settled.
 When a detail opens, grows, closes or switches, or the side pane opens or
 closes, the grid moves every card and detail from where it stands to where the
 new rows put it, on the change's spring, while the scroll offset stays where it
-is. In the frame in which the spring comes to rest, the grid sets the scroll
+is. A card that comes into view moves from where the old rows put it, off screen
+too, and shows at full opacity throughout. In the frame in which the spring comes to rest, the grid sets the scroll
 offset to the place the new rows give it, and nothing on screen moves in that
 frame. The grid shows the new rows and scroll offset of a regroup, a resort, a
 column change as the window resizes, albums coming or going above the album on

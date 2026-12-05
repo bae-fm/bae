@@ -183,6 +183,24 @@ struct AlbumGridLayout: RandomAccessCollection {
         return nil
     }
 
+    /// The index of the slot that shows what `cell` shows, nil when no slot
+    /// does: the card or placeholder at the same list position and section,
+    /// the heading of the same section, or the detail for the same album.
+    func index(showing cell: AlbumGridCell) -> Int? {
+        switch cell {
+        case .album(let position, _, let sectionId),
+            .placeholder(let position, let sectionId):
+            return index(of: .position(position, sectionId: sectionId))
+        case .detail(let albumId):
+            return index(of: .detail(albumId: albumId))
+        case .heading(let section):
+            return groups.first { $0.heading?.id == section.id }?.slots
+                .lowerBound
+        case .filler, .sectionFiller:
+            return nil
+        }
+    }
+
     /// The key of the detail in slot `index`, nil when the slot is no detail.
     func detailKey(atSlot index: Int) -> String? {
         let group = group(containing: index)

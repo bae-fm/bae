@@ -7,23 +7,34 @@ private let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
 
 /// The animated changes of the grid's document.
 extension AlbumGridDocumentView {
-    /// Where the slots of `rows` stood, in the document, before the change
-    /// that `pending` records: from the old rows, so that a slot the grid
-    /// had not built stands where its rows put it.
+    /// Where the slots stood in the document before the change that
+    /// `pending` records: the slots the grid had built where they stood, and
+    /// every other slot of `arriving` where the old rows put it, off screen
+    /// or not, so that every slot starts from a place.
     private func oldFrames(
         _ pending: AlbumGridPendingMotion,
-        span: ClosedRange<CGFloat>
+        span: ClosedRange<CGFloat>,
+        arriving: [AlbumGridRows.Slot]
     ) -> [AlbumGridCell.Identity: CGRect] {
         var from: [AlbumGridCell.Identity: CGRect] = [:]
         if let rows = pending.rows, let layout = pending.layout,
             let metrics = pending.metrics
         {
+            func place(_ frame: CGRect) -> CGRect {
+                documentFrame(frame, metrics: metrics, shift: pending.shift)
+            }
             for slot in rows.slots(of: layout, in: span) {
-                from[slot.id] = documentFrame(
-                    slot.frame,
-                    metrics: metrics,
-                    shift: pending.shift
-                )
+                from[slot.id] = place(slot.frame)
+            }
+            for slot in arriving where pending.shown[slot.id] == nil {
+                if let index = layout.index(showing: slot.cell),
+                    let frame = rows.frame(
+                        ofSlot: index,
+                        spansRow: slot.cell.spansRow
+                    )
+                {
+                    from[slot.id] = place(frame)
+                }
             }
         }
         for (id, frame) in pending.shown {
@@ -56,6 +67,29 @@ extension AlbumGridDocumentView {
         return motion.heading(to: end, reached: reached)
     }
 
+    /// The farthest any of `slots` moves from where `from` puts it, in
+    /// points, at least 1.
+    private func farthest(
+        _ slots: [AlbumGridRows.Slot],
+        from: [AlbumGridCell.Identity: CGRect],
+        metrics: AlbumGridMetrics,
+        shift: CGFloat
+    ) -> CGFloat {
+        var distance: CGFloat = 1
+        for slot in slots {
+            guard let before = from[slot.id] else { continue }
+            let to = documentFrame(slot.frame, metrics: metrics, shift: shift)
+            distance = max(
+                distance,
+                abs(to.minX - before.minX),
+                abs(to.minY - before.minY),
+                abs(to.width - before.width),
+                abs(to.height - before.height)
+            )
+        }
+        return distance
+    }
+
     /// Starts the animated change `pending` records, now that the rows have
     /// changed.
     func startMotion(
@@ -67,27 +101,19 @@ extension AlbumGridDocumentView {
         guard let placed = viewport.placed() else { return }
         let shift = placed.offset - viewport.state.offset
         let reach = placed.builtSpan.upperBound - placed.builtSpan.lowerBound
+        let built = rows.slots(of: input.layout, in: placed.builtSpan)
         let from = oldFrames(
             pending,
             span: (placed.builtSpan.lowerBound - reach)...(placed
-                .builtSpan.upperBound + reach)
+                .builtSpan.upperBound + reach),
+            arriving: built
         )
-        var distance: CGFloat = 1
-        for slot in rows.slots(of: input.layout, in: placed.builtSpan) {
-            guard let before = from[slot.id] else { continue }
-            let to = documentFrame(
-                slot.frame,
-                metrics: input.metrics,
-                shift: shift
-            )
-            distance = max(
-                distance,
-                abs(to.minX - before.minX),
-                abs(to.minY - before.minY),
-                abs(to.width - before.width),
-                abs(to.height - before.height)
-            )
-        }
+        let distance = farthest(
+            built,
+            from: from,
+            metrics: input.metrics,
+            shift: shift
+        )
         let track: SpringTrack
         switch pending.kind {
         case .pane:
