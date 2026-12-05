@@ -161,7 +161,13 @@ jobs:
         SIMCTL_CHILD_BAE_UI_TESTING=1 xcrun simctl launch "$BUILDS_SIMULATOR" "$APP_ID"
         wait "$LAUNCHED" || echo "The tests start without a finished first launch."
         xcrun simctl terminate "$BUILDS_SIMULATOR" "$APP_ID"
-        BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh
+        status=0
+        BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh || status=$?
+        # A test removes its app log as it ends, so a log left on the device
+        # is the log of a test that ran out of time, whose end printed none.
+        find "$HOME/Library/Developer/CoreSimulator/Devices/$BUILDS_SIMULATOR/data" \
+          -name app.log -exec sh -c 'echo "---- app log left at $1 ----"; cat "$1"' sh {} \;
+        exit "$status"
 
     - name: Check the app loads only bundled or system libraries
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
