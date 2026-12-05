@@ -17,7 +17,7 @@
         return h(React.Fragment, { key: s.name }, h(p.Heading, { title: s.name, count: s.n }), h('div', { className: 'bae-pp-pics-grid' }, tiles));
       }),
       props.remote === 'fetching' ? h('div', { className: 'bae-pp-pics-note' }, h(p.Spinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
-      props.remote === 'offline' ? h('div', { className: 'bae-pp-pics-note' }, 'bae can’t reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null);
+      props.remote === 'offline' ? h('div', { className: 'bae-pp-pics-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null);
   }
 
   // A picture opened from the pictures screen, over black, filling the screen's width, with where it is from under it (Kept in your library, or From Discogs, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy).
