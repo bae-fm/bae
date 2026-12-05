@@ -227,6 +227,7 @@ private struct IosQueueSheet: View {
 
     private func move(in lane: BridgeQueueLane, from: IndexSet, to destination: Int) {
         guard let from = from.first else { return }
+        logger.debug("A drop in the \(lane) lane moves the row at \(from) to \(destination)")
         let to = destination > from ? destination - 1 : destination
         guard to != from else { return }
         let entryId: String?

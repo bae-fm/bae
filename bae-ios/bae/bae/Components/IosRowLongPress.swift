@@ -1,5 +1,9 @@
+import BaeKit
 import SwiftUI
 import UIKit
+import os.log
+
+private let logger = Logger.bae("IosRowLongPress")
 
 /// A long press on the row this view is the background of. The press
 /// recognizer sits on the row's scroll view, not on the row, and recognizes
@@ -60,6 +64,8 @@ struct IosRowLongPress: UIViewRepresentable {
         var view: RowView?
         private var parent: IosRowLongPress
         private var start = CGPoint.zero
+        /// Whether the finger has moved the row since the press began.
+        private var moving = false
 
         init(_ parent: IosRowLongPress) {
             self.parent = parent
@@ -75,12 +81,23 @@ struct IosRowLongPress: UIViewRepresentable {
             switch press.state {
             case .began:
                 start = press.location(in: nil)
-                parent.opened(view.convert(view.bounds, to: nil))
+                moving = false
+                let frame = view.convert(view.bounds, to: nil)
+                logger.debug("A long press opens the menu of the row at \(frame)")
+                parent.opened(frame)
             case .changed:
                 let point = press.location(in: nil)
                 if hypot(point.x - start.x, point.y - start.y) > IosRowLongPress.moveDistance {
+                    if !moving {
+                        moving = true
+                        logger.debug("The long press moves the row, at \(point)")
+                    }
                     parent.moved()
                 }
+            case .ended, .cancelled, .failed:
+                logger.debug(
+                    "The long press ends: state \(press.state.rawValue), at \(press.location(in: nil))"
+                )
             default:
                 break
             }

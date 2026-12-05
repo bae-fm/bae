@@ -109,6 +109,7 @@ struct PlaylistEntries<Notice: View>: View {
     /// A drop: write the move to the place the dropped entry now has.
     private func move(from: IndexSet, to destination: Int) {
         guard let from = from.first else { return }
+        logger.debug("A drop moves the entry at \(from) to \(destination)")
         var order = shown.map(\.positionId)
         order.move(fromOffsets: [from], toOffset: destination)
         place(shown[from].positionId, in: order)
