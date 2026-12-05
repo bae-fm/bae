@@ -238,9 +238,9 @@ extension AlbumGridShape {
         }
     }
 
-    /// Group `group`'s slots when its cards and details take `cells` slots:
-    /// an artist's group is its heading's row and whole rows of cards.
-    func slotCount(ofGroup group: Int, holding cells: Int) -> Int {
+    /// A group's slots when its cards and details take `cells` slots: an
+    /// artist's group is its heading's row and whole rows of cards.
+    func slotCount(holding cells: Int) -> Int {
         switch groups {
         case .flat:
             return cells

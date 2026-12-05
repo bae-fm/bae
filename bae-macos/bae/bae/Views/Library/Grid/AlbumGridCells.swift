@@ -115,7 +115,7 @@ struct AlbumGridLayout: RandomAccessCollection {
                 return Opened(
                     group: group,
                     cells: cells,
-                    added: shape.slotCount(ofGroup: group, holding: cells.count)
+                    added: shape.slotCount(holding: cells.count)
                         - shape.baseSlotCount(ofGroup: group)
                 )
             }
