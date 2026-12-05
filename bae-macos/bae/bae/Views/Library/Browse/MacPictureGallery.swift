@@ -156,7 +156,8 @@ struct MacPictureGallery: View {
             PictureTile.chipLabel(
                 isMain: picture.isMain,
                 chip: keptChip(picture)
-            ) ?? ""
+            )
+            .map { Text($0) } ?? Text(verbatim: "")
         )
     }
 
