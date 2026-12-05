@@ -722,8 +722,9 @@ before the link's write, on every device, and stores their data on the
 person they end up as after any merge the link makes. An import, a release
 editor's save or the automation tool's metadata update whose credit names an
 existing person by one id and carries a MusicBrainz or Discogs id they
-lacked gives them that record too, so bae looks them up the same way before
-that write. bae
+lacked gives them that record too, as does a merge that gives the person
+who survives it an id of the person merged into them, so bae looks them up
+the same way before that write. bae
 fills each library language (§5.3). The bio is the Wikipedia article in
 that language, which bae finds through the Wikidata item the MusicBrainz or
 Discogs record names, else Discogs' profile, and the stored bio names its
