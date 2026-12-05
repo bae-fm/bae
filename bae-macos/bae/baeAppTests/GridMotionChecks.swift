@@ -72,9 +72,8 @@ enum GridMotionChecks {
     /// motion's start, each tick of the window's clock, which the display
     /// link calls once for each display frame, lays out a pass of the
     /// motion. The check prints how long the ticks take and how many take
-    /// longer than their display frame, and fails on none of them: the side
-    /// pane's ticks take longer than a frame on a Mac today. The motion's
-    /// start is its first `startTicks` ticks after its first pass:
+    /// longer than their display frame, and fails only on a tick that lays
+    /// out no pass. The motion's start is its first `startTicks` ticks after its first pass:
     /// the main thread does the change's own work in them, and for the side
     /// pane the mount of its content. The check judges no gap between two
     /// ticks: the host delivers the link's callbacks, and a host that skips
