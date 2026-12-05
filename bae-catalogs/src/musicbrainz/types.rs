@@ -63,9 +63,15 @@ pub struct MbArtistCredit {
 /// Reference to a MusicBrainz artist within an artist-credit
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MbArtistRef {
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     pub id: Option<String>,
+    #[serde(default, deserialize_with = "crate::serde_helpers::empty_string_as_none")]
     pub name: Option<String>,
-    #[serde(rename = "sort-name")]
+    #[serde(
+        rename = "sort-name",
+        default,
+        deserialize_with = "crate::serde_helpers::empty_string_as_none"
+    )]
     pub sort_name: Option<String>,
 }
 

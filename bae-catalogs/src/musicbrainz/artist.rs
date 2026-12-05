@@ -106,23 +106,25 @@ enum MembershipEnd {
 
 /// The band membership `relation` states, with the end of it the artist
 /// looked up is; none for any other relation, or one that names the other
-/// artist by no id or no name.
+/// artist by no id or no name or goes in no direction MusicBrainz states.
 fn membership(relation: &MbRelation) -> Option<(MembershipEnd, CatalogMembership)> {
     if relation.relation_type.as_deref() != Some(MEMBER_OF_BAND) {
         return None;
     }
     let other = relation.artist.as_ref()?;
-    let id = other.id.clone().filter(|id| !id.trim().is_empty());
-    let name = other.name.clone().filter(|name| !name.trim().is_empty());
-    let (Some(id), Some(name)) = (id, name) else {
+    let (Some(id), Some(name)) = (other.id.clone(), other.name.clone()) else {
         warn!(artist = ?other, "MusicBrainz names a band membership's artist by no id or no name");
         return None;
     };
     // MusicBrainz states the relation from the member to the band, so a
     // forward one leads from the artist looked up to its band.
     let end = match relation.direction.as_deref() {
+        Some("forward") => MembershipEnd::Member,
         Some("backward") => MembershipEnd::Band,
-        _ => MembershipEnd::Member,
+        direction => {
+            warn!(?direction, artist = %id, "MusicBrainz states a band membership in no direction it uses");
+            return None;
+        }
     };
     let instruments = relation
         .attributes
