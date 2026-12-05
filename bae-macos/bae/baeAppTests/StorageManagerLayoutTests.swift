@@ -196,6 +196,40 @@ extension StorageManagerLayoutTests {
         }
     }
 
+    @Test("a second double-click closes the inspector before core answers")
+    func secondDoubleClickClosesInspectorBeforeCoreAnswers() async throws {
+        try await withManager(size: NSSize(width: 940, height: 600)) { host in
+            let tableScrollView = try #require(storageTable(in: host))
+            let tableView = try #require(
+                tableScrollView.documentView as? NSTableView
+            )
+            let action = try #require(tableView.doubleAction)
+            let widthBeforeOpening = tableScrollView.frame.width
+
+            tableView.selectRowIndexes(
+                IndexSet(integer: 0),
+                byExtendingSelection: false
+            )
+            // Both double-clicks in one turn of the main actor, before core
+            // can answer for the selection the first one made.
+            #expect(
+                NSApp.sendAction(action, to: tableView.target, from: tableView)
+            )
+            #expect(
+                NSApp.sendAction(action, to: tableView.target, from: tableView)
+            )
+            let coordinator = try #require(
+                tableView.delegate as? MacTable.Coordinator
+            )
+            try await Wait.untilLaidOut(host) {
+                coordinator.storageManagerStore.soleRelease != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(abs(tableScrollView.frame.width - widthBeforeOpening) <= 1)
+        }
+    }
+
     @Test("a release's context menu offers Inspect")
     func releaseContextMenuOffersInspect() async throws {
         try await withManager(size: NSSize(width: 940, height: 600)) { host in
