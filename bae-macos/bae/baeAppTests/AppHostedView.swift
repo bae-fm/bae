@@ -77,15 +77,27 @@ extension AppHostedView {
         _ type: Store.Type,
         in service: AppService
     ) async throws -> Store {
-        let (reads, found) = AsyncStream<Store>.makeStream()
-        return try await SnapshotTestSupport.withHostedWindow(
-            service.installEnvironment(
-                AppStoreProbe<Store> { found.yield($0) }
-            ),
+        try await read(in: service, what: "the \(type) to be read") {
+            found in AppStoreProbe<Store>(found: found)
+        }
+    }
+
+    /// What `probe` reads from the environment `service` installs, once its
+    /// window has drawn it. Throws `Wait.Overdue` naming `what` when the
+    /// probe reads nothing.
+    static func read<Value>(
+        in service: AppService,
+        what: String,
+        probe: (@escaping (Value) -> Void) -> some View
+    ) async throws -> Value {
+        var read: Value?
+        try await SnapshotTestSupport.withHostedWindow(
+            service.installEnvironment(probe { read = $0 }),
             size: NSSize(width: 10, height: 10)
         ) { _, _ in
-            for await store in reads { return store }
-            preconditionFailure("the \(type) was read")
+            try await Wait.until(what) { read != nil }
         }
+        guard let read else { preconditionFailure("the probe read a value") }
+        return read
     }
 }

@@ -64,22 +64,38 @@ struct AppStores {
     let importer: Importer
     let importList: ImportListSlot
 
-    /// What `service` installs, read inside `GridHost.alone`.
+    /// What `service` installs, read in one window inside `GridHost.alone`.
     static func read(from service: AppService) async throws -> AppStores {
-        AppStores(
-            importStore: try await AppHostedView.store(
-                ImportStore.self,
-                in: service
-            ),
-            uiStore: try await AppHostedView.store(UiStore.self, in: service),
-            importer: try await AppHostedView.store(
-                Importer.self,
-                in: service
-            ),
-            importList: try await AppHostedView.store(
-                ImportListSlot.self,
-                in: service
-            )
-        )
+        try await AppHostedView.read(
+            in: service,
+            what: "the probe to read the app's stores"
+        ) { found in
+            Probe(found: found)
+        }
+    }
+
+    private struct Probe: View {
+        let found: (AppStores) -> Void
+        @Environment(ImportStore.self)
+        private var importStore
+        @Environment(UiStore.self)
+        private var uiStore
+        @Environment(Importer.self)
+        private var importer
+        @Environment(ImportListSlot.self)
+        private var importList
+
+        var body: some View {
+            Color.clear.onAppear {
+                found(
+                    AppStores(
+                        importStore: importStore,
+                        uiStore: uiStore,
+                        importer: importer,
+                        importList: importList
+                    )
+                )
+            }
+        }
     }
 }
