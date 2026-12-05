@@ -410,12 +410,14 @@ impl SparseStreamingBuffer {
         self.step(&mut inner, Event::Window { window }, None);
     }
 
-    /// Tell the buffer a seek is replacing the decoder of its reader, before the
-    /// old reader closes: the chunks that reader kept stay held until the new
-    /// decoder sets its track end, so the seek reuses what the buffer holds.
-    pub fn keep_for_seek(&self) {
+    /// Tell the buffer a seek is replacing the decoder of its reader, before
+    /// the old reader closes. The chunks that reader kept stay held until the
+    /// returned hold drops, which the seek does once the new decoder is ready to
+    /// play, so the seek reuses what the buffer holds.
+    pub fn keep_for_seek(self: &Arc<Self>) -> SeekHold {
         let mut inner = self.state();
         self.step(&mut inner, Event::Seek, None);
+        SeekHold(self.clone())
     }
 
     /// Ask for the bytes `start..start + len`, which a reader will jump to soon,
@@ -663,6 +665,17 @@ impl Drop for SparseStreamingBuffer {
         // parked on the fill-wake signal. Wake it so it upgrades the `Weak`,
         // finds it gone, and exits instead of leaking a parked task.
         self.wake_fill();
+    }
+}
+
+/// A seek under way on a buffer: the chunks of a reader that closes meanwhile
+/// stay held until this drops.
+pub struct SeekHold(SharedSparseBuffer);
+
+impl Drop for SeekHold {
+    fn drop(&mut self) {
+        let mut inner = self.0.state();
+        self.0.step(&mut inner, Event::SeekDone, None);
     }
 }
 

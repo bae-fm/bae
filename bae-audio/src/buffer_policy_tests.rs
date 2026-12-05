@@ -211,6 +211,9 @@ fn random_run(seed: u64) {
                 53 => {
                     model.step(Event::Seek);
                 }
+                54 => {
+                    model.step(Event::SeekDone);
+                }
                 48 => {
                     model.step(Event::Lost);
                 }
@@ -402,17 +405,31 @@ fn a_reader_closed_by_a_seek_leaves_its_chunks_until_the_new_decoder_sets_its_tr
     assert!(model.policy.retained_len() > 0);
 
     // Once its decoder has landed, the reader's own window replaces them.
+    // The new decoder landed and is ready to play: the seek is done.
     model.step(Event::Ceiling { reader: 1, at: 120, end: TOTAL_CHUNKS });
+    assert!(model.policy.retained_len() > 0, "a track end does not end the seek");
+    model.step(Event::SeekDone);
     assert_eq!(model.policy.retained_len(), 0);
 }
 
 #[test]
-fn a_new_decoder_that_landed_before_the_old_reader_closed_needs_no_kept_chunks() {
+fn a_seek_that_finished_before_the_old_reader_closed_needs_no_kept_chunks() {
     let mut model = closed_during_a_seek(100);
     model.step(Event::Moved { reader: 1, at: 0 });
     model.step(Event::Ceiling { reader: 1, at: 110, end: TOTAL_CHUNKS });
-    model.settle();
+    model.step(Event::SeekDone);
     model.step(Event::Closed { reader: 0 });
+    assert_eq!(model.policy.retained_len(), 0);
+}
+
+#[test]
+fn two_seeks_keep_the_chunks_until_both_are_done() {
+    let mut model = closed_during_a_seek(100);
+    model.step(Event::Seek);
+    model.step(Event::Closed { reader: 0 });
+    model.step(Event::SeekDone);
+    assert!(model.policy.retained_len() > 0);
+    model.step(Event::SeekDone);
     assert_eq!(model.policy.retained_len(), 0);
 }
 
@@ -441,7 +458,7 @@ fn a_new_decoder_probing_the_files_end_keeps_what_the_closed_reader_held() {
     model.settle();
     let actions = model.step(Event::Moved { reader: 1, at: near_end + 2 });
     assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
-    model.step(Event::Ceiling { reader: 1, at: near_end + 2, end: TOTAL_CHUNKS });
+    model.step(Event::SeekDone);
     assert_eq!(model.policy.retained_len(), 0);
 }
 

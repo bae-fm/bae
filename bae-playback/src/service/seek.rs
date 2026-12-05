@@ -112,11 +112,6 @@ impl PlaybackService {
 
         let old_buffers: Vec<_> =
             prepared.segments.iter().map(|segment| segment.buffer.clone()).collect();
-        // The old decoder's reader closes after the new decoder starts: its
-        // chunks stay held until the new one has landed, so the seek reuses them.
-        for buffer in &old_buffers {
-            buffer.keep_for_seek();
-        }
 
         // The same Loading→ready arc the play path uses: the bar jumps to the seek
         // position via the `Seeked` below, Loading covers the wait for the demanded

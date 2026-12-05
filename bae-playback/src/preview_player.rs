@@ -112,6 +112,11 @@ pub(crate) struct PreviewPlayer {
     audio_output: Option<PlayerOutput>,
     /// The currently-loaded preview, if any.
     active: Option<ActivePreview>,
+    /// The seek under way on the preview's buffer: the old reader's chunks stay
+    /// held for the new decoder until the next seek or the player is dropped. A
+    /// preview shows no loading state, so nothing says when the new decoder is
+    /// ready.
+    seek_hold: Option<bae_audio::sparse_buffer::SeekHold>,
     /// Set when starting a preview paused the main player, so ending the preview
     /// resumes it. Switching to another preview keeps it — the main player stays
     /// paused across the switch and is still owed its resume.
@@ -176,6 +181,7 @@ impl PreviewPlayer {
             position_update_interval_ms,
             audio_output: None,
             active: None,
+            seek_hold: None,
             paused_main_player: false,
             diagnostics,
             files,
@@ -339,7 +345,7 @@ impl PreviewPlayer {
         // Shut the old pipeline down — cancelling the decoder and joining it —
         // so the fresh decoder can reuse the retained buffer.
         let active = self.active.take().unwrap();
-        buffer.keep_for_seek();
+        self.seek_hold = Some(buffer.keep_for_seek());
         active.listener_handle.abort();
         active.pipeline.shutdown_for_seek(&self.diagnostics, std::slice::from_ref(&buffer)).await;
 

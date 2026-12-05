@@ -585,7 +585,7 @@ fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
     let held = buffer.get_ranges();
     assert_eq!(held, vec![(100 * C, 164 * C)]);
     // The seek says it replaces the decoder, then the old reader closes.
-    buffer.keep_for_seek();
+    let hold = buffer.keep_for_seek();
     drop(old);
     assert_eq!(buffer.get_ranges(), held, "closing the last reader drops nothing");
 
@@ -600,4 +600,6 @@ fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
     let mut byte = [0u8; 1];
     assert_eq!(seeked.read(&mut byte).ok(), Some(1));
     assert_eq!(byte, [b'k'], "the seek reads the bytes already held");
+    // The new decoder is ready: the seek is done.
+    drop(hold);
 }

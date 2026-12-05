@@ -81,6 +81,13 @@ impl PlaybackService {
         let sample_rate = prepared.sample_rate;
         let channels = prepared.channels;
 
+        // A seek replaces the decoder: the old reader's chunks stay held until the
+        // new decoder is ready to play, so the seek reuses what the buffers hold.
+        let seek_holds: Vec<_> = outgoing_decoder
+            .iter()
+            .flat_map(|(_, buffers)| buffers)
+            .map(|buffer| buffer.keep_for_seek())
+            .collect();
         let spawned = spawn_decoder(
             &self.diagnostics,
             DecoderSetup::new(
@@ -142,6 +149,7 @@ impl PlaybackService {
             &self.runtime,
             "wait for the track's first samples",
             async move {
+                let _seek_holds = seek_holds;
                 match ready.await {
                     Ok(()) => dispatch_command(
                         &command_tx,

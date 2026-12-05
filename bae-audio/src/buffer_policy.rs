@@ -18,10 +18,10 @@
 //!
 //! A seek replaces its decoder, and the new decoder's reader reads the file's
 //! header, and for some formats its end, before it jumps to where it plays. The
-//! seek tells the buffer ([`Event::Seek`]); the chunks the reader that closes
-//! afterwards kept stay kept until a decoder sets a reader's track end, which it
-//! does once it has landed on where it plays, so the seek finds what the buffer
-//! held. A reader that closes with no seek leaves nothing.
+//! seek tells the buffer ([`Event::Seek`]) and, once the new decoder is ready to
+//! play, that it is done ([`Event::SeekDone`]); the chunks a reader that closes
+//! in between kept stay kept, so the seek finds what the buffer held. A reader
+//! that closes with no seek under way leaves nothing.
 //!
 //! Memory is bounded: at most `behind + high` chunks for each reader and for the
 //! last closed one, plus the head, the pinned end and the hinted runs.
@@ -103,9 +103,12 @@ pub(crate) enum Event {
     /// A reader at chunk `at` plays until chunk `end` (exclusive), where its
     /// track ends.
     Ceiling { reader: ReaderId, at: u64, end: u64 },
-    /// A seek is replacing the decoder of the buffer's reader. The reader that
-    /// closes next leaves its chunks kept until a decoder sets a track end.
+    /// A seek is replacing the decoder of the buffer's reader. A reader that
+    /// closes while a seek is replacing decoders leaves its chunks kept.
     Seek,
+    /// A seek's new decoder is ready to play, or the seek ended: one seek less
+    /// is replacing decoders.
+    SeekDone,
     /// A reader is gone.
     Closed { reader: ReaderId },
     /// Playback expects a reader to jump to `chunks` soon: fetch them, and
@@ -154,14 +157,14 @@ pub(crate) struct BufferPolicy {
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
     /// What the reader that closed during a seek kept, until the seek's new
-    /// decoder sets a track end: the new reader reads the header at the file's
+    /// decoder is ready to play: the new reader reads the header at the file's
     /// start (and for some formats its end) before it jumps, and finds the chunks
     /// the seek bar showed as buffered. The seek says it replaces the decoder; the
     /// policy does not guess which reader replaces which.
     retained: Option<Range<u64>>,
-    /// A seek is replacing the decoder: until the new one sets a track end, the
-    /// reader that closes leaves its chunks in `retained`.
-    seeking: bool,
+    /// How many seeks are replacing decoders: while any is, a reader that closes
+    /// leaves its chunks in `retained`.
+    seeks: u32,
 }
 
 impl BufferPolicy {
@@ -174,7 +177,7 @@ impl BufferPolicy {
             hints: Vec::new(),
             end: None,
             retained: None,
-            seeking: false,
+            seeks: 0,
         }
     }
 
@@ -194,20 +197,21 @@ impl BufferPolicy {
                 }
             },
             Event::Ceiling { reader, at, end } => {
-                // A decoder sets its reader's track end once it has landed on
-                // where it plays: the probe reads are over, and the reader's own
-                // window keeps what it needs.
-                self.seeking = false;
-                self.retained = None;
                 self.readers
                     .entry(reader)
                     .or_insert(ReaderState { at, ceiling_end: None, filling: false })
                     .ceiling_end = Some(end);
             }
-            Event::Seek => self.seeking = true,
+            Event::Seek => self.seeks += 1,
+            Event::SeekDone => {
+                self.seeks = self.seeks.saturating_sub(1);
+                if self.seeks == 0 {
+                    self.retained = None;
+                }
+            }
             Event::Closed { reader } => {
                 if let Some(closed) = self.readers.remove(&reader) {
-                    self.retained = self.seeking.then(|| self.reader_keep(&closed));
+                    self.retained = (self.seeks > 0).then(|| self.reader_keep(&closed));
                 }
             }
             Event::Hint { chunks } => {
