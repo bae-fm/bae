@@ -112,6 +112,18 @@ jobs:
     - name: Setup Android toolchain
       uses: ./.github/actions/setup-android
 
+    - name: Cache Gradle's downloads
+      # Gradle's dependencies and wrapper, Robolectric's Android runtimes
+      # among them (bae-android/build.gradle.kts), so a run fetches from
+      # Maven only what changed since the cache was saved.
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper
+        key: gradle-${{ hashFiles('bae-android/**/*.gradle.kts', 'bae-android/gradle.properties', 'bae-android/gradle/wrapper/gradle-wrapper.properties') }}
+        restore-keys: gradle-
+
     - name: Cache Android FFmpeg
       id: ffmpeg-cache
       uses: actions/cache@v5

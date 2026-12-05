@@ -15,8 +15,39 @@ plugins {
 // the JVM, which Gradle reports as a failed test run.
 val testTimeoutSeconds = 60L
 
+// Robolectric's Android runtime for each SDK a test runs on: 32 and 34 for the tests that
+// name them in @Config, and 35, the targetSdk, for every other test. Gradle resolves them as
+// dependencies, which its cache keeps, and Robolectric reads each from the cache through the
+// robolectric-deps.properties file that names its jar, so a test run never fetches a runtime
+// from Maven itself. A test on an SDK not listed here fails, naming the runtime it lacks.
+val robolectricRuntimes =
+    listOf(
+        "org.robolectric:android-all-instrumented:12.1-robolectric-8229987-i7",
+        "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7",
+        "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7",
+    )
+
 subprojects {
+    // One configuration for each runtime: the runtimes are versions of one module, and one
+    // configuration would resolve them to the highest version alone.
+    val runtimes =
+        robolectricRuntimes.associateWith {
+            configurations.detachedConfiguration(dependencies.create(it))
+        }
+    val runtimesFile = layout.buildDirectory.file("robolectric-deps.properties")
+    val writeRuntimes =
+        tasks.register<WriteProperties>("writeRobolectricRuntimes") {
+            destinationFile = runtimesFile
+            runtimes.forEach { (name, jar) -> property(name, provider { jar.singleFile.absolutePath }) }
+        }
     tasks.withType<Test>().configureEach {
+        val usesRobolectric =
+            project.configurations.findByName("testImplementation")?.dependencies
+                ?.any { it.group == "org.robolectric" && it.name == "robolectric" } == true
+        if (usesRobolectric) {
+            dependsOn(writeRuntimes)
+            systemProperty("robolectric-deps.properties", runtimesFile.get().asFile.absolutePath)
+        }
         val started = java.util.concurrent.ConcurrentHashMap<String, Long>()
         val watchdog = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
             Thread(r, "test-timeout-watchdog").apply { isDaemon = true }
