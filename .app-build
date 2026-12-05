@@ -161,10 +161,11 @@ test mac:app-closing ./bae-macos/test.sh --run-only --bundle baeAppClosingTests 
 # and the test waits for the chooser at most 15 s of its 20 s. It ran 4.2 s.
 test-time mac:app-closing 20s 15s
 test mac:app-short ./bae-macos/test.sh --run-only --bundle baeAppShortLibraryTests {class}
-# The short library's tests are grid motion tests over a list of six albums:
-# each opens a window at two sizes, opens, scrolls and closes a detail, and
-# waits for the app's events, as the grid tests in baeAppTests do.
-test-time mac:app-short 40s 5s
+# The short library's test opens a window at each of two sizes, and in each
+# opens an album, scrolls and closes it, waiting for the app's events and for
+# its pictures of the window to catch up. It ran 3.5 s, so a test gets 10 s
+# and a step 5 s.
+test-time mac:app-short 10s 5s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A smoke test launches the app and its library (a few seconds), then each
 # click and typed key waits for the app to answer, and the quit test waits for
