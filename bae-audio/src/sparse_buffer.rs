@@ -17,7 +17,7 @@ use bytes::Bytes;
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use std::collections::HashMap;
 use std::ops::Range;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 use tokio::sync::Notify;
@@ -104,6 +104,8 @@ struct SparseInner {
     chunks: HashMap<u64, Bytes>,
     /// Fetches the policy asked for that the fill has not started.
     pending: Vec<FetchRun>,
+    /// How many seek holds the policy has been told of.
+    seen_holds: u32,
     /// Set once the buffer stops: stops both the fill (the producer) and the
     /// decoders (the consumers), and says why.
     stop: Option<BufferStop>,
@@ -168,6 +170,10 @@ pub struct SparseStreamingBuffer {
     /// signal that its last real user is gone) so it can observe the failed
     /// upgrade and exit instead of leaking.
     fill_wake: Arc<Notify>,
+    /// How many seeks hold the chunks their old readers kept: one for each
+    /// [`SeekHold`] alive. A hold only counts itself out; the policy hears of the
+    /// change at its next step.
+    seek_holds: Arc<AtomicU32>,
     /// Hands out a unique id per reader so the policy tells them apart.
     next_reader_id: AtomicU64,
     /// Process-unique id for this buffer, for log correlation (the fill's
@@ -210,6 +216,7 @@ impl SparseStreamingBuffer {
                 policy: BufferPolicy::new(total_size, FILL_WINDOW_SIZE),
                 chunks: HashMap::new(),
                 pending: Vec::new(),
+                seen_holds: 0,
                 stop: None,
                 #[cfg(any(test, feature = "test-instrumentation"))]
                 parked_reads: 0,
@@ -219,6 +226,7 @@ impl SparseStreamingBuffer {
             #[cfg(any(test, feature = "test-instrumentation"))]
             read_parked: Condvar::new(),
             fill_wake: Arc::new(Notify::new()),
+            seek_holds: Arc::new(AtomicU32::new(0)),
             next_reader_id: AtomicU64::new(0),
             id: NEXT_BUFFER_ID.fetch_add(1, Ordering::Relaxed),
             held: tokio::sync::watch::Sender::new(Vec::new()),
@@ -261,8 +269,30 @@ impl SparseStreamingBuffer {
         inner
     }
 
-    /// Give `event` to `inner`'s policy and tell whoever its actions concern.
+    /// Tell `inner`'s policy of the seek holds taken or dropped since it last
+    /// heard.
+    fn sync_holds(&self, inner: &mut SparseInner) {
+        let holds = self.seek_holds.load(Ordering::SeqCst);
+        while inner.seen_holds != holds {
+            let event = if inner.seen_holds < holds {
+                inner.seen_holds += 1;
+                Event::Seek
+            } else {
+                inner.seen_holds -= 1;
+                Event::SeekDone
+            };
+            self.apply(inner, event, None);
+        }
+    }
+
+    /// Give `event` to `inner`'s policy, after the seek holds it has not heard
+    /// of, and tell whoever its actions concern.
     fn step(&self, inner: &mut SparseInner, event: Event, landed: Option<(u64, &Bytes)>) {
+        self.sync_holds(inner);
+        self.apply(inner, event, landed);
+    }
+
+    fn apply(&self, inner: &mut SparseInner, event: Event, landed: Option<(u64, &Bytes)>) {
         let effects = inner.step(event, landed);
         if effects.held_changed {
             self.tell_held(inner);
@@ -414,10 +444,11 @@ impl SparseStreamingBuffer {
     /// the old reader closes. The chunks that reader kept stay held until the
     /// returned hold drops, which the seek does once the new decoder is ready to
     /// play, so the seek reuses what the buffer holds.
-    pub fn keep_for_seek(self: &Arc<Self>) -> SeekHold {
+    pub fn keep_for_seek(&self) -> SeekHold {
+        self.seek_holds.fetch_add(1, Ordering::SeqCst);
         let mut inner = self.state();
-        self.step(&mut inner, Event::Seek, None);
-        SeekHold(Arc::downgrade(self))
+        self.sync_holds(&mut inner);
+        SeekHold(self.seek_holds.clone())
     }
 
     /// Ask for the bytes `start..start + len`, which a reader will jump to soon,
@@ -670,14 +701,11 @@ impl Drop for SparseStreamingBuffer {
 
 /// A seek under way on a buffer: the chunks of a reader that closes meanwhile
 /// stay held until this drops.
-pub struct SeekHold(std::sync::Weak<SparseStreamingBuffer>);
+pub struct SeekHold(Arc<AtomicU32>);
 
 impl Drop for SeekHold {
     fn drop(&mut self) {
-        if let Some(buffer) = self.0.upgrade() {
-            let mut inner = buffer.state();
-            buffer.step(&mut inner, Event::SeekDone, None);
-        }
+        self.0.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
