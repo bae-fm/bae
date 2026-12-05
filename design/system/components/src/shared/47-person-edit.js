@@ -14,7 +14,9 @@
     if (props.menu === 'offline') menu = h('div', { className: 'bae-pp-srcmenu' }, h('div', { className: 'bae-pp-srcmenu-off' }, props.offline));
     else if (props.menu) menu = h('div', { className: 'bae-pp-srcmenu', role: 'menu' }, sources.map(function (s) {
       var on = props.menu === 'loaded' && s.name === props.source;
-      return h('div', { key: s.name, role: 'menuitem', className: cx('bae-pp-srcmenu-item', on && 'bae-pp-srcmenu-on', props.menu === 'loaded' && !s.value && 'bae-pp-srcmenu-none') },
+      // Where rows are buttons (`named`, on iOS), a source that gives a value is one button whose label joins the source's name and its text.
+      var gives = p.named && props.menu === 'loaded' && !!s.value;
+      return h(gives ? 'button' : 'div', Object.assign({ key: s.name, className: cx('bae-pp-srcmenu-item', gives && 'bae-plainbtn bae-pp-srcmenu-btn', on && 'bae-pp-srcmenu-on', props.menu === 'loaded' && !s.value && 'bae-pp-srcmenu-none') }, gives ? { type: 'button', 'aria-label': (on ? '✓ ' : '') + s.name + ', ' + s.value } : { role: 'menuitem' }),
         h('b', null, (on ? '✓ ' : '') + s.name),
         props.menu === 'loading' ? h('span', { className: 'bae-pp-srcmenu-wait' }, h(p.Spinner)) : h('span', null, s.value || props.none));
     }));

@@ -32,6 +32,7 @@
 .bae-pp-srcmenu-item { padding: var(--space-compact) var(--space-related); border-radius: var(--radius-control); display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-pp-ios .bae-pp-srcmenu-item b { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-srcmenu-item b { font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); }
+.bae-pp-srcmenu-btn { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .bae-pp-srcmenu-item span { color: var(--text-secondary); }
 .bae-pp-ios .bae-pp-srcmenu-item span { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-srcmenu-item span { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
