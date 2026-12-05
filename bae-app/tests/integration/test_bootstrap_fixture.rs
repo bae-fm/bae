@@ -83,6 +83,7 @@ fn a_library_opens_holding_its_fixtures_albums() {
                 { "title": "Album Title", "artists": ["Artist Name"], "tracks": ["Track Title"] },
             ],
             "watched_folders": [],
+            "playlists": [],
         }));
 
     let app = open(&app_dir, &library_id, fixture, &installation);
@@ -109,6 +110,7 @@ fn a_library_opens_watching_its_fixtures_folders() {
                     { "folder": "Album Folder", "tracks": ["01 Track.flac"], "state": "not_looked_up" },
                 ],
             }],
+            "playlists": [],
         }),
     );
 

@@ -698,7 +698,7 @@ fn a_fixtures_playing_album_reads_its_sheet_or_its_track_files() {
     let read = |audio: &str| {
         let json = format!(
             r#"{{"albums": [], "watched_folders": [], "playing": {{"title": "Album Title",
-            "artists": ["Artist Name"], {audio}, "track": 1, "position_ms": 0}}}}"#
+            "artists": ["Artist Name"], {audio}, "track": 1, "position_ms": 0}}, "playlists": []}}"#
         );
         serde_json::from_str::<crate::LibraryFixture>(&json).unwrap().playing.unwrap().audio
     };
