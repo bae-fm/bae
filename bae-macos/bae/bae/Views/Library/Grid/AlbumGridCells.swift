@@ -126,28 +126,6 @@ struct AlbumGridLayout: RandomAccessCollection {
         endIndex = shape.baseSlotCount + opened.reduce(0) { $0 + $1.added }
     }
 
-    /// The layout of a list with these sections, worked out for this layout
-    /// alone.
-    init(
-        totalCount: Int,
-        sections: [BridgeLibraryBrowseSection],
-        everyCardShowsArtistLine: Bool,
-        columnCount: Int,
-        idAt: @escaping (Int) -> String?,
-        opens: [AlbumGridOpenCard]
-    ) {
-        self.init(
-            shape: AlbumGridShape(
-                totalCount: totalCount,
-                sections: sections,
-                everyCardShowsArtistLine: everyCardShowsArtistLine,
-                columnCount: columnCount
-            ),
-            idAt: idAt,
-            opens: opens
-        )
-    }
-
     var startIndex: Int { 0 }
 
     /// The first slot of group `group`: where the shape starts it, after the
@@ -250,27 +228,6 @@ struct AlbumGridLayout: RandomAccessCollection {
         return opened.cells.detailKey(
             at: index - startSlot(ofGroup: group) - headingSlots
         )
-    }
-
-    /// Whether the card in slot `index` shows an artist line, as core says,
-    /// whether or not its album has loaded: every card of the flat grid, and
-    /// in a group the card's entry in its section. False for a slot that is
-    /// no card.
-    func showsArtistLine(atSlot index: Int) -> Bool {
-        let position: Int
-        switch self[index] {
-        case .album(let at, _, _), .placeholder(let at, _):
-            position = at
-        case .heading, .sectionFiller, .detail, .filler:
-            return false
-        }
-        switch shape.groups {
-        case .flat(let everyCardShowsArtistLine):
-            return everyCardShowsArtistLine
-        case .sections(let groups):
-            let section = groups.sections[group(containing: index)]
-            return section.artistLines[position - Int(section.firstPosition)]
-        }
     }
 
     subscript(index: Int) -> AlbumGridCell {
