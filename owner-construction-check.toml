@@ -585,6 +585,9 @@ task_types = [
 "bae_catalogs::rate_limiter::Admitted" = "bae_catalogs::rate_limiter::RateLimiter"
 # One reader of a sparse buffer, with its own slot in the buffer's demands.
 "bae_audio::sparse_buffer::BufferReader" = "bae_audio::sparse_buffer::SparseStreamingBuffer"
+# One seek's hold on the chunks its old reader kept, until the new decoder is
+# ready.
+"bae_audio::sparse_buffer::SeekHold" = "bae_audio::sparse_buffer::SparseStreamingBuffer"
 # One output's lease on the device format, and one stream's format, held
 # while the stream plays.
 "bae_playback::device_formats::FormatLease" = "bae_playback::device_formats::DeviceFormats"
