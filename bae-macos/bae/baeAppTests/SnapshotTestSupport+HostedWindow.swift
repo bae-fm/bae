@@ -75,7 +75,6 @@ extension SnapshotTestSupport {
     @MainActor
     private static func describe(_ window: NSWindow?) -> String {
         guard let window else { return "the window is gone" }
-        let listed = NSApp.windows.contains { $0 === window }
         return """
             visible \(window.isVisible), sheet parent \
             \(window.sheetParent.map { "\(type(of: $0))" } ?? "none"), \
@@ -84,11 +83,10 @@ extension SnapshotTestSupport {
             parent \(window.parent.map { "\(type(of: $0))" } ?? "none"), \
             children \(window.childWindows?.count ?? 0), \
             content view \(window.contentView == nil ? "none" : "kept"), \
-            listed in the app's windows \(listed), \
+            \(listing(window)), \
             delegate \(window.delegate.map { "\(type(of: $0))" } ?? "none"), \
             app windows \(NSApp.windows.count), \
             app active \(NSApp.isActive), \
-            window number \(window.windowNumber), \
             the app's sheets \(sheets(of: window))
             """
     }
