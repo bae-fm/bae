@@ -94,11 +94,6 @@ struct AlbumGridScroll: Equatable {
     /// The offsets the scroll moves between: from the content's top at the
     /// top of the visible area to its bottom at the bottom.
     var offsets: ClosedRange<CGFloat>
-
-    /// The content's height, from its top to its bottom.
-    var contentHeight: CGFloat {
-        offsets.upperBound - offsets.lowerBound + visibleHeight
-    }
 }
 
 extension AlbumGridScroll {

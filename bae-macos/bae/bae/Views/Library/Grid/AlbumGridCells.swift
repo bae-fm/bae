@@ -86,9 +86,6 @@ struct AlbumGridLayout: RandomAccessCollection {
     }
 
     let shape: AlbumGridShape
-    /// The cards whose details the slots hold: the open album's, and while
-    /// another album's detail closes, that album's.
-    let opens: [AlbumGridOpenCard]
     /// The album the list holds at a position, nil where its window holds no
     /// row.
     private let idAt: (Int) -> String?
@@ -102,7 +99,6 @@ struct AlbumGridLayout: RandomAccessCollection {
         opens: [AlbumGridOpenCard]
     ) {
         self.shape = shape
-        self.opens = opens
         self.idAt = idAt
         let groups = Set(
             opens.compactMap { shape.group(ofPosition: $0.position) }

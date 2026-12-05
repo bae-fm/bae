@@ -34,9 +34,11 @@ struct AlbumGridRowsTests {
         )
     }
 
+    /// The rows of `layout`, with the detail of the card open at
+    /// `detail.open` measured `detail.height` high.
     private func rows(
         _ layout: AlbumGridLayout,
-        detail: CGFloat? = nil,
+        detail: (open: Int, height: CGFloat)? = nil,
         heading: CGFloat? = nil
     ) throws -> AlbumGridRows {
         try #require(
@@ -46,9 +48,7 @@ struct AlbumGridRowsTests {
                     cardText: cardText,
                     cardTextWithoutArtists: cardTextWithoutArtists,
                     heading: heading,
-                    details: layout.opens.first
-                        .flatMap { open in detail.map { [open.key: $0] } }
-                        ?? [:]
+                    details: detail.map { ["a\($0.open)": $0.height] } ?? [:]
                 )
             )
         )
@@ -99,7 +99,7 @@ struct AlbumGridRowsTests {
     )
     func openRowAndDetail() throws {
         let layout = layout(count: columns * 4, open: columns + 1)
-        let rows = try rows(layout, detail: 500)
+        let rows = try rows(layout, detail: (columns + 1, 500))
         #expect(rows.rows[1].height == card + ThemeSpace.edge - gap)
         let detail = rows.rows[2]
         #expect(detail.top == rows.rows[1].top + card + ThemeSpace.edge)
@@ -208,7 +208,10 @@ struct AlbumGridRowsTests {
         "a card's frame is its column's at a card's size, and a detail's is the whole row"
     )
     func slotFrames() throws {
-        let rows = try rows(layout(count: columns * 2, open: 0), detail: 300)
+        let rows = try rows(
+            layout(count: columns * 2, open: 0),
+            detail: (0, 300)
+        )
         let first = rows.rows[0]
         #expect(
             rows.frame(ofSlot: 1, in: first, spansRow: false)
