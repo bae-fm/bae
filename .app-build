@@ -45,6 +45,7 @@ on bae-ios/bae/baeShots/ ios-shots-tests
 on bae-macos/bae/baeAppTests/ macos-app-tests
 on bae-macos/bae/baeAppPlayingTests/ macos-app-tests
 on bae-macos/bae/baeAppClosingTests/ macos-app-tests
+on bae-macos/bae/baeAppShortLibraryTests/ macos-app-tests
 # Both capture lanes read the same sample covers.
 on design/system/assets/Artwork/ macos-shots-tests android-bridge android
 # The test classes a change under a path needs: an app build runs them whenever
@@ -63,6 +64,7 @@ needs mac:grid macos-app-tests
 needs mac:events macos-app-tests
 needs mac:app-playing macos-app-tests
 needs mac:app-closing macos-app-tests
+needs mac:app-short macos-app-tests
 needs ios ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
@@ -82,6 +84,7 @@ sources mac:events bae-macos/bae/baeAppTests/Events
 sources mac:app bae-macos/bae/baeAppTests
 sources mac:app-playing bae-macos/bae/baeAppPlayingTests
 sources mac:app-closing bae-macos/bae/baeAppClosingTests
+sources mac:app-short bae-macos/bae/baeAppShortLibraryTests
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
@@ -157,6 +160,11 @@ test mac:app-closing ./bae-macos/test.sh --run-only --bundle baeAppClosingTests 
 # Close Library runs the library's graceful shutdown, which takes seconds,
 # and the test waits for the chooser at most 15 s of its 20 s. It ran 4.2 s.
 test-time mac:app-closing 20s 15s
+test mac:app-short ./bae-macos/test.sh --run-only --bundle baeAppShortLibraryTests {class}
+# The short library's tests are grid motion tests over a list of six albums:
+# each opens a window at two sizes, opens, scrolls and closes a detail, and
+# waits for the app's events, as the grid tests in baeAppTests do.
+test-time mac:app-short 40s 5s
 test mac:ui ./bae-macos/test.sh --run-only --bundle baeUITests {class}
 # A smoke test launches the app and its library (a few seconds), then each
 # click and typed key waits for the app to answer, and the quit test waits for
@@ -167,7 +175,7 @@ test-time mac:ui 25s 10s
 # display themselves, so builds runs all three only on a build host, where no
 # one sits at the screen, and holds the host's window lock while they run.
 # baeTests opens no window.
-opens-windows mac:app mac:app-playing mac:app-closing mac:grid mac:events mac:ui mac:shots
+opens-windows mac:app mac:app-playing mac:app-closing mac:app-short mac:grid mac:events mac:ui mac:shots
 # The device type whose screen, 402 by 874 points, is the iOS screen
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
@@ -206,6 +214,7 @@ cores test mac:grid 2
 cores test mac:events 2
 cores test mac:app-playing 2
 cores test mac:app-closing 2
+cores test mac:app-short 2
 cores test mac:ui 2
 cores test ios 2
 cores test ios:shots 2

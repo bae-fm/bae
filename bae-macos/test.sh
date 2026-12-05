@@ -44,17 +44,20 @@
 # a build host only. Before the run this script writes the library the host
 # opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of 60, and
 # a watched folder of 200 import candidates.
-# `--bundle baeAppPlayingTests` and `--bundle baeAppClosingTests` name the tests
-# that need a bae of their own: the first opens on a library playing an album
-# and restores its playback (the `baeAppPlaying` scheme and the `test
-# mac:app-playing` line), the second closes its library (the `baeApp` scheme and
-# the `test mac:app-closing` line).
+# `--bundle baeAppPlayingTests`, `--bundle baeAppClosingTests` and `--bundle
+# baeAppShortLibraryTests` name the tests that need a bae of their own: the
+# first opens on a library playing an album and restores its playback (the
+# `baeAppPlaying` scheme and the `test mac:app-playing` line), the second closes
+# its library (the `baeApp` scheme and the `test mac:app-closing` line), and the
+# third opens a library of the first six of those albums, a list shorter than
+# two screens (the `baeAppShortLibrary` scheme and the `test mac:app-short`
+# line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
 # build host only, since the UI tests open the app's windows.
 #
-# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-macos/test.sh [--build-only | --run-only] [--bundle baeTests|baeAppTests|baeAppPlayingTests|baeAppClosingTests|baeAppShortLibraryTests|baeUITests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -75,10 +78,11 @@ if [[ "${1:-}" == "--bundle" ]]; then
     baeAppTests) BUNDLE_NAME=baeAppTests ;;
     baeAppPlayingTests) BUNDLE_NAME=baeAppPlayingTests ;;
     baeAppClosingTests) BUNDLE_NAME=baeAppClosingTests ;;
+    baeAppShortLibraryTests) BUNDLE_NAME=baeAppShortLibraryTests ;;
     baeUITests) BUNDLE_NAME=baeUITests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeTests, baeAppTests, baeAppPlayingTests, baeAppClosingTests, baeUITests or baeShots" >&2
+        echo "--bundle takes baeTests, baeAppTests, baeAppPlayingTests, baeAppClosingTests, baeAppShortLibraryTests, baeUITests or baeShots" >&2
         exit 2
         ;;
     esac
@@ -142,6 +146,7 @@ xcodebuild_tests() {
     baeTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppTests | baeAppClosingTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppPlayingTests) scheme=baeAppPlaying tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
+    baeAppShortLibraryTests) scheme=baeAppShortLibrary tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeShots) scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}") ;;
     esac
     shift
@@ -172,9 +177,11 @@ if [[ "$ACTION" != test-without-building ]]; then
     if [[ "$BUNDLE_NAME" == baeShots ]]; then
         xcodebuild_tests baeShots build-for-testing
     elif [[ "$BUNDLE_NAME" == baeApp*Tests ]]; then
-        # Both schemes of the started bae, since each runs the bundles it names.
+        # Every scheme of the started bae, since each runs the bundles it
+        # names.
         xcodebuild_tests baeAppTests build-for-testing
         xcodebuild_tests baeAppPlayingTests build-for-testing
+        xcodebuild_tests baeAppShortLibraryTests build-for-testing
     else
         rm -rf "$UI_TEST_RUNNER"
         xcodebuild_tests baeTests build-for-testing
@@ -187,8 +194,10 @@ fi
 # so leaves its other tests to read the playing track from the bar: 40 albums of
 # 8 tracks, the oldest of 60, each with a cover of one flat colour. The bundle that plays an
 # album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
-# which has two seconds of pregap and follows a track of three. The others add
-# a watched folder of 200 import candidates, each stored state in turn.
+# which has two seconds of pregap and follows a track of three. The short
+# library's bundle keeps the first six albums alone, two rows of cards at each
+# window size of the grid tests. The others add a watched folder of 200 import
+# candidates, each stored state in turn.
 if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
     rm -rf /tmp/bae-app-tests
     mkdir -p /tmp/bae-app-tests/home
@@ -261,6 +270,10 @@ candidates = [
     }
     for index in range(200)
 ]
+if bundle == "baeAppShortLibraryTests":
+    # Two rows of cards: five and one in the landscape window, three and three
+    # in the portrait one.
+    albums = albums[:6]
 fixture = {"albums": albums, "watched_folders": []}
 
 if bundle == "baeAppPlayingTests":

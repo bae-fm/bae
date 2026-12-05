@@ -378,6 +378,21 @@ targets:
           - HostedInput.swift
           - MotionRecording*.swift
           - Wait+Grid.swift
+  # The tests of an album list shorter than two screens, whose library holds
+  # six albums, which the grid tests' library of 40 cannot show.
+  baeAppShortLibraryTests:
+    templates: [appTests]
+    sources:
+      - baeAppShortLibraryTests
+      # The window each test opens and reads, which baeAppTests holds.
+      - path: baeAppTests
+        includes:
+          - AppOpensItsLibrary.swift
+          - GridMotionChecks*.swift
+          - GridWindow*.swift
+          - HostedInput.swift
+          - MotionRecording*.swift
+          - Wait+Grid.swift
   baeUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -515,6 +530,31 @@ schemes:
         # an album needs to open on it.
         "-persistPlayback": true
         "YES": true
+  # The tests whose bae opens a library of six albums.
+  baeAppShortLibrary:
+    build:
+      preActions:
+        - name: Prepare Rust Bridge
+          settingsTarget: bae
+          script: '"$SRCROOT/../prepare-build.sh"'
+      targets:
+        bae: all
+        baeAppShortLibraryTests: [test]
+    test:
+      config: Debug
+      targets:
+        - baeAppShortLibraryTests
+      environmentVariables:
+        HOME: /tmp/bae-app-tests/home
+        BAE_UI_TESTING: "1"
+        BAE_UI_TESTING_CREATE_LIBRARY: "1"
+        BAE_UI_TESTING_NO_MAIN_WINDOW: "1"
+        BAE_UI_TESTING_LIBRARY_FIXTURE: /tmp/bae-app-tests/library.json
+        BAE_UI_TESTING_LOG: /tmp/bae-app-tests/app.log
+      commandLineArguments:
+        # The album list's sort as the app starts with it: newest added first.
+        "-librarySortCriteria": true
+        "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>": true
   # Screenshot capture only. bae-macos/shots-capture.sh runs
   # `xcodebuild -scheme baeShots test`; the test writes one PNG and element
   # list per scene.
