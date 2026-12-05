@@ -68,6 +68,13 @@ final class AlbumGridNSView: NSView {
         needsLayout = true
     }
 
+    /// The window, or its screen, changed: the heading's height rounds to
+    /// the new pixels.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        needsLayout = true
+    }
+
     /// Takes what the grid draws next, and measures the heading it gives;
     /// the next layout pass draws them.
     func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
@@ -97,7 +104,7 @@ final class AlbumGridNSView: NSView {
             height: bounds.height,
             openHeading: source.openHeight,
             collapsedHeading: source.collapsedHeight,
-            scale: window?.backingScaleFactor ?? 2
+            scale: window?.backingScaleFactor
         )
         document.pass(area: area) { collapse, inset in
             placeHeading(collapse: collapse, inset: inset, in: area)

@@ -28,17 +28,19 @@ struct AlbumGridArea: Equatable {
     let openHeading: CGFloat
     /// The heading's height once it has collapsed.
     let collapsedHeading: CGFloat
-    /// The screen's pixels per point.
-    let scale: CGFloat
+    /// The screen's pixels per point, nil while the grid has no window.
+    let scale: CGFloat?
 
     /// The heading's height at `collapse`, 0 at its full size and 1
     /// collapsed: the grid moves the heading between its two heights in a
     /// straight line, as it moves the cards, in whole pixels. The scroll
     /// view stands under the heading, and AppKit moves a scroll view's offset
     /// to whole pixels of the window: a scroll view that started between two
-    /// pixels would move the offset the grid set.
+    /// pixels would move the offset the grid set. With no window there are no
+    /// pixels to round to.
     func headingHeight(collapse: CGFloat) -> CGFloat {
         let height = openHeading + (collapsedHeading - openHeading) * collapse
+        guard let scale else { return height }
         return (height * scale).rounded() / scale
     }
 
