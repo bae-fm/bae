@@ -156,8 +156,10 @@ extension SnapshotTestSupport {
     }
 
     /// Return once `window` has a sheet attached, or none, as `attached`
-    /// says. A sheet begun or ended is not done when the call returns: the
-    /// window server finishes it, and tells the app with notices.
+    /// says, and once a sheet ended, no sheet of the app's is on screen. A
+    /// sheet begun or ended is not done when the call returns: the window
+    /// server finishes it, and tells the app with notices, and the window
+    /// of an ended sheet leaves the screen after it leaves its parent.
     @MainActor
     static func untilSheet(
         on window: NSWindow,
@@ -167,6 +169,8 @@ extension SnapshotTestSupport {
     ) async throws {
         try await untilWindows(file: file, line: line) {
             (window.attachedSheet != nil) == attached
+                && (attached
+                    || !NSApp.windows.contains { $0.isSheet && $0.isVisible })
         }
     }
 
@@ -189,11 +193,12 @@ extension SnapshotTestSupport {
     private static func close(_ window: NSWindow) -> String {
         let before = listing(window)
         let sheet = window.attachedSheet.map { "\(type(of: $0))" } ?? "none"
+        let sheets = sheets(of: window)
         hide(window)
         window.contentView = nil
         window.close()
         return
-            "before the close \(before), attached sheet \(sheet); after it \(listing(window))"
+            "before the close \(before), attached sheet \(sheet), the app's sheets \(sheets); after it \(listing(window))"
     }
 
     /// A window origin past the right edge of every display the Mac has as
