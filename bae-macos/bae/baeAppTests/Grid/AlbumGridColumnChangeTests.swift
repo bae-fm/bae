@@ -220,27 +220,47 @@ struct AlbumGridColumnChangeTests {
                     "the second change ran over \(afterSecond.count) passes with motion"
                 )
             }
-            // No card moves faster than the spring does: a jump is a card
-            // that crosses a column or a row between two passes.
-            for (pass, next) in zip(passes, passes.dropFirst()) {
-                let gap = max(next.time - pass.time, 1.0 / 120)
-                for key in GridMotionChecks.cards(next).keys {
-                    guard let was = Self.seen(key, in: pass),
-                        let now = Self.seen(key, in: next)
-                    else { continue }
-                    let speed = GridMotionChecks.distance(was, now) / gap
-                    if speed > 10_000 {
-                        found.append(
-                            "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now) in \(Int(gap * 1000)) ms, \(Int((next.time - second) * 1000)) ms after the second change, motion \(next.motion), shift \(Int(next.shift))"
-                        )
-                    }
-                }
-            }
+            found += Self.jumps(passes, at: second)
             found += GridMotionChecks.scroll(passes)
             #expect(
                 found.isEmpty,
                 "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
         }
+    }
+
+    /// A change that comes at `time` starts from where the cards stand: in
+    /// the first passes after it, no card moves more than three times as far
+    /// as it did between the last two passes before it, which is the speed
+    /// the spring had carried it at.
+    private static func jumps(
+        _ passes: [MotionRecording.Pass],
+        at time: CFTimeInterval
+    ) -> [String] {
+        let earlier = passes.filter { $0.time < time }
+        guard let last = earlier.last, earlier.count > 1 else {
+            return ["no two passes before the second change"]
+        }
+        let before = earlier[earlier.count - 2]
+        let later = [last] + passes.filter { $0.time >= time }.prefix(3)
+        var found: [String] = []
+        for (pass, next) in zip(later, later.dropFirst()) {
+            for key in GridMotionChecks.cards(next).keys {
+                guard let was = seen(key, in: pass),
+                    let now = seen(key, in: next)
+                else { continue }
+                let carried = seen(key, in: before)
+                    .map {
+                        GridMotionChecks.distance($0, was)
+                    }
+                let moved = GridMotionChecks.distance(was, now)
+                if moved > 3 * (carried ?? 0) + 40 {
+                    found.append(
+                        "\(GridMotionChecks.at(next)): \(key) jumped from \(was) to \(now), after moving \(Int(carried ?? 0)) the pass before"
+                    )
+                }
+            }
+        }
+        return found
     }
 }
