@@ -103,7 +103,8 @@ pub(super) fn records_of(person: &DbPerson) -> PersonRecords {
 
 /// A person a write fills: the name the write gives them, which a failed
 /// fetch names them by, the records bae asks the sources about, and whether
-/// it fetches Discogs' picture, which it does for a person who keeps none.
+/// it fetches Discogs' picture: a target starts with it for a Discogs
+/// record, and the fetch drops it for a person who keeps a picture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FillTarget {
     /// The person's id in the library.
@@ -180,8 +181,8 @@ impl Records {
     }
 
     /// The person `person_id` as linking the record `record_id` in `catalog`
-    /// fills them: their records with the new one, and Discogs' picture when
-    /// they keep none. None when the link would give them no record: the
+    /// fills them: their records with the new one, and Discogs' picture for
+    /// a Discogs record, which the fetch drops when they keep one. None when the link would give them no record: the
     /// library no longer holds them, they link a record in `catalog`
     /// already, or `record_id` is blank.
     pub async fn linked_person_to_fill(

@@ -599,9 +599,6 @@ fn merge_into(
     survivor: &str,
     absorbed: DbPerson,
 ) {
-    for id in ids.iter_mut().filter(|id| **id == absorbed.id) {
-        *id = survivor.to_string();
-    }
     remove_pending_people(gained_records, ids, std::slice::from_ref(&absorbed), survivor);
     if !merges.iter().any(|merge| merge.absorbed.id == absorbed.id) {
         merges.push(PersonIdMerge { survivor: survivor.to_string(), absorbed });
