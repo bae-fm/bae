@@ -7,10 +7,11 @@ import QuartzCore
 /// rides the commit of the frame it happens in. Animations that code adds with
 /// `add(_:forKey:)` are explicit and run as usual.
 public enum StillLayer {
-    /// A new layer of `type` that animates nothing by itself.
+    /// A new layer of the type the caller declares, which animates nothing by
+    /// itself.
     @MainActor
-    public static func make<L: CALayer>(_ type: L.Type = L.self) -> L {
-        let layer = type.init()
+    public static func make<L: CALayer>() -> L {
+        let layer = L()
         layer.delegate = Refusal.shared
         return layer
     }
