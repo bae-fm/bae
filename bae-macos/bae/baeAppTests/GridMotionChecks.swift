@@ -23,7 +23,7 @@ enum GridMotionChecks {
                     } ?? "first"
                 let top = topCard(pass).map { "\($0.key) at \($0.frame)" }
                 return
-                    "\(at(pass)) \(gap) \(pass.motion ? "motion" : "rest") offset \(pass.offset) anchor \(pass.anchor) top \(top ?? "none")"
+                    "\(at(pass)) \(gap) \(pass.motion ? "motion" : "rest") offset \(pass.offset) visible \(pass.visible) anchor \(pass.anchor) top \(top ?? "none")"
             }
             .joined(separator: "\n")
     }

@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 
 @testable import bae
@@ -37,6 +38,7 @@ struct QueueSidebarTests {
                 !held.isDisjoint(with: before[0] + before[1]),
                 """
                 \(before) then \(opened)
+                scrollers: \(Self.scrollers())
                 scrolled: \(scrolled)
                 opening:
                 \(GridMotionChecks.timeline(opening.passes))
@@ -69,5 +71,17 @@ struct QueueSidebarTests {
                 expecting: UiTestEvent.detailOpened
             )
         }
+    }
+
+    /// The style of the scrollers the system shows, and how wide a vertical
+    /// one is: a legacy scroller takes its width from the grid's visible
+    /// area.
+    private static func scrollers() -> String {
+        let style = NSScroller.preferredScrollerStyle
+        let width = NSScroller.scrollerWidth(
+            for: .regular,
+            scrollerStyle: style
+        )
+        return "\(style == .legacy ? "legacy" : "overlay"), \(width) wide"
     }
 }
