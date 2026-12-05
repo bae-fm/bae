@@ -179,11 +179,17 @@ enum HostedInput {
     /// `modifiers` held, that runs the control's own mouse-tracking loop to
     /// its release, as a person's press of a slider or a table's row does.
     ///
-    /// The release is queued for the loop to take. A loop that ends without
-    /// taking it — it also reads the real mouse, whose button is up — leaves
-    /// it queued, and the app's own event handling would take it later,
-    /// outside any pool here; so whatever release is left is taken off the
-    /// queue. The last event the app took is kept as its current event, so
+    /// The release is queued for the loop to take, with no window, at a
+    /// screen point equal to `point`: an event with no window carries its
+    /// location as given, which the control reads as a point in its window.
+    /// A release queued with its window comes back from the queue on macOS 26
+    /// at a point on the screen when the window is past every display, as a
+    /// hosted window is, and the control reads it far off its track.
+    ///
+    /// A loop that ends without taking the release — it also reads the real
+    /// mouse, whose button is up — leaves it queued, and the app's own event
+    /// handling would take it later, outside any pool here; so whatever
+    /// release is left is taken off the queue. The last event the app took is kept as its current event, so
     /// a windowless one is taken last in its place.
     static func track(
         _ control: NSControl,
@@ -193,11 +199,18 @@ enum HostedInput {
         let window = try #require(control.window)
         try autoreleasepool {
             NSApp.postEvent(
-                try mouseEvent(
-                    .leftMouseUp,
-                    at: point,
-                    in: window,
-                    modifiers: modifiers
+                try #require(
+                    NSEvent.mouseEvent(
+                        with: .leftMouseUp,
+                        location: point,
+                        modifierFlags: modifiers,
+                        timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: 0,
+                        context: nil,
+                        eventNumber: 0,
+                        clickCount: 1,
+                        pressure: 0
+                    )
                 ),
                 atStart: true
             )
