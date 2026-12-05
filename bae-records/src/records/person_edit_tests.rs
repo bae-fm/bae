@@ -519,7 +519,7 @@ async fn a_change_reaches_the_names_of_artists_merged_into_the_person() {
         .await;
     records.add_person_credit_name(OTHER, &entered("Only Merged")).await.unwrap();
     records.merge_people(PERSON, OTHER, crate::KeptName::This).await.unwrap();
-    assert_eq!(other_names(&records, PERSON).await, ["Only Merged", "Shared Alias"]);
+    assert_eq!(other_names(&records, PERSON).await, ["Merged Name", "Only Merged", "Shared Alias"]);
 
     records
         .edit_person(
@@ -532,7 +532,10 @@ async fn a_change_reaches_the_names_of_artists_merged_into_the_person() {
         .await
         .unwrap();
 
-    assert_eq!(other_names(&records, PERSON).await, ["New Alias", "Only Merged Too"]);
+    assert_eq!(
+        other_names(&records, PERSON).await,
+        ["Merged Name", "New Alias", "Only Merged Too"]
+    );
     assert_eq!(printed(&records, ALBUM).await, ["New Alias"]);
     assert_eq!(printed(&records, merged_album).await, ["New Alias"]);
 }
