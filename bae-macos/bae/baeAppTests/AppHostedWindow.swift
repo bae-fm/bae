@@ -54,3 +54,56 @@ enum AppHostedWindow {
         )
     }
 }
+
+/// The stores the app installs in its views' environment, read the way a
+/// view reads them.
+@MainActor
+struct AppStores {
+    let importStore: ImportStore
+    let uiStore: UiStore
+    let importer: Importer
+    let importList: ImportListSlot
+
+    /// Hosts a probe view in `service`'s environment and returns what the
+    /// probe read.
+    static func read(from service: AppService) async throws -> AppStores {
+        let box = Box()
+        try await SnapshotTestSupport.withHostedWindow(
+            AppHostedWindow.installed(Probe(box: box), in: service),
+            size: NSSize(width: 10, height: 10)
+        ) { _, _ in
+            try await Wait.until("the probe to read the app's stores") {
+                box.stores != nil
+            }
+        }
+        return try #require(box.stores)
+    }
+
+    @MainActor
+    private final class Box {
+        var stores: AppStores?
+    }
+
+    private struct Probe: View {
+        let box: Box
+        @Environment(ImportStore.self)
+        private var importStore
+        @Environment(UiStore.self)
+        private var uiStore
+        @Environment(Importer.self)
+        private var importer
+        @Environment(ImportListSlot.self)
+        private var importList
+
+        var body: some View {
+            Color.clear.onAppear {
+                box.stores = AppStores(
+                    importStore: importStore,
+                    uiStore: uiStore,
+                    importer: importer,
+                    importList: importList
+                )
+            }
+        }
+    }
+}

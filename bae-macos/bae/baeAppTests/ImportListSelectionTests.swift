@@ -314,7 +314,8 @@ enum ImportListHosting {
     ) async throws -> Value {
         try await GridHost.alone {
             let service = try await AppHostedWindow.service()
-            let slot = service.desktopSubscriptions.importList
+            let stores = try await AppStores.read(from: service)
+            let slot = stores.importList
             slot.setTab(.pending)
             slot.setFilterText("")
             slot.setPendingFilter(.all)
@@ -326,7 +327,9 @@ enum ImportListHosting {
                     && view?.pendingFilter == .all
                     && slot.list?.idAt(0) != nil
             }
-            return try await body(AppImportList(service: service, slot: slot))
+            return try await body(
+                AppImportList(service: service, stores: stores)
+            )
         }
     }
 
@@ -383,7 +386,9 @@ enum ImportListHosting {
 @MainActor
 struct AppImportList {
     let service: bae.AppService
-    let slot: ImportListSlot
+    let stores: AppStores
+
+    var slot: ImportListSlot { stores.importList }
 
     /// Host `view` in the app's environment, framed to `size`, for the length
     /// of `body`.
@@ -406,13 +411,13 @@ struct AppImportList {
         _ body: (ImportCandidateTableView) async throws -> Void
     ) async throws {
         try await Wait.until("the queue's summary to arrive") {
-            service.importStore.summary != nil
+            stores.importStore.summary != nil
         }
         try await hosting(
             ImportListHosting.list(
-                store: service.importStore,
+                store: stores.importStore,
                 slot: slot,
-                uiStore: service.uiStore
+                uiStore: stores.uiStore
             )
             .frame(width: size.width, height: size.height),
             size: size

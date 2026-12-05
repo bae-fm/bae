@@ -30,7 +30,7 @@ struct ImportListSameViewValueTests {
                 let window = try #require(table.window)
                 let focused = window.firstResponder
 
-                try await app.service.importer.setCandidateEditField(
+                try await app.stores.importer.setCandidateEditField(
                     selected.candidateKey,
                     .albumTitle,
                     "Typed \(UUID().uuidString)"

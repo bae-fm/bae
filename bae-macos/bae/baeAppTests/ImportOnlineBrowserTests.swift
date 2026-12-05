@@ -24,7 +24,7 @@ struct ImportOnlineBrowserTests {
             )
             let key = row.candidateKey
             app.slot.selection.select([key])
-            let store = app.service.importStore
+            let store = app.stores.importStore
             try await Wait.until("the candidate's detail to arrive") {
                 store.candidate(forKey: key) != nil
             }
@@ -40,7 +40,7 @@ struct ImportOnlineBrowserTests {
                 size: NSSize(width: 800, height: 500)
             ) { _, host in
                 try await SnapshotTestSupport.settle(host)
-                try await app.service.importer.setCandidateEditField(
+                try await app.stores.importer.setCandidateEditField(
                     key,
                     .albumTitle,
                     "Typed \(UUID().uuidString)"
