@@ -95,7 +95,17 @@ struct IosRowLongPress: UIViewRepresentable {
 
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
             if landed {
-                logger.debug("The system cancels the touch on the row")
+                // The recognizers on the scroll view that have begun or
+                // ended, such as its pan or the list's lift of the row,
+                // say which of them took the touch.
+                let others = (view?.gestureRecognizers ?? [])
+                    .filter { $0 !== self && $0.state != .possible }
+                    .map { "\(type(of: $0)) state \($0.state.rawValue)" }
+                    .joined(separator: ", ")
+                let offset = (view as? UIScrollView)?.contentOffset.y ?? -1
+                logger.debug(
+                    "The system cancels the touch on the row; scroll offset \(offset); recognizers past possible: \(others)"
+                )
             }
             super.touchesCancelled(touches, with: event)
         }
