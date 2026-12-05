@@ -144,6 +144,14 @@ final class AlbumGridDocumentView: NSView {
             metrics: metrics,
             heights: viewport.heights
         )
+        // A new column count moves the cards on the spring from where they
+        // stand, also while an earlier motion still runs.
+        if pending == nil, viewport.animatesChanges,
+            viewport.rows != nil, let old = viewport.metrics,
+            old.columnCount != metrics.columnCount
+        {
+            viewport.animated(.resize, armed: true) {}
+        }
         viewport.lay(rows, of: input.layout, albumPlace: input.albumPlace)
 
         beginPendingMotion(rows: rows, input: input, viewport: viewport)
@@ -207,10 +215,10 @@ final class AlbumGridDocumentView: NSView {
         guard var current = motion else { return 1 }
         // A detail's motion begins with this frame; the pane's began with the
         // pane's own first frame, which this frame may follow.
-        if lateStart.layoutRan(), current.kind == .detail {
+        if lateStart.layoutRan(), current.kind != .pane {
             return 0
         }
-        if lateStart.frameCame(), current.kind == .detail {
+        if lateStart.frameCame(), current.kind != .pane {
             current = current.begun(at: clock.time)
             motion = current
             return 0

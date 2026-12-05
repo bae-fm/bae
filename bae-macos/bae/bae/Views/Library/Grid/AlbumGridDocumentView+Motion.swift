@@ -144,7 +144,7 @@ extension AlbumGridDocumentView {
                 return
             }
             track = paneTrack
-        case .detail:
+        case .detail, .resize:
             let carried = motion?.pointsPerSecond(at: clock.time) ?? 0
             track = SpringTrack(
                 AlbumGridMotion.Kind.detailSpring,

@@ -464,14 +464,17 @@ the change's own spring, in the same motion. Nothing moves after that spring
 comes to rest: the grid never corrects a card's place, the scroll offset or the
 heading once a change has settled.
 
-When a detail opens, grows, closes or switches, or the side pane opens or
-closes, the grid moves every card and detail from where it stands to where the
-new rows put it, on the change's spring, while the scroll offset stays where it
-is. A card that comes into view moves from where the old rows put it, off screen
-too, and shows at full opacity throughout. A detail fades in as it grows open and fades out, with its shadow, as it shrinks closed. In the frame in which the spring comes to rest, the grid sets the scroll
-offset to the place the new rows give it, and nothing on screen moves in that
-frame. The grid shows the new rows and scroll offset of a regroup, a resort, a
-column change as the window resizes, albums coming or going above the album on
+When a detail opens, grows, closes or switches, the side pane opens or closes,
+or the window's width changes the column count, the grid moves every card and
+detail from where it stands to where the new rows put it, on the change's
+spring, while the scroll offset stays where it is. A card that comes into view
+moves from where the old rows put it, off screen too, and shows at full opacity
+throughout. A detail fades in as it grows open and fades out, with its shadow,
+as it shrinks closed. In the frame in which the spring comes to rest, the grid
+sets the scroll offset to the place the new rows give it, and nothing on screen
+moves in that frame. A change that comes while a motion still runs starts from
+where the cards stand, with no card jumping. The grid shows the new rows and
+scroll offset of a regroup, a resort, albums coming or going above the album on
 top, and a reveal's scroll in one frame. A card moves to another row only when
 the column count changes.
 
@@ -520,9 +523,13 @@ offset. When albums come or go above the album on top, the grid keeps that
 album's card where it stands on screen.
 
 When the person resizes the window, the grid changes its columns as the width
-crosses each column's threshold. The grid lays the new columns out in one frame,
-with the card or detail it holds still at the top of the view, so that a width
-that crosses back puts the same card or detail at the top again.
+crosses each column's threshold. Every card moves from where it stands to its
+place in the new columns on the detail's spring, which cards crossing one
+another on the way may show, and the card or detail the grid holds stays at the
+top of the view, as far as the content allows, so that a width that crosses back
+puts the same card or detail at the top again. Cards that enter or leave the
+view slide in or out the same way. When the width crosses another threshold
+while the cards still move, they move on from where they stand.
 
 When the person opens or closes the side pane, the album grid lays its columns
 out for the width it has once the pane stops, as soon as the pane starts to

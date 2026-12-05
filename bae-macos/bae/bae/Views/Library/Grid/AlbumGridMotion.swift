@@ -11,6 +11,8 @@ struct AlbumGridMotion {
         case detail
         /// The side pane opening or closing, which the window's clock moves.
         case pane
+        /// The window's width crossing a column count.
+        case resize
 
         static let detailSpring = Spring(response: 0.3, dampingRatio: 0.85)
     }
