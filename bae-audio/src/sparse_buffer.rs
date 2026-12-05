@@ -17,7 +17,7 @@ use bytes::Bytes;
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use std::collections::HashMap;
 use std::ops::Range;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Instant;
 use tokio::sync::Notify;
@@ -104,6 +104,8 @@ struct SparseInner {
     chunks: HashMap<u64, Bytes>,
     /// Fetches the policy asked for that the fill has not started.
     pending: Vec<FetchRun>,
+    /// How many seek holds the policy has been told of.
+    seen_holds: u32,
     /// Set once the buffer stops: stops both the fill (the producer) and the
     /// decoders (the consumers), and says why.
     stop: Option<BufferStop>,
@@ -146,10 +148,10 @@ impl SparseInner {
     }
 }
 
-/// What a buffer shares with its seek holds: the state, the held ranges, and the
-/// wakes for readers and the fill. A hold keeps this alive, not the buffer, so
-/// dropping a hold can step the policy at once.
-pub struct SparseCore {
+/// Thread-safe streaming buffer: the chunks of one file in memory.
+/// `new_reader` mints an independent read cursor over it, and the fill (see
+/// `fill_on_demand`) fetches what the policy asks for.
+pub struct SparseStreamingBuffer {
     inner: Mutex<SparseInner>,
     /// Total file size, known up front from the source size. Reaching it
     /// (`read_pos >= total_size`) is end-of-file: the decoder gets EOF by
@@ -158,6 +160,9 @@ pub struct SparseCore {
     total_size: u64,
     /// Notifies all waiting readers when new data arrives or state changes.
     data_available: Condvar,
+    /// Woken when a `read()` parks.
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    read_parked: Condvar,
     /// Wakes the async fill loop when the policy asks for a fetch, the buffer is
     /// cancelled, or the buffer itself is dropped. The fill parks here once it has
     /// nothing to fetch. `Arc`, not owned, because the fill holds only a `Weak`
@@ -165,21 +170,78 @@ pub struct SparseCore {
     /// signal that its last real user is gone) so it can observe the failed
     /// upgrade and exit instead of leaking.
     fill_wake: Arc<Notify>,
+    /// How many seeks hold the chunks their old readers kept: one for each
+    /// [`SeekHold`] alive. A hold counts itself out and wakes the fill, which
+    /// tells the policy before it takes its next fetches.
+    seek_holds: Arc<AtomicU32>,
+    /// Hands out a unique id per reader so the policy tells them apart.
+    next_reader_id: AtomicU64,
+    /// Process-unique id for this buffer, for log correlation (the fill's
+    /// per-window fetch logs and the decoder's first-sample log carry it) and as
+    /// the playback fetch arbiter's foreground designation.
+    id: u64,
     /// The byte ranges the buffer holds, sorted and none touching, told
     /// each time they change: a window landing or bytes dropped. Kept apart
     /// from the state lock, so a reader of the ranges never waits on a
     /// decoder's read.
     held: tokio::sync::watch::Sender<Vec<Range<u64>>>,
-    /// Process-unique id for this buffer, for log correlation (the fill's
-    /// per-window fetch logs and the decoder's first-sample log carry it) and as
-    /// the playback fetch arbiter's foreground designation.
-    id: u64,
-    /// Wakes sent to the fill.
+    /// Wakes sent to the fill, and the count it had been told of when it last
+    /// found nothing to fetch (`None` before it first does).
     #[cfg(any(test, feature = "test-instrumentation"))]
     fill_wakes: AtomicU64,
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    fill_settled: tokio::sync::watch::Sender<Option<u64>>,
+    /// Total bytes landed into this buffer (every fetch that landed,
+    /// including a window re-fetched after a backward seek). Lets the decoder
+    /// report how much was fetched from the source to reach the first audio
+    /// sample.
+    bytes_fetched: AtomicU64,
+    /// Every byte offset a reader was positioned at when `read()` served bytes,
+    /// in call order. Lets a test see the demuxer's actual read pattern -- e.g.
+    /// whether a seek jumped near the target (seektable) or read the file's end
+    /// and bisected (binary search).
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    read_log: Mutex<Vec<u64>>,
+    /// Set by a test to make every `read()` panic, standing in for a bug in
+    /// the read path so the test can follow where that panic goes.
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    reads_panic: std::sync::atomic::AtomicBool,
 }
 
-impl SparseCore {
+impl SparseStreamingBuffer {
+    /// Create a new empty buffer over a file of `total_size` bytes.
+    pub fn new(total_size: u64) -> Self {
+        Self {
+            inner: Mutex::new(SparseInner {
+                policy: BufferPolicy::new(total_size, FILL_WINDOW_SIZE),
+                chunks: HashMap::new(),
+                pending: Vec::new(),
+                seen_holds: 0,
+                stop: None,
+                #[cfg(any(test, feature = "test-instrumentation"))]
+                parked_reads: 0,
+            }),
+            total_size,
+            data_available: Condvar::new(),
+            #[cfg(any(test, feature = "test-instrumentation"))]
+            read_parked: Condvar::new(),
+            fill_wake: Arc::new(Notify::new()),
+            seek_holds: Arc::new(AtomicU32::new(0)),
+            next_reader_id: AtomicU64::new(0),
+            id: NEXT_BUFFER_ID.fetch_add(1, Ordering::Relaxed),
+            held: tokio::sync::watch::Sender::new(Vec::new()),
+            #[cfg(any(test, feature = "test-instrumentation"))]
+            fill_wakes: AtomicU64::new(0),
+            #[cfg(any(test, feature = "test-instrumentation"))]
+            fill_settled: tokio::sync::watch::Sender::new(None),
+            bytes_fetched: AtomicU64::new(0),
+            #[cfg(any(test, feature = "test-instrumentation"))]
+            read_log: Mutex::new(Vec::new()),
+            #[cfg(any(test, feature = "test-instrumentation"))]
+            reads_panic: std::sync::atomic::AtomicBool::new(false),
+        }
+    }
+
     /// The buffer's state. A panic while it was held may have left the held
     /// chunks and the policy out of step, so those bytes are dropped and the
     /// fill fetches what its readers need again; the stop and the readers'
@@ -207,8 +269,30 @@ impl SparseCore {
         inner
     }
 
-    /// Give `event` to `inner`'s policy and tell whoever its actions concern.
+    /// Tell `inner`'s policy of the seek holds taken or dropped since it last
+    /// heard.
+    fn sync_holds(&self, inner: &mut SparseInner) {
+        let holds = self.seek_holds.load(Ordering::SeqCst);
+        while inner.seen_holds != holds {
+            let event = if inner.seen_holds < holds {
+                inner.seen_holds += 1;
+                Event::Seek
+            } else {
+                inner.seen_holds -= 1;
+                Event::SeekDone
+            };
+            self.apply(inner, event, None);
+        }
+    }
+
+    /// Give `event` to `inner`'s policy, after the seek holds it has not heard
+    /// of, and tell whoever its actions concern.
     fn step(&self, inner: &mut SparseInner, event: Event, landed: Option<(u64, &Bytes)>) {
+        self.sync_holds(inner);
+        self.apply(inner, event, landed);
+    }
+
+    fn apply(&self, inner: &mut SparseInner, event: Event, landed: Option<(u64, &Bytes)>) {
         let effects = inner.step(event, landed);
         if effects.held_changed {
             self.tell_held(inner);
@@ -219,6 +303,18 @@ impl SparseCore {
         if effects.fetches {
             self.wake_fill();
         }
+    }
+
+    /// This buffer's process-unique id, used to correlate fetch/first-sample
+    /// logs for one track and to designate the foreground track in the
+    /// playback fetch arbiter.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// Hear the byte ranges the buffer holds now and each time they change.
+    pub fn subscribe_held(&self) -> HeldRangesWatch {
+        HeldRangesWatch(self.held.subscribe())
     }
 
     /// The byte ranges `inner` holds: its runs of chunks.
@@ -234,102 +330,6 @@ impl SparseCore {
     /// Tell the byte ranges `inner` holds, which just changed.
     fn tell_held(&self, inner: &SparseInner) {
         self.held.send_replace(self.held_ranges(inner));
-    }
-
-    /// Wake the async fill loop to re-evaluate: start a fetch the policy asked
-    /// for, observe a cancel, or notice (via a failed upgrade) that the buffer
-    /// is gone. `notify_one` stores a permit when the fill isn't currently
-    /// parked, so a wake during the fill's check isn't lost.
-    pub fn wake_fill(&self) {
-        #[cfg(any(test, feature = "test-instrumentation"))]
-        self.fill_wakes.fetch_add(1, Ordering::SeqCst);
-        self.fill_wake.notify_one();
-    }
-}
-
-/// Thread-safe streaming buffer: the chunks of one file in memory.
-/// `new_reader` mints an independent read cursor over it, and the fill (see
-/// `fill_on_demand`) fetches what the policy asks for.
-pub struct SparseStreamingBuffer {
-    core: Arc<SparseCore>,
-    /// Woken when a `read()` parks.
-    #[cfg(any(test, feature = "test-instrumentation"))]
-    read_parked: Condvar,
-    /// Hands out a unique id per reader so the policy tells them apart.
-    next_reader_id: AtomicU64,
-    /// The count of wakes the fill had been told of when it last found nothing
-    /// to fetch (`None` before it first does).
-    #[cfg(any(test, feature = "test-instrumentation"))]
-    fill_settled: tokio::sync::watch::Sender<Option<u64>>,
-    /// Total bytes landed into this buffer (every fetch that landed,
-    /// including a window re-fetched after a backward seek). Lets the decoder
-    /// report how much was fetched from the source to reach the first audio
-    /// sample.
-    bytes_fetched: AtomicU64,
-    /// Every byte offset a reader was positioned at when `read()` served bytes,
-    /// in call order. Lets a test see the demuxer's actual read pattern -- e.g.
-    /// whether a seek jumped near the target (seektable) or read the file's end
-    /// and bisected (binary search).
-    #[cfg(any(test, feature = "test-instrumentation"))]
-    read_log: Mutex<Vec<u64>>,
-    /// Set by a test to make every `read()` panic, standing in for a bug in
-    /// the read path so the test can follow where that panic goes.
-    #[cfg(any(test, feature = "test-instrumentation"))]
-    reads_panic: std::sync::atomic::AtomicBool,
-}
-
-impl std::ops::Deref for SparseStreamingBuffer {
-    type Target = SparseCore;
-
-    fn deref(&self) -> &SparseCore {
-        &self.core
-    }
-}
-
-impl SparseStreamingBuffer {
-    /// Create a new empty buffer over a file of `total_size` bytes.
-    pub fn new(total_size: u64) -> Self {
-        Self {
-            core: Arc::new(SparseCore {
-                inner: Mutex::new(SparseInner {
-                    policy: BufferPolicy::new(total_size, FILL_WINDOW_SIZE),
-                    chunks: HashMap::new(),
-                    pending: Vec::new(),
-                    stop: None,
-                    #[cfg(any(test, feature = "test-instrumentation"))]
-                    parked_reads: 0,
-                }),
-                total_size,
-                data_available: Condvar::new(),
-                fill_wake: Arc::new(Notify::new()),
-                id: NEXT_BUFFER_ID.fetch_add(1, Ordering::Relaxed),
-                held: tokio::sync::watch::Sender::new(Vec::new()),
-                #[cfg(any(test, feature = "test-instrumentation"))]
-                fill_wakes: AtomicU64::new(0),
-            }),
-            #[cfg(any(test, feature = "test-instrumentation"))]
-            read_parked: Condvar::new(),
-            next_reader_id: AtomicU64::new(0),
-            #[cfg(any(test, feature = "test-instrumentation"))]
-            fill_settled: tokio::sync::watch::Sender::new(None),
-            bytes_fetched: AtomicU64::new(0),
-            #[cfg(any(test, feature = "test-instrumentation"))]
-            read_log: Mutex::new(Vec::new()),
-            #[cfg(any(test, feature = "test-instrumentation"))]
-            reads_panic: std::sync::atomic::AtomicBool::new(false),
-        }
-    }
-
-    /// This buffer's process-unique id, used to correlate fetch/first-sample
-    /// logs for one track and to designate the foreground track in the
-    /// playback fetch arbiter.
-    pub fn id(&self) -> u64 {
-        self.id
-    }
-
-    /// Hear the byte ranges the buffer holds now and each time they change.
-    pub fn subscribe_held(&self) -> HeldRangesWatch {
-        HeldRangesWatch(self.held.subscribe())
     }
 
     /// Total bytes landed into this buffer so far. Read by the decoder to
@@ -445,9 +445,10 @@ impl SparseStreamingBuffer {
     /// returned hold drops, which the seek does once the new decoder is ready to
     /// play, so the seek reuses what the buffer holds.
     pub fn keep_for_seek(&self) -> SeekHold {
+        self.seek_holds.fetch_add(1, Ordering::SeqCst);
         let mut inner = self.state();
-        self.step(&mut inner, Event::Seek, None);
-        SeekHold(self.core.clone())
+        self.sync_holds(&mut inner);
+        SeekHold { holds: self.seek_holds.clone(), fill_wake: self.fill_wake.clone() }
     }
 
     /// Ask for the bytes `start..start + len`, which a reader will jump to soon,
@@ -472,7 +473,9 @@ impl SparseStreamingBuffer {
 
     /// The runs of fetches the policy asked for, taken for the fill to start.
     fn take_fetches(&self) -> Vec<FetchRun> {
-        std::mem::take(&mut self.state().pending)
+        let mut inner = self.state();
+        self.sync_holds(&mut inner);
+        std::mem::take(&mut inner.pending)
     }
 
     #[cfg(any(test, feature = "test-instrumentation"))]
@@ -483,6 +486,16 @@ impl SparseStreamingBuffer {
     /// The file's total size in bytes.
     pub fn get_total_size(&self) -> u64 {
         self.total_size
+    }
+
+    /// Wake the async fill loop to re-evaluate: start a fetch the policy asked
+    /// for, observe a cancel, or notice (via a failed upgrade) that the buffer
+    /// is gone. `notify_one` stores a permit when the fill isn't currently
+    /// parked, so a wake during the fill's check isn't lost.
+    pub fn wake_fill(&self) {
+        #[cfg(any(test, feature = "test-instrumentation"))]
+        self.fill_wakes.fetch_add(1, Ordering::SeqCst);
+        self.fill_wake.notify_one();
     }
 
     /// Fetch what the policy asks for until the buffer stops or its last real
@@ -690,12 +703,16 @@ impl Drop for SparseStreamingBuffer {
 
 /// A seek under way on a buffer: the chunks of a reader that closes meanwhile
 /// stay held until this drops.
-pub struct SeekHold(Arc<SparseCore>);
+pub struct SeekHold {
+    holds: Arc<AtomicU32>,
+    fill_wake: Arc<Notify>,
+}
 
 impl Drop for SeekHold {
     fn drop(&mut self) {
-        let mut inner = self.0.state();
-        self.0.step(&mut inner, Event::SeekDone, None);
+        self.holds.fetch_sub(1, Ordering::SeqCst);
+        // The fill tells the policy, as it does of every wake.
+        self.fill_wake.notify_one();
     }
 }
 

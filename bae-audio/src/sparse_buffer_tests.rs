@@ -602,4 +602,28 @@ fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
     assert_eq!(byte, [b'k'], "the seek reads the bytes already held");
     // The new decoder is ready: the seek is done.
     drop(hold);
+    assert!(seeked.seek(110 * C));
+}
+
+/// A seek's hold dropped with no reader opened after it: the fill, woken by the
+/// drop, takes its next fetches and the buffer lets go of the closed reader's
+/// chunks, though no reader ever steps the buffer again.
+#[test]
+fn a_dropped_seek_hold_releases_the_kept_chunks_at_the_fills_next_wake() {
+    let buffer = create_sparse_buffer(400 * C);
+    let mut old = buffer.new_reader();
+    assert!(old.seek(100 * C));
+    let asked = buffer.take_fetches();
+    buffer.land(asked[0].chunks.clone(), Bytes::from(chunks(64, b'k')));
+    let hold = buffer.keep_for_seek();
+    drop(old);
+    assert_eq!(buffer.get_ranges(), vec![(100 * C, 164 * C)]);
+
+    drop(hold);
+    assert!(buffer.take_fetches().is_empty());
+    assert!(
+        buffer.get_ranges().iter().all(|&(start, _)| start < 100 * C),
+        "{:?}",
+        buffer.get_ranges()
+    );
 }
