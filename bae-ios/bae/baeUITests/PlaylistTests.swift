@@ -9,6 +9,22 @@ final class PlaylistTests: XCTestCase {
         )
     ])
 
+    /// `library` with the playlist Night Drive, which holds its two tracks
+    /// in the album's order.
+    private var libraryWithAPlaylist: LibraryFixture {
+        var fixture = library
+        fixture.playlists = [
+            .init(
+                name: "Night Drive",
+                tracks: [
+                    .init(album: "Low Tide Hours", track: "Harbor Lights"),
+                    .init(album: "Low Tide Hours", track: "Second Floor"),
+                ]
+            )
+        ]
+        return fixture
+    }
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -54,11 +70,9 @@ final class PlaylistTests: XCTestCase {
         wait(until: { !sheet.exists }, "The Add to playlist sheet closes")
     }
 
-    /// The playlist `name`'s page, opened from the library through the
-    /// person's menu.
+    /// The playlist `name`'s page, opened through the person's menu.
     @MainActor
     private func openPlaylist(_ app: XCUIApplication, named name: String) {
-        app.buttons["Albums"].tap()
         openPlaylists(app)
         let row = app.buttons.starting(with: name)
         XCTAssertTrue(row.appears(timeout: 30))
@@ -77,15 +91,15 @@ final class PlaylistTests: XCTestCase {
         app.buttons["Albums"].tap()
         app.buttons["Low Tide Hours, Mara Quill"].tap()
         addTrack(app, "Harbor Lights", to: "Night Drive")
+        app.buttons["Albums"].tap()
         openPlaylist(app, named: "Night Drive")
         XCTAssertTrue(app.buttons.starting(with: "Harbor Lights").appears(timeout: 30))
     }
 
     @MainActor
     func testEditRenamesThePlaylistAndDeleteReturnsToPlaylists() throws {
-        let app = try launchApp(library: library)
-        openPlaylists(app)
-        newPlaylist(app, named: "Night Drive")
+        let app = try launchApp(library: libraryWithAPlaylist)
+        openPlaylist(app, named: "Night Drive")
 
         app.buttons["Playlist options"].tap()
         app.buttons["Edit playlist…"].tap()
@@ -107,14 +121,7 @@ final class PlaylistTests: XCTestCase {
 
     @MainActor
     func testALongPressAndADragMovesAnEntry() throws {
-        let app = try launchApp(library: library)
-        openPlaylists(app)
-        newPlaylist(app, named: "Night Drive")
-        app.buttons["Playlists"].tap()
-        app.buttons["Albums"].tap()
-        app.buttons["Low Tide Hours, Mara Quill"].tap()
-        addTrack(app, "Harbor Lights", to: "Night Drive")
-        addTrack(app, "Second Floor", to: "Night Drive")
+        let app = try launchApp(library: libraryWithAPlaylist)
         openPlaylist(app, named: "Night Drive")
 
         let first = app.buttons.starting(with: "Harbor Lights")
