@@ -145,8 +145,9 @@ final class AlbumGridDocumentView: NSView {
             heights: viewport.heights
         )
         // A new column count moves the cards on the spring from where they
-        // stand, also while an earlier motion still runs.
-        if pending == nil, viewport.animatesChanges,
+        // stand, also while an earlier motion still runs. While the side pane
+        // moves, its own motion carries the column change.
+        if pending == nil, clock.paneTrack == nil, viewport.animatesChanges,
             viewport.rows != nil, let old = viewport.metrics,
             old.columnCount != metrics.columnCount
         {
