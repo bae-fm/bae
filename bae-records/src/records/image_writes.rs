@@ -82,8 +82,7 @@ pub(super) fn keeps_person_picture(
     sql: &impl bae_store::WriterRead,
     artist: &str,
 ) -> Result<bool, DbError> {
-    let earliest = EarliestPersonPictureParams { artist: artist.to_owned() };
-    Ok(bae_store::statement_optional(sql, &earliest)?.is_some())
+    Ok(!people_keeping_pictures(sql, std::iter::once(artist))?.is_empty())
 }
 
 /// Keep a picture for the artist `image.person_id`, in the coven file its
