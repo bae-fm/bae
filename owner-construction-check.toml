@@ -425,6 +425,9 @@ task_types = [
     # limiter's queue.
     "bae_catalogs::payloads::traversal::FetchDocuments",
     "bae_catalogs::rate_limiter::Ticket",
+    # One write's fetch of what the people it creates or links are filled
+    # with.
+    "bae_catalogs::person_fill::PersonFetcher",
     # A live read's resolver, built with the read.
     "bae_store::live_query::read::Resolving",
     # The track playing in the service, from its load to its stop: the slot it
@@ -886,6 +889,7 @@ task_types = [
     "MusicBrainz::with_limiter",
 ]
 "bae-catalogs/src/payloads/traversal.rs" = ["FetchDocuments::new"]
+"bae-catalogs/src/person_fill.rs" = ["PersonFetcher::new"]
 "bae-catalogs/src/providers.rs" = [
     "Providers::new",
 ]
