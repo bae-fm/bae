@@ -413,3 +413,38 @@ fn a_reader_closing_while_another_plays_retains_nothing() {
     model.step(Event::Closed { reader: 0 });
     assert_eq!(model.policy.retained_len(), 0);
 }
+
+#[test]
+fn a_new_reader_reading_the_header_keeps_what_the_closed_reader_held_until_it_jumps() {
+    let mut model = Model::new();
+    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
+    model.settle();
+    model.step(Event::Closed { reader: 0 });
+    let held = model.held();
+
+    // The new decoder reads the header at the file's start first.
+    model.step(Event::Moved { reader: 1, at: 0 });
+    model.settle();
+    assert!(held
+        .iter()
+        .all(|run| model.held().iter().any(|now| now.start <= run.start && now.end >= run.end)));
+
+    // Then it jumps into what the buffer held, and fetches nothing there.
+    let actions = model.step(Event::Moved { reader: 1, at: 120 });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+    assert_eq!(model.policy.retained_len(), 0);
+}
+
+#[test]
+fn a_reader_closing_after_the_new_one_opened_in_the_header_still_leaves_its_chunks() {
+    let mut model = Model::new();
+    model.step(Event::Ceiling { reader: 0, at: 100, end: TOTAL_CHUNKS });
+    model.settle();
+    model.step(Event::Moved { reader: 1, at: 0 });
+    model.settle();
+    let actions = model.step(Event::Closed { reader: 0 });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
+
+    let actions = model.step(Event::Moved { reader: 1, at: 110 });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Fetch(_))), "{actions:?}");
+}

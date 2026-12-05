@@ -16,13 +16,14 @@
 //! gets one window ahead, no more: the decoder usually seeks away from the
 //! header, and read-ahead there would be fetched for nothing.
 //!
-//! A seek closes its decoder's reader before the next decoder opens one. The
-//! last reader to close leaves its chunks kept until the next reader opens, so
-//! the seek finds what the buffer held.
+//! A seek replaces its decoder, and the new decoder's reader reads the file's
+//! header, in the head, before it jumps to where it plays. A reader that closes
+//! while no reader is past the head leaves its chunks kept until one gets past
+//! it, so the seek finds what the buffer held.
 //!
 //! Memory is bounded: at most `behind + high` chunks for each reader, and for
-//! the last closed one when no reader is open, plus the head, the pinned end and
-//! the hinted runs.
+//! one closed reader while none is past the head, plus the head, the pinned end
+//! and the hinted runs.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -148,9 +149,10 @@ pub(crate) struct BufferPolicy {
     in_flight: Vec<FetchRun>,
     hints: Vec<Range<u64>>,
     end: Option<Range<u64>>,
-    /// What the last reader to close kept, until another reader opens: a seek
-    /// closes its decoder's reader before the next decoder opens one, and the
-    /// next reader finds the chunks the seek bar showed as buffered.
+    /// What the last reader to close kept while no reader was past the head: a
+    /// seek replaces its decoder, whose new reader reads the header at the
+    /// file's start before it jumps, and the new reader finds the chunks the seek
+    /// bar showed as buffered. A reader past the head ends it.
     retained: Option<Range<u64>>,
 }
 
@@ -178,15 +180,11 @@ impl BufferPolicy {
                 Some(state) if state.at == at => return actions,
                 Some(state) => state.at = at,
                 None => {
-                    self.retained = None;
                     self.readers
                         .insert(reader, ReaderState { at, ceiling_end: None, filling: false });
                 }
             },
             Event::Ceiling { reader, at, end } => {
-                if !self.readers.contains_key(&reader) {
-                    self.retained = None;
-                }
                 self.readers
                     .entry(reader)
                     .or_insert(ReaderState { at, ceiling_end: None, filling: false })
@@ -194,7 +192,7 @@ impl BufferPolicy {
             }
             Event::Closed { reader } => {
                 if let Some(closed) = self.readers.remove(&reader) {
-                    if self.readers.is_empty() {
+                    if !self.past_head() {
                         self.retained = Some(self.reader_keep(&closed));
                     }
                 }
@@ -235,9 +233,19 @@ impl BufferPolicy {
             }
         }
         self.release_hints();
+        if self.past_head() {
+            self.retained = None;
+        }
         self.drop_unkept(&mut actions);
         self.fetch_for_readers(&mut actions);
         actions
+    }
+
+    /// Whether a reader is past the file's head. A new decoder's reader starts
+    /// in the head, reading the file's header, before it jumps to where it plays;
+    /// until one is past it, what a closed reader kept stays kept.
+    fn past_head(&self) -> bool {
+        self.readers.values().any(|reader| reader.at >= self.shape.head)
     }
 
     /// The runs of chunks held, ascending and none touching.

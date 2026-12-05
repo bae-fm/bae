@@ -587,10 +587,14 @@ fn a_reader_opened_after_the_last_closed_reuses_what_the_buffer_held() {
     drop(old);
     assert_eq!(buffer.get_ranges(), held, "closing the last reader drops nothing");
 
+    // The new decoder reads the header first, then jumps.
     let mut seeked = buffer.new_reader();
+    assert!(seeked.seek(0));
+    assert_eq!(buffer.get_ranges().last(), held.last(), "the header read drops nothing");
     assert!(seeked.seek(103 * C));
-    // Nothing is fetched for the held range: the next fetch reads on past it.
-    assert_eq!(buffer.take_fetches().first().map(|run| run.chunks.start), Some(164));
+    // Nothing is fetched for the held range 100..164.
+    let asked = buffer.take_fetches();
+    assert!(asked.iter().all(|run| run.chunks.end <= 100 || run.chunks.start >= 164), "{asked:?}");
     let mut byte = [0u8; 1];
     assert_eq!(seeked.read(&mut byte).ok(), Some(1));
     assert_eq!(byte, [b'k'], "the seek reads the bytes already held");
