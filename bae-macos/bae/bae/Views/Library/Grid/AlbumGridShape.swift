@@ -44,7 +44,6 @@ struct AlbumGridShape {
         everyCardShowsArtistLine: Bool,
         columnCount: Int
     ) {
-        precondition(columnCount > 0, "the grid has at least one column")
         self.columnCount = columnCount
         self.totalCount = totalCount
         if sections.isEmpty {
