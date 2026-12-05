@@ -378,7 +378,7 @@ fn import_step(column: &str) -> crate::ImportStep {
     match column {
         "queued" => ImportStep::Preparing(PrepareStep::Queued),
         "validating_source_files" => ImportStep::Preparing(PrepareStep::ValidatingSourceFiles),
-        "fetching_person_pictures" => ImportStep::Preparing(PrepareStep::FetchingPersonPictures),
+        "looking_up_people" => ImportStep::Preparing(PrepareStep::LookingUpPeople),
         "reading_files" => ImportStep::Running(ImportPhase::ReadingFiles),
         "measuring_loudness" => ImportStep::Running(ImportPhase::MeasuringLoudness),
         "finalizing" => ImportStep::Running(ImportPhase::Finalizing),

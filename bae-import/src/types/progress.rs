@@ -95,9 +95,10 @@ pub enum PrepareStep {
     Queued,
     /// Checking every file is the one the scan saw.
     ValidatingSourceFiles,
-    /// Asking Discogs for the pictures of the artists the import creates.
-    /// Reported only by an import that creates one.
-    FetchingPersonPictures,
+    /// Asking the catalogs and Wikipedia for the data and pictures of the
+    /// people the import creates. Reported only by an import that creates
+    /// one who links a catalog record.
+    LookingUpPeople,
 }
 
 /// Which step of an import is in progress, for the candidate progress UI. The

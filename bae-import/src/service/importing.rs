@@ -253,13 +253,13 @@ impl ImportService {
                         candidate_key: candidate_key.clone(),
                         progress: ImportProgress::Preparing {
                             import_id: import_id.clone(),
-                            step: PrepareStep::FetchingPersonPictures,
+                            step: PrepareStep::LookingUpPeople,
                         },
                     },
                     self.runtime.move_import(
                         &candidate_key,
                         &import_id,
-                        Some(ImportStep::Preparing(PrepareStep::FetchingPersonPictures)),
+                        Some(ImportStep::Preparing(PrepareStep::LookingUpPeople)),
                     ),
                 )
                 .await?;

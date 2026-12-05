@@ -543,7 +543,7 @@ pub enum AutomationImportStarted {
 pub enum AutomationPrepareStep {
     Queued,
     ValidatingSourceFiles,
-    FetchingPersonPictures,
+    LookingUpPeople,
 }
 
 /// Mirrors bae-library's `import::ImportPhase`.

@@ -318,7 +318,7 @@ async fn the_import_says_it_is_looking_up_new_people_while_it_fetches_them() {
         .await
         .expect("the import asks for the track artist's picture");
 
-    let fetching = ImportStep::Preparing(PrepareStep::FetchingPersonPictures);
+    let fetching = ImportStep::Preparing(PrepareStep::LookingUpPeople);
     let steps: Vec<_> = std::iter::from_fn(|| events.try_recv().ok())
         .filter_map(|event| step_of(event, &import_id))
         .collect();

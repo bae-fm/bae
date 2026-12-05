@@ -11,7 +11,7 @@
 -- unattended read first, and whether an Import was asked of that answer), or
 -- the answer's write failed. Its import is the one `import_id`
 -- names, at the step `import_step` names: queued for the worker, validating
--- its source files, fetching artist pictures, reading files, measuring
+-- its source files, looking up the people it creates, reading files, measuring
 -- loudness, or finalizing (writing its release), each step written by the
 -- worker before it starts it; a second import is refused while one stands. A
 -- row exists only while one of the two is set. No run or import outlives the
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS import_candidate_standing (
     import_asked       INTEGER CHECK (import_asked IN (0, 1)),
     save_failure_error TEXT,
     import_step        TEXT CHECK (import_step IN (
-        'queued', 'validating_source_files', 'fetching_person_pictures',
+        'queued', 'validating_source_files', 'looking_up_people',
         'reading_files', 'measuring_loudness', 'finalizing')),
     import_id          TEXT,
     CHECK (identification IS NOT NULL OR import_step IS NOT NULL),
