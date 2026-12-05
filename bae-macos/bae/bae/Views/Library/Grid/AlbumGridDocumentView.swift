@@ -151,7 +151,7 @@ final class AlbumGridDocumentView: NSView {
             viewport.rows != nil, let old = viewport.metrics,
             old.columnCount != metrics.columnCount
         {
-            viewport.animated(.resize, armed: true) {}
+            viewport.animated(.own, armed: true) {}
         }
         viewport.lay(rows, of: input.layout, albumPlace: input.albumPlace)
 

@@ -7,12 +7,12 @@ import SwiftUI
 struct AlbumGridMotion {
     /// What starts an animated change, which says the spring that runs it.
     enum Kind {
-        /// A detail opening, growing, closing or switching.
-        case detail
+        /// A change that runs on the grid's own spring: a detail opening,
+        /// growing, closing or switching, or the window's width crossing a
+        /// column count.
+        case own
         /// The side pane opening or closing, which the window's clock moves.
         case pane
-        /// The window's width crossing a column count.
-        case resize
 
         static let detailSpring = Spring(response: 0.3, dampingRatio: 0.85)
     }

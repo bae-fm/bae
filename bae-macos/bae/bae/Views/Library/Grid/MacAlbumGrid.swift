@@ -289,7 +289,7 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                 // detail's spring. A click on a card began it already.
                 if !viewport.animating {
                     keepOpenCardInPlace()
-                    viewport.animated(.detail, armed: true) {}
+                    viewport.animated(.own, armed: true) {}
                 }
                 if albumId == nil {
                     detailCard = nil
@@ -780,7 +780,7 @@ extension MacAlbumGrid {
             height != viewport.heights.details[key]
                 || detailCard?.albumId != albumId
         else { return }
-        viewport.animated(.detail, armed: true) {
+        viewport.animated(.own, armed: true) {
             viewport.heights.details = [key: height]
             detailCard = AlbumGridOpenCard(
                 albumId: albumId,
@@ -929,7 +929,7 @@ extension MacAlbumGrid {
                 sectionId: sectionId
             )
             followAnchor()
-            viewport.animated(.detail) {
+            viewport.animated(.own) {
                 openedCard = AlbumGridCard(
                     albumId: albumId,
                     sectionId: sectionId

@@ -157,13 +157,15 @@ struct AlbumGridColumnChangeTests {
         _ after: MotionRecording.Pass
     ) -> [String] {
         guard let top = GridMotionChecks.topCard(before),
-            let was = seen(top.key, in: before),
-            let now = seen(top.key, in: after),
-            abs(was.minY - now.minY) > 1
-        else { return [] }
-        return [
-            "the card on top stood at \(was.minY) and stands at \(now.minY)"
-        ]
+            let was = seen(top.key, in: before)
+        else { return ["no card stood on top before the change"] }
+        guard let now = seen(top.key, in: after) else {
+            return ["the card on top, \(top.key), is out of view after it"]
+        }
+        return abs(was.minY - now.minY) > 1
+            ? [
+                "the card on top stood at \(was.minY) and stands at \(now.minY)"
+            ] : []
     }
 
     /// The pass in which the motion rests shows every card where the pass
