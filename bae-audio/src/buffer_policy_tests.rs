@@ -410,12 +410,15 @@ fn the_last_closed_readers_chunks_stay_until_the_next_reader_opens() {
 }
 
 #[test]
-fn a_reader_closing_while_another_plays_inside_its_chunks_retains_nothing() {
+fn a_reader_closing_beside_a_reader_with_a_track_end_still_leaves_its_chunks() {
+    // A staged next track's reader shares the buffer with its track end set.
     let mut model = Model::new();
+    model.step(Event::Ceiling { reader: 1, at: 150, end: TOTAL_CHUNKS });
     model.step(Event::Moved { reader: 0, at: 100 });
-    model.step(Event::Ceiling { reader: 1, at: 102, end: TOTAL_CHUNKS });
-    model.step(Event::Closed { reader: 0 });
-    assert_eq!(model.policy.retained_len(), 0);
+    model.settle();
+    let actions = model.step(Event::Closed { reader: 0 });
+    assert!(!actions.iter().any(|action| matches!(action, Action::Drop(_))), "{actions:?}");
+    assert!(model.policy.retained_len() > 0);
 }
 
 #[test]
