@@ -199,12 +199,12 @@ struct AlbumDetailView: View {
         }
         .deleteAlbumConfirmation(albumId: $albumIdPendingDelete) { albumId in
             let library = library
-            // As for a release: the detail closes only once the delete
-            // succeeds, and a failure keeps the album in view with the error.
+            // A failure keeps the album in view with the error; once the
+            // delete succeeds, the grid closes the detail as the album
+            // leaves its list.
             Task {
                 do {
                     try await library.albumWrites.deleteAlbum(albumId)
-                    uiStore.closeAlbumDetail()
                 }
                 catch {
                     deleteError = DisplayError(error)

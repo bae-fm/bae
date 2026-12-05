@@ -103,17 +103,14 @@ extension LibraryView {
         }
     }
 
-    /// Delete the album `albumId`, closing its detail if it is open; a
-    /// failure leaves the album in the grid and says why.
+    /// Delete the album `albumId`; a failure leaves the album in the grid
+    /// and says why.
     private func deleteAlbum(_ albumId: String) {
         let library = library
         let uiStore = uiStore
         Task {
             do {
                 try await library.albumWrites.deleteAlbum(albumId)
-                if uiStore.selectedAlbumId == albumId {
-                    uiStore.closeAlbumDetail()
-                }
             }
             catch {
                 uiStore.showError(error)

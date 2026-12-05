@@ -101,6 +101,15 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
         return request
     }
 
+    /// Whether core answered that the list holds no card of the open album:
+    /// the album left the list, whatever removed it.
+    private var openAlbumLeftList: Bool {
+        guard let request = placeRequest,
+            case .some(.none) = lists.openPlaces.place(request)
+        else { return false }
+        return true
+    }
+
     /// Where core places the open album's card, while that album is open.
     private var openPlace: BridgeAlbumPlace? {
         guard let request = answeredRequest,
@@ -286,6 +295,12 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
                     detailCard = nil
                     viewport.heights.details = [:]
                 }
+            }
+            .onChange(of: openAlbumLeftList) { _, left in
+                // The open album left the list: its detail closes on the
+                // detail's spring and nothing stays selected.
+                guard left else { return }
+                uiStore.closeAlbumDetail()
             }
             .onChange(of: openCard) { _, card in
                 // The detail stands under its album's card wherever core

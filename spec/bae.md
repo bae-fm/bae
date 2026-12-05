@@ -490,7 +490,10 @@ detail. The detail opens once it has read what it shows, and shows as much of
 itself as its row has opened on the detail's spring. Every way of opening or
 closing a detail, such as a click on the card, the detail's close button, a menu
 command, the side pane, or the open album leaving the list, runs on the same
-spring.
+spring. When the open album leaves the list, for any reason (deleted on this
+Mac or another device, merged, or filtered out), the detail closes on that
+spring and nothing stays selected: the grid reacts to the album leaving its
+rows, not to what removed it.
 
 When the person opens another album while a detail is open, the old detail
 closes and the new detail opens under the clicked card, both on the same spring,
