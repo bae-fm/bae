@@ -155,7 +155,10 @@ final class ImportSplitGrip: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let split else { return }
+        // The grip is the split's subview while it takes a press.
+        guard let split else {
+            preconditionFailure("a press reached a grip with no split")
+        }
         widthAtStart = split.beginDrag()
         pointerAtStart = event.locationInWindow.x
     }
