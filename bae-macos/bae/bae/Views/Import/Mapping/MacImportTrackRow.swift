@@ -14,8 +14,14 @@ struct MacImportTrackRow: View {
     /// open.
     let artistSearch: ArtistSearchOpener
 
+    @Environment(\.motionRecorder)
+    private var motionRecorder
+
     var body: some View {
-        HStack(spacing: ImportMappingColumns.spacing) {
+        #if DEBUG
+            motionRecorder?.did(.trackRowBody)
+        #endif
+        return HStack(spacing: ImportMappingColumns.spacing) {
             sourceCell
             ReleaseMetadataTrackRow(
                 track: row.track,

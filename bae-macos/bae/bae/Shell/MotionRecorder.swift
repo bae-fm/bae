@@ -68,6 +68,11 @@
             /// An album card's body ran, as it does when the card's input
             /// changes.
             case cardBody
+            /// A row of the import track table drew its body.
+            case trackRowBody
+            /// The import list's SwiftUI side gave a pane of the list's split
+            /// its content again.
+            case splitPanes
         }
 
         /// The layout passes of the album grid so far, in order.
