@@ -55,31 +55,26 @@ struct BrowseListKeptScrollTests {
 
     @Test("a list built again draws at its kept offset and the heading follows")
     func returnsAtTheKeptOffset() async throws {
-        let t0 = ContinuousClock.now
-        func lap(_ what: String) {
-            print("KEPTLAP \(what) \(ContinuousClock.now - t0)")
-        }
         let list = try await list()
-        lap("list")
         let kept = KeptScroll()
         let heading = HeaderCollapse()
         try await SnapshotTestSupport.withHostedWindow(
             browse(list, kept: kept, heading: heading),
             size: Self.size
         ) { _, host in
-            lap("opened")
             try await SnapshotTestSupport.settle(host)
-            lap("settled")
             let scroll = try scrollView(in: host)
             scroll.contentView.scroll(to: NSPoint(x: 0, y: 500))
             scroll.reflectScrolledClipView(scroll.contentView)
+            // SwiftUI reads the scroll geometry in the next layout and
+            // display pass.
+            host.layoutSubtreeIfNeeded()
+            host.displayIfNeeded()
             try await Wait.until("the list to keep its scroll") {
                 kept.offset > 400
             }
-            lap("kept")
             #expect(heading.progress == 1)
         }
-        lap("closed")
         // The heading left by the list that went out of view is another's.
         let other = HeaderCollapse()
         try await SnapshotTestSupport.withHostedWindow(
@@ -89,7 +84,6 @@ struct BrowseListKeptScrollTests {
             try await Wait.until("the heading to match the kept scroll") {
                 other.progress == 1
             }
-            lap("heading matched")
             let scroll = try scrollView(in: host)
             try await Wait.until("the list to draw at its kept offset") {
                 abs(scroll.contentView.bounds.origin.y - kept.offset) < 1
