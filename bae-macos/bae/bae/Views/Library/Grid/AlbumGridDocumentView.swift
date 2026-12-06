@@ -142,11 +142,13 @@ final class AlbumGridDocumentView: NSView {
         #if DEBUG
             let began = CACurrentMediaTime()
         #endif
-        let paneMoves = self.paneShown.map { $0 != paneShown } ?? false
-        self.paneShown = paneShown
         guard let viewport, let input, let scrollView = enclosingScrollView,
             !viewport.awaitsInput
         else { return }
+        // A pass that waits for its input lays nothing out, so the pane's
+        // toggle in that time starts its motion in the first pass that does.
+        let paneMoves = self.paneShown.map { $0 != paneShown } ?? false
+        self.paneShown = paneShown
         let fit = AlbumGridFit(metrics: metrics) { columns in
             layout(of: input, columnCount: columns)
         }
