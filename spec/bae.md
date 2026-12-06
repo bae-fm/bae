@@ -588,7 +588,9 @@ time starts at its top. The heading over a view always matches that view's
 scroll, and is expanded over a view at its top. From the first frame of a view
 that appears, the heading shows that view's collapse, and a switch of views
 changes the heading at once, with no animation: the heading moves on a spring
-only when the content's own scroll moves it.
+only when the content's own scroll moves it. An artists or composers view that
+shows its empty state, its error or no rows yet is at its top, so the heading
+over it is expanded.
 
 A click during a motion starts the next change from where every card and detail
 stands, at the speed the motion gives them, and the clicked card stays where it

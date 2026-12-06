@@ -14,6 +14,25 @@ extension View {
     }
 }
 
+extension View {
+    /// Marks this view as one that does not scroll, such as an empty state, an
+    /// error or a list still reading: it is at its top, so the environment
+    /// `HeaderCollapse` expands as it appears. No-op when no `HeaderCollapse`
+    /// is in the environment.
+    func restsAtHeaderTop() -> some View {
+        modifier(HeaderRestsAtTop())
+    }
+}
+
+private struct HeaderRestsAtTop: ViewModifier {
+    @Environment(HeaderCollapse.self)
+    private var headerCollapse: HeaderCollapse?
+
+    func body(content: Content) -> some View {
+        content.onAppear { headerCollapse?.reportScroll(offset: 0) }
+    }
+}
+
 private struct HeaderScrollReporter: ViewModifier {
     let kept: KeptScroll?
     @Environment(HeaderCollapse.self)

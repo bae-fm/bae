@@ -291,12 +291,14 @@ extension LibraryView {
                             Task { await composerList.loadInitial() }
                         }
                     )
+                    .restsAtHeaderTop()
                 }
                 else if composerList.count?.rows == 0 {
                     LibraryEmptyState(
                         title: "No composers",
                         nothingCredited: "No composer credits in your library"
                     )
+                    .restsAtHeaderTop()
                 }
                 else {
                     MacBrowseSplit {
@@ -314,7 +316,7 @@ extension LibraryView {
             }
             else {
                 // The first page is a local read; nothing shows until it lands.
-                Color.clear
+                Color.clear.restsAtHeaderTop()
             }
         }
     }
@@ -332,12 +334,14 @@ extension LibraryView {
                             Task { await artistList.loadInitial() }
                         }
                     )
+                    .restsAtHeaderTop()
                 }
                 else if artistList.count?.rows == 0 {
                     LibraryEmptyState(
                         title: "No artists",
                         nothingCredited: "No artist credits in your library"
                     )
+                    .restsAtHeaderTop()
                 }
                 else {
                     MacBrowseSplit {
@@ -355,7 +359,7 @@ extension LibraryView {
             }
             else {
                 // The first page is a local read; nothing shows until it lands.
-                Color.clear
+                Color.clear.restsAtHeaderTop()
             }
         }
     }
