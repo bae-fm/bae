@@ -39,11 +39,7 @@ extension ShotScene {
             albumPage(
                 BoardAlbum.lowTideHours,
                 sheet: AnyView(
-                    AddToPlaylistSheet(
-                        trackId: BoardAlbum.playingTrackId,
-                        canCreate: .read(true),
-                        retry: {}
-                    )
+                    AddToPlaylistSheet(trackId: BoardAlbum.playingTrackId)
                 ),
                 readsAddTargets: true
             )
