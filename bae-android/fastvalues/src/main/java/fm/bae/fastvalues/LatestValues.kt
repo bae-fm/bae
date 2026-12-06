@@ -25,8 +25,8 @@ import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
 // The one place the app touches the bridge's KeyedValueStream: values core
-// sends many times a second (transfer bytes and rates, the playing track's
-// position, a library open's steps, where a restore or join stands) arrive in
+// sends many times a second (transfer bytes and rates, how much of the playing
+// track is here, a library open's steps, where a restore or join stands) arrive in
 // a stream the bridge holds and writes itself. The app pulls which keys
 // started or stopped holding a value, through a ScreenSubscription, and tells
 // the Views watching those keys. FrameFollowing hands a value to

@@ -735,7 +735,6 @@ extension ShotScene {
     @MainActor
     private static func playingGlassWeather() -> PlaybackStore {
         boardPlayback(
-            progress: 72.0 / 281.0,
             held: 0.4,
             playing: BoardNowPlaying(
                 title: "Glass Weather",

@@ -94,8 +94,6 @@ class FrameFollowingTest {
         assertEquals(listOf<BridgeTrackBuffered?>(held(0.1), held(0.5)), shown)
     }
 
-    private fun held(end: Double) = BridgeTrackBuffered(listOf(BridgeTrackSpan(0.0, end)))
-
     /** A View following the held parts of a track whose stream is [counted]. */
     private fun followed(counted: CountedReads): FrameFollowing<BridgeTrackBuffered> {
         val buffered = LatestStream.trackBuffered()
@@ -108,5 +106,7 @@ class FrameFollowingTest {
 
     private companion object {
         val FRAME: Duration = Duration.ofMillis(16)
+
+        fun held(end: Double) = BridgeTrackBuffered(listOf(BridgeTrackSpan(0.0, end)))
     }
 }

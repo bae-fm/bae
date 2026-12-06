@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The mini player over the library screen and its pages: what plays, with
 /// play or pause and next, and the line of how far it has played, which
-/// follows the track's position each display frame; or why bae couldn't read
+/// moves along the track's playback line; or why bae couldn't read
 /// what plays. Nothing before anything has played. Once the person closes
 /// the side pause, the artist's line says the side ended. A tap on the track
 /// opens the full player.

@@ -931,12 +931,16 @@ object AppSessionHolder {
                                 applicationLooper = Looper.getMainLooper(),
                                 appHandle = handle,
                                 system =
-                                    PlaybackSystem(appContext, (appContext as BaeApp).audioFocus) {
-                                        ProcessLifecycleOwner
-                                            .get()
-                                            .lifecycle.currentState
-                                            .isAtLeast(Lifecycle.State.STARTED)
-                                    },
+                                    PlaybackSystem(
+                                        appContext,
+                                        (appContext as BaeApp).audioFocus,
+                                        isAppForeground = {
+                                            ProcessLifecycleOwner
+                                                .get()
+                                                .lifecycle.currentState
+                                                .isAtLeast(Lifecycle.State.STARTED)
+                                        },
+                                    ),
                                 creditLineText = appContext::creditLineText,
                                 scope = sessionScope,
                             ),
