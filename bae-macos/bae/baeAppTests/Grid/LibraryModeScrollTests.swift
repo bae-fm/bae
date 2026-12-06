@@ -58,7 +58,16 @@ struct LibraryModeScrollTests {
             }
     }
 
-    private static func library() -> Library {
+    /// What the library's composers read answers.
+    enum ComposersRead: CaseIterable {
+        case listed
+        case empty
+        case unreadable
+    }
+
+    private static func library(composers read: ComposersRead = .listed)
+        -> Library
+    {
         let albums = HostedAlbumGrid.albums.map {
             BridgeAlbumAppearance(
                 album: $0,
@@ -83,7 +92,20 @@ struct LibraryModeScrollTests {
             },
             albumPlaceReads: { _, _, _, _ in .fixed(nil) },
             composerList: { _ in
-                .fixed(composers, answers: UnansweredCount())
+                switch read {
+                case .listed:
+                    .fixed(composers, answers: UnansweredCount())
+                case .empty:
+                    .fixed([], answers: UnansweredCount())
+                case .unreadable:
+                    .failing(
+                        BridgeError.Diagnostic(
+                            category: .databaseBusy,
+                            detail: "The library file is busy."
+                        ),
+                        answers: UnansweredCount()
+                    )
+                }
             },
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
@@ -157,11 +179,12 @@ struct LibraryModeScrollTests {
         )
     }
 
-    @Test(
-        "The artists list returns at its offset and the composers list opens at its top"
-    )
-    func listsKeepTheirScroll() async throws {
-        let library = Self.library()
+    /// Hosts the Library over `library` as the main window hosts it, and
+    /// runs `body` with its stores and its tree.
+    private func open(
+        _ library: Library,
+        _ body: (UiStore, LibraryBrowseSession, NSView) async throws -> Void
+    ) async throws {
         let uiStore = UiStore()
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
         session.start()
@@ -172,21 +195,41 @@ struct LibraryModeScrollTests {
             .environment(session)
             .environment(LibraryProjectionStore(library: library))
         try await AppHostedView.open(view, size: Self.size) { _, host in
-            uiStore.setLibraryBrowserMode(.artists)
-            let first = try await shownList(in: host)
-            #expect(session.headerCollapse.progress == 0)
-            first.contentView.scroll(to: NSPoint(x: 0, y: 500))
-            first.reflectScrolledClipView(first.contentView)
-            // SwiftUI reads the scroll geometry in the next layout and
-            // display pass.
-            host.layoutSubtreeIfNeeded()
-            host.displayIfNeeded()
-            try await Wait.until("the heading to collapse with the scroll") {
-                session.headerCollapse.progress == 1
-            }
+            try await body(uiStore, session, host)
+        }
+    }
+
+    /// Shows the artists list at its top and scrolls it down until the
+    /// heading has collapsed; returns the list and where its clip view
+    /// stands.
+    private func scrollArtists(
+        _ uiStore: UiStore,
+        _ session: LibraryBrowseSession,
+        in host: NSView
+    ) async throws -> (list: NSScrollView, left: Double) {
+        uiStore.setLibraryBrowserMode(.artists)
+        let first = try await shownList(in: host)
+        #expect(session.headerCollapse.progress == 0)
+        first.contentView.scroll(to: NSPoint(x: 0, y: 500))
+        first.reflectScrolledClipView(first.contentView)
+        // SwiftUI reads the scroll geometry in the next layout and display
+        // pass.
+        host.layoutSubtreeIfNeeded()
+        host.displayIfNeeded()
+        try await Wait.until("the heading to collapse with the scroll") {
+            session.headerCollapse.progress == 1
+        }
+        return (first, first.contentView.bounds.origin.y)
+    }
+
+    @Test(
+        "The artists list returns at its offset and the composers list opens at its top"
+    )
+    func listsKeepTheirScroll() async throws {
+        try await open(Self.library()) { uiStore, session, host in
+            let (_, left) = try await scrollArtists(uiStore, session, in: host)
             // Where the clip view stands, which the list returns to; the
             // offset the session keeps adds the list's top inset.
-            let left = first.contentView.bounds.origin.y
             let kept = session.artistsScroll.offset
             #expect(left > 400, "the artists list stands at \(left)")
             #expect(kept >= left, "the artists list kept \(kept)")
@@ -218,6 +261,25 @@ struct LibraryModeScrollTests {
             }
             let last = try await shownList(in: host)
             try await expectOffset(left, of: last, "after Composers")
+        }
+    }
+
+    /// A view that shows its empty state or its error is at its top, so the
+    /// heading over it is expanded, though the view before it was scrolled.
+    @Test(
+        "The heading is expanded over a composers view that is empty or unreadable",
+        arguments: [ComposersRead.empty, .unreadable]
+    )
+    func headingExpandsOverAViewWithNoList(read: ComposersRead) async throws {
+        try await open(Self.library(composers: read)) {
+            uiStore,
+            session,
+            host in
+            _ = try await scrollArtists(uiStore, session, in: host)
+            uiStore.setLibraryBrowserMode(.composers)
+            try await Wait.until("the heading to expand over the composers") {
+                session.headerCollapse.progress == 0
+            }
         }
     }
 }
