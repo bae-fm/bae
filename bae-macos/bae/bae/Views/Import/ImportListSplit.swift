@@ -59,12 +59,11 @@ final class ImportSplitNSView: NSView {
     private let list = NSHostingView<AnyView>.fixed()
     private let hairline = NSHostingView<AnyView>.fixed()
     private let pane = NSHostingView<AnyView>.fixed()
-    private let grip: ImportSplitGrip
+    private let grip = ImportSplitGrip()
     /// The list's width the divider gave it, before the bounds clamp it.
     private var listWidth = ImportSplitNSView.idealWidth
 
     override init(frame: NSRect) {
-        grip = ImportSplitGrip()
         super.init(frame: frame)
         // The accessibility tree reads the list, then the pane.
         for part in [list, hairline, pane, grip] {
@@ -145,7 +144,9 @@ final class ImportSplitNSView: NSView {
 /// The strip over the divider that takes the drag and shows the resize
 /// cursor.
 final class ImportSplitGrip: NSView {
-    unowned var split: ImportSplitNSView!
+    /// The split that owns this strip. A drag can outlast the split when
+    /// SwiftUI removes it mid-drag, and the drag then has nothing to move.
+    weak var split: ImportSplitNSView?
     private var widthAtStart: CGFloat = 0
     private var pointerAtStart: CGFloat = 0
 
@@ -154,15 +155,16 @@ final class ImportSplitGrip: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        guard let split else { return }
         widthAtStart = split.beginDrag()
         pointerAtStart = event.locationInWindow.x
     }
 
     override func mouseDragged(with event: NSEvent) {
-        split?
-            .drag(
-                to: widthAtStart + event.locationInWindow.x - pointerAtStart
-            )
+        guard let split else { return }
+        split.drag(
+            to: widthAtStart + event.locationInWindow.x - pointerAtStart
+        )
     }
 
     override func accessibilityRole() -> NSAccessibility.Role? { nil }
