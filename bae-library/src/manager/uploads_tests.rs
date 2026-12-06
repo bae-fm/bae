@@ -370,8 +370,8 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
         })
     );
     let files = release_files(manager, &release.id).await;
-    let bars = manager.store.read(|sql| bae_views::activity_bars_on(&sql)).await.unwrap();
-    assert_eq!(bars.uploads.moving, [bae_views::MovingShare { key: files[0].file, share: 1.0 }]);
+    let bar = manager.store.read(|sql| bae_views::upload_bar_on(&sql)).await.unwrap();
+    assert_eq!(bar.moving, [bae_views::MovingShare { key: files[0].file, share: 1.0 }]);
     let read = manager.records.subscribe_sending_uploads().next_inline().await;
     assert_eq!(
         read.expect("the query stays open").unwrap(),

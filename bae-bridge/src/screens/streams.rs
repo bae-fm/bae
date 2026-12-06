@@ -223,33 +223,49 @@ pub(crate) fn pin_file_shares(
 }
 
 /// The stream [`AppHandle::feed_activity_bars`](crate::AppHandle::feed_activity_bars) hands out.
+/// Each line's bar comes from the line's own watch.
 pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc<KeyedValueStream> {
+    use crate::types::BridgeActivityLine;
+    use bae_transfers::DownloadKind;
     feed(runtime, run, move |services, writer| {
-        let mut bars = services.watch_activity_bars();
+        let mut uploads = services.watch_upload_bar();
+        let mut pins = services.watch_download_bar(DownloadKind::Pin);
+        let mut moves = services.watch_download_bar(DownloadKind::MoveToThisDevice);
         async move {
-            while let Some(read) = bars.next().await {
-                match read {
-                    Ok(bars) => writer.reset(activity_bars_held(bars)),
-                    Err(error) => writer.fail(BridgeError::database_query(error)),
-                }
-            }
+            tokio::join!(
+                async {
+                    while let Some(read) = uploads.next().await {
+                        write_activity_bar(&writer, BridgeActivityLine::Uploads, read);
+                    }
+                },
+                async {
+                    while let Some(read) = pins.next().await {
+                        write_activity_bar(&writer, BridgeActivityLine::Pins, read);
+                    }
+                },
+                async {
+                    while let Some(read) = moves.next().await {
+                        write_activity_bar(&writer, BridgeActivityLine::MovingToThisDevice, read);
+                    }
+                },
+            );
         }
     })
 }
 
-/// Each transfer line's bar as the stream holds it: the share of its batch's
-/// bytes done, under the line's key.
-fn activity_bars_held(bars: bae_library::ActivityBars) -> HashMap<Vec<u8>, BridgeFastValue> {
-    use crate::types::BridgeActivityLine;
-    let bae_library::ActivityBars { uploads, pins, moving_to_this_device } = bars;
-    [
-        (BridgeActivityLine::Uploads, uploads),
-        (BridgeActivityLine::Pins, pins),
-        (BridgeActivityLine::MovingToThisDevice, moving_to_this_device),
-    ]
-    .into_iter()
-    .map(|(line, fraction)| (line.stream_key(), BridgeFastValue::BatchShare { fraction }))
-    .collect()
+/// Write one line's bar under the line's key from the line's latest read. A
+/// failed read takes the line's bar from the stream and tells the stream's
+/// puller the error; the line's next read writes the bar again.
+fn write_activity_bar(
+    writer: &StreamWriter,
+    line: crate::types::BridgeActivityLine,
+    read: Result<f64, bae_store::DbError>,
+) {
+    let key = line.stream_key();
+    match read {
+        Ok(fraction) => writer.set(key, BridgeFastValue::BatchShare { fraction }),
+        Err(error) => writer.remove_and_fail(&key, BridgeError::database_query(error)),
+    }
 }
 
 /// A download as the pins' stream holds it: its progress if it is a pin,

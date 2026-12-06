@@ -199,25 +199,29 @@ fn each_outbox_delivery_writes_both_streams_whole() {
     assert_eq!(total_values.latest(b""), None);
 }
 
-/// Each delivery of the Activity bars writes every line's bar under the
-/// line's number as decimal text, the key each app builds from
-/// `BridgeActivityLine`.
+/// A line's bar is written under the line's number as decimal text, the key
+/// each app builds from `BridgeActivityLine`, and a line's failed read takes
+/// away that line's bar only.
 #[test]
 #[expect(
     clippy::disallowed_methods,
     reason = "test code: it builds the stream its test feeds, as the screens module does"
 )]
-fn the_activity_bars_hold_each_line_under_its_number() {
+fn each_activity_line_writes_its_bar_under_its_number() {
+    use crate::types::BridgeActivityLine;
     let values = StreamValues::new();
     let writer = StreamWriter::new(values.clone());
-    writer.reset(activity_bars_held(bae_library::ActivityBars {
-        uploads: 0.25,
-        pins: 0.625,
-        moving_to_this_device: 0.0,
-    }));
+    write_activity_bar(&writer, BridgeActivityLine::Uploads, Ok(0.25));
+    write_activity_bar(&writer, BridgeActivityLine::Pins, Ok(0.625));
+    write_activity_bar(&writer, BridgeActivityLine::MovingToThisDevice, Ok(0.0));
     assert_eq!(values.latest(b"0"), Some(BridgeFastValue::BatchShare { fraction: 0.25 }));
     assert_eq!(values.latest(b"1"), Some(BridgeFastValue::BatchShare { fraction: 0.625 }));
     assert_eq!(values.latest(b"2"), Some(BridgeFastValue::BatchShare { fraction: 0.0 }));
+
+    let failure = bae_store::DbError::Io(std::io::Error::other("the read failed"));
+    write_activity_bar(&writer, BridgeActivityLine::Pins, Err(failure));
+    assert_eq!(values.latest(b"1"), None);
+    assert_eq!(values.latest(b"0"), Some(BridgeFastValue::BatchShare { fraction: 0.25 }));
 }
 
 /// A track is at rest in its stream once it is held in one stretch from its

@@ -5481,7 +5481,11 @@ the share downloaded. bae updates progress as transfers move and counts a
 finished file or release as done once it records the file or release as
 stored. Android shows a counted transfer bar in Activity, in Pinning or on
 the album page while it has a byte measurement. A release removed from the
-library contributes no bytes. Progress updates while files transfer, before
+library contributes no bytes. Each line's bar comes from its own live query
+and its own progress source (Uploading from the upload queue's byte progress,
+Pinning and Moving to This Mac from the download queue's progress of their own
+kind), so a change to one line's batch or progress recomputes only that line's
+bar. Progress updates while files transfer, before
 the count changes. A batch is everything the queue has held
 since it was last empty, so a count only grows, and it starts over once the
 queue empties. Pinning and Moving to This Mac share the download queue but each

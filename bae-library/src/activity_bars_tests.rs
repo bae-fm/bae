@@ -6,32 +6,25 @@ fn file(n: u128) -> coven::FileId {
     coven::FileId(uuid::Uuid::from_u128(n))
 }
 
-/// A line's bar with nothing done and nothing transferring.
-fn empty<Key>() -> BatchBar<Key> {
-    BatchBar { done: 0.0, moving: Vec::new() }
-}
-
-/// Rows of three lines with nothing done and nothing transferring.
-fn no_rows() -> ActivityBarRows {
-    ActivityBarRows { uploads: empty(), pins: empty(), moving_to_this_device: empty() }
-}
-
-/// Rows whose Pinning line has `done` of its batch done and `moving`
+/// Rows of a download line with `done` of its batch done and `moving`
 /// downloading, each release with its share of the batch.
-fn pin_rows(done: f64, moving: &[(&str, f64)]) -> ActivityBarRows {
-    ActivityBarRows {
-        pins: BatchBar {
-            done,
-            moving: moving
-                .iter()
-                .map(|(release_id, share)| MovingShare {
-                    key: release_id.to_string(),
-                    share: *share,
-                })
-                .collect(),
-        },
-        ..no_rows()
+fn download_rows(done: f64, moving: &[(&str, f64)]) -> BatchBar<String> {
+    BatchBar {
+        done,
+        moving: moving
+            .iter()
+            .map(|(release_id, share)| MovingShare { key: release_id.to_string(), share: *share })
+            .collect(),
     }
+}
+
+/// The bar of the line of `kind` for `rows` and the releases `downloading`.
+fn download_bar_of(
+    kind: DownloadKind,
+    rows: &BatchBar<String>,
+    downloading: &BTreeMap<String, DownloadTransfer>,
+) -> f64 {
+    download_bar(rows, &kind_fractions(kind, downloading))
 }
 
 /// `release`'s pin has downloaded `bytes_done` of its `bytes_total`.
@@ -49,12 +42,10 @@ fn pinning(release: &str, bytes_done: u64, bytes_total: u64) -> (String, Downloa
 /// quarter done and a release of half the batch half downloaded is half.
 #[test]
 fn a_pin_bar_adds_the_downloading_release_to_the_share_done() {
-    let rows = pin_rows(0.25, &[("second", 0.5)]);
+    let rows = download_rows(0.25, &[("second", 0.5)]);
     let downloading = BTreeMap::from([pinning("second", 20, 40)]);
 
-    let bars = ActivityBars::of(&rows, &BTreeMap::new(), &downloading);
-
-    assert_eq!(bars.pins, 0.5);
+    assert_eq!(download_bar_of(DownloadKind::Pin, &rows, &downloading), 0.5);
 }
 
 /// A release the rows list as downloading, whose transfer has told nothing
@@ -62,24 +53,24 @@ fn a_pin_bar_adds_the_downloading_release_to_the_share_done() {
 /// counts on the other line only.
 #[test]
 fn a_release_with_no_transfer_of_its_kind_adds_nothing() {
-    let rows = pin_rows(0.25, &[("second", 0.5)]);
-    assert_eq!(ActivityBars::of(&rows, &BTreeMap::new(), &BTreeMap::new()).pins, 0.25);
+    let rows = download_rows(0.25, &[("second", 0.5)]);
+    assert_eq!(download_bar_of(DownloadKind::Pin, &rows, &BTreeMap::new()), 0.25);
 
     let moving = BTreeMap::from([(
         "second".to_string(),
         DownloadTransfer::MoveToThisDevice(MoveToThisDeviceTransferProgress::begin(40)),
     )]);
-    assert_eq!(ActivityBars::of(&rows, &BTreeMap::new(), &moving).pins, 0.25);
+    assert_eq!(download_bar_of(DownloadKind::Pin, &rows, &moving), 0.25);
 }
 
 /// A transfer whose release the rows no longer list as downloading adds
 /// nothing: the rows count a stored release in their share done.
 #[test]
 fn a_transfer_the_rows_do_not_list_adds_nothing() {
-    let rows = pin_rows(1.0, &[]);
+    let rows = download_rows(1.0, &[]);
     let downloading = BTreeMap::from([pinning("second", 40, 40)]);
 
-    assert_eq!(ActivityBars::of(&rows, &BTreeMap::new(), &downloading).pins, 1.0);
+    assert_eq!(download_bar_of(DownloadKind::Pin, &rows, &downloading), 1.0);
 }
 
 /// The Uploading line's bar adds, for each file bae is sending, the file's
@@ -87,19 +78,30 @@ fn a_transfer_the_rows_do_not_list_adds_nothing() {
 #[test]
 fn an_upload_bar_adds_each_file_being_sent() {
     let (a, b) = (file(1), file(2));
-    let rows = ActivityBarRows {
-        uploads: BatchBar {
-            done: 0.5,
-            moving: vec![MovingShare { key: a, share: 0.25 }, MovingShare { key: b, share: 0.25 }],
-        },
-        ..no_rows()
+    let rows = BatchBar {
+        done: 0.5,
+        moving: vec![MovingShare { key: a, share: 0.25 }, MovingShare { key: b, share: 0.25 }],
     };
     let sent =
         BTreeMap::from([(a, coven::TransferProgress { bytes_transferred: 50, bytes_total: 100 })]);
 
-    let bars = ActivityBars::of(&rows, &sent, &BTreeMap::new());
+    assert_eq!(upload_bar(&rows, &sent), 0.5 + 0.25 * 0.5);
+}
 
-    assert_eq!(bars.uploads, 0.5 + 0.25 * 0.5);
-    assert_eq!(bars.pins, 0.0);
-    assert_eq!(bars.moving_to_this_device, 0.0);
+/// A move's progress changes a pin line's fractions not at all, so the pin
+/// line's watch tells nothing for it.
+#[test]
+fn the_fractions_of_one_kind_leave_out_the_other_kind() {
+    let downloading = BTreeMap::from([
+        pinning("first", 20, 40),
+        (
+            "second".to_string(),
+            DownloadTransfer::MoveToThisDevice(MoveToThisDeviceTransferProgress::begin(40)),
+        ),
+    ]);
+
+    let pins = kind_fractions(DownloadKind::Pin, &downloading);
+    assert_eq!(pins.keys().collect::<Vec<_>>(), ["first"]);
+    let moves = kind_fractions(DownloadKind::MoveToThisDevice, &downloading);
+    assert_eq!(moves.keys().collect::<Vec<_>>(), ["second"]);
 }

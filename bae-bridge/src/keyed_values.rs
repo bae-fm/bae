@@ -434,6 +434,15 @@ fn replace_values(
     changed
 }
 
+impl StreamWriter {
+    /// One key's read failed: the stream stops naming `key` until the next
+    /// read of it, the other keys stay, and the host pulls `error`.
+    pub(crate) fn remove_and_fail(&self, key: &[u8], error: BridgeError) {
+        self.remove(key);
+        self.values.fail(error);
+    }
+}
+
 impl Drop for StreamWriter {
     fn drop(&mut self) {
         self.reset(HashMap::new());

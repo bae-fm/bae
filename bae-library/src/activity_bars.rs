@@ -1,53 +1,60 @@
 //! Each Activity transfer line's bar, as the share of its batch's bytes done.
-//! A live query of the library's tables gives each line's share done and each
-//! file or release that bae is transferring with its share of the batch.
-//! coven's upload watch says how far each file being sent has got, and the
-//! download queue's transfers say how far the release downloading has got.
-//! The watch computes each bar again from the query's latest rows and the
-//! latest progress whenever either changes.
+//! Each line has its own watch. A live query of the library's tables gives
+//! the line's share done and each file or release that bae is transferring
+//! for the line, with its share of the batch. The Uploading line's watch adds
+//! coven's upload watch, which says how far each file being sent has got. A
+//! download line's watch adds the progress of the releases downloading as its
+//! kind, from the download queue. A watch computes its bar again from its
+//! query's latest rows and its latest progress whenever either changes, and
+//! a change to another line's batch or progress does not wake it.
 
 use bae_store::live_results::LiveResults;
 use bae_store::DbError;
-use bae_transfers::{DownloadTransfer, ReleaseTransfersWatch};
-use bae_views::{ActivityBarRows, BatchBar};
+use bae_transfers::{DownloadKind, DownloadTransfer, ReleaseTransfersWatch};
+use bae_views::BatchBar;
 use std::collections::BTreeMap;
 
-/// Each transfer line's bar: the share of its batch's bytes done, from 0 to
-/// 1. A line whose batch holds no release has a bar of 0.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ActivityBars {
-    pub uploads: f64,
-    pub pins: f64,
-    pub moving_to_this_device: f64,
+/// The Uploading line's bar: `rows`' share done plus, for each file bae is
+/// sending, its share of the batch times the fraction of it that bae has
+/// sent. A file whose progress `sent` does not hold adds nothing.
+pub(crate) fn upload_bar(
+    rows: &BatchBar<coven::FileId>,
+    sent: &BTreeMap<coven::FileId, coven::TransferProgress>,
+) -> f64 {
+    bar(rows, |file| sent.get(file).map(|progress| crate::file_transfers::fraction(*progress)))
 }
 
-impl ActivityBars {
-    /// The bars of `rows`. Each bar is its batch's share done plus, for each
-    /// file or release that bae is transferring, its share of the batch times
-    /// the fraction of it that bae has transferred. A file or release whose
-    /// progress `sent` or `downloading` does not hold adds nothing.
-    pub(crate) fn of(
-        rows: &ActivityBarRows,
-        sent: &BTreeMap<coven::FileId, coven::TransferProgress>,
-        downloading: &BTreeMap<String, DownloadTransfer>,
-    ) -> Self {
-        Self {
-            uploads: bar(&rows.uploads, |file| {
-                sent.get(file).map(|progress| crate::file_transfers::fraction(*progress))
-            }),
-            pins: bar(&rows.pins, |release_id| match downloading.get(release_id)? {
-                DownloadTransfer::Pin(progress) => Some(progress.fraction),
-                DownloadTransfer::MoveToThisDevice(_) => None,
-            }),
-            moving_to_this_device: bar(&rows.moving_to_this_device, |release_id| match downloading
-                .get(
-                release_id,
-            )? {
-                DownloadTransfer::MoveToThisDevice(progress) => Some(progress.fraction),
-                DownloadTransfer::Pin(_) => None,
-            }),
+/// The fraction of its release that `transfer` has downloaded, if it is a
+/// download of `kind`.
+fn download_fraction(kind: DownloadKind, transfer: &DownloadTransfer) -> Option<f64> {
+    match (kind, transfer) {
+        (DownloadKind::Pin, DownloadTransfer::Pin(progress)) => Some(progress.fraction),
+        (DownloadKind::MoveToThisDevice, DownloadTransfer::MoveToThisDevice(progress)) => {
+            Some(progress.fraction)
         }
+        (DownloadKind::Pin, DownloadTransfer::MoveToThisDevice(_))
+        | (DownloadKind::MoveToThisDevice, DownloadTransfer::Pin(_)) => None,
     }
+}
+
+/// How far each release downloading as `kind` has got.
+fn kind_fractions(
+    kind: DownloadKind,
+    downloading: &BTreeMap<String, DownloadTransfer>,
+) -> BTreeMap<String, f64> {
+    downloading
+        .iter()
+        .filter_map(|(release_id, transfer)| {
+            Some((release_id.clone(), download_fraction(kind, transfer)?))
+        })
+        .collect()
+}
+
+/// A download line's bar: `rows`' share done plus, for each release
+/// downloading, its share of the batch times how far `downloaded` says it has
+/// got. A release `downloaded` does not hold adds nothing.
+pub(crate) fn download_bar(rows: &BatchBar<String>, downloaded: &BTreeMap<String, f64>) -> f64 {
+    bar(rows, |release_id| downloaded.get(release_id).copied())
 }
 
 /// `rows`' share done plus each moving key's share times the fraction
@@ -61,47 +68,35 @@ fn bar<Key>(rows: &BatchBar<Key>, fraction: impl Fn(&Key) -> Option<f64>) -> f64
             .sum::<f64>()
 }
 
-/// Each transfer line's bar for a reader that draws them: once the query
-/// first reads, then each time the query or a transfer changes.
-pub struct ActivityBarsWatch {
-    rows: LiveResults<coven::LiveQuery<ActivityBarRows, DbError>>,
+/// The Uploading line's bar for a reader that draws it: once the query first
+/// reads, then each time the query or an upload changes.
+pub struct UploadBarWatch {
+    rows: LiveResults<coven::LiveQuery<BatchBar<coven::FileId>, DbError>>,
     uploads: coven::TransferWatch,
-    downloads: ReleaseTransfersWatch<DownloadTransfer>,
     /// The rows as the query last read them; `None` until it first does.
-    read: Option<ActivityBarRows>,
+    read: Option<BatchBar<coven::FileId>>,
     /// How far each file being sent has got, as the upload watch last told
     /// it.
     sent: BTreeMap<coven::FileId, coven::TransferProgress>,
-    /// How far each release downloading has got, as the download queue last
-    /// told it.
-    downloading: BTreeMap<String, DownloadTransfer>,
 }
 
-impl ActivityBarsWatch {
+impl UploadBarWatch {
     pub(crate) fn of(
-        rows: LiveResults<coven::LiveQuery<ActivityBarRows, DbError>>,
+        rows: LiveResults<coven::LiveQuery<BatchBar<coven::FileId>, DbError>>,
         uploads: coven::TransferWatch,
-        downloads: ReleaseTransfersWatch<DownloadTransfer>,
     ) -> Self {
-        Self {
-            rows,
-            uploads,
-            downloads,
-            read: None,
-            sent: BTreeMap::new(),
-            downloading: BTreeMap::new(),
-        }
+        Self { rows, uploads, read: None, sent: BTreeMap::new() }
     }
 
-    /// Waits until the query reads or a transfer moves, once the query has
-    /// read for the first time, and returns the bars, or the failure that
-    /// kept the query from reading. Returns `None` once the query or a
-    /// transfer watch stops because its store closed.
+    /// Waits until the query reads or an upload moves, once the query has
+    /// read for the first time, and returns the bar, or the failure that kept
+    /// the query from reading. Returns `None` once the query or the upload
+    /// watch stops because its store closed.
     #[expect(
         clippy::read_kept_state,
-        reason = "keeps the bar rows' query's latest result and the download queue's latest progress, to add the two each time either changes; the latest value of each input, not a copy of what it sent"
+        reason = "keeps the bar rows' query's latest result and the upload watch's latest progress, to add the two each time either changes; the latest value of each input, not a copy of what it sent"
     )]
-    pub async fn next(&mut self) -> Option<Result<ActivityBars, DbError>> {
+    pub async fn next(&mut self) -> Option<Result<f64, DbError>> {
         loop {
             tokio::select! {
                 read = self.rows.next() => match read? {
@@ -111,10 +106,64 @@ impl ActivityBarsWatch {
                 changes = self.uploads.next() => {
                     crate::file_transfers::apply(&mut self.sent, changes?);
                 }
-                downloading = self.downloads.next() => self.downloading = downloading?,
             }
             if let Some(rows) = &self.read {
-                return Some(Ok(ActivityBars::of(rows, &self.sent, &self.downloading)));
+                return Some(Ok(upload_bar(rows, &self.sent)));
+            }
+        }
+    }
+}
+
+/// The bar of one download line, Pinning or Moving to this device, for a
+/// reader that draws it: once the query first reads, then each time the query
+/// or the progress of a release downloading as the line's kind changes.
+pub struct DownloadBarWatch {
+    kind: DownloadKind,
+    rows: LiveResults<coven::LiveQuery<BatchBar<String>, DbError>>,
+    downloads: ReleaseTransfersWatch<DownloadTransfer>,
+    /// The rows as the query last read them; `None` until it first does.
+    read: Option<BatchBar<String>>,
+    /// How far each release downloading as the line's kind has got, as the
+    /// download queue last told it.
+    downloaded: BTreeMap<String, f64>,
+}
+
+impl DownloadBarWatch {
+    pub(crate) fn of(
+        kind: DownloadKind,
+        rows: LiveResults<coven::LiveQuery<BatchBar<String>, DbError>>,
+        downloads: ReleaseTransfersWatch<DownloadTransfer>,
+    ) -> Self {
+        Self { kind, rows, downloads, read: None, downloaded: BTreeMap::new() }
+    }
+
+    /// Waits until the query reads or a release downloading as the line's
+    /// kind moves, once the query has read for the first time, and returns
+    /// the bar, or the failure that kept the query from reading. Progress
+    /// of the other kind's releases changes nothing the bar uses, so it ends
+    /// no wait. Returns `None` once the query or the download queue stops because its
+    /// store closed.
+    #[expect(
+        clippy::read_kept_state,
+        reason = "keeps the bar rows' query's latest result and the download queue's latest progress of its kind, to add the two each time either changes; the latest value of each input, not a copy of what it sent"
+    )]
+    pub async fn next(&mut self) -> Option<Result<f64, DbError>> {
+        loop {
+            tokio::select! {
+                read = self.rows.next() => match read? {
+                    Ok(rows) => self.read = Some(rows),
+                    Err(error) => return Some(Err(error)),
+                },
+                downloading = self.downloads.next() => {
+                    let downloaded = kind_fractions(self.kind, &downloading?);
+                    if downloaded == self.downloaded {
+                        continue;
+                    }
+                    self.downloaded = downloaded;
+                }
+            }
+            if let Some(rows) = &self.read {
+                return Some(Ok(download_bar(rows, &self.downloaded)));
             }
         }
     }

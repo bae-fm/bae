@@ -27,7 +27,7 @@ pub mod test_libraries;
 mod track_decode;
 mod upload_progress;
 mod upload_throughput;
-pub use activity_bars::{ActivityBars, ActivityBarsWatch};
+pub use activity_bars::{DownloadBarWatch, UploadBarWatch};
 pub use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
 pub use assembly::open_library_manager;
 pub use bootstrap::{

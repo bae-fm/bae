@@ -1,8 +1,9 @@
 //! The rows that bae-library builds each Activity transfer line's bar from: the share of the
 //! line's batch whose bytes are done, and each file or release that bae is
-//! uploading or downloading now with its share of the batch. How far a file
-//! or release has got changes with every byte and is in no table: a watcher
-//! in bae-library adds it to these rows and sends each line's bar.
+//! uploading or downloading now with its share of the batch. Each line's bar
+//! has its own read. How far a file or release has got changes with every
+//! byte and is in no table: a watcher in bae-library adds it to its line's
+//! rows and sends the line's bar.
 
 use bae_store::DbError;
 use bae_transfers::DownloadKind;
@@ -26,22 +27,6 @@ pub struct MovingShare<Key> {
     pub key: Key,
     /// Its size divided by the batch's size, from 0 to 1.
     pub share: f64,
-}
-
-/// Each transfer line's bar, as one read finds it. Transferred bytes change
-/// none of these rows, so coven does not rerun the query for them; coven
-/// reruns it when a batch grows, bae stores or pins a release's files, a
-/// file starts or ends its upload, or a download starts or ends. A line whose
-/// batch holds no release has an empty bar.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ActivityBarRows {
-    /// The Uploading line's bar, with each file this process is sending now.
-    pub uploads: BatchBar<coven::FileId>,
-    /// The Pinning line's bar, with the release downloading now.
-    pub pins: BatchBar<String>,
-    /// The Moving to this device line's bar, with the release downloading
-    /// now.
-    pub moving_to_this_device: BatchBar<String>,
 }
 
 // The Uploading line's bar: the share of its releases' bytes that bae has
@@ -99,45 +84,64 @@ coven::fragment!(
 "#
 );
 
-// Every transfer line's bar: one row.
+// The Uploading line's bar: one row.
 coven::read!(
-    writer TransferBars(pins: String, moving_to_this_device: String),
+    writer UploadBarRead(),
     r#"
-    SELECT uploads.*, pins.*, moves.*
-    FROM @crate::activity_bars::UploadBar AS uploads
-    JOIN @crate::activity_bars::DownloadBar(kind: :pins) AS pins ON 1
-    JOIN @crate::activity_bars::DownloadBar(kind: :moving_to_this_device) AS moves ON 1
+    SELECT bar.* FROM @crate::activity_bars::UploadBar AS bar
 "#
 );
 
-/// The read of every transfer line's bar.
-fn activity_bars_read() -> TransferBarsParams {
-    TransferBarsParams {
-        pins: DownloadKind::Pin.key().to_string(),
-        moving_to_this_device: DownloadKind::MoveToThisDevice.key().to_string(),
-    }
+// The bar of the download line of `:kind`: one row.
+coven::read!(
+    writer DownloadBarRead(kind: String),
+    r#"
+    SELECT bar.* FROM @crate::activity_bars::DownloadBar(kind: :kind) AS bar
+"#
+);
+
+/// The Uploading line's bar from its row.
+fn upload_bar_of(UploadBarReadRow { bar }: UploadBarReadRow) -> BatchBar<coven::FileId> {
+    BatchBar { done: bar.upload_done, moving: bar.upload_moving }
 }
 
-/// Every transfer line's bar from the row of [`activity_bars_read`].
-fn activity_bars_of(TransferBarsRow { uploads, pins, moves }: TransferBarsRow) -> ActivityBarRows {
-    ActivityBarRows {
-        uploads: BatchBar { done: uploads.upload_done, moving: uploads.upload_moving },
-        pins: pins.into_bar(),
-        moving_to_this_device: moves.into_bar(),
-    }
+/// The bar of the download line of `kind` from its row.
+fn download_bar_of(DownloadBarReadRow { bar }: DownloadBarReadRow) -> BatchBar<String> {
+    bar.into_bar()
 }
 
-/// Every transfer line's bar as the tables give it.
+fn download_bar_read(kind: DownloadKind) -> DownloadBarReadParams {
+    DownloadBarReadParams { kind: kind.key().to_string() }
+}
+
+/// The Uploading line's bar as the tables give it.
 #[cfg(any(test, feature = "test-utils"))]
-pub fn activity_bars_on(sql: &bae_store::ReadContext<'_>) -> Result<ActivityBarRows, DbError> {
-    Ok(activity_bars_of(bae_store::statement_row(sql, &activity_bars_read())?))
+pub fn upload_bar_on(sql: &bae_store::ReadContext<'_>) -> Result<BatchBar<coven::FileId>, DbError> {
+    Ok(upload_bar_of(bae_store::statement_row(sql, &UploadBarReadParams {})?))
 }
 
-/// Follow every transfer line's bar.
-pub fn subscribe_activity_bars(
+/// The bar of the download line of `kind` as the tables give it.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn download_bar_on(
+    sql: &bae_store::ReadContext<'_>,
+    kind: DownloadKind,
+) -> Result<BatchBar<String>, DbError> {
+    Ok(download_bar_of(bae_store::statement_row(sql, &download_bar_read(kind))?))
+}
+
+/// Follow the Uploading line's bar.
+pub fn subscribe_upload_bar(
     store: &bae_store::Store,
-) -> coven::LiveQuery<ActivityBarRows, DbError> {
-    store.subscribe_row(activity_bars_read()).process(|row| Ok(activity_bars_of(row)))
+) -> coven::LiveQuery<BatchBar<coven::FileId>, DbError> {
+    store.subscribe_row(UploadBarReadParams {}).process(|row| Ok(upload_bar_of(row)))
+}
+
+/// Follow the bar of the download line of `kind`.
+pub fn subscribe_download_bar(
+    store: &bae_store::Store,
+    kind: DownloadKind,
+) -> coven::LiveQuery<BatchBar<String>, DbError> {
+    store.subscribe_row(download_bar_read(kind)).process(|row| Ok(download_bar_of(row)))
 }
 
 impl DownloadBar {

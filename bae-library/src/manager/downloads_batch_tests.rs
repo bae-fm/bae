@@ -244,7 +244,7 @@ async fn the_pin_bar_fills_with_each_release_pinned() {
     let releases = pinnable_releases(&test, 2).await;
     let first = release_size(manager, &releases[0]).await as f64;
     let total = first + release_size(manager, &releases[1]).await as f64;
-    let mut bars = manager.watch_activity_bars();
+    let mut bars = manager.watch_download_bar(bae_transfers::DownloadKind::Pin);
 
     queue_pins(manager, &releases).await;
     pin_bar_until(&mut bars, 0.0).await;
@@ -264,20 +264,29 @@ async fn the_pin_bar_rows_list_the_release_downloading() {
 
     queue_pins(manager, &releases).await;
     let _entry = manager.started_pin_entry_for_test(&releases[0]).await;
-    let bars = manager.store.read(|sql| bae_views::activity_bars_on(&sql)).await.unwrap();
+    let pins = manager
+        .store
+        .read(|sql| bae_views::download_bar_on(&sql, bae_transfers::DownloadKind::Pin))
+        .await
+        .unwrap();
     assert_eq!(
-        bars.pins.moving,
+        pins.moving,
         [bae_views::MovingShare { key: releases[0].clone(), share: first / total }]
     );
-    assert_eq!(bars.moving_to_this_device.moving, []);
+    let moves = manager
+        .store
+        .read(|sql| bae_views::download_bar_on(&sql, bae_transfers::DownloadKind::MoveToThisDevice))
+        .await
+        .unwrap();
+    assert_eq!(moves.moving, []);
 }
 
 /// Watch the Pinning line's bar until it is `want`.
-async fn pin_bar_until(bars: &mut crate::ActivityBarsWatch, want: f64) {
+async fn pin_bar_until(bars: &mut crate::DownloadBarWatch, want: f64) {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let told = bars.next().await.expect("the watch stays open").unwrap();
-            if told.pins == want {
+            if told == want {
                 return;
             }
         }

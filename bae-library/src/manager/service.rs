@@ -431,16 +431,28 @@ impl LibraryManager {
         )
     }
 
-    /// A watch that computes each Activity transfer line's bar again whenever
-    /// the bar rows' live query reruns or a file's or release's transfer
-    /// moves.
-    pub fn watch_activity_bars(&self) -> crate::ActivityBarsWatch {
-        crate::ActivityBarsWatch::of(
+    /// A watch that computes the Uploading line's bar again whenever its
+    /// rows' live query reruns or a file's upload moves.
+    pub fn watch_upload_bar(&self) -> crate::UploadBarWatch {
+        crate::UploadBarWatch::of(
             bae_store::live_results::LiveResults::new(
-                bae_views::subscribe_activity_bars(&self.store),
+                bae_views::subscribe_upload_bar(&self.store),
                 self.bugs(),
             ),
             self.store.subscribe_upload_transfers(),
+        )
+    }
+
+    /// A watch that computes the bar of the download line of `kind` again
+    /// whenever its rows' live query reruns or the progress of a release
+    /// downloading as `kind` moves.
+    pub fn watch_download_bar(&self, kind: bae_transfers::DownloadKind) -> crate::DownloadBarWatch {
+        crate::DownloadBarWatch::of(
+            kind,
+            bae_store::live_results::LiveResults::new(
+                bae_views::subscribe_download_bar(&self.store, kind),
+                self.bugs(),
+            ),
             self.downloads.watch_transfers(),
         )
     }

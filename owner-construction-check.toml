@@ -374,8 +374,10 @@ task_types = [
     "bae_util::server::ServerWatch",
     # One subscriber's watch on the outbox's transfers.
     "bae_library::outbox_watch::OutboxTransfersWatch",
-    # One subscriber's watch on the Activity transfer lines' bars.
-    "bae_library::activity_bars::ActivityBarsWatch",
+    # One subscriber's watch on the Uploading line's bar.
+    "bae_library::activity_bars::UploadBarWatch",
+    # One subscriber's watch on the bar of one download line.
+    "bae_library::activity_bars::DownloadBarWatch",
     # The bridge's object a release editor's form is in, which the app holds.
     "bae_bridge::handle::release_edit::BridgeReleaseEditForm",
     # One apply of a catalog release that a screen shows: where it writes the

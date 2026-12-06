@@ -885,7 +885,8 @@ impl AppServices {
     delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);
 
     delegate_sync!(manager, watch_outbox_transfers => watch_outbox_transfers() -> bae_library::OutboxTransfersWatch);
-    delegate_sync!(manager, watch_activity_bars => watch_activity_bars() -> bae_library::ActivityBarsWatch);
+    delegate_sync!(manager, watch_upload_bar => watch_upload_bar() -> bae_library::UploadBarWatch);
+    delegate_sync!(manager, watch_download_bar => watch_download_bar(kind: bae_transfers::DownloadKind) -> bae_library::DownloadBarWatch);
     delegate_sync!(manager, watch_upload_file_transfers => watch_upload_file_transfers() -> bae_library::FileTransfersWatch);
     delegate_sync!(manager, watch_pin_file_transfers => watch_pin_file_transfers() -> bae_library::FileTransfersWatch);
 

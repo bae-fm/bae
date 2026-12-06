@@ -9,9 +9,9 @@ fn empty_bar<Key>() -> BatchBar<Key> {
     BatchBar { done: 0.0, moving: Vec::new() }
 }
 
-/// The bars as one read of `store` finds them.
-async fn bars_now(store: &bae_store::Store) -> ActivityBarRows {
-    store.read(|sql| activity_bars_on(&sql)).await.unwrap()
+/// The Uploading line's bar as one read of `store` finds it.
+async fn upload_bar_now(store: &bae_store::Store) -> BatchBar<coven::FileId> {
+    store.read(|sql| upload_bar_on(&sql)).await.unwrap()
 }
 
 /// Send what the upload queue can, with `FILE_LATE`'s original gone, so bae
@@ -34,21 +34,21 @@ fn the_upload_bar_is_the_share_of_its_batch_stored() {
     run_on_library_with_storage(async |store, originals| {
         let records = bae_records::test_fixtures::test_records(store);
         write_releases_with_files(store, originals).await;
-        assert_eq!(bars_now(store).await.uploads, empty_bar(), "the upload queue is empty");
+        assert_eq!(upload_bar_now(store).await, empty_bar(), "the upload queue is empty");
 
         queue_upload(store, RELEASE_EARLY).await;
         queue_upload(store, RELEASE_LATE).await;
         assert_eq!(
-            bars_now(store).await.uploads,
+            upload_bar_now(store).await,
             BatchBar { done: 0.0, moving: Vec::new() },
             "bae has stored nothing and is sending nothing"
         );
 
         upload_all_but_the_late_file(store, originals).await;
-        assert_eq!(bars_now(store).await.uploads, BatchBar { done: 3.0 / 8.0, moving: Vec::new() });
+        assert_eq!(upload_bar_now(store).await, BatchBar { done: 3.0 / 8.0, moving: Vec::new() });
 
         records.cancel_release_uploads(vec![RELEASE_LATE.into()]).await.unwrap();
-        assert_eq!(bars_now(store).await.uploads, empty_bar(), "the batch is over");
+        assert_eq!(upload_bar_now(store).await, empty_bar(), "the batch is over");
     });
 }
 
@@ -65,6 +65,6 @@ fn a_release_removed_from_the_library_counts_none_of_its_bytes() {
         upload_all_but_the_late_file(store, originals).await;
 
         bae_records::test_fixtures::delete_release(&records, RELEASE_EARLY).await;
-        assert_eq!(bars_now(store).await.uploads, BatchBar { done: 0.0, moving: Vec::new() });
+        assert_eq!(upload_bar_now(store).await, BatchBar { done: 0.0, moving: Vec::new() });
     });
 }
