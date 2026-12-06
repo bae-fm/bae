@@ -112,8 +112,9 @@ enum LogoMotion {
         func place(_ pose: LogoMotion.Pose) {
             self.pose = pose
             rotor.frame = bounds.offsetBy(dx: 0, dy: -pose.lift)
-            // AppKit turns counterclockwise for a positive angle.
-            rotor.frameCenterRotation = -pose.tilt
+            // In this flipped view a positive angle turns clockwise on the
+            // screen.
+            rotor.frameCenterRotation = pose.tilt
         }
     }
 
