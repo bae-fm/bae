@@ -138,11 +138,12 @@ private struct GroupedSection<Tiles: View>: View {
 
     @Environment(\.openLibraryRoute)
     private var open
-    /// The heading's bottom edge and the tiles' top edge in the scroll view.
+    /// Whether the heading sticks to the top of the scroll view, which is
+    /// the one thing of the scroll that the section shows. The scroll's
+    /// position itself reaches no SwiftUI view: the transform reads it and
+    /// the section's body runs only when the answer changes.
     @State
-    private var headingBottom: CGFloat = 0
-    @State
-    private var tilesTop: CGFloat = 0
+    private var pinned = false
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -155,24 +156,24 @@ private struct GroupedSection<Tiles: View>: View {
             // whose own padding the grid's cancels there, and leaves one
             // space above the next artist's heading.
             .padding(.vertical, ThemeSpace.related)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.frame(in: .scrollView).minY
-            } action: {
-                tilesTop = $0
-            }
         } header: {
             IosArtistGroupHeading(
                 name: section.title,
                 count: section.countLine.localizedLine,
                 picture: section.image.map(ImageContent.libraryImage),
-                pinned: tilesTop < headingBottom - 0.5
+                pinned: pinned
             ) {
                 open(.artist(id: section.id))
             }
-            .onGeometryChange(for: CGFloat.self) {
-                $0.frame(in: .scrollView).maxY
+            // The item keeps the full heading's height whether it is pinned
+            // or not, and the scroll view sticks it to its top once the
+            // section's top has scrolled past it: the heading is pinned
+            // while it sits at the top, or further up, where the section
+            // after it pushes it.
+            .onGeometryChange(for: Bool.self) {
+                $0.frame(in: .scrollView).minY <= 0.5
             } action: {
-                headingBottom = $0
+                pinned = $0
             }
         }
     }
