@@ -27,11 +27,14 @@ struct ImportSheepMotionTests {
             let sheep = try #require(Self.sheep(in: host))
             let inputs = recorder.count(of: .sheepInput)
             let drawn = sheep.drawn
+            let picture = try #require(
+                sheep.bitmapImageRepForCachingDisplay(in: sheep.bounds)
+            )
             // The loop's first seconds: each frame sets the time the display
-            // link would read, and draws.
+            // link would read, and draws it at once.
             for step in 1...30 {
                 sheep.show(at: sheep.started + Double(step) * 0.2)
-                sheep.displayIfNeeded()
+                sheep.cacheDisplay(in: sheep.bounds, to: picture)
             }
             #expect(
                 sheep.drawn - drawn == 30,
