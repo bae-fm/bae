@@ -14,7 +14,7 @@ use crate::cover_art::CoverChoice;
 use crate::folder_scanner::FolderCandidate;
 use crate::tables::import_state::fragments::PickedLibraryStatus;
 use crate::tables::import_state::{file_evidence_of_json, stored_verdict_view};
-use crate::triage::{import_status_of, stated_folder_check, CandidateLiveState, TriagePlacement};
+use crate::triage::{stated_folder_check, CandidateLiveState, TriagePlacement};
 use crate::MetadataProvenance;
 use crate::{ImportedRelease, TriageTab};
 use bae_identify::IdentifyStateView;
@@ -273,14 +273,21 @@ impl CandidateDetailRows {
         // after the person discounts a catalog number.
         let stored_verdict = stored_verdict_view(current.as_ref(), cards);
         let import_step = standing.import;
-        let (stored_status, placement, stage) = match stage {
+        let importing = standing.importing();
+        let (import_status, placement, stage) = match stage {
             StageRows::Imported(release) => (
-                import_status_of(Some(&release), source_error.as_ref(), None),
+                CandidateImportStatus::standing(
+                    import_step,
+                    Some(&release),
+                    source_error.as_ref(),
+                    None,
+                ),
                 CandidatePanePlacement::Done,
                 CandidateStage::Imported { release },
             ),
             StageRows::Drafting(draft) => {
-                let status = import_status_of(
+                let status = CandidateImportStatus::standing(
+                    import_step,
                     None,
                     source_error.as_ref(),
                     draft.failure.as_ref().map(|failure| &failure.reason),
@@ -289,16 +296,12 @@ impl CandidateDetailRows {
                     placement: listed.basis.placement,
                     actionable,
                     identifying: standing.identifying(),
-                    importing: standing.importing(),
+                    importing,
                     current,
                     stored_verdict: stored_verdict.as_ref(),
                 })?;
                 (status, placement, CandidateStage::Drafting(Box::new(pane)))
             }
-        };
-        let import_status = match import_step {
-            Some(step) => Some(CandidateImportStatus::Importing { step }),
-            None => stored_status.map(CandidateImportStatus::of),
         };
         Ok(ImportCandidateDetail {
             candidate,
@@ -410,7 +413,7 @@ impl DraftRows {
             lookup_choices,
             // The attempt running now is what the pane shows; an earlier
             // failure is behind it.
-            failure: if importing { None } else { failure },
+            failure: CandidateImportStatus::shown_failure(importing, failure),
             pane_failure,
             opens_on,
         };

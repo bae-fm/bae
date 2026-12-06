@@ -1951,8 +1951,10 @@ from the rows of both, and a write to what either statement reads runs both
 again. Each statement binds only the selected key and finds the
 candidate's scan row, and the content hash the scan stored, by that key, never
 by a value another statement returned. Each statement is a fragment over a
-relation of candidate keys: the pane reads it at its one key, and automation's
-candidate answers read it over every candidate they answer. Each domain writes
+relation of candidate keys, which the pane reads at its one key. Automation's
+candidate answers read the candidates with a statement of their own over every
+candidate they answer, which spreads only the fragments whose values they
+return. Each domain writes
 the fragment that reads its own rows, and no read names a table another domain
 owns.
 Every other read of a candidate's current state, its verdict's cards and its
@@ -8021,7 +8023,7 @@ Each is served at `/rest/<name>` and `/rest/<name>.view`.
 |---|---|
 | `config_get` | read the library's automation settings |
 | `watched_folders_list`, `watched_folder_add`, `watched_folder_remove`, `watched_folders_scan` | manage and scan watched folders; the list gives each folder's path as text and a key, the hex of its path's bytes, which `watched_folder_remove` takes, so a folder whose name isn't UTF-8 is removed as surely as any other; `watched_folder_add` takes a path as text |
-| `import_candidates_list`, `import_candidate_get` | read the import list and a candidate. Each answer reads the candidates the import list lists, in key order, with the pane's two statements, each over every candidate the answer gives, and no statement for each candidate. A candidate bae can import, until this device imports it, comes with its draft's form as stored: the album title and artists, the pressing with its labels, barcodes and what it is, and each track's title and artists, each text as typed and both years as text. Beside them `error` says why an import refuses the form (an empty album title, no album artist, a blank artist name, or a year that is not a number), and is null when none of these holds; the read succeeds either way. Imported and invalid candidates have no form |
+| `import_candidates_list`, `import_candidate_get` | read the import list and a candidate. Each answer reads the candidates the import list lists, in key order, with one statement over every candidate the answer gives, and no statement for each candidate. A candidate bae can import, until this device imports it, comes with its draft's form as stored: the album title and artists, the pressing with its labels, barcodes and what it is, and each track's title and artists, each text as typed and both years as text. Beside them `error` says why an import refuses the form (an empty album title, no album artist, a blank artist name, or a year that is not a number), and is null when none of these holds; the read succeeds either way. Imported and invalid candidates have no form |
 | `import_candidate_skip_set` | skip or restore a candidate |
 | `import_search` | search MusicBrainz or Discogs; its input names no other catalog |
 | `import_candidate_release_select` | link a candidate to a MusicBrainz or Discogs release and read its draft from it; its input names no other catalog |

@@ -130,6 +130,33 @@ pub enum CandidateImportStatus {
 }
 
 impl CandidateImportStatus {
+    /// Where a candidate's import stands: the step running now, else what
+    /// the last one left in the tables.
+    pub(crate) fn standing(
+        running: Option<super::ImportStep>,
+        imported: Option<&super::ImportedRelease>,
+        blocked: Option<&super::GroupingBlock>,
+        failure: Option<&super::ImportFailureReason>,
+    ) -> Option<Self> {
+        match running {
+            Some(step) => Some(Self::Importing { step }),
+            None => super::triage::import_status_of(imported, blocked, failure).map(Self::of),
+        }
+    }
+
+    /// The failure of the last import that a candidate shows: an attempt
+    /// running now has an earlier failure behind it.
+    pub(crate) fn shown_failure(
+        importing: bool,
+        failure: Option<ImportFailure>,
+    ) -> Option<ImportFailure> {
+        if importing {
+            None
+        } else {
+            failure
+        }
+    }
+
     pub(crate) fn of(stored: TriageImportStatus) -> Self {
         match stored {
             TriageImportStatus::Complete { release } => Self::Complete { release },
@@ -177,12 +204,14 @@ pub struct ImportCandidateDetail {
 
 impl ImportCandidateDetail {
     /// Whether this device imported a release from the candidate's files.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn is_added(&self) -> bool {
         matches!(self.stage, CandidateStage::Imported { .. })
     }
 
     /// The candidate's draft and what goes with it; `None` once this device
     /// imported its files, when it holds none.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn draft(&self) -> Option<&CandidateDraftPane> {
         match &self.stage {
             CandidateStage::Drafting(draft) => Some(draft),

@@ -1,5 +1,5 @@
 //! The releases the import list lists, as automation reads them: every kind,
-//! in key order, with one statement for the releases and one for the drafts.
+//! in key order, with one statement.
 
 use super::*;
 use crate::tables::import_list::tests::*;
@@ -27,17 +27,17 @@ async fn listed_library() -> Library {
 /// The key a listed release is under, and whether it is a candidate.
 fn listed_key(listed: &ListedCandidate) -> (crate::CandidateKey, bool) {
     match listed {
-        ListedCandidate::Folder(folder) => (folder.detail.candidate.key(), true),
+        ListedCandidate::Folder(folder) => (folder.candidate.key(), true),
         ListedCandidate::Invalid(row) => (row.candidate_key.clone(), false),
     }
 }
 
 #[tokio::test]
-async fn the_list_reads_every_kind_of_release_in_key_order_with_two_statements() {
+async fn the_list_reads_every_kind_of_release_in_key_order_with_one_statement() {
     let lib = listed_library().await;
     let counter = lib.db.track_work_for_test().await.unwrap();
     let listed = lib.tables().load_listed_candidates().await.unwrap();
-    assert_eq!(counter.take().app_read_statements, 2);
+    assert_eq!(counter.take().app_read_statements, 1);
 
     let mut expected: Vec<_> =
         PATHS.iter().map(|path| (lib.key(path), *path != "Invalid")).collect();
@@ -46,12 +46,12 @@ async fn the_list_reads_every_kind_of_release_in_key_order_with_two_statements()
 }
 
 #[tokio::test]
-async fn one_release_reads_with_two_statements() {
+async fn one_release_reads_with_one_statement() {
     let lib = listed_library().await;
     for path in PATHS {
         let counter = lib.db.track_work_for_test().await.unwrap();
         let listed = lib.tables().load_listed_candidate(&lib.key(path)).await.unwrap();
-        assert_eq!(counter.take().app_read_statements, 2, "{path}");
+        assert_eq!(counter.take().app_read_statements, 1, "{path}");
         assert_eq!(listed.as_ref().map(listed_key), Some((lib.key(path), path != "Invalid")));
     }
 }

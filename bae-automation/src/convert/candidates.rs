@@ -34,9 +34,9 @@ fn automation_candidate_from_folder(
     listed: &bae_import::ListedFolder,
     percents: &HashMap<CandidateKey, u32>,
 ) -> Result<AutomationCandidate, AutomationError> {
-    let folder = &listed.detail;
+    let folder = listed;
     let candidate = &folder.candidate;
-    let draft = folder.draft();
+    let draft = folder.draft.as_ref();
     let live = listed.runtime.as_ref();
     let (view, statuses) = match live.and_then(CandidateRuntimeSnapshot::identification_in_flight) {
         Some(bae_import::IdentificationInFlight::Run(published)) => {
@@ -56,12 +56,8 @@ fn automation_candidate_from_folder(
             folder.skipped,
             folder.is_added(),
         ),
-        track_count: folder.files.track_count,
-        source_audio: folder
-            .files
-            .source_audio
-            .clone()
-            .map(AutomationSourceAudioSummary::from_core),
+        track_count: folder.track_count,
+        source_audio: folder.source_audio.clone().map(AutomationSourceAudioSummary::from_core),
         content_hash: candidate.files.content_hash(),
         runtime: AutomationCandidateRuntime {
             identify_state: automation_identify_state(view, library_statuses),
@@ -84,14 +80,8 @@ fn automation_candidate_from_folder(
             .map(AutomationFileEvidence::from_core)
             .collect(),
         // An imported candidate holds no draft: its release is the library's.
-        // Any other reads as its draft's form, with the mapping table's track
-        // rows.
-        edit: draft.map(|draft| {
-            AutomationCandidateEdit::from_core(bae_import::RawReleaseEdit {
-                tracks: bae_import::mapping_tracks(&draft.mapping),
-                ..draft.metadata_draft.clone()
-            })
-        }),
+        // Any other reads as its draft's form.
+        edit: draft.map(|draft| AutomationCandidateEdit::from_core(draft.edit.clone())),
         failure: draft.and_then(|draft| draft.failure.as_ref()).map(|failure| {
             AutomationImportFailure {
                 error: failure.reason.detail.clone(),

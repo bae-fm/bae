@@ -40,7 +40,7 @@ pub(crate) use folder_scans::{
 };
 pub use import_list::{
     FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, ListedCandidate,
-    ListedFolder, VerdictStatuses,
+    ListedDraft, ListedFolder, VerdictStatuses,
 };
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use import_state::DbCandidatePaneRows;

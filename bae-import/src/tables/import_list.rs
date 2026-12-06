@@ -60,7 +60,7 @@ use bae_store::{statement_optional, statement_row, statement_rows};
 pub use folder_images::{
     FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot,
 };
-pub use listed_candidates::{ListedCandidate, ListedFolder, VerdictStatuses};
+pub use listed_candidates::{ListedCandidate, ListedDraft, ListedFolder, VerdictStatuses};
 
 fn pending_filter_column(filter: PendingFilter) -> &'static str {
     match filter {

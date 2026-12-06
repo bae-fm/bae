@@ -1,21 +1,86 @@
 //! The candidates the import list lists, read whole for automation: each
-//! candidate as the pane reads it, with what is in flight for it and the
-//! library statuses of the releases its verdicts offer, and each folder that
-//! failed validation as its row shows it. A read answers with two statements,
-//! the pane's head beside the rest and the pane's draft, each over every
-//! listed candidate it reads, in key order.
+//! candidate with the values automation shows, what is in flight for it and
+//! the library statuses of the releases its verdicts offer, and each folder
+//! that failed validation as its row shows it. A read answers with one
+//! statement over every listed candidate, in key order.
 
-use super::pane::{detail_rows, CandidateDetailRows};
-use super::pane_read::PaneDraftRows;
 use super::*;
+use crate::candidate_detail::CandidateImportStatus;
 use crate::candidate_runtime::{compose, CandidateRuntimeSnapshot};
+use crate::folder_scanner::FolderCandidate;
+use crate::tables::import_state::fragments::Failure;
 use crate::tables::import_state::run_rows::runtime_of;
+use bae_identify::signals::PaneSignals;
+use bae_identify::IdentifyStateView;
+use bae_records::source_audio::SourceAudioSummary;
 use bae_records::{LibraryCheck, LibraryStatus};
 
+// Each candidate of `keys`: what automation shows of its scan, grouping,
+// standing, imported release, files, current state, file evidence and verdict
+// cards, its runtime, the library statuses of its stored verdict and of its
+// run in flight, and its draft with its mapping and failure unless this
+// device imported a release from it.
+coven::fragment!(
+    ListedFolderRows with keys(candidate_key BLOB) { folder_key: crate::CandidateKey },
+    r#"
+    SELECT keys.candidate_key AS folder_key, scan.*, grouping.*, audio.*, standing.*,
+           imported.*, state.*, evidence.*, cards.*, runtime.*, stored_statuses.*,
+           run_statuses.*, draft.*, failure.*, mapping.*
+    FROM keys
+    LEFT JOIN @crate::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
+        AS scan ON scan.path = keys.candidate_key
+    LEFT JOIN @crate::tables::release_groupings::fragments::GroupingOfCandidate(
+        keys: (SELECT * FROM keys)) AS grouping ON grouping.grouping_of_key = keys.candidate_key
+    LEFT JOIN @crate::tables::folder_scans::fragments::FolderAudio(keys: (SELECT * FROM keys))
+        AS audio ON audio.audio_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
+        AS standing ON standing.standing_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_origin::fragments::ImportedRelease(
+        keys: (SELECT * FROM keys)) AS imported ON imported.imported_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::current_owner::CurrentOwner(
+        keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::state_fragments::CurrentState(
+        owner: (SELECT owner.content_hash, owner.identify_run
+            FROM @crate::tables::import_state::current_owner::CurrentOwner(
+                keys: (SELECT * FROM keys)) AS owner))
+        AS state ON state.owner_row = owner.content_hash
+    LEFT JOIN @crate::tables::import_state::fragments::FileEvidence(keys: (SELECT * FROM keys))
+        AS evidence ON evidence.file_evidence_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCards(
+        owner: (SELECT owner.content_hash, owner.identify_run
+            FROM @crate::tables::import_state::current_owner::CurrentOwner(
+                keys: (SELECT * FROM keys)) AS owner))
+        AS cards ON cards.owner_row = owner.content_hash
+    LEFT JOIN @crate::tables::import_state::run_rows::RuntimeRows(keys: (SELECT * FROM keys))
+        AS runtime ON runtime.runtime_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictLibraryStatuses(
+        owner: (SELECT owner.content_hash, owner.identify_run
+            FROM @crate::tables::import_state::current_owner::CurrentOwner(
+                keys: (SELECT * FROM keys)) AS owner))
+        AS stored_statuses ON stored_statuses.statuses_row = owner.content_hash
+    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictLibraryStatuses(
+        owner: (SELECT NULL AS content_hash, run.identify_run
+            FROM @crate::tables::import_state::run_rows::ChosenRun(
+                keys: (SELECT * FROM keys)) AS run
+            WHERE run.identify_run IS NOT NULL))
+        AS run_statuses ON run_statuses.statuses_row = 'run ' || runtime.runtime_run
+    LEFT JOIN @crate::tables::folder_scans::row_fragments::ScanContent AS content
+        ON content.candidate_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::fragments::DraftRows(
+        candidate: (SELECT scanned.content_hash
+            FROM keys
+            JOIN @crate::tables::folder_scans::row_fragments::ScanContent AS scanned
+                ON scanned.candidate_key = keys.candidate_key))
+        AS draft ON imported.imported_key IS NULL AND draft.draft_hash = content.content_hash
+    LEFT JOIN @crate::tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))
+        AS failure ON imported.imported_key IS NULL AND failure.failure_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_list::fragments::Mapping(keys: (SELECT * FROM keys))
+        AS mapping ON imported.imported_key IS NULL AND mapping.mapping_key = keys.candidate_key
+"#);
+
 // Each placement of `keys` that the list lists as a candidate or as a folder
-// that failed validation: the candidate's pane head, its runtime and the
-// library statuses of its stored verdict and of its run in flight, or the
-// folder's `ListedRow` document.
+// that failed validation: the candidate's rows, or the folder's `ListedRow`
+// document.
 coven::fragment!(
     ListedCandidateRows with keys(candidate_key BLOB) {
         listed_candidate_key: crate::CandidateKey,
@@ -29,27 +94,14 @@ coven::fragment!(
            CASE WHEN p.item = 'invalid'
                THEN @crate::tables::import_list::row_fragments::ListedRow(parent: p) END
                AS invalid_row,
-           head.*, runtime.*, stored_statuses.*, run_statuses.*
+           folder.*
     FROM keys
     JOIN import_list_placement AS p
         ON p.key = keys.candidate_key AND p.item IN ('candidate', 'invalid')
-    LEFT JOIN @crate::tables::import_list::pane_read::PaneHeadRows(keys: (SELECT * FROM keys))
-        AS head ON head.listed_key = p.key
-    LEFT JOIN @crate::tables::import_state::run_rows::RuntimeRows(keys: (SELECT * FROM keys))
-        AS runtime ON runtime.runtime_key = p.key
-    LEFT JOIN @crate::tables::import_state::current_owner::CurrentOwner(
-        keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = p.key
-    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictLibraryStatuses(
-        owner: (SELECT owner.content_hash, owner.identify_run
-            FROM @crate::tables::import_state::current_owner::CurrentOwner(
-                keys: (SELECT * FROM keys)) AS owner))
-        AS stored_statuses ON stored_statuses.statuses_row = owner.content_hash
-    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictLibraryStatuses(
-        owner: (SELECT NULL AS content_hash, run.identify_run
-            FROM @crate::tables::import_state::run_rows::ChosenRun(
-                keys: (SELECT * FROM keys)) AS run
-            WHERE run.identify_run IS NOT NULL))
-        AS run_statuses ON run_statuses.statuses_row = 'run ' || runtime.runtime_run
+    LEFT JOIN @crate::tables::import_list::listed_candidates::ListedFolderRows(keys: (
+        SELECT folded.key AS candidate_key FROM import_list_placement AS folded
+        JOIN keys ON keys.candidate_key = folded.key
+        WHERE folded.item = 'candidate')) AS folder ON folder.folder_key = p.key
 "#);
 
 coven::read!(
@@ -72,17 +124,6 @@ coven::read!(
 "#
 );
 
-coven::read!(
-    writer ListedCandidateDrafts,
-    r#"
-    SELECT draft.*
-    FROM @crate::tables::import_list::pane_read::PaneDraftRows(keys: (
-        SELECT p.key AS candidate_key FROM import_list_placement AS p
-        WHERE p.item = 'candidate')) AS draft
-    ORDER BY draft.pane_key
-"#
-);
-
 /// A release the import list lists, as automation reads it.
 pub enum ListedCandidate {
     Folder(Box<ListedFolder>),
@@ -90,10 +131,27 @@ pub enum ListedCandidate {
     Invalid(crate::triage::InvalidRow),
 }
 
-/// A candidate the import list lists, read whole.
+/// A candidate the import list lists, with the values automation shows.
 pub struct ListedFolder {
-    /// The candidate as the pane reads it.
-    pub detail: crate::ImportCandidateDetail,
+    pub candidate: FolderCandidate,
+    /// Whether the person set it aside.
+    pub skipped: bool,
+    /// How many tracks its folder holds.
+    pub track_count: u32,
+    /// What its folder's audio is; `None` for a folder with none.
+    pub source_audio: Option<SourceAudioSummary>,
+    /// The identify state its stored verdict stands back up as; `Idle` when
+    /// the tables hold no verdict for its files.
+    pub resumed_identify_state: IdentifyStateView,
+    /// The signals identification settled on, or `None` before it has.
+    pub signals: Option<PaneSignals>,
+    /// Where its import stands: the one running now, or what the last one
+    /// left in the tables.
+    pub import_status: Option<CandidateImportStatus>,
+    /// The Disc IDs and barcodes that name a file of it.
+    pub file_evidence: Vec<crate::FileEvidence>,
+    /// Its draft; `None` once this device imported a release from its files.
+    pub draft: Option<ListedDraft>,
     /// What is in flight for it; `None` when nothing is.
     pub runtime: Option<CandidateRuntimeSnapshot>,
     /// The library statuses of the releases its stored verdict offers or
@@ -102,6 +160,23 @@ pub struct ListedFolder {
     /// The library statuses of the releases its run in flight offers or sets
     /// aside.
     pub run_statuses: VerdictStatuses,
+}
+
+impl ListedFolder {
+    /// Whether this device imported a release from the candidate's files.
+    pub fn is_added(&self) -> bool {
+        self.draft.is_none()
+    }
+}
+
+/// The draft of a candidate this device imported nothing from.
+pub struct ListedDraft {
+    /// What the candidate is linked to in the catalogs.
+    pub release_link: Option<crate::ReleaseLink>,
+    /// The draft's form, with the mapping table's track rows.
+    pub edit: crate::RawReleaseEdit,
+    /// The failure of its last import, unless an import is running.
+    pub failure: Option<crate::ImportFailure>,
 }
 
 /// The library status of each release a verdict offers or sets aside, with
@@ -164,12 +239,109 @@ impl VerdictStatuses {
     }
 }
 
-/// The listed candidate of one row of the list's read, with the draft the
-/// draft read returned for it, which a candidate not imported here holds.
-fn listed_of(
-    row: ListedCandidateRows,
-    draft: Option<PaneDraftRows>,
-) -> Result<ListedCandidate, crate::ImportError> {
+/// The summary of a folder's audio that `FolderAudio` computed.
+fn source_audio_of(json: Option<String>) -> Result<Option<SourceAudioSummary>, DbError> {
+    let Some(json) = json else {
+        return Ok(None);
+    };
+    SourceAudioSummary::deserialize_stored(&mut serde_json::Deserializer::from_str(&json)).map_err(
+        |error| DbError::unreadable_json("the audio summary of a listed folder", &json, error),
+    )
+}
+
+/// The folder of one row of the list's read.
+fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError> {
+    let key = rows.folder_key;
+    let unreadable =
+        |what: &str| DbError::unreadable(format!("{what} of listed {key}"), None::<String>);
+    let imported = rows.imported.clone();
+    let entry = release_groupings::CandidateEntry::of(
+        rows.scan.ok_or_else(|| unreadable("the scan_candidate rows"))?,
+        rows.grouping,
+        rows.standing,
+        rows.imported,
+    )?
+    .ok_or_else(|| unreadable("the scan_candidate rows"))?;
+    let audio = rows.audio.ok_or_else(|| unreadable("the files"))?;
+    let (current, cards) = import_state::current_state_and_cards_of(rows.state, rows.cards)?;
+    let stored_verdict = import_state::stored_verdict_view(current.as_ref(), cards);
+    let (release_link, signals) = match current {
+        Some(state) => (state.release_link, state.signals),
+        None => (None, None),
+    };
+    let stage = match imported {
+        Some(imported) => {
+            let (release_id, album_id) = imported.release.into_ids();
+            Err(crate::ImportedRelease { release_id, album_id })
+        }
+        None => {
+            let draft = rows.draft.ok_or_else(|| unreadable("the draft"))?;
+            let mapping = rows.mapping.and_then(|mapping| mapping.mapping);
+            let mapping = super::mapping_rows::MappingRows::of_document(
+                mapping.ok_or_else(|| unreadable("the mapping"))?,
+            )
+            .read(false, None)?
+            .table;
+            let failure = rows
+                .failure
+                .map(|Failure { failure_error, failed_at, .. }| {
+                    import_state::failure_of(failure_error, &failed_at)
+                })
+                .transpose()?;
+            Ok((import_state::draft_of(&draft)?, mapping, failure))
+        }
+    };
+    let importing = entry.runtime.importing();
+    let import_status = match &stage {
+        Err(release) => CandidateImportStatus::standing(
+            entry.runtime.import,
+            Some(release),
+            entry.block.as_ref(),
+            None,
+        ),
+        Ok((_, _, failure)) => CandidateImportStatus::standing(
+            entry.runtime.import,
+            None,
+            entry.block.as_ref(),
+            failure.as_ref().map(|failure| &failure.reason),
+        ),
+    };
+    let draft = stage.ok().map(|(draft, mapping, failure)| ListedDraft {
+        release_link,
+        edit: crate::RawReleaseEdit {
+            tracks: crate::mapping_tracks(&mapping),
+            ..draft.release_edit()
+        },
+        failure: CandidateImportStatus::shown_failure(importing, failure),
+    });
+    let runtime =
+        rows.runtime.map(runtime_of).transpose()?.and_then(|(key, stored)| compose(&key, &stored));
+    Ok(ListedFolder {
+        candidate: entry.candidate,
+        skipped: entry.skipped,
+        track_count: u32::try_from(audio.audio_track_count).map_err(|error| {
+            DbError::unreadable("the track count of a listed folder", error.to_string())
+        })?,
+        source_audio: source_audio_of(audio.audio_summary)?,
+        resumed_identify_state: stored_verdict.unwrap_or(IdentifyStateView::Idle),
+        signals,
+        import_status,
+        file_evidence: import_state::file_evidence_of_json(
+            &rows.evidence.ok_or_else(|| unreadable("the file evidence"))?.file_evidence,
+        )?,
+        draft,
+        runtime,
+        stored_statuses: VerdictStatuses::of_document(
+            rows.stored_statuses.map(|statuses| statuses.library_statuses),
+        )?,
+        run_statuses: VerdictStatuses::of_document(
+            rows.run_statuses.map(|statuses| statuses.library_statuses),
+        )?,
+    })
+}
+
+/// The listed candidate of one row of the list's read.
+fn listed_of(row: ListedCandidateRows) -> Result<ListedCandidate, crate::ImportError> {
     let key = row.listed_candidate_key;
     if row.listed_item == "invalid" {
         let document = row.invalid_row.ok_or_else(|| {
@@ -182,49 +354,21 @@ fn listed_of(
             columns,
         )?));
     }
-    let head = row.head.ok_or_else(|| {
-        DbError::unreadable(format!("the pane head of listed {key}"), None::<String>)
-    })?;
-    let detail = CandidateDetailRows::process(detail_rows(head, draft)?)?;
-    let runtime =
-        row.runtime.map(runtime_of).transpose()?.and_then(|(key, stored)| compose(&key, &stored));
-    Ok(ListedCandidate::Folder(Box::new(ListedFolder {
-        detail,
-        runtime,
-        stored_statuses: VerdictStatuses::of_document(
-            row.stored_statuses.map(|statuses| statuses.library_statuses),
-        )?,
-        run_statuses: VerdictStatuses::of_document(
-            row.run_statuses.map(|statuses| statuses.library_statuses),
-        )?,
-    })))
+    let folder = row
+        .folder
+        .ok_or_else(|| DbError::unreadable(format!("the rows of listed {key}"), None::<String>))?;
+    Ok(ListedCandidate::Folder(Box::new(folder_of(folder)?)))
 }
 
 impl ImportTables {
-    /// Every release the import list lists, in key order, read with two
-    /// statements in one snapshot.
+    /// Every release the import list lists, in key order, read with one
+    /// statement.
     pub(crate) async fn load_listed_candidates(
         &self,
     ) -> Result<Vec<ListedCandidate>, crate::ImportError> {
         self.store
-            .read(|sql| {
-                Ok((
-                    statement_rows(&sql, &ListedCandidatesParams {})?,
-                    statement_rows(&sql, &ListedCandidateDraftsParams {})?,
-                ))
-            })
-            .process(|(rows, drafts)| {
-                let mut drafts = drafts.into_iter().map(|row| row.draft).peekable();
-                rows.into_iter()
-                    .map(|row| {
-                        let row = row.listed;
-                        let draft = drafts.next_if(|draft| {
-                            draft.pane_key.as_ref() == Some(&row.listed_candidate_key)
-                        });
-                        listed_of(row, draft)
-                    })
-                    .collect()
-            })
+            .read(|sql| Ok(statement_rows(&sql, &ListedCandidatesParams {})?))
+            .process(|rows| rows.into_iter().map(|row| listed_of(row.listed)).collect())
             .await
     }
 
@@ -236,18 +380,8 @@ impl ImportTables {
     ) -> Result<Option<ListedCandidate>, crate::ImportError> {
         let key = key.clone();
         self.store
-            .read(move |sql| {
-                Ok((
-                    statement_optional(&sql, &ListedCandidateOfParams { key: key.clone() })?,
-                    statement_optional(
-                        &sql,
-                        &super::pane_read::PaneDraftParams { key: Some(key) },
-                    )?,
-                ))
-            })
-            .process(|(row, draft)| {
-                row.map(|row| listed_of(row.listed, draft.map(|draft| draft.draft))).transpose()
-            })
+            .read(move |sql| statement_optional(&sql, &ListedCandidateOfParams { key }))
+            .process(|row| row.map(|row| listed_of(row.listed)).transpose())
             .await
     }
 }

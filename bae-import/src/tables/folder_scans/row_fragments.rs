@@ -82,7 +82,9 @@ coven::fragment!(
     r#"
     SELECT candidate.path AS candidate_key, file.position, file.relative_path, file.file_name,
         file.absolute_path, file.size, file.modified_at_ns, file.role, file.sheet_binding,
-        file.sheet_binding_codec, file.sheet_place, file.sheet_medium, file.sheet_side
+        file.sheet_binding_codec, file.sheet_place, file.sheet_medium, file.sheet_side,
+        file.audio_content_type, file.audio_sample_rate_hz, file.audio_bits_per_sample,
+        file.audio_bitrate_kbps, file.audio_channels, file.audio_duration_ms
     FROM scan_candidate AS candidate
     JOIN scan_candidate_file AS file ON file.watched_folder_path =
         candidate.watched_folder_path AND file.candidate_path = candidate.path
@@ -152,6 +154,21 @@ coven::fragment!(
     FROM scan_candidate AS candidate
     JOIN scan_candidate_unit AS unit ON unit.watched_folder_path =
         candidate.watched_folder_path AND unit.candidate_path = candidate.path
+"#
+);
+
+// How many audio tracks each of a candidate's track sheets lays out, under
+// the candidate's key.
+coven::fragment!(
+    SheetTrackCounts { sheet_relative_path: String, audio_tracks: i64 },
+    r#"
+    SELECT candidate.path AS candidate_key, track.sheet_relative_path,
+        COUNT(*) AS audio_tracks
+    FROM scan_candidate AS candidate
+    JOIN scan_cue_track AS track ON track.watched_folder_path =
+        candidate.watched_folder_path AND track.candidate_path = candidate.path
+    WHERE track.mode = 'audio'
+    GROUP BY candidate.watched_folder_path, candidate.path, track.sheet_relative_path
 "#
 );
 
