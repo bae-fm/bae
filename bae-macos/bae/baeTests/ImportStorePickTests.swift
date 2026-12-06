@@ -32,7 +32,7 @@ struct ImportStorePickTests {
         let session = try #require(beginPick(on: store))
         store.selectedCandidates.removeValue(forKey: Self.key)
 
-        store.applyCandidateDetail(key: Self.key, detail: read())
+        store.showCandidate(key: Self.key, reads: read())
 
         #expect(store.metadataApplicationSession(forKey: Self.key) === session)
     }
@@ -74,9 +74,9 @@ struct ImportStorePickTests {
         let store = pickingStore()
         _ = try #require(beginPick(on: store))
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: Self.key,
-            detail: read(audio: "scanned-audio-b")
+            reads: read(audio: "scanned-audio-b")
         )
 
         #expect(store.metadataApplicationSession(forKey: Self.key) == nil)
@@ -94,7 +94,7 @@ struct ImportStorePickTests {
 
     private func pickingStore() -> ImportStore {
         let store = ImportStore()
-        store.applyCandidateDetail(key: Self.key, detail: read())
+        store.showCandidate(key: Self.key, reads: read())
         return store
     }
 
@@ -110,7 +110,7 @@ struct ImportStorePickTests {
 
     private func read(
         audio: String = ImportStorePickTests.audio
-    ) -> BridgeImportCandidateDetail {
-        MappingFixtures.detail(mapping: nil, audioIdentity: audio)
+    ) -> MappingFixtures.CandidateReads {
+        MappingFixtures.reads(mapping: nil, audioIdentity: audio)
     }
 }

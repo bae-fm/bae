@@ -369,12 +369,13 @@ extension PreviewData {
     }
 
     struct ImportPaneFixture {
-        let detail: BridgeImportCandidateDetail
+        let head: BridgeImportCandidateHead
+        let draft: BridgeCandidateDraftPane?
         var session = CandidatePaneState()
 
         @MainActor
         var candidate: Candidate {
-            var value = Candidate(detail: detail)
+            var value = Candidate(head: head, draft: draft)
             value.pane = session
             return value
         }
@@ -396,10 +397,8 @@ extension PreviewData {
         cover: BridgeCoverChoice? = nil,
         failure: BridgeError? = nil,
         session: CandidatePaneState = CandidatePaneState(),
-        placement: BridgeCandidatePanePlacement = .pending(
-            folderCheck: nil,
-            records: nil
-        ),
+        placement: BridgeCandidatePanePlacement = .pending(folderCheck: nil),
+        records: [BridgeReleaseRecord]? = nil,
         live: BridgeCandidateLiveState? = nil,
         importStatus: BridgeCandidateImportStatus? = nil,
         libraryStatus: BridgeLibraryStatus? = nil,
@@ -407,7 +406,7 @@ extension PreviewData {
         albumPeople: BridgeArtistField? = nil
     ) -> ImportPaneFixture {
         ImportPaneFixture(
-            detail: BridgeImportCandidateDetail(
+            head: BridgeImportCandidateHead(
                 candidate: folder,
                 partCount: 0,
                 actionable: true,
@@ -426,24 +425,25 @@ extension PreviewData {
                 importStatus: importStatus,
                 signals: nil,
                 stage: .drafting(
-                    draft: BridgeCandidateDraftPane(
-                        pickedLibraryStatus: libraryStatus,
-                        album: album,
-                        metadataDraft: edit,
-                        pressingOffers: pressingOffers,
-                        releaseLines: releaseLines,
-                        albumPeople: albumPeople,
-                        metadataDraftIsBlank: edit.albumTitle.isEmpty,
-                        metadataProvenance: metadataProvenance,
-                        releaseLink: releaseLink,
-                        mapping: mapping,
-                        leftOutAudio: leftOutAudio,
-                        cover: cover,
-                        failure: failure,
-                        paneFailure: nil,
-                        opensOn: .draft
-                    )
+                    failure: failure,
+                    paneFailure: nil,
+                    opensOn: .draft
                 )
+            ),
+            draft: BridgeCandidateDraftPane(
+                pickedLibraryStatus: libraryStatus,
+                album: album,
+                metadataDraft: edit,
+                pressingOffers: pressingOffers,
+                releaseLines: releaseLines,
+                albumPeople: albumPeople,
+                metadataDraftIsBlank: edit.albumTitle.isEmpty,
+                metadataProvenance: metadataProvenance,
+                releaseLink: releaseLink,
+                mapping: mapping,
+                leftOutAudio: leftOutAudio,
+                cover: cover,
+                records: records
             ),
             session: session
         )

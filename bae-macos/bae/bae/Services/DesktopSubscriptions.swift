@@ -1,24 +1,52 @@
 import BaeKit
 import Foundation
 
-/// The read behind the one selected import candidate, whose key changes on the
-/// same live query as the selection changes. Several selected candidates, or
-/// none, read nothing here: the pane that shows when the person selects several
-/// candidates reads core's selection summary instead.
+/// The two reads behind the one selected import candidate, whose key changes
+/// on the same live queries as the selection changes: where the candidate
+/// stands (its head) and what it files under (its draft). Several selected
+/// candidates, or none, read nothing here: the pane that shows when the person
+/// selects several candidates reads core's selection summary instead.
+///
+/// The pane shows a newly selected candidate whole: the observation holds the
+/// first value of each read until both have returned one for the key, hands
+/// the store the two together, and after that hands each read's values on as
+/// they come.
 @MainActor
 final class ImportSelectionObservation {
-    private let open: () -> KeyedDetailQuery<BridgeImportCandidateDetail, Data>
+    private let openHead:
+        () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>
+    private let openDraft:
+        () -> KeyedDetailQuery<BridgeCandidateDraftPane, Data>
     private let importStore: ImportStore
     private let uiStore: UiStore
-    private var reader: KeyedDetailReader<BridgeImportCandidateDetail, Data>?
+    private var headReader: KeyedDetailReader<BridgeImportCandidateHead, Data>?
+    private var draftReader: KeyedDetailReader<BridgeCandidateDraftPane, Data>?
+    /// The key the store shows a whole candidate for, once both reads of it
+    /// have returned.
+    private var shown: Data?
+    /// The first values of the candidate selected now, while a read of it has
+    /// yet to return.
+    private var arriving = FirstValues()
+
+    /// The first value each read returned for the key selected now.
+    private struct FirstValues {
+        var head: BridgeImportCandidateHead?
+        var draft: BridgeCandidateDraftPane?
+        /// Whether the draft read has returned, which a candidate with no
+        /// draft answers with no value.
+        var draftReturned = false
+    }
 
     init(
-        open:
-            @escaping () -> KeyedDetailQuery<BridgeImportCandidateDetail, Data>,
+        openHead:
+            @escaping () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>,
+        openDraft:
+            @escaping () -> KeyedDetailQuery<BridgeCandidateDraftPane, Data>,
         importStore: ImportStore,
         uiStore: UiStore
     ) {
-        self.open = open
+        self.openHead = openHead
+        self.openDraft = openDraft
         self.importStore = importStore
         self.uiStore = uiStore
     }
@@ -29,8 +57,17 @@ final class ImportSelectionObservation {
         uiStore: UiStore
     ) {
         self.init(
-            open: {
-                let subscription = appHandle.subscribeImportCandidate()
+            openHead: {
+                let subscription = appHandle.subscribeImportCandidateHead()
+                return KeyedDetailQuery(
+                    setId: { try subscription.setId(id: $0) },
+                    values: PulledValues(subscription) {
+                        KeyedDetailDelivery(id: $0.id, value: $0.value)
+                    }
+                )
+            },
+            openDraft: {
+                let subscription = appHandle.subscribeImportCandidateDraft()
                 return KeyedDetailQuery(
                     setId: { try subscription.setId(id: $0) },
                     values: PulledValues(subscription) {
@@ -45,27 +82,32 @@ final class ImportSelectionObservation {
 
     /// Read `single`, the one selected candidate, or nothing.
     func selectionChanged(single: Data?) {
-        guard single != reader?.id else { return }
-        if let previous = reader?.id {
-            importStore.selectedCandidates.removeValue(forKey: previous)
-        }
+        guard single != headReader?.id else { return }
+        shown = nil
+        arriving = FirstValues()
         guard let single else {
-            reader?.close()
-            reader = nil
+            importStore.selectedCandidates.removeAll()
+            headReader?.close()
+            draftReader?.close()
+            headReader = nil
+            draftReader = nil
             return
         }
-        let reader = reader ?? makeReader()
-        self.reader = reader
-        reader.show(single)
+        let head = headReader ?? makeHeadReader()
+        let draft = draftReader ?? makeDraftReader()
+        headReader = head
+        draftReader = draft
+        head.show(single)
+        draft.show(single)
     }
 
-    private func makeReader() -> KeyedDetailReader<
-        BridgeImportCandidateDetail, Data
+    private func makeHeadReader() -> KeyedDetailReader<
+        BridgeImportCandidateHead, Data
     > {
         KeyedDetailReader(
-            open: open,
-            onValue: { [weak self] key, detail in
-                self?.deliver(detail, key: key)
+            open: openHead,
+            onValue: { [weak self] key, head in
+                self?.deliver(head: head, key: key)
             },
             onError: { [weak self] _, error in
                 self?.uiStore.showError(error)
@@ -73,15 +115,55 @@ final class ImportSelectionObservation {
         )
     }
 
-    private func deliver(_ detail: BridgeImportCandidateDetail?, key: Data) {
-        guard let detail else {
+    private func makeDraftReader() -> KeyedDetailReader<
+        BridgeCandidateDraftPane, Data
+    > {
+        KeyedDetailReader(
+            open: openDraft,
+            onValue: { [weak self] key, draft in
+                self?.deliver(draft: draft, key: key)
+            },
+            onError: { [weak self] _, error in
+                self?.uiStore.showError(error)
+            }
+        )
+    }
+
+    private func deliver(head: BridgeImportCandidateHead?, key: Data) {
+        guard let head else {
             // The key names no scanned folder any more: a pick made on it has
             // nothing left to claim, and core took it out of the selection in
             // the write that removed it.
             importStore.cancelMetadataApplication(forKey: key)
             return
         }
-        importStore.applyCandidateDetail(key: key, detail: detail)
+        if shown == key {
+            importStore.applyCandidateHead(key: key, head: head)
+        }
+        else {
+            arriving.head = head
+            showIfWhole(key: key)
+        }
+    }
+
+    private func deliver(draft: BridgeCandidateDraftPane?, key: Data) {
+        if shown == key {
+            importStore.applyCandidateDraft(key: key, draft: draft)
+        }
+        else {
+            arriving.draft = draft
+            arriving.draftReturned = true
+            showIfWhole(key: key)
+        }
+    }
+
+    /// Hand the store the candidate once both reads have returned a value
+    /// for it.
+    private func showIfWhole(key: Data) {
+        guard let head = arriving.head, arriving.draftReturned else { return }
+        importStore.showCandidate(key: key, head: head, draft: arriving.draft)
+        shown = key
+        arriving = FirstValues()
     }
 }
 

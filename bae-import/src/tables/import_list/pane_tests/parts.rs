@@ -681,7 +681,7 @@ async fn another_folder_s_draft_link_failures_and_skip_leave_the_pane_s_read_unm
     );
     library_album(&db, "Elsewhere", "2026-01-01T00:00:00Z", elsewhere).await;
     let generation = tables.begin_folder_scan(&root, crate::VolumeKind::Local).await.unwrap();
-    let mut live = tables.subscribe_import_candidate(Some(shown.key()));
+    let mut live = tables.subscribe_import_candidate_head(Some(shown.key()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     let other = crate::CandidateKey::folder(&folder_below(&root, "Other"));

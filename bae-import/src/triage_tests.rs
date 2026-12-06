@@ -2,27 +2,6 @@ use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::catalog::LookupCatalog;
 
-/// The pane states the found release's failed check while identification's
-/// pick or nobody's draft stands; a person's or the tags' valid draft is
-/// their answer and states none.
-#[test]
-fn a_person_s_draft_states_no_folder_check() {
-    let check = Some(FolderCheck::SourceTracksUnknown);
-    for (author, draft_valid, stated) in [
-        (MetadataAuthor::Identification, true, check.clone()),
-        (MetadataAuthor::Nobody, false, check.clone()),
-        (MetadataAuthor::Person, false, check.clone()),
-        (MetadataAuthor::Person, true, None),
-        (MetadataAuthor::Prefill, true, None),
-    ] {
-        assert_eq!(
-            stated_folder_check(author, draft_valid, check.clone()),
-            stated,
-            "{author:?}, valid: {draft_valid}"
-        );
-    }
-}
-
 /// The records a pick's documents describe a release in, as the reader
 /// of those documents hands them over.
 fn described_in() -> Vec<bae_catalogs::records::ReleaseRecord> {

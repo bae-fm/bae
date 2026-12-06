@@ -240,12 +240,14 @@ impl ImportServices {
 
 #[cfg(desktop)]
 pub use apply_steps::{CatalogApplyId, CatalogApplyStep, CatalogApplySteps};
+#[cfg(all(desktop, any(test, feature = "test-utils")))]
+pub use candidate_detail::ImportCandidateDetail;
 #[cfg(desktop)]
 pub(crate) use candidate_detail::ListedRelease;
 #[cfg(desktop)]
 pub use candidate_detail::{
     CandidateDraftPane, CandidateImportStatus, CandidatePanePlacement, CandidateStage,
-    ImportCandidateDetail, LeftOutAudio, PaneFile, PaneFileRole, PaneFiles,
+    ImportCandidateHead, LeftOutAudio, PaneFile, PaneFileRole, PaneFiles,
 };
 #[cfg(desktop)]
 pub use candidate_key::CandidateKey;

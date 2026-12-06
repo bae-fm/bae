@@ -116,6 +116,7 @@ pub(super) use rows::stored_verdict_view;
 pub use rows::DbImportCandidateState;
 pub(super) use seed_rows::{ensure_candidate_state, forget_at_or_below, restart_state_on};
 pub(super) use signal_rows::file_evidence_of_json;
+pub(crate) use signal_rows::pane_signals_of;
 use signal_rows::{delete_signals, store_signals};
 #[cfg(test)]
 pub(crate) use standing_rows::plant_facts_on;
@@ -125,6 +126,7 @@ pub(crate) use standing_rows::ImportClaim;
 pub(crate) use standing_rows::StandingColumn;
 pub(crate) use standing_rows::{load_standing_on, standing_of};
 pub(crate) use stored_verdict_read::current_state_and_cards_of;
+pub(crate) use verdict_rows::folder_check_of;
 pub use verdict_rows::{DbCandidateIdentifyResult, NewImportCandidateVerdict, VerdictPick};
 // The source releases' tests store a run's releases as a release run does.
 #[cfg(test)]

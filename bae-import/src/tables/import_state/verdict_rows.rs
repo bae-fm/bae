@@ -634,6 +634,19 @@ pub(super) fn outcome_of(
     Ok((RunOutcome::Answered(verdict), kept_own_draft))
 }
 
+/// The check against the folder that a found verdict declined for, from the
+/// `declined` column a decision read returns and the medium conflict the
+/// verdict stores beside it; `None` for no check.
+pub(crate) fn folder_check_of(
+    check: Option<&str>,
+    medium_conflict: Option<String>,
+) -> Result<Option<FolderCheck>, DbError> {
+    let Some(check) = check else {
+        return Ok(None);
+    };
+    Ok(declined_of(check, medium_conflict_of(medium_conflict)?)?.folder_check())
+}
+
 /// The stored medium conflict of a verdict row.
 pub(super) fn medium_conflict_of(
     kind: Option<String>,

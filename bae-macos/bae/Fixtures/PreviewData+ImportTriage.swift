@@ -516,23 +516,22 @@ extension PreviewData {
     static func panePlacement(
         of row: BridgeTriageRow
     ) -> BridgeCandidatePanePlacement {
-        let records: [BridgeReleaseRecord]? =
-            switch row.reading {
-            case .identified(_, let records),
-                .identifiedAlbum(_, let records):
-                records
-            case .prefilled, .unidentified: nil
-            }
-        return switch row.placement {
+        switch row.placement {
         case .pending:
-            .pending(
-                folderCheck: importTabFolderChecks[row.candidateKey],
-                records: records
-            )
+            .pending(folderCheck: importTabFolderChecks[row.candidateKey])
         case .failed:
-            .pending(folderCheck: nil, records: records)
-        case .skipped: .skipped(records: records)
+            .pending(folderCheck: nil)
+        case .skipped: .skipped
         case .done: .done
+        }
+    }
+
+    /// The catalogs the pane states for a shot candidate, from its list row.
+    static func paneRecords(of row: BridgeTriageRow) -> [BridgeReleaseRecord]? {
+        switch row.reading {
+        case .identified(_, let records), .identifiedAlbum(_, let records):
+            records
+        case .prefilled, .unidentified: nil
         }
     }
 
@@ -551,6 +550,8 @@ extension PreviewData {
         for var candidate in importTabCandidates {
             candidate.placement = rows[candidate.key]
                 .map(panePlacement(of:))
+            candidate.draft?.records = rows[candidate.key]
+                .flatMap(paneRecords(of:))
             candidate.live = rows[candidate.key]?.live.paneFixtureState
             store.selectedCandidates[candidate.key] = candidate
         }

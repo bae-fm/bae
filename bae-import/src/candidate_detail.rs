@@ -1,15 +1,15 @@
-//! One candidate as its pane shows it: the folder and its files, the draft
-//! and where it came from, what identification and an import say about it,
-//! and the stage its live standing puts it at.
+//! One candidate as its pane shows it, in the two things the pane reads: the
+//! head, where the candidate stands (its folder and files, what identification
+//! and an import say about it, and the stage its live standing puts it at),
+//! and the draft, what it files under.
 
 use super::cover_art::CoverChoice;
 use super::folder_scanner::FolderCandidate;
 use super::mapping::MappingTable;
 use super::triage::{CandidateLiveState, TriageImportStatus};
 use super::types::{MetadataProvenance, RawReleaseEdit, ReleaseLink};
-use super::{FileEvidence, ImportFailure, ImportedRelease};
+use super::{ImportFailure, ImportedRelease};
 use bae_identify::signals::PaneSignals;
-use bae_identify::IdentifyStateView;
 use bae_records::LibraryStatus;
 
 /// The candidate's files as its pane lists them. The pane's files statement
@@ -83,8 +83,8 @@ pub(crate) struct ListedRelease {
 
 /// Where the queue places the candidate a pane shows, with what the pane
 /// states beside it. A Done candidate's pane is the library release it became,
-/// so it carries nothing the candidate's draft says: the folder check and the
-/// catalogs of the linked release are a queued candidate's alone.
+/// so it carries nothing the candidate's draft says: the folder check is a
+/// queued candidate's alone.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CandidatePanePlacement {
     /// In Pending.
@@ -93,14 +93,8 @@ pub enum CandidatePanePlacement {
         /// not pass, stated beside its Import: the one the candidate's
         /// stored verdict decides on.
         folder_check: Option<bae_identify::FolderCheck>,
-        /// Every catalog the linked release is described in, in the order
-        /// surfaces list catalogs; `None` for a candidate linked to no
-        /// release.
-        records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
     },
-    /// Skipped, with every catalog the linked release is described in, as
-    /// for Pending.
-    Skipped { records: Option<Vec<bae_catalogs::records::ReleaseRecord>> },
+    Skipped,
     /// In the library.
     Done,
 }
@@ -166,11 +160,11 @@ impl CandidateImportStatus {
     }
 }
 
-/// One candidate, whole: the folder with its files, what the queue makes of
-/// it, the identify state it resumes, and its draft or the release this
-/// device imported from it.
+/// One candidate's head, as its pane reads it: the folder with its files,
+/// what the queue makes of it, where it stands, and whether this device
+/// imported a release from it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct ImportCandidateDetail {
+pub struct ImportCandidateHead {
     pub candidate: FolderCandidate,
     /// The candidate's files as the pane lists them.
     pub files: PaneFiles,
@@ -179,11 +173,6 @@ pub struct ImportCandidateDetail {
     pub part_count: u64,
     pub actionable: bool,
     pub skipped: bool,
-    /// The identify state that bae rebuilds from the verdict the tables hold
-    /// for the candidate's current file shape, with the cards and the
-    /// decision its rows hold: what the pane shows when no run is running.
-    /// `Idle` when the tables hold no verdict for that shape.
-    pub resumed_identify_state: IdentifyStateView,
     /// Where the queue places the candidate, with what the pane states beside
     /// it.
     pub placement: CandidatePanePlacement,
@@ -193,45 +182,93 @@ pub struct ImportCandidateDetail {
     /// Where the candidate's import stands for the pane: the one running now,
     /// or what the last one left in the tables.
     pub import_status: Option<CandidateImportStatus>,
-    /// The candidate's Disc IDs and barcodes that name a file of it, as its
-    /// pane's read selects them. Independent of the selected pressing; which
-    /// lookups found a result is the run's ledger's to say.
-    pub file_evidence: Vec<FileEvidence>,
     /// The signals identification settled on, or `None` before it has.
     pub signals: Option<PaneSignals>,
     pub stage: CandidateStage,
 }
 
+/// One candidate, whole, as the tests read it: its head and, unless this
+/// device imported a release from it, its draft.
+#[cfg(any(test, feature = "test-utils"))]
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImportCandidateDetail {
+    pub head: ImportCandidateHead,
+    pub draft: Option<CandidateDraftPane>,
+    /// The identify state the stored verdict stands back up as, which the
+    /// listed candidate reads.
+    pub resumed_identify_state: bae_identify::IdentifyStateView,
+    /// The Disc IDs and barcodes that name a file of the candidate, which the
+    /// listed candidate reads.
+    pub file_evidence: Vec<crate::FileEvidence>,
+    /// What the person chose the candidate's lookups use.
+    pub lookup_choices: bae_identify::LookupChoices,
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl std::ops::Deref for ImportCandidateDetail {
+    type Target = ImportCandidateHead;
+
+    fn deref(&self) -> &ImportCandidateHead {
+        &self.head
+    }
+}
+
+#[cfg(any(test, feature = "test-utils"))]
 impl ImportCandidateDetail {
     /// Whether this device imported a release from the candidate's files.
-    #[cfg(any(test, feature = "test-utils"))]
     pub fn is_added(&self) -> bool {
-        matches!(self.stage, CandidateStage::Imported { .. })
+        matches!(self.head.stage, CandidateStage::Imported { .. })
+    }
+
+    /// Where the pane opens on the candidate; the draft's when it stands
+    /// imported.
+    pub fn opens_on(&self) -> crate::MetadataPresentation {
+        match &self.head.stage {
+            CandidateStage::Drafting { opens_on, .. } => *opens_on,
+            CandidateStage::Imported { .. } => crate::MetadataPresentation::Draft,
+        }
+    }
+
+    /// The failure the pane states for its last command.
+    pub fn pane_failure(&self) -> Option<crate::PaneFailure> {
+        match &self.head.stage {
+            CandidateStage::Drafting { pane_failure, .. } => pane_failure.clone(),
+            CandidateStage::Imported { .. } => None,
+        }
+    }
+
+    /// The failure the candidate's last import attempt left.
+    pub fn failure(&self) -> Option<ImportFailure> {
+        match &self.head.stage {
+            CandidateStage::Drafting { failure, .. } => failure.clone(),
+            CandidateStage::Imported { .. } => None,
+        }
     }
 
     /// The candidate's draft and what goes with it; `None` once this device
     /// imported its files, when it holds none.
-    #[cfg(any(test, feature = "test-utils"))]
     pub fn draft(&self) -> Option<&CandidateDraftPane> {
-        match &self.stage {
-            CandidateStage::Drafting(draft) => Some(draft),
-            CandidateStage::Imported { .. } => None,
-        }
+        self.draft.as_ref()
     }
 }
 
-/// What a candidate's pane draws besides its folder: the draft an import
-/// would write, or, once this device imported the candidate's files, the
-/// library release it became, the candidate holding no draft.
+/// What a candidate's pane draws besides its folder: the failure its last
+/// attempt left, the failure of its last command and where it opens, or, once
+/// this device imported the candidate's files, the library release it became,
+/// the candidate holding no draft.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CandidateStage {
-    Drafting(Box<CandidateDraftPane>),
+    Drafting {
+        failure: Option<ImportFailure>,
+        /// The failure the pane states for its last command, when it failed.
+        pane_failure: Option<crate::PaneFailure>,
+        /// Where the pane opens on the candidate.
+        opens_on: crate::MetadataPresentation,
+    },
     /// An imported candidate's pane shows the folder's images,
     /// [`PaneFiles::images`], as its gallery, because the library release's
     /// editor lists the release's own files.
-    Imported {
-        release: ImportedRelease,
-    },
+    Imported { release: ImportedRelease },
 }
 
 /// A candidate's draft and what goes with it, as its pane draws them.
@@ -259,13 +296,8 @@ pub struct CandidateDraftPane {
     /// `None` where it takes all the folder's audio.
     pub left_out_audio: Option<LeftOutAudio>,
     pub cover: Option<CoverChoice>,
-    /// What this candidate's identification asks about: the signals its runs
-    /// leave out and the catalog numbers they look up. A control that changes
-    /// one sends the whole value back, computed from this.
-    pub lookup_choices: bae_identify::LookupChoices,
-    pub failure: Option<ImportFailure>,
-    /// The failure the pane states for its last command, when it failed.
-    pub pane_failure: Option<crate::PaneFailure>,
-    /// Where the pane opens on the candidate.
-    pub opens_on: crate::MetadataPresentation,
+    /// Every catalog the linked release is described in, in the order
+    /// surfaces list catalogs, while the candidate is actionable and linked
+    /// to a release; `None` otherwise.
+    pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
 }

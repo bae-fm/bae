@@ -421,10 +421,18 @@ impl AppHandle {
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {
-    /// An import candidate's detail, showing nothing until `set_id`.
-    pub fn subscribe_import_candidate(&self) -> Arc<crate::ImportCandidateSubscription> {
-        crate::screens::import_candidate(
-            self.services.subscribe_import_candidate(),
+    /// Where an import candidate stands, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_head(&self) -> Arc<crate::ImportCandidateHeadSubscription> {
+        crate::screens::import_candidate_head(
+            self.services.subscribe_import_candidate_head(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// An import candidate's draft, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_draft(&self) -> Arc<crate::ImportCandidateDraftSubscription> {
+        crate::screens::import_candidate_draft(
+            self.services.subscribe_import_candidate_draft(),
             self.runtime.clone(),
         )
     }

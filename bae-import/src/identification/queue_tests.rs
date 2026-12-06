@@ -636,7 +636,7 @@ async fn an_admitted_candidate_opens_on_find_online() {
     fixture.provider.hold("/discid/");
     fixture.scan(1).await;
     assert_eq!(
-        fixture.pane(&dir).await.expect("scanned").draft().unwrap().opens_on,
+        fixture.pane(&dir).await.expect("scanned").opens_on(),
         crate::MetadataPresentation::Draft,
         "a scanned candidate nobody has touched opens on its draft"
     );
@@ -645,7 +645,7 @@ async fn an_admitted_candidate_opens_on_find_online() {
     fixture.provider.wait_for_request("/discid/", 1).await;
 
     assert_eq!(
-        fixture.pane(&dir).await.expect("still scanned").draft().unwrap().opens_on,
+        fixture.pane(&dir).await.expect("still scanned").opens_on(),
         crate::MetadataPresentation::FindOnline,
         "a candidate being identified opens on the page its run reports on"
     );

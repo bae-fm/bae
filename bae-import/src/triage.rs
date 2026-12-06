@@ -10,7 +10,7 @@
 //!
 //! **Nothing here formats text.** Years, counts, durations and byte sizes cross
 //! as numbers, and a failed check against the folder crosses as its own
-//! [`FolderCheck`] variant carrying its operands, so each platform builds the
+//! [`FolderCheck`](bae_identify::FolderCheck) variant carrying its operands, so each platform builds the
 //! sentence in its own locale.
 //!
 //! **Nothing here re-judges a verdict.** The verdict's stored rows already
@@ -20,8 +20,6 @@
 
 use super::folder_scanner::FolderReleaseDecisionKey;
 use super::types::ReleaseLink;
-use super::MetadataAuthor;
-use bae_identify::FolderCheck;
 
 mod actions;
 mod model;
@@ -34,25 +32,6 @@ pub use actions::{
 pub use model::*;
 pub use selection::SelectionOffer;
 pub use standing::{BadgeTone, NeedsYouReason, PendingBadge, PendingStanding, PendingState};
-
-/// The failed check against the folder the pane states beside Import: the
-/// found release's, unless a person or the tags wrote a valid draft, which is
-/// their answer and not judged by the verdict.
-pub fn stated_folder_check(
-    author: MetadataAuthor,
-    draft_valid: bool,
-    verdict_check: Option<FolderCheck>,
-) -> Option<FolderCheck> {
-    // Spelled out: who wrote the draft decides whether the verdict judges it.
-    let answered = match author {
-        MetadataAuthor::Person | MetadataAuthor::Prefill => draft_valid,
-        MetadataAuthor::Identification | MetadataAuthor::Nobody => false,
-    };
-    if answered {
-        return None;
-    }
-    verdict_check
-}
 
 /// What the last import of a candidate left in the tables.
 ///

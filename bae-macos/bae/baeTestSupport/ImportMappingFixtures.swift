@@ -363,10 +363,16 @@ extension MappingFixtures {
         sourceAudio: nil
     )
 
-    /// The value the per-candidate read answers with for the fixture folder:
+    /// The two reads of one candidate, as the pane shows them together.
+    struct CandidateReads {
+        var head: BridgeImportCandidateHead
+        var draft: BridgeCandidateDraftPane?
+    }
+
+    /// The values the per-candidate reads answer with for the fixture folder:
     /// picked as the release above, with `mapping` as its table.
     @MainActor
-    static func detail(
+    static func reads(
         mapping: BridgeMappingTable?,
         edit: BridgeRawReleaseEdit = albumEdit,
         metadataProvenance: BridgeMetadataProvenance? = provenance,
@@ -377,17 +383,17 @@ extension MappingFixtures {
         folderName: String = "Walkthrough",
         audioIdentity: String = "empty-audio-files",
         records: [BridgeReleaseRecord] = []
-    ) -> BridgeImportCandidateDetail {
+    ) -> CandidateReads {
         let folder = sourceFolder(
             key: key,
             name: folderName,
             audioIdentity: audioIdentity
         )
-        return BridgeImportCandidateDetail(
+        let head = BridgeImportCandidateHead(
             candidate: folder,
             partCount: 0,
             actionable: true,
-            placement: .pending(folderCheck: nil, records: records),
+            placement: .pending(folderCheck: nil),
             live: BridgeCandidateLiveState(
                 import: nil,
                 actions: (metadataProvenance == nil && edit.albumTitle.isEmpty
@@ -401,31 +407,33 @@ extension MappingFixtures {
             importStatus: nil,
             signals: nil,
             stage: .drafting(
-                draft: BridgeCandidateDraftPane(
-                    pickedLibraryStatus: nil,
-                    album: .new,
-                    metadataDraft: edit,
-                    pressingOffers: PreviewData.pressingOffers,
-                    releaseLines: nil,
-                    albumPeople: nil,
-                    metadataDraftIsBlank: edit.albumTitle.isEmpty,
-                    metadataProvenance: metadataProvenance,
-                    releaseLink: releaseLink,
-                    mapping: mapping
-                        ?? BridgeMappingTable(
-                            images: [],
-                            trackSides: [],
-                            files: [],
-                            untitledTrackCount: 0
-                        ),
-                    leftOutAudio: nil,
-                    cover: nil,
-                    failure: failure,
-                    paneFailure: nil,
-                    opensOn: presentation
-                )
+                failure: failure,
+                paneFailure: nil,
+                opensOn: presentation
             )
         )
+        let draft = BridgeCandidateDraftPane(
+            pickedLibraryStatus: nil,
+            album: .new,
+            metadataDraft: edit,
+            pressingOffers: PreviewData.pressingOffers,
+            releaseLines: nil,
+            albumPeople: nil,
+            metadataDraftIsBlank: edit.albumTitle.isEmpty,
+            metadataProvenance: metadataProvenance,
+            releaseLink: releaseLink,
+            mapping: mapping
+                ?? BridgeMappingTable(
+                    images: [],
+                    trackSides: [],
+                    files: [],
+                    untitledTrackCount: 0
+                ),
+            leftOutAudio: nil,
+            cover: nil,
+            records: records
+        )
+        return CandidateReads(head: head, draft: draft)
     }
 
     private static func sourceFolder(
@@ -462,9 +470,9 @@ extension MappingFixtures {
         records: [BridgeReleaseRecord] = []
     ) -> ImportStore {
         let store = ImportStore()
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: candidateKey,
-            detail: detail(
+            reads: reads(
                 mapping: mapping,
                 edit: edit,
                 metadataProvenance: metadataProvenance,
@@ -494,5 +502,21 @@ extension MappingFixtures {
         edit.tracks = (candidate.draft?.mapping.trackRows ?? []).map(\.track)
         if case .valid = shapeReleaseEdit(raw: edit) { return true }
         return false
+    }
+}
+
+extension ImportStore {
+    /// Show the candidate the two reads describe, as the pane does once both
+    /// have returned for `key`.
+    @MainActor
+    func showCandidate(key: Data, reads: MappingFixtures.CandidateReads) {
+        showCandidate(key: key, head: reads.head, draft: reads.draft)
+    }
+}
+
+extension Candidate {
+    /// The candidate the two reads describe.
+    init(reads: MappingFixtures.CandidateReads) {
+        self.init(head: reads.head, draft: reads.draft)
     }
 }

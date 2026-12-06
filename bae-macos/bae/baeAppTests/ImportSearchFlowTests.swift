@@ -125,9 +125,9 @@ struct ImportSearchFlowMetadataApplicationTests {
             recorder.links == [MappingFixtures.link]
         }
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(mapping: nil)
+            reads: MappingFixtures.reads(mapping: nil)
         )
 
         #expect(
@@ -324,9 +324,9 @@ extension ImportSearchFlowMetadataApplicationTests {
         if let failures {
             store.onFailure = { failures.record($0) }
         }
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: nil,
                 edit: MappingFixtures.blankEdit,
                 metadataProvenance: nil,
@@ -499,19 +499,14 @@ struct ImportSearchFlowCoverSelectionTests {
     @Test("a picked candidate shows the cover core answers with")
     func aPickedCandidateShowsItsCover() throws {
         let store = ImportStore()
-        var detail = MappingFixtures.detail(
+        var reads = MappingFixtures.reads(
             mapping: MappingFixtures.thirteenFileTable
         )
         let cover = try #require(PreviewData.releaseDetailBridge.defaultCover)
-        guard case .drafting(var draft) = detail.stage else {
-            Issue.record("the fixture's candidate holds a draft")
-            return
-        }
-        draft.cover = cover
-        detail.stage = .drafting(draft: draft)
-        store.applyCandidateDetail(
+        reads.draft?.cover = cover
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: detail
+            reads: reads
         )
 
         let seeded = try #require(

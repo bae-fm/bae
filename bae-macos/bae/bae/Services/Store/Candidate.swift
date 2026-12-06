@@ -23,11 +23,11 @@ enum CandidateFolders: Equatable {
 
     /// The candidate's read counts its parts in SQL, and a count of 0 means
     /// one folder.
-    init(detail: BridgeImportCandidateDetail) {
+    init(head: BridgeImportCandidateHead) {
         self =
-            detail.partCount == 0
-            ? .one(folderPath: detail.candidate.folderPath)
-            : .several(parts: detail.candidate.parts)
+            head.partCount == 0
+            ? .one(folderPath: head.candidate.folderPath)
+            : .several(parts: head.candidate.parts)
     }
 }
 
@@ -260,21 +260,26 @@ struct Candidate: Equatable, Identifiable {
 
     /// Dynamic — mutated by the import-candidate projection or by views.
     var files: BridgeCandidateFiles
-    /// Everything the pane draws, as core reads it back for this key: the
-    /// metadata draft and provenance, mapping table, cover, and the
-    /// last failed import. `nil` for a re-identify session, which has no
-    /// folder. The app makes each folder candidate from its read, and only a
-    /// fixture makes one without it.
+    /// Where this candidate stands, as core reads it back for this key: its
+    /// placement, what runs for it, where its import stands, the failure of
+    /// its last import and command, and where the pane opens. `nil` for a
+    /// re-identify session, which has no folder. The app makes each folder
+    /// candidate from its reads, and only a fixture makes one without them.
     ///
     /// The pane keeps no copy of any of it. A control writes through the
     /// importer, core commits, and the next value of this lands here.
-    var detail: BridgeImportCandidateDetail?
+    var head: BridgeImportCandidateHead?
+    /// The candidate's draft and what goes with it, as core reads it back for
+    /// this key: the metadata draft and provenance, mapping table, cover and
+    /// linked records. `nil` for a re-identify session, and once this device
+    /// imported the candidate's files, when it holds none.
+    var draft: BridgeCandidateDraftPane?
     /// Where the queue places this candidate, with what the pane states
     /// beside it — read by key alongside the folder. `nil` for a re-identify
     /// session, which has no scanned folder and so no place in the queue.
     var placement: BridgeCandidatePanePlacement?
     /// What is running for this candidate right now and the commands it
-    /// offers with it, read with its detail. `nil` for a re-identify session.
+    /// offers with it, read with its head. `nil` for a re-identify session.
     var live: BridgeCandidateLiveState?
     /// What the pane holds of this candidate while it shows it.
     var pane = CandidatePaneState()
@@ -284,8 +289,8 @@ struct Candidate: Equatable, Identifiable {
     var panePosition: CandidatePanePosition {
         CandidatePanePosition(
             presentation: pane.presentation
-                ?? draft.map {
-                    CandidateMetadataPresentation(bridge: $0.opensOn)
+                ?? opensOn.map {
+                    CandidateMetadataPresentation(bridge: $0)
                 } ?? .draft,
             findOnlineSection: pane.findOnlineSection
         )
@@ -299,7 +304,7 @@ struct Candidate: Equatable, Identifiable {
     var search: CandidateSearchState { pane.search }
     /// The last command this pane ran, when it failed, as core stored it.
     /// Shown in the banner until the pane's next command clears it.
-    var error: String? { draft?.paneFailure?.line }
+    var error: String? { paneFailure?.line }
 
     var id: Data {
         key
@@ -307,7 +312,7 @@ struct Candidate: Equatable, Identifiable {
 
     /// Where this candidate's import stands for the pane: running now, or
     /// what the last one left.
-    var importStatus: BridgeCandidateImportStatus? { detail?.importStatus }
+    var importStatus: BridgeCandidateImportStatus? { head?.importStatus }
     /// Each folder's path, as coven's bytes for it; none for a library
     /// release being identified again.
     var sourceFolderPaths: [Data] {
@@ -332,18 +337,35 @@ struct Candidate: Equatable, Identifiable {
         files = folder.files
     }
 
-    /// One read of a selected candidate: the folder, and where the queue
-    /// places it.
+    /// The reads of a selected candidate: the folder with where the queue
+    /// places it, and its draft.
     init(
-        detail: BridgeImportCandidateDetail
+        head: BridgeImportCandidateHead,
+        draft: BridgeCandidateDraftPane?
     ) {
         self.init(
-            folder: detail.candidate,
-            folders: CandidateFolders(detail: detail)
+            folder: head.candidate,
+            folders: CandidateFolders(head: head)
         )
-        placement = detail.placement
-        live = detail.live
-        self.detail = detail
+        placement = head.placement
+        live = head.live
+        self.head = head
+        self.draft = draft
+    }
+
+    /// The candidate's next head, which leaves its draft and the pane's own
+    /// state as they were.
+    mutating func apply(head: BridgeImportCandidateHead) {
+        self = Candidate(head: head, draft: draft, pane: pane)
+    }
+
+    private init(
+        head: BridgeImportCandidateHead,
+        draft: BridgeCandidateDraftPane?,
+        pane: CandidatePaneState
+    ) {
+        self.init(head: head, draft: draft)
+        self.pane = pane
     }
 
     /// Construct a re-identify candidate. The release already lives in the
@@ -370,19 +392,11 @@ struct Candidate: Equatable, Identifiable {
         )
     }
 
-    /// The candidate's draft and what goes with it; `nil` until the first
-    /// read answers, and once this device imported its files, when it holds
-    /// none.
-    var draft: BridgeCandidateDraftPane? {
-        guard case .drafting(let draft) = detail?.stage else { return nil }
-        return draft
-    }
-
     /// The folder's images, once this device imported its files: the
     /// gallery the imported folder's pane shows beside the library release;
     /// `nil` before then and when the folder holds no image.
     var importedImages: [BridgeMappingImage]? {
-        guard case .imported(_, let images) = detail?.stage else { return nil }
+        guard case .imported(_, let images) = head?.stage else { return nil }
         return images
     }
 
@@ -394,7 +408,27 @@ struct Candidate: Equatable, Identifiable {
     /// The last import of this candidate that failed, as it survives a
     /// relaunch.
     var failure: BridgeError? {
-        draft?.failure
+        guard case .drafting(let failure, _, _) = head?.stage else {
+            return nil
+        }
+        return failure
+    }
+
+    /// The failure of the last command the pane ran, as core stored it.
+    var paneFailure: BridgePaneFailure? {
+        guard case .drafting(_, let paneFailure, _) = head?.stage else {
+            return nil
+        }
+        return paneFailure
+    }
+
+    /// Where core says the pane opens on this candidate; `nil` once this
+    /// device imported its files.
+    var opensOn: BridgeMetadataPresentation? {
+        guard case .drafting(_, _, let opensOn) = head?.stage else {
+            return nil
+        }
+        return opensOn
     }
 
     /// Whether the applied external release is already in the library.
@@ -405,10 +439,7 @@ struct Candidate: Equatable, Identifiable {
     /// Every catalog that describes the release the candidate is linked
     /// to, in the order core lists them; `nil` while it is linked to none.
     var records: [BridgeReleaseRecord]? {
-        switch placement {
-        case .pending(_, let records), .skipped(let records): records
-        case .done, nil: nil
-        }
+        draft?.records
     }
 
     /// The tab the queue places this candidate on.
@@ -424,7 +455,7 @@ struct Candidate: Equatable, Identifiable {
     /// The check against the folder this candidate's found release did not
     /// pass, stated beside its Import.
     var folderCheck: BridgeFolderCheck? {
-        guard case .pending(let folderCheck, _) = placement else { return nil }
+        guard case .pending(let folderCheck) = placement else { return nil }
         return folderCheck
     }
 
@@ -442,6 +473,6 @@ struct Candidate: Equatable, Identifiable {
     /// The signals identification settled on for this candidate's files, as
     /// its stored row carries them.
     var settledSignals: Signals? {
-        detail?.signals.map(Signals.init(bridge:))
+        head?.signals.map(Signals.init(bridge:))
     }
 }

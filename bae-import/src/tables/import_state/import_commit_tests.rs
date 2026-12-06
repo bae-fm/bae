@@ -468,7 +468,7 @@ async fn an_import_reads_as_importing_until_its_release_is_written() {
     // The pane reads where the candidate stands and whether this device
     // imported it in one read; it is followed beside the list so no read of
     // it is passed over.
-    let mut pane = fixture.import.subscribe_candidate(Some(key.clone()));
+    let mut pane = fixture.import.subscribe_candidate_head(Some(key.clone()));
     pane.next_inline().await.expect("the query stays open").result.unwrap();
     let pane_saw_both = bae_util::test_spawn::task(async move {
         loop {
@@ -479,7 +479,7 @@ async fn an_import_reads_as_importing_until_its_release_is_written() {
                 .result
                 .unwrap()
                 .expect("the candidate stays stored");
-            if detail.is_added() {
+            if matches!(detail.stage, crate::CandidateStage::Imported { .. }) {
                 return detail.live.facts.importing();
             }
         }

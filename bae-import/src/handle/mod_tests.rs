@@ -788,7 +788,7 @@ pub(super) async fn standing(
     handle: &ImportServiceHandle,
     key: &crate::CandidateKey,
 ) -> PendingStanding {
-    pane(handle, key).await.live.standing.expect("the candidate is on Found")
+    pane(handle, key).await.live.standing.clone().expect("the candidate is on Found")
 }
 
 /// The fixture candidate, picked as `release_id`.

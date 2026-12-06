@@ -319,7 +319,7 @@ async fn a_settled_pick_that_asks_nothing_opens_the_pane_on_the_draft() {
 
     assert_eq!(fixture.judgement_for(&dir).await, (true, None));
     assert_eq!(
-        fixture.pane(&dir).await.expect("the candidate reads back").draft().unwrap().opens_on,
+        fixture.pane(&dir).await.expect("the candidate reads back").opens_on(),
         crate::MetadataPresentation::Draft
     );
 }
@@ -348,7 +348,7 @@ async fn a_settled_pick_that_asks_something_opens_the_pane_on_find_online() {
         (false, Some(bae_identify::FolderCheck::SourceTracksUnknown))
     );
     assert_eq!(
-        fixture.pane(&dir).await.expect("the candidate reads back").draft().unwrap().opens_on,
+        fixture.pane(&dir).await.expect("the candidate reads back").opens_on(),
         crate::MetadataPresentation::FindOnline
     );
 }

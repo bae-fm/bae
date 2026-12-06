@@ -11,7 +11,7 @@ use bae_diagnostics::{UiError, UiErrorCategory};
 #[tokio::test(flavor = "multi_thread")]
 async fn a_picked_candidate_opens_on_the_draft() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
-    assert_eq!(pane(&handle, &key).await.draft().unwrap().opens_on, MetadataPresentation::Draft);
+    assert_eq!(pane(&handle, &key).await.opens_on(), MetadataPresentation::Draft);
     shut_down(handle).await;
 }
 
@@ -45,7 +45,7 @@ async fn a_pane_command_s_failure_is_stored_until_the_next_command() {
         .unwrap();
     assert_eq!(failed, PaneOutcome::Failed);
     assert_eq!(
-        pane(&handle, &key).await.draft().unwrap().pane_failure,
+        pane(&handle, &key).await.pane_failure(),
         Some(PaneFailure {
             command: PaneCommand::ReadFileTags,
             error: UiError::diagnostic(
@@ -60,7 +60,7 @@ async fn a_pane_command_s_failure_is_stored_until_the_next_command() {
         .await
         .unwrap();
     assert_eq!(done, PaneOutcome::Done);
-    assert_eq!(pane(&handle, &key).await.draft().unwrap().pane_failure, None);
+    assert_eq!(pane(&handle, &key).await.pane_failure(), None);
     shut_down(handle).await;
 }
 

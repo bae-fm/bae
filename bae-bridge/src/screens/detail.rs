@@ -140,8 +140,13 @@ impl DetailValue for crate::types::BridgeWorkDetail {
 }
 
 #[cfg(desktop)]
-impl DetailValue for crate::types::BridgeImportCandidateDetail {
-    type Core = bae_import::ImportCandidateDetail;
+impl DetailValue for crate::types::BridgeImportCandidateHead {
+    type Core = bae_import::ImportCandidateHead;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeCandidateDraftPane {
+    type Core = bae_import::CandidateDraftPane;
 }
 
 #[cfg(desktop)]
@@ -186,12 +191,22 @@ detail_subscription! {
 
 detail_subscription! {
     #[cfg(desktop)]
-    object: ImportCandidateSubscription,
-    built by import_candidate,
-    snapshot: BridgeImportCandidateSnapshot,
-    value: crate::types::BridgeImportCandidateDetail,
+    object: ImportCandidateHeadSubscription,
+    built by import_candidate_head,
+    snapshot: BridgeImportCandidateHeadSnapshot,
+    value: crate::types::BridgeImportCandidateHead,
     id: Vec<u8> = bae_import::CandidateKey,
     read: bae_app::live_reads::LiveImportCandidate,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateDraftSubscription,
+    built by import_candidate_draft,
+    snapshot: BridgeImportCandidateDraftSnapshot,
+    value: crate::types::BridgeCandidateDraftPane,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateDraft,
 }
 
 detail_subscription! {

@@ -137,9 +137,9 @@ extension ImportMetadataSourceTests {
                 .metadataPresentation == .findOnline
         )
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: nil,
                 edit: MappingFixtures.blankEdit,
                 metadataProvenance: nil,
@@ -316,9 +316,9 @@ struct ImportFileTagsRepeatabilityTests {
             try await Wait.until {
                 recorder.fileTagApplications.count == applications
             }
-            store.applyCandidateDetail(
+            store.showCandidate(
                 key: key,
-                detail: MappingFixtures.detail(
+                reads: MappingFixtures.reads(
                     mapping: MappingFixtures.fileTagsTable,
                     metadataProvenance: .fileMetadata
                 )
@@ -454,7 +454,7 @@ struct ImportMetadataCardLayoutTests {
             draftIsBlank
             ? MappingFixtures.blankEdit : PreviewData.confirmEditValues
         let candidate = Candidate(
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.thirteenFileTable,
                 edit: editValues,
                 metadataProvenance: provenance

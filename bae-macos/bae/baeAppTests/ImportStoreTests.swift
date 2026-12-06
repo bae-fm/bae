@@ -73,57 +73,60 @@ func identifiedRow(
     )
 }
 
-private func detail(
+private func reads(
     folderPath: Data,
     watchedFolderPath: Data,
     name: String,
     skipped: Bool = false,
     cover: BridgeCoverChoice? = nil,
     presentation: BridgeMetadataPresentation = .draft
-) -> BridgeImportCandidateDetail {
-    BridgeImportCandidateDetail(
-        candidate: bridgeFolder(
-            folderPath: folderPath,
-            watchedFolderPath: watchedFolderPath,
-            name: name,
-            skipped: skipped
-        ),
-        partCount: 0,
-        actionable: true,
-        placement: .pending(folderCheck: nil, records: nil),
-        live: BridgeCandidateLiveState(
-            import: nil,
-            actions: [
-                .import, .identify, .resetToFileMetadata, .clearMetadata,
-                .skip,
-            ],
-            needsYou: nil
-        ),
-        importStatus: nil,
-        signals: nil,
-        stage: .drafting(
-            draft: BridgeCandidateDraftPane(
-                pickedLibraryStatus: nil,
-                album: .new,
-                metadataDraft: MappingFixtures.albumEdit,
-                pressingOffers: PreviewData.pressingOffers,
-                releaseLines: nil,
-                albumPeople: nil,
-                metadataDraftIsBlank: false,
-                metadataProvenance: MappingFixtures.provenance,
-                releaseLink: MappingFixtures.releaseLink,
-                mapping: BridgeMappingTable(
-                    images: [],
-                    trackSides: [],
-                    files: [],
-                    untitledTrackCount: 0
-                ),
-                leftOutAudio: nil,
-                cover: cover,
+) -> MappingFixtures.CandidateReads {
+    MappingFixtures.CandidateReads(
+        head: BridgeImportCandidateHead(
+            candidate: bridgeFolder(
+                folderPath: folderPath,
+                watchedFolderPath: watchedFolderPath,
+                name: name,
+                skipped: skipped
+            ),
+            partCount: 0,
+            actionable: true,
+            placement: .pending(folderCheck: nil),
+            live: BridgeCandidateLiveState(
+                import: nil,
+                actions: [
+                    .import, .identify, .resetToFileMetadata, .clearMetadata,
+                    .skip,
+                ],
+                needsYou: nil
+            ),
+            importStatus: nil,
+            signals: nil,
+            stage: .drafting(
                 failure: nil,
                 paneFailure: nil,
                 opensOn: presentation
             )
+        ),
+        draft: BridgeCandidateDraftPane(
+            pickedLibraryStatus: nil,
+            album: .new,
+            metadataDraft: MappingFixtures.albumEdit,
+            pressingOffers: PreviewData.pressingOffers,
+            releaseLines: nil,
+            albumPeople: nil,
+            metadataDraftIsBlank: false,
+            metadataProvenance: MappingFixtures.provenance,
+            releaseLink: MappingFixtures.releaseLink,
+            mapping: BridgeMappingTable(
+                images: [],
+                trackSides: [],
+                files: [],
+                untitledTrackCount: 0
+            ),
+            leftOutAudio: nil,
+            cover: cover,
+            records: nil
         )
     )
 }
@@ -135,9 +138,9 @@ struct ImportStoreCandidateDetailTests {
     func installsTheRead() throws {
         let store = ImportStore()
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: Data("/w1/a".utf8),
-            detail: detail(
+            reads: reads(
                 folderPath: Data("/w1/a".utf8),
                 watchedFolderPath: Data("/w1".utf8),
                 name: "A"
@@ -146,7 +149,7 @@ struct ImportStoreCandidateDetailTests {
 
         let read = try #require(store.selectedCandidates[Data("/w1/a".utf8)])
         #expect(read.displayName == "A")
-        #expect(read.placement == .pending(folderCheck: nil, records: nil))
+        #expect(read.placement == .pending(folderCheck: nil))
         #expect(read.importStatus == nil)
     }
 
@@ -154,19 +157,18 @@ struct ImportStoreCandidateDetailTests {
     @Test("a re-read replaces the candidate with what the read says")
     func reReadReplacesCandidate() throws {
         let store = ImportStore()
-        let existing = Candidate(
-            detail: detail(
-                folderPath: Data("/w1/a".utf8),
-                watchedFolderPath: Data("/w1".utf8),
-                name: "A"
-            )
+        let first = reads(
+            folderPath: Data("/w1/a".utf8),
+            watchedFolderPath: Data("/w1".utf8),
+            name: "A"
         )
+        let existing = Candidate(head: first.head, draft: first.draft)
         store.selectedCandidates[Data("/w1/a".utf8)] = existing
 
         // Same key, renamed and skipped, and where the pane opens moved on.
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: Data("/w1/a".utf8),
-            detail: detail(
+            reads: reads(
                 folderPath: Data("/w1/a".utf8),
                 watchedFolderPath: Data("/w1".utf8),
                 name: "A-renamed",
@@ -189,9 +191,9 @@ struct ImportStoreCandidateDetailTests {
     @Test("a read that opens the pane on the draft moves it there")
     func aReadOnTheDraftMovesThePane() throws {
         let store = ImportStore()
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: Data("/w1/a".utf8),
-            detail: detail(
+            reads: reads(
                 folderPath: Data("/w1/a".utf8),
                 watchedFolderPath: Data("/w1".utf8),
                 name: "A",
@@ -203,9 +205,9 @@ struct ImportStoreCandidateDetailTests {
                 .metadataPresentation == .findOnline
         )
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: Data("/w1/a".utf8),
-            detail: detail(
+            reads: reads(
                 folderPath: Data("/w1/a".utf8),
                 watchedFolderPath: Data("/w1".utf8),
                 name: "A",
@@ -228,20 +230,20 @@ struct ImportStoreCandidateDetailTests {
         let store = ImportStore()
         let key = Data("/w1/a".utf8)
         let read = {
-            detail(
+            reads(
                 folderPath: key,
                 watchedFolderPath: Data("/w1".utf8),
                 name: "A",
                 presentation: .draft
             )
         }
-        store.applyCandidateDetail(key: key, detail: read())
+        store.showCandidate(key: key, reads: read())
         store.movePane(.search, forKey: key)
         var typed = CandidateSearchState()
         typed.searchArtist = "Artist Name"
         store.commitSearchForm(typed, forKey: key)
 
-        store.applyCandidateDetail(key: key, detail: read())
+        store.showCandidate(key: key, reads: read())
 
         let shown = try #require(store.selectedCandidates[key])
         #expect(
@@ -254,7 +256,7 @@ struct ImportStoreCandidateDetailTests {
         #expect(shown.search == typed)
 
         store.selectedCandidates.removeValue(forKey: key)
-        store.applyCandidateDetail(key: key, detail: read())
+        store.showCandidate(key: key, reads: read())
         let reopened = try #require(store.selectedCandidates[key])
         #expect(reopened.metadataPresentation == .draft)
         #expect(reopened.search == CandidateSearchState())
@@ -268,9 +270,9 @@ struct ImportStoreCandidateDetailTests {
         for opensOn in [BridgeMetadataPresentation.draft, .findOnline] {
             let store = ImportStore()
             let key = Data("/w1/a".utf8)
-            store.applyCandidateDetail(
+            store.showCandidate(
                 key: key,
-                detail: detail(
+                reads: reads(
                     folderPath: key,
                     watchedFolderPath: Data("/w1".utf8),
                     name: "A",
@@ -325,9 +327,9 @@ struct ImportStoreSidebarCoverTests {
                 ),
                 cover: choice.image
             )
-            store.applyCandidateDetail(
+            store.showCandidate(
                 key: key,
-                detail: detail(
+                reads: reads(
                     folderPath: key,
                     watchedFolderPath: Data("/w".utf8),
                     name: "Subject",

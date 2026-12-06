@@ -68,11 +68,14 @@ async fn the_import_pane_first_selection() {
     let work = test_library.store().track_work_for_test().await.unwrap();
     work.take();
     let started = Instant::now();
-    let mut pane = services.subscribe_import_candidate_query_for_test();
-    tokio::time::timeout(SETTLE, pane.next_inline())
-        .await
-        .expect("the pane's first read")
-        .expect("the pane's query runs");
+    let mut pane = services.subscribe_import_candidate_head_query_for_test();
+    let mut draft = services.subscribe_import_candidate_draft_query_for_test();
+    tokio::time::timeout(SETTLE, async {
+        pane.next_inline().await.expect("the pane's head query runs");
+        draft.next_inline().await.expect("the pane's draft query runs");
+    })
+    .await
+    .expect("the pane's first read");
     report("first_selection.import_pane.open", started.elapsed(), &work.take());
 
     for (metric, candidate) in [("first", 0), ("second", 1)] {
@@ -80,15 +83,9 @@ async fn the_import_pane_first_selection() {
         work.take();
         let started = Instant::now();
         pane.requests().set(Some(key.clone())).unwrap();
+        draft.requests().set(Some(key.clone())).unwrap();
         tokio::time::timeout(SETTLE, async {
-            loop {
-                let event = pane.next_inline().await.expect("the pane's query runs");
-                if event.request.as_ref() == Some(&key)
-                    && event.result.expect("the pane reads").is_some()
-                {
-                    break;
-                }
-            }
+            tokio::join!(shown(&mut pane, &key), shown(&mut draft, &key));
         })
         .await
         .unwrap_or_else(|_| panic!("the pane did not show candidate {candidate} in {SETTLE:?}"));
@@ -97,6 +94,23 @@ async fn the_import_pane_first_selection() {
     }
 
     services.close().await.unwrap();
+}
+
+/// Read `query` until it returns a value for `key`.
+async fn shown<Value: Clone + PartialEq + Send + 'static>(
+    query: &mut coven::ReconfigurableLiveQuery<
+        Option<CandidateKey>,
+        Option<Value>,
+        bae_import::ImportError,
+    >,
+    key: &CandidateKey,
+) {
+    loop {
+        let event = query.next_inline().await.expect("the pane's query runs");
+        if event.request.as_ref() == Some(key) && event.result.expect("the pane reads").is_some() {
+            return;
+        }
+    }
 }
 
 /// Report `metric`, work that took `elapsed` and did `counts`.

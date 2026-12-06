@@ -2,7 +2,7 @@
 //! event bus, and the list and per-candidate subscriptions.
 
 use super::*;
-use bae_import::ImportCandidateDetail;
+use bae_import::ImportCandidateHead;
 
 impl AppServices {
     delegate_async!(import, import_candidate_source_folders => candidate_source_folders(key: &bae_import::CandidateKey) -> Result<Vec<std::path::PathBuf>, bae_import::ImportError>);
@@ -177,35 +177,35 @@ impl AppServices {
         self.inner.import.every_scan_event_for_test()
     }
 
-    /// The import pane's candidate as it changes, read for the key the
-    /// subscription is set to: its rows and where it stands among them.
-    /// `None` once the key names no scanned folder, which is what clears a
-    /// selection. Another candidate is a new key on the same read. While the
-    /// read is set to a candidate, that candidate's identification goes ahead
-    /// of every other.
-    pub fn subscribe_import_candidate(&self) -> crate::live_reads::LiveImportCandidate {
-        self.read_import_candidate(self.inner.import.subscribe_candidate(None))
+    /// Where the import pane's candidate stands as it changes, read for the
+    /// key the subscription is set to: its folder and files, its placement,
+    /// what is running for it and where its import stands. `None` once the
+    /// key names no scanned folder, which is what clears a selection. Another
+    /// candidate is a new key on the same read. While the read is set to a
+    /// candidate, that candidate's identification goes ahead of every other.
+    pub fn subscribe_import_candidate_head(&self) -> crate::live_reads::LiveImportCandidate {
+        self.read_import_candidate_head(self.inner.import.subscribe_candidate_head(None))
     }
 
-    /// The live query [`Self::subscribe_import_candidate`] reads through,
-    /// with no key, for a test that counts its runs as it reads it.
+    /// The live query [`Self::subscribe_import_candidate_head`] reads
+    /// through, with no key, for a test that counts its runs as it reads it.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn subscribe_import_candidate_query_for_test(
+    pub fn subscribe_import_candidate_head_query_for_test(
         &self,
     ) -> coven::ReconfigurableLiveQuery<
         Option<bae_import::CandidateKey>,
-        Option<ImportCandidateDetail>,
+        Option<ImportCandidateHead>,
         bae_import::ImportError,
     > {
-        self.inner.import.subscribe_candidate(None)
+        self.inner.import.subscribe_candidate_head(None)
     }
 
-    /// The pane's read through `query`, which starts with no key.
-    fn read_import_candidate(
+    /// The pane's head read through `query`, which starts with no key.
+    fn read_import_candidate_head(
         &self,
         query: coven::ReconfigurableLiveQuery<
             Option<bae_import::CandidateKey>,
-            Option<ImportCandidateDetail>,
+            Option<ImportCandidateHead>,
             bae_import::ImportError,
         >,
     ) -> crate::live_reads::LiveImportCandidate {
@@ -215,6 +215,43 @@ impl AppServices {
                 |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
             ),
             self.inner.identification.shown_candidate(),
+        )
+    }
+
+    /// The draft of the import pane's candidate as it changes, read for the
+    /// key the subscription is set to: what the candidate files under, with
+    /// its mapping, cover and linked records. `None` once the key names no
+    /// scanned folder, or a folder this device imported a release from.
+    /// Another candidate is a new key on the same read.
+    pub fn subscribe_import_candidate_draft(&self) -> crate::live_reads::LiveImportCandidateDraft {
+        self.import_candidate_draft_read(self.inner.import.subscribe_candidate_draft(None))
+    }
+
+    /// The live query [`Self::subscribe_import_candidate_draft`] reads
+    /// through, with no key, for a test that counts its runs as it reads it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_import_candidate_draft_query_for_test(
+        &self,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<bae_import::CandidateKey>,
+        Option<bae_import::CandidateDraftPane>,
+        bae_import::ImportError,
+    > {
+        self.inner.import.subscribe_candidate_draft(None)
+    }
+
+    /// The pane's draft read through `query`, which starts with no key.
+    fn import_candidate_draft_read(
+        &self,
+        query: coven::ReconfigurableLiveQuery<
+            Option<bae_import::CandidateKey>,
+            Option<bae_import::CandidateDraftPane>,
+            bae_import::ImportError,
+        >,
+    ) -> crate::live_reads::LiveImportCandidateDraft {
+        bae_store::live_query::LiveRead::new(
+            self.inner.manager.until_closed(query),
+            |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
         )
     }
 }

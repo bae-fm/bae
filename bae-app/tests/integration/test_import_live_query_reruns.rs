@@ -1,6 +1,6 @@
 //! How often the import screen's live queries rerun while a scan writes
-//! folders, with the screen open on one candidate: the pane's read of that
-//! candidate, the list's count and two of its windows, and the scans'
+//! folders, with the screen open on one candidate: the pane's head and draft
+//! reads of that candidate, the list's count and two of its windows, and the scans'
 //! progress; and, in a test of its own, the read of that candidate's cover
 //! picker. The pane and the picker read only their candidate's rows, so a scan
 //! writing other folders must not rerun their queries; the count and the
@@ -211,9 +211,9 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         }
     });
 
-    // The pane's query, read as the pane reads it, each value beside how
-    // often the query had run when it returned it.
-    let mut pane = services.subscribe_import_candidate_query_for_test();
+    // The pane's two queries, read as the pane reads them, each value beside
+    // how often the query had run when it returned it.
+    let mut pane = services.subscribe_import_candidate_head_query_for_test();
     pane.requests().set(Some(key.clone())).unwrap();
     let (pane_tx, mut pane_seen) = tokio::sync::watch::channel(None::<(bool, Counted)>);
     let pane_reader = bae_util::test_spawn::task(async move {
@@ -224,10 +224,22 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
             }
         }
     });
+    let mut draft = services.subscribe_import_candidate_draft_query_for_test();
+    draft.requests().set(Some(key.clone())).unwrap();
+    let draft_runs = draft.runs();
+    let (draft_tx, mut draft_seen) = tokio::sync::watch::channel(false);
+    let draft_reader = bae_util::test_spawn::task(async move {
+        while let Some(event) = draft.next_inline().await {
+            if event.result.expect("the draft reads").is_some() {
+                draft_tx.send_replace(true);
+            }
+        }
+    });
 
     settle(&mut list_seen, "the count", |seen| matches!(seen, Some((1, _)))).await;
     settle(&mut progress_seen, "the progress", |seen| matches!(seen, Some((1, _)))).await;
     settle(&mut pane_seen, "the pane", |shown| matches!(shown, Some((false, _)))).await;
+    settle(&mut draft_seen, "the draft", |shown| *shown).await;
     let window_runs = || -> Vec<Counted> {
         windows.iter().map(|(_, window, _, _)| Counted::of(&window.runs())).collect()
     };
@@ -235,6 +247,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     let count_before = list_seen.borrow().expect("the count showed the seed").1;
     let progress_before = progress_seen.borrow().expect("the progress showed the seed").1;
     let pane_before = pane_seen.borrow().expect("the pane showed the candidate").1;
+    let draft_before = Counted::of(&draft_runs);
 
     for n in 1..=WRITES {
         tables
@@ -281,8 +294,11 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         .since(pane_before)
         .without_closing_write();
 
+    let draft_counted = Counted::of(&draft_runs).since(draft_before);
+
     Counted::report(&[
         ("candidate pane", pane_counted),
+        ("candidate draft", draft_counted),
         ("count", count_counted),
         ("window above the scan", windows_counted[0]),
         ("window that holds the scan", windows_counted[1]),
@@ -296,11 +312,12 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     // rows passes every write and reruns for nearly all of them, so there is
     // nothing in between for a looser bound to allow.
     assert_eq!(pane_counted.runs, 0, "the scan's writes of other folders reran the candidate pane");
+    assert_eq!(draft_counted.runs, 0, "the scan's writes of other folders reran the draft");
 
     // Each of these readers fails on a read that reports its query ended, as
     // the pane's, the progress's and the count's do once the store closes, so
     // they stop first.
-    for reader in [pane_reader, progress_reader, count_reader] {
+    for reader in [pane_reader, draft_reader, progress_reader, count_reader] {
         reader.abort();
         assert!(reader.await.unwrap_err().is_cancelled());
     }
@@ -399,5 +416,70 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
 
     gallery_reader.abort();
     assert!(gallery_reader.await.unwrap_err().is_cancelled());
+    services.close().await.unwrap();
+}
+
+/// The pane's head and its draft are two reads: a write marks only the read
+/// whose rows it changes. Another folder's standing marks neither, a change
+/// of the shown candidate's standing marks the head and not the draft, and an
+/// edit of its draft marks the draft. (A title edit marks the head too: the
+/// list's row, which the head reads, shows the title.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
+    let temp = bae_util::test_files::TestFolder::new();
+    let library = temp.create_folder("library");
+    let test_library = bae_library::test_libraries::open_test_library(&library).await;
+    let tables = bae_import::tables::ImportTables::new(test_library.store().clone());
+    test_library.manager().set_identify_automatically(false).await.unwrap();
+    let services = bae_app::test_services::start_services(&test_library)
+        .await
+        .expect("the test library's services start");
+
+    let root = temp.path().join("watched");
+    tables.add_watched_import_folder(&root).await.unwrap();
+    let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
+    let mut keys = Vec::new();
+    for (name, size) in [("shown", 1_000), ("other", 2_000)] {
+        let item = folder(&root, name, size);
+        let ScanItem::Valid(candidate) = &item else { unreachable!("the folder is valid") };
+        keys.push(CandidateKey::folder(&candidate.path));
+        tables.save_folder_scan_item(&root, generation, &item).await.unwrap();
+    }
+    tables.finish_folder_scan(&root, generation, None).await.unwrap();
+    let [shown, other] = &keys[..] else { unreachable!("two folders") };
+
+    let mut head = services.subscribe_import_candidate_head_query_for_test();
+    head.requests().set(Some(shown.clone())).unwrap();
+    let mut draft = services.subscribe_import_candidate_draft_query_for_test();
+    draft.requests().set(Some(shown.clone())).unwrap();
+    head.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
+    draft.next_inline().await.expect("the draft runs").result.unwrap().expect("the draft reads");
+
+    tables.set_import_candidate_skipped(&other.test_folder(), true).await.unwrap();
+    assert!(
+        !head.is_marked_for_rerun(),
+        "another folder's standing changes nothing the head reads"
+    );
+    assert!(
+        !draft.is_marked_for_rerun(),
+        "another folder's standing changes nothing the draft reads"
+    );
+
+    tables.set_import_candidate_skipped(&shown.test_folder(), true).await.unwrap();
+    assert!(head.is_marked_for_rerun(), "the shown candidate's standing is what the head reads");
+    assert!(!draft.is_marked_for_rerun(), "a standing change leaves the draft alone");
+    head.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
+
+    services
+        .import_set_candidate_edit_field(
+            shown,
+            bae_import::DraftFieldEdit::Text {
+                field: bae_import::CandidateEditField::AlbumTitle,
+                value: "Retitled".to_string(),
+            },
+        )
+        .await
+        .unwrap();
+    assert!(draft.is_marked_for_rerun(), "an edit of the draft is what the draft reads");
     services.close().await.unwrap();
 }

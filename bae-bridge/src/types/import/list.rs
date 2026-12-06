@@ -249,16 +249,16 @@ pub struct BridgeScanningFolder {
     pub found: u64,
 }
 
-/// One candidate as the pane reads it, whole: the folder with its files, what
-/// the queue makes of it, the identify state it resumes, and its draft — the
-/// picked release, the metadata form, the mapping table, the cover, and the
-/// failure its last import left — or the release this device imported from
-/// it.
+/// Where one candidate stands as the pane reads it: the folder with its
+/// files, what the queue makes of it, where the queue places it, what runs
+/// for it, where its import stands, and where the pane opens, or the release
+/// this device imported from it. The candidate's draft is the pane's other
+/// read, [`BridgeCandidateDraftPane`].
 ///
 /// The pane holds no copy of any of it. Every control writes, and the next
 /// value of this record is what redraws.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeImportCandidateDetail {
+pub struct BridgeImportCandidateHead {
     pub candidate: BridgeFolderCandidate,
     /// How many folders the candidate's files come from, as SQL counts them,
     /// when they come from several; 0 when they come from one folder, and
@@ -279,13 +279,23 @@ pub struct BridgeImportCandidateDetail {
     pub stage: BridgeCandidateStage,
 }
 
-/// What a candidate's pane draws besides its folder: the draft an import
-/// would write, or, once this device imported the candidate's files, the
-/// library release it became, the candidate holding no draft.
+/// What a candidate's pane states besides its folder while its draft is the
+/// candidate's: the failure its last attempt left, the failure of its last
+/// command and where the pane opens; or, once this device imported the
+/// candidate's files, the library release it became.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeCandidateStage {
     Drafting {
-        draft: BridgeCandidateDraftPane,
+        /// Why the last import of this candidate failed.
+        failure: Option<BridgeError>,
+        /// The failure the pane states for its last command, which the pane
+        /// commands store; the pane's next command clears it.
+        pane_failure: Option<BridgePaneFailure>,
+        /// Where the pane opens on the candidate: Find online while
+        /// identification runs for it or its answer waits on the person, the
+        /// draft otherwise. The app keeps where the person moves it from
+        /// there.
+        opens_on: BridgeMetadataPresentation,
     },
     Imported {
         release: BridgeImportedRelease,
@@ -337,15 +347,10 @@ pub struct BridgeCandidateDraftPane {
     pub left_out_audio: Option<BridgeLeftOutAudio>,
     /// The cover this candidate commits with.
     pub cover: Option<BridgeCoverChoice>,
-    /// Why the last import of this candidate failed.
-    pub failure: Option<BridgeError>,
-    /// The failure the pane states for its last command, which the pane
-    /// commands store; the pane's next command clears it.
-    pub pane_failure: Option<BridgePaneFailure>,
-    /// Where the pane opens on the candidate: Find online while
-    /// identification runs for it or its answer waits on the person, the
-    /// draft otherwise. The app keeps where the person moves it from there.
-    pub opens_on: BridgeMetadataPresentation,
+    /// Every catalog the linked release is described in, in the order
+    /// surfaces list catalogs; `None` for a candidate linked to no release or
+    /// one nothing can act on.
+    pub records: Option<Vec<crate::types::BridgeReleaseRecord>>,
 }
 
 /// What the import pane's summary states of a draft's release: the parts of
@@ -367,8 +372,7 @@ pub struct BridgeDraftReleaseLines {
 }
 
 /// Where the queue places the candidate a pane shows, with what the pane
-/// states beside it. A Done candidate's pane is the library release it became,
-/// so it carries nothing the candidate's draft says.
+/// states beside it. A Done candidate's pane is the library release it became.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeCandidatePanePlacement {
     /// In Pending.
@@ -376,13 +380,9 @@ pub enum BridgeCandidatePanePlacement {
         /// The check against the folder the candidate's found release did
         /// not pass, stated beside its Import.
         folder_check: Option<crate::types::BridgeFolderCheck>,
-        /// Every catalog the linked release is described in, in the order
-        /// surfaces list catalogs; `None` for a candidate linked to no
-        /// release.
-        records: Option<Vec<crate::types::BridgeReleaseRecord>>,
     },
-    /// Skipped, with every catalog the draft was read from.
-    Skipped { records: Option<Vec<crate::types::BridgeReleaseRecord>> },
+    /// Skipped.
+    Skipped,
     /// In the library.
     Done,
 }

@@ -15,26 +15,6 @@ pub enum MetadataPresentation {
     FindOnline,
 }
 
-impl MetadataPresentation {
-    /// Where the pane opens on a candidate: Find online while identification
-    /// runs for it or its answer waits on the person, the draft otherwise.
-    /// An answer waits on the person while nothing drafted the candidate from
-    /// anywhere (`answered` false), or while the release its run picked failed
-    /// a check against the folder (`check_failed`).
-    pub fn opening(
-        identifying: bool,
-        verdict_stored: bool,
-        answered: bool,
-        check_failed: bool,
-    ) -> Self {
-        if identifying || (verdict_stored && (!answered || check_failed)) {
-            Self::FindOnline
-        } else {
-            Self::Draft
-        }
-    }
-}
-
 /// A command the pane runs for its candidate whose failure the pane states
 /// until its next command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +50,3 @@ pub enum PaneOutcome {
     Done,
     Failed,
 }
-
-#[cfg(test)]
-#[path = "session_tests.rs"]
-mod tests;

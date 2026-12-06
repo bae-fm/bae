@@ -216,7 +216,8 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension SubsonicSubscription: PulledSubscription {}
     extension StorageInspectorSubscription: PulledSubscription {}
     extension StorageFileSubscription: PulledSubscription {}
-    extension ImportCandidateSubscription: PulledSubscription {}
+    extension ImportCandidateHeadSubscription: PulledSubscription {}
+    extension ImportCandidateDraftSubscription: PulledSubscription {}
     extension InvalidCandidateSubscription: PulledSubscription {}
     extension ReleaseFilesSubscription: PulledSubscription {}
     extension CoverGallerySubscription: PulledSubscription {}

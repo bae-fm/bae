@@ -156,7 +156,7 @@ struct ImportMappingPaneTests {
     )
     func matchListsAppearInlineUntilIdentitySettles() {
         let browsing = Candidate(
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.thirteenFileTable,
                 edit: MappingFixtures.blankEdit,
                 metadataProvenance: nil,
@@ -177,7 +177,7 @@ struct ImportMappingPaneTests {
         // A stored pick settles the identity: the match list gives way to the
         // release card, whatever the run left behind.
         let settled = Candidate(
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.thirteenFileTable
             )
         )
@@ -228,9 +228,9 @@ struct ImportMappingPaneTests {
         #expect(MappingFixtures.mapping(of: store)?.trackRows.count == 1)
 
         // What that read comes back with is the sheet's group.
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.boundSheetTable()
             )
         )
@@ -285,9 +285,9 @@ struct ImportMappingPaneTests {
         #expect(recorder.trackEdits.first?.track.id == unnamed.id)
 
         // And the next read is what answers the bar.
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.thirteenFileTable(
                     lastTitle: "Hidden Track"
                 )
@@ -328,7 +328,7 @@ extension ImportMappingPaneTests {
             mapping: MappingFixtures.thirteenFileTable
         )
         let before = try #require(
-            store.selectedCandidates[MappingFixtures.candidateKey]?.detail
+            store.selectedCandidates[MappingFixtures.candidateKey]?.head
         )
         let failures = FailureRecorder()
         store.onFailure = { failures.record($0) }
@@ -370,7 +370,7 @@ extension ImportMappingPaneTests {
                 forKey: MappingFixtures.candidateKey
             ) == nil
         )
-        #expect(candidate.detail == before)
+        #expect(candidate.head == before)
         #expect(
             candidate.draft?.metadataProvenance == MappingFixtures.provenance
         )
@@ -468,9 +468,9 @@ extension ImportMappingPaneTests {
         #expect(recorder.placeCalls.count == 1)
         #expect(recorder.placeCalls.first?.place == .on(side: .firstOf(2)))
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.boundSheetTable(
                     assigned: .disc(2)
                 )
@@ -505,9 +505,9 @@ extension ImportMappingPaneTests {
 
         #expect(recorder.placeCalls.first?.place == .ignored)
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.ignoredSheetTable
             )
         )
@@ -540,9 +540,9 @@ extension ImportMappingPaneTests {
         try await Wait.until { recorder.fileTagsApplications == 1 }
         #expect(recorder.fileTagsApplications == 1)
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.fileTagsTable,
                 metadataProvenance: .fileMetadata
             )
@@ -567,9 +567,9 @@ extension ImportMappingPaneTests {
         try await Wait.until { !recorder.externalMetadata.isEmpty }
         #expect(recorder.externalMetadata == [MappingFixtures.link])
 
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: MappingFixtures.candidateKey,
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.thirteenFileTable
             )
         )
@@ -598,7 +598,7 @@ struct ImportCommitControlsTests {
     @Test("the commit bar offers Import, and Retry import after a failure")
     func theCommitBarOffersImportOrRetry() {
         var candidate = Candidate(
-            detail: MappingFixtures.detail(
+            reads: MappingFixtures.reads(
                 mapping: MappingFixtures.thirteenFileTable
             )
         )
@@ -607,7 +607,7 @@ struct ImportCommitControlsTests {
                 == "Import"
         )
 
-        candidate.detail?.importStatus = .error(
+        candidate.head?.importStatus = .error(
             error: .Diagnostic(
                 category: .import,
                 detail: "the disc would not read"

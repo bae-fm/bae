@@ -416,7 +416,7 @@ async fn a_cancelled_retry_leaves_the_failure_it_retried() {
     );
     let pane = handle.load_candidate(&key).await.unwrap().unwrap();
     assert_eq!(
-        pane.draft().unwrap().failure.clone().map(|failure| failure.reason),
+        pane.failure().map(|failure| failure.reason),
         Some(crate::ImportFailureReason::error(error)),
         "the failure the retry was answering still stands"
     );

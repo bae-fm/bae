@@ -335,3 +335,95 @@ coven::fragment!(
         ON cover_picture.candidate_key = chosen.candidate_key AND cover.kind = 'embedded'
         AND cover_picture.hash = cover.embedded_hash
 "#);
+
+// The verdict the stored state of each candidate of `keys` holds, as far as
+// the pane's head decides from it: whether the tables hold one, and the check
+// against the folder a found verdict declined to pick a release for, which is
+// `source_tracks_unknown` or `medium_disagrees` with the medium conflict the
+// verdict stores. No row for a candidate with no current state.
+coven::fragment!(
+    VerdictDecision with keys(candidate_key BLOB) {
+        decision_key: crate::CandidateKey,
+        verdict_stored: bool,
+        decision_check: Option<String>,
+        decision_medium_conflict: Option<String>
+    },
+    r#"
+    SELECT owner.owner_key AS decision_key, verdict.verdict_id IS NOT NULL AS verdict_stored,
+           CASE WHEN verdict.kind = 'found'
+                     AND verdict.declined IN ('source_tracks_unknown', 'medium_disagrees')
+                THEN verdict.declined END AS decision_check,
+           verdict.medium_conflict AS decision_medium_conflict
+    FROM @crate::tables::import_state::current_owner::CurrentOwner(keys: (SELECT * FROM keys))
+        AS owner
+    LEFT JOIN import_candidate_verdict AS verdict ON verdict.content_hash = owner.content_hash
+"#);
+
+// Who wrote the draft of each candidate of `keys`, and whether the draft
+// records where its values were read from and what the candidate is linked to.
+// No row for a candidate with no current state.
+coven::fragment!(
+    DraftOrigin with keys(candidate_key BLOB) {
+        origin_key: crate::CandidateKey,
+        draft_author: Option<String>,
+        draft_valid: bool,
+        has_provenance: bool,
+        has_link: bool
+    },
+    r#"
+    SELECT owner.owner_key AS origin_key, edit.author AS draft_author,
+           COALESCE(edit.draft_valid, 0) AS draft_valid,
+           EXISTS (SELECT 1 FROM import_candidate_draft_provenance AS provenance
+                   WHERE provenance.content_hash = owner.content_hash) AS has_provenance,
+           EXISTS (SELECT 1 FROM import_candidate_release_link AS link
+                   WHERE link.content_hash = owner.content_hash) AS has_link
+    FROM @crate::tables::import_state::current_owner::CurrentOwner(keys: (SELECT * FROM keys))
+        AS owner
+    LEFT JOIN import_candidate_edit AS edit ON edit.content_hash = owner.content_hash
+"#);
+
+// Where each candidate of `keys` read its draft from; no row for a draft that
+// records none.
+coven::fragment!(
+    DraftProvenance with keys(candidate_key BLOB) {
+        provenance_key: crate::CandidateKey,
+        provenance_kind: String,
+        provenance_source: Option<String>,
+        provenance_release_id: Option<String>
+    },
+    r#"
+    SELECT owner.owner_key AS provenance_key, provenance.kind AS provenance_kind,
+           provenance.source AS provenance_source, provenance.release_id AS provenance_release_id
+    FROM @crate::tables::import_state::current_owner::CurrentOwner(keys: (SELECT * FROM keys))
+        AS owner
+    JOIN import_candidate_draft_provenance AS provenance
+        ON provenance.content_hash = owner.content_hash
+"#);
+
+// What each candidate of `keys` is linked to in the catalogs, with the
+// pressing's partners and the album's catalogs as JSON arrays; no row for an
+// unlinked candidate.
+coven::fragment!(
+    DraftLink with keys(candidate_key BLOB) {
+        link_key: crate::CandidateKey,
+        link_kind: String,
+        link_source: Option<String>,
+        link_release_id: Option<String>,
+        link_partners: String,
+        link_albums: String
+    },
+    r#"
+    SELECT owner.owner_key AS link_key, link.kind AS link_kind, link.source AS link_source,
+           link.release_id AS link_release_id,
+           (SELECT json_group_array(json_array(partner.source, partner.release_id)
+                                    ORDER BY partner.source)
+            FROM import_candidate_release_link_partner AS partner
+            WHERE partner.content_hash = link.content_hash) AS link_partners,
+           (SELECT json_group_array(json_array(album.catalog, album.album_id)
+                                    ORDER BY bae_catalog_rank(album.catalog))
+            FROM import_candidate_release_link_album AS album
+            WHERE album.content_hash = link.content_hash) AS link_albums
+    FROM @crate::tables::import_state::current_owner::CurrentOwner(keys: (SELECT * FROM keys))
+        AS owner
+    JOIN import_candidate_release_link AS link ON link.content_hash = owner.content_hash
+"#);

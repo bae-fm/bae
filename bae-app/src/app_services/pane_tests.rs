@@ -203,9 +203,7 @@ async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
             .await
             .unwrap()
             .expect("the candidate is still listed")
-            .draft()
-            .unwrap()
-            .opens_on,
+            .opens_on(),
         bae_import::MetadataPresentation::Draft,
         "the pane opens on the draft"
     );
@@ -262,7 +260,7 @@ async fn the_candidate_the_pane_shows_runs_ahead_of_waiting_requests() {
 
     // The pane shows a running candidate first, then moves to the waiting
     // one. The read tells the queue before it delivers each.
-    let pane = library.services.subscribe_import_candidate();
+    let pane = library.services.subscribe_import_candidate_head();
     for key in [&keys[0], shown] {
         pane.set(Some(key.clone())).unwrap();
         tokio::time::timeout(HANG_GUARD, async {

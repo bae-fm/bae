@@ -211,7 +211,35 @@ pub(super) fn replace_lookup_choices_on(
     )
 }
 
+#[cfg(any(test, feature = "test-utils"))]
+coven::read!(
+    writer LookupChoicesOfCandidate(key: crate::CandidateKey),
+    r#"
+    SELECT choices.*
+    FROM @crate::tables::import_state::current_owner::CurrentOwner(
+        keys: (SELECT :key AS candidate_key)) AS owner
+    JOIN @crate::tables::import_state::lookup_choice_rows::LookupChoiceRow AS choices
+        ON choices.choices_hash = owner.content_hash
+"#
+);
+
 impl ImportTables {
+    /// What the person chose the lookups of the candidate at `key` use: the
+    /// default for a candidate that has chosen nothing.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub(crate) async fn load_candidate_lookup_choices(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> Result<LookupChoices, crate::ImportError> {
+        let key = key.clone();
+        self.store
+            .read(move |sql| statement_optional(&sql, &LookupChoicesOfCandidateParams { key }))
+            .process(|row| {
+                Ok(row.map(|row| row.choices.choices()).transpose()?.unwrap_or_default())
+            })
+            .await
+    }
+
     /// Make `edit` to what the identification of the candidate at `key` asks
     /// about, and answer what the change asks of it. One write reads the
     /// candidate's entry and its stored choices and stores the edited ones,

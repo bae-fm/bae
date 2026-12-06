@@ -76,9 +76,9 @@ struct ReleaseSelectionFailureTests {
             session: first,
             error: DisplayError(line: "First failure")
         )
-        store.applyCandidateDetail(
+        store.showCandidate(
             key: key,
-            detail: MappingFixtures.detail(mapping: nil)
+            reads: MappingFixtures.reads(mapping: nil)
         )
         #expect(
             store.releaseSelectionFailure(forKey: key)?.error.line

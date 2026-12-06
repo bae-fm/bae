@@ -217,6 +217,7 @@ async fn a_row_whose_pick_is_being_read_is_identified() {
             .live
             .facts
             .identification
+            .as_ref()
             .is_some_and(|status| matches!(status, crate::IdentificationStatus::ReadingPick { .. }))
     };
     assert!(pane_reads_pick().await, "the pane shows the pick being read");

@@ -6,8 +6,7 @@ use bae_playback::{PlaybackChange, PreviewState};
 use bae_track_audio::PreviewTarget;
 
 /// Each track row's audition target and whether it is marked as previewing.
-fn auditions(pane: &crate::ImportCandidateDetail) -> Vec<(PreviewTarget, bool)> {
-    let draft = pane.draft().expect("a folder nobody imported holds a draft");
+fn auditions(draft: &crate::CandidateDraftPane) -> Vec<(PreviewTarget, bool)> {
     draft
         .mapping
         .track_sides
@@ -27,10 +26,10 @@ fn auditions(pane: &crate::ImportCandidateDetail) -> Vec<(PreviewTarget, bool)> 
 async fn next_pane(
     live: &mut coven::ReconfigurableLiveQuery<
         Option<crate::CandidateKey>,
-        Option<crate::ImportCandidateDetail>,
+        Option<crate::CandidateDraftPane>,
         crate::ImportError,
     >,
-) -> crate::ImportCandidateDetail {
+) -> crate::CandidateDraftPane {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, live.next_inline())
         .await
         .expect("a change to the preview reaches the pane")
@@ -48,7 +47,7 @@ async fn the_pane_marks_the_row_the_preview_player_holds() {
     let tables = crate::tables::ImportTables::new(db.clone());
     stored_pane_candidate(&db).await;
     let playback = PlaybackNowRow::new(db.clone());
-    let mut live = tables.subscribe_import_candidate(Some(pane_candidate_key()));
+    let mut live = tables.subscribe_import_candidate_draft(Some(pane_candidate_key()));
     let rows = auditions(&next_pane(&mut live).await);
     assert!(rows.iter().all(|(_, previewing)| !previewing), "nothing previews yet");
     let (target, _) = rows.first().expect("the folder has a track").clone();
@@ -63,7 +62,7 @@ async fn the_pane_marks_the_row_the_preview_player_holds() {
     let paused = PreviewState::Paused { target, duration_ms: 1_000 };
     playback.apply(&PlaybackChange::Preview(paused)).await.unwrap();
     let pane = tables.load_import_candidate(&pane_candidate_key()).await.unwrap().expect("listed");
-    assert_eq!(auditions(&pane), marked);
+    assert_eq!(auditions(pane.draft().expect("a draft")), marked);
 
     playback.apply(&PlaybackChange::Preview(PreviewState::Idle)).await.unwrap();
     assert_eq!(auditions(&next_pane(&mut live).await), rows);
@@ -130,7 +129,7 @@ async fn a_volume_change_leaves_the_pane_s_read_unmarked() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
     stored_pane_candidate(&db).await;
-    let mut live = tables.subscribe_import_candidate(Some(pane_candidate_key()));
+    let mut live = tables.subscribe_import_candidate_draft(Some(pane_candidate_key()));
     live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
 
     PlaybackNowRow::new(db.clone()).apply(&PlaybackChange::Volume(0.5)).await.unwrap();

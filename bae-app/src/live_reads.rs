@@ -15,6 +15,15 @@ mod storage_inspector;
 pub use detail::*;
 #[cfg(desktop)]
 pub use import_candidate::LiveImportCandidate;
+
+/// The import pane's draft of a candidate read live, by key. The pane's head
+/// of the same candidate is [`LiveImportCandidate`].
+#[cfg(desktop)]
+pub type LiveImportCandidateDraft = bae_library::LiveDetail<
+    bae_import::CandidateDraftPane,
+    bae_import::CandidateKey,
+    bae_import::ImportError,
+>;
 #[cfg(desktop)]
 pub use release_files::*;
 pub use release_gallery::*;

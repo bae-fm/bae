@@ -94,7 +94,13 @@ live_query_read!(
 #[cfg(desktop)]
 live_query_read!(
     bae_app::live_reads::LiveImportCandidate
-        => bae_library::DetailSnapshot<bae_import::ImportCandidateDetail, bae_import::CandidateKey>
+        => bae_library::DetailSnapshot<bae_import::ImportCandidateHead, bae_import::CandidateKey>
+);
+
+#[cfg(desktop)]
+live_query_read!(
+    bae_app::live_reads::LiveImportCandidateDraft
+        => bae_library::DetailSnapshot<bae_import::CandidateDraftPane, bae_import::CandidateKey>
 );
 
 /// A screen's read as the app pulls it: `$object` holds `$inner`, a

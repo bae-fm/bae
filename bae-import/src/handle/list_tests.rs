@@ -158,6 +158,7 @@ async fn a_row_leaves_its_stored_entry_while_an_import_owns_it() {
         .expect("the candidate reads back")
         .live
         .standing
+        .clone()
         .expect("the candidate is on Found")
         .state();
     // The entry past All Found's menu holds the state under.

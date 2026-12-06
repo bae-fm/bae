@@ -263,7 +263,7 @@ extension PreviewData {
         return boardSelection(
             .candidate(key: candidate.key),
             key: candidate.key,
-            offers: fixture.detail.live.offers
+            offers: fixture.head.live.offers
         )
     }
 

@@ -58,7 +58,7 @@ struct MacImportWindow: View {
     var selectedCandidate: Candidate? {
         importSelection.summary.single?.candidateKey
             .flatMap {
-                importStore.selectedCandidates[$0]
+                importStore.candidateShown(whileSelecting: $0)
             }
     }
 

@@ -70,13 +70,8 @@ async fn linking_the_album_takes_what_its_pressings_share() {
         before.draft().unwrap().metadata_provenance,
         "the fields they differ on are still read from where they were"
     );
-    assert_eq!(
-        after.placement,
-        crate::CandidatePanePlacement::Pending {
-            folder_check: None,
-            records: Some(album().records())
-        }
-    );
+    assert_eq!(after.placement, crate::CandidatePanePlacement::Pending { folder_check: None });
+    assert_eq!(after.draft().unwrap().records, Some(album().records()));
     shut_down(handle).await;
 }
 

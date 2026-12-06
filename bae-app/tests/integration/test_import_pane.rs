@@ -1,16 +1,16 @@
-//! The import pane's candidate through the app: the pane's live read moves
-//! with what core does to the candidate it shows.
+//! The import pane's head of a candidate through the app: the pane's live
+//! read moves with what core does to the candidate it shows.
 
 use crate::test_import_selection::{open, scan_albums};
-use bae_import::{CandidateAction, CandidateStage, ImportCandidateDetail, PersonAssignment};
+use bae_import::{CandidateAction, CandidateStage, ImportCandidateHead, PersonAssignment};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 
 /// The pane's values until one `accept` admits.
 async fn until(
     pane: &bae_app::live_reads::LiveImportCandidate,
-    accept: impl Fn(&ImportCandidateDetail) -> bool,
-) -> ImportCandidateDetail {
+    accept: impl Fn(&ImportCandidateHead) -> bool,
+) -> ImportCandidateHead {
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let snapshot = pane.next().await.expect("the pane answers");
@@ -43,11 +43,11 @@ async fn an_import_moves_the_open_pane_to_the_release() {
         .await
         .unwrap();
 
-    let pane = services.subscribe_import_candidate();
+    let pane = services.subscribe_import_candidate_head();
     pane.set(Some(key.clone())).unwrap();
     let drafting =
         until(&pane, |detail| detail.live.actions.contains(&CandidateAction::Import)).await;
-    assert!(matches!(drafting.stage, CandidateStage::Drafting(_)));
+    assert!(matches!(drafting.stage, CandidateStage::Drafting { .. }));
 
     assert_eq!(services.pane_start_import(&key).await.unwrap(), bae_import::PaneOutcome::Done);
 

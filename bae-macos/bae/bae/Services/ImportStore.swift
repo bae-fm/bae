@@ -207,21 +207,58 @@ class ImportStore {
     /// underneath it.
     private var picks: [Data: Pick] = [:]
 
-    /// One selected candidate, as its own read describes it, keeping whatever
-    /// work the session has done on it.
-    func applyCandidateDetail(
+    /// A selected candidate, shown whole: its head and its draft, as their
+    /// two reads first returned them for `key`. The candidate the pane drew
+    /// until now leaves with this call, so no frame draws the parts of two
+    /// candidates.
+    func showCandidate(
         key: Data,
-        detail: BridgeImportCandidateDetail
+        head: BridgeImportCandidateHead,
+        draft: BridgeCandidateDraftPane?
     ) {
-        var incoming = Candidate(detail: detail)
+        selectedCandidates = selectedCandidates.filter { $0.key == key }
+        var incoming = Candidate(head: head, draft: draft)
         // The pane's own state stays while the pane shows this candidate.
         incoming.pane = selectedCandidates[key]?.pane ?? CandidatePaneState()
+        cancelPickOnChangedAudio(forKey: key, files: incoming.files)
+        selectedCandidates[key] = incoming
+    }
+
+    /// The next head of the candidate shown for `key`, which leaves its draft
+    /// and the pane's own state as they were.
+    func applyCandidateHead(key: Data, head: BridgeImportCandidateHead) {
+        guard var candidate = selectedCandidates[key] else { return }
+        candidate.apply(head: head)
+        cancelPickOnChangedAudio(forKey: key, files: candidate.files)
+        selectedCandidates[key] = candidate
+    }
+
+    /// The next draft of the candidate shown for `key`, which leaves its head
+    /// as it was.
+    func applyCandidateDraft(key: Data, draft: BridgeCandidateDraftPane?) {
+        guard var candidate = selectedCandidates[key] else { return }
+        candidate.draft = draft
+        selectedCandidates[key] = candidate
+    }
+
+    /// A pick is a claim about the audio the folder held when it was made;
+    /// audio that changed since leaves the pick claiming a folder that is no
+    /// longer there.
+    private func cancelPickOnChangedAudio(
+        forKey key: Data,
+        files: BridgeCandidateFiles
+    ) {
         if let pick = picks[key],
-            pick.audioIdentity != incoming.files.fileMetadataIdentity
+            pick.audioIdentity != files.fileMetadataIdentity
         {
             cancelMetadataApplication(forKey: key)
         }
-        selectedCandidates[key] = incoming
+    }
+
+    /// The candidate the pane draws for the selected `key`: its own, or, until
+    /// both reads of `key` have returned, the one drawn before it.
+    func candidateShown(whileSelecting key: Data) -> Candidate? {
+        selectedCandidates[key] ?? selectedCandidates.values.first
     }
 
     /// The read one candidate's pick has in flight.

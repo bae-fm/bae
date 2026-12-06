@@ -140,7 +140,7 @@ fn audio_folder(tmp: &TestFolder, root: &Path, name: &str) {
 /// Retitle `key` and wait for its pane to read the new title back, as long as
 /// that takes.
 async fn retitle(handle: &ImportServiceHandle, key: &crate::CandidateKey) {
-    let mut pane_query = handle.subscribe_candidate(Some(key.clone()));
+    let mut pane_query = handle.subscribe_candidate_draft(Some(key.clone()));
     pane_query.next_inline().await.expect("the query stays open").result.unwrap();
     handle
         .set_candidate_edit_field(
@@ -160,7 +160,7 @@ async fn retitle(handle: &ImportServiceHandle, key: &crate::CandidateKey) {
             .result
             .unwrap()
             .expect("the candidate is still stored");
-        if projection.draft().unwrap().metadata_draft.album_title == "Retitled" {
+        if projection.metadata_draft.album_title == "Retitled" {
             return;
         }
     }

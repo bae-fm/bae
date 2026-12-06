@@ -692,42 +692,31 @@ impl crate::types::BridgeCandidatePanePlacement {
     /// Not a copy: the folder check crosses with `rate`, the rate of the
     /// audio's files.
     fn from_core(placement: bae_import::CandidatePanePlacement, rate: Option<u32>) -> Self {
-        let records = |records: Option<Vec<bae_catalogs::records::ReleaseRecord>>| mirror_from!(records, (opt each crate::types::BridgeReleaseRecord));
         match placement {
-            bae_import::CandidatePanePlacement::Pending { folder_check, records: pending } => {
-                Self::Pending {
-                    folder_check: folder_check
-                        .map(|check| crate::types::BridgeFolderCheck::with_rate(check, rate)),
-                    records: records(pending),
-                }
-            }
-            bae_import::CandidatePanePlacement::Skipped { records: skipped } => {
-                Self::Skipped { records: records(skipped) }
-            }
+            bae_import::CandidatePanePlacement::Pending { folder_check } => Self::Pending {
+                folder_check: folder_check
+                    .map(|check| crate::types::BridgeFolderCheck::with_rate(check, rate)),
+            },
+            bae_import::CandidatePanePlacement::Skipped => Self::Skipped,
             bae_import::CandidatePanePlacement::Done => Self::Done,
         }
     }
 }
 
-impl crate::types::BridgeImportCandidateDetail {
-    pub(crate) fn from_core(detail: bae_import::ImportCandidateDetail) -> Self {
-        let bae_import::ImportCandidateDetail {
+impl crate::types::BridgeImportCandidateHead {
+    pub(crate) fn from_core(head: bae_import::ImportCandidateHead) -> Self {
+        let bae_import::ImportCandidateHead {
             candidate,
             files,
             part_count,
             actionable,
             skipped,
-            // The pane reads the identify state it shows from the
-            // candidate's runtime read.
-            resumed_identify_state: _,
             placement,
             live,
             import_status,
-            // Only the automation interface lists the file of each clue.
-            file_evidence: _,
             signals,
             stage,
-        } = detail;
+        } = head;
         let rate = signals.as_ref().and_then(|signals| signals.origin.not_cd_rate);
         let bae_import::PaneFiles { files, cover_files, images, track_count, source_audio } = files;
         #[expect(
@@ -766,8 +755,14 @@ impl crate::types::BridgeCandidateStage {
         images: Option<Vec<bae_import::MappingImage>>,
     ) -> Self {
         match stage {
-            bae_import::CandidateStage::Drafting(draft) => {
-                Self::Drafting { draft: crate::types::BridgeCandidateDraftPane::from_core(*draft) }
+            bae_import::CandidateStage::Drafting { failure, pane_failure, opens_on } => {
+                Self::Drafting {
+                    failure: failure.map(|failure| {
+                        crate::types::BridgeError::from_core(failure.reason.ui_error())
+                    }),
+                    pane_failure: pane_failure.map(crate::types::BridgePaneFailure::from_core),
+                    opens_on: crate::types::BridgeMetadataPresentation::from_core(opens_on),
+                }
             }
             bae_import::CandidateStage::Imported { release } => Self::Imported {
                 release: crate::types::BridgeImportedRelease::from_core(release),
@@ -778,7 +773,7 @@ impl crate::types::BridgeCandidateStage {
 }
 
 impl crate::types::BridgeCandidateDraftPane {
-    fn from_core(draft: bae_import::CandidateDraftPane) -> Self {
+    pub(crate) fn from_core(draft: bae_import::CandidateDraftPane) -> Self {
         let bae_import::CandidateDraftPane {
             picked_library_status,
             album,
@@ -792,12 +787,7 @@ impl crate::types::BridgeCandidateDraftPane {
             mapping,
             left_out_audio,
             cover,
-            // Changed through `edit_candidate_lookup_choices`; nothing on the
-            // pane reads it back.
-            lookup_choices: _,
-            failure,
-            pane_failure,
-            opens_on,
+            records,
         } = draft;
         Self {
             picked_library_status: picked_library_status
@@ -817,10 +807,7 @@ impl crate::types::BridgeCandidateDraftPane {
                 files: left_out.files,
             }),
             cover: cover.map(crate::types::BridgeCoverChoice::from_core),
-            failure: failure
-                .map(|failure| crate::types::BridgeError::from_core(failure.reason.ui_error())),
-            pane_failure: pane_failure.map(crate::types::BridgePaneFailure::from_core),
-            opens_on: crate::types::BridgeMetadataPresentation::from_core(opens_on),
+            records: mirror_from!(records, (opt each crate::types::BridgeReleaseRecord)),
         }
     }
 }

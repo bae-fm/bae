@@ -345,6 +345,14 @@ fn list_of<T: serde::de::DeserializeOwned>(json: &str, what: &str) -> Result<Vec
         .map_err(|error| DbError::unreadable_json(format!("stored signal {what}"), json, error))
 }
 
+/// The signals a pane's read of [`super::state_fragments::Signals`] selected;
+/// `None` for a candidate whose signals were never settled.
+pub(crate) fn pane_signals_of(
+    signals: Option<&super::state_fragments::Signals>,
+) -> Result<Option<PaneSignals>, DbError> {
+    StoredPaneSignals::of(signals).map(StoredPaneSignals::signals).transpose()
+}
+
 impl StoredPaneSignals {
     /// The signals a pane's read selects, as
     /// [`super::state_fragments::Signals`] names them; none for a candidate

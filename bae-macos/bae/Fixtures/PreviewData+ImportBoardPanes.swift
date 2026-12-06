@@ -49,10 +49,7 @@ extension PreviewData {
             mapping: northboundMapping(images: images),
             leftOutAudio: leftOutAudio,
             cover: boardCover(images.cover),
-            placement: .pending(
-                folderCheck: nil,
-                records: boardRecords("board-northbound")
-            ),
+            records: boardRecords("board-northbound"),
             live: live,
             importStatus: live.import.map { .importing(step: $0) },
             albumPeople: boardLibraryArtists(northboundArtist)
@@ -95,10 +92,7 @@ extension PreviewData {
                 untitledTrackCount: 0
             ),
             cover: boardCover(cover),
-            placement: .pending(
-                folderCheck: nil,
-                records: boardRecords("board-long-weekend")
-            ),
+            records: boardRecords("board-long-weekend"),
             live: live,
             importStatus: live.import.map { .importing(step: $0) },
             albumPeople: boardLibraryArtists("The Cold Assassins")
@@ -143,7 +137,7 @@ extension PreviewData {
     ) -> ImportPaneFixture {
         let release = boardImported(.northbound)
         return ImportPaneFixture(
-            detail: BridgeImportCandidateDetail(
+            head: BridgeImportCandidateHead(
                 candidate: northboundFolder(images: images),
                 partCount: 0,
                 actionable: true,
@@ -155,7 +149,8 @@ extension PreviewData {
                     release: release,
                     images: images.gallery
                 )
-            )
+            ),
+            draft: nil
         )
     }
 
@@ -346,7 +341,7 @@ extension PreviewData {
             ),
             cover: boardCover(cover),
             session: session,
-            placement: .pending(folderCheck: nil, records: records),
+            records: records,
             live: BridgeCandidateLiveState(actions: boardDraftActions),
             libraryStatus: inLibrary ? lowTideHoursInLibrary : nil,
             album: inLibrary
@@ -600,10 +595,8 @@ extension PreviewData {
                 untitledTrackCount: 0
             ),
             cover: cover,
-            placement: .pending(
-                folderCheck: .sourceTracksUnknown,
-                records: boardRecords("board-field-recordings")
-            ),
+            placement: .pending(folderCheck: .sourceTracksUnknown),
+            records: boardRecords("board-field-recordings"),
             live: BridgeCandidateLiveState(actions: boardDraftActions),
             albumPeople: boardLibraryArtists("Mara Quill")
         )

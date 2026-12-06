@@ -303,18 +303,33 @@ impl ImportServiceHandle {
         self.services.tables.load_listed_candidate(key).await
     }
 
-    /// The pane's live read of the candidate the request names; `None` for
-    /// no key or a key naming no release the list lists. Setting a new key
-    /// points the same query at another candidate.
-    pub fn subscribe_candidate(
+    /// The pane's live read of where the candidate the request names stands;
+    /// `None` for no key or a key naming no release the list lists. Setting a
+    /// new key points the same query at another candidate.
+    pub fn subscribe_candidate_head(
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<crate::CandidateKey>,
-        Option<crate::ImportCandidateDetail>,
+        Option<crate::ImportCandidateHead>,
         crate::ImportError,
     > {
-        self.services.tables.subscribe_import_candidate(initial)
+        self.services.tables.subscribe_import_candidate_head(initial)
+    }
+
+    /// The pane's live read of the draft of the candidate the request names;
+    /// `None` for no key, a key naming no release the list lists, or a release
+    /// this device imported. Setting a new key points the same query at
+    /// another candidate.
+    pub fn subscribe_candidate_draft(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<crate::CandidateDraftPane>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_draft(initial)
     }
 
     /// The live read of the folder that failed validation the request names;

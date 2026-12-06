@@ -1961,19 +1961,51 @@ scrolls to it; a candidate the view no longer shows is scrolled to nowhere.
 The pane reads its one candidate's rows by the candidate's
 key, and every read of one candidate's state, draft or preparation finds the
 candidate by its key or its content hash, so how long one takes does not grow
-with how many candidates the queue holds.
-The pane shows two concerns, which one live query reads with one composed
-statement each, in one snapshot. One reads the candidate as the scan, the list and its state hold
-it, and the other what an import files under, which is the draft the candidate
-holds or the release this device imported from it. bae makes the pane's value
-from the rows of both, and a write to what either statement reads runs both
-again. Each statement binds only the selected key and finds the
-candidate's scan row, and the content hash the scan stored, by that key, never
-by a value another statement returned. Each statement is a fragment over a
-relation of candidate keys, which the pane reads at its one key. Automation's
-candidate answers read the candidates with a statement of their own over every
-candidate they answer, which spreads only the fragments whose values they
-return. Each domain writes
+with how many candidates the queue contains.
+The pane shows two concerns, and it reads each with its own live query and one
+composed statement, set to the selected key. The head reads where the
+candidate stands, and the draft reads what an import files under. A write
+reruns only the read whose rows it changes. The pane draws a newly selected
+candidate once both reads have returned a value for its key, and keeps drawing
+the previous candidate until then. After that each part redraws on its own
+read's values.
+
+The head's statement returns one row for the key, or none when the import list
+lists no candidate there. The statement computes each of these values, and the
+app draws them as they come:
+
+- the folder's files, with the track count and the audio summary that the
+  statement computes over the scan's rows, and how many folders its files come
+  from;
+- whether the person skipped the candidate, and whether anything can act on it;
+- where the import list places the candidate, and, for a Pending candidate,
+  the check against the folder that its found release failed, with the rate of
+  a not-CD audio;
+- the commands the candidate offers, what runs for it and its standing in
+  Pending;
+- where its import stands: running at a step, complete, blocked, or failed
+  with the failure its last attempt left;
+- the release this device imported from the candidate, with its album, or else
+  the failure of the pane's last command and where the pane opens (Find online
+  while identification runs for the candidate or its answer waits on the
+  person, the draft otherwise);
+- the signals identification settled on.
+
+The draft's statement returns one row for the key, none when the import list
+lists no candidate there, and no draft for a candidate this device imported a
+release from. It returns the draft, its cover choice, its track table with
+each row's draft track, what the library contains for the draft's credits, the
+covers the picker offers, the linked release's library status and the album an
+import files under, and, while the candidate can be acted on and is linked,
+the catalogs that describe the linked release. The statement for the records
+and the covers returns none unless the candidate's state is current for the
+scan.
+Each statement binds only the selected key and finds the candidate's scan row,
+and the content hash the scan stored, by that key, never by a value another
+statement returned. Each statement is a fragment over a relation of candidate
+keys, which the pane reads at its one key. Automation's candidate answers read
+the candidates with a statement of their own over every candidate they answer,
+which spreads only the fragments whose values they return. Each domain writes
 the fragment that reads its own rows, and no read names a table another domain
 owns.
 Every other read of a candidate's current state, its verdict's cards and its
@@ -1987,8 +2019,8 @@ draft from the same draft fragment, its cover with the bytes fetched for it and
 the album picked for it. The start of an identify run and the import worker
 read it, and a save of the preparation runs the same statement inside its
 transaction. Reading the blank draft of a folder is one statement, and so is
-reading which of a set of found folders already hold a verdict for their files,
-and whether showing identification's results owes a run, which reads the
+reading which of a set of found folders already contain a verdict for their
+files, and whether showing identification's results owes a run, which reads the
 candidate's entry with it. A change to what a candidate's identification asks
 about reads the stored choices and the candidate's entry inside its own write.
 Before a pane control, the import worker, identification or automation acts on
@@ -1999,16 +2031,6 @@ folder's file tags takes the entry in the same statement. A write that the
 entry or standing can refuse reads them inside its own transaction.
 A scan that stores other folders writes none of the rows the pane reads, so
 coven reruns none of the pane's statements for it.
-The parts are the folder's files, with the track count and the audio summary
-that the statement computes over the scan's rows; whether the person skipped
-the candidate; the release this device imported from it; its current state
-and its verdict's cards, with the failure lines its ledger does not show; and,
-for a candidate this device has not imported, its draft, its cover choice,
-its track table with each row's draft track, what the library holds for
-the draft's credits, the linked release's records, the covers the picker
-offers, the linked release's library status and the album an import files
-under. The statement for the records and the covers returns none unless the
-candidate's state is current for the scan.
 
 ### 3.3 Clues in the files
 

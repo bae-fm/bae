@@ -59,7 +59,7 @@ struct ImportMappingPane: View {
     }
 
     private var actionable: Bool {
-        candidate.detail?.actionable == true
+        candidate.head?.actionable == true
     }
 
     private var searching: Bool {
@@ -169,13 +169,13 @@ struct ImportMappingPane: View {
 
     @ViewBuilder
     private var banners: some View {
-        if let detail = candidate.detail {
+        if let head = candidate.head {
             ImportConfirmationBanners(
                 libraryStatus: libraryStatus,
                 importStatus: candidate.importStatus,
                 error: candidate.error,
                 failure: candidate.failure,
-                canEdit: detail.actionable,
+                canEdit: head.actionable,
                 onRetry: commitActions.confirmImport,
                 onViewInLibrary: commitActions.viewInLibrary,
             )
