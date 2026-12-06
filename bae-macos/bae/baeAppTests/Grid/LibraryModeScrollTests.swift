@@ -157,6 +157,7 @@ struct LibraryModeScrollTests {
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
         session.start()
         let view = LibraryView()
+            .hostedAsMainContent()
             .environment(library)
             .environment(uiStore)
             .environment(session)
