@@ -38,7 +38,7 @@ final class LibraryModeTitleWords {
         let line = TitleLine(collapse: collapse, scale: scale)
         let width = text(line, colors: nil).size().width
         return CGSize(
-            width: TitleLine.pixels(width, scale, .up),
+            width: width.inWholePixels(at: scale, .up),
             height: line.ascent + line.descent
         )
     }
@@ -191,35 +191,27 @@ private struct TitleLine {
     let descent: CGFloat
 
     init(collapse: CGFloat, scale: CGFloat?) {
-        func between(_ full: CGFloat, _ collapsed: CGFloat) -> CGFloat {
-            full + (collapsed - full) * collapse
-        }
-        size = between(
+        size = HeaderCollapse.between(
             ThemeText.display.macOSSize,
-            ThemeText.title.macOSSize
+            ThemeText.title.macOSSize,
+            at: collapse
         )
-        tracking = between(
+        tracking = HeaderCollapse.between(
             ThemeText.display.macOSTracking,
-            ThemeText.title.macOSTracking
+            ThemeText.title.macOSTracking,
+            at: collapse
         )
-        chevron = between(Self.chevronFull, Self.chevronCollapsed)
+        chevron = HeaderCollapse.between(
+            Self.chevronFull,
+            Self.chevronCollapsed,
+            at: collapse
+        )
         font = .systemFont(
             ofSize: size,
             weight: ThemeText.display.platformWeight
         )
-        ascent = Self.pixels(font.ascender, scale, .toNearestOrAwayFromZero)
-        descent = Self.pixels(-font.descender, scale, .toNearestOrAwayFromZero)
-    }
-
-    /// `value` rounded by `rule` to whole pixels at `scale`; as it is with no
-    /// window, which has no pixels.
-    static func pixels(
-        _ value: CGFloat,
-        _ scale: CGFloat?,
-        _ rule: FloatingPointRoundingRule
-    ) -> CGFloat {
-        guard let scale else { return value }
-        return (value * scale).rounded(rule) / scale
+        ascent = font.ascender.inWholePixels(at: scale)
+        descent = (-font.descender).inWholePixels(at: scale)
     }
 }
 

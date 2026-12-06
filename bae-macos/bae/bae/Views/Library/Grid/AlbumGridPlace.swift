@@ -39,9 +39,8 @@ struct AlbumGridArea: Equatable {
     /// pixels would move the offset the grid set. With no window there are no
     /// pixels to round to.
     func headingHeight(collapse: CGFloat) -> CGFloat {
-        let height = openHeading + (collapsedHeading - openHeading) * collapse
-        guard let scale else { return height }
-        return (height * scale).rounded() / scale
+        HeaderCollapse.between(openHeading, collapsedHeading, at: collapse)
+            .inWholePixels(at: scale)
     }
 
     /// The height the scroll view shows under the heading at `collapse`.

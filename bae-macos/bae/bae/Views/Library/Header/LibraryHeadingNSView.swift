@@ -132,15 +132,15 @@ final class LibraryHeadingNSView: NSView {
         let width = max(0, bounds.width - 2 * Self.horizontalPadding)
         row.frame = CGRect(
             x: Self.horizontalPadding,
-            y: Self.pixels(Self.top(collapse), scale),
+            y: Self.top(collapse).inWholePixels(at: scale),
             width: width,
             height: line.height
         )
         func place(_ view: NSView, x: CGFloat, top: CGFloat, size: CGSize) {
             view.frame = CGRect(
                 origin: CGPoint(
-                    x: Self.pixels(x, scale),
-                    y: Self.pixels(top, scale)
+                    x: x.inWholePixels(at: scale),
+                    y: top.inWholePixels(at: scale)
                 ),
                 size: size
             )
@@ -227,28 +227,19 @@ final class LibraryHeadingNSView: NSView {
 
     /// The top padding at `collapse`, which shrinks as the heading collapses.
     private static func top(_ collapse: CGFloat) -> CGFloat {
-        between(2 * ThemeSpace.page, ThemeSpace.group, collapse)
+        HeaderCollapse.between(
+            2 * ThemeSpace.page,
+            ThemeSpace.group,
+            at: collapse
+        )
     }
 
     /// The bottom padding at `collapse`, which shrinks too, so the compact
     /// heading stands low in its band.
     private static func bottom(_ collapse: CGFloat) -> CGFloat {
-        between(ThemeSpace.page, ThemeSpace.group, collapse)
+        HeaderCollapse.between(ThemeSpace.page, ThemeSpace.group, at: collapse)
     }
 
-    private static func between(
-        _ full: CGFloat,
-        _ collapsed: CGFloat,
-        _ collapse: CGFloat
-    ) -> CGFloat {
-        full + (collapsed - full) * collapse
-    }
-
-    /// `value` in whole pixels at `scale`; as it is with no window.
-    private static func pixels(_ value: CGFloat, _ scale: CGFloat?) -> CGFloat {
-        guard let scale else { return value }
-        return (value * scale).rounded() / scale
-    }
 }
 
 /// Where the row's items stand at a collapse.

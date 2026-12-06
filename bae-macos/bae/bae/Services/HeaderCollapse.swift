@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// How far the library's heading collapses over scrolling content, 0 fully
@@ -16,5 +17,15 @@ enum HeaderCollapse {
     /// points from its top.
     static func progress(atOffset offset: Double) -> Double {
         min(max(offset / trackDistance, 0), 1)
+    }
+
+    /// A measure of the heading at `collapse`, in a straight line from
+    /// `full` at 0 to `collapsed` at 1.
+    static func between(
+        _ full: CGFloat,
+        _ collapsed: CGFloat,
+        at collapse: CGFloat
+    ) -> CGFloat {
+        full + (collapsed - full) * collapse
     }
 }
