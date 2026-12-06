@@ -41,36 +41,3 @@ final class BoundsReaderView: NSView {
         MainActor.assumeIsolated { onChange?(bounds.size) }
     }
 }
-
-/// The latest size a `BoundsReader` reported, which a task waits for when it
-/// first needs one. Nothing observes it.
-@MainActor
-final class ReportedSize {
-    private(set) var size: CGSize?
-    private var waiting: [UUID: CheckedContinuation<CGSize?, Never>] = [:]
-
-    func report(_ size: CGSize) {
-        self.size = size
-        let ready = waiting
-        waiting = [:]
-        for continuation in ready.values {
-            continuation.resume(returning: size)
-        }
-    }
-
-    /// The size now, or the first one reported; nil when the task that waits
-    /// is cancelled first.
-    func read() async -> CGSize? {
-        if let size { return size }
-        let id = UUID()
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { waiting[id] = $0 }
-        } onCancel: {
-            Task { @MainActor in self.cancelRead(id) }
-        }
-    }
-
-    private func cancelRead(_ id: UUID) {
-        waiting.removeValue(forKey: id)?.resume(returning: nil)
-    }
-}

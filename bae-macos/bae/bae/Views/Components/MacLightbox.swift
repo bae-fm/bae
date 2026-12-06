@@ -108,13 +108,6 @@ struct MacLightbox<Item: LightboxImage>: View {
     private var attempt = 0
     @FocusState
     private var focused: Bool
-    /// The stage's size, which the image's load reads when it starts.
-    @State
-    private var stage = ReportedSize()
-    #if DEBUG
-        @Environment(\.motionRecorder)
-        private var motionRecorder
-    #endif
 
     var body: some View {
         ZStack {
@@ -124,44 +117,42 @@ struct MacLightbox<Item: LightboxImage>: View {
                 .onTapGesture { onDismiss() }
 
             VStack(spacing: 0) {
-                ZStack {
-                    // The stage under the row that holds the close
-                    // button: the image, its messages and the arrows
-                    // share its middle.
-                    counted(imageContent)
-                        .padding(.top, lightboxStageTopInset)
-                        .accessibilityElement(children: .contain)
-                        .accessibilitySortPriority(2)
-                    if place.canCycle {
-                        navButton(
-                            "chevron.backward",
-                            alignment: .leading,
-                            action: goPrevious
-                        )
-                        .accessibilitySortPriority(3)
-                        navButton(
-                            "chevron.forward",
-                            alignment: .trailing,
-                            action: goNext
-                        )
-                        .accessibilitySortPriority(1)
+                GeometryReader { geo in
+                    ZStack {
+                        // The stage under the row that holds the close
+                        // button: the image, its messages and the arrows
+                        // share its middle.
+                        imageContent
+                            .padding(.top, lightboxStageTopInset)
+                            .accessibilityElement(children: .contain)
+                            .accessibilitySortPriority(2)
+                        if place.canCycle {
+                            navButton(
+                                "chevron.backward",
+                                alignment: .leading,
+                                action: goPrevious
+                            )
+                            .accessibilitySortPriority(3)
+                            navButton(
+                                "chevron.forward",
+                                alignment: .trailing,
+                                action: goNext
+                            )
+                            .accessibilitySortPriority(1)
+                        }
+                        closeButtonOverlay
+                            .accessibilitySortPriority(4)
                     }
-                    closeButtonOverlay
-                        .accessibilitySortPriority(4)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // The stage's size reaches the load when it starts, from the
-                // stage's own layout, so a resize runs no body.
-                .background(BoundsReader { stage.report($0) })
-                .task(id: currentRequest) {
-                    guard let size = await stage.read() else { return }
-                    await load.load(
-                        place.current.image,
-                        from: imageStore,
-                        fitting: max(size.width, size.height),
-                        displayScale: displayScale,
-                        bugReporter: bugReports
-                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .task(id: currentRequest) {
+                        await load.load(
+                            place.current.image,
+                            from: imageStore,
+                            fitting: max(geo.size.width, geo.size.height),
+                            displayScale: displayScale,
+                            bugReporter: bugReports
+                        )
+                    }
                 }
 
                 labelView
@@ -211,14 +202,6 @@ struct MacLightbox<Item: LightboxImage>: View {
         }
         .onAppear { focused = true }
         .onDisappear { load.close() }
-    }
-
-    /// `view`, noting for a test that the stage was built.
-    private func counted<Built: View>(_ view: Built) -> Built {
-        #if DEBUG
-            motionRecorder?.did(.lightboxStage)
-        #endif
-        return view
     }
 
     /// The load of the current image, at this time of asking.
