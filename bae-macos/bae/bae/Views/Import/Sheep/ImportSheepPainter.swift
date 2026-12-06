@@ -11,18 +11,23 @@ struct ImportSheepPainter {
     let moment: SheepMoment
     let time: Double
 
-    /// Draws into a canvas of `size`, scaling the view box to fill it.
-    func draw(into context: inout GraphicsContext, size: CGSize) {
+    /// Draws into `context` over `size`, scaling the view box to fill it.
+    /// The context's y runs down.
+    func draw(into context: CGContext, size: CGSize) {
         let scale = size.width / Self.viewBox.width
-        context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -Self.viewBox.minX, y: -Self.viewBox.minY)
-        drawSheep(context)
-        for index in 0..<moment.releases.count {
-            drawRelease(index, in: context)
-        }
-        drawAir(context)
-        drawSurprise(context)
-        drawStars(context)
+        SheepGraphics(context)
+            .scoped([
+                .scale(x: scale, y: scale),
+                .translate(x: -Self.viewBox.minX, y: -Self.viewBox.minY),
+            ]) { context in
+                drawSheep(context)
+                for index in 0..<moment.releases.count {
+                    drawRelease(index, in: context)
+                }
+                drawAir(context)
+                drawSurprise(context)
+                drawStars(context)
+            }
     }
 
     // MARK: The sheep
@@ -45,7 +50,7 @@ struct ImportSheepPainter {
         static let arms = CGPoint(x: 222, y: 470)
     }
 
-    private func drawSheep(_ context: GraphicsContext) {
+    private func drawSheep(_ context: SheepGraphics) {
         moved(.roll, around: Pivot.roll, context) { context in
             moved(.rig, around: Pivot.rig, context) { context in
                 moved(.head, around: Pivot.head, context) { context in
@@ -71,7 +76,7 @@ struct ImportSheepPainter {
         }
     }
 
-    private func drawHead(_ context: GraphicsContext) {
+    private func drawHead(_ context: SheepGraphics) {
         moved(.earLeft, around: Pivot.earLeft, context) {
             draw(.earLeft, in: $0)
         }
@@ -80,18 +85,18 @@ struct ImportSheepPainter {
         }
         draw(.face, in: context)
         // The features stay inside the face as they slide with its turn.
-        context.drawLayer { layer in
+        context.layer { layer in
             moved(.features, around: Pivot.features, layer) {
                 drawFeatures($0)
             }
-            layer.blendMode = .destinationIn
+            layer.keepOnlyWhatTheNextDrawingCovers()
             draw(.faceClip, in: layer)
         }
         draw(.wool, in: context)
         draw(.earcupRight, in: context)
     }
 
-    private func drawFeatures(_ context: GraphicsContext) {
+    private func drawFeatures(_ context: SheepGraphics) {
         moved(.cheekLeft, around: Pivot.cheekLeft, context) {
             draw(.cheekLeft, in: $0)
         }
@@ -100,11 +105,7 @@ struct ImportSheepPainter {
         }
         // Blush lines across the cheeks, for after a catch.
         moved(.blush, around: Pivot.blush, context) {
-            $0.stroke(
-                SheepShapes.blush,
-                with: .color(SheepInk.blush),
-                style: SheepInk.line(6)
-            )
+            $0.stroke(SheepShapes.blush, SheepInk.blush, width: 6)
         }
         moved(.mouth, around: Pivot.mouth, context) { draw(.mouth, in: $0) }
         // The mouth opened wide to chomp, in the sheep's own mouth colours,
@@ -116,25 +117,18 @@ struct ImportSheepPainter {
                 width: 6,
                 in: gape
             )
-            gape.fill(SheepShapes.tongue, with: .color(SheepInk.tongue))
+            gape.fill(SheepShapes.tongue, SheepInk.tongue)
         }
         moved(.munch, around: Pivot.munch, context) {
-            $0.stroke(
-                SheepShapes.munch,
-                with: .color(SheepInk.plum),
-                style: SheepInk.line(11)
-            )
+            $0.stroke(SheepShapes.munch, SheepInk.plum, width: 11)
         }
         moved(.eyes, around: Pivot.eyes, context) { draw(.eyes, in: $0) }
     }
 
     // MARK: Helpers
 
-    private func draw(_ art: SheepArt, in context: GraphicsContext) {
-        context.draw(
-            context.resolve(Image(art.assetName)),
-            in: CGRect(origin: .zero, size: SheepArt.box)
-        )
+    private func draw(_ art: SheepArt, in context: SheepGraphics) {
+        context.draw(art)
     }
 
     /// Draws `body` in a copy of `context` placed as `part`'s pose places it,
@@ -143,19 +137,22 @@ struct ImportSheepPainter {
     func moved(
         _ part: SheepPart,
         around pivot: CGPoint,
-        _ context: GraphicsContext,
-        _ body: (inout GraphicsContext) -> Void
+        _ context: SheepGraphics,
+        _ body: (SheepGraphics) -> Void
     ) {
         let pose = moment.pose(of: part, at: time)
         guard pose.opacity > 0, pose.scaleX != 0, pose.scaleY != 0 else {
             return
         }
-        var inner = context
-        inner.opacity = context.opacity * pose.opacity
-        inner.translateBy(x: pivot.x + pose.x, y: pivot.y + pose.y)
-        inner.rotate(by: .degrees(pose.turn))
-        inner.scaleBy(x: pose.scaleX, y: pose.scaleY)
-        inner.translateBy(x: -pivot.x, y: -pivot.y)
-        body(&inner)
+        context.scoped(
+            opacity: pose.opacity,
+            [
+                .translate(x: pivot.x + pose.x, y: pivot.y + pose.y),
+                .turn(pose.turn),
+                .scale(x: pose.scaleX, y: pose.scaleY),
+                .translate(x: -pivot.x, y: -pivot.y),
+            ],
+            body
+        )
     }
 }

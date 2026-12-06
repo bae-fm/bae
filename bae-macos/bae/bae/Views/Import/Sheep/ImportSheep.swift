@@ -1,4 +1,6 @@
+import AppKit
 import BaeKit
+import QuartzCore
 import SwiftUI
 
 /// The sheep on the Import screen while it has no folders. Every few seconds
@@ -7,6 +9,9 @@ import SwiftUI
 /// breathes one in, bops to its music, or rolls on the spot. The loop and its
 /// moments are the design's `ImportSheep`
 /// (`design/system/components/ImportSheep/README.md`).
+///
+/// Its own view draws the sheep on a display link, so no SwiftUI view runs
+/// while it plays.
 ///
 /// `size` is the sheep's width; the drawing's box is wider and taller, to
 /// leave room for the releases on their way in. `still` and Reduce Motion
@@ -19,24 +24,15 @@ struct ImportSheep: View {
     private var reduceMotion
     @Environment(\.clockNow)
     private var fixedNow
-    @State
-    private var started = Date()
 
     var body: some View {
-        let motion = Motion(
-            still: still,
-            reduceMotion: reduceMotion,
-            fixedNow: fixedNow
-        )
-        TimelineView(.animation(paused: motion.isPaused)) { timeline in
-            let painter = motion.painter(
-                elapsed: timeline.date.timeIntervalSince(started)
+        SheepCanvas(
+            motion: Motion(
+                still: still,
+                reduceMotion: reduceMotion,
+                fixedNow: fixedNow
             )
-            Canvas { context, canvasSize in
-                var context = context
-                painter.draw(into: &context, size: canvasSize)
-            }
-        }
+        )
         .frame(
             width: (size * ImportSheepPainter.viewBox.width / SheepArt.box.width)
                 .rounded(),
@@ -78,5 +74,96 @@ struct ImportSheep: View {
                 time: playing.time
             )
         }
+    }
+}
+
+/// SwiftUI's place for the sheep: it hands the view whether the sheep plays,
+/// never a time.
+private struct SheepCanvas: NSViewRepresentable {
+    let motion: ImportSheep.Motion
+
+    func makeNSView(context: Context) -> SheepNSView {
+        let view = SheepNSView()
+        view.motion = motion
+        return view
+    }
+
+    func updateNSView(_ view: SheepNSView, context: Context) {
+        #if DEBUG
+            context.environment.motionRecorder?.did(.sheepInput)
+        #endif
+        view.motion = motion
+    }
+}
+
+/// Draws the sheep in its own pass, on its window's display link while it
+/// plays: each frame asks for a drawing at the time since the view appeared.
+final class SheepNSView: NSView {
+    override var isFlipped: Bool { true }
+
+    private var started = Date()
+    private var link: CADisplayLink?
+    private lazy var ticker = SheepTicker { [weak self] in
+        self?.needsDisplay = true
+    }
+    /// How many times the view drew, which a test reads.
+    private(set) var drawn = 0
+    /// The time since the view appeared that a test sets, in place of the
+    /// clock's.
+    var elapsedOverride: TimeInterval?
+
+    var motion = ImportSheep.Motion.playing {
+        didSet {
+            needsDisplay = true
+            follow()
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        follow()
+    }
+
+    /// Runs a display link while the sheep plays and the view is in a window.
+    private func follow() {
+        if motion.isPaused || window == nil {
+            link?.invalidate()
+            link = nil
+        }
+        else if link == nil {
+            let link = displayLink(
+                target: ticker,
+                selector: #selector(SheepTicker.frame(_:))
+            )
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else {
+            return
+        }
+        drawn += 1
+        let elapsed = elapsedOverride ?? Date().timeIntervalSince(started)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            motion.painter(elapsed: elapsed)
+                .draw(into: context, size: bounds.size)
+        }
+    }
+}
+
+/// A display link's target, which the view that owns the link can't be.
+private final class SheepTicker: NSObject {
+    private let tick: @MainActor () -> Void
+
+    init(tick: @escaping @MainActor () -> Void) {
+        self.tick = tick
+    }
+
+    @MainActor
+    @objc
+    func frame(_: CADisplayLink) {
+        tick()
     }
 }

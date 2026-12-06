@@ -28,24 +28,15 @@ enum SheepInk {
         blue: 0xF4 / 255
     )
 
-    /// The outline's stroke: round at the ends and corners.
-    static func line(_ width: Double) -> StrokeStyle {
-        StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
-    }
-
     /// `path` filled with `fill` and outlined in plum `width` wide.
     static func fillAndLine(
         _ path: Path,
         fill: Color,
         width: Double,
         evenOdd: Bool = false,
-        in context: GraphicsContext
+        in graphics: SheepGraphics
     ) {
-        context.fill(
-            path,
-            with: .color(fill),
-            style: FillStyle(eoFill: evenOdd)
-        )
-        context.stroke(path, with: .color(plum), style: line(width))
+        graphics.fill(path, fill, evenOdd: evenOdd)
+        graphics.stroke(path, plum, width: width)
     }
 }
