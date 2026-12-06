@@ -48,9 +48,8 @@ async fn a_local_load_waits_on_no_storage_and_holds_the_whole_track() {
 /// be fetching on demand. A fill task killed by the switch leaves the decoder
 /// waiting forever on bytes that never arrive: no Playing, position pinned at
 /// the start.
-#[tokio::test(flavor = "multi_thread")]
-async fn switching_tracks_within_a_multi_window_file_keeps_streaming() {
-    with_fixture(MultiWindowPlayback::new("multi-window-switch"), async |playback| {
+async fn switching_tracks_within_a_multi_window_file_keeps_streaming(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-switch", shape), async |playback| {
         let last_track = playback.track_ids[2].clone();
         playback.play_and_wait(&last_track).await;
 
@@ -75,9 +74,8 @@ async fn switching_tracks_within_a_multi_window_file_keeps_streaming() {
 /// must serve the preload decoder's demand while the current track plays. The
 /// seeks that pull each boundary closer land in unbuffered regions too, so
 /// mid-track sparse seeking is exercised on the way.
-#[tokio::test(flavor = "multi_thread")]
-async fn auto_advance_crosses_gaplessly_within_a_multi_window_file() {
-    with_fixture(MultiWindowPlayback::new("multi-window-gapless"), async |playback| {
+async fn auto_advance_crosses_gaplessly_within_a_multi_window_file(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-gapless", shape), async |playback| {
         let [first, second, third] = [
             playback.track_ids[0].clone(),
             playback.track_ids[1].clone(),
@@ -154,9 +152,8 @@ async fn auto_advance_crosses_gaplessly_within_a_multi_window_file() {
 /// discards the preload and rebuilds through play_track. The rebuild re-reads
 /// the same file — its shared buffer and fill task must survive the discard
 /// for the skip to ever produce audio.
-#[tokio::test(flavor = "multi_thread")]
-async fn manual_next_into_a_pregap_track_rebuilds_and_keeps_streaming() {
-    with_fixture(MultiWindowPlayback::new("multi-window-next-pregap"), async |playback| {
+async fn manual_next_into_a_pregap_track_rebuilds_and_keeps_streaming(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-next-pregap", shape), async |playback| {
     let [first, second] = [playback.track_ids[0].clone(), playback.track_ids[1].clone()];
 
     playback.play_and_wait(&first).await;
@@ -189,9 +186,8 @@ async fn manual_next_into_a_pregap_track_rebuilds_and_keeps_streaming() {
 /// no rebuild, so no Loading arc — Playing lands directly. The promoted
 /// decoder then streams bytes from an unbuffered region of the shared file,
 /// which only works while the buffer's fill task is alive.
-#[tokio::test(flavor = "multi_thread")]
-async fn manual_next_into_a_clean_track_promotes_the_preload() {
-    with_fixture(MultiWindowPlayback::new("multi-window-next-preload"), async |playback| {
+async fn manual_next_into_a_clean_track_promotes_the_preload(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-next-preload", shape), async |playback| {
     let [second, third] = [playback.track_ids[1].clone(), playback.track_ids[2].clone()];
 
     playback.play_and_wait(&second).await;
@@ -227,9 +223,10 @@ async fn manual_next_into_a_clean_track_promotes_the_preload() {
 /// and then forward within it runs the real seek machinery — decoder
 /// rebuild, byte-seek, demand publication, window fetch — over holes in the
 /// buffer, not a fully-populated one.
-#[tokio::test(flavor = "multi_thread")]
-async fn seek_within_the_last_track_lands_and_keeps_streaming_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-seek-sparse"), async |playback| {
+async fn seek_within_the_last_track_lands_and_keeps_streaming_over_sparse_buffer(
+    shape: AlbumShape,
+) {
+    with_fixture(MultiWindowPlayback::of("multi-window-seek-sparse", shape), async |playback| {
         let last_track = playback.track_ids[2].clone();
         playback.play_and_wait(&last_track).await;
 
@@ -279,9 +276,8 @@ async fn seek_within_the_last_track_lands_and_keeps_streaming_over_sparse_buffer
 /// settle time to buffer ahead of the startup window — must still land and
 /// produce audio rather than deadlock waiting on bytes the sparse buffer
 /// hasn't fetched yet.
-#[tokio::test(flavor = "multi_thread")]
-async fn seek_immediately_after_playing_lands_and_plays_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-seek-immediate"), async |playback| {
+async fn seek_immediately_after_playing_lands_and_plays_over_sparse_buffer(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-seek-immediate", shape), async |playback| {
         let last_track = playback.track_ids[2].clone();
 
         playback.playback_handle.play(last_track.clone());
@@ -319,9 +315,8 @@ async fn seek_immediately_after_playing_lands_and_plays_over_sparse_buffer() {
 /// follows only once the demanded window lands and the ready-watcher fires. A
 /// fully-buffered file already has the window, so this arc only appears over a
 /// sparse buffer.
-#[tokio::test(flavor = "multi_thread")]
-async fn seek_into_an_unbuffered_region_emits_resolved_loading_before_seeked() {
-    with_fixture(MultiWindowPlayback::new("multi-window-seek-loading"), async |playback| {
+async fn seek_into_an_unbuffered_region_emits_resolved_loading_before_seeked(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-seek-loading", shape), async |playback| {
     let last_track = playback.track_ids[2].clone();
     playback.play_and_wait(&last_track).await;
 
@@ -374,9 +369,8 @@ async fn seek_into_an_unbuffered_region_emits_resolved_loading_before_seeked() {
 /// `PlaybackError`), not freeze — over the sparse buffer, the target is past
 /// everything the fill has fetched, so the end-of-stream resolution has to
 /// happen without the byte-fetch machinery ever landing more data.
-#[tokio::test(flavor = "multi_thread")]
-async fn seek_past_end_of_track_signals_rather_than_hanging_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-seek-past-end"), async |playback| {
+async fn seek_past_end_of_track_signals_rather_than_hanging_over_sparse_buffer(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-seek-past-end", shape), async |playback| {
         let last_track = playback.track_ids[2].clone();
         playback.play_and_wait(&last_track).await;
 
@@ -408,9 +402,8 @@ async fn seek_past_end_of_track_signals_rather_than_hanging_over_sparse_buffer()
 /// `SeekByRatio`'s position math runs down through the same `seek()` this
 /// suite already drives directly, but over the sparse buffer instead of a
 /// fully-buffered file.
-#[tokio::test(flavor = "multi_thread")]
-async fn seek_by_ratio_maps_to_a_proportional_position_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-seek-ratio"), async |playback| {
+async fn seek_by_ratio_maps_to_a_proportional_position_over_sparse_buffer(shape: AlbumShape) {
+    with_fixture(MultiWindowPlayback::of("multi-window-seek-ratio", shape), async |playback| {
     let last_track = playback.track_ids[2].clone();
     playback.play_and_wait(&last_track).await;
 
@@ -437,54 +430,58 @@ async fn seek_by_ratio_maps_to_a_proportional_position_over_sparse_buffer() {
 /// audio — over the sparse buffer, the resumed decoder has to fetch the seek
 /// target's window on demand rather than reading it out of an
 /// already-fully-buffered file.
-#[tokio::test(flavor = "multi_thread")]
-async fn pause_seek_resume_advances_position_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-pause-seek-resume"), async |playback| {
-        let last_track = playback.track_ids[2].clone();
-        playback.play_and_wait(&last_track).await;
+async fn pause_seek_resume_advances_position_over_sparse_buffer(shape: AlbumShape) {
+    with_fixture(
+        MultiWindowPlayback::of("multi-window-pause-seek-resume", shape),
+        async |playback| {
+            let last_track = playback.track_ids[2].clone();
+            playback.play_and_wait(&last_track).await;
 
-        playback.playback_handle.pause();
-        wait_for_state_on(&mut playback.progress_rx, |s| matches!(s, PlaybackState::Paused { .. }))
+            playback.playback_handle.pause();
+            wait_for_state_on(&mut playback.progress_rx, |s| {
+                matches!(s, PlaybackState::Paused { .. })
+            })
             .await
             .expect("playback should pause");
 
-        let seek_target = Duration::from_secs(20);
-        playback.playback_handle.seek(TrackTime::from_duration(seek_target));
-        let landed = wait_for_seeked_on(&mut playback.progress_rx)
+            let seek_target = Duration::from_secs(20);
+            playback.playback_handle.seek(TrackTime::from_duration(seek_target));
+            let landed = wait_for_seeked_on(&mut playback.progress_rx)
+                .await
+                .expect("Seeked after seeking while paused");
+            assert!(
+                Duration::from_millis(landed).abs_diff(seek_target) < Duration::from_secs(2),
+                "should land near {seek_target:?}, got {landed}ms"
+            );
+
+            // The seek holds Loading until the target's window is fetched and decoded,
+            // then settles on the pause it had.
+            let settled = wait_for_state_on(&mut playback.progress_rx, |s| {
+                !matches!(s, PlaybackState::Loading { .. })
+            })
             .await
-            .expect("Seeked after seeking while paused");
-        assert!(
-            Duration::from_millis(landed).abs_diff(seek_target) < Duration::from_secs(2),
-            "should land near {seek_target:?}, got {landed}ms"
-        );
+            .expect("the seek settles");
+            assert!(
+                matches!(settled, PlaybackState::Paused { .. }),
+                "should still be paused after seek, not auto-playing, got {settled:?}"
+            );
 
-        // The seek holds Loading until the target's window is fetched and decoded,
-        // then settles on the pause it had.
-        let settled = wait_for_state_on(&mut playback.progress_rx, |s| {
-            !matches!(s, PlaybackState::Loading { .. })
-        })
-        .await
-        .expect("the seek settles");
-        assert!(
-            matches!(settled, PlaybackState::Paused { .. }),
-            "should still be paused after seek, not auto-playing, got {settled:?}"
-        );
+            playback.playback_handle.resume();
+            wait_for_state_on(&mut playback.progress_rx, |s| {
+                matches!(s, PlaybackState::Playing { .. })
+            })
+            .await
+            .expect("resume should start playing");
 
-        playback.playback_handle.resume();
-        wait_for_state_on(&mut playback.progress_rx, |s| {
-            matches!(s, PlaybackState::Playing { .. })
-        })
-        .await
-        .expect("resume should start playing");
-
-        wait_for_position_advance(
-            &playback.playback_handle,
-            &playback.audio_clock,
-            &mut playback.progress_rx,
-        )
-        .await
-        .expect("audio must advance after resuming a paused sparse-buffer seek");
-    })
+            wait_for_position_advance(
+                &playback.playback_handle,
+                &playback.audio_clock,
+                &mut playback.progress_rx,
+            )
+            .await
+            .expect("audio must advance after resuming a paused sparse-buffer seek");
+        },
+    )
     .await;
 }
 
@@ -493,34 +490,36 @@ async fn pause_seek_resume_advances_position_over_sparse_buffer() {
 /// climb from the very start — over the sparse buffer, this is the decoder's
 /// first read landing on a window the fill has to fetch fresh, not one
 /// already sitting in a fully-buffered file.
-#[tokio::test(flavor = "multi_thread")]
-async fn direct_play_skips_pregap_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-direct-skip-pregap"), async |playback| {
-        let pregapped_track = playback.track_ids[1].clone();
-        playback.play_and_wait(&pregapped_track).await;
+async fn direct_play_skips_pregap_over_sparse_buffer(shape: AlbumShape) {
+    with_fixture(
+        MultiWindowPlayback::of("multi-window-direct-skip-pregap", shape),
+        async |playback| {
+            let pregapped_track = playback.track_ids[1].clone();
+            playback.play_and_wait(&pregapped_track).await;
 
-        let first_position = first_position_of(
-            &playback.playback_handle,
-            &playback.audio_clock,
-            &mut playback.progress_rx,
-            &pregapped_track,
-        )
-        .await;
-        assert!(
-            first_position >= 0,
-            "direct play should skip the 2s pregap and start the track at 0; \
+            let first_position = first_position_of(
+                &playback.playback_handle,
+                &playback.audio_clock,
+                &mut playback.progress_rx,
+                &pregapped_track,
+            )
+            .await;
+            assert!(
+                first_position >= 0,
+                "direct play should skip the 2s pregap and start the track at 0; \
          got {first_position}ms (a played pregap starts below zero)",
-        );
-        wait_for_track_position_where(
-            &playback.playback_handle,
-            &playback.audio_clock,
-            &mut playback.progress_rx,
-            &pregapped_track,
-            |ms| ms > 600,
-        )
-        .await
-        .expect("the position should climb into the track after the skipped pregap");
-    })
+            );
+            wait_for_track_position_where(
+                &playback.playback_handle,
+                &playback.audio_clock,
+                &mut playback.progress_rx,
+                &pregapped_track,
+                |ms| ms > 600,
+            )
+            .await
+            .expect("the position should climb into the track after the skipped pregap");
+        },
+    )
     .await;
 }
 
@@ -529,37 +528,39 @@ async fn direct_play_skips_pregap_over_sparse_buffer() {
 /// already proves the crossing happens and that audio keeps flowing
 /// afterward, but never checks that the pregap itself is actually played
 /// (position counting toward zero) rather than silently skipped.
-#[tokio::test(flavor = "multi_thread")]
-async fn auto_advance_plays_pregap_over_sparse_buffer() {
-    with_fixture(MultiWindowPlayback::new("multi-window-auto-advance-pregap"), async |playback| {
-        let first = playback.track_ids[0].clone();
-        let second = playback.track_ids[1].clone();
-        playback.play_and_wait(&first).await;
+async fn auto_advance_plays_pregap_over_sparse_buffer(shape: AlbumShape) {
+    with_fixture(
+        MultiWindowPlayback::of("multi-window-auto-advance-pregap", shape),
+        async |playback| {
+            let first = playback.track_ids[0].clone();
+            let second = playback.track_ids[1].clone();
+            playback.play_and_wait(&first).await;
 
-        // Track 1 runs 0–58s; seek near the end and play it out.
-        playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(56)));
-        play_to_track_end(&playback.playback_handle, &playback.audio_clock).await;
-        wait_for_state_on(
-            &mut playback.progress_rx,
-            |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == second),
-        )
-        .await
-        .expect("playback should auto-advance into the pregapped track");
+            // Track 1 runs 0–58s; seek near the end and play it out.
+            playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(56)));
+            play_to_track_end(&playback.playback_handle, &playback.audio_clock).await;
+            wait_for_state_on(
+                &mut playback.progress_rx,
+                |s| matches!(s, PlaybackState::Playing { track, .. } if track.track_id == second),
+            )
+            .await
+            .expect("playback should auto-advance into the pregapped track");
 
-        // Track 2 starts in its 2s pregap: the position counts up from below zero.
-        let first_position = first_position_of(
-            &playback.playback_handle,
-            &playback.audio_clock,
-            &mut playback.progress_rx,
-            &second,
-        )
-        .await;
-        assert!(
-            first_position < 0,
-            "auto-advance should play the pregap with a negative countdown; \
+            // Track 2 starts in its 2s pregap: the position counts up from below zero.
+            let first_position = first_position_of(
+                &playback.playback_handle,
+                &playback.audio_clock,
+                &mut playback.progress_rx,
+                &second,
+            )
+            .await;
+            assert!(
+                first_position < 0,
+                "auto-advance should play the pregap with a negative countdown; \
          the track's first position was {first_position}ms",
-        );
-    })
+            );
+        },
+    )
     .await;
 }
 
@@ -599,3 +600,19 @@ async fn stopping_playback_closes_the_files_it_streamed() {
         coven::open_files_under(imported.album_dir.path())
     );
 }
+
+over_album_shapes!(
+    "multi_thread":
+    switching_tracks_within_a_multi_window_file_keeps_streaming,
+    auto_advance_crosses_gaplessly_within_a_multi_window_file,
+    manual_next_into_a_pregap_track_rebuilds_and_keeps_streaming,
+    manual_next_into_a_clean_track_promotes_the_preload,
+    seek_within_the_last_track_lands_and_keeps_streaming_over_sparse_buffer,
+    seek_immediately_after_playing_lands_and_plays_over_sparse_buffer,
+    seek_into_an_unbuffered_region_emits_resolved_loading_before_seeked,
+    seek_past_end_of_track_signals_rather_than_hanging_over_sparse_buffer,
+    seek_by_ratio_maps_to_a_proportional_position_over_sparse_buffer,
+    pause_seek_resume_advances_position_over_sparse_buffer,
+    direct_play_skips_pregap_over_sparse_buffer,
+    auto_advance_plays_pregap_over_sparse_buffer,
+);

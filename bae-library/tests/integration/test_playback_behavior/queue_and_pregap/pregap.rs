@@ -5,10 +5,9 @@ use crate::test_playback_behavior::support::*;
 // 8s, INDEX 01 at 10s). Play and Next skip it, so the track's first position
 // is 0 or later; auto-advance plays it, so its first position is negative.
 
-#[tokio::test]
-async fn test_direct_play_skips_pregap() {
+async fn test_direct_play_skips_pregap(shape: AlbumShape) {
     with_fixture(
-        async { CueFlacTestFixture::new().await.expect("set up the CUE/FLAC fixture") },
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let pregapped_track_id = fixture.track_ids[1].clone();
 
@@ -46,10 +45,9 @@ async fn test_direct_play_skips_pregap() {
     .await;
 }
 
-#[tokio::test]
-async fn test_next_button_skips_pregap() {
+async fn test_next_button_skips_pregap(shape: AlbumShape) {
     with_fixture(
-        async { CueFlacTestFixture::new().await.expect("set up the CUE/FLAC fixture") },
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let first_track_id = fixture.track_ids[0].clone();
             let pregapped_track_id = fixture.track_ids[1].clone();
@@ -96,10 +94,9 @@ async fn test_next_button_skips_pregap() {
     .await;
 }
 
-#[tokio::test]
-async fn test_auto_advance_plays_pregap() {
+async fn test_auto_advance_plays_pregap(shape: AlbumShape) {
     with_fixture(
-        async { CueFlacTestFixture::new().await.expect("set up the CUE/FLAC fixture") },
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let first_track_id = fixture.track_ids[0].clone();
             let pregapped_track_id = fixture.track_ids[1].clone();
@@ -149,18 +146,106 @@ async fn test_auto_advance_plays_pregap() {
     .await;
 }
 
+/// Played from its first track, the album runs to its end: every track plays on
+/// to its last seconds, track 2 from its pregap, and no boundary rebuilds the
+/// stream.
+async fn the_whole_album_plays_to_its_end(shape: AlbumShape) {
+    with_fixture(
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
+        async |fixture| {
+            let tracks = fixture.track_ids.clone();
+            play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &tracks[0]).await;
+
+            let mut spans = std::collections::HashMap::<String, (i64, i64)>::new();
+            let mut completed_early = Vec::new();
+            play_until(
+                &fixture.playback_handle,
+                &fixture.audio_clock,
+                &mut fixture.progress_rx,
+                |event| match event {
+                    PlaybackProgress::PositionUpdate { position_ms, track_id, .. } => {
+                        let near_the_end = track_id == tracks[2] && position_ms > 9_000;
+                        let span = spans.entry(track_id).or_insert((position_ms, position_ms));
+                        *span = (span.0.min(position_ms), span.1.max(position_ms));
+                        near_the_end.then_some(())
+                    }
+                    PlaybackProgress::TrackCompleted { track_id } => {
+                        completed_early.push(track_id);
+                        None
+                    }
+                    _ => None,
+                },
+            )
+            .await
+            .expect("the album plays on to the last track's last second");
+            // Only the last track's end stops the stream: the others hand over.
+            assert_eq!(completed_early, Vec::<String>::new());
+
+            play_to_track_end(&fixture.playback_handle, &fixture.audio_clock).await;
+            bae_util::test_channels::next_matching(&mut fixture.progress_rx, HANG_GUARD, |event| {
+                matches!(
+                    event,
+                    PlaybackProgress::TrackCompleted { track_id } if track_id == tracks[2]
+                )
+                .then_some(())
+            })
+            .await
+            .expect("the last track completes");
+
+            assert!(spans[&tracks[0]].1 > 7_000, "track 1 plays out: {spans:?}");
+            assert!(spans[&tracks[1]].0 < 0, "track 2 plays its pregap: {spans:?}");
+            assert!(spans[&tracks[1]].1 > 9_000, "track 2 plays out: {spans:?}");
+        },
+    )
+    .await;
+}
+
+/// A seek to a time before the track's start lands in its pregap, which plays,
+/// and then the track.
+async fn a_seek_into_a_pregap_plays_it_and_then_the_track(shape: AlbumShape) {
+    with_fixture(
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
+        async |fixture| {
+            let track_id = fixture.track_ids[1].clone();
+            play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &track_id).await;
+
+            fixture.playback_handle.seek(TrackTime::from_millis(-1_000));
+            let landed = bae_util::test_channels::next_matching(
+                &mut fixture.progress_rx,
+                HANG_GUARD,
+                |event| match event {
+                    PlaybackProgress::Seeked { position_ms, .. } => Some(position_ms),
+                    _ => None,
+                },
+            )
+            .await
+            .expect("the seek reports where it landed");
+            assert_eq!(landed, -1_000);
+            wait_for_track_position_where(
+                &fixture.playback_handle,
+                &fixture.audio_clock,
+                &mut fixture.progress_rx,
+                &track_id,
+                |ms| ms > 600,
+            )
+            .await
+            .expect("playback goes on from the pregap into the track");
+        },
+    )
+    .await;
+}
+
 /// Seeking 3 s into CUE/FLAC track 2, which starts mid-album after a 2 s
 /// pregap, plays audio from 3 s into the XLD reference, which starts at INDEX
 /// 01: a seek counts from the track's start, as the player shows it.
-#[tokio::test]
-async fn test_cue_flac_seek() {
+async fn test_cue_flac_seek(shape: AlbumShape) {
     use bae_audio::decode_audio;
 
     // The device plays only as the test lets it: at full speed the decoder
     // could finish track 2 and move to the next track before the seek lands,
     // leaving nothing after the seek.
     with_fixture(
-        async { CueFlacTestFixture::new().await.expect("set up the CUE/FLAC fixture") },
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
 
@@ -260,10 +345,9 @@ async fn test_cue_flac_seek() {
 /// A seek counts from the track's start (INDEX 01), as the player shows it: on
 /// CUE/FLAC track 2, after its 2 s pregap, a seek to 4 s shows 4 s and plays on
 /// from there.
-#[tokio::test]
-async fn seek_lands_at_the_track_time_it_names() {
+async fn seek_lands_at_the_track_time_it_names(shape: AlbumShape) {
     with_fixture(
-        async { CueFlacTestFixture::new().await.expect("set up the CUE/FLAC fixture") },
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
             play_and_wait_on(&fixture.playback_handle, &mut fixture.progress_rx, &track_id).await;
@@ -300,13 +384,12 @@ async fn seek_lands_at_the_track_time_it_names() {
 
 /// A restore with no saved position starts CUE/FLAC track 2 at its start, past
 /// its 2 s pregap, and shows it there: at 0, not 2 s before it.
-#[tokio::test]
-async fn restore_without_a_saved_position_shows_the_track_start() {
+async fn restore_without_a_saved_position_shows_the_track_start(shape: AlbumShape) {
     let (library, imported) = imported_release_setup(
         create_cue_flac_test_album(),
         "test",
         coven::IdSource::new_id(&coven::UuidIds).to_string(),
-        |dir| generate_cue_flac_files(dir, dir.path()),
+        |dir| generate_cue_flac_album(dir, dir.path(), shape),
     )
     .await
     .expect("import the CUE/FLAC album");
@@ -333,12 +416,11 @@ async fn restore_without_a_saved_position_shows_the_track_start() {
 
 /// Direct play of CUE/FLAC track 2 skips its 2s pregap: the captured audio
 /// matches the XLD reference from INDEX 01.
-#[tokio::test]
-async fn test_direct_play_skips_pregap_cue_flac() {
+async fn test_direct_play_skips_pregap_cue_flac(shape: AlbumShape) {
     use bae_audio::decode_audio;
 
     with_fixture(
-        async { CueFlacTestFixture::new().await.expect("set up the CUE/FLAC fixture") },
+        async { CueFlacTestFixture::of(shape).await.expect("set up the CUE/FLAC fixture") },
         async |fixture| {
             let track_id = fixture.track_ids[1].clone();
 
@@ -427,59 +509,24 @@ async fn test_direct_play_skips_pregap_cue_flac() {
     .await;
 }
 
-/// A three-track CUE album over one FLAC of tones written here. Track 2 has a
-/// 2.5 s pregap of silence (INDEX 00 at 0:05, INDEX 01 188 CD frames later),
-/// track 3 has none. In the file: track 1 spans 0:00–0:05, track 2 0:05–0:17.5
-/// (10 s after its pregap), track 3 0:17.5–0:28. Times past 0:07 are ~7 ms
-/// later than written, since 2.5 s is 187.5 CD frames.
-fn generate_back_album_files(dir: &bae_util::test_files::TestFolder) {
+/// A three-track CUE album of noise written here. Track 2 has a 2.5 s pregap of
+/// silence (INDEX 00 at 0:05, INDEX 01 188 CD frames later), track 3 has none.
+/// On the album: track 1 spans 0:00–0:05, track 2 0:05–0:17.5 (10 s after its
+/// pregap), track 3 0:17.5–0:28. Times past 0:07 are ~7 ms later than written,
+/// since 2.5 s is 187.5 CD frames.
+fn generate_back_album_files(dir: &bae_util::test_files::TestFolder, shape: AlbumShape) {
     const SAMPLE_RATE: u32 = 44_100;
-    const FILE_SECONDS: f64 = 28.0;
-    // INDEX 00 at 00:05:00 to INDEX 01 at 00:07:38, in 1/75 s CD frames.
-    let cd_frame = |frames: u32| (frames as u64 * SAMPLE_RATE as u64 / 75) as usize;
-    let pregap = cd_frame(5 * 75)..cd_frame(7 * 75 + 38);
-    let frames = (FILE_SECONDS * SAMPLE_RATE as f64) as usize;
-    let samples: Vec<i32> = (0..frames)
-        .flat_map(|frame| {
-            let level = if pregap.contains(&frame) {
-                0.0
-            } else {
-                let t = frame as f64 / SAMPLE_RATE as f64;
-                0.25 * (2.0 * std::f64::consts::PI * 440.0 * t).sin()
-            };
-            let sample = ((level * i16::MAX as f64) as i32) << 16;
-            [sample, sample]
-        })
-        .collect();
-    bae_audio::init();
-    let flac = bae_audio::encode_i32(
-        bae_audio::EncodeFormat::Flac { bits_per_sample: 16 },
-        &samples,
-        SAMPLE_RATE,
-        2,
-    )
-    .expect("encode the Back album FLAC");
-    dir.write(dir.join("Back Album.flac"), flac);
-
-    let cue = "\
-PERFORMER \"Test Artist\"
-TITLE \"Back Album\"
-FILE \"Back Album.flac\" WAVE
-  TRACK 01 AUDIO
-    TITLE \"Back One\"
-    PERFORMER \"Test Artist\"
-    INDEX 01 00:00:00
-  TRACK 02 AUDIO
-    TITLE \"Back Two\"
-    PERFORMER \"Test Artist\"
-    INDEX 00 00:05:00
-    INDEX 01 00:07:38
-  TRACK 03 AUDIO
-    TITLE \"Back Three\"
-    PERFORMER \"Test Artist\"
-    INDEX 01 00:17:38
-";
-    dir.write(dir.join("Back Album.cue"), cue);
+    const FILE_SECONDS: usize = 28;
+    let tracks = [
+        CueTrack { pregap_at: None, starts_at: 0 },
+        CueTrack { pregap_at: Some(5 * 75), starts_at: 7 * 75 + 38 },
+        CueTrack { pregap_at: None, starts_at: 17 * 75 + 38 },
+    ];
+    // Stereo: two samples a frame, and 588 frames a CD frame.
+    let sample_at = |cd_frame: u32| cd_frame as usize * 588 * 2;
+    let mut samples = noise(FILE_SECONDS * SAMPLE_RATE as usize * 2, 0x0bac);
+    samples[sample_at(5 * 75)..sample_at(7 * 75 + 38)].fill(0);
+    write_cue_album(dir, dir.path(), shape, &tracks, &samples, SAMPLE_RATE, 2);
 }
 
 fn create_back_album() -> DiscogsRelease {
@@ -497,13 +544,14 @@ fn create_back_album() -> DiscogsRelease {
 /// Back on track 2, whose 2.5 s pregap a restart skips: the restarted track
 /// starts 2.5 s into its audio, but Back 1 s later still counts 1 s and goes
 /// to track 1.
-#[tokio::test]
-async fn back_twice_on_a_pregapped_track_reaches_the_previous_track() {
+async fn back_twice_on_a_pregapped_track_reaches_the_previous_track(shape: AlbumShape) {
     with_fixture(
         async {
-            CueFlacTestFixture::import(create_back_album(), generate_back_album_files)
-                .await
-                .expect("set up the Back album fixture")
+            CueFlacTestFixture::import(create_back_album(), |dir| {
+                generate_back_album_files(dir, shape)
+            })
+            .await
+            .expect("set up the Back album fixture")
         },
         async |fixture| {
             let first_track_id = fixture.track_ids[0].clone();
@@ -515,13 +563,14 @@ async fn back_twice_on_a_pregapped_track_reaches_the_previous_track() {
 }
 
 /// Back on track 3, which has no pregap, works the same way.
-#[tokio::test]
-async fn back_twice_on_a_track_without_pregap_reaches_the_previous_track() {
+async fn back_twice_on_a_track_without_pregap_reaches_the_previous_track(shape: AlbumShape) {
     with_fixture(
         async {
-            CueFlacTestFixture::import(create_back_album(), generate_back_album_files)
-                .await
-                .expect("set up the Back album fixture")
+            CueFlacTestFixture::import(create_back_album(), |dir| {
+                generate_back_album_files(dir, shape)
+            })
+            .await
+            .expect("set up the Back album fixture")
         },
         async |fixture| {
             let pregapped_track_id = fixture.track_ids[1].clone();
@@ -601,13 +650,14 @@ async fn assert_back_twice_reaches_previous(
 /// Back 5 s into the paused track 2 restarts it at its start, past its 2.5 s
 /// pregap, and shows it there. It stays paused, so no playing audio reports
 /// that position: the restart has to show it, or the bar keeps showing 5 s.
-#[tokio::test]
-async fn back_on_a_paused_track_shows_the_track_start() {
+async fn back_on_a_paused_track_shows_the_track_start(shape: AlbumShape) {
     with_fixture(
         async {
-            CueFlacTestFixture::import(create_back_album(), generate_back_album_files)
-                .await
-                .expect("set up the Back album fixture")
+            CueFlacTestFixture::import(create_back_album(), |dir| {
+                generate_back_album_files(dir, shape)
+            })
+            .await
+            .expect("set up the Back album fixture")
         },
         async |fixture| {
             let pregapped_track_id = fixture.track_ids[1].clone();
@@ -638,13 +688,14 @@ async fn back_on_a_paused_track_shows_the_track_start() {
 
 /// Next on the paused track 2 goes to track 3 still paused, and shows track 3
 /// at its start rather than nothing.
-#[tokio::test]
-async fn next_on_a_paused_track_shows_the_next_track_start() {
+async fn next_on_a_paused_track_shows_the_next_track_start(shape: AlbumShape) {
     with_fixture(
         async {
-            CueFlacTestFixture::import(create_back_album(), generate_back_album_files)
-                .await
-                .expect("set up the Back album fixture")
+            CueFlacTestFixture::import(create_back_album(), |dir| {
+                generate_back_album_files(dir, shape)
+            })
+            .await
+            .expect("set up the Back album fixture")
         },
         async |fixture| {
             let pregapped_track_id = fixture.track_ids[1].clone();
@@ -703,3 +754,20 @@ async fn assert_paused_load_shows_start(fixture: &mut CueFlacTestFixture, track_
         "the position the UI shows is {track_id} at its start",
     );
 }
+
+over_album_shapes!(
+    "current_thread":
+    test_direct_play_skips_pregap,
+    test_next_button_skips_pregap,
+    test_auto_advance_plays_pregap,
+    test_cue_flac_seek,
+    seek_lands_at_the_track_time_it_names,
+    restore_without_a_saved_position_shows_the_track_start,
+    test_direct_play_skips_pregap_cue_flac,
+    the_whole_album_plays_to_its_end,
+    a_seek_into_a_pregap_plays_it_and_then_the_track,
+    back_twice_on_a_pregapped_track_reaches_the_previous_track,
+    back_twice_on_a_track_without_pregap_reaches_the_previous_track,
+    back_on_a_paused_track_shows_the_track_start,
+    next_on_a_paused_track_shows_the_next_track_start,
+);

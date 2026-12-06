@@ -22,6 +22,26 @@ pub(super) use std::sync::Arc;
 pub(super) use std::time::Duration;
 pub(super) use tracing::debug;
 
+/// For each named `async fn(AlbumShape)`, a test of it over each shape.
+macro_rules! over_album_shapes {
+    ($runtime:literal: $($test:ident),+ $(,)?) => {$(
+        mod $test {
+            use crate::test_playback_behavior::fixtures::AlbumShape;
+
+            #[tokio::test(flavor = $runtime)]
+            async fn one_file() {
+                super::$test(AlbumShape::OneFile).await;
+            }
+
+            #[tokio::test(flavor = $runtime)]
+            async fn file_per_track() {
+                super::$test(AlbumShape::FilePerTrack).await;
+            }
+        }
+    )+};
+}
+pub(super) use over_album_shapes;
+
 /// The heading of the lettered side `letter` of a release's records and
 /// cassettes.
 pub(super) fn side(letter: &str) -> SideHeading {

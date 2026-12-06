@@ -166,7 +166,134 @@ pub(super) fn create_cue_flac_test_album() -> DiscogsRelease {
     }
 }
 
-/// Playback of a single-file CUE/FLAC album: the `cue_flac` fixture, or one a
+/// How an album's audio is laid out in its files. The tracks, their pregaps and
+/// their timelines are the same in both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum AlbumShape {
+    /// One file for the whole album, which a CUE sheet cuts into tracks.
+    OneFile,
+    /// One file per track, each ending in the next track's pregap, as a rip
+    /// with its gaps appended.
+    FilePerTrack,
+}
+
+/// Where a track is on its album, in CD frames (1/75 s): its pregap (INDEX
+/// 00), when it has one, and its start (INDEX 01).
+pub(super) struct CueTrack {
+    pub(super) pregap_at: Option<u32>,
+    pub(super) starts_at: u32,
+}
+
+/// Write the album of `samples` into `dir` as FLAC files laid out as `shape`,
+/// with the CUE sheet that names its `tracks`.
+pub(super) fn write_cue_album(
+    folder: &bae_util::test_files::TestFolder,
+    dir: &std::path::Path,
+    shape: AlbumShape,
+    tracks: &[CueTrack],
+    samples: &[i32],
+    sample_rate: u32,
+    channels: u32,
+) {
+    bae_audio::init();
+    let encode = |samples: &[i32]| {
+        bae_audio::encode_i32(
+            bae_audio::EncodeFormat::Flac { bits_per_sample: 16 },
+            samples,
+            sample_rate,
+            channels,
+        )
+        .expect("encode an album file")
+    };
+    let sample_at = |cd_frame: u32| {
+        (u64::from(cd_frame) * u64::from(sample_rate) / 75) as usize * channels as usize
+    };
+    let time = |cd_frame: u32| {
+        format!("{:02}:{:02}:{:02}", cd_frame / 75 / 60, cd_frame / 75 % 60, cd_frame % 75)
+    };
+    // The file each track's audio is in from INDEX 01, and where that file
+    // starts on the album.
+    let file_of = |track: usize| match shape {
+        AlbumShape::OneFile => ("Album.flac".to_string(), 0),
+        AlbumShape::FilePerTrack => (format!("{:02}.flac", track + 1), tracks[track].starts_at),
+    };
+
+    let mut cue = String::from("PERFORMER \"Test Artist\"\nTITLE \"Album\"\n");
+    let mut named_file = None;
+    for (index, track) in tracks.iter().enumerate() {
+        // A pregap is in the file of the track before it.
+        let (pregap_file, pregap_file_starts) = file_of(index.saturating_sub(1));
+        let (file, file_starts) = file_of(index);
+        let first_file = if track.pregap_at.is_some() { &pregap_file } else { &file };
+        if named_file.as_ref() != Some(first_file) {
+            cue += &format!("FILE \"{first_file}\" WAVE\n");
+            named_file = Some(first_file.clone());
+        }
+        cue += &format!("  TRACK {:02} AUDIO\n    TITLE \"Track {}\"\n", index + 1, index + 1);
+        if let Some(pregap_at) = track.pregap_at {
+            cue += &format!("    INDEX 00 {}\n", time(pregap_at - pregap_file_starts));
+        }
+        if named_file.as_ref() != Some(&file) {
+            cue += &format!("FILE \"{file}\" WAVE\n");
+            named_file = Some(file.clone());
+        }
+        cue += &format!("    INDEX 01 {}\n", time(track.starts_at - file_starts));
+    }
+    folder.write(dir.join("Album.cue"), cue);
+
+    match shape {
+        AlbumShape::OneFile => {
+            folder.write(dir.join("Album.flac"), encode(samples));
+        }
+        AlbumShape::FilePerTrack => {
+            for (index, track) in tracks.iter().enumerate() {
+                let end =
+                    tracks.get(index + 1).map_or(samples.len(), |next| sample_at(next.starts_at));
+                folder.write(
+                    dir.join(file_of(index).0),
+                    encode(&samples[sample_at(track.starts_at)..end]),
+                );
+            }
+        }
+    }
+}
+
+/// `count` samples of seeded white noise.
+pub(super) fn noise(count: usize, seed: u64) -> Vec<i32> {
+    use rand::{Rng, SeedableRng};
+    let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
+    (0..count).map(|_| i32::from(rng.random::<i16>()) << 16).collect()
+}
+
+/// The `cue_flac` fixture's album laid out as `shape`. One file is the fixture
+/// as it is checked in. One file per track cuts the same audio at its tracks,
+/// with noise for the first track, which the fixture leaves silent.
+pub(super) fn generate_cue_flac_album(
+    folder: &bae_util::test_files::TestFolder,
+    dir: &std::path::Path,
+    shape: AlbumShape,
+) {
+    if shape == AlbumShape::OneFile {
+        return generate_cue_flac_files(folder, dir);
+    }
+    let data = bae_util::test_files::read_fixture(
+        bae_audio::test_fixtures::cue_flac_dir().join("Test Album.flac"),
+    );
+    let mut audio =
+        bae_audio::decode_audio(bae_audio::test_samples::filled_sparse_buffer(&data), None, None)
+            .expect("decode the cue_flac fixture");
+    // Track 1 runs 0-8 s, track 2's pregap 8-10 s.
+    let track_one = (audio.sample_rate * 8 * audio.channels) as usize;
+    audio.samples[..track_one].copy_from_slice(&noise(track_one, 0x0bae));
+    let tracks = [
+        CueTrack { pregap_at: None, starts_at: 0 },
+        CueTrack { pregap_at: Some(8 * 75), starts_at: 10 * 75 },
+        CueTrack { pregap_at: None, starts_at: 20 * 75 },
+    ];
+    write_cue_album(folder, dir, shape, &tracks, &audio.samples, audio.sample_rate, audio.channels);
+}
+
+/// Playback of a three-track CUE/FLAC album: the `cue_flac` fixture's, or one a
 /// test writes through `import`, on a capture device whose audio plays only
 /// as the test lets it.
 pub(super) struct CueFlacTestFixture {
@@ -189,8 +316,15 @@ impl PlaybackFixture for CueFlacTestFixture {
 
 impl CueFlacTestFixture {
     pub(super) async fn new() -> Result<Self, Box<dyn std::error::Error>> {
-        Self::import(create_cue_flac_test_album(), |dir| generate_cue_flac_files(dir, dir.path()))
-            .await
+        Self::of(AlbumShape::OneFile).await
+    }
+
+    /// The `cue_flac` album laid out as `shape`.
+    pub(super) async fn of(shape: AlbumShape) -> Result<Self, Box<dyn std::error::Error>> {
+        Self::import(create_cue_flac_test_album(), |dir| {
+            generate_cue_flac_album(dir, dir.path(), shape)
+        })
+        .await
     }
 
     /// Import a three-track CUE/FLAC album that `generate_files` writes, and
@@ -448,10 +582,10 @@ pub(super) fn create_side_pause_test_album(format: &str, positions: [&str; 3]) -
     release
 }
 
-/// A 3-track CUE album over one FLAC large enough that the streaming reader's
-/// fetch windows ([`MULTI_WINDOW_FETCH`] each) cover only slices of it — playing one track
-/// buffers the file head (container probe) and a window at that track's byte
-/// offset, leaving the other tracks' regions unfetched.
+/// A 3-track CUE album large enough that the streaming reader's fetch windows
+/// ([`MULTI_WINDOW_FETCH`] each) cover only slices of it — playing one track
+/// buffers a file's head (container probe) and a window at that track's byte
+/// offset, leaving the rest unfetched.
 ///
 /// The boundaries are deliberately mixed: track 2 has a 2-second pregap
 /// (INDEX 00 at 0:58), so a manual Next into it takes the pregap-skip rebuild
@@ -462,28 +596,14 @@ pub(super) fn create_side_pause_test_album(format: &str, positions: [&str; 3]) -
 pub(super) fn generate_multi_window_cue_flac_files(
     folder: &bae_util::test_files::TestFolder,
     dir: &std::path::Path,
+    shape: AlbumShape,
 ) {
-    folder.write(dir.join("Multi Window Album.flac"), multi_window_flac());
-
-    let cue = "\
-PERFORMER \"Test Artist\"
-TITLE \"Multi Window Album\"
-FILE \"Multi Window Album.flac\" WAVE
-  TRACK 01 AUDIO
-    TITLE \"Multi Window One\"
-    PERFORMER \"Test Artist\"
-    INDEX 01 00:00:00
-  TRACK 02 AUDIO
-    TITLE \"Multi Window Two\"
-    PERFORMER \"Test Artist\"
-    INDEX 00 00:58:00
-    INDEX 01 01:00:00
-  TRACK 03 AUDIO
-    TITLE \"Multi Window Three\"
-    PERFORMER \"Test Artist\"
-    INDEX 01 02:00:00
-";
-    folder.write(dir.join("Multi Window Album.cue"), cue);
+    let tracks = [
+        CueTrack { pregap_at: None, starts_at: 0 },
+        CueTrack { pregap_at: Some(58 * 75), starts_at: 60 * 75 },
+        CueTrack { pregap_at: None, starts_at: 120 * 75 },
+    ];
+    write_cue_album(folder, dir, shape, &tracks, &multi_window_samples(), MULTI_WINDOW_RATE, 1);
 }
 
 pub(super) fn create_multi_window_cue_album() -> DiscogsRelease {
@@ -518,13 +638,18 @@ pub(super) struct MultiWindowPlayback {
 }
 
 impl MultiWindowPlayback {
-    /// Import this test's release into its own store.
+    /// Import this test's release, in one file, into its own store.
     pub(super) async fn new(name: &str) -> Self {
+        Self::of(name, AlbumShape::OneFile).await
+    }
+
+    /// Import this test's release, laid out as `shape`, into its own store.
+    pub(super) async fn of(name: &str, shape: AlbumShape) -> Self {
         let (library, imported) = imported_release_setup(
             create_multi_window_cue_album(),
             name,
             coven::IdSource::new_id(&coven::UuidIds).to_string(),
-            |dir| generate_multi_window_cue_flac_files(dir, dir.path()),
+            |dir| generate_multi_window_cue_flac_files(dir, dir.path(), shape),
         )
         .await
         .expect("import the multi-window fixture");
@@ -574,43 +699,22 @@ pub(super) async fn start_multi_window_service(
     start_capture_service_fetching(library, restore_playback, Some(MULTI_WINDOW_FETCH)).await
 }
 
-/// Three minutes of mono white noise at 8 kHz, as a FLAC of about 2.9 MB:
+const MULTI_WINDOW_RATE: u32 = 8_000;
+
+/// Three minutes of mono white noise at 8 kHz, which as FLAC is about 2.9 MB:
 /// larger than eleven [`MULTI_WINDOW_FETCH`] windows. White noise compresses
-/// poorly, so the file stays near raw PCM size, and a low sample rate keeps
+/// poorly, so the audio stays near raw PCM size, and a low sample rate keeps
 /// that size small while each track still lasts a minute.
-fn multi_window_flac() -> Vec<u8> {
-    use rand::{Rng, SeedableRng};
-
-    bae_audio::init();
-
-    const SAMPLE_RATE: u32 = 8_000;
-    const TRACK_SECONDS: u32 = 60;
-    const TRACKS: u32 = 3;
-
-    let frames = (SAMPLE_RATE * TRACK_SECONDS * TRACKS) as usize;
+fn multi_window_samples() -> Vec<i32> {
+    let seconds = |at: u32| (MULTI_WINDOW_RATE * at) as usize;
+    let mut samples = noise(seconds(180), 0x0bae);
     // The pregap region (0:58-1:00, track 2's INDEX 00 gap) is silence, like a
     // real rip's pregap. Silence compresses to a few KB, so the pregap becomes
     // a tiny segment whose decode must read past its own end byte (raw-FLAC
     // frame parsing needs lookahead) -- the fill has to serve a reader at its
     // read-ahead ceiling or the preload decoder deadlocks.
-    let pregap_samples = (SAMPLE_RATE * 58) as usize..(SAMPLE_RATE * 60) as usize;
-    let mut rng = rand::rngs::StdRng::seed_from_u64(0x0bae);
-    let samples: Vec<i32> = (0..frames)
-        .map(|i| if pregap_samples.contains(&i) { 0 } else { (rng.random::<i16>() as i32) << 16 })
-        .collect();
-    let flac = bae_audio::encode_i32(
-        bae_audio::EncodeFormat::Flac { bits_per_sample: 16 },
-        &samples,
-        SAMPLE_RATE,
-        1,
-    )
-    .expect("encode the multi-window noise FLAC");
-    assert!(
-        flac.len() as u64 > 8 * MULTI_WINDOW_FETCH,
-        "the fixture must span several fetch windows, got {} bytes",
-        flac.len()
-    );
-    flac
+    samples[seconds(58)..seconds(60)].fill(0);
+    samples
 }
 
 /// An imported test library with no playback service running, so a test can
