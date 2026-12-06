@@ -183,7 +183,8 @@ struct LibraryDetailMotionTests {
         after: MotionRecording.Pass
     ) -> [String] {
         (GridMotionChecks.scroll(change.passes)
-            + GridMotionChecks.ownRows(change.passes))
+            + GridMotionChecks.ownRows(change.passes)
+            + GridMotionChecks.stacking(change.passes))
             .map { "\(step) \($0)" }
     }
 }

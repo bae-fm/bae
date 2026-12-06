@@ -29,6 +29,9 @@
             /// The height each detail slot's content lays out at, by the
             /// slot's name.
             let contentHeights: [String: Double]
+            /// The slots and the panel shadows ("shadow <slot>") by name, from
+            /// the bottom of the stack to the top.
+            let stack: [String]
         }
 
         /// An event the app announced, and how many passes the grid had

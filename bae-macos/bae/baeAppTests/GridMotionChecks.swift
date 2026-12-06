@@ -303,6 +303,23 @@ enum GridMotionChecks {
             }
     }
 
+    /// Every pass stacks the cards and headings under every panel shadow, and
+    /// every shadow under every detail. Spec: "Cards and artist headings draw
+    /// over each other as they slide, and under the open detail's panel and
+    /// its shadow."
+    static func stacking(_ passes: [MotionRecording.Pass]) -> [String] {
+        func layer(_ name: String) -> Int {
+            if name.hasPrefix("shadow ") { return 1 }
+            return name.hasPrefix("detail") ? 2 : 0
+        }
+        return passes.compactMap { pass in
+            let layers = pass.stack.map(layer)
+            return layers == layers.sorted()
+                ? nil
+                : "\(at(pass)): stacked from the bottom \(layers.map(String.init).joined())"
+        }
+    }
+
     static func distance(_ a: CGRect, _ b: CGRect) -> Double {
         max(
             abs(a.minX - b.minX),

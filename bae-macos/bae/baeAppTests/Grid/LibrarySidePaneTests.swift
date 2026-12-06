@@ -97,6 +97,7 @@ struct LibrarySidePaneTests {
                 let after = try #require(change.passes.last)
                 found +=
                     (GridMotionChecks.scroll(change.passes)
+                    + GridMotionChecks.stacking(change.passes)
                     + GridMotionChecks.followsPane(
                         change.passes,
                         before: before,

@@ -54,9 +54,23 @@
                             .map {
                                 ("\($0.key)", Double($0.value.contentHeight))
                             }
-                    )
+                    ),
+                    stack: stackNames()
                 )
             )
+        }
+
+        private func stackNames() -> [String] {
+            subviews.compactMap { view in
+                if let slot = slots.first(where: { $0.value === view }) {
+                    return "\(slot.key)"
+                }
+                if let shadow = panelShadows.first(where: { $0.value === view })
+                {
+                    return "shadow \(shadow.key)"
+                }
+                return nil
+            }
         }
 
         /// Records the pass that just ran, then tells a UI test what it
