@@ -72,7 +72,9 @@ struct QueueDragObservationTests {
     @Test("moves inside a slot tell no lane's body")
     func movesInsideASlotTellNothing() {
         let (coordinator, grab) = dragging()
-        for step in 1...30 {
+        // Twenty points stay short of half a row, so the row stays over its
+        // own slot.
+        for step in 1...20 {
             let told = Self.movedTellingBodies(
                 coordinator,
                 to: CGPoint(x: grab.x, y: grab.y + CGFloat(step))
