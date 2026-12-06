@@ -1,9 +1,7 @@
 //! The album a release editor's form files its release under: named, picked
 //! and new.
 
-use super::tests::{
-    album_pick, draft_now, insert_editable_tracks, musicbrainz_link, seed_musicbrainz,
-};
+use super::tests::{album_pick, insert_editable_tracks, musicbrainz_link, seed_musicbrainz};
 use crate::manager::tests::*;
 use bae_records::DbAlbum;
 
@@ -57,28 +55,28 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
             .unwrap()
     };
     let form = apply(form, "named-new").await;
-    assert_eq!(draft_now(manager, &form).await.album, named(&grouped));
+    assert_eq!(manager.release_edit_parts(&form).await.album, named(&grouped));
     let mut form = apply(form, "unnamed-new").await;
-    assert_eq!(draft_now(manager, &form).await.album, DraftAlbum::New);
+    assert_eq!(manager.release_edit_parts(&form).await.album, DraftAlbum::New);
 
     form.album_pick = album_pick(&picked);
-    assert_eq!(draft_now(manager, &form).await.album, picked_album);
+    assert_eq!(manager.release_edit_parts(&form).await.album, picked_album);
     let mut missing = form.clone();
     missing.album_pick = bae_import::AlbumPick::Album { album_id: "no-such-album".to_string() };
     assert_eq!(
-        draft_now(manager, &missing).await.album,
+        manager.release_edit_parts(&missing).await.album,
         DraftAlbum::New,
         "the draft shows no pick of an album the library does not hold"
     );
     let mut form = apply(form, "named-new").await;
     assert_eq!(
-        draft_now(manager, &form).await.album,
+        manager.release_edit_parts(&form).await.album,
         picked_album,
         "an apply keeps the person's pick"
     );
     form.album_pick = bae_import::AlbumPick::Records;
     assert_eq!(
-        draft_now(manager, &form).await.album,
+        manager.release_edit_parts(&form).await.album,
         named(&grouped),
         "with no pick, the form files the release under the album its records name"
     );
@@ -89,7 +87,13 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
     deleted_pick.edit.set_album_people(vec![bae_import::Credited::plain(
         bae_import::PersonAssignment::named("Artist Name"),
     )]);
-    let refused = manager.save_release_edit(deleted_pick.clone(), super::GonePick::Refuse).await;
+    let refused = manager
+        .save_release_edit(
+            deleted_pick.clone(),
+            super::GonePick::Refuse,
+            super::LostTrackData::Refuse,
+        )
+        .await;
     assert!(
         matches!(
             &refused,
@@ -98,7 +102,7 @@ async fn a_release_edit_form_names_the_album_its_save_files_under() {
         "a caller that names the album itself is refused: {refused:?}"
     );
     manager
-        .save_release_edit(deleted_pick, super::GonePick::Unpick)
+        .save_release_edit(deleted_pick, super::GonePick::Unpick, super::LostTrackData::Refuse)
         .await
         .expect("a deleted pick is no pick");
     assert_eq!(
@@ -126,11 +130,14 @@ async fn a_picked_new_album_files_the_release_under_a_fresh_album() {
 
     let mut form = manager.open_release_edit(&release.id).await.unwrap();
     form.album_pick = bae_import::AlbumPick::New;
-    assert_eq!(draft_now(manager, &form).await.album, DraftAlbum::PickedNew);
+    assert_eq!(manager.release_edit_parts(&form).await.album, DraftAlbum::PickedNew);
     form.edit.set_album_people(vec![bae_import::Credited::plain(
         bae_import::PersonAssignment::named("Artist Name"),
     )]);
-    manager.save_release_edit(form, super::GonePick::Unpick).await.unwrap();
+    manager
+        .save_release_edit(form, super::GonePick::Unpick, super::LostTrackData::Refuse)
+        .await
+        .unwrap();
 
     let filed = manager.records.find_album_id_for_release(&release.id).await.unwrap().unwrap();
     assert_ne!(filed, own.id, "the release left its album for a new one");

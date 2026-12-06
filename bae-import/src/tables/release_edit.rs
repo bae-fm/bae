@@ -1,18 +1,19 @@
 //! A library release as its editor reads it: the seed an editor opens on,
-//! the draft it shows for the form it holds, and what a save of the form
-//! reads, before it and again in its own write ([`ReleaseSaveInputs`]).
+//! the reads the editor shows beside the form it holds ([`reads`]), and what a
+//! save of the form reads, before it and again in its own write
+//! ([`ReleaseSaveInputs`]).
 //!
 //! The editor holds its form ([`ReleaseEditForm`]); no table holds it. Each
-//! read here takes the form in its request, and the draft's live query
-//! reruns after each write that changes what it read: an artist merged in
-//! the library, the album renamed, a cover picked, the release deleted.
+//! read here takes the form in its request, and each live query reruns after
+//! a write that changes what it read: an artist merged in the library, the
+//! album renamed, a cover picked, the release deleted.
 
 use super::import_list::artist_field_of_json;
 use super::*;
-use crate::{ReleaseEditDraft, ReleaseEditForm, ReleaseEditLoadError, ReleaseEditSeed};
+use crate::{ReleaseEditForm, ReleaseEditLoadError, ReleaseEditSeed};
 use bae_records::records::{editor_release_on, release_edit_rows::EditorRelease};
-pub(crate) use draft::{release_edit_draft_read, release_edit_draft_rows_of, ReleaseEditDraftRows};
 pub use layout::{release_edit_layout_on, store_release_edit_sheet_decisions_on};
+pub use reads::EditorPartRead;
 pub use save_inputs::{release_save_inputs_unchanged_on, ReleaseSaveInputs};
 use seed::release_edit_seed;
 pub use seed::ReleaseEditContext;
@@ -21,6 +22,7 @@ mod draft;
 mod form_assignments;
 mod layout;
 mod person_fields;
+mod reads;
 mod save_inputs;
 mod seed;
 
@@ -139,29 +141,6 @@ impl ImportTables {
             release_roles: Vec::new(),
             works: Default::default(),
         })
-    }
-
-    /// The draft of the form the request names, live: it reruns after each
-    /// write that changes what it read. It reads nothing until a form is
-    /// set, and `None` once the form's release is gone.
-    pub fn subscribe_release_edit_draft(
-        &self,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<ReleaseEditForm>,
-        Option<Option<ReleaseEditDraft>>,
-        DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(None, |form| {
-                coven::Maybe::try_new(form.clone(), release_edit_draft_read)
-            })
-            .process(|_, reads| {
-                let Some((form, reads)) = reads else {
-                    return Ok(None);
-                };
-                let rows = release_edit_draft_rows_of(&form, reads)?;
-                Ok(Some(rows.map(ReleaseEditDraftRows::draft).transpose()?))
-            })
     }
 
     /// The release `release_id` as the editor reads it, from one read.

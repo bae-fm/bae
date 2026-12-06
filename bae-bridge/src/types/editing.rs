@@ -731,50 +731,19 @@ pub struct BridgeReleaseEditSaved {
     pub form: std::sync::Arc<crate::BridgeReleaseEditForm>,
 }
 
-/// A library release's editor's draft beside the form it holds, which the
-/// editor draws itself (`BridgeReleaseEditForm::edit`): the release's cover
-/// as it is now, the summary of its audio, its tracks in the table's sides
-/// beside their form rows, the files no track plays from, the album a save
-/// files the release under, how the form's album artists stand to the
-/// library, whether a save would write anything the editor did not open on,
-/// and why the form can't be saved, when it can't. Mirrors
-/// `bae_import::ReleaseEditDraft`.
+/// The head of a library release's editor, beside the form it holds, which the
+/// editor draws itself (`BridgeReleaseEditForm::edit`): the release's cover as
+/// it is now, the summary of its audio as the form lays it out and the
+/// catalogs that describe the release the form holds. Mirrors
+/// `bae_import::ReleaseEditHead`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeReleaseEditDraft {
+pub struct BridgeReleaseEditHead {
     pub cover: Option<BridgeImageRef>,
     pub source_audio: Option<BridgeSourceAudioSummary>,
-    /// The images bae can show among the release's files, in the release's
-    /// file order, which the editor's Images section lists; `None` when it
-    /// has none.
-    pub images: Option<Vec<BridgeReleaseImage>>,
-    /// The release's tracks on the track table's sides, each row the form
-    /// row that edits the track; `None` when the release has no tracks.
-    pub sides: Option<Vec<BridgeTrackTableSide>>,
-    /// The files the release carries that no track plays from, in the
-    /// release's file order, headed by each CUE sheet the form ignores or
-    /// leaves with no audio: what its Files section lists under the tracks.
-    /// `None` when it carries none.
-    pub files: Option<Vec<BridgeMappingFileRow>>,
-    pub album: BridgeDraftAlbum,
     /// The catalogs that describe the release the form holds, the applied
     /// one first; `None` when none does.
     pub records: Option<Vec<BridgeReleaseRecord>>,
-    /// The media and Discogs details the form's pressing Add menus offer.
-    pub pressing_offers: BridgePressingOffers,
-    /// The form's album artists, each with how it stands to the library;
-    /// `None` when the form names no album artist.
-    pub album_people: Option<BridgeArtistField>,
-    pub changed: bool,
-    /// The names of the audio files a save reads before it writes, the ones
-    /// the form binds CUE sheets' `FILE` lines to, in name order; `None`
-    /// when a save reads none.
-    pub files_to_read: Option<Vec<String>>,
-    /// Whether the save deletes a track that has a rating, a play in the
-    /// history or a playlist entry, which the editor warns about before it
-    /// saves.
-    pub deletes_track_data: bool,
-    pub invalid: Option<BridgeValidationReason>,
 }
 
 /// Raw pressing fields as the editor draws them. Mirrors

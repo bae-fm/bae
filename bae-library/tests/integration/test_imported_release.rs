@@ -107,12 +107,10 @@ impl ImportingLibrary {
     }
 
     /// The release editor's draft of `release_id`, as it opens.
-    async fn release_edit(&self, release_id: &str) -> bae_import::ReleaseEditDraft {
+    async fn release_edit(&self, release_id: &str) -> bae_library::ReleaseEditParts {
         let manager = self.library.manager();
         let form = manager.open_release_edit(release_id).await.unwrap();
-        let read = manager.subscribe_release_edit_draft();
-        read.set(Some(form)).expect("the draft takes the form");
-        read.next().await.unwrap().expect("the library holds the release")
+        manager.release_edit_parts(&form).await
     }
 
     /// Stop the import service, which joins its threads, off the runtime.

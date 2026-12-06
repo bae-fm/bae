@@ -83,6 +83,8 @@ mod records;
 mod release;
 #[cfg(desktop)]
 mod release_edit;
+#[cfg(all(desktop, any(test, feature = "test-utils")))]
+mod release_edit_parts;
 #[cfg(desktop)]
 mod release_metadata;
 pub use config::LiveSaveChoice;
@@ -90,7 +92,9 @@ pub use coven_files::LibraryImage;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
 pub use members::{DeviceCutOff, DeviceRemoval};
 #[cfg(desktop)]
-pub use release_edit::{GonePick, LiveReleaseEditDraft};
+pub use release_edit::{GonePick, LiveReleaseEditPart, LostTrackData};
+#[cfg(all(desktop, any(test, feature = "test-utils")))]
+pub use release_edit_parts::ReleaseEditParts;
 #[cfg(desktop)]
 mod save;
 #[cfg(desktop)]
@@ -104,6 +108,7 @@ use bae_diagnostics::{
 pub use sync::{storage_setup_finishing, storage_setup_share, AccessKeyOutcome};
 mod track;
 mod uploads;
+pub use uploads::{UploadBatchFailure, UploadReceipt, UploadReleasesOutcome};
 
 /// What asked for a release: an edit of it (its records, its metadata, its
 /// deletion), an export, a save, or a transfer of its files.
@@ -185,6 +190,13 @@ pub enum LibraryError {
     /// opened on it, and wrote nothing.
     #[error("Release '{release_id}' changed since its editor opened")]
     ReleaseEditStale { release_id: String },
+    /// A release editor's save deletes a track that has a rating, a play in
+    /// the history or a playlist entry, and the person has not accepted that
+    /// loss; it wrote nothing.
+    #[error(
+        "Saving release '{release_id}' deletes tracks that have ratings, plays or playlist entries"
+    )]
+    TrackDataWouldBeLost { release_id: String },
     /// A metadata edit found, in its write, the release changed since the
     /// edit read it, and wrote nothing.
     #[error("Release '{release_id}' changed while it was being edited")]
@@ -384,23 +396,6 @@ impl From<bae_records::IdentityWriteError> for LibraryError {
     }
 }
 
-#[derive(Debug)]
-pub struct UploadReceipt {
-    pub release_ids: Vec<String>,
-}
-
-#[derive(Debug)]
-pub struct UploadBatchFailure {
-    pub release_ids: Vec<String>,
-    pub error: bae_diagnostics::UiError,
-}
-
-#[derive(Debug)]
-pub enum UploadReleasesOutcome {
-    Complete { receipt: UploadReceipt },
-    Partial { receipt: Option<UploadReceipt>, failure: UploadBatchFailure },
-}
-
 /// A bug a coven call carried back, which its owner reported as it
 /// returned, or one coven repeats; whoever meets the failure above shows it
 /// and doesn't report it again.
@@ -473,6 +468,7 @@ impl LibraryError {
                 ReleaseWork::Transfer => C::Internal,
             },
             LibraryError::ReleaseEditStale { .. } => C::ReleaseChangedSinceOpened,
+            LibraryError::TrackDataWouldBeLost { .. } => C::TrackDataWouldBeLost,
             LibraryError::ReleaseChangedDuringEdit { .. } => C::ChangedMeanwhile,
             LibraryError::FilenamePattern(_) => C::FilenamePatternInvalid,
             LibraryError::FolderPattern(_) => C::FolderPatternInvalid,

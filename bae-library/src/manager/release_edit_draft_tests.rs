@@ -1,7 +1,7 @@
-//! A release editor's form and its live draft: what a save and Cancel hand
-//! the editor, and the draft following the library while the editor is open.
+//! A release editor's form and its live parts: what a save and Cancel hand
+//! the editor, and the parts following the library while the editor is open.
 
-use super::tests::{draft_now, insert_editable_tracks, titled};
+use super::tests::{insert_editable_tracks, titled};
 use super::*;
 use crate::manager::tests::*;
 use bae_util::test_channels::HANG_GUARD;
@@ -24,14 +24,24 @@ async fn a_save_returns_the_form_opened_on_what_it_saved() {
     let form = manager.open_release_edit(&release_id).await.unwrap();
 
     let saved = manager
-        .save_release_edit(titled(form, "Saved Title"), super::GonePick::Unpick)
+        .save_release_edit(
+            titled(form, "Saved Title"),
+            super::GonePick::Unpick,
+            super::LostTrackData::Refuse,
+        )
         .await
         .unwrap();
 
     assert_eq!(saved.edit.album_title, "Saved Title");
-    let draft = draft_now(manager, &saved).await;
-    assert!(!draft.changed, "the saved form opened on what it saved");
-    manager.save_release_edit(titled(saved, "Saved Again"), super::GonePick::Unpick).await.unwrap();
+    assert!(!saved.changed(), "the saved form opened on what it saved");
+    manager
+        .save_release_edit(
+            titled(saved, "Saved Again"),
+            super::GonePick::Unpick,
+            super::LostTrackData::Refuse,
+        )
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
@@ -42,7 +52,11 @@ async fn opening_again_reads_the_release_as_it_is() {
     let opened = manager.open_release_edit(&release_id).await.unwrap();
     let other = manager.open_release_edit(&release_id).await.unwrap();
     manager
-        .save_release_edit(titled(other, "Written Elsewhere"), super::GonePick::Unpick)
+        .save_release_edit(
+            titled(other, "Written Elsewhere"),
+            super::GonePick::Unpick,
+            super::LostTrackData::Refuse,
+        )
         .await
         .unwrap();
 
@@ -53,21 +67,21 @@ async fn opening_again_reads_the_release_as_it_is() {
     assert_ne!(reopened.edit, opened.edit);
 }
 
-/// Pull `draft` until its value holds `wanted`.
-async fn draft_until(
-    draft: &LiveReleaseEditDraft,
+/// Pull `part` until its value holds `wanted`.
+async fn until<Part: Send + 'static>(
+    part: &LiveReleaseEditPart<Part>,
     what: &str,
-    wanted: impl Fn(&Option<bae_import::ReleaseEditDraft>) -> bool,
+    wanted: impl Fn(&Part) -> bool,
 ) {
     tokio::time::timeout(HANG_GUARD, async {
         loop {
-            if wanted(&draft.next().await.expect("the draft reads")) {
+            if wanted(&part.next().await.expect("the part reads")) {
                 return;
             }
         }
     })
     .await
-    .unwrap_or_else(|_| panic!("the live draft never showed {what}"));
+    .unwrap_or_else(|_| panic!("the live part never showed {what}"));
 }
 
 /// A credit that is new, with the library artists of its name that it suggests.
@@ -79,11 +93,13 @@ fn new_suggesting(suggested: Vec<bae_records::ExistingPerson>) -> bae_import::Pe
     bae_import::PersonStanding::New { suggested: (!suggested.is_empty()).then_some(suggested) }
 }
 
-/// The live draft of `form`.
-fn draft_of(manager: &LibraryManager, form: &bae_import::ReleaseEditForm) -> LiveReleaseEditDraft {
-    let draft = manager.subscribe_release_edit_draft();
-    draft.set(Some(form.clone())).expect("the draft takes the form");
-    draft
+/// `part` set to `form`.
+fn set_to<Part: Send + 'static>(
+    part: LiveReleaseEditPart<Part>,
+    form: &bae_import::ReleaseEditForm,
+) -> LiveReleaseEditPart<Part> {
+    part.set(Some(form.clone())).expect("the part takes the form");
+    part
 }
 
 #[tokio::test]
@@ -95,17 +111,15 @@ async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
     form.edit.set_album_people(vec![bae_import::Credited::plain(
         bae_import::PersonAssignment::named("Newcomer"),
     )]);
-    let draft = draft_of(manager, &form);
+    let artists = set_to(manager.subscribe_release_edit_album_artists(), &form);
     let stands = |wanted: bae_import::PersonStanding| {
-        move |draft: &Option<bae_import::ReleaseEditDraft>| {
-            draft.as_ref().is_some_and(|draft| {
-                draft.album_people.as_ref().is_some_and(|field| {
-                    field.credits.iter().map(|credit| &credit.standing).eq([&wanted])
-                })
+        move |field: &Option<bae_import::ArtistField>| {
+            field.as_ref().is_some_and(|field| {
+                field.credits.iter().map(|credit| &credit.standing).eq([&wanted])
             })
         }
     };
-    draft_until(&draft, "the credit as new", stands(new_suggesting(vec![]))).await;
+    until(&artists, "the credit as new", stands(new_suggesting(vec![]))).await;
 
     let newcomer = bae_records::DbPerson {
         id: bae_util::test_ids::test_uuid("4f0c6d2e-0b8a-4a57-9a0e-6f3c2b1d7e55"),
@@ -117,8 +131,8 @@ async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
     };
     manager.records.insert_person(&newcomer).await.unwrap();
 
-    draft_until(
-        &draft,
+    until(
+        &artists,
         "the credit as new, suggesting the library's artist of its name",
         stands(new_suggesting(vec![bae_records::ExistingPerson::from(newcomer)])),
     )
@@ -174,47 +188,44 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     let mut track = form.edit.tracks[0].clone();
     track.person_assignments = bae_import::TrackPersonAssignments::Explicit(picked());
     assert!(form.edit.set_track(track));
-    let draft = draft_of(manager, &form);
+    let artists = set_to(manager.subscribe_release_edit_album_artists(), &form);
+    let tracks = set_to(manager.subscribe_release_edit_tracks(), &form);
     let stands = |wanted: bae_import::PersonStanding| {
-        move |draft: &Option<bae_import::ReleaseEditDraft>| {
-            draft.as_ref().is_some_and(|draft| {
-                let track_people = draft
-                    .sides
-                    .iter()
-                    .flatten()
-                    .flat_map(bae_import::TrackTableSide::rows)
-                    .find_map(|row| match &row.artist {
-                        bae_import::TrackArtistDisplay::Own(field) => Some(field),
-                        _ => None,
-                    });
-                [draft.album_people.as_ref(), track_people].into_iter().all(|field| {
-                    field.is_some_and(|field| {
-                        field.credits.iter().map(|credit| &credit.standing).eq([&wanted])
-                    })
-                })
+        move |field: &Option<bae_import::ArtistField>| {
+            field.as_ref().is_some_and(|field| {
+                field.credits.iter().map(|credit| &credit.standing).eq([&wanted])
             })
         }
     };
-    draft_until(
-        &draft,
-        "the picked artist",
-        stands(bae_import::PersonStanding::Library { image: None }),
-    )
-    .await;
+    let own_field = |sides: &Option<Vec<bae_import::TrackTableSide>>| {
+        sides.iter().flatten().flat_map(bae_import::TrackTableSide::rows).find_map(|row| match &row
+            .artist
+        {
+            bae_import::TrackArtistDisplay::Own(field) => Some(field.clone()),
+            _ => None,
+        })
+    };
+    let library = bae_import::PersonStanding::Library { image: None };
+    until(&artists, "the picked album artist", stands(library.clone())).await;
+    until(&tracks, "the picked track artist", |sides| stands(library.clone())(&own_field(sides)))
+        .await;
 
     manager.delete_release(&other_release).await.unwrap();
     assert_eq!(manager.records.find_person_by_id(&artist.id).await.unwrap(), None);
 
-    draft_until(&draft, "the credit as new", stands(new_suggesting(vec![]))).await;
-    let draft = draft_now(manager, &form).await;
+    until(&artists, "the album credit as new", stands(new_suggesting(vec![]))).await;
+    until(&tracks, "the track credit as new", |sides| {
+        stands(new_suggesting(vec![]))(&own_field(sides))
+    })
+    .await;
+    let sides = manager.release_edit_parts(&form).await.sides;
     let credit = bae_import::Credited::plain(bae_import::PersonAssignment::Credit {
         credit: bae_catalogs::credits::ArtistCredit {
             sort_name: Some("Departed Artist, Sorted".to_string()),
             ..bae_catalogs::credits::ArtistCredit::named("Departed Artist")
         },
     });
-    let first_row = draft
-        .sides
+    let first_row = sides
         .iter()
         .flatten()
         .flat_map(bae_import::TrackTableSide::rows)
@@ -226,7 +237,10 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     );
 
     // The save writes the credit the editor shows.
-    manager.save_release_edit(form, super::GonePick::Unpick).await.expect("the form saves");
+    manager
+        .save_release_edit(form, super::GonePick::Unpick, super::LostTrackData::Refuse)
+        .await
+        .expect("the form saves");
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
     let credits = manager.records.get_people_for_album(&album_id).await.unwrap();
     let [saved] = credits.as_slice() else { panic!("one album credit: {credits:?}") };
@@ -239,16 +253,14 @@ async fn the_live_draft_shows_a_cover_picked_after_it_opened() {
     let manager = test.library.manager();
     let release_id = release_of_two_tracks(manager).await;
     let form = manager.open_release_edit(&release_id).await.unwrap();
-    let draft = draft_of(manager, &form);
-    draft_until(&draft, "no cover", |draft| draft.as_ref().is_some_and(|d| d.cover.is_none()))
-        .await;
+    let head = set_to(manager.subscribe_release_edit_head(), &form);
+    until(&head, "no cover", |head| head.as_ref().is_some_and(|head| head.cover.is_none())).await;
 
     store_test_cover(manager, &release_id, b"cover").await;
 
-    draft_until(&draft, "the cover", |draft| {
-        draft
-            .as_ref()
-            .is_some_and(|draft| draft.cover.as_ref().is_some_and(|cover| cover.id == release_id))
+    until(&head, "the cover", |head| {
+        head.as_ref()
+            .is_some_and(|head| head.cover.as_ref().is_some_and(|cover| cover.id == release_id))
     })
     .await;
 }
@@ -260,13 +272,13 @@ async fn the_live_draft_names_the_renamed_album() {
     let release_id = release_of_two_tracks(manager).await;
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
     let form = manager.open_release_edit(&release_id).await.unwrap();
-    let draft = draft_of(manager, &form);
+    let filed = set_to(manager.subscribe_release_edit_filed_album(), &form);
 
     manager.records.rename_album_for_test(&album_id, "Renamed Album").await.unwrap();
 
-    draft_until(&draft, "the album's new title", |draft| {
+    until(&filed, "the album's new title", |album| {
         matches!(
-            draft.as_ref().map(|draft| &draft.album),
+            album,
             Some(bae_import::DraftAlbum::Named {
                 line:
                     bae_import::AlbumLine::TitleAlone { title }
@@ -284,10 +296,87 @@ async fn the_live_draft_is_none_once_the_release_is_deleted() {
     let manager = test.library.manager();
     let release_id = release_of_two_tracks(manager).await;
     let form = manager.open_release_edit(&release_id).await.unwrap();
-    let draft = draft_of(manager, &form);
-    draft_until(&draft, "the draft", Option::is_some).await;
+    let head = set_to(manager.subscribe_release_edit_head(), &form);
+    until(&head, "the head", Option::is_some).await;
 
     manager.delete_release(&release_id).await.unwrap();
 
-    draft_until(&draft, "no draft", Option::is_none).await;
+    until(&head, "no head", Option::is_none).await;
+}
+
+/// The first value `part` reads for `form`, so a later write marks it for a
+/// rerun only when the write changes what it read.
+async fn read_once<Part: Clone + PartialEq + Send + 'static>(
+    part: &mut bae_import::tables::EditorPartRead<Part>,
+    form: &bae_import::ReleaseEditForm,
+) {
+    part.requests().set(Some(form.clone())).expect("the part takes the form");
+    part.next_inline().await.expect("the part reads").result.expect("the part's first read");
+}
+
+/// Each part of the editor reads only what it shows, so a write reruns the
+/// reads of what it changed: the album's rename the album the release is filed
+/// under alone, a cover the head alone, and a track's title the tracks and no
+/// part that shows no track.
+#[tokio::test]
+async fn a_write_reruns_only_the_editor_parts_that_read_what_it_changed() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let release_id = release_of_two_tracks(manager).await;
+    let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
+    let form = manager.open_release_edit(&release_id).await.unwrap();
+    let tables = &manager.import_tables;
+    let mut head = tables.subscribe_release_edit_head();
+    let mut artists = tables.subscribe_release_edit_album_artists();
+    let mut tracks = tables.subscribe_release_edit_tracks();
+    let mut files = tables.subscribe_release_edit_files();
+    let mut images = tables.subscribe_release_edit_images();
+    let mut filed = tables.subscribe_release_edit_filed_album();
+    let mut to_read = tables.subscribe_release_edit_files_to_read();
+    read_once(&mut head, &form).await;
+    read_once(&mut artists, &form).await;
+    read_once(&mut tracks, &form).await;
+    read_once(&mut files, &form).await;
+    read_once(&mut images, &form).await;
+    read_once(&mut filed, &form).await;
+    read_once(&mut to_read, &form).await;
+    // The parts, in the order above, that the last write marked for a rerun.
+    macro_rules! marked {
+        () => {
+            [
+                head.is_marked_for_rerun(),
+                artists.is_marked_for_rerun(),
+                tracks.is_marked_for_rerun(),
+                files.is_marked_for_rerun(),
+                images.is_marked_for_rerun(),
+                filed.is_marked_for_rerun(),
+                to_read.is_marked_for_rerun(),
+            ]
+        };
+    }
+    assert_eq!(marked!(), [false; 7]);
+
+    manager.records.rename_album_for_test(&album_id, "Renamed Album").await.unwrap();
+    assert_eq!(
+        marked!(),
+        [false, false, false, false, false, true, false],
+        "an album's rename reruns the filed album alone"
+    );
+    filed.next_inline().await.expect("the part reads").result.unwrap();
+
+    store_test_cover(manager, &release_id, b"cover").await;
+    assert_eq!(
+        marked!(),
+        [true, false, false, false, false, false, false],
+        "a cover reruns the head alone"
+    );
+    head.next_inline().await.expect("the part reads").result.unwrap();
+
+    manager.records.rename_track_for_test(&form.edit.tracks[0].id, "Renamed Track").await.unwrap();
+    let [_, artists, tracks, _, images, filed, to_read] = marked!();
+    assert!(tracks, "a track's rename reruns the tracks");
+    assert!(
+        !artists && !images && !filed && !to_read,
+        "and no part that shows no track: artists {artists}, images {images}, filed {filed}, files to read {to_read}"
+    );
 }

@@ -213,27 +213,17 @@ mirror_struct! {
 mirror_struct! {
     #[cfg(desktop)]
     BridgeReleaseImage = bae_import::ReleaseImage,
-    from_core: fn,
+    from_core: pub(crate) fn,
     fields: { file_id, name, source: (BridgeGallerySource), key: (BridgeCoverKey) },
 }
 
 mirror_struct! {
     #[cfg(desktop)]
-    BridgeReleaseEditDraft = bae_import::ReleaseEditDraft,
+    BridgeReleaseEditHead = bae_import::ReleaseEditHead,
     from_core: pub(crate) fn,
     fields: {
         cover: (opt BridgeImageRef),
         source_audio: (opt BridgeSourceAudioSummary),
-        images: (opt each BridgeReleaseImage),
-        sides: (opt each BridgeTrackTableSide),
-        files: (opt each BridgeMappingFileRow),
-        album: (BridgeDraftAlbum),
         records: (opt each BridgeReleaseRecord),
-        pressing_offers: (BridgePressingOffers),
-        album_people: (opt BridgeArtistField),
-        changed,
-        files_to_read,
-        deletes_track_data,
-        invalid: (opt BridgeValidationReason),
     },
 }

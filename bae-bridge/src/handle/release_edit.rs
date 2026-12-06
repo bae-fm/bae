@@ -4,8 +4,8 @@ use super::*;
 /// form with each change the person made, the catalog release the person
 /// applied and the album they picked. The app holds it and core keeps none:
 /// each change returns a new form, the editor draws the form's values
-/// ([`Self::edit`]), the editor's draft subscription reads the form the app
-/// sets on it, and a save writes the form the app sends.
+/// ([`Self::edit`]), each of the editor's part subscriptions reads the form
+/// the app sets on it, and a save writes the form the app sends.
 #[derive(uniffi::Object)]
 pub struct BridgeReleaseEditForm {
     inner: bae_import::ReleaseEditForm,
@@ -22,7 +22,7 @@ impl BridgeReleaseEditForm {
     }
 
     /// This form with `change` made to a copy of it.
-    fn changed(
+    fn changing(
         &self,
         change: impl FnOnce(&mut bae_import::ReleaseEditForm),
     ) -> std::sync::Arc<Self> {
@@ -39,6 +39,22 @@ impl BridgeReleaseEditForm {
         self.inner.release_id.clone()
     }
 
+    /// Whether a save of the form would write anything the editor did not
+    /// open on.
+    pub fn changed(&self) -> bool {
+        self.inner.changed()
+    }
+
+    /// Why the form can't be saved, when it can't.
+    pub fn invalid(&self) -> Option<crate::types::BridgeValidationReason> {
+        self.inner.edit.shape().err().map(crate::types::BridgeValidationReason::from_core)
+    }
+
+    /// The media and Discogs details the form's pressing Add menus offer.
+    pub fn pressing_offers(&self) -> crate::types::BridgePressingOffers {
+        crate::types::BridgePressingOffers::from_core(self.inner.edit.pressing.offers())
+    }
+
     /// The form's values as the editor draws them: each field, label,
     /// barcode, pressing fact, album artist and track row as the form holds
     /// it now.
@@ -53,7 +69,7 @@ impl BridgeReleaseEditForm {
         value: String,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::Text { field: field.into_core(), value };
-        self.changed(|form| form.edit.set_field(edit))
+        self.changing(|form| form.edit.set_field(edit))
     }
 
     /// The form with its label rows as the person left them; a label that
@@ -65,13 +81,13 @@ impl BridgeReleaseEditForm {
         let edit = bae_import::DraftFieldEdit::Labels(
             labels.into_iter().map(crate::types::BridgeRawLabelEdit::into_core).collect(),
         );
-        self.changed(|form| form.edit.set_field(edit))
+        self.changing(|form| form.edit.set_field(edit))
     }
 
     /// The form with its barcode rows as the person left them.
     pub fn with_barcodes(&self, barcodes: Vec<String>) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::Barcodes(barcodes);
-        self.changed(|form| form.edit.set_field(edit))
+        self.changing(|form| form.edit.set_field(edit))
     }
 
     /// The form with one choice of what the pressing is.
@@ -80,7 +96,7 @@ impl BridgeReleaseEditForm {
         fact: crate::types::BridgePressingFactEdit,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::PressingFact(fact.into_core());
-        self.changed(|form| form.edit.set_field(edit))
+        self.changing(|form| form.edit.set_field(edit))
     }
 
     /// The form with `assignments` as its ordered album credits.
@@ -90,7 +106,7 @@ impl BridgeReleaseEditForm {
     ) -> std::sync::Arc<Self> {
         let assignments: Vec<_> =
             assignments.into_iter().map(crate::types::BridgeCredited::into_core).collect();
-        self.changed(|form| form.edit.set_album_people(assignments))
+        self.changing(|form| form.edit.set_album_people(assignments))
     }
 
     /// The form with one track row's title and artists as the person left
@@ -105,7 +121,7 @@ impl BridgeReleaseEditForm {
         if !self.inner.holds_row(&track.id) {
             return Err(bae_library::LibraryError::EditRowMissing(track.id).into());
         }
-        Ok(self.changed(|form| *form = form.clone().with_track(track)))
+        Ok(self.changing(|form| *form = form.clone().with_track(track)))
     }
 
     /// Put a CUE sheet on a side or disc, or ignore it. Saving an ignored
@@ -135,7 +151,7 @@ impl BridgeReleaseEditForm {
         file_reference: String,
         audio_file_id: Option<String>,
     ) -> std::sync::Arc<Self> {
-        self.changed(|form| {
+        self.changing(|form| {
             *form = form.clone().with_sheet_file(sheet_file_id, file_reference, audio_file_id)
         })
     }
@@ -145,14 +161,14 @@ impl BridgeReleaseEditForm {
     /// holds it. Applying a catalog afterwards links the release to that
     /// catalog's records.
     pub fn unlinked(&self) -> std::sync::Arc<Self> {
-        self.changed(|form| *form = form.clone().unlinked())
+        self.changing(|form| *form = form.clone().unlinked())
     }
 
     /// The form with `pick` as the album a save files the release under: a
     /// library album, a new one, or the album its records name.
     pub fn with_album(&self, pick: crate::types::BridgeAlbumPick) -> std::sync::Arc<Self> {
         let pick = pick.into_core();
-        self.changed(|form| form.album_pick = pick)
+        self.changing(|form| form.album_pick = pick)
     }
 }
 
@@ -209,12 +225,24 @@ forward! {
         /// value, in one write. Returns the album the release is on after
         /// the save and the form opened on what the save wrote. Core refuses
         /// the save and writes nothing when the form holds a value core
-        /// can't save, or when the release changed after the form opened on
-        /// it (`BridgeErrorCategory::ReleaseChangedSinceOpened`).
+        /// can't save, when the release changed after the form opened on it
+        /// (`BridgeErrorCategory::ReleaseChangedSinceOpened`), or, unless
+        /// `accepts_track_data_loss`, when the save deletes a track that has
+        /// a rating, a play or a playlist entry
+        /// (`BridgeErrorCategory::TrackDataWouldBeLost`).
         fn save_release_edit(
             form: std::sync::Arc<BridgeReleaseEditForm>,
+            accepts_track_data_loss: bool,
         ) -> crate::types::BridgeReleaseEditSaved {
-            let saved = this.services.save_release_edit(form.inner.clone(), bae_library::GonePick::Unpick).await?;
+            let lost = if accepts_track_data_loss {
+                bae_library::LostTrackData::Accept
+            } else {
+                bae_library::LostTrackData::Refuse
+            };
+            let saved = this
+                .services
+                .save_release_edit(form.inner.clone(), bae_library::GonePick::Unpick, lost)
+                .await?;
             let album_id = this.services.get_album_id_for_release(&saved.release_id).await?;
             Ok(crate::types::BridgeReleaseEditSaved { album_id, form: BridgeReleaseEditForm::of(saved) })
         }
@@ -223,13 +251,79 @@ forward! {
 
 #[uniffi::export]
 impl AppHandle {
-    /// A release editor's draft, showing nothing until `set_form` names the
+    /// A release editor's head, showing nothing until `set_form` names the
     /// form the editor holds.
-    pub fn subscribe_release_edit_draft(
+    pub fn subscribe_release_edit_head(
         &self,
-    ) -> std::sync::Arc<crate::ReleaseEditDraftSubscription> {
-        crate::screens::release_edit_draft(
-            self.services.subscribe_release_edit_draft(),
+    ) -> std::sync::Arc<crate::ReleaseEditHeadSubscription> {
+        crate::screens::release_edit_head(
+            self.services.subscribe_release_edit_head(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// A release editor's album artists, showing nothing until `set_form`
+    /// names the form the editor holds.
+    pub fn subscribe_release_edit_album_artists(
+        &self,
+    ) -> std::sync::Arc<crate::ReleaseEditAlbumArtistsSubscription> {
+        crate::screens::release_edit_album_artists(
+            self.services.subscribe_release_edit_album_artists(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// A release editor's tracks, showing nothing until `set_form` names the
+    /// form the editor holds.
+    pub fn subscribe_release_edit_tracks(
+        &self,
+    ) -> std::sync::Arc<crate::ReleaseEditTracksSubscription> {
+        crate::screens::release_edit_tracks(
+            self.services.subscribe_release_edit_tracks(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// A release editor's files no track plays from, showing nothing until
+    /// `set_form` names the form the editor holds.
+    pub fn subscribe_release_edit_files(
+        &self,
+    ) -> std::sync::Arc<crate::ReleaseEditFilesSubscription> {
+        crate::screens::release_edit_files(
+            self.services.subscribe_release_edit_files(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// A release editor's images, showing nothing until `set_form` names the
+    /// form the editor holds.
+    pub fn subscribe_release_edit_images(
+        &self,
+    ) -> std::sync::Arc<crate::ReleaseEditImagesSubscription> {
+        crate::screens::release_edit_images(
+            self.services.subscribe_release_edit_images(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The album a release editor's save files the release under, showing
+    /// nothing until `set_form` names the form the editor holds.
+    pub fn subscribe_release_edit_filed_album(
+        &self,
+    ) -> std::sync::Arc<crate::ReleaseEditFiledAlbumSubscription> {
+        crate::screens::release_edit_filed_album(
+            self.services.subscribe_release_edit_filed_album(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The audio files a release editor's save reads first, showing nothing
+    /// until `set_form` names the form the editor holds.
+    pub fn subscribe_release_edit_files_to_read(
+        &self,
+    ) -> std::sync::Arc<crate::ReleaseEditFilesToReadSubscription> {
+        crate::screens::release_edit_files_to_read(
+            self.services.subscribe_release_edit_files_to_read(),
             self.runtime.clone(),
         )
     }

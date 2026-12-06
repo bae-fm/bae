@@ -43,7 +43,7 @@ pub use release_edit::{
 };
 #[cfg(desktop)]
 pub use release_edit::{
-    AppliedCatalog, ReleaseEditDraft, ReleaseEditForm, ReleaseEditSeed, ReleaseImage,
+    AppliedCatalog, ReleaseEditForm, ReleaseEditHead, ReleaseEditSeed, ReleaseImage,
 };
 mod candidate_draft;
 #[cfg(desktop)]

@@ -315,7 +315,6 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
     let (first, second) = (sheet_id("CD1/CDImage.cue"), sheet_id("CD2/CDImage.cue"));
 
     let form = manager.open_release_edit(&release_id).await.unwrap();
-    let drafts = manager.subscribe_release_edit_draft();
     let disc = bae_types::mediums::MediumSide::first_of;
     let moved = form
         .clone()
@@ -326,8 +325,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
         .with_sheet_place(first.clone(), bae_import::folder_scanner::SheetPlace::On(disc(1)))
         .unwrap();
     assert!(!put_back.changed(), "a sheet picked back onto its own disc is no change");
-    drafts.set(Some(moved.clone())).expect("the draft takes the form");
-    let draft = drafts.next().await.expect("read the draft").expect("the library holds it");
+    let draft = manager.release_edit_parts(&moved).await;
     let sides = draft.sides.as_deref().expect("the release has tracks");
     let [emptied, side] = sides else { panic!("two headings: {sides:?}") };
     assert_eq!(emptied.side, bae_types::mediums::TrackSide::Disc { disc: 1 });
@@ -350,9 +348,12 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
         [(second.clone(), Some(disc(2)), 3), (first.clone(), Some(disc(2)), 3)],
         "the sheet the release kept leads, and the moved sheet follows it on the same disc"
     );
-    assert!(draft.changed);
+    assert!(moved.changed());
 
-    manager.save_release_edit(moved, bae_library::GonePick::Refuse).await.expect("save the form");
+    manager
+        .save_release_edit(moved, bae_library::GonePick::Refuse, bae_library::LostTrackData::Refuse)
+        .await
+        .expect("save the form");
 
     let mediums = library.records().get_release_mediums(&release_id).await.unwrap();
     assert_eq!(mediums.len(), 2, "the disc the sheet left stays");
@@ -370,8 +371,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
         .map(|track| track.sheet.as_ref().map(|sheet| sheet.place.side))
         .collect();
     assert_eq!(discs, [Some(disc(2)); 6], "each sheet is on the side its tracks are on");
-    drafts.set(Some(reopened)).expect("the draft takes the reopened form");
-    let draft = drafts.next().await.expect("read the draft").expect("the library holds it");
+    let draft = manager.release_edit_parts(&reopened).await;
     let sides = draft.sides.as_deref().expect("the release has tracks");
     assert_eq!(
         sides.iter().map(|side| (side.side.clone(), side.runs.len())).collect::<Vec<_>>(),

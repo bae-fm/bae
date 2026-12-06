@@ -83,6 +83,7 @@ impl UiErrorCategory {
             | Self::MetadataTrackCount { .. }
             | Self::TiedMediums { .. }
             | Self::ReleaseChangedSinceOpened
+            | Self::TrackDataWouldBeLost
             | Self::InvalidEdit(_)
             | Self::WatchedFolderOverlap
             | Self::FilenamePatternInvalid

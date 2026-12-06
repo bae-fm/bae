@@ -5,6 +5,23 @@ use super::*;
 use bae_diagnostics::{LocalId, TelemetryEvent};
 use tracing::{error, info};
 
+#[derive(Debug)]
+pub struct UploadReceipt {
+    pub release_ids: Vec<String>,
+}
+
+#[derive(Debug)]
+pub struct UploadBatchFailure {
+    pub release_ids: Vec<String>,
+    pub error: bae_diagnostics::UiError,
+}
+
+#[derive(Debug)]
+pub enum UploadReleasesOutcome {
+    Complete { receipt: UploadReceipt },
+    Partial { receipt: Option<UploadReceipt>, failure: UploadBatchFailure },
+}
+
 impl LibraryManager {
     /// Move Local releases to Cloud, each release of the selection in a write
     /// of its own, as one move of its own: no release shows a transition on

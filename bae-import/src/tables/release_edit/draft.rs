@@ -1,16 +1,14 @@
-//! The draft a release editor shows beside the form it holds, which one read
-//! of the library makes with the form bound to its statements as JSON: the
-//! form's album artists, each with how it stands to the library, the album a
-//! save files the release under, the release's cover and files, and its
-//! tracks on the mediums that the catalog the person applied gives them or
-//! else on the release's own, each beside the form row that edits it with its
-//! picked artists as the library holds them.
+//! What a release editor's reads take of the form it holds, bound to their
+//! statements as JSON: the form's album artists, the album a save files the
+//! release under, and the release's tracks on the mediums that the catalog the
+//! person applied gives them or else on the release's own, each beside the
+//! form row that edits it with its picked artists as the library holds them.
 
 use super::super::layout_bindings::{json, mediums_json, moves_json, places_json};
 use super::form_assignments::assignment_rows;
 use super::*;
-use crate::tables::draft_rows::{assignment_kind_column, assignments_of, decoded, DraftAlbumRow};
-use crate::{AlbumPick, DraftAlbum, RawTrackEdit, TrackPersonAssignments};
+use crate::tables::draft_rows::{assignment_kind_column, assignments_of, decoded};
+use crate::{AlbumPick, RawTrackEdit, TrackPersonAssignments};
 use bae_records::records::layout::LibraryLayout;
 
 /// One form track as `:form_tracks` binds it.
@@ -25,29 +23,29 @@ struct FormTrackJson<'a> {
 /// applied values, and each list as a JSON array.
 pub(super) struct FormParams {
     pub(super) release: String,
-    applied: bool,
+    pub(super) applied: bool,
     /// Whether the form links the release to records of its own, an
     /// apply's or none, in place of the release's.
     pub(super) relinked: bool,
     /// Whether the form links the release to records of its own, an
     /// apply's or none, in place of the release's, and those name any, so
     /// they name the album a save files the release under.
-    linked: bool,
-    album_people: String,
-    track_people: String,
+    pub(super) linked: bool,
+    pub(super) album_people: String,
+    pub(super) track_people: String,
     /// The form's tracks, as [`FormDraftTrackRows`] binds them.
-    form_tracks: String,
+    pub(super) form_tracks: String,
     /// The applied catalog's mediums and places, and the discs picked for
     /// CUE sheets, as the layout binds them.
-    mediums: String,
-    places: String,
-    moves: String,
+    pub(super) mediums: String,
+    pub(super) places: String,
+    pub(super) moves: String,
     /// What the form does to the release's CUE sheets and tracks, as the
     /// sheet files' and the layout's reads bind it.
     pub(super) edits: String,
     pub(super) records: String,
-    pick_kind: &'static str,
-    pick_album: Option<String>,
+    pub(super) pick_kind: &'static str,
+    pub(super) pick_album: Option<String>,
 }
 
 impl FormParams {
@@ -169,14 +167,15 @@ coven::fragment!(
 // The tracks of a form's release as the form lays them out
 // ([`DraftEditorTrackRows`](bae_records::records::editor_tracks::DraftEditorTrackRows)),
 // each with the row of the form that edits it as the JSON object `form` (NULL
-// when the form holds no row for it). `form` has the row's `own` artists where
-// it has any: its assignments, with each picked artist as the library holds it,
-// and how they stand to the library.
+// when the form holds no row for it) and whether the form's album names an
+// artist (`names_artist`). `form` has the row's `own` artists where it has
+// any: its assignments, with each picked artist as the library holds it, and
+// how they stand to the library.
 coven::fragment!(
     FormDraftTrackRows(
         release: String, applied: bool, mediums: String, places: String, moves: String,
         edits: String, album_people: String, track_people: String, form_tracks: String
-    ) { form: Option<String> },
+    ) { form: Option<String>, names_artist: bool },
     r#"
     WITH fields AS (
         SELECT own.*
@@ -192,7 +191,8 @@ coven::fragment!(
                'id', edited.id, 'title', edited.title, 'kind', edited.kind,
                'own', json(CASE WHEN fields.track_id IS NOT NULL THEN json_object(
                    'assignments', json(fields.assignments),
-                   'standing', json(fields.field)) END)) END AS form
+                   'standing', json(fields.field)) END)) END AS form,
+           json_array_length(:album_people) > 0 AS names_artist
     FROM @bae_records::records::editor_tracks::DraftEditorTrackRows(
         release: :release, applied: :applied, mediums: :mediums, places: :places,
         moves: :moves, edits: :edits) AS shown
@@ -201,91 +201,10 @@ coven::fragment!(
 "#
 );
 
-// Whether a track the save of the edits `edits` deletes from the release
-// `release` has a rating, a play in the history or a playlist entry.
-coven::fragment!(
-    DroppedKeptData(release: String, edits: String),
-    r#"
-    WITH gone AS (
-        SELECT dropped.*
-        FROM @bae_records::records::sheet_fragments::DroppedSheetTracks(
-            release: :release, edits: :edits) AS dropped)
-    SELECT data.*
-    FROM @bae_members::profiles::fragments::TracksHaveKeptData(
-        asked: (SELECT track_id FROM gone)) AS data
-"#
-);
-
-// The draft of a form: the release as its editor shows it, with no row once
-// the library holds no such release; the album's artist field, none when the
-// album has none; whether a track the save deletes has kept data; the files a
-// save reads first; the release's files; and the album a save files the
-// release under ([`FiledAlbum`]), beside each of the form's tracks in their
-// order ([`FormDraftTrackRows`]), with one row with no track when the form
-// lays out none.
-coven::read!(
-    writer EditorDraft(
-        release: String, relinked: bool, form_records: String, album_people: String,
-        track_people: String, applied: bool, mediums: String, places: String, moves: String,
-        edits: String, form_tracks: String, pick_kind: String, pick_album: Option<String>,
-        linked: bool, records: String
-    ),
-    r#"
-    SELECT head.*, artist.*, kept.*, sheets.*, listed.*, filed.*, track.*
-    FROM @bae_records::records::release::EditedHead(
-        release: :release, relinked: :relinked, records: :form_records) AS head
-    LEFT JOIN @crate::tables::release_edit::person_fields::FormPersonFields(
-        album_people: :album_people, track_people: :track_people) AS artist
-      ON artist.part = 0
-    JOIN @crate::tables::release_edit::draft::DroppedKeptData(release: :release, edits: :edits)
-        AS kept
-      ON 1
-    JOIN @bae_records::records::sheet_files::SheetFilesToRead(release: :release, edits: :edits)
-        AS sheets
-      ON 1
-    JOIN @bae_records::records::editor_files::EditorFiles(
-        release: :release, applied: :applied, mediums: :mediums, edits: :edits) AS listed
-      ON 1
-    LEFT JOIN @crate::tables::release_edit::draft::FiledAlbum(
-        release: :release, pick_kind: :pick_kind, pick_album: :pick_album, linked: :linked,
-        records: :records) AS filed
-      ON 1
-    LEFT JOIN @crate::tables::release_edit::draft::FormDraftTrackRows(
-        release: :release, applied: :applied, mediums: :mediums, places: :places,
-        moves: :moves, edits: :edits, album_people: :album_people,
-        track_people: :track_people, form_tracks: :form_tracks) AS track
-      ON 1
-    ORDER BY track.placed_medium, track.placed_position
-"#
-);
-
-/// The rows bae reads a form's draft from: the form, its album artists with
-/// how each stands to the library, the album a save files it under, the
-/// release's cover, its tracks with their audio, whether the release has
-/// tracks, the release's files, and its records: the applied catalog's while
-/// the form holds one, else the release's own.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct ReleaseEditDraftRows {
-    form: ReleaseEditForm,
-    album_people: Option<crate::ArtistField>,
-    album: DraftAlbum,
-    cover_version: Option<String>,
-    tracks: Vec<DraftRow>,
-    /// The names of the files a save reads first; `None` when it reads none.
-    files_to_read: Option<Vec<String>>,
-    has_tracks: bool,
-    files: bae_records::DbReleaseFiles,
-    /// Whether a track the save deletes has a rating, a play in the history
-    /// or a playlist entry.
-    deletes_track_data: bool,
-    records: Vec<bae_catalogs::records::ReleaseRecord>,
-    shows_records: bool,
-}
-
 /// One row of a form's draft tracks: a track the library holds, a track the
 /// form's save adds, or a side no track sits on.
 #[derive(Debug, Clone, PartialEq)]
-enum DraftRow {
+pub(super) enum DraftRow {
     Stored(DraftTrackRow),
     Added(bae_records::DbReleaseEditAdded),
     EmptySide(bae_types::mediums::TrackSide),
@@ -295,7 +214,7 @@ enum DraftRow {
 /// library holds about the track, and the form row that edits it as JSON
 /// (`None` when the form holds no row for the track).
 #[derive(Debug, Clone, PartialEq)]
-struct DraftTrackRow {
+pub(super) struct DraftTrackRow {
     track: bae_records::DbReleaseEditTrack,
     form: Option<String>,
 }
@@ -336,77 +255,12 @@ impl FormTrackRow {
     }
 }
 
-/// The read of `form`'s draft.
-pub(crate) fn release_edit_draft_read(
-    form: &ReleaseEditForm,
-) -> Result<EditorDraftParams, DbError> {
-    let form = FormParams::of(form)?;
-    Ok(EditorDraftParams {
-        release: form.release,
-        relinked: form.relinked,
-        form_records: if form.relinked { form.records.clone() } else { "[]".to_string() },
-        album_people: form.album_people,
-        track_people: form.track_people,
-        applied: form.applied,
-        mediums: form.mediums,
-        places: form.places,
-        moves: form.moves,
-        edits: form.edits,
-        form_tracks: form.form_tracks,
-        pick_kind: form.pick_kind.to_string(),
-        pick_album: form.pick_album,
-        linked: form.linked,
-        records: form.records,
-    })
-}
-
-/// The rows of `form`'s draft as [`release_edit_draft_read`] returned them;
-/// `None` once the library no longer holds the form's release.
-pub(crate) fn release_edit_draft_rows_of(
-    form: &ReleaseEditForm,
-    rows: Vec<EditorDraftRow>,
-) -> Result<Option<ReleaseEditDraftRows>, DbError> {
-    let mut rows = rows.into_iter();
-    // Every row holds the release's head and the album a save files it
-    // under, beside one of its tracks.
-    let Some(first) = rows.next() else {
-        return Ok(None);
-    };
-    let EditorDraftRow { head, artist, kept, sheets, listed, filed, track } = first;
-    let release_id = &form.release_id;
-    let filed = filed.ok_or_else(|| {
-        DbError::unreadable(
-            format!("the album a save of release {release_id} files it under"),
-            None::<String>,
-        )
-    })?;
-    let edited = bae_records::records::edited_release_of(head)?;
-    Ok(Some(ReleaseEditDraftRows {
-        form: form.clone(),
-        album_people: artist.map(|artist| artist_field_of_json(&artist.field)).transpose()?,
-        album: DraftAlbumRow::of_choice(filed.kind, filed.album)?
-            .album(&format!("the editor of release {release_id}"))?,
-        cover_version: edited.cover_version,
-        tracks: std::iter::once(track)
-            .chain(rows.map(|row| row.track))
-            .flatten()
-            .map(draft_row_of)
-            .collect::<Result<_, _>>()?,
-        files_to_read: bae_records::records::sheet_files::sheet_files_to_read_of(sheets)?,
-        has_tracks: edited.has_tracks,
-        files: bae_records::records::release_files_of(listed)?,
-        deletes_track_data: kept.data.any(),
-        records: form.records.clone().unwrap_or(edited.records),
-        shows_records: edited.shows_records,
-    }))
-}
-
 /// A row of the form's tracks as [`FormDraftTrackRows`] gives it: a track of
 /// the form's release in release order, or a track its save adds, on the
 /// mediums and with the listed lengths the catalog the person applied gives
 /// them or else the release's own, each track the library holds with the form
 /// row that edits it.
-fn draft_row_of(row: FormDraftTrackRows) -> Result<DraftRow, DbError> {
+pub(super) fn draft_row_of(row: FormDraftTrackRows) -> Result<DraftRow, DbError> {
     Ok(match bae_records::records::draft_release_edit_row_of(row.shown)? {
         bae_records::DbReleaseEditRow::Stored(track) => {
             DraftRow::Stored(DraftTrackRow { track: *track, form: row.form })
@@ -439,7 +293,7 @@ impl DraftTrackRow {
 
 impl DraftRow {
     /// The entry of the editor's track table this row is.
-    fn table_row(
+    pub(super) fn table_row(
         self,
         unreadable: &impl Fn(crate::ReleaseEditLoadError) -> DbError,
     ) -> Result<crate::types::ReleaseEditTableRow, DbError> {
@@ -473,90 +327,5 @@ impl DraftRow {
             audition: crate::TrackAudition::Unsaved,
             artists: None,
         }))
-    }
-}
-
-impl ReleaseEditDraftRows {
-    /// The draft the editor shows beside its form: the tracks on the table's
-    /// sides, whether a save would write anything the editor did not open
-    /// on, and why the editor can't save the form, when it can't.
-    pub(crate) fn draft(self) -> Result<ReleaseEditDraft, DbError> {
-        let Self {
-            form,
-            album_people,
-            album,
-            cover_version,
-            tracks,
-            files_to_read,
-            has_tracks,
-            files,
-            deletes_track_data,
-            records,
-            shows_records,
-        } = self;
-        let changed = form.changed();
-        let invalid = form.edit.shape().err();
-        let release_id = form.release_id.clone();
-        let unreadable = |error: crate::ReleaseEditLoadError| {
-            DbError::unreadable(format!("the tracks of release {release_id}"), error)
-        };
-        let rows = tracks
-            .into_iter()
-            .map(|track| track.table_row(&unreadable))
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(ReleaseEditDraft {
-            cover: bae_records::cover_ref(&release_id, cover_version),
-            source_audio: files.source_audio.clone(),
-            images: (files.image_count > 0).then(|| {
-                files
-                    .images
-                    .iter()
-                    .map(|image| crate::ReleaseImage {
-                        file_id: image.id.clone(),
-                        name: crate::mapping::file_name(&image.original_filename).to_string(),
-                        source: bae_records::GallerySource::ReleaseFile {
-                            file_id: image.id.clone(),
-                        },
-                        key: crate::CoverKey::File(image.id.clone()),
-                    })
-                    .collect()
-            }),
-            sides: has_tracks
-                .then(|| crate::types::lay_out_tracks(rows, album_people.is_some()))
-                .transpose()?,
-            files: files
-                .has_others
-                .then(|| {
-                    files
-                        .carried
-                        .into_iter()
-                        .map(|carried| match carried {
-                            bae_records::DbCarriedFile::File(file) => {
-                                Ok(crate::MappingFileRow::File(crate::types::carried_file(&file)))
-                            }
-                            bae_records::DbCarriedFile::Sheet(sheet) => {
-                                let sheet_id = sheet.file_id.clone();
-                                crate::types::sheet_without_tracks_group(sheet)
-                                    .map(crate::MappingFileRow::Sheet)
-                                    .map_err(|reason| {
-                                        DbError::unreadable(
-                                            format!("CUE sheet {sheet_id} in release {release_id}'s files"),
-                                            reason,
-                                        )
-                                    })
-                            }
-                        })
-                        .collect::<Result<Vec<_>, DbError>>()
-                })
-                .transpose()?,
-            album,
-            records: shows_records.then_some(records),
-            pressing_offers: form.edit.pressing.offers(),
-            album_people,
-            changed,
-            files_to_read,
-            deletes_track_data,
-            invalid,
-        })
     }
 }

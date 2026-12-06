@@ -3235,12 +3235,14 @@ first track sat, ahead of that track, with the tracks of its side numbered
 again from one. A sheet with several `FILE` lines adds a track for each file
 that loses all its audio, and none for a file a track that stays still plays.
 Before the save, the table shows each track the save adds, which plays
-nothing, with a title the person can edit. When a track the save deletes has a
-rating, a play in the history or a playlist entry, *Save* first shows an
-alert, *Delete track data?*: "Saving changes the release's track layout, which deletes the current
+nothing, with a title the person can edit. *Save* sends the form without the
+person having accepted losing track data. When a track the save deletes has a
+rating, a play in the history or a playlist entry, the save refuses with an
+error the app recognizes (`TrackDataWouldBeLost`), writes nothing and reads no
+audio, and the editor then shows an alert, *Delete track data?*: "Saving changes the release's track layout, which deletes the current
 tracks' ratings, play history and playlist entries.", with *Cancel* and a
-destructive *Save*. A save that deletes only tracks with none of these shows no
-alert.
+destructive *Save*, which saves again, accepting the loss. A save that deletes
+only tracks with none of these shows no alert.
 
 **Images.** Before the tracks, a folder's *Images* section lists the JPEG,
 PNG, GIF and WebP images the scan could read. A library release's *Images*
@@ -3308,10 +3310,34 @@ and why the form can't be saved, when it can't. *Save* writes the form;
 is open: how each credit stands to the library, the album's title and credits,
 and the cover show what the library holds after any write that changes them,
 including a write that merges an artist or renames the album, with no edit.
-One live query reads the draft with one composed statement: the release as
-the editor shows it, the album's artist field, whether a track the save
-deletes has kept data, the files a save reads first, the release's files, and
-the album a save files the release under, beside the form's tracks.
+Each part the editor shows is a live query of its own, which the editor sets to
+its form, so a write reruns only the reads of what it changes:
+
+- The head returns one row, none once the library holds no such release (the
+  editor closes): the cover's version, the summary of the release's audio files
+  as the form lays them out (the audio line), the catalogs' records the form
+  shows (the form's own once it relinked the release, else the release's, which
+  SQL chooses) and whether it shows any.
+- The album artists return one row for each credit of the form's album artist
+  field, in the form's order, with how it stands to the library.
+- The tracks return the form's tracks in place order, each beside the form row
+  that edits it, with its own artists' standing and whether the form's album
+  names an artist; no row when the release has no track. The read lays the
+  tracks out on the table's sides and runs.
+- The files return one row for each file no track plays from, and for each CUE
+  sheet none of whose tracks stay, in the release's file order.
+- The images return one row for each image bae can show among the release's
+  files, in the release's file order. The release's files list and this list
+  share one rule with the album page's release detail for which file is an
+  image and which file is in the Files list.
+- The filed album returns the album a save files the release under.
+- The files a save reads first return one row for each audio file the form
+  moves a CUE sheet's `FILE` line onto, in name order, which the editor names
+  in its *Reading …* line while a save runs.
+
+Whether anything changed, why the form can't be saved, and the media and
+Discogs details the pressing's Add menus offer are values of the form alone,
+which the form's own methods answer with no read.
 Applying a catalog release to the form reads it once, against the release's
 stored track lengths and its files, and replaces every value the release holds:
 the album fields, the pressing, each track's title, artists, medium, side and
@@ -3348,14 +3374,20 @@ pane open on the same release, or MCP's re-identify while either is open,
 never share an edit, an apply or a pick. A save first reads everything it
 starts from in one statement: the release as an editor opening then would
 read it, the album a save files it under, its CUE sheets' tracks, its stored
-audio, its files and the person's earlier decisions about its sheets. If the
+audio, its files, whether a track the save deletes has a rating, a play in the
+history or a playlist entry, and the person's earlier decisions about its
+sheets. When such a track exists and the person has not accepted losing its
+data, the save refuses and writes nothing before it reads any audio, and the
+editor shows its alert (above). A save that MCP's `release_reidentify` or
+`release_album_set` makes accepts the loss, since no alert is there to show it.
+If the
 library no longer holds the release as the form opened on it (another editor
 saved it, MCP wrote its fields, or someone renamed an artist it credits),
 bae refuses the save and writes nothing, and the editor says the release
 changed after it opened; *Cancel* opens it again as it is now. The save then
 reads any audio its sheets move to, and its one write first runs the same
 statement again and refuses the save the same way when anything it read has
-changed. Only the cover, which the editor writes at once, and an upload that
+changed, a rating added to a track the save deletes among it. Only the cover, which the editor writes at once, and an upload that
 finishes never make a form out of date. That check and the rows are one
 write, so nothing lands between them.
 After a save, the editor works in a fresh form opened on what it saved. When
@@ -8183,6 +8215,7 @@ detail:
 | `MetadataTrackCount` | picks another release: its number of tracks can't be laid on the audio (§3.4) |
 | `TiedMediums` | picks another release or uses the file metadata: several of its discs fit the folder alike, and the line names them |
 | `ReleaseChangedSinceOpened` | cancels to see the release as it is now: it changed after the editor opened it (§3.8) |
+| `TrackDataWouldBeLost` | answers the *Delete track data?* alert, and saves again if they accept: the save deletes a track that has a rating, a play or a playlist entry, and nothing was written (§3.8) |
 | `GroupingBlocked` | combines again, separates, or waits for a download |
 | `Export`, `Save` | reads the detail |
 | `Storage` | does what coven's provider reason, which the line names, asks: frees space, fixes this device's clock, signs in again, retries the network |
@@ -8214,7 +8247,7 @@ detail:
 These show their line alone, without the detail (§9.6): `SyncUpdateRequired`,
 `DeviceRemoved`, `CandidateImportInProgress`, `CandidateBeingIdentified`,
 `FilesAlreadyImported`, `AlbumGone`, `MetadataTrackCount`, `TiedMediums`,
-`ReleaseChangedSinceOpened`, `ChangedMeanwhile`, `InvalidEdit`,
+`ReleaseChangedSinceOpened`, `TrackDataWouldBeLost`, `ChangedMeanwhile`, `InvalidEdit`,
 `StorageLocationChangeUnsupported`, `KeychainEntitlementMissing`,
 `SavedRestoreCodesFull`, `SavedRestoreCodeTooLarge`, `StoreOwnerAccount`,
 `ReplacementUnfinished`, `RestoreRegistered`, `MemberKeysReplaced`,

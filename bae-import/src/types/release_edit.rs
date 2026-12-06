@@ -393,48 +393,18 @@ pub struct ReleaseImage {
     pub key: crate::CoverKey,
 }
 
-/// A library release's editor's draft, as the editor shows it beside one
-/// form, which the editor draws itself: the release's cover as it is now,
-/// the tracks beside their form rows, the album a save files the release
-/// under, how the form's album artists stand to the library, whether a save
-/// would write anything the editor did not open on, the files it reads
-/// first, and why the form can't be saved, when it can't.
+/// The head of a library release's editor, as the editor shows it beside one
+/// form: the release's cover as it is now, the summary of its audio files as
+/// the form lays them out, and the catalogs that describe the release the form
+/// holds.
 #[cfg(desktop)]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReleaseEditDraft {
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReleaseEditHead {
     pub cover: Option<bae_records::ImageRef>,
     /// The summary of the release's audio.
     pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
-    /// The images bae can show among the release's files, in the release's
-    /// file order; `None` when it has none.
-    pub images: Option<Vec<ReleaseImage>>,
-    /// The release's tracks on the track table's sides and runs, each row
-    /// the form row that edits the track, with its picked artists as
-    /// the library holds them now and each one the library no longer holds
-    /// as a credit of the values the form holds for it; `None` when the
-    /// release has no tracks.
-    pub sides: Option<Vec<crate::TrackTableSide>>,
-    /// The files the release carries that no track plays from, in the
-    /// release's file order, each CUE sheet none of whose tracks stay in its
-    /// place among them; `None` when it carries none.
-    pub files: Option<Vec<crate::MappingFileRow>>,
-    pub album: DraftAlbum,
     /// The catalogs that describe the release the form holds: the applied
     /// catalog's records, the applied one first, else the release's own;
     /// `None` when none does.
     pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
-    /// The media and Discogs details the form's pressing Add menus offer.
-    pub pressing_offers: crate::PressingOffers,
-    /// The form's album artists, each with how it stands to the library, as
-    /// this read found them; `None` when the form names no album artist.
-    pub album_people: Option<crate::ArtistField>,
-    pub changed: bool,
-    /// The names of the audio files a save reads before it writes, the ones
-    /// the form binds CUE sheets' `FILE` lines to, in name order; `None`
-    /// when a save reads none.
-    pub files_to_read: Option<Vec<String>>,
-    /// Whether the save deletes a track that has a rating, a play in the
-    /// history or a playlist entry.
-    pub deletes_track_data: bool,
-    pub invalid: Option<EditValidationError>,
 }

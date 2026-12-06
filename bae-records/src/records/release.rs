@@ -508,22 +508,41 @@ impl Records {
     }
 }
 
-// The release `release` as its editor's draft shows it beside the form:
-// whether it has tracks, its records, whether the draft shows any record (the
-// form's `records`, a JSON array, once the form replaced the release's, and
-// else the release's own) and its cover's version; no row when the library
-// holds no such release.
+// The release `release` as its editor's head shows it beside the form: its
+// cover's version, the summary of its audio files as the form's `edits` lay
+// them out (the JSON object [`SourceAudioSummary::of_stored_json`] reads), the
+// records the form shows as the JSON array
+// [`records_of_json`](super::read::records_of_json) reads (the form's own, the
+// JSON array `records` of `[catalog, kind, key, album_key]`, once the form
+// replaced the release's with `relinked`, else the release's), and whether the
+// form shows any; no row when the library holds no such release.
 coven::fragment!(
-    EditedHead(release: String, relinked: bool, records: String) {
-        has_tracks: bool,
-        shows_records: bool
+    EditedHead(release: String, relinked: bool, records: String, edits: String) {
+        shows_records: bool,
+        shown_records: String,
+        source_audio: Option<String>
     },
     r#"
-    SELECT EXISTS (SELECT 1 FROM tracks AS held WHERE held.release_id = rel.id) AS has_tracks,
-           CASE WHEN :relinked THEN json_array_length(:records) > 0
+    SELECT CASE WHEN :relinked THEN json_array_length(:records) > 0
                 ELSE EXISTS (SELECT 1 FROM release_records AS linked
                              WHERE linked.release_id = rel.id) END AS shows_records,
-           described.*, cover.*
+           CASE WHEN :relinked
+                THEN (SELECT json_group_array(json_object(
+                                 'catalog', form.value ->> 0, 'kind', form.value ->> 1,
+                                 'key', form.value ->> 2, 'album_key', form.value ->> 3)
+                                 ORDER BY form.key)
+                      FROM json_each(:records) AS form)
+                ELSE described.records END AS shown_records,
+           (SELECT summed.files_audio
+            FROM @crate::records::file_fragments::FilesAudioSummary(
+                files: (SELECT laid.id, laid.original_filename, laid.source_audio_layout,
+                               laid.source_audio_content_type, laid.source_audio_duration_ms,
+                               laid.source_audio_sample_rate_hz,
+                               laid.source_audio_bits_per_sample,
+                               laid.source_audio_bitrate_kbps, laid.source_audio_channels
+                        FROM @crate::records::sheet_fragments::LaidFiles(
+                            release: :release, edits: :edits) AS laid)) AS summed) AS source_audio,
+           cover.*
     FROM releases AS rel
     JOIN @crate::records::fragments::ReleaseRecords AS described
       ON described.records_release_id = rel.id
@@ -532,26 +551,41 @@ coven::fragment!(
 "#
 );
 
-/// A release as its editor's draft shows it beside the form.
+// Whether the release `release` has a track.
+coven::fragment!(
+    ReleaseHasTracks(release: String) { has_tracks: bool },
+    r#"
+    SELECT EXISTS (SELECT 1 FROM tracks AS held WHERE held.release_id = :release) AS has_tracks
+"#
+);
+
+/// A release as its editor's head shows it beside the form.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EditedRelease {
     /// The version of the release's cover; `None` when it has none.
     pub cover_version: Option<String>,
-    pub has_tracks: bool,
-    /// Whether the draft shows any record: the form's, once it replaced the
-    /// release's records, and else the release's own.
-    pub shows_records: bool,
-    /// The records of the release as the library holds them.
-    pub records: Vec<bae_catalogs::records::ReleaseRecord>,
+    /// The summary of the release's audio files as the form lays them out.
+    pub source_audio: Option<crate::source_audio::SourceAudioSummary>,
+    /// The records the form shows: the form's, once it replaced the
+    /// release's, else the release's own; `None` when it shows none.
+    pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
 }
 
-/// The release as its editor's draft shows it, from its [`EditedHead`] row.
+/// The release as its editor's head shows it, from its [`EditedHead`] row.
 pub fn edited_release_of(head: EditedHead) -> Result<EditedRelease, DbError> {
+    let records = super::read::records_of_json(&head.shown_records)?;
+    let source_audio = head
+        .source_audio
+        .as_deref()
+        .map(|json| {
+            crate::source_audio::SourceAudioSummary::of_stored_json(json)
+                .map_err(|reason| DbError::unreadable("a release's audio summary", reason))
+        })
+        .transpose()?;
     Ok(EditedRelease {
         cover_version: head.cover.and_then(super::files::CoverVersion::into_version),
-        has_tracks: head.has_tracks,
-        shows_records: head.shows_records,
-        records: super::read::records_of_json(head.described.records_json())?,
+        source_audio,
+        records: head.shows_records.then_some(records),
     })
 }
 

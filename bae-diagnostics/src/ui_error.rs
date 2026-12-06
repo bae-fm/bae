@@ -69,6 +69,10 @@ pub enum UiErrorCategory {
     /// opened on it (another editor saved it, or another device's edit
     /// arrived) and wrote nothing.
     ReleaseChangedSinceOpened,
+    /// A release editor's save deletes a track that has a rating, a play in
+    /// the history or a playlist entry, and the person has not accepted that
+    /// loss; nothing was written. Saving again accepting the loss writes.
+    TrackDataWouldBeLost,
     /// A change acted on something that changed between its read and its
     /// write: a release, album or file it names went, a cover or artist image
     /// it replaces was replaced again, a release picked as its album's primary

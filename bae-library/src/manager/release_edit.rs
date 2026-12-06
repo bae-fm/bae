@@ -7,9 +7,9 @@
 //! credits, mediums and places, roles and works, its records and the album
 //! they name), and the library album the person picked to file it under.
 //! Core keeps no form: opening reads one, applying a catalog, the files'
-//! tags or the cleared values returns the form with those values, the
-//! editor's draft is one live query whose request is the form, and saving
-//! writes the form whole and returns the form opened on what it saved.
+//! tags or the cleared values returns the form with those values, each part
+//! the editor shows is a live query of its own whose request is the form, and
+//! saving writes the form whole and returns the form opened on what it saved.
 //! Nothing re-reads a catalog or the files' tags: the form holds what the
 //! apply read.
 //!
@@ -25,14 +25,11 @@
 
 use super::*;
 
-/// The live read of a release editor's draft: the request is the form the
-/// editor holds, and each value is the draft of the form last set, or
-/// `None` once the form's release is gone. With no form set it delivers
-/// nothing.
-pub type LiveReleaseEditDraft = bae_store::live_query::LiveRead<
-    Option<bae_import::ReleaseEditForm>,
-    Option<bae_import::ReleaseEditDraft>,
->;
+/// The live read of one part of a release editor: the request is the form
+/// the editor holds, and each value is the part for the form last set. With no
+/// form set it delivers nothing.
+pub type LiveReleaseEditPart<Part> =
+    bae_store::live_query::LiveRead<Option<bae_import::ReleaseEditForm>, Part>;
 
 impl LibraryManager {
     /// The form an editor opens with on a library release: its values as
@@ -44,15 +41,68 @@ impl LibraryManager {
         self.import_tables.read_release_edit_form(release_id).await?.map_err(seed_refusal)
     }
 
-    /// The live read of a release editor's draft, which reads nothing until
-    /// the editor sets its form; see [`LiveReleaseEditDraft`]. It reads again
-    /// after each write that changes what it read: an artist merged in the
-    /// library, the album renamed, a cover picked, the release deleted.
-    pub fn subscribe_release_edit_draft(&self) -> LiveReleaseEditDraft {
-        bae_store::live_query::LiveRead::new(
-            self.until_closed(self.import_tables.subscribe_release_edit_draft()),
-            |_read, draft| draft,
-        )
+    /// The live read of one part of a release editor, which reads nothing
+    /// until the editor sets its form. Each reads again after each write that
+    /// changes what it read: an artist merged in the library, the album
+    /// renamed, a cover picked, the release deleted.
+    fn live_release_edit_part<Part: Clone + PartialEq + Send + 'static>(
+        &self,
+        part: bae_import::tables::EditorPartRead<Part>,
+    ) -> LiveReleaseEditPart<Part> {
+        bae_store::live_query::LiveRead::new(self.until_closed(part), |_read, part| part)
+    }
+
+    /// The editor's head: the release's cover, the summary of its audio and
+    /// its records; `None` once the form's release is gone.
+    pub fn subscribe_release_edit_head(
+        &self,
+    ) -> LiveReleaseEditPart<Option<bae_import::ReleaseEditHead>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_head())
+    }
+
+    /// The form's album artists, each with how it stands to the library;
+    /// `None` when the form names none.
+    pub fn subscribe_release_edit_album_artists(
+        &self,
+    ) -> LiveReleaseEditPart<Option<bae_import::ArtistField>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_album_artists())
+    }
+
+    /// The release's tracks on the track table's sides, each beside the form
+    /// row that edits it; `None` when the release has no track.
+    pub fn subscribe_release_edit_tracks(
+        &self,
+    ) -> LiveReleaseEditPart<Option<Vec<bae_import::TrackTableSide>>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_tracks())
+    }
+
+    /// The files the release carries that no track plays from; `None` when
+    /// it carries none.
+    pub fn subscribe_release_edit_files(
+        &self,
+    ) -> LiveReleaseEditPart<Option<Vec<bae_import::MappingFileRow>>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_files())
+    }
+
+    /// The images bae can show among the release's files; `None` when it has
+    /// none.
+    pub fn subscribe_release_edit_images(
+        &self,
+    ) -> LiveReleaseEditPart<Option<Vec<bae_import::ReleaseImage>>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_images())
+    }
+
+    /// The album a save of the form files the release under.
+    pub fn subscribe_release_edit_filed_album(
+        &self,
+    ) -> LiveReleaseEditPart<Option<bae_import::DraftAlbum>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_filed_album())
+    }
+
+    /// The names of the audio files a save reads before it writes; `None`
+    /// when it reads none.
+    pub fn subscribe_release_edit_files_to_read(&self) -> LiveReleaseEditPart<Option<Vec<String>>> {
+        self.live_release_edit_part(self.import_tables.subscribe_release_edit_files_to_read())
     }
 
     /// `form` with the catalog release `link` picks applied: read it against
@@ -143,6 +193,11 @@ impl LibraryManager {
     /// it creates who links a catalog record, and the write stores it (§2.3,
     /// "A person's data"). A picture that can't be fetched fails the save.
     ///
+    /// Refused with [`LibraryError::TrackDataWouldBeLost`], writing nothing
+    /// and before it reads any audio, when `lost` refuses and the save
+    /// deletes a track that has a rating, a play in the history or a playlist
+    /// entry.
+    ///
     /// Refused with [`LibraryError::ReleaseEditStale`], writing nothing, when
     /// the library no longer holds the release as the form opened on it, or
     /// holds anything the save read differently by the time it writes. The
@@ -154,6 +209,7 @@ impl LibraryManager {
         &self,
         form: bae_import::ReleaseEditForm,
         gone: GonePick,
+        lost: LostTrackData,
     ) -> Result<bae_import::ReleaseEditForm, LibraryError> {
         let release_id = form.release_id.clone();
         let shaped = form.edit.shape()?;
@@ -162,6 +218,9 @@ impl LibraryManager {
             self.import_tables.read_release_save_inputs(&form).await?.map_err(seed_refusal)?;
         if inputs.seed != form.opened {
             return Err(LibraryError::ReleaseEditStale { release_id });
+        }
+        if inputs.deletes_kept_data && lost == LostTrackData::Refuse {
+            return Err(LibraryError::TrackDataWouldBeLost { release_id });
         }
         let plan = self.release_edit_plan(&form, &form.album_pick, &shaped, &inputs)?;
         let gone = match (gone, &form.album_pick) {
@@ -350,6 +409,19 @@ impl LibraryManager {
         };
         Ok(bae_records::ReleaseEditPlan { change, write, album_fields })
     }
+}
+
+/// What a save does when it deletes a track that has a rating, a play in the
+/// history or a playlist entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LostTrackData {
+    /// The save refuses, writing nothing, with
+    /// [`LibraryError::TrackDataWouldBeLost`]: the person has not accepted the
+    /// loss.
+    Refuse,
+    /// The save deletes the tracks and their data: the person accepted the
+    /// loss, or the caller saves with no person to ask.
+    Accept,
 }
 
 /// What a save does when the library no longer holds a library artist or

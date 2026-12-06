@@ -1,15 +1,18 @@
-//! The release editor's Files rows (`EditorFiles`): the release's
-//! files as the edits its form makes to the CUE sheets lay them out.
+//! The release editor's file lists: its Files read, over the release's files
+//! as the edits its form makes to the CUE sheets lay them out, and its Images
+//! read.
 
-// The release editor's Files rows, as the form's edits `edits` (the JSON
-// object of a [`SheetEdits`](super::sheet_files::SheetEdits)) lay the
-// release's files out ([`LaidFiles`](super::sheet_fragments::LaidFiles)),
-// with each CUE sheet none of whose tracks stay listed by its caption, with
-// the side it was on if the form still places it. Its place choices are the
-// sides of the mediums the form lays the release out on
+// The files the release editor's Files list shows, one row each as
+// [`ListedReleaseFiles`] gives them, in the release's file order: the files no
+// track plays from, and each CUE sheet none of whose tracks stay, as the form's
+// edits `edits` (the JSON object of a
+// [`SheetEdits`](super::sheet_files::SheetEdits)) lay the release's files out
+// ([`LaidFiles`](super::sheet_fragments::LaidFiles)). A sheet is listed by its
+// caption, with the side it was on if the form still places it. Its place
+// choices are the sides of the mediums the form lays the release out on
 // ([`BaseMediums`](super::layout_fragments::BaseMediums)).
-coven::fragment!(
-    EditorFiles(release: String, applied: bool, mediums: String, edits: String),
+coven::read!(
+    writer EditorFileRows(release: String, applied: bool, mediums: String, edits: String),
     r#"
     WITH gone AS MATERIALIZED (
         SELECT dropped.*
@@ -76,28 +79,36 @@ coven::fragment!(
         SELECT segment.*
         FROM @crate::records::sheet_fragments::LaidSegments(
             release: :release, edits: :edits) AS segment)
-    SELECT @crate::records::file_fragments::ReleaseFiles(
-               parent: r,
-               files: (SELECT * FROM files),
-               segments: (SELECT file_id FROM segments),
-               carved: (SELECT cut.sheet_file_id
-                        FROM release_files AS carving
-                        JOIN carved_tracks AS cut ON cut.sheet_file_id = carving.id
-                        WHERE carving.release_id = :release
-                          AND cut.track_id NOT IN (SELECT track_id FROM gone)),
-               sheets: (SELECT * FROM sheets)) AS files
-    FROM releases AS r
-    WHERE r.id = :release
+    SELECT entry.*
+    FROM @crate::records::file_fragments::ListedReleaseFiles(
+        files: (SELECT * FROM files),
+        segments: (SELECT file_id FROM segments),
+        carved: (SELECT cut.sheet_file_id
+                 FROM release_files AS carving
+                 JOIN carved_tracks AS cut ON cut.sheet_file_id = carving.id
+                 WHERE carving.release_id = :release
+                   AND cut.track_id NOT IN (SELECT track_id FROM gone)),
+        sheets: (SELECT file_id, sheet FROM sheets)) AS entry
+    WHERE entry.in_files
+    ORDER BY entry.listed_name COLLATE natural_order, entry.listed_file_id
 "#
 );
 
-// [`EditorFiles`] as a read of its own, for the tests of the files it lists.
-#[cfg(all(desktop, test))]
+// The images the release editor's Images section shows, one row each as
+// [`ListedReleaseFiles`]'s `file_json` holds them, in the release's file order:
+// the release's files in a format the gallery shows
+// ([`ShowableImageTypes`](super::file_fragments::ShowableImageTypes)).
 coven::read!(
-    writer EditorReleaseFiles(release: String, applied: bool, mediums: String, edits: String),
+    writer EditorImageRows(release: String),
     r#"
-    SELECT listed.*
-    FROM @crate::records::editor_files::EditorFiles(
-        release: :release, applied: :applied, mediums: :mediums, edits: :edits) AS listed
+    SELECT image.*
+    FROM @crate::records::file_fragments::FileDocuments(
+        files: (SELECT file.*
+                FROM @crate::records::file_fragments::ReleaseFileColumns AS file
+                WHERE file.release_id = :release
+                  AND file.content_type IN (
+                      SELECT shown.content_type
+                      FROM @crate::records::file_fragments::ShowableImageTypes AS shown))) AS image
+    ORDER BY image.original_filename COLLATE natural_order, image.document_file_id
 "#
 );

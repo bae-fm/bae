@@ -101,6 +101,7 @@ impl FailureColumns {
             | K::MetadataTrackCount
             | K::TiedMediums
             | K::ReleaseChangedSinceOpened
+            | K::TrackDataWouldBeLost
             | K::ChangedMeanwhile
             | K::InvalidEdit
             | K::WatchedFolderOverlap

@@ -19,6 +19,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 },
         BridgeErrorCategory::TiedMediums { sides: vec![BridgeSideHeading::Disc { disc: 2 }] },
         BridgeErrorCategory::ReleaseChangedSinceOpened,
+        BridgeErrorCategory::TrackDataWouldBeLost,
         BridgeErrorCategory::ChangedMeanwhile,
         BridgeErrorCategory::InvalidEdit { reason: BridgeValidationReason::EmptyPersonName },
         BridgeErrorCategory::WatchedFolderOverlap,

@@ -89,13 +89,14 @@ mod release_deletion;
 pub mod release_detail;
 pub mod track_group_fragments;
 pub mod work_fragments;
-#[cfg(all(desktop, test))]
-pub use editor_files::EditorReleaseFilesParams;
 #[cfg(desktop)]
-pub use release_detail::release_files_of;
-#[cfg(all(desktop, test))]
-pub use release_detail::release_files_on;
+pub use editor_files::{
+    EditorFileRows, EditorFileRowsParams, EditorFileRowsRow, EditorImageRows,
+    EditorImageRowsParams, EditorImageRowsRow,
+};
 pub use release_detail::OtherDeviceError;
+#[cfg(desktop)]
+pub use release_detail::{carried_file_of, image_file_of};
 pub mod export_numbers;
 mod release_file;
 mod release_locality;

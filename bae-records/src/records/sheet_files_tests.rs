@@ -369,9 +369,17 @@ async fn an_added_track_stays_on_the_disc_of_the_sheet() {
     );
 }
 
-async fn files_for_edits(db: &Store, edits: SheetEdits) -> DbReleaseFiles {
-    let edits = edits.json().unwrap();
-    db.read(move |sql| super::release_files_on(&sql, stored_files_form(edits))).await.unwrap()
+/// The entries of the Files list for `edits`.
+async fn files_for_edits(db: &Store, edits: SheetEdits) -> Vec<DbCarriedFile> {
+    let statement = stored_files_form(edits.json().unwrap());
+    db.read(move |sql| Ok(sql.reads(&statement)?))
+        .process(|rows| {
+            rows.iter()
+                .map(|row| crate::records::carried_file_of(&row.entry))
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .await
+        .unwrap()
 }
 
 fn stored_layout(edits: &str) -> LibraryLayout {
@@ -385,8 +393,8 @@ fn stored_layout(edits: &str) -> LibraryLayout {
     }
 }
 
-fn stored_files_form(edits: String) -> crate::records::EditorReleaseFilesParams {
-    crate::records::EditorReleaseFilesParams {
+fn stored_files_form(edits: String) -> crate::records::EditorFileRowsParams {
+    crate::records::EditorFileRowsParams {
         release: RELEASE_A.to_owned(),
         applied: false,
         mediums: "[]".to_owned(),
@@ -399,7 +407,6 @@ fn stored_files_form(edits: String) -> crate::records::EditorReleaseFilesParams 
 async fn carried(db: &Store, edits: SheetEdits) -> (bool, Vec<String>) {
     let files = files_for_edits(db, edits).await;
     let entries = files
-        .carried
         .iter()
         .map(|entry| match entry {
             DbCarriedFile::File(file) => file.original_filename.clone(),
@@ -416,7 +423,7 @@ async fn carried(db: &Store, edits: SheetEdits) -> (bool, Vec<String>) {
             ),
         })
         .collect();
-    (files.has_others, entries)
+    (!files.is_empty(), entries)
 }
 
 /// A sheet none of whose lines plays audio takes its place among the files
@@ -446,7 +453,7 @@ async fn a_sheet_with_no_tracks_takes_its_place_in_the_files_list() {
         "a sheet with a line that plays audio stays a caption"
     );
     let files = files_for_edits(&db, edits(&two, &[])).await;
-    let Some(DbCarriedFile::Sheet(sheet)) = files.carried.first() else { panic!("a sheet") };
+    let Some(DbCarriedFile::Sheet(sheet)) = files.first() else { panic!("a sheet") };
     assert_eq!(sheet.place.as_ref().unwrap().side, bae_types::mediums::MediumSide::first_of(1));
     assert_eq!(sheet.unbound.as_ref().unwrap().len(), 2);
     assert!(sheet.unbound.as_ref().unwrap()[0]
@@ -509,7 +516,7 @@ async fn an_ignored_sheet_keeps_its_binding_choices_and_replaces_only_lost_audio
     assert!(changes.bindings.is_empty());
     assert_eq!(added_ids(&changes), ids(&["first", "second"]));
     let files = files_for_edits(&db, edits).await;
-    let [DbCarriedFile::Sheet(sheet)] = files.carried.as_slice() else { panic!("one sheet") };
+    let [DbCarriedFile::Sheet(sheet)] = files.as_slice() else { panic!("one sheet") };
     assert!(sheet.place.is_none());
     assert_eq!(sheet.bound_count, 2);
     let [second, shared] = sheet.bound.as_slice() else { panic!("two bound lines") };
@@ -547,9 +554,7 @@ async fn an_ignored_sheet_can_go_back_on_its_empty_disc() {
     assert_eq!(caption.place.side, bae_types::mediums::MediumSide::first_of(2));
     assert_eq!(caption.side_choices[1].side, bae_types::mediums::MediumSide::first_of(2));
     let files = files_for_edits(&db, edits).await;
-    let [DbCarriedFile::Sheet(sheet)] = files.carried.as_slice() else {
-        panic!("one ignored sheet")
-    };
+    let [DbCarriedFile::Sheet(sheet)] = files.as_slice() else { panic!("one ignored sheet") };
     assert_eq!(sheet.side_choices, caption.side_choices);
 }
 

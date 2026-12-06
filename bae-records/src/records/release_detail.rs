@@ -254,23 +254,37 @@ impl ReleaseAlbumFacts {
     }
 }
 
-/// The release editor's Files rows and their CUE placement choices, from an
-/// [`EditorFiles`](super::editor_files::EditorFiles) row.
+/// The entry of the release editor's Files list that one row of its files
+/// is: a file, or a CUE sheet none of whose tracks stay, with its place and
+/// the choices among its lines.
 #[cfg(desktop)]
-pub fn release_files_of(
-    listed: super::editor_files::EditorFiles,
-) -> Result<DbReleaseFiles, DbError> {
-    release_files_of_json(&listed.files.release_files)
+pub fn carried_file_of(
+    listed: &super::file_fragments::ListedReleaseFiles,
+) -> Result<DbCarriedFile, DbError> {
+    const DOCUMENT: &str = "a release's files";
+    match &listed.sheet_without_tracks {
+        Some(sheet) => serde_json::from_str::<super::sheet_files::SheetWithoutTracksColumns>(sheet)
+            .map_err(|error| DbError::unreadable_json(DOCUMENT, sheet, error))?
+            .decoded()
+            .map(DbCarriedFile::Sheet)
+            .map_err(|reason| DbError::unreadable(DOCUMENT, reason)),
+        None => file_of_json(&listed.file_json).map(DbCarriedFile::File),
+    }
 }
 
-/// The release editor's Files rows and their CUE placement choices, read
-/// once.
-#[cfg(all(desktop, test))]
-pub fn release_files_on(
-    sql: &impl bae_store::WriterRead,
-    form: super::editor_files::EditorReleaseFilesParams,
-) -> Result<DbReleaseFiles, DbError> {
-    release_files_of(bae_store::statement_row(sql, &form)?.listed)
+/// The release file that one row of the release editor's images is.
+#[cfg(desktop)]
+pub fn image_file_of(image: &super::file_fragments::FileDocuments) -> Result<DbFile, DbError> {
+    file_of_json(&image.file_json)
+}
+
+#[cfg(desktop)]
+fn file_of_json(json: &str) -> Result<DbFile, DbError> {
+    const DOCUMENT: &str = "a release's files";
+    let columns: FileColumns = serde_json::from_str(json)
+        .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
+    file_of(columns)
+        .map_err(|(field, reason)| DbError::unreadable(DOCUMENT, format!("{field}: {reason}")))
 }
 
 /// One entry of the `carried` list of

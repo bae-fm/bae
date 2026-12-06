@@ -52,7 +52,11 @@ async fn applying_the_files_tags_reads_the_cue_sheet() {
     assert!(!records.is_empty());
 
     let saved = manager
-        .save_release_edit(applied, bae_library::GonePick::Refuse)
+        .save_release_edit(
+            applied,
+            bae_library::GonePick::Refuse,
+            bae_library::LostTrackData::Refuse,
+        )
         .await
         .expect("save the form");
     assert_eq!(
@@ -88,7 +92,11 @@ async fn clearing_empties_the_metadata_and_keeps_the_places() {
     assert!(cleared.changed());
 
     let error = manager
-        .save_release_edit(cleared, bae_library::GonePick::Refuse)
+        .save_release_edit(
+            cleared,
+            bae_library::GonePick::Refuse,
+            bae_library::LostTrackData::Refuse,
+        )
         .await
         .expect_err("a form with no album title can't be saved");
     assert!(matches!(error, bae_library::LibraryError::Edit(_)), "{error:?}");
@@ -108,18 +116,8 @@ async fn unlink_drops_the_records_and_keeps_the_album() {
     let unlinked = form.unlinked();
     assert!(unlinked.changed());
 
-    let drafts = manager.subscribe_release_edit_draft();
-    drafts.set(Some(unlinked.clone())).expect("the draft takes the form");
-    let draft = tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        loop {
-            let draft = drafts.next().await.expect("read the draft").expect("the release");
-            if draft.records.is_none() {
-                return draft;
-            }
-        }
-    })
-    .await
-    .expect("the draft shows no records");
+    let draft = manager.release_edit_parts(&unlinked).await;
+    assert_eq!(draft.records, None, "the draft shows no records");
     assert!(
         matches!(&draft.album, bae_import::DraftAlbum::Named { album_id: id, .. } if *id == album_id),
         "{:?}",
@@ -127,7 +125,11 @@ async fn unlink_drops_the_records_and_keeps_the_album() {
     );
 
     let saved = manager
-        .save_release_edit(unlinked, bae_library::GonePick::Refuse)
+        .save_release_edit(
+            unlinked,
+            bae_library::GonePick::Refuse,
+            bae_library::LostTrackData::Refuse,
+        )
         .await
         .expect("save the form");
     assert_eq!(titles(&saved), ["Listed One", "Listed Two", "Listed Three"]);

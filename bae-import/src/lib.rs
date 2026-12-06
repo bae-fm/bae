@@ -380,7 +380,7 @@ pub use types::{
 };
 #[cfg(desktop)]
 pub use types::{
-    AppliedCatalog, ReleaseEditDisplayContext, ReleaseEditDraft, ReleaseEditForm, ReleaseEditSeed,
+    AppliedCatalog, ReleaseEditDisplayContext, ReleaseEditForm, ReleaseEditHead, ReleaseEditSeed,
     ReleaseImage,
 };
 #[cfg(desktop)]

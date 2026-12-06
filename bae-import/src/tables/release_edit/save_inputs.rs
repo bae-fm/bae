@@ -2,9 +2,11 @@
 //! reads: the release as an editor opening now reads it, the rows the save
 //! writes over, the album its records file it under, what the form does to
 //! its CUE sheets' tracks, their stored audio, its files and the person's
-//! earlier decisions about its sheets. The save reads the CUE sheets and
-//! the audio they play after that read, so its write runs the statement
-//! again and refuses when the library holds any of it differently.
+//! earlier decisions about its sheets, and whether it deletes a track that
+//! has a rating, a play in the history or a playlist entry. The save reads
+//! the CUE sheets and the audio they play after that read, so its write runs
+//! the statement again and refuses when the library holds any of it
+//! differently.
 
 use super::draft::FormParams;
 use super::*;
@@ -12,12 +14,27 @@ use crate::folder_scanner::CandidateFileEdits;
 use bae_records::records::release_edit_rows::{DbReleaseSaveFacts, ReleaseToEdit, UNEDITED};
 use bae_store::statement_optional;
 
+// Whether a track the save of the edits `edits` deletes from the release
+// `release` has a rating, a play in the history or a playlist entry.
+coven::fragment!(
+    DroppedKeptData(release: String, edits: String),
+    r#"
+    WITH gone AS (
+        SELECT dropped.*
+        FROM @bae_records::records::sheet_fragments::DroppedSheetTracks(
+            release: :release, edits: :edits) AS dropped)
+    SELECT data.*
+    FROM @bae_members::profiles::fragments::TracksHaveKeptData(
+        asked: (SELECT track_id FROM gone)) AS data
+"#
+);
+
 // What a save of a form of the release `release` starts from. No row for a
 // release the library does not hold.
 coven::read!(
     writer SaveInputs(release: String, unedited: String, relinked: bool, records: String, edits: String),
     r#"
-    SELECT shown.*, save.*, decided.*
+    SELECT shown.*, save.*, decided.*, kept.*
     FROM @bae_records::records::release_edit_rows::EditorRelease(
              release: :release, unedited: :unedited) AS shown
     JOIN @bae_records::records::release_edit_rows::ReleaseSaveRows(
@@ -25,6 +42,9 @@ coven::read!(
              edits: :edits) AS save
     JOIN @crate::tables::release_sheet_decisions::ReleaseSheetDecisions(
              release: :release) AS decided
+    JOIN @crate::tables::release_edit::save_inputs::DroppedKeptData(
+             release: :release, edits: :edits) AS kept
+      ON 1
 "#
 );
 
@@ -53,6 +73,9 @@ pub struct ReleaseSaveInputs {
     pub facts: DbReleaseSaveFacts,
     /// The person's earlier decisions about the release's CUE sheets.
     pub decisions: CandidateFileEdits,
+    /// Whether the save deletes a track that has a rating, a play in the
+    /// history or a playlist entry.
+    pub deletes_kept_data: bool,
 }
 
 impl ReleaseSaveInputs {
@@ -62,7 +85,7 @@ impl ReleaseSaveInputs {
         release_id: &str,
         row: Option<SaveInputsRow>,
     ) -> Result<Result<Self, ReleaseEditSeedRefusal>, DbError> {
-        let Some(SaveInputsRow { shown, save, decided }) = row else {
+        let Some(SaveInputsRow { shown, save, decided, kept }) = row else {
             return Ok(Err(ReleaseEditSeedRefusal::ReleaseMissing(release_id.to_string())));
         };
         let shown = shown.decoded()?;
@@ -78,6 +101,7 @@ impl ReleaseSaveInputs {
             records,
             facts: save.decoded()?,
             decisions: decided.decoded()?,
+            deletes_kept_data: kept.data.any(),
         }))
     }
 
@@ -85,12 +109,13 @@ impl ReleaseSaveInputs {
     /// finished moving a file to the cloud is no change: a save reads each
     /// file from wherever coven has it.
     fn unchanged_in(&self, now: &Self) -> bool {
-        let Self { seed, release, records, facts, decisions } = self;
+        let Self { seed, release, records, facts, decisions, deletes_kept_data } = self;
         let DbReleaseSaveFacts { filed, dropped, added, first_medium, audio, files } = facts;
         *seed == now.seed
             && *release == now.release
             && *records == now.records
             && *decisions == now.decisions
+            && *deletes_kept_data == now.deletes_kept_data
             && *filed == now.facts.filed
             && *dropped == now.facts.dropped
             && *added == now.facts.added

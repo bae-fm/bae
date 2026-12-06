@@ -54,6 +54,10 @@ pub enum BridgeErrorCategory {
     /// A release editor's save found the release changed since the editor
     /// opened on it, and wrote nothing.
     ReleaseChangedSinceOpened,
+    /// A release editor's save deletes a track that has a rating, a play in
+    /// the history or a playlist entry, and the person has not accepted that
+    /// loss; nothing was written. The editor asks, and saves again accepting.
+    TrackDataWouldBeLost,
     /// A change to the library acted on something that changed between its
     /// read and its write, and wrote nothing; asking again acts on what now
     /// stands.
@@ -256,6 +260,9 @@ pub fn bridge_error_category_key(category: BridgeErrorCategory) -> String {
         BridgeErrorCategory::ReleaseChangedSinceOpened => {
             "core.release_edit.error.changed_since_opened"
         }
+        BridgeErrorCategory::TrackDataWouldBeLost => {
+            "core.release_edit.error.track_data_would_be_lost"
+        }
         BridgeErrorCategory::ChangedMeanwhile => "core.error.changed_meanwhile",
         BridgeErrorCategory::InvalidEdit { reason } => reason.loc_key(),
         BridgeErrorCategory::WatchedFolderOverlap => "core.error.watched_folder_overlap",
@@ -361,6 +368,7 @@ mirror_enum! {
         MetadataTrackCount { folder_tracks, release_tracks },
         TiedMediums { sides: (each crate::types::BridgeSideHeading) },
         ReleaseChangedSinceOpened,
+        TrackDataWouldBeLost,
         ChangedMeanwhile,
         InvalidEdit(reason: (BridgeValidationReason)),
         WatchedFolderOverlap,

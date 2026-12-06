@@ -25,6 +25,7 @@ pub enum UiErrorClass {
     MetadataTrackCount,
     TiedMediums,
     ReleaseChangedSinceOpened,
+    TrackDataWouldBeLost,
     ChangedMeanwhile,
     InvalidEdit,
     WatchedFolderOverlap,
@@ -74,7 +75,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 63] = [
+    const ALL: [Self; 64] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -93,6 +94,7 @@ impl UiErrorClass {
         Self::MetadataTrackCount,
         Self::TiedMediums,
         Self::ReleaseChangedSinceOpened,
+        Self::TrackDataWouldBeLost,
         Self::ChangedMeanwhile,
         Self::InvalidEdit,
         Self::WatchedFolderOverlap,
@@ -161,6 +163,7 @@ impl UiErrorClass {
             Self::MetadataTrackCount => "metadata_track_count",
             Self::TiedMediums => "tied_mediums",
             Self::ReleaseChangedSinceOpened => "release_changed_since_opened",
+            Self::TrackDataWouldBeLost => "track_data_would_be_lost",
             Self::ChangedMeanwhile => "changed_meanwhile",
             Self::InvalidEdit => "invalid_edit",
             Self::WatchedFolderOverlap => "watched_folder_overlap",
@@ -289,6 +292,7 @@ impl UiErrorClass {
             | Self::MetadataTrackCount
             | Self::TiedMediums
             | Self::ReleaseChangedSinceOpened
+            | Self::TrackDataWouldBeLost
             | Self::ChangedMeanwhile
             | Self::InvalidEdit
             | Self::StorageLocationChangeUnsupported
@@ -337,6 +341,7 @@ impl UiErrorCategory {
             Self::MetadataTrackCount { .. } => K::MetadataTrackCount,
             Self::TiedMediums { .. } => K::TiedMediums,
             Self::ReleaseChangedSinceOpened => K::ReleaseChangedSinceOpened,
+            Self::TrackDataWouldBeLost => K::TrackDataWouldBeLost,
             Self::ChangedMeanwhile => K::ChangedMeanwhile,
             Self::InvalidEdit(_) => K::InvalidEdit,
             Self::WatchedFolderOverlap => K::WatchedFolderOverlap,
@@ -405,6 +410,7 @@ impl UiErrorCategory {
             K::FilesAlreadyImported => Self::FilesAlreadyImported,
             K::AlbumGone => Self::AlbumGone,
             K::ReleaseChangedSinceOpened => Self::ReleaseChangedSinceOpened,
+            K::TrackDataWouldBeLost => Self::TrackDataWouldBeLost,
             K::ChangedMeanwhile => Self::ChangedMeanwhile,
             K::WatchedFolderOverlap => Self::WatchedFolderOverlap,
             K::FilenamePatternInvalid => Self::FilenamePatternInvalid,

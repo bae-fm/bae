@@ -187,6 +187,8 @@ mod folder_images;
 #[cfg(desktop)]
 mod import_list;
 mod lists;
+#[cfg(desktop)]
+mod release_edit;
 mod release_gallery;
 mod search;
 mod setup;
@@ -207,6 +209,8 @@ pub use folder_images::*;
 #[cfg(desktop)]
 pub use import_list::*;
 pub use lists::*;
+#[cfg(desktop)]
+pub use release_edit::*;
 pub use release_gallery::*;
 pub use search::*;
 pub use setup::*;
@@ -286,38 +290,6 @@ pulled_read! {
         step.map(crate::types::BridgeCatalogApplyStep::from_core)
     },
     built by catalog_apply_step
-}
-
-pulled_read! {
-    #[cfg(desktop)]
-    /// A release editor's draft, as the editor shows it for the form it set
-    /// last; `None` once the form's release is gone. The subscription keeps
-    /// one live query while the editor is open, and the editor sets each new
-    /// form on it.
-    ReleaseEditDraftSubscription:
-        bae_library::LiveReleaseEditDraft
-            => Option<crate::types::BridgeReleaseEditDraft>,
-    converted by |draft: Option<bae_import::ReleaseEditDraft>| {
-        draft.map(crate::types::BridgeReleaseEditDraft::from_core)
-    },
-    built by release_edit_draft
-}
-
-#[cfg(desktop)]
-#[uniffi::export]
-impl ReleaseEditDraftSubscription {
-    /// Read the draft of `form` from now on: the form the editor holds after
-    /// its last change.
-    #[expect(
-        clippy::read_group,
-        reason = "clones the form the editor holds, the person's edits, to ask the draft's read with; its sheet places are no read's rows"
-    )]
-    pub fn set_form(
-        &self,
-        form: std::sync::Arc<crate::BridgeReleaseEditForm>,
-    ) -> Result<(), BridgeError> {
-        self.inner.set(Some(form.core().clone())).map(|_revision| ()).map_err(BridgeError::from)
-    }
 }
 
 pulled_read! {

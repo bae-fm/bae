@@ -81,9 +81,7 @@ async fn the_editor_s_sheet_lines_each_name_the_file_their_bodies_play_from() {
     let (library, release_id, _dir) = import_rip().await;
     let form = library.manager().open_release_edit(&release_id).await.expect("open the editor");
 
-    let read = library.manager().subscribe_release_edit_draft();
-    read.set(Some(form)).expect("the draft takes the form");
-    let draft = read.next().await.expect("read the draft").expect("the library holds the release");
+    let draft = library.manager().release_edit_parts(&form).await;
     let sides = draft.sides.as_deref().expect("the release has tracks");
     let [side] = sides else { panic!("the release has one side: {sides:?}") };
     let [bae_import::TrackTableRun::Sheet { sheet, rows }] = side.runs.as_slice() else {

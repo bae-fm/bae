@@ -233,6 +233,14 @@ impl StoredSummary {
 }
 
 impl SourceAudioSummary {
+    /// Reads the JSON object text that [`AudioSummary`] computes.
+    pub fn of_stored_json(json: &str) -> Result<Self, String> {
+        serde_json::from_str::<StoredSummary>(json)
+            .map_err(|error| error.to_string())?
+            .summary()
+            .map_err(|error| error.to_string())
+    }
+
     /// Reads the JSON object that [`AudioSummary`] computes, or `None` from
     /// its NULL; for a `#[serde(deserialize_with)]` field.
     pub fn deserialize_stored<'de, D: serde::Deserializer<'de>>(

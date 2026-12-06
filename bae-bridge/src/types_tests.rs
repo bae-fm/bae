@@ -519,7 +519,7 @@ mod conversion_roundtrip {
 
     #[cfg(desktop)]
     #[test]
-    fn release_edit_draft_carries_the_persisted_editor_projection() {
+    fn release_edit_parts_carry_the_persisted_editor_projection() {
         let edit = bae_import::RawReleaseEdit {
             album_title: "Album Title".to_string(),
             album_person_assignments: bae_import::Credited::plain_list([
@@ -541,42 +541,27 @@ mod conversion_roundtrip {
         };
 
         {
-            let bridge = BridgeReleaseEditDraft::from_core(bae_import::ReleaseEditDraft {
-                cover: None,
-                source_audio: None,
-                images: None,
-                sides: Some(vec![bae_import::TrackTableSide {
-                    side: bae_types::mediums::TrackSide::Disc { disc: 2 },
-                    runs: vec![bae_import::TrackTableRun::Track(bae_import::TrackTableRow {
-                        track: edit.tracks[0].clone(),
-                        source: bae_import::TrackSource::File { name: "source.flac".to_string() },
-                        audition: bae_import::TrackAudition::LibraryTrack,
-                        position: "3".to_string(),
-                        length_ms: 123_000,
-                        listed_length_ms: Some(130_000),
-                        artist: bae_import::TrackArtistDisplay::Empty,
-                    })],
-                }]),
-                files: None,
-                album: bae_import::DraftAlbum::Named {
-                    album_id: "album-id".to_string(),
-                    line: bae_import::AlbumLine::TitleAndPeople {
-                        title: "Album Title".to_string(),
-                        artist_line: bae_types::credits::CreditLine::of_name("Album Artist"),
-                    },
+            let sides = Some(vec![bae_import::TrackTableSide {
+                side: bae_types::mediums::TrackSide::Disc { disc: 2 },
+                runs: vec![bae_import::TrackTableRun::Track(bae_import::TrackTableRow {
+                    track: edit.tracks[0].clone(),
+                    source: bae_import::TrackSource::File { name: "source.flac".to_string() },
+                    audition: bae_import::TrackAudition::LibraryTrack,
+                    position: "3".to_string(),
+                    length_ms: 123_000,
+                    listed_length_ms: Some(130_000),
+                    artist: bae_import::TrackArtistDisplay::Empty,
+                })],
+            }]);
+            let album = bae_import::DraftAlbum::Named {
+                album_id: "album-id".to_string(),
+                line: bae_import::AlbumLine::TitleAndPeople {
+                    title: "Album Title".to_string(),
+                    artist_line: bae_types::credits::CreditLine::of_name("Album Artist"),
                 },
-                records: None,
-                pressing_offers: edit.pressing.offers(),
-                album_people: None,
-                changed: true,
-                files_to_read: None,
-                deletes_track_data: false,
-                invalid: Some(bae_import::EditValidationError::NoAlbumPerson),
-            });
-            assert!(bridge.changed);
-            assert!(matches!(bridge.invalid, Some(BridgeValidationReason::NoAlbumPerson)));
+            };
             assert_eq!(
-                bridge.album,
+                BridgeDraftAlbum::from_core(album),
                 BridgeDraftAlbum::Named {
                     album_id: "album-id".to_string(),
                     line: BridgeAlbumLine::TitleAndPeople {
@@ -587,7 +572,15 @@ mod conversion_roundtrip {
                     },
                 }
             );
-            let side = &bridge.sides.as_ref().expect("the release has tracks")[0];
+            let head = BridgeReleaseEditHead::from_core(bae_import::ReleaseEditHead {
+                cover: None,
+                source_audio: None,
+                records: None,
+            });
+            assert!(head.cover.is_none() && head.source_audio.is_none() && head.records.is_none());
+            let bridge_sides: Vec<_> =
+                sides.into_iter().flatten().map(BridgeTrackTableSide::from_core).collect();
+            let side = &bridge_sides[0];
             assert_eq!(side.side, BridgeTrackSide::Disc { disc: 2 });
             let BridgeTrackTableRun::Track { row } = &side.runs[0] else {
                 panic!("the side's one run is its track");
@@ -597,7 +590,6 @@ mod conversion_roundtrip {
             assert!(matches!(row.artist, BridgeTrackArtistDisplay::Empty));
             assert!(matches!(row.audition, BridgeTrackAudition::LibraryTrack));
             assert_eq!(row.source, BridgeTrackSource::File { name: "source.flac".to_string() });
-            assert!(bridge.files.is_none());
             let clock = row.length;
             assert_eq!((clock.minutes, clock.seconds), (2, 3));
             let listed = row.listed_length.expect("the track keeps its listed length");

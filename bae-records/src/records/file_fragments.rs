@@ -115,16 +115,95 @@ coven::fragment!(
 "#
 );
 
+// Each file of the rows `files` gives (the release's own, with the columns of
+// `release_files`) as a row of a release's file lists: its id and name, its
+// size, `file_json`, the JSON object every list of a release's files holds it
+// as, whether the gallery shows it as an image (`showable`), and whether the
+// Files list shows it (`in_files`, the files no track plays from,
+// [`UnplayedFiles`]). A track plays from each file `segments` reads and from
+// each CUE sheet `carved` names. `sheets` gives each CUE sheet none of whose
+// tracks stay the JSON of its row, which `sheet_without_tracks` holds for that
+// file. The rows have no order; a list orders them by the release's file order
+// (natural order of their names, case aside, id breaking a tie). The release
+// detail and the release editor list a release's files by these rows, so each
+// rule is written once.
+coven::fragment!(
+    ListedReleaseFiles
+    with files(
+        id TEXT, release_id TEXT, original_filename TEXT, content_type TEXT, created_at TEXT,
+        file TEXT, role TEXT, document_kind TEXT, source_audio_layout TEXT,
+        source_audio_content_type TEXT, source_audio_container TEXT,
+        source_audio_duration_ms INTEGER, source_audio_sample_rate_hz INTEGER,
+        source_audio_bits_per_sample INTEGER, source_audio_bitrate_kbps INTEGER,
+        source_audio_channels INTEGER
+    ), segments(file_id TEXT), carved(sheet_file_id TEXT), sheets(file_id TEXT, sheet TEXT)
+    {
+        listed_file_id: String,
+        listed_name: String,
+        showable: bool,
+        in_files: bool,
+        listed_size: u64,
+        file_json: String,
+        sheet_without_tracks: Option<String>,
+    },
+    r#"
+    WITH unplayed AS (
+        SELECT free.file_id
+        FROM @crate::records::file_fragments::UnplayedFiles(
+            listed: (SELECT image.id, image.content_type IN (
+                         SELECT shown.content_type
+                         FROM @crate::records::file_fragments::ShowableImageTypes AS shown)
+                     FROM files AS image),
+            track_reads: (SELECT segment.file_id, NULL FROM segments AS segment
+                          UNION ALL
+                          SELECT NULL, cut.sheet_file_id FROM carved AS cut)) AS free)
+    SELECT f.document_file_id AS listed_file_id, f.original_filename AS listed_name,
+           f.content_type IN (
+               SELECT shown.content_type
+               FROM @crate::records::file_fragments::ShowableImageTypes AS shown) AS showable,
+           f.document_file_id IN (SELECT file_id FROM unplayed) AS in_files,
+           f.file_size AS listed_size, f.file_json,
+           (SELECT replaced.sheet FROM sheets AS replaced
+            WHERE replaced.file_id = f.document_file_id) AS sheet_without_tracks
+    FROM @crate::records::file_fragments::FileDocuments(files: (SELECT * FROM files)) AS f
+"#
+);
+
+// The summary of the audio of the rows `files` gives (the release's own, with
+// the columns of `release_files`), in the release's file order, as a JSON
+// object that [`SourceAudioSummary::deserialize_stored`] reads, or NULL when
+// no file counts.
+coven::fragment!(
+    FilesAudioSummary
+    with files(
+        id TEXT, original_filename TEXT, source_audio_layout TEXT,
+        source_audio_content_type TEXT, source_audio_duration_ms INTEGER,
+        source_audio_sample_rate_hz INTEGER, source_audio_bits_per_sample INTEGER,
+        source_audio_bitrate_kbps INTEGER, source_audio_channels INTEGER
+    ) { files_audio: Option<String> },
+    r#"
+    SELECT summed.summary AS files_audio
+    FROM @crate::source_audio::AudioSummary(
+        counted: (SELECT ROW_NUMBER() OVER (
+                          ORDER BY audio.original_filename COLLATE natural_order, audio.id),
+                         audio.source_audio_layout,
+                         audio.source_audio_content_type,
+                         audio.source_audio_sample_rate_hz,
+                         audio.source_audio_bits_per_sample,
+                         audio.source_audio_bitrate_kbps,
+                         audio.source_audio_channels,
+                         audio.source_audio_duration_ms
+                  FROM files AS audio)) AS summed
+"#
+);
+
 // The release's files, from the rows `files` gives (the release's own, with
-// the columns of `release_files`), as one JSON object: every file, and among them the images
-// the gallery shows and the files no track plays from ([`UnplayedFiles`]),
-// each in the release's file order (natural order of their names, case aside,
-// id breaking a tie), with the number of files, the number of images, the
-// files' total size and the summary of their audio. A track plays from each
-// file `segments` reads and from each CUE sheet `carved` names. `sheets`
-// gives each CUE sheet none of whose tracks stay the JSON of its row, and
-// `carried` lists the files no track plays from in the same order as
-// `others`, each file or such a sheet in its place.
+// the columns of `release_files`), as one JSON object: every file, and among
+// them the images the gallery shows and the files no track plays from
+// ([`ListedReleaseFiles`]), each in the release's file order, with the number
+// of files, the number of images, the files' total size and the summary of
+// their audio ([`FilesAudioSummary`]). `carried` lists the files no track plays
+// from in the same order as `others`, each file or such a sheet in its place.
 coven::fragment!(
     ReleaseFiles on releases
     with files(
@@ -137,59 +216,38 @@ coven::fragment!(
     ), segments(file_id TEXT), carved(sheet_file_id TEXT), sheets(file_id TEXT, sheet TEXT)
     { release_files: String },
     r#"
-    WITH unplayed AS (
-        SELECT free.file_id
-        FROM @crate::records::file_fragments::UnplayedFiles(
-            listed: (SELECT image.id, image.content_type IN (
-                         SELECT shown.content_type
-                         FROM @crate::records::file_fragments::ShowableImageTypes AS shown)
-                     FROM files AS image),
-            track_reads: (SELECT segment.file_id, NULL FROM segments AS segment
-                          UNION ALL
-                          SELECT NULL, cut.sheet_file_id FROM carved AS cut)) AS free),
-    listed AS (
-        SELECT f.document_file_id AS id, f.original_filename,
-               f.content_type IN (
-                   SELECT shown.content_type
-                   FROM @crate::records::file_fragments::ShowableImageTypes AS shown) AS showable,
-               f.document_file_id IN (SELECT file_id FROM unplayed) AS in_files,
-               f.file_size AS size, f.file_json,
-               (SELECT replaced.sheet FROM sheets AS replaced
-                WHERE replaced.file_id = f.document_file_id) AS sheet_without_tracks
-        FROM @crate::records::file_fragments::FileDocuments(
-                 files: (SELECT * FROM files)) AS f)
+    WITH listed AS (
+        SELECT row.*
+        FROM @crate::records::file_fragments::ListedReleaseFiles(
+            files: (SELECT * FROM files), segments: (SELECT file_id FROM segments),
+            carved: (SELECT sheet_file_id FROM carved),
+            sheets: (SELECT file_id, sheet FROM sheets)) AS row)
     SELECT json_object(
                'files', json(json_group_array(json(listed.file_json)
-                    ORDER BY listed.original_filename COLLATE natural_order, listed.id)),
+                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)),
                'images', json(json_group_array(json(listed.file_json)
-                    ORDER BY listed.original_filename COLLATE natural_order, listed.id)
+                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
                     FILTER (WHERE listed.showable)),
                'others', json(json_group_array(json(listed.file_json)
-                    ORDER BY listed.original_filename COLLATE natural_order, listed.id)
+                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
                     FILTER (WHERE listed.in_files)),
                'carried', json(json_group_array(
                     CASE WHEN listed.sheet_without_tracks IS NULL
                          THEN json_object('file', json(listed.file_json))
                          ELSE json_object('sheet', json(listed.sheet_without_tracks)) END
-                    ORDER BY listed.original_filename COLLATE natural_order, listed.id)
+                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
                     FILTER (WHERE listed.in_files)),
                'has_others', COALESCE(SUM(listed.in_files), 0) > 0,
                'count', COUNT(*), 'image_count', COUNT(*) FILTER (WHERE listed.showable),
-               'total_size', COALESCE(SUM(listed.size), 0),
+               'total_size', COALESCE(SUM(listed.listed_size), 0),
                'source_audio', json((
-                    SELECT summed.summary
-                    FROM @crate::source_audio::AudioSummary(
-                        counted: (SELECT ROW_NUMBER() OVER (
-                                          ORDER BY audio.original_filename
-                                              COLLATE natural_order, audio.id),
-                                         audio.source_audio_layout,
-                                         audio.source_audio_content_type,
-                                         audio.source_audio_sample_rate_hz,
-                                         audio.source_audio_bits_per_sample,
-                                         audio.source_audio_bitrate_kbps,
-                                         audio.source_audio_channels,
-                                         audio.source_audio_duration_ms
-                                  FROM files AS audio)) AS summed))) AS release_files
+                    SELECT summed.files_audio
+                    FROM @crate::records::file_fragments::FilesAudioSummary(
+                        files: (SELECT id, original_filename, source_audio_layout,
+                                       source_audio_content_type, source_audio_duration_ms,
+                                       source_audio_sample_rate_hz, source_audio_bits_per_sample,
+                                       source_audio_bitrate_kbps, source_audio_channels
+                                FROM files)) AS summed))) AS release_files
     FROM listed
 "#
 );
