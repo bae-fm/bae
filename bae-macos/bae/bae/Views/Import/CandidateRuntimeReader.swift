@@ -110,7 +110,7 @@ struct CandidateIdentifyOpening {
 /// Follows the five reads of one key. It shows the key's values together once
 /// all five reads have delivered, and the previous key's until then, with the
 /// key they are of in `shownKey`; after that each part redraws as its own read
-/// delivers. A reader draws only the values of its own key.
+/// delivers. A reader draws the candidate of `shownKey` with these values.
 @MainActor
 @Observable
 final class CandidateIdentifyFollower {
