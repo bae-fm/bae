@@ -104,11 +104,11 @@ async fn a_listed_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart(
             .flat_map(|group| group.pressings().map(|row| row.lead().release_id.clone()))
             .collect()
     };
-    let bae_identify::IdentifyStateView::Found { groups, .. } = &folder.resumed_identify_state
+    let bae_identify::IdentifyStateView::Found { cards, .. } = &folder.resumed_identify_state
     else {
         panic!("the stored verdict is a found one");
     };
-    assert_eq!(leads(groups), ["stored-release"]);
+    assert_eq!(leads(&cards.groups), ["stored-release"]);
     let Some(crate::IdentificationInFlight::Run(published)) =
         folder.runtime.as_ref().and_then(crate::CandidateRuntimeSnapshot::identification_in_flight)
     else {
@@ -320,8 +320,21 @@ async fn a_run_in_flight_reads_back_as_it_published() {
     assert_eq!(stored.keys().collect::<Vec<_>>(), [&run(1)]);
     let published = &stored[&run(1)];
     assert_eq!(published.outcome, outcome);
-    assert_eq!(published.signals, Some(signals.clone()));
-    assert_eq!(published.rate_ruling_out_cd(), Some(96_000));
+    assert_eq!(
+        tables.load_candidate_run_signals(release, run(1)).await.unwrap(),
+        Some(signals.clone())
+    );
+    let crate::CandidateRuntimeView {
+        identify_state: crate::ShownIdentifyState::State(shown), ..
+    } = tables.subscribe_candidate_runtime(release).next_inline().await.unwrap().unwrap()
+    else {
+        panic!("a run in flight is shown as a state");
+    };
+    assert_eq!(
+        shown.not_cd_rate,
+        Some(96_000),
+        "the shown state names the rate that rules out a CD"
+    );
     // The run's rows hold the one card its write laid out for the release it
     // found.
     let leads: Vec<Vec<String>> = published
@@ -341,10 +354,14 @@ async fn a_run_in_flight_reads_back_as_it_published() {
             run(1),
             bae_identify::PublishedRun {
                 outcome: bae_identify::RunOutcome::of(&search_waiting()).unwrap(),
-                signals: Some(signals.clone()),
                 cards: Default::default(),
             }
         )])
+    );
+    assert_eq!(
+        tables.load_candidate_run_signals(release, run(1)).await.unwrap(),
+        Some(signals.clone()),
+        "the run keeps the signals it read"
     );
 }
 
@@ -369,7 +386,6 @@ async fn a_run_s_signals_are_its_own_and_go_with_it() {
         Some(scanning.clone())
     );
     assert_eq!(tables.load_candidate_run_signals(key, run(2)).await.unwrap(), None);
-    assert_eq!(stored_runs(&tables, key).await[&run(1)].signals, Some(scanning));
 
     let settled = extracted_signals();
     assert!(tables
@@ -383,7 +399,6 @@ async fn a_run_s_signals_are_its_own_and_go_with_it() {
         Some(settled.clone()),
         "the answer being written reads the signals it was judged against"
     );
-    assert_eq!(stored_runs(&tables, key).await[&run(1)].signals, Some(settled));
 
     admit(&tables, key, &files, Admission::Requested).await;
     assert_eq!(tables.load_candidate_run_signals(key, run(1)).await.unwrap(), None);

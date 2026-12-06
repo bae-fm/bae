@@ -496,20 +496,16 @@ impl BridgeIdentifyState {
             IdentifyStateView::Error { failure } => BridgeIdentifyState::Error {
                 failure: crate::types::BridgeInternalFailure::from_core(failure),
             },
-            IdentifyStateView::Triangulating {
-                run,
-                groups: _,
-                agreements: _,
-                narrowed_out_count,
-            } => BridgeIdentifyState::Triangulating {
-                run: BridgeIdentifyRun::from_core(run, rate),
-                narrowed_out_count,
-            },
+            IdentifyStateView::Triangulating { run, cards: _, narrowed_out_count } => {
+                BridgeIdentifyState::Triangulating {
+                    run: BridgeIdentifyRun::from_core(run, rate),
+                    narrowed_out_count,
+                }
+            }
             IdentifyStateView::Found {
                 run,
-                groups: _,
+                cards: _,
                 track_count,
-                agreements: _,
                 narrowed_out_count,
                 decision,
                 offers_shared_album,
@@ -533,8 +529,7 @@ impl BridgeIdentifyState {
             IdentifyStateView::Failed {
                 run,
                 failure_lines,
-                groups: _,
-                agreements: _,
+                cards: _,
                 narrowed_out_count,
                 offers_shared_album,
             } => BridgeIdentifyState::Failed {

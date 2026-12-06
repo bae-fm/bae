@@ -95,10 +95,11 @@ fn stored_covers(listed: &ListedCandidate) -> Vec<String> {
     let ListedCandidate::Folder(folder) = listed else {
         panic!("a folder was listed");
     };
-    let IdentifyStateView::Found { groups, .. } = &folder.resumed_identify_state else {
+    let IdentifyStateView::Found { cards, .. } = &folder.resumed_identify_state else {
         return Vec::new();
     };
-    groups
+    cards
+        .groups
         .iter()
         .filter_map(|group| group.cover_art.as_ref().map(|cover| cover.image.url.clone()))
         .collect()
@@ -110,10 +111,11 @@ fn stored_cards(listed: &ListedCandidate) -> Vec<Vec<String>> {
     let ListedCandidate::Folder(folder) = listed else {
         panic!("a folder was listed");
     };
-    let IdentifyStateView::Found { groups, .. } = &folder.resumed_identify_state else {
+    let IdentifyStateView::Found { cards, .. } = &folder.resumed_identify_state else {
         return Vec::new();
     };
-    groups
+    cards
+        .groups
         .iter()
         .map(|group| group.pressings().map(|row| row.lead().release_id.clone()).collect())
         .collect()

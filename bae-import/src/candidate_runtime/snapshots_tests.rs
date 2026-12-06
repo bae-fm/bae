@@ -377,11 +377,9 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
     view_until(&mut query, |view| view.identify_state == ShownIdentifyState::Queued).await;
 
     assert!(runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap());
-    let shown = published(triangulating());
     view_until(&mut query, |view| {
         matches!(&view.identify_state, ShownIdentifyState::State(state)
-            if matches!(state.view, bae_identify::IdentifyStateView::Triangulating { .. })
-                && state.not_cd_rate == shown.rate_ruling_out_cd())
+            if matches!(state.view, bae_identify::IdentifyStateView::Triangulating { .. }))
     })
     .await;
 

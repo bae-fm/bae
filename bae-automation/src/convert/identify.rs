@@ -241,9 +241,9 @@ pub(crate) fn library_checks(
 ) -> Vec<bae_records::LibraryCheck> {
     use bae_identify::IdentifyStateView;
     let groups = match view {
-        IdentifyStateView::Triangulating { groups, .. }
-        | IdentifyStateView::Found { groups, .. }
-        | IdentifyStateView::Failed { groups, .. } => groups.as_slice(),
+        IdentifyStateView::Triangulating { cards, .. }
+        | IdentifyStateView::Found { cards, .. }
+        | IdentifyStateView::Failed { cards, .. } => cards.groups.as_slice(),
         IdentifyStateView::Idle
         | IdentifyStateView::NotFoundAnywhere { .. }
         | IdentifyStateView::ManualOnly { .. }
@@ -267,35 +267,34 @@ pub(crate) fn automation_identify_state(
     use bae_identify::IdentifyStateView;
     match view {
         IdentifyStateView::Idle => AutomationIdentifyState::Idle,
-        IdentifyStateView::Triangulating { run, groups, agreements, narrowed_out_count } => {
+        IdentifyStateView::Triangulating { run, cards, narrowed_out_count } => {
             AutomationIdentifyState::Triangulating {
                 run: AutomationIdentifyRun::from_core(run),
-                groups: groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
+                groups: cards.groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
                 library_statuses: library_statuses
                     .into_iter()
                     .map(AutomationLibraryStatus::from_core)
                     .collect(),
-                agreements: automation_agreements(agreements),
+                agreements: automation_agreements(cards.agreements),
                 narrowed_out_count,
             }
         }
         IdentifyStateView::Found {
             run,
-            groups,
+            cards,
             track_count,
-            agreements,
             narrowed_out_count,
             decision,
             offers_shared_album,
         } => AutomationIdentifyState::Found {
             run: run.map(AutomationIdentifyRun::from_core),
-            groups: groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
+            groups: cards.groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
             library_statuses: library_statuses
                 .into_iter()
                 .map(AutomationLibraryStatus::from_core)
                 .collect(),
             track_count,
-            agreements: automation_agreements(agreements),
+            agreements: automation_agreements(cards.agreements),
             narrowed_out_count,
             folder_check: decision.folder_check().cloned().map(AutomationFolderCheck::from_core),
             unattended_pick: decision.pick().map(str::to_string),
@@ -314,8 +313,7 @@ pub(crate) fn automation_identify_state(
         IdentifyStateView::Failed {
             run,
             failure_lines,
-            groups,
-            agreements,
+            cards,
             narrowed_out_count,
             offers_shared_album,
         } => AutomationIdentifyState::Failed {
@@ -327,12 +325,12 @@ pub(crate) fn automation_identify_state(
                 .flat_map(|lines| lines.all)
                 .map(AutomationIdentifyFailure::from_core)
                 .collect(),
-            groups: groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
+            groups: cards.groups.into_iter().map(AutomationReleaseGroup::from_core).collect(),
             library_statuses: library_statuses
                 .into_iter()
                 .map(AutomationLibraryStatus::from_core)
                 .collect(),
-            agreements: automation_agreements(agreements),
+            agreements: automation_agreements(cards.agreements),
             narrowed_out_count,
             offers_shared_album,
         },

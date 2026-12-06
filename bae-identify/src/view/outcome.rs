@@ -7,7 +7,6 @@
 use super::{run_view, CellCards, IdentifyRunView, IdentifyStateView, VerdictCards};
 use crate::combine::{combine_results, Findings, LookupAnswers};
 use crate::release_group::ReleaseGroup;
-use crate::signals::Signals;
 use crate::state::{IdentifyState, PressingLookup};
 use crate::TerminalVerdict;
 
@@ -74,21 +73,14 @@ impl<C: CellCards> RunOutcome<C> {
     }
 }
 
-/// What a run published: how it stands, the signals it last read (none
-/// before extraction has reported), and the cards its rows stored.
+/// What a run published: how it stands and the cards its rows stored.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PublishedRun {
     pub outcome: RunOutcome,
-    pub signals: Option<Signals>,
     pub cards: VerdictCards,
 }
 
 impl PublishedRun {
-    /// The sample rate that rules a CD out, read off the run's signals.
-    pub fn rate_ruling_out_cd(&self) -> Option<u32> {
-        self.signals.as_ref().and_then(|signals| signals.origin.not_cd_rate)
-    }
-
     /// The run as every surface draws it.
     pub fn view(&self) -> IdentifyStateView {
         IdentifyStateView::of(self.outcome.clone(), self.cards.clone())
@@ -102,17 +94,15 @@ impl<C: CellCards> IdentifyStateView<C> {
             RunOutcome::Running { ledger, findings: _, track_count: _ } => {
                 IdentifyStateView::Triangulating {
                     run: ledger,
-                    groups: cards.cards.groups,
-                    agreements: cards.cards.agreements,
+                    cards: C::state_cards(cards.cards),
                     narrowed_out_count: cards.narrowed_out_count,
                 }
             }
             RunOutcome::Answered(TerminalVerdict::Found { findings: _, track_count, ledger }) => {
                 IdentifyStateView::Found {
                     run: ledger,
-                    groups: cards.cards.groups,
+                    cards: C::state_cards(cards.cards),
                     track_count,
-                    agreements: cards.cards.agreements,
                     narrowed_out_count: cards.narrowed_out_count,
                     decision: cards.decision.expect(
                         "a found verdict's row holds its decision, which the verdict's \
@@ -138,8 +128,7 @@ impl<C: CellCards> IdentifyStateView<C> {
             }) => IdentifyStateView::Failed {
                 run: ledger,
                 failure_lines: cards.failure_lines,
-                groups: cards.cards.groups,
-                agreements: cards.cards.agreements,
+                cards: C::state_cards(cards.cards),
                 narrowed_out_count: cards.narrowed_out_count,
                 offers_shared_album: cards.offers_shared_album,
             },

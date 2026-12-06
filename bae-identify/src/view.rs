@@ -24,11 +24,31 @@ use bae_catalogs::LookupFailure;
 /// The cards a ledger cell that found releases carries: the album cards the
 /// releases fold into ([`Vec<ReleaseGroup>`], what the verdict write and the
 /// agreement check read), or [`NoCards`] for a ledger read for a screen, whose
-/// cells say how many pressings they found and no more.
-pub trait CellCards: Clone + std::fmt::Debug + PartialEq {}
+/// cells say how many pressings they found and no more. The state that holds
+/// the ledger carries its own cards the same way.
+pub trait CellCards: Clone + std::fmt::Debug + PartialEq {
+    /// The cards a state carries beside its ledger.
+    type Cards: Clone + std::fmt::Debug + PartialEq;
 
-impl CellCards for Vec<ReleaseGroup> {}
-impl CellCards for NoCards {}
+    /// `cards` as a state of this ledger carries them.
+    fn state_cards(cards: MatchCards) -> Self::Cards;
+}
+
+impl CellCards for Vec<ReleaseGroup> {
+    type Cards = MatchCards;
+
+    fn state_cards(cards: MatchCards) -> MatchCards {
+        cards
+    }
+}
+
+impl CellCards for NoCards {
+    type Cards = NoCards;
+
+    fn state_cards(_cards: MatchCards) -> NoCards {
+        NoCards
+    }
+}
 
 /// The cards of a ledger cell that a read left out. A cell with these says how
 /// many pressings it found and holds no release.
@@ -201,7 +221,7 @@ impl<C: CellCards> IdentifyRunView<C> {
 /// carries the ledger its run recorded, or none when there was nothing to lay
 /// out.
 ///
-/// Its `groups` are every card the answers make, the rows agreement set aside
+/// Its `cards` hold every card the answers make, the rows agreement set aside
 /// on their album's card beside the offered ones: the cards that offer a row
 /// first, then the cards whose every row the agreement check set aside.
 /// `narrowed_out_count` is how many rows the agreement check set aside across
@@ -213,18 +233,15 @@ pub enum IdentifyStateView<C: CellCards = Vec<ReleaseGroup>> {
     /// Lookups in flight, with what the answers so far combine to.
     Triangulating {
         run: IdentifyRunView<C>,
-        groups: Vec<ReleaseGroup>,
-        agreements: Vec<(String, RowAgreements)>,
+        cards: C::Cards,
         narrowed_out_count: u32,
     },
 
     /// The matches, one card per release group.
     Found {
         run: Option<IdentifyRunView<C>>,
-        groups: Vec<ReleaseGroup>,
+        cards: C::Cards,
         track_count: u32,
-        /// Each row's badges, keyed by release id.
-        agreements: Vec<(String, RowAgreements)>,
         narrowed_out_count: u32,
         /// Whether the verdict picks a release on its own, which the step
         /// that ends the run reads in full, or why it picks none.
@@ -259,8 +276,7 @@ pub enum IdentifyStateView<C: CellCards = Vec<ReleaseGroup>> {
         /// said there, beside its retry — see `IdentifyRunView::shows`.
         /// `None` when a cell shows every failure.
         failure_lines: Option<FailureLines>,
-        groups: Vec<ReleaseGroup>,
-        agreements: Vec<(String, RowAgreements)>,
+        cards: C::Cards,
         narrowed_out_count: u32,
         /// Whether the offered rows are several pressings of one album, as
         /// for `Found`.

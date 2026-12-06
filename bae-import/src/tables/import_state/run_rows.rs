@@ -64,14 +64,12 @@ coven::fragment!(
         WHERE chosen.identify_run IS NOT NULL
     )
     SELECT chosen.candidate_key AS runtime_key, chosen.identify_run AS runtime_run,
-        standing.*, state.*, lines.*
+        standing.*, state.*
     FROM chosen
     LEFT JOIN @crate::tables::import_state::fragments::Standing(
         keys: (SELECT * FROM keys)) AS standing ON standing.standing_key = chosen.candidate_key
     LEFT JOIN @crate::tables::import_state::state_fragments::CurrentState(
         owner: (SELECT * FROM owners), cell_cards_of: (SELECT * FROM owners)) AS state ON state.owner_row = 'run ' || chosen.identify_run
-    LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(
-        owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = 'run ' || chosen.identify_run
 "#);
 
 // The run each key shows, with the cards it published: one row for each
@@ -158,14 +156,8 @@ fn run_of(
     })?;
     let matches = super::match_record::match_rows_of(&owner, &state.candidate_matches)?;
     let (outcome, _) = outcome_of(verdict, matches)?;
-    let signals = StoredPaneSignals::of(state.signals.as_ref())
-        .map(|pane| {
-            let lines = row.lines.map(|lines| lines.signals_text_pool);
-            StoredSignals::of(pane, super::required(lines, "the signals' text lines")?).signals()
-        })
-        .transpose()?;
     let number = to_u64(run, &format!("{key}'s run number"))?;
-    Ok(Some((IdentifyRunId::of_number(number), PublishedRun { outcome, signals, cards })))
+    Ok(Some((IdentifyRunId::of_number(number), PublishedRun { outcome, cards })))
 }
 
 /// The runtime of the one key the rows of a [`RuntimeOf`] read hold.

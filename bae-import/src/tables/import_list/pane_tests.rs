@@ -333,12 +333,13 @@ async fn the_detail_resumes_the_stored_verdict() {
         .unwrap()
         .expect("the scanned candidate reads back");
 
-    let bae_identify::IdentifyStateView::Found { groups, .. } = &detail.resumed_identify_state
+    let bae_identify::IdentifyStateView::Found { cards, .. } = &detail.resumed_identify_state
     else {
         panic!("expected the stored Found, got {:?}", detail.resumed_identify_state);
     };
     assert_eq!(
-        groups
+        cards
+            .groups
             .iter()
             .flat_map(|group| group.pressings())
             .flat_map(|row| &row.releases)

@@ -126,7 +126,6 @@ pub(crate) fn manual_only() -> bae_identify::IdentifyState {
 pub(crate) fn published(state: bae_identify::IdentifyState) -> bae_identify::PublishedRun {
     bae_identify::PublishedRun {
         outcome: bae_identify::RunOutcome::of(&state).expect("a test publishes a run's state"),
-        signals: None,
         cards: Default::default(),
     }
 }
