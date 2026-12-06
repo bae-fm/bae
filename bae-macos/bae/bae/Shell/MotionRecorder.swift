@@ -80,6 +80,8 @@
             case personPageBody
             /// The body of a section's See all on a person's page ran.
             case personSeeAllBody
+            /// A playlist's list of entries ran its body.
+            case playlistListBody
         }
 
         /// The layout passes of the album grid so far, in order.

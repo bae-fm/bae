@@ -31,9 +31,11 @@ struct PlaylistEntryList: View {
     /// the list draws the playlist's rows, in the order the library stores.
     @State
     private var held: [String]?
-    /// Where the list draws each row it has on screen, by position id.
+    /// Where the list draws each row it has on screen, from top to bottom,
+    /// by position id. A row's width is no part of it, so a resize of the
+    /// window leaves it as it is and reruns no body.
     @State
-    private var rowFrames: [String: CGRect] = [:]
+    private var rowSpans: [String: PlaylistRowSpan] = [:]
     /// Where the tracks dragged in from the window would go, while the
     /// pointer holds them over a row.
     @State
@@ -47,10 +49,16 @@ struct PlaylistEntryList: View {
     /// The height of the place a list with no entries takes dropped tracks.
     private static let emptyDropHeight = ThemeSpace.page
 
+    @Environment(\.motionRecorder)
+    private var motionRecorder
+
     private var canChange: Bool { head.summary.yours }
 
     var body: some View {
-        LazyVStack(spacing: 0) {
+        #if DEBUG
+            motionRecorder?.did(.playlistListBody)
+        #endif
+        return LazyVStack(spacing: 0) {
             ForEach(shown, id: \.positionId) { entry in
                 // While a move's write runs, the numbers core gave the rows
                 // no longer match the order drawn, so the rows draw none.
@@ -67,10 +75,10 @@ struct PlaylistEntryList: View {
                 .background(
                     GeometryReader { proxy in
                         Color.clear.preference(
-                            key: PlaylistEntryFramesKey.self,
+                            key: PlaylistEntrySpansKey.self,
                             value: [
-                                entry.positionId: proxy.frame(
-                                    in: .named(Self.space)
+                                entry.positionId: PlaylistRowSpan(
+                                    proxy.frame(in: .named(Self.space))
                                 )
                             ]
                         )
@@ -90,13 +98,13 @@ struct PlaylistEntryList: View {
             minHeight: head.empty ? Self.emptyDropHeight : nil,
             alignment: .top
         )
-        .onPreferenceChange(PlaylistEntryFramesKey.self) { rowFrames = $0 }
+        .onPreferenceChange(PlaylistEntrySpansKey.self) { rowSpans = $0 }
         .onDrop(
             of: [UTType.plainText],
             delegate: PlaylistDropDelegate(
                 accepts: canChange,
                 empty: head.empty,
-                frames: rowFrames,
+                spans: rowSpans,
                 dropping: $dropping,
                 drop: drop,
                 failed: { uiStore.showError($0) },
@@ -105,7 +113,7 @@ struct PlaylistEntryList: View {
         )
         .overlay(alignment: .topLeading) {
             insertLine(
-                drag?.target(over: rowFrames)?.edge ?? inserting?.edge
+                drag?.target(over: rowSpans)?.edge ?? inserting?.edge
                     ?? dropping?.edge
             )
             if let drag {
@@ -144,11 +152,11 @@ struct PlaylistEntryList: View {
         )
         .onChanged { value in
             if drag == nil {
-                guard let frame = rowFrames[entry.positionId] else { return }
+                guard let span = rowSpans[entry.positionId] else { return }
                 drag = PlaylistEntryDrag(
                     entry: entry,
-                    grab: value.startLocation.y - frame.minY,
-                    height: frame.height,
+                    grab: value.startLocation.y - span.minY,
+                    height: span.height,
                     pointerY: value.location.y
                 )
             }
@@ -157,7 +165,7 @@ struct PlaylistEntryList: View {
         .onEnded { _ in
             guard let finished = drag else { return }
             drag = nil
-            guard let target = finished.target(over: rowFrames) else { return }
+            guard let target = finished.target(over: rowSpans) else { return }
             held = target.order(moving: finished.entry, in: shown)
             Task {
                 await move(
@@ -195,12 +203,12 @@ private struct PlaylistEntryDrag {
     let height: CGFloat
     var pointerY: CGFloat
 
-    /// The row the dragged copy's middle is over, from the rows' `frames`,
+    /// The row the dragged copy's middle is over, from the rows' `spans`,
     /// and whether the entry goes before or after it; nil while the middle
     /// is over the dragged entry's own row or over no row.
-    func target(over frames: [String: CGRect]) -> PlaylistEntryTarget? {
+    func target(over spans: [String: PlaylistRowSpan]) -> PlaylistEntryTarget? {
         let middle = pointerY - grab + height / 2
-        guard let target = PlaylistEntryTarget(at: middle, over: frames),
+        guard let target = PlaylistEntryTarget(at: middle, over: spans),
             target.beside != entry.positionId
         else {
             return nil
@@ -216,19 +224,19 @@ private struct PlaylistEntryTarget {
     let after: Bool
     let edge: CGFloat
 
-    /// The place by the row at `y` among the rows' `frames`: after the row
+    /// The place by the row at `y` among the rows' `spans`: after the row
     /// when `y` is in its lower half, else before it; nil over no row.
-    init?(at y: CGFloat, over frames: [String: CGRect]) {
+    init?(at y: CGFloat, over spans: [String: PlaylistRowSpan]) {
         guard
-            let (positionId, frame) = frames.first(where: {
+            let (positionId, span) = spans.first(where: {
                 $0.value.minY <= y && y < $0.value.maxY
             })
         else {
             return nil
         }
         beside = positionId
-        after = y >= frame.midY
-        edge = after ? frame.maxY : frame.minY
+        after = y >= span.midY
+        edge = after ? span.maxY : span.minY
     }
 
     /// The place core is sent.
@@ -280,9 +288,9 @@ private struct PlaylistDropDelegate: DropDelegate {
     let accepts: Bool
     /// Whether the playlist has no entries, so its start is the one place.
     let empty: Bool
-    /// Each drawn row's frame, in the list's space, where the drop's
+    /// Each drawn row's span, in the list's space, where the drop's
     /// location is too.
-    let frames: [String: CGRect]
+    let spans: [String: PlaylistRowSpan]
     @Binding
     var dropping: PlaylistDropTarget?
     let drop: (_ dropped: [String], _ target: PlaylistDropTarget) -> Void
@@ -296,7 +304,7 @@ private struct PlaylistDropDelegate: DropDelegate {
         if empty {
             return .start
         }
-        return PlaylistEntryTarget(at: y, over: frames).map { .beside($0) }
+        return PlaylistEntryTarget(at: y, over: spans).map { .beside($0) }
     }
 
     func validateDrop(info: DropInfo) -> Bool {
@@ -324,13 +332,27 @@ private struct PlaylistDropDelegate: DropDelegate {
     }
 }
 
-/// Each drawn row's frame in the list's space, by position id.
-private struct PlaylistEntryFramesKey: PreferenceKey {
-    static let defaultValue: [String: CGRect] = [:]
+/// The top and bottom of a drawn row in the list's space.
+private struct PlaylistRowSpan: Equatable {
+    let minY: CGFloat
+    let maxY: CGFloat
+
+    init(_ frame: CGRect) {
+        minY = frame.minY
+        maxY = frame.maxY
+    }
+
+    var midY: CGFloat { (minY + maxY) / 2 }
+    var height: CGFloat { maxY - minY }
+}
+
+/// Each drawn row's span in the list's space, by position id.
+private struct PlaylistEntrySpansKey: PreferenceKey {
+    static let defaultValue: [String: PlaylistRowSpan] = [:]
 
     static func reduce(
-        value: inout [String: CGRect],
-        nextValue: () -> [String: CGRect]
+        value: inout [String: PlaylistRowSpan],
+        nextValue: () -> [String: PlaylistRowSpan]
     ) {
         value.merge(nextValue()) { $1 }
     }
