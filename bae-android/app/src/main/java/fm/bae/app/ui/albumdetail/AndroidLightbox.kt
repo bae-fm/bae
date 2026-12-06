@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -130,12 +132,16 @@ internal fun GalleryViewer(
     val scope = rememberScreenScope()
     var offsetY by remember { mutableFloatStateOf(0f) }
     val dismissThresholdPx = with(LocalDensity.current) { DISMISS_THRESHOLD_DP.dp.toPx() }
-    // Fade the backdrop as the viewer is dragged down toward dismissal.
-    val dragProgress = (offsetY / (dismissThresholdPx * DRAG_FADE_DISTANCE_MULTIPLIER)).coerceIn(0f, 1f)
     val backdrop = BaeTheme.colors.backdrop
     Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = backdrop.copy(alpha = backdrop.alpha * (1f - dragProgress * DRAG_BACKDROP_FADE)),
+        // The backdrop fades as the viewer is dragged down toward dismissal. The drag is read where the backdrop
+        // draws, so each move of the finger redraws it and composes nothing.
+        modifier =
+            Modifier.fillMaxSize().drawBehind {
+                val dragProgress = (offsetY / (dismissThresholdPx * DRAG_FADE_DISTANCE_MULTIPLIER)).coerceIn(0f, 1f)
+                drawRect(backdrop.copy(alpha = backdrop.alpha * (1f - dragProgress * DRAG_BACKDROP_FADE)))
+            },
+        color = Color.Transparent,
     ) {
         // The outer box handles tapping off the picture and swiping down, and only the inner box moves, so the
         // gestures' coordinates stay fixed. What takes a tap itself, the picture, a thumbnail and Close, closes
