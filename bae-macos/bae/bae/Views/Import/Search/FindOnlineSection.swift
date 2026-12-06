@@ -138,7 +138,9 @@ struct FindOnlineSectionGlyphView: View {
                     .themeIcon(.small)
             case .nothing:
                 IdentifierDash()
+                    .accessibilityElement()
                     .accessibilityLabel(Text("Nothing to run"))
+                    .accessibilityAddTraits(.isImage)
             }
         }
         .frame(
