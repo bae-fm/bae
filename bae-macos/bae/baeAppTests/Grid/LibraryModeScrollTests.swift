@@ -164,9 +164,9 @@ struct LibraryModeScrollTests {
     /// heading over it is expanded, though the view before it was scrolled.
     @Test(
         "The heading is expanded over a composers view that is empty or unreadable",
-        arguments: [ComposersRead.empty, .unreadable]
+        arguments: [ListRead.empty, .unreadable]
     )
-    func headingExpandsOverAViewWithNoList(read: ComposersRead) async throws {
+    func headingExpandsOverAViewWithNoList(read: ListRead) async throws {
         try await open(Self.library(composers: read)) {
             uiStore,
             session,
@@ -183,9 +183,9 @@ struct LibraryModeScrollTests {
     /// too: the album grid places its own heading, and no grid is there.
     @Test(
         "The heading is expanded over an albums view that is empty or unreadable",
-        arguments: [AlbumsRead.empty, .unreadable]
+        arguments: [ListRead.empty, .unreadable]
     )
-    func headingExpandsOverAlbumsWithNoGrid(read: AlbumsRead) async throws {
+    func headingExpandsOverAlbumsWithNoGrid(read: ListRead) async throws {
         try await open(Self.library(albums: read)) {
             uiStore,
             session,

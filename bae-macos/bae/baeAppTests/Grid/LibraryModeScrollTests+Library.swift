@@ -42,15 +42,8 @@ extension LibraryModeScrollTests {
             }
     }
 
-    /// What the library's composers read answers.
-    enum ComposersRead: CaseIterable {
-        case listed
-        case empty
-        case unreadable
-    }
-
-    /// What the library's albums read answers.
-    enum AlbumsRead: CaseIterable {
+    /// What one of the library's reads answers.
+    enum ListRead: CaseIterable {
         case listed
         case empty
         case unreadable
@@ -62,7 +55,7 @@ extension LibraryModeScrollTests {
     )
 
     private nonisolated static func albumQueries(
-        _ read: AlbumsRead,
+        _ read: ListRead,
         albums: [BridgeAlbumAppearance]
     ) -> BridgeListQueries<BridgeAlbumAppearance> {
         switch read {
@@ -83,7 +76,7 @@ extension LibraryModeScrollTests {
     }
 
     private nonisolated static func composerQueries(
-        _ read: ComposersRead,
+        _ read: ListRead,
         composers: [BridgeComposerSummary]
     ) -> BridgeListQueries<BridgeComposerSummary> {
         switch read {
@@ -97,8 +90,8 @@ extension LibraryModeScrollTests {
     }
 
     static func library(
-        composers composersRead: ComposersRead = .listed,
-        albums albumsRead: AlbumsRead = .listed
+        composers composersRead: ListRead = .listed,
+        albums albumsRead: ListRead = .listed
     ) -> Library {
         let artists = Self.artists()
         let composers = Self.composers()
