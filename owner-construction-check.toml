@@ -600,6 +600,8 @@ task_types = [
 # runs, and a watch on the playing track while one of its reads fetches.
 "bae_track_audio::storage_fetch::FetchProgress" = "bae_track_audio::storage_fetch::StorageFetches"
 "bae_track_audio::storage_fetch::StorageFetchWatch" = "bae_track_audio::storage_fetch::StorageFetches"
+# One of the playing track's fetches, counted in the arbiter while it runs.
+"bae_track_audio::data_source::ForegroundFetch" = "bae_track_audio::data_source::FetchArbiter"
 # Every progress event playback reports, and where playback is.
 "bae_playback::progress::handle::PlaybackProgressFeed" = "bae_playback::progress::handle::PlaybackProgressHandle"
 "bae_playback::progress::handle::PlaybackPositionsWatch" = "bae_playback::progress::handle::PlaybackProgressHandle"
