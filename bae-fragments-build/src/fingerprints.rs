@@ -89,7 +89,8 @@ fn part_piece(
 
 /// The files, by name under `OUT_DIR/fingerprints`, that the build of
 /// `crate_name` writes from `device`'s compile: the piece of each of the
-/// crate's parts and test parts, and the base when the crate is bae-store.
+/// crate's parts and test parts and of its view part, and the base when the
+/// crate is bae-store.
 pub(crate) fn files(crate_name: &str, device: &Compiled) -> Result<Vec<(String, String)>, String> {
     let coven = CovenShare::of_coven();
     let mut files = Vec::new();
@@ -97,6 +98,8 @@ pub(crate) fn files(crate_name: &str, device: &Compiled) -> Result<Vec<(String, 
         let base = base(&device.output.pieces, &coven)?;
         files.push((BASE_PIECE_FILE.to_owned(), base.encode()));
     }
+    let view_piece = device.output.view_part.piece.encode();
+    files.push((bae_schema_manifest::VIEW_PART_PIECE_FILE.to_owned(), view_piece));
     for part in device.migration.parts.iter().filter(|part| part.crate_name == crate_name) {
         let piece = part_piece(part, device, &coven)?;
         files.push((bae_schema_manifest::part_piece_file(part.number), piece.encode()));

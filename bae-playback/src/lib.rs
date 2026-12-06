@@ -49,6 +49,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 /// storage's parts, people's and membership's, preferences' and playback's.
 #[cfg(test)]
 const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
     bae_records::SCHEMA_PARTS,
     bae_members::SCHEMA_PARTS,
     bae_preferences::SCHEMA_PARTS,

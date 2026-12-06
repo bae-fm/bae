@@ -4,6 +4,7 @@
 /// The schema this crate's tests open their stores on: records' and release
 /// storage's parts, people's and membership's, and the sync status's.
 pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
     bae_records::SCHEMA_PARTS,
     bae_members::SCHEMA_PARTS,
     crate::SCHEMA_PARTS,

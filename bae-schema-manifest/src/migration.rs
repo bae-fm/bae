@@ -102,10 +102,12 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         parts: Vec::new(),
         test_parts: Vec::new(),
     };
-    // bae-store declares the functions every crate's SQL calls and holds no
-    // table, so its `schema.toml` is read first.
-    let crates = std::iter::once(&"bae-store".to_owned())
-        .chain(members.crates.iter().filter(|name| desktop || members.on_phone(name)))
+    // bae-store comes first in the list: it declares the functions every
+    // crate's SQL calls and holds no table, only a view.
+    let crates = members
+        .crates
+        .iter()
+        .filter(|name| desktop || members.on_phone(name))
         .cloned()
         .collect::<Vec<_>>();
     let mut manifests = Vec::new();

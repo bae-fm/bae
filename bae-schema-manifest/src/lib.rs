@@ -161,9 +161,7 @@ pub fn crate_schema(crate_name: &str, text: &str) -> Result<String, ManifestErro
     for collation in &manifest.collations {
         write_collation(&mut out, store, collation);
     }
-    if !manifest.parts.is_empty() {
-        write_parts(&mut out, &file, &manifest)?;
-    }
+    write_parts(&mut out, &file, store, &manifest)?;
     for test_part in &manifest.test_parts {
         write_test_part(&mut out, &file, store, test_part)?;
     }
@@ -215,7 +213,12 @@ fn desktop_statics(manifest: &CrateFile) -> Vec<&str> {
         .collect()
 }
 
-fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(), ManifestError> {
+fn write_parts(
+    out: &mut String,
+    file: &str,
+    store: &str,
+    manifest: &CrateFile,
+) -> Result<(), ManifestError> {
     let desktop = desktop_statics(manifest);
     // A const list of references to statics is a named const: a temporary
     // inside a const expression does not live for `'static`.
@@ -227,7 +230,7 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
         if part.sql.is_empty() {
             return Err(ManifestError(format!("{part_name}: `sql` names no file")));
         }
-        parts.push_str("bae_store::SchemaPart::new(&[\n");
+        parts.push_str(&format!("{store}::SchemaPart::new(&[\n"));
         for sql in &part.sql {
             push_line(
                 &mut parts,
@@ -243,10 +246,7 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
                 continue;
             }
             let item = if kind == "FUNCTIONS" { "SchemaFunction" } else { "SchemaCollation" };
-            push_line(
-                &mut lists,
-                format!("const PART_{number}_{kind}: &[&bae_store::{item}] = &["),
-            );
+            push_line(&mut lists, format!("const PART_{number}_{kind}: &[&{store}::{item}] = &["));
             for reference in references {
                 let last = last_segment(reference);
                 if desktop.contains(&last) && reference.starts_with("crate::") {
@@ -279,8 +279,17 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
         parts.push_str(",\n");
     }
     out.push_str(&lists);
-    out.push_str("pub const SCHEMA_PARTS: &[bae_store::SchemaPart] = &[\n");
+    out.push_str(&format!("pub const SCHEMA_PARTS: &[{store}::SchemaPart] = &[\n"));
     out.push_str(&parts);
+    // The crate's views, which the part after its own runs in the library's
+    // migration (the file is empty when no fragment of the crate is a view).
+    push_line(
+        out,
+        format!(
+            "{store}::SchemaPart::new(&[include_str!(concat!(env!(\"OUT_DIR\"), \"/{VIEW_PART_SQL_FILE}\"))], {}),",
+            fingerprint_text(VIEW_PART_PIECE_FILE)
+        ),
+    );
     out.push_str("];\n");
     Ok(())
 }
@@ -308,6 +317,14 @@ pub fn part_piece_file(number: usize) -> String {
 pub fn test_part_piece_file(static_name: &str) -> String {
     format!("test_{static_name}.txt")
 }
+
+/// The file of `OUT_DIR` that holds the SQL of the crate's view part, which
+/// `bae_fragments_build::emit()` writes.
+pub const VIEW_PART_SQL_FILE: &str = "view_part.sql";
+
+/// The file name, under `OUT_DIR/fingerprints`, of the piece of the crate's
+/// view part.
+pub const VIEW_PART_PIECE_FILE: &str = "view_part.txt";
 
 /// The file name, under `OUT_DIR/fingerprints`, of the base: the pieces of
 /// coven's setup and SQLite's builtins.

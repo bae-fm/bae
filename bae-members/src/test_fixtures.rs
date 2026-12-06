@@ -3,8 +3,11 @@
 
 /// The schema this crate's tests open their stores on: records' and release
 /// storage's parts, people's and membership's.
-pub const TEST_SCHEMA: bae_store::Schema =
-    bae_store::Schema::new(&[bae_records::SCHEMA_PARTS, crate::SCHEMA_PARTS]);
+pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
+    bae_records::SCHEMA_PARTS,
+    crate::SCHEMA_PARTS,
+]);
 
 // The name coven gives the circle `circle`.
 coven::read!(

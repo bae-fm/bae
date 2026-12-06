@@ -13,7 +13,7 @@ fn library() -> BTreeMap<PathBuf, String> {
     files(&[
         (
             "bae-library/schema.toml",
-            "crates = [\"bae-a\", \"bae-b\"]\ndesktop_only = [\"bae-b\"]\n",
+            "crates = [\"bae-store\", \"bae-a\", \"bae-b\"]\ndesktop_only = [\"bae-b\"]\n",
         ),
         (
             "bae-store/schema.toml",

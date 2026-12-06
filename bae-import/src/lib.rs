@@ -359,6 +359,7 @@ pub use tables::{
 /// preferences', playback's and import's.
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
     bae_catalogs::SCHEMA_PARTS,
     bae_records::SCHEMA_PARTS,
     bae_members::SCHEMA_PARTS,

@@ -42,6 +42,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 /// the transfers'.
 #[cfg(test)]
 const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
     bae_records::SCHEMA_PARTS,
     bae_preferences::SCHEMA_PARTS,
     SCHEMA_PARTS,

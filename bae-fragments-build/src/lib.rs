@@ -72,6 +72,9 @@ struct Checked {
     output: sqlive_compose::compiler::Output,
     /// The fingerprint pieces to write, by file name.
     fingerprints: Vec<(String, String)>,
+    /// The SQL of the crate's view part, empty when none of its fragments is a
+    /// view.
+    view_part: String,
     /// The schema files the compile read, relative to the workspace.
     schema_files: Vec<PathBuf>,
 }
@@ -137,11 +140,18 @@ fn check_crate(
         shipped(crate_name, bae_desktop_cfg::is_desktop(target_os), desktop_output, phone_output)?;
     let fingerprints = fingerprints::files(crate_name, &device)?;
     let output = device.output;
+    let view_part = output.view_part.sql.clone();
+    if !view_part.is_empty() && !members.crates.iter().any(|name| name == crate_name) {
+        return Err(format!(
+            "{crate_name} has fragments that become views, but bae-library/schema.toml lists \
+             no part of it, so no library creates them"
+        ));
+    }
     let foreign = foreign_reads(crate_name, &domains, &output.calls);
     if !foreign.is_empty() {
         return Err(foreign.join("\n"));
     }
-    Ok(Checked { output, fingerprints, schema_files })
+    Ok(Checked { output, fingerprints, view_part, schema_files })
 }
 
 /// The output of the device a build targets: the phone's compile for a phone
@@ -176,7 +186,7 @@ fn run() -> Result<(), String> {
         println!("cargo::rerun-if-changed={path}");
         manifests.push(read_file(Path::new(&path)).map_err(|error| error.to_string())?);
     }
-    let Checked { output, fingerprints, schema_files } =
+    let Checked { output, fingerprints, view_part, schema_files } =
         check_crate(&crate_name, &target_os, &crate_dir, &root, &manifests)?;
 
     let generated = out_dir.join("sqlive_compose");
@@ -184,6 +194,7 @@ fn run() -> Result<(), String> {
     for (name, text) in &output.files {
         write_file(&generated.join(name), text)?;
     }
+    write_file(&out_dir.join(bae_schema_manifest::VIEW_PART_SQL_FILE), &view_part)?;
     let pieces = out_dir.join("fingerprints");
     make_folder(&pieces)?;
     for (name, text) in &fingerprints {

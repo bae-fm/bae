@@ -4,7 +4,8 @@
 /// The schema this crate's tests open their stores on, and the tests of the
 /// crates above it that hold no part of the schema: records' and release
 /// storage's parts.
-pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[crate::SCHEMA_PARTS]);
+pub const TEST_SCHEMA: bae_store::Schema =
+    bae_store::Schema::new(&[bae_store::SCHEMA_PARTS, crate::SCHEMA_PARTS]);
 
 /// The records over `store`, with their ids drawn at random.
 pub fn test_records(store: &bae_store::Store) -> crate::Records {

@@ -334,19 +334,13 @@ pub(super) fn selected(
     Ok(selected)
 }
 
-/// A shown release's key, which every row of a list's releases has.
-fn shown_key(key: Option<Vec<u8>>) -> Result<CandidateKey, DbError> {
-    key.map(CandidateKey::from)
-        .ok_or_else(|| DbError::unreadable("a shown release's key", None::<String>))
-}
-
 /// Every release the list `request` shows, loaded by a surface or not.
 fn shown_keys(
     sql: &impl bae_store::WriterRead,
     request: &ImportListRequest,
 ) -> Result<Vec<CandidateKey>, DbError> {
     let params = shown_params!(ShownKeysParams, request);
-    statement_rows(sql, &params)?.into_iter().map(|row| shown_key(row.key)).collect()
+    Ok(statement_rows(sql, &params)?.into_iter().map(|row| row.key.into()).collect())
 }
 
 /// The releases the list `request` shows from the release `from` to the
@@ -358,7 +352,7 @@ fn keys_between(
     to: &CandidateKey,
 ) -> Result<Vec<CandidateKey>, DbError> {
     let params = shown_params!(KeysBetweenParams, request, first: from.clone(), last: to.clone());
-    statement_rows(sql, &params)?.into_iter().map(|row| shown_key(row.key)).collect()
+    Ok(statement_rows(sql, &params)?.into_iter().map(|row| row.key.into()).collect())
 }
 
 /// Where the release at `key` sits in the list `request` shows; `None` when

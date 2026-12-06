@@ -105,6 +105,7 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 /// release listing's pin triggers fire on) and the views'.
 #[cfg(test)]
 const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+    bae_store::SCHEMA_PARTS,
     bae_records::SCHEMA_PARTS,
     bae_members::SCHEMA_PARTS,
     bae_sync_status::SCHEMA_PARTS,
