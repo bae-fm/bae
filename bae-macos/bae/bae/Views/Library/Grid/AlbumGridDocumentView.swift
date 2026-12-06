@@ -356,14 +356,13 @@ extension AlbumGridDocumentView {
         to metrics: AlbumGridMetrics,
         in viewport: AlbumGridViewport
     ) {
-        guard pending == nil, viewport.animatesChanges, viewport.rows != nil,
-            let old = viewport.metrics
+        guard pending == nil, viewport.rows != nil, let old = viewport.metrics
         else { return }
         if paneMoves {
             viewport.paneMoves()
         }
         else if clock.paneTrack == nil, old.columnCount != metrics.columnCount {
-            viewport.animated(.own, armed: true) {}
+            viewport.widthMoves(.own)
         }
     }
 }

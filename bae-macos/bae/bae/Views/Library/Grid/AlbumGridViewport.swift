@@ -197,8 +197,10 @@ final class AlbumGridViewport {
     /// The screen the list's window last fit, as a layout pass measured it.
     private(set) var screen: AlbumGridScreen?
 
-    /// Whether the views above the grid let it animate its changes: not
-    /// while they turn animations off, as a shot does.
+    /// Whether the views above the grid let it animate the changes their
+    /// updates bring: not while they turn animations off, as a test does. A
+    /// change of the columns' width comes from the window with no update of
+    /// theirs, and moves whatever this says (`widthMoves`).
     var animatesChanges = true
 
     /// A scroll view takes this viewport: the first layout pass of a scroll
@@ -502,6 +504,22 @@ final class AlbumGridViewport {
             applied(change)
             return
         }
+        startMotion(kind, armed: armed, change)
+    }
+
+    /// Starts the motion of a change of the columns' width that a layout
+    /// pass found, which has reached the grid: a window resize or the side
+    /// pane brings it, with no SwiftUI update whose transaction could turn
+    /// animations off.
+    func widthMoves(_ kind: AlbumGridMotion.Kind) {
+        startMotion(kind, armed: true) {}
+    }
+
+    private func startMotion(
+        _ kind: AlbumGridMotion.Kind,
+        armed: Bool,
+        _ change: () -> Void
+    ) {
         if state.anchor == nil {
             state.anchor = topSlot()
         }
@@ -932,7 +950,7 @@ extension AlbumGridViewport {
             anchorTopSlot()
             onAnchor()
         }
-        animated(.pane, armed: true) {}
+        widthMoves(.pane)
     }
 
     /// A layout pass measured `screen`: the list's window fits it, once for
