@@ -41,7 +41,7 @@ struct ListResizeTests {
             BrowseList(list: list) { index in
                 Text("Row \(index)").frame(height: 30)
             }
-            .environment(HeaderCollapse())
+            .environment(BugReports.recording())
             .environment(\.motionRecorder, recorder)
             .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
