@@ -70,6 +70,12 @@ struct QueueSection: View {
 
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(\.listedTrackActions)
+    private var listedTrackActions
+    @Environment(\.motionRecorder)
+    private var motionRecorder
 
     @State
     private var dropInsertIndex: Int?
@@ -98,7 +104,10 @@ struct QueueSection: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        #if DEBUG
+            motionRecorder?.did(.queueSectionBody)
+        #endif
+        return VStack(spacing: 0) {
             sectionHeader
 
             // Lazy because the context lane can span the whole library; rows
@@ -160,7 +169,7 @@ struct QueueSection: View {
                         )
                 }
             }
-            .overlay(alignment: .top) { draggedRowCopy }
+            .overlay(alignment: .top) { floatingRowLayer }
             // The coordinator maps cursor positions onto slots with this frame.
             .onGeometryChange(for: CGRect.self) { proxy in
                 proxy.frame(in: .named("queuePane"))
@@ -251,11 +260,11 @@ extension QueueSection {
             coordinator.settled()
             return
         }
-        // The floating copy glides into its slot under this spring.
+        // The rows move aside under this spring; the floating copy glides
+        // into its slot in AppKit under the same one, and tells the
+        // coordinator once it has settled.
         withAnimation(.snappy(duration: 0.2, extraBounce: 0)) {
             finishDrag()
-        } completion: {
-            coordinator.settled()
         }
     }
 
@@ -331,34 +340,45 @@ extension QueueSection {
         }
     }
 
-    /// The dragged row drawn at the cursor, then gliding into its slot. A copy,
-    /// because `zIndex` has no effect in a lazy stack and a row raised in place
-    /// would draw under the rows below it.
-    @ViewBuilder
-    private var draggedRowCopy: some View {
-        if let floating = coordinator.floatingRow(in: laneId) {
-            let isDragging = coordinator.isDragging
-            // The row as a value, not an index lookup: after core echoes the
-            // reorder, the old index belongs to another row.
-            MacQueueRowCopy(item: floating.item)
-                .padding(.horizontal, Self.rowInset)
-                .padding(.bottom, Self.rowGap)
-                .frame(height: Self.rowHeight)
-                .shadow(
-                    color: isDragging ? Theme.shadow : Color.clear,
-                    radius: 6,
-                    y: 2
+    /// The dragged row drawn at the cursor, then gliding into its slot, in an
+    /// AppKit layer that the cursor moves without SwiftUI. A copy, because
+    /// `zIndex` has no effect in a lazy stack and a row raised in place would
+    /// draw under the rows below it.
+    private var floatingRowLayer: some View {
+        let floating = coordinator.floatingRow(in: laneId)
+        let isDragging = coordinator.isDragging
+        return FloatingRowLayer(
+            row: floating.map { floating in
+                FloatingRowLayer.Row(
+                    id: floating.item.id,
+                    // The row as a value, not an index lookup: after core
+                    // echoes the reorder, the old index belongs to another
+                    // row.
+                    content: AnyView(
+                        MacQueueRowCopy(item: floating.item)
+                            .environment(playbackStore)
+                            .environment(
+                                \.listedTrackActions,
+                                listedTrackActions
+                            )
+                            .padding(.horizontal, Self.rowInset)
+                            .padding(.bottom, Self.rowGap)
+                            .frame(height: Self.rowHeight)
+                            .shadow(
+                                color: isDragging ? Theme.shadow : Color.clear,
+                                radius: 6,
+                                y: 2
+                            )
+                    ),
+                    height: Self.rowHeight,
+                    top: floating.top,
+                    settlingTop: isDragging ? nil : floating.top
                 )
-                .allowsHitTesting(false)
-                .offset(y: floating.top)
-                // No animation while dragging so the copy stays under the cursor;
-                // the release rides the siblings' spring.
-                .transaction { transaction in
-                    if isDragging {
-                        transaction.animation = nil
-                    }
-                }
-        }
+            },
+            pointer: coordinator.pointer(for: laneId),
+            onSettled: { coordinator.settled() }
+        )
+        .allowsHitTesting(false)
     }
 
     /// The list the lane's tracks are picked in.

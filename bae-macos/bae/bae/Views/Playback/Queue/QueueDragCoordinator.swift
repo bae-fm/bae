@@ -33,8 +33,14 @@ private struct ActiveQueueDrag {
     /// Cursor offset from the row's top at grab time, so the row keeps its
     /// grip point under the cursor instead of snapping its top edge there.
     let grabAnchorY: CGFloat
-    /// Cursor position, pane space. Updated continuously by the gesture.
-    var location: CGPoint
+}
+
+/// Where a context row dragged over the manual lane would go, once the
+/// cursor is over the manual lane's rows or its trailing zone. A row's gap is
+/// the one the cursor is nearest, before it is clamped to the lane's count.
+private enum ManualTarget: Equatable {
+    case gap(Int)
+    case append
 }
 
 /// A committed reorder kept on screen until its write returns: the move, and
@@ -110,15 +116,38 @@ struct QueueFloatingRow: Equatable {
 
 /// Shared drag state for both `QueueSection`s: the active gesture, the row
 /// settling after a release, each lane's measured geometry, and the
-/// post-commit hold. All display effects (the drop line, the floating copy's
-/// position, the cross-lane insertion gap) are DERIVED from `active` +
-/// geometry per render — there is no stored permutation to go stale when the
-/// queue changes mid-drag.
+/// post-commit hold. The drop line and the cross-lane insertion gap are
+/// derived from the cursor and the geometry — there is no stored permutation
+/// to go stale when the queue changes mid-drag.
+///
+/// The cursor's position reaches no observed state: each move places the
+/// floating row in AppKit (`FloatingRowPointer`) and works out the slot the
+/// cursor is over, which an observed property takes only when it changes. So
+/// a step of the drag reruns a lane's body only when the drop gap moves to
+/// another row.
 @MainActor
 @Observable
 final class QueueDragCoordinator {
     private var active: ActiveQueueDrag?
     private var settling: SettlingQueueRow?
+    /// The cursor's position in pane space, which the gesture updates at each
+    /// move; no body reads it.
+    @ObservationIgnored
+    private var location = CGPoint.zero
+    /// The slot of the live drag's lane that the cursor is over, clamped to
+    /// the lane; nil while the lane has no rows.
+    private var slotUnderCursor: Int?
+    /// Where a context row dragged over the manual lane would go.
+    private var manualTarget: ManualTarget?
+    /// Places each lane's floating row.
+    @ObservationIgnored
+    private let pointers: [BridgeQueueLane: FloatingRowPointer] = [
+        .manual: FloatingRowPointer(),
+        .context: FloatingRowPointer(),
+    ]
+    /// The lanes' measured geometry. No body reads it: the slot and the
+    /// manual target above are worked out from it when the cursor moves.
+    @ObservationIgnored
     private var geometry: [BridgeQueueLane: QueueLaneGeometry] = [:]
     /// A committed reorder, held per lane so the rows stay put from the
     /// gesture ending until the reorder's write returns. Then the lane draws
@@ -163,6 +192,14 @@ final class QueueDragCoordinator {
         return nil
     }
 
+    /// What places `lane`'s floating row from the pointer.
+    func pointer(for lane: BridgeQueueLane) -> FloatingRowPointer {
+        guard let pointer = pointers[lane] else {
+            preconditionFailure("a pointer for each lane")
+        }
+        return pointer
+    }
+
     func setRowsGeometry(_ lane: BridgeQueueLane, frame: CGRect, rowCount: Int)
     {
         var geo = geometry[lane] ?? QueueLaneGeometry()
@@ -172,6 +209,7 @@ final class QueueDragCoordinator {
             || geometry[lane]?.rowCount != geo.rowCount
         {
             geometry[lane] = geo
+            refreshTargets()
         }
     }
 
@@ -180,6 +218,7 @@ final class QueueDragCoordinator {
         geo.appendFrame = frame
         if geometry[lane]?.appendFrame != geo.appendFrame {
             geometry[lane] = geo
+            refreshTargets()
         }
     }
 
@@ -204,33 +243,81 @@ final class QueueDragCoordinator {
         else {
             rowTop = location.y
         }
+        self.location = location
         active = ActiveQueueDrag(
             lane: lane,
             item: item,
             startSlot: startSlot,
-            grabAnchorY: location.y - rowTop,
-            location: location
+            grabAnchorY: location.y - rowTop
         )
+        refreshTargets()
     }
 
+    /// The cursor moved: the floating row follows it in AppKit, and the
+    /// observed targets change only when the cursor is over another slot.
     func update(location: CGPoint) {
-        active?.location = location
+        guard let active else { return }
+        self.location = location
+        if let top = floatingTop(in: active.lane) {
+            pointers[active.lane]?.follow(top: top)
+        }
+        refreshTargets()
+    }
+
+    /// Works out the slot under the cursor and the manual lane's target, and
+    /// gives each to its observed property when it changed.
+    private func refreshTargets() {
+        guard let active else {
+            if slotUnderCursor != nil { slotUnderCursor = nil }
+            if manualTarget != nil { manualTarget = nil }
+            return
+        }
+        let slot = slotUnder(active)
+        if slot != slotUnderCursor { slotUnderCursor = slot }
+        let target = manualTarget(of: active)
+        if target != manualTarget { manualTarget = target }
+    }
+
+    private func slotUnder(_ active: ActiveQueueDrag) -> Int? {
+        guard let geo = geometry[active.lane], geo.rowCount > 0 else {
+            return nil
+        }
+        let pitch = QueueSection.rowHeight
+        let rel =
+            (location.y - active.grabAnchorY + pitch / 2
+                - geo.rowsFrame.minY) / pitch
+        return min(max(Int(rel.rounded(.down)), 0), geo.rowCount - 1)
+    }
+
+    /// Where a context row over the manual lane would go: the nearest
+    /// between-row gap over its rows, or its end past them or when the lane
+    /// has no rows, where its trailing zone is the whole target.
+    private func manualTarget(of active: ActiveQueueDrag) -> ManualTarget? {
+        guard active.lane == .context, let manual = geometry[.manual] else {
+            return nil
+        }
+        if manual.rowCount > 0, location.y < manual.rowsFrame.maxY {
+            let rel =
+                (location.y - manual.rowsFrame.minY) / QueueSection.rowHeight
+            return .gap(max(Int(rel.rounded()), 0))
+        }
+        if manual.appendFrame.contains(
+            CGPoint(x: manual.appendFrame.midX, y: location.y)
+        ) {
+            return .append
+        }
+        return nil
     }
 
     /// The slot the dragged row would take in its own lane: the slot under the
     /// cursor, clamped to the lane.
     func gapSlot(count: Int) -> Int? {
-        guard let active, let geo = geometry[active.lane],
-            geo.rowCount > 0,
+        guard let active, let slot = slotUnderCursor,
             active.startSlot < count
         else {
             return nil
         }
-        let pitch = QueueSection.rowHeight
-        let rel =
-            (active.location.y - active.grabAnchorY + pitch / 2
-                - geo.rowsFrame.minY) / pitch
-        return min(max(Int(rel.rounded(.down)), 0), count - 1)
+        return min(slot, count - 1)
     }
 
     /// The move the lane's display order shows: the held post-commit one while
@@ -275,12 +362,8 @@ final class QueueDragCoordinator {
     /// the cursor while a drag is live there, at its landing slot while a
     /// released row settles. `nil` in any lane that has neither.
     func floatingRow(in lane: BridgeQueueLane) -> QueueFloatingRow? {
-        if let active, active.lane == lane, let geo = geometry[lane] {
-            return QueueFloatingRow(
-                item: active.item,
-                top: active.location.y - active.grabAnchorY
-                    - geo.rowsFrame.minY
-            )
+        if let active, active.lane == lane, let top = floatingTop(in: lane) {
+            return QueueFloatingRow(item: active.item, top: top)
         }
         if let settling, settling.lane == lane {
             return QueueFloatingRow(
@@ -291,31 +374,28 @@ final class QueueDragCoordinator {
         return nil
     }
 
+    /// The top of the live drag's row in `lane`'s rows region, under the
+    /// cursor; nil when `lane` hosts no drag.
+    private func floatingTop(in lane: BridgeQueueLane) -> CGFloat? {
+        guard let active, active.lane == lane, let geo = geometry[lane] else {
+            return nil
+        }
+        return location.y - active.grabAnchorY - geo.rowsFrame.minY
+    }
+
     /// Where a context-row drag currently hovers in the MANUAL lane: the
     /// between-row gap (0...count) its track would insert at, or `nil` when
     /// the drag isn't a context row over the manual lane. The manual section
     /// renders its insertion line here; releasing commits the enqueue.
     func manualInsertGap(manualCount: Int) -> Int? {
-        guard let active, active.lane == .context,
-            let manual = geometry[.manual]
-        else {
+        guard active?.lane == .context else {
             return nil
         }
-        // Over the rows: the nearest between-row gap. Past them (or when the
-        // lane has no rows at all — the whole lane is then just its trailing
-        // zone), the append gap at the lane's end.
-        if manual.rowCount > 0, active.location.y < manual.rowsFrame.maxY {
-            let rel =
-                (active.location.y - manual.rowsFrame.minY)
-                / QueueSection.rowHeight
-            return min(max(Int(rel.rounded()), 0), manualCount)
+        switch manualTarget {
+        case .gap(let gap): return min(gap, manualCount)
+        case .append: return manualCount
+        case nil: return nil
         }
-        if manual.appendFrame.contains(
-            CGPoint(x: manual.appendFrame.midX, y: active.location.y)
-        ) {
-            return manualCount
-        }
-        return nil
     }
 
     /// End the drag, resolving what (if anything) to commit. The caller (the
@@ -333,7 +413,10 @@ final class QueueDragCoordinator {
         guard let active else {
             return .none
         }
-        defer { self.active = nil }
+        defer {
+            self.active = nil
+            refreshTargets()
+        }
         if let gap = manualInsertGap(manualCount: manualGapCount) {
             return .insertIntoManual(
                 trackId: active.item.track.trackId,

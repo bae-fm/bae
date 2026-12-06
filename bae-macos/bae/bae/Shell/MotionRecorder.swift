@@ -86,6 +86,8 @@
             case browseListBody
             /// The body of History's list of plays ran.
             case historyPlaysBody
+            /// A queue lane's body ran.
+            case queueSectionBody
         }
 
         /// The layout passes of the album grid so far, in order.

@@ -14,7 +14,7 @@ import Testing
 struct PlaylistEntryListResizeTests {
     private static let size = NSSize(width: 800, height: 600)
 
-    private static func entries() -> [BridgePlaylistEntryRow] {
+    static func entries() -> [BridgePlaylistEntryRow] {
         (0..<6)
             .map { index in
                 BridgePlaylistEntryRow(
@@ -39,7 +39,7 @@ struct PlaylistEntryListResizeTests {
             }
     }
 
-    private static func head() -> BridgePlaylistHead {
+    static func head() -> BridgePlaylistHead {
         BridgePlaylistHead(
             summary: BridgePlaylistSummary(
                 id: "playlist-0",

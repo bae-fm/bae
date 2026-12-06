@@ -1,0 +1,96 @@
+import BaeKit
+import Foundation
+import Observation
+import Testing
+
+@testable import bae
+
+/// A lane's body reads the coordinator to draw the drop line, the hidden row
+/// and the floating copy. A move of the pointer tells that body to run again
+/// only when the gap the row would drop into changes: a move inside a slot
+/// changes no observed value, since the pointer's position is read where the
+/// floating row is placed, in AppKit.
+@MainActor
+@Suite("Queue drag observation")
+struct QueueDragObservationTests {
+    private static let pitch = QueueSection.rowHeight
+    private static let rows = CGRect(
+        x: 0,
+        y: 100,
+        width: 420,
+        height: 5 * pitch
+    )
+
+    /// Everything the manual and context lanes' bodies read of a drag.
+    private static func readLanes(_ coordinator: QueueDragCoordinator) {
+        for lane in [BridgeQueueLane.manual, .context] {
+            _ = coordinator.isDragSource(lane)
+            _ = coordinator.floatingEntryId(in: lane)
+            _ = coordinator.floatingRow(in: lane)
+            _ = coordinator.dropGap(in: lane, count: 5)
+        }
+        _ = coordinator.manualInsertGap(manualCount: 5)
+        _ = coordinator.isCrossLaneTargeting
+        _ = coordinator.isDragging
+    }
+
+    /// Moves the pointer to `location`, and whether that told what the lanes'
+    /// bodies read that it changed.
+    private static func movedTellingBodies(
+        _ coordinator: QueueDragCoordinator,
+        to location: CGPoint
+    ) -> Bool {
+        var told = false
+        withObservationTracking {
+            readLanes(coordinator)
+        } onChange: {
+            told = true
+        }
+        coordinator.update(location: location)
+        return told
+    }
+
+    private func dragging() -> (QueueDragCoordinator, CGPoint) {
+        let coordinator = QueueDragCoordinator()
+        coordinator.setRowsGeometry(.manual, frame: Self.rows, rowCount: 5)
+        let grab = CGPoint(x: 200, y: Self.rows.minY + 1.5 * Self.pitch)
+        coordinator.begin(
+            lane: .manual,
+            item: PreviewData.queueEntries[1],
+            startSlot: 1,
+            location: grab
+        )
+        return (coordinator, grab)
+    }
+
+    @Test("moves inside a slot tell no lane's body")
+    func movesInsideASlotTellNothing() {
+        let (coordinator, grab) = dragging()
+        for step in 1...30 {
+            let told = Self.movedTellingBodies(
+                coordinator,
+                to: CGPoint(x: grab.x, y: grab.y + CGFloat(step))
+            )
+            #expect(!told, "step \(step) told a lane's body")
+        }
+    }
+
+    @Test("a move into another slot tells the lanes' bodies once")
+    func moveIntoAnotherSlotTellsOnce() {
+        let (coordinator, grab) = dragging()
+        var told = 0
+        // Fifty steps of two points carry the row from its slot over the
+        // next two.
+        for step in 1...50
+        where Self.movedTellingBodies(
+            coordinator,
+            to: CGPoint(x: grab.x, y: grab.y + CGFloat(2 * step))
+        ) {
+            told += 1
+        }
+        // The line appears over the gap after the next slot, then the one
+        // after, then the row is over the last slot but one.
+        #expect(told <= 3, "\(told) of 50 steps told a lane's body")
+        #expect(told >= 1)
+    }
+}

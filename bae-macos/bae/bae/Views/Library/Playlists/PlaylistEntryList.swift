@@ -24,9 +24,23 @@ struct PlaylistEntryList: View {
     private var uiStore
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(\.listedTrackActions)
+    private var listedTrackActions
 
+    /// The entry the person is dragging; it holds nothing of the pointer, so
+    /// a step of the drag changes it only when the drag begins or ends.
     @State
     private var drag: PlaylistEntryDrag?
+    /// Where the pointer is, and what places the floating copy from it. No
+    /// body reads it.
+    @State
+    private var pointer = PlaylistDragPointer()
+    /// Where the dragged entry would go: it changes only when the pointer
+    /// moves the copy over another row's half.
+    @State
+    private var dragTarget: PlaylistEntryTarget?
     /// The order the list wrote, which it draws until the write returns. Then
     /// the list draws the playlist's rows, in the order the library stores.
     @State
@@ -98,7 +112,10 @@ struct PlaylistEntryList: View {
             minHeight: head.empty ? Self.emptyDropHeight : nil,
             alignment: .top
         )
-        .onPreferenceChange(PlaylistEntrySpansKey.self) { rowSpans = $0 }
+        .onPreferenceChange(PlaylistEntrySpansKey.self) {
+            rowSpans = $0
+            if drag != nil { refreshTarget() }
+        }
         .onDrop(
             of: [UTType.plainText],
             delegate: PlaylistDropDelegate(
@@ -112,13 +129,8 @@ struct PlaylistEntryList: View {
             )
         )
         .overlay(alignment: .topLeading) {
-            insertLine(
-                drag?.target(over: rowSpans)?.edge ?? inserting?.edge
-                    ?? dropping?.edge
-            )
-            if let drag {
-                floatingCopy(drag)
-            }
+            insertLine(dragTarget?.edge ?? inserting?.edge ?? dropping?.edge)
+            floatingLayer
         }
     }
 
@@ -151,21 +163,25 @@ struct PlaylistEntryList: View {
             coordinateSpace: .named(Self.space)
         )
         .onChanged { value in
+            pointer.y = value.location.y
             if drag == nil {
                 guard let span = rowSpans[entry.positionId] else { return }
                 drag = PlaylistEntryDrag(
                     entry: entry,
                     grab: value.startLocation.y - span.minY,
-                    height: span.height,
-                    pointerY: value.location.y
+                    height: span.height
                 )
             }
-            drag?.pointerY = value.location.y
+            guard let drag else { return }
+            pointer.floating.follow(top: pointer.y - drag.grab)
+            refreshTarget()
         }
         .onEnded { _ in
             guard let finished = drag else { return }
+            let target = finished.target(over: rowSpans, pointerY: pointer.y)
             drag = nil
-            guard let target = finished.target(over: rowSpans) else { return }
+            dragTarget = nil
+            guard let target else { return }
             held = target.order(moving: finished.entry, in: shown)
             Task {
                 await move(
@@ -175,6 +191,13 @@ struct PlaylistEntryList: View {
                 held = nil
             }
         }
+    }
+
+    /// Works out where the dragged entry would go from the pointer, and
+    /// gives it to the observed target when it changed.
+    private func refreshTarget() {
+        let target = drag?.target(over: rowSpans, pointerY: pointer.y)
+        if target != dragTarget { dragTarget = target }
     }
 
     /// The line at `edge`, where the dragged entry or tracks would go;
@@ -187,26 +210,56 @@ struct PlaylistEntryList: View {
         }
     }
 
-    /// The dragged entry's row drawn at the pointer.
-    private func floatingCopy(_ drag: PlaylistEntryDrag) -> some View {
-        PlaylistEntryCopy(entry: drag.entry)
-            .offset(y: drag.pointerY - drag.grab)
-            .allowsHitTesting(false)
+    /// The dragged entry's row drawn at the pointer, in an AppKit layer that
+    /// the pointer moves without SwiftUI.
+    private var floatingLayer: some View {
+        FloatingRowLayer(
+            row: drag.map { drag in
+                FloatingRowLayer.Row(
+                    id: drag.entry.positionId,
+                    content: AnyView(
+                        PlaylistEntryCopy(entry: drag.entry)
+                            .environment(playbackStore)
+                            .environment(
+                                \.listedTrackActions,
+                                listedTrackActions
+                            )
+                    ),
+                    height: drag.height,
+                    top: pointer.y - drag.grab,
+                    settlingTop: nil
+                )
+            },
+            pointer: pointer.floating,
+            onSettled: {}
+        )
+        .allowsHitTesting(false)
     }
 }
 
+/// Where the pointer is during an owner's drag of an entry, in the list's
+/// space, and what places the floating copy from it. The list's views read
+/// neither, so a move of the pointer reruns no body.
+@MainActor
+private final class PlaylistDragPointer {
+    var y: CGFloat = 0
+    let floating = FloatingRowPointer()
+}
+
 /// The entry the person is dragging, where in its row the pointer took hold,
-/// the row's height, and where the pointer is, in the list's own space.
+/// and the row's height, in the list's own space.
 private struct PlaylistEntryDrag {
     let entry: BridgePlaylistEntryRow
     let grab: CGFloat
     let height: CGFloat
-    var pointerY: CGFloat
 
     /// The row the dragged copy's middle is over, from the rows' `spans`,
     /// and whether the entry goes before or after it; nil while the middle
     /// is over the dragged entry's own row or over no row.
-    func target(over spans: [String: PlaylistRowSpan]) -> PlaylistEntryTarget? {
+    func target(
+        over spans: [String: PlaylistRowSpan],
+        pointerY: CGFloat
+    ) -> PlaylistEntryTarget? {
         let middle = pointerY - grab + height / 2
         guard let target = PlaylistEntryTarget(at: middle, over: spans),
             target.beside != entry.positionId
@@ -219,7 +272,7 @@ private struct PlaylistEntryDrag {
 
 /// Where a dropped entry or track goes: just before or just after the entry
 /// `beside`, and the y of the row edge the line marks.
-private struct PlaylistEntryTarget {
+private struct PlaylistEntryTarget: Equatable {
     let beside: String
     let after: Bool
     let edge: CGFloat
