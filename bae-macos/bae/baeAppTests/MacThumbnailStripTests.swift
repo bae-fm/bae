@@ -57,6 +57,45 @@ struct MacThumbnailStripTests {
         }
     }
 
+    /// The person drags the window's edge while the strip shows. The scroll
+    /// view sizes the strip's room at its ends, so no step of the drag builds
+    /// a thumbnail again, and the shown thumbnail stays at the centre.
+    @Test("Resizing the window builds no thumbnail again")
+    func resizeBuildsNoThumbnail() async throws {
+        let size = NSSize(width: 800, height: 90)
+        let shown = item("Shown")
+        let builds = WorkCount()
+        let view = MacThumbnailStrip(
+            groups: [
+                LightboxGroup(
+                    title: "Pictures",
+                    items: [item("One"), item("Two"), shown, item("Four")]
+                )
+            ],
+            current: shown.id,
+            onSelect: { _ in },
+            onClickBeside: {},
+            content: { _ in builds.counting(Color.gray.frame(width: 80)) }
+        )
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+            let before = builds.value
+            ResizeSteps.shrink(window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(
+                builds.value == before,
+                "\(builds.value - before) thumbnails were built in \(ResizeSteps.count) steps"
+            )
+            let centred = try #require(try centre(of: "Shown", in: window))
+            #expect(abs(centred - window.frame.width / 2) < 1)
+        }
+    }
+
     /// The horizontal centre of the thumbnail named `name`, in the window's
     /// coordinates.
     private func centre(of name: String, in window: NSWindow) throws -> CGFloat?

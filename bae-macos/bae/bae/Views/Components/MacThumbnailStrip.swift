@@ -25,38 +25,28 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
     @ViewBuilder
     let content: (Item) -> Content
 
-    @State
-    private var width: CGFloat = 0
-    /// The height of the sources side by side, which the scroll view takes.
-    @State
-    private var height: CGFloat = 0
-
     var body: some View {
         ScrollViewReader { scrollProxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: ThemeSpace.section) {
-                    ForEach(groups) { group in
-                        groupView(group)
+                HStack(spacing: 0) {
+                    // Room on both sides, half the strip's width each, so the
+                    // first and the last thumbnail can sit at the middle. The
+                    // scroll view's own layout sizes it, so a resize runs no
+                    // body.
+                    edgeRoom
+                    HStack(alignment: .top, spacing: ThemeSpace.section) {
+                        ForEach(groups) { group in
+                            groupView(group)
+                        }
                     }
+                    edgeRoom
                 }
-                // Room on both sides, so the first and the last thumbnail
-                // can sit at the middle.
-                .padding(.horizontal, width / 2)
                 .padding(.vertical, MacThumbnailStripLayout.ringRoom)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onClickBeside)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    height = $0
-                }
             }
-            .frame(height: height)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
-            } action: {
-                width = $0
-            }
+            // The scroll view is as tall as the sources side by side.
+            .fixedSize(horizontal: false, vertical: true)
             .onAppear {
                 scrollProxy.scrollTo(current, anchor: .center)
             }
@@ -66,15 +56,26 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
             .onChange(of: groups) {
                 scrollProxy.scrollTo(current, anchor: .center)
             }
-            .onChange(of: width) {
-                scrollProxy.scrollTo(current, anchor: .center)
-            }
+            .background(
+                BoundsReader { _ in
+                    Task { @MainActor in
+                        scrollProxy.scrollTo(current, anchor: .center)
+                    }
+                }
+            )
             .onChange(of: current) { _, newId in
                 withAnimation(.easeInOut(duration: 0.2)) {
                     scrollProxy.scrollTo(newId, anchor: .center)
                 }
             }
         }
+    }
+
+    /// Half the strip's width, empty.
+    private var edgeRoom: some View {
+        Color.clear
+            .frame(height: 0)
+            .containerRelativeFrame(.horizontal) { width, _ in width / 2 }
     }
 
     private func groupView(_ group: LightboxGroup<Item>) -> some View {
