@@ -82,6 +82,7 @@ import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
@@ -109,9 +110,7 @@ import uniffi.bae_bridge.StorageDownloadQueueSubscription
 import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
 import uniffi.bae_bridge.StorageUploadQueueSubscription
-import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
-import uniffi.bae_bridge.UnmeteredOnlySubscription
 import uniffi.bae_bridge.WorkDetailSubscription
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
@@ -170,7 +169,7 @@ internal open class FakeAppHandle(
     /** The sync status the handle answers, which a test delivers to. */
     val syncStatus = FakeSyncStatusSubscription()
 
-    override fun subscribeSyncStatus(): SyncStatusSubscription = syncStatus
+    override fun subscribeSyncStatus() = syncStatus
 
     val syncIndicator = FakeSyncIndicatorSubscription()
     val uploadingLine = FakeUploadingLineSubscription()
@@ -202,7 +201,7 @@ internal open class FakeAppHandle(
     /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
     val unmeteredOnly = FakeUnmeteredOnlySubscription()
 
-    override fun subscribeUnmeteredOnly(): UnmeteredOnlySubscription = unmeteredOnly
+    override fun subscribeUnmeteredOnly() = unmeteredOnly
 
     override fun feedOutboxTransfers(): BridgeOutboxFeeds = BridgeOutboxFeeds.Streams(FakeKeyedValueStream(), FakeKeyedValueStream())
 
@@ -212,7 +211,7 @@ internal open class FakeAppHandle(
 
     override fun feedActivityBars(): KeyedValueStream = FakeKeyedValueStream()
 
-    override fun subscribeCastPickerListsNothing() = FakeCastPickerListsNothingSubscription()
+    override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription()
 
     override fun subscribeCastReceivers() = FakeCastReceiversSubscription()
 
