@@ -66,23 +66,34 @@ final class ScrollAndDragTests: XCTestCase {
         XCTAssertTrue(player.disappears(timeout: 30))
     }
 
-    /// A drag down that starts on the position line or the volume bar stays
-    /// theirs, and leaves the full player open.
+    /// A drag down that starts on the position line stays the line's, and
+    /// leaves the full player open.
     @MainActor
-    func testADragDownFromASliderLeavesTheFullPlayerOpen() throws {
+    func testADragDownFromThePositionLineLeavesTheFullPlayerOpen() throws {
+        try assertADragDownKeepsThePlayerOpen(from: "Position")
+    }
+
+    /// A drag down that starts on the volume bar stays the bar's, and leaves
+    /// the full player open.
+    @MainActor
+    func testADragDownFromTheVolumeBarLeavesTheFullPlayerOpen() throws {
+        try assertADragDownKeepsThePlayerOpen(from: "Volume")
+    }
+
+    /// Open the full player, drag far down from the slider VoiceOver calls
+    /// `label`, and check that the player stays open.
+    @MainActor
+    private func assertADragDownKeepsThePlayerOpen(from label: String) throws {
         let app = try launchPlaying()
         let player = app.openFullPlayer()
-
-        for label in ["Position", "Volume"] {
-            let slider = player.descendants(matching: .any)[label]
-            XCTAssertTrue(slider.appears(timeout: 30), label)
-            let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            start.press(
-                forDuration: 0.05,
-                thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300))
-            )
-            XCTAssertTrue(player.exists, label)
-        }
+        let slider = player.descendants(matching: .any)[label]
+        XCTAssertTrue(slider.appears(timeout: 30))
+        let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(
+            forDuration: 0.05,
+            thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300))
+        )
+        XCTAssertTrue(player.exists)
     }
 
     /// Dragging a pushed screen from its leading edge, and letting go before
