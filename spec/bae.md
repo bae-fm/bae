@@ -6562,8 +6562,9 @@ its width as its text changes: the seek bars' times, the queue panel's
 elapsed time, and a transfer's bytes, speed and percent. The label's width is
 that of the widest text it can show, or the width its row gives it, never the
 width of its current text, and its digits are as wide as each other. A clock
-label is as wide as `-999:59:59`, three hour digits, which covers a track as
-long as a week. A new time or speed redraws only the label and lays out
+label is as wide as the widest clock it can show: `-999:59:59` for a time that
+can count down and `999:59:59` for a length, three hour digits, which covers a
+track as long as a week. A new time or speed redraws only the label and lays out
 nothing around it, and a clock's text is worked out only when its seconds
 change, not on every frame.
 

@@ -5,16 +5,24 @@
 /// of what is left, and the length, between them change whenever any clock's
 /// text does. Two positions with equal `ClockSeconds` read the same clocks.
 public struct ClockSeconds: Equatable {
+    /// What is known of the track's length: it, and the seconds left.
+    private struct Length: Equatable {
+        let durationMs: UInt64
+        let remaining: Int64
+    }
+
     private let elapsed: Int64
-    private let remaining: Int64?
-    private let durationMs: UInt64?
+    /// `nil` while the track's length is unknown.
+    private let length: Length?
 
     public init(positionMs: Int64, durationMs: UInt64?) {
         elapsed = Self.floorSeconds(positionMs)
-        remaining = durationMs.map {
-            Self.floorSeconds(Int64(clamping: $0) - positionMs)
+        length = durationMs.map {
+            Length(
+                durationMs: $0,
+                remaining: Self.floorSeconds(Int64(clamping: $0) - positionMs)
+            )
         }
-        self.durationMs = durationMs
     }
 
     /// Whole seconds, rounded toward minus infinity.
