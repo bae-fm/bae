@@ -148,16 +148,8 @@ extension PreviewData {
         file: PreviewFileInfo(
             name: "Album Image.flac",
             size: 221_100_000,
-            fileName: "Album Image.flac",
-            audioFormat: BridgeAudioFormat(
-                codec: "FLAC",
-                sampleRateHz: 44_100,
-                bitsPerSample: 16,
-                bitrateKbps: nil,
-                channels: 2
-            )
-        ),
-        role: .audio
+            fileName: "Album Image.flac"
+        )
     )
 
     static let moreTracksCandidateFiles = PreviewFolderFiles(
@@ -387,11 +379,11 @@ extension PreviewData {
     @MainActor
     static func paneFixture(
         folder: BridgeFolderCandidate,
+        files: PreviewFolderFiles? = nil,
         metadataProvenance: BridgeMetadataProvenance? = nil,
         releaseLink: BridgeReleaseLink? = nil,
         edit: BridgeRawReleaseEdit = blankDraftValues,
         releaseLines: BridgeDraftReleaseLines? = nil,
-        files: PreviewFolderFiles? = nil,
         mapping: PreviewMappingTable,
         leftOutAudio: BridgeLeftOutAudio? = nil,
         cover: BridgeCoverChoice? = nil,
