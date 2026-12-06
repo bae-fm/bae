@@ -34,6 +34,7 @@ extension ShotScene {
             lead: .newPlaylist {}
         ) {
             PlaylistList(list: panelPlaylists)
+                .environment(LibraryProjectionStore(library: Library()))
         },
         sidePanel(
             "mac.component.queue-panel.playlist-open",
