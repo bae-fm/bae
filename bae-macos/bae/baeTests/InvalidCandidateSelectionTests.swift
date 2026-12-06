@@ -40,11 +40,10 @@ struct InvalidCandidateSelectionTests {
         observation.selectionChanged(key: Self.first.candidateKey)
         observation.selectionChanged(key: Self.second.candidateKey)
         let keys = [Self.first.candidateKey, Self.second.candidateKey]
-        #expect(
-            [reads.head.opened, reads.images.opened, reads.files.opened] == [
-                1, 1, 1,
-            ]
-        )
+        let opened: [Int] = [
+            reads.head.opened, reads.images.opened, reads.files.opened,
+        ]
+        #expect(opened == [1, 1, 1])
         #expect(reads.head.requested == keys)
         #expect(reads.images.requested == keys)
         #expect(reads.files.requested == keys)
