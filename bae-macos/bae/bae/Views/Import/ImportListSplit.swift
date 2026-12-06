@@ -147,7 +147,7 @@ final class ImportSplitNSView: NSView {
 
 /// The strip over the divider that takes the drag and shows the resize
 /// cursor.
-private final class ImportSplitGrip: NSView {
+final class ImportSplitGrip: NSView {
     weak var split: ImportSplitNSView?
     private var widthAtStart: CGFloat = 0
     private var pointerAtStart: CGFloat = 0
