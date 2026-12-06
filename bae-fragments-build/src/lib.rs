@@ -152,7 +152,7 @@ fn shipped<T>(
 fn run() -> Result<(), String> {
     println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
     let target_os = std::env::var("CARGO_CFG_TARGET_OS")
-        .map_err(|_| "cargo sets CARGO_CFG_TARGET_OS for a build script".to_owned())?;
+        .map_err(|error| format!("cargo sets CARGO_CFG_TARGET_OS for a build script: {error}"))?;
     let crate_name = std::env::var("CARGO_PKG_NAME").map_err(|error| error.to_string())?;
     let crate_dir = environment("CARGO_MANIFEST_DIR")?;
     let out_dir = environment("OUT_DIR")?;
