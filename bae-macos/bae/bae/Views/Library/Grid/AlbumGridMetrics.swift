@@ -42,10 +42,6 @@ struct AlbumGridMetrics {
     /// The gap between columns, and between rows.
     static var spacing: CGFloat { gridSpacing }
 
-    /// The width of a card when the columns leave it no room past the
-    /// fewest points a card takes.
-    static var narrowestCardWidth: CGFloat { albumCardSize }
-
     /// The side of each card's cover.
     var coverSide: CGFloat { albumCoverSide(cardWidth: cardWidth) }
 }

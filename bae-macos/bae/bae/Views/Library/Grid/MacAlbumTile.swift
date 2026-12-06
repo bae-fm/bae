@@ -19,7 +19,7 @@ struct MacAlbumTile: View {
     @Environment(\.accessibilityVoiceOverEnabled)
     private var voiceOverEnabled
     @Environment(\.albumCoverDecodeSide)
-    private var coverDecodeSide
+    private var givenCoverDecodeSide
 
     /// Whether the ⋯ menu is open, which keeps the ⋯ shown after the pointer
     /// leaves the cover for the menu.
@@ -27,6 +27,16 @@ struct MacAlbumTile: View {
     private var menuOpen = false
 
     private var showsMenu: Bool { isHovered || menuOpen || voiceOverEnabled }
+
+    /// The side the card's host decodes its cover at; every host gives one.
+    private var coverDecodeSide: CGFloat {
+        guard let givenCoverDecodeSide else {
+            preconditionFailure(
+                "An album card's host gave no cover decode side"
+            )
+        }
+        return givenCoverDecodeSide
+    }
 
     var body: some View {
         AlbumCardStack(
@@ -152,11 +162,10 @@ extension EnvironmentValues {
     /// The points on a side an album card decodes its cover at: the side of
     /// the cover of the grid's cards when the grid drew the card's slot. The
     /// cover fills the card's width, so a later change of the width, such as
-    /// each step of a window resize, scales the decoded image.
+    /// each step of a window resize, scales the decoded image. nil outside a
+    /// host of album cards.
     @Entry
-    var albumCoverDecodeSide = albumCoverSide(
-        cardWidth: AlbumGridMetrics.narrowestCardWidth
-    )
+    var albumCoverDecodeSide: CGFloat?
 }
 
 /// A card's layout, as wide as the card: the square art over the title, the
@@ -238,6 +247,7 @@ private struct AlbumCardStack<Art: View>: View {
             .frame(width: 200)
         }
         .padding()
+        .environment(\.albumCoverDecodeSide, albumCoverSide(cardWidth: 200))
         .environment(ImageStore.stub())
     }
 #endif
