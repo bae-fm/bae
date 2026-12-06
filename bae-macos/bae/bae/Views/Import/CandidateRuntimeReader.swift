@@ -22,25 +22,16 @@ extension EnvironmentValues {
 
 // MARK: - Following a key
 
-/// What one followed key has delivered of its two reads, its runtime and its
-/// cards, and the two subscriptions that deliver them.
+/// What one followed key's two reads have delivered so far, and the two
+/// subscriptions that deliver them.
 @MainActor
-@Observable
 private final class FollowedKey {
     var runtime: BridgeCandidateRuntimeSnapshot?
     var cards: BridgeCandidateCards?
-    @ObservationIgnored
     var runtimeSubscription:
         ScreenSubscription<PulledValues<BridgeCandidateRuntimeSnapshot>>?
-    @ObservationIgnored
     var cardsSubscription:
         ScreenSubscription<PulledValues<BridgeCandidateCards>>?
-
-    /// The key's values once both reads have answered.
-    var shown: CandidateIdentifyRead? {
-        guard let runtime, let cards else { return nil }
-        return CandidateIdentifyRead(runtime: runtime, cards: cards)
-    }
 }
 
 /// How a follower opens the two reads of a key: through the importer in the
@@ -65,24 +56,22 @@ struct CandidateIdentifyOpening {
     }
 }
 
-/// Follows the two reads of one key and shows the key's values once both have
-/// answered: a pane holds a new key until both reads have delivered, and
-/// after that each part redraws as its own read delivers.
+/// Follows the two reads of one key. A pane keeps drawing the previous key's
+/// values until both reads of the new key have delivered, then draws the new
+/// key's together; after that each part redraws as its own read delivers.
 @MainActor
 @Observable
 final class CandidateIdentifyFollower {
-    private var following: FollowedKey?
-
-    /// What the followed key shows; `nil` until both of its reads answer.
-    var shown: CandidateIdentifyRead? {
-        following?.shown
-    }
+    /// What the pane draws: the followed key's values once both of its reads
+    /// have delivered, until then the previous key's.
+    private(set) var shown: CandidateIdentifyRead?
 
     /// What the followed key's runtime read last delivered, whether or not
     /// the key is shown yet.
-    var followedRuntime: BridgeCandidateRuntimeSnapshot? {
-        following?.runtime
-    }
+    private(set) var followedRuntime: BridgeCandidateRuntimeSnapshot?
+
+    @ObservationIgnored
+    private var following: FollowedKey?
 
     /// Follow `key`'s reads; ends the previous key's.
     func follow(
@@ -92,20 +81,35 @@ final class CandidateIdentifyFollower {
     ) {
         let next = FollowedKey()
         following = next
+        followedRuntime = nil
         if let source = opening.runtime(key) {
             next.runtimeSubscription = ScreenSubscription(
                 source,
-                onValue: { [weak next] in next?.runtime = $0 },
+                onValue: { [weak self, weak next] in
+                    guard let self, let next, following === next else { return }
+                    next.runtime = $0
+                    followedRuntime = $0
+                    show(next)
+                },
                 onError: onError
             )
         }
         if let source = opening.cards(key) {
             next.cardsSubscription = ScreenSubscription(
                 source,
-                onValue: { [weak next] in next?.cards = $0 },
+                onValue: { [weak self, weak next] in
+                    guard let self, let next, following === next else { return }
+                    next.cards = $0
+                    show(next)
+                },
                 onError: onError
             )
         }
+    }
+
+    private func show(_ key: FollowedKey) {
+        guard let runtime = key.runtime, let cards = key.cards else { return }
+        shown = CandidateIdentifyRead(runtime: runtime, cards: cards)
     }
 }
 
