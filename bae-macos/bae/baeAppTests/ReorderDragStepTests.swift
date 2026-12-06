@@ -134,8 +134,9 @@ struct ReorderDragStepTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             // Take hold of the middle of the second row and move ten points
-            // down, as the gesture does: the row stays over its own place,
-            // so the drop gap stays where it is.
+            // down, then ten more in steps of half a point, as the gesture
+            // does: the row's middle stays over its own place, so the drop
+            // gap stays where it is.
             let grab = MacTrackRow.listedHeight * 1.5
             reorder.move(entries[1], from: grab, to: grab + 10)
             try await SnapshotTestSupport.settle(host)
@@ -144,7 +145,7 @@ struct ReorderDragStepTests {
                 reorder.move(
                     entries[1],
                     from: grab,
-                    to: grab + 10 + CGFloat(step)
+                    to: grab + 10 + CGFloat(step) / 2
                 )
                 try await HostedResize.rest(window)
             }
@@ -153,7 +154,7 @@ struct ReorderDragStepTests {
                 reruns == 0,
                 "the list's body ran \(reruns) times for \(Self.steps) steps"
             )
-            // The copy is 30 points below where it started, the second row.
+            // The copy is 20 points below where it started, the second row.
             let floating = try #require(
                 host.firstDescendant(ofType: FloatingRowNSView.self)
             )
@@ -162,7 +163,8 @@ struct ReorderDragStepTests {
             #expect(
                 abs(
                     copy.frame.minY
-                        - (MacTrackRow.listedHeight + 10 + CGFloat(Self.steps))
+                        - (MacTrackRow.listedHeight + 10
+                            + CGFloat(Self.steps) / 2)
                 ) < 1,
                 "the copy stands at \(copy.frame.minY)"
             )
