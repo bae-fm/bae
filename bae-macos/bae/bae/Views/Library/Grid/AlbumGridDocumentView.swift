@@ -281,7 +281,7 @@ final class AlbumGridDocumentView: NSView {
                 }
             }
             else {
-                view = newSlot(for: slot.cell, metrics: metrics, input: input)
+                view = newSlot(for: slot, metrics: metrics, input: input)
                 slots[slot.id] = view
                 addSubview(view)
             }
@@ -322,17 +322,18 @@ final class AlbumGridDocumentView: NSView {
 }
 
 extension AlbumGridDocumentView {
-    /// A view for the slot that shows `cell`.
+    /// A view for `slot`.
     private func newSlot(
-        for cell: AlbumGridCell,
+        for slot: AlbumGridRows.Slot,
         metrics: AlbumGridMetrics,
         input: AlbumGridInput
     ) -> AlbumGridSlotView {
+        let cell = slot.cell
         let view = AlbumGridSlotView(root: AnyView(EmptyView()))
         // The detail's slot takes a reveal before its view can report the
         // panel's frame into it.
         if cell.isDetail {
-            view.reveal = AlbumGridDetailReveal(fullHeight: 0)
+            view.reveal = AlbumGridDetailReveal(fullHeight: slot.frame.height)
         }
         view.rootView = root(
             input.slot(cell),
