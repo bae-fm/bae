@@ -249,6 +249,31 @@ async fn the_resume_point_is_saved_after_each_second_of_play() {
     );
 }
 
+/// A panic that held the source's lock leaves the source in an unknown state:
+/// playback reads no position from it, so none reaches the resume point.
+#[tokio::test]
+#[should_panic(expected = "PoisonError")]
+async fn a_poisoned_sources_position_is_never_read() {
+    use bae_audio::track_stream::create_track_stream_pair_with_capacity;
+    let (_home, mut service, _progress) = seeded_playback_service(&[]).await;
+    let prepared = test_prepared_track(TRACK_T, create_sparse_buffer(1024));
+    let fmt = prepared.track_fmt(StreamPosition::START);
+    let (_sink, stream, _) = create_track_stream_pair_with_capacity(100, 1, 4000);
+    let source = Arc::new(Mutex::new(source::PlaybackSource::new(stream, fmt)));
+    let (_audio_tx, audio_rx) =
+        crate::audio_output::audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
+    service.output = Some(test_output(source.clone(), audio_rx));
+    service.slot = active_slot(prepared, TrackPhase::Playing);
+    std::thread::spawn(move || {
+        let _held = source.lock().unwrap();
+        panic!("a panic while the source is locked");
+    })
+    .join()
+    .unwrap_err();
+
+    service.current_track_time();
+}
+
 const RESUME_RELEASE: &str = "0e3d7a52-6c0f-4e5b-9a8e-3d1f4b7c2a90";
 
 /// A resume whose volume can't be read resumes nothing, tells the person, and

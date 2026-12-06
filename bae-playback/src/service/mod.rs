@@ -60,7 +60,7 @@ use bae_audio::sparse_buffer::{create_sparse_buffer, SharedSparseBuffer};
 use bae_audio::track_stream::TrackStream;
 use bae_types::track_time::TrackTime;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc as tokio_mpsc;
 use tokio::sync::oneshot;
 use tracing::{debug, error, info, trace, warn};

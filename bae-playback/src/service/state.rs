@@ -52,8 +52,7 @@ impl PlaybackService {
                 .map(StreamPosition::from_duration);
         }
         let output = self.output.as_ref()?;
-        let (fmt, position) =
-            output.source.lock().unwrap_or_else(PoisonError::into_inner).position_event();
+        let (fmt, position) = output.source.lock().unwrap().position_event();
         // An output past a crossing playback has not taken up yet reads the
         // next track.
         (fmt.track_id == cur.prepared.track_id).then(|| self.heard(position))
