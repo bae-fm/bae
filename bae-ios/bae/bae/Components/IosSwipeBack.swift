@@ -117,7 +117,7 @@ final class IosSwipeBackAnchor: UIView, UIGestureRecognizerDelegate {
 
     /// Whether the drag started at the leading edge and moves across more
     /// than down.
-    func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
+    override func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
         guard let screen else { return false }
         let start = swipe.start.x
         let fromLeading = direction > 0 ? start : screen.bounds.width - start
