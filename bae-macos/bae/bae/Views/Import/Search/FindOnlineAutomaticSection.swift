@@ -167,6 +167,7 @@ struct FindOnlineAutomaticSection: View {
                 if let failures = state.failureLines?.pickFailures {
                     FindOnlineFailureLines(
                         failures: failures,
+                        followsBand: true,
                         onRetry: onRetryFailed
                     )
                 }
@@ -203,6 +204,7 @@ struct FindOnlineAutomaticSection: View {
                 // do.
                 FindOnlineFailureLines(
                     failures: lines.all,
+                    followsBand: state.run != nil,
                     onRetry: onRetryFailed
                 )
             }

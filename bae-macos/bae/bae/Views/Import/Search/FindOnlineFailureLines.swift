@@ -5,6 +5,10 @@ import SwiftUI
 /// retry no cell offers for them.
 struct FindOnlineFailureLines: View {
     let failures: [BridgeIdentifyFailure]
+    /// Whether the band and its rule are drawn above the lines, which then
+    /// sit a section space below the rule; with no band they head the
+    /// section's body, a group space down.
+    let followsBand: Bool
     let onRetry: () -> Void
 
     var body: some View {
@@ -20,7 +24,8 @@ struct FindOnlineFailureLines: View {
         }
         .themeText(.body)
         .padding(.horizontal, ThemeSpace.edge)
-        .padding(.vertical, ThemeSpace.section)
+        .padding(.top, followsBand ? ThemeSpace.section : ThemeSpace.group)
+        .padding(.bottom, ThemeSpace.section)
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
