@@ -9,7 +9,8 @@ import Testing
 /// A view hosted in a window past the displays, in the started bae: it
 /// reads the app's own stores, which the app installs for its windows
 /// (`AppService.installEnvironment`), over the library the run's fixture
-/// wrote. The tests share those stores, so one runs at a time
+/// wrote. The stores reach the views the window hosts apart from its tree
+/// too, as the main window's host installs them for its layers. The tests share those stores, so one runs at a time
 /// (`GridHost.alone`).
 @MainActor
 enum AppHostedView {
@@ -24,7 +25,8 @@ enum AppHostedView {
         try await GridHost.alone {
             let service = try await GridHost.service()
             return try await SnapshotTestSupport.withHostedWindow(
-                service.installEnvironment(view),
+                service.installEnvironment(view)
+                    .layerEnvironment { service.installEnvironment($0) },
                 size: size,
                 file: file,
                 line: line

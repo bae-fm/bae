@@ -22,6 +22,9 @@ struct AlbumGridView: NSViewRepresentable {
         #endif
         view.scrollView.onEscape = input.onEscape
         view.document.recorder = context.environment.motionRecorder
+        #if DEBUG
+            view.heading.recorder = context.environment.motionRecorder
+        #endif
         view.take(input, hosted: context.environment.hostedEnvironment)
     }
 }
@@ -37,21 +40,14 @@ final class AlbumGridNSView: NSView {
 
     let scrollView = AlbumGridNSScrollView()
     let document: AlbumGridDocumentView
-    /// The heading, which the pass places by its frame and draws at the
+    /// The heading, which the pass places by its frame and lays out at the
     /// collapse it places it at.
-    private let heading = NSHostingView(rootView: AnyView(EmptyView()))
-    /// The heading at its full size and collapsed, which measure its two
-    /// heights.
-    private let openHeading = NSHostingView<AnyView>.intrinsic()
-    private let collapsedHeading = NSHostingView<AnyView>.intrinsic()
-    /// The heading the grid's last input gives, once it has one.
-    private var source: AlbumGridHeadingSource?
+    let heading = LibraryHeadingNSView()
 
     init(viewport: AlbumGridViewport, clock: MotionClock) {
         document = AlbumGridDocumentView(clock: clock)
         super.init(frame: .zero)
-        heading.sizingOptions = []
-        heading.safeAreaRegions = []
+        heading.onResize = { [weak self] in self?.needsLayout = true }
         document.viewport = viewport
         document.gridView = self
         document.autoresizingMask = [.width]
@@ -92,35 +88,20 @@ final class AlbumGridNSView: NSView {
         needsLayout = true
     }
 
-    /// Takes what the grid draws next, and measures the heading it gives;
-    /// the next layout pass draws them.
+    /// Takes what the grid draws next, with the heading it gives; the next
+    /// layout pass draws them.
     func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
-        openHeading.rootView = measured(input.heading(0), hosted: hosted)
-        collapsedHeading.rootView = measured(input.heading(1), hosted: hosted)
-        source = AlbumGridHeadingSource(
-            content: input.heading,
-            hosted: hosted,
-            openHeight: openHeading.fittingSize.height,
-            collapsedHeight: collapsedHeading.fittingSize.height
-        )
+        heading.show(input.heading, hosted: hosted)
         document.take(input, hosted: hosted)
-    }
-
-    /// `content`, drawn to be measured and never shown: it reports nothing
-    /// to a test's recording, which reads the heading the grid shows.
-    private func measured(_ content: AnyView, hosted: HostedEnvironment)
-        -> AnyView
-    {
-        hosted.install(on: AnyView(content.environment(\.motionRecorder, nil)))
     }
 
     override func layout() {
         super.layout()
-        guard let source, let input = document.input else { return }
+        guard let input = document.input else { return }
         let area = AlbumGridArea(
             height: bounds.height,
-            openHeading: source.openHeight,
-            collapsedHeading: source.collapsedHeight,
+            openHeading: heading.height(collapse: 0),
+            collapsedHeading: heading.height(collapse: 1),
             scale: window?.backingScaleFactor
         )
         // The columns of the width the grid has once the side pane comes to
@@ -156,21 +137,8 @@ final class AlbumGridNSView: NSView {
         inset: CGFloat,
         in area: AlbumGridArea
     ) {
-        if var source, source.drawnCollapse != collapse {
-            source.drawnCollapse = collapse
-            self.source = source
-            heading.rootView = source.hosted.install(
-                on: AnyView(
-                    source.content(collapse)
-                        .frame(
-                            maxWidth: .infinity,
-                            maxHeight: .infinity,
-                            alignment: .top
-                        )
-                )
-            )
-        }
         let height = area.headingHeight(collapse: collapse)
+        heading.collapse = collapse
         heading.frame = CGRect(
             x: inset,
             y: 0,
@@ -190,18 +158,4 @@ final class AlbumGridNSView: NSView {
             scrollView.tile()
         }
     }
-}
-
-/// The heading the grid's input gives: what draws it at a collapse, the
-/// environment it draws in, and its heights, measured from it.
-private struct AlbumGridHeadingSource {
-    let content: (CGFloat) -> AnyView
-    let hosted: HostedEnvironment
-    /// The heading's height at its full size.
-    let openHeight: CGFloat
-    /// The heading's height once it has collapsed.
-    let collapsedHeight: CGFloat
-    /// The collapse the heading view draws this content at, nil until it
-    /// has drawn it.
-    var drawnCollapse: CGFloat?
 }

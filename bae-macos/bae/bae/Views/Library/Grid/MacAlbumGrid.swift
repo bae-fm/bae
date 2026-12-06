@@ -32,9 +32,9 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
     /// What the grid keeps while the library is out of view: the library
     /// session's, or the grid's own where no session gives one.
     var state: AlbumGridState?
-    /// The library's heading above the grid, collapsed by the share it is
-    /// given, which the grid places with its rows; none by default.
-    var heading: (CGFloat) -> AnyView = { _ in AnyView(EmptyView()) }
+    /// What the library's heading above the grid shows, which the grid
+    /// places with its rows; none by default.
+    var heading: LibraryHeadingContent?
     @ViewBuilder
     let expansionContent: (_ albumId: String) -> ExpansionContent
 

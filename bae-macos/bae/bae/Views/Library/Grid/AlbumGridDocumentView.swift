@@ -11,9 +11,9 @@ struct AlbumGridInput {
     let layout: (_ columnCount: Int) -> AlbumGridLayout
     /// Whether the columns span the grid's whole width, not the capped column.
     let fullWidth: Bool
-    /// The library's heading above the grid, collapsed by the share it is
-    /// given, 0 at its full size and 1 collapsed.
-    let heading: (CGFloat) -> AnyView
+    /// What the library's heading above the grid shows, nil for a grid with
+    /// no heading.
+    let heading: LibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
     let albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)?
     /// The view that draws `cell`.

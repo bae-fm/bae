@@ -36,6 +36,30 @@ struct LibraryHeadingTests {
         try await scroll(by: 300, in: size)
     }
 
+    /// The grid lays the heading out in its own pass from the collapse it
+    /// works out there, so the scroll that collapses the heading reaches no
+    /// SwiftUI view: the body of the heading's view name never runs.
+    @Test("A scroll through the collapse runs no body of the heading")
+    func scrollRunsNoHeadingBody() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let recorder = run.recorder
+            let before = try #require(run.recording.passes().last?.heading)
+            let bodies = recorder.count(of: .headingBody)
+            let inputs = recorder.count(of: .gridInput)
+            try await run.scroll(by: 30)
+            let after = try #require(run.recording.passes().last?.heading)
+            #expect(
+                after.minY < before.minY - 5,
+                "the heading did not collapse: it stands at \(after), from \(before)"
+            )
+            let ran = recorder.count(of: .headingBody) - bodies
+            #expect(
+                ran == 0,
+                "the heading's view name ran its body \(ran) times while the grid scrolled, and the grid's SwiftUI view gave new input \(recorder.count(of: .gridInput) - inputs) times"
+            )
+        }
+    }
+
     private func scroll(by delta: Double, in size: GridWindowSize) async throws
     {
         try await GridWindow.open(size) { run in

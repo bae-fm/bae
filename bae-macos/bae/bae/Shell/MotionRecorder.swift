@@ -58,7 +58,7 @@
         private var storedWork: [Work: Int] = [:]
 
         /// Work in SwiftUI that a test counts, to learn that a change of the
-        /// window's size reached no SwiftUI view.
+        /// window's size, or a scroll, reached no SwiftUI view.
         enum Work: Hashable {
             /// The main window gave its hosting views new roots.
             case windowRoots
@@ -70,6 +70,9 @@
             case cardBody
             /// A row of the import track table drew its body.
             case trackRowBody
+            /// The body of the library heading's view name ran, as it does
+            /// when what it draws changes.
+            case headingBody
         }
 
         /// The layout passes of the album grid so far, in order.

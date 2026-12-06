@@ -144,37 +144,41 @@ extension LibraryView {
             AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
         }) {
             CollapsedByPage(collapse: headerCollapse) { progress in
-                libraryHeading(collapse: progress)
+                LibraryPageHeading(collapse: progress, content: headingContent)
             }
         }
         .frame(maxWidth: .infinity)
     }
 
-    /// The header collapsed by `collapse`; its heading switches modes. Over a
+    /// What the library's heading shows; its view name switches modes. Over a
     /// page opened in place it is Back alone.
-    private func libraryHeading(collapse: Double) -> some View {
-        MacLibraryHeading(
-            collapseProgress: collapse,
-            back: { MacLibraryBack() },
+    private var headingContent: LibraryHeadingContent {
+        LibraryHeadingContent(
+            back: AnyView(MacLibraryBack()),
             showsMode: uiStore.libraryPages.isEmpty,
-            trailing: {
-                switch uiStore.libraryBrowserMode {
-                case .albums:
-                    MacCheckbox(
-                        "Group by artist",
-                        isOn: Binding(
-                            get: { session.albumGrouping.byArtist },
-                            set: { session.setGroupAlbumsByArtist($0) }
-                        )
-                    )
-                    sortControls(session.albums)
-                case .composers:
-                    sortControls(session.composers)
-                case .artists:
-                    sortControls(session.artists)
-                }
-            }
+            trailing: AnyView(headingControls)
         )
+    }
+
+    /// The controls at the heading's end: the shown view's sorting, and the
+    /// albums' grouping.
+    @ViewBuilder
+    private var headingControls: some View {
+        switch uiStore.libraryBrowserMode {
+        case .albums:
+            MacCheckbox(
+                "Group by artist",
+                isOn: Binding(
+                    get: { session.albumGrouping.byArtist },
+                    set: { session.setGroupAlbumsByArtist($0) }
+                )
+            )
+            sortControls(session.albums)
+        case .composers:
+            sortControls(session.composers)
+        case .artists:
+            sortControls(session.artists)
+        }
     }
 
     private func sortControls<
@@ -253,9 +257,7 @@ extension LibraryView {
                         albumIdPendingDelete = albumId
                     },
                     state: session.albumGrid,
-                    heading: { collapse in
-                        AnyView(libraryHeading(collapse: Double(collapse)))
-                    }
+                    heading: headingContent
                 ) { albumId in
                     AlbumDetailView(albumId: albumId)
                 }

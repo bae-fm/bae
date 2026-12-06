@@ -84,12 +84,18 @@ struct LibraryModeScrollTests {
         let uiStore = UiStore()
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
         session.start()
+        let projections = LibraryProjectionStore(library: library)
+        // The heading hosts what it shows apart from the Library's tree, so
+        // the test's stores reach it as the window's host installs stores.
         let view = LibraryView()
             .hostedAsMainContent()
-            .environment(library)
-            .environment(uiStore)
-            .environment(session)
-            .environment(LibraryProjectionStore(library: library))
+            .layerEnvironment { content in
+                content
+                    .environment(library)
+                    .environment(uiStore)
+                    .environment(session)
+                    .environment(projections)
+            }
         try await AppHostedView.open(view, size: Self.size) { _, host in
             try await body(uiStore, session, host)
         }
