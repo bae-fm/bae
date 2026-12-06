@@ -530,7 +530,7 @@ final class InvalidCandidateSelectionObservation {
         guard let head else { return }
         switch phase {
         case .shown(key):
-            if !importStore.applyInvalidHead(key: key, head: head) {
+            if !importStore.applyInvalid(key: key, part: \.head, value: head) {
                 reportNotShown("head", key: key)
             }
         case .arriving(key, var first):
@@ -545,7 +545,11 @@ final class InvalidCandidateSelectionObservation {
     private func deliverImages(_ images: BridgeCandidateImages?, key: Data) {
         switch phase {
         case .shown(key):
-            if !importStore.applyInvalidImages(key: key, images: images) {
+            if !importStore.applyInvalid(
+                key: key,
+                part: \.imageRead,
+                value: images
+            ) {
                 reportNotShown("images", key: key)
             }
         case .arriving(key, var first):
@@ -561,7 +565,11 @@ final class InvalidCandidateSelectionObservation {
     {
         switch phase {
         case .shown(key):
-            if !importStore.applyInvalidFiles(key: key, files: files) {
+            if !importStore.applyInvalid(
+                key: key,
+                part: \.fileRead,
+                value: files
+            ) {
                 reportNotShown("files", key: key)
             }
         case .arriving(key, var first):

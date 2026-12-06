@@ -298,28 +298,17 @@ class ImportStore {
         selectedInvalidCandidates[key] = folder
     }
 
-    /// The next head of the folder shown for `key`; `false` when no folder is
-    /// shown for `key`.
-    func applyInvalidHead(key: Data, head: BridgeInvalidCandidate) -> Bool {
-        selectedInvalidCandidates[key]?.head = head
-        return selectedInvalidCandidates[key] != nil
-    }
-
-    /// The next images of the folder shown for `key`; `false` when no folder
-    /// is shown for `key`.
-    func applyInvalidImages(key: Data, images: BridgeCandidateImages?) -> Bool {
-        selectedInvalidCandidates[key]?.imageRead = images
-        return selectedInvalidCandidates[key] != nil
-    }
-
-    /// The next other files of the folder shown for `key`; `false` when no
-    /// folder is shown for `key`.
-    func applyInvalidFiles(
+    /// The next value of one part of the folder shown for `key`; `false`
+    /// when no folder is shown for `key`.
+    func applyInvalid<Value>(
         key: Data,
-        files: BridgeInvalidCandidateFiles?
+        part: WritableKeyPath<InvalidFolder, Value>,
+        value: Value
     ) -> Bool {
-        selectedInvalidCandidates[key]?.fileRead = files
-        return selectedInvalidCandidates[key] != nil
+        guard var folder = selectedInvalidCandidates[key] else { return false }
+        folder[keyPath: part] = value
+        selectedInvalidCandidates[key] = folder
+        return true
     }
 
     /// The folder that failed validation the pane draws for the selected
