@@ -194,8 +194,6 @@ private struct PlaylistEntriesSection: View {
 
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
-    @State
-    private var reorder = PlaylistReorderDrag()
 
     var body: some View {
         if let error = libraryProjections.playlistEntries.error {
@@ -214,8 +212,7 @@ private struct PlaylistEntriesSection: View {
                 play: play,
                 remove: remove,
                 move: move,
-                insert: insert,
-                reorder: reorder
+                insert: insert
             )
         }
     }

@@ -19,8 +19,12 @@ struct PlaylistEntryList: View {
     /// Put what `dropped` names at `place`, each string an album drag's
     /// payload or a track's id, returning when the write returns.
     let insert: (_ dropped: [String], _ place: BridgeInsertPlace) async -> Void
-    /// The owner's drag of an entry, which also keeps the rows' places.
-    let reorder: PlaylistReorderDrag
+    /// The owner's drag of an entry, which also keeps the rows' places. It is
+    /// the list's state, so it ends with the list: SwiftUI cancels a drag's
+    /// gesture with no `onEnded` when it removes the list. A test hands the
+    /// list one it drives.
+    @State
+    var reorder = PlaylistReorderDrag()
 
     @Environment(UiStore.self)
     private var uiStore

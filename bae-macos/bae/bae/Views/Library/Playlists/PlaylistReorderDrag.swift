@@ -1,4 +1,5 @@
 import BaeKit
+import OSLog
 import SwiftUI
 
 /// An owner's drag of an entry in a playlist. The list's gesture calls `move`
@@ -22,6 +23,8 @@ final class PlaylistReorderDrag {
     /// What places the floating copy.
     @ObservationIgnored
     let floating = FloatingRowPointer()
+    @ObservationIgnored
+    private let logger = Logger.bae("PlaylistReorderDrag")
 
     /// The person's pointer, which took hold of `entry`'s row at `start`, is
     /// at `y`.
@@ -32,7 +35,12 @@ final class PlaylistReorderDrag {
     ) {
         pointerY = y
         if lifted == nil {
-            guard let span = rowSpans[entry.positionId] else { return }
+            guard let span = rowSpans[entry.positionId] else {
+                logger.error(
+                    "the dragged row \(entry.positionId, privacy: .public) has no place: the drag does not begin"
+                )
+                return
+            }
             lifted = PlaylistEntryDrag(
                 entry: entry,
                 grab: start - span.minY,
