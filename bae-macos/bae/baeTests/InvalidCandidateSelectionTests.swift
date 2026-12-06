@@ -23,7 +23,8 @@ struct InvalidCandidateSelectionTests {
                     files: { files.query() }
                 ),
                 importStore: store,
-                uiStore: UiStore()
+                uiStore: UiStore(),
+                bugReporter: RecordingBugReporter()
             )
         }
     }

@@ -1,5 +1,8 @@
 import BaeKit
 import Foundation
+import OSLog
+
+private let logger = Logger.bae("DesktopSubscriptions")
 
 /// How the reads behind the selected import candidate are opened: the head,
 /// and one read for each part of the draft. Each opens a query whose key
@@ -381,6 +384,7 @@ final class InvalidCandidateSelectionObservation {
     private let queries: InvalidCandidateQueries
     private let importStore: ImportStore
     private let uiStore: UiStore
+    private let bugReporter: any BridgeBugReporter
     private var readers: Readers?
     private var phase = Phase.nothing
 
@@ -448,22 +452,26 @@ final class InvalidCandidateSelectionObservation {
     init(
         queries: InvalidCandidateQueries,
         importStore: ImportStore,
-        uiStore: UiStore
+        uiStore: UiStore,
+        bugReporter: any BridgeBugReporter
     ) {
         self.queries = queries
         self.importStore = importStore
         self.uiStore = uiStore
+        self.bugReporter = bugReporter
     }
 
     convenience init(
         appHandle: AppHandle,
         importStore: ImportStore,
-        uiStore: UiStore
+        uiStore: UiStore,
+        bugReporter: any BridgeBugReporter
     ) {
         self.init(
             queries: InvalidCandidateQueries(appHandle: appHandle),
             importStore: importStore,
-            uiStore: uiStore
+            uiStore: uiStore,
+            bugReporter: bugReporter
         )
     }
 
@@ -522,7 +530,9 @@ final class InvalidCandidateSelectionObservation {
         guard let head else { return }
         switch phase {
         case .shown(key):
-            importStore.applyInvalidHead(key: key, head: head)
+            if !importStore.applyInvalidHead(key: key, head: head) {
+                reportNotShown("head", key: key)
+            }
         case .arriving(key, var first):
             first.head = head
             phase = .arriving(key: key, first: first)
@@ -535,7 +545,9 @@ final class InvalidCandidateSelectionObservation {
     private func deliverImages(_ images: BridgeCandidateImages?, key: Data) {
         switch phase {
         case .shown(key):
-            importStore.applyInvalidImages(key: key, images: images)
+            if !importStore.applyInvalidImages(key: key, images: images) {
+                reportNotShown("images", key: key)
+            }
         case .arriving(key, var first):
             first.images = .returned(images)
             phase = .arriving(key: key, first: first)
@@ -549,7 +561,9 @@ final class InvalidCandidateSelectionObservation {
     {
         switch phase {
         case .shown(key):
-            importStore.applyInvalidFiles(key: key, files: files)
+            if !importStore.applyInvalidFiles(key: key, files: files) {
+                reportNotShown("files", key: key)
+            }
         case .arriving(key, var first):
             first.files = .returned(files)
             phase = .arriving(key: key, first: first)
@@ -557,6 +571,20 @@ final class InvalidCandidateSelectionObservation {
         case .arriving, .shown, .nothing:
             break
         }
+    }
+
+    /// A value arrived for a folder this observation shows and the store does
+    /// not: the observation's phase and the store disagree. Report it to the
+    /// crash reporter as a bug and log it; the pane keeps drawing what it
+    /// draws.
+    private func reportNotShown(_ part: String, key: Data) {
+        let detail =
+            "The \(part) of the broken folder at \(key.count) key bytes arrived while the store shows no such folder"
+        logger.error("\(detail)")
+        bugReporter.report(
+            operation: "InvalidCandidateSelectionObservation.deliver",
+            detail: detail
+        )
     }
 
     /// Hand the store the folder once all three reads have returned a value
@@ -629,7 +657,8 @@ final class DesktopSubscriptions {
         let invalidSelectionObservation = InvalidCandidateSelectionObservation(
             appHandle: appHandle,
             importStore: importStore,
-            uiStore: uiStore
+            uiStore: uiStore,
+            bugReporter: bugReporter
         )
         let list = appHandle.importList()
         let importSelection = ImportSelection(
