@@ -5,6 +5,7 @@
 
 use super::cover_art::CoverChoice;
 use super::folder_scanner::FolderCandidate;
+#[cfg(any(test, feature = "test-utils"))]
 use super::mapping::MappingTable;
 use super::triage::{CandidateLiveState, TriageImportStatus};
 use super::types::{MetadataProvenance, RawReleaseEdit, ReleaseLink};

@@ -8,8 +8,7 @@
 use super::listed::ListedColumns;
 use super::*;
 use crate::candidate_detail::{
-    CandidateDraftPane, CandidateImportStatus, CandidatePanePlacement, CandidateStage,
-    ImportCandidateHead,
+    CandidateImportStatus, CandidatePanePlacement, CandidateStage, ImportCandidateHead,
 };
 use crate::tables::import_state::fragments::PickedLibraryStatus;
 use crate::triage::CandidateLiveState;
@@ -358,7 +357,10 @@ impl ImportTables {
     pub(crate) async fn load_pane_reads(
         &self,
         key: &crate::CandidateKey,
-    ) -> Result<(Option<ImportCandidateHead>, Option<CandidateDraftPane>), crate::ImportError> {
+    ) -> Result<
+        (Option<ImportCandidateHead>, Option<crate::candidate_detail::CandidateDraftPane>),
+        crate::ImportError,
+    > {
         let request = Some(key.clone());
         let (head, summary, artists, tracks, files, images, album, left_out) = self
             .store
@@ -377,7 +379,7 @@ impl ImportTables {
             .await?;
         let draft = match summary_of(summary)? {
             None => None,
-            Some(summary) => Some(CandidateDraftPane {
+            Some(summary) => Some(crate::candidate_detail::CandidateDraftPane {
                 album: filed_album_of(album)?.ok_or_else(|| {
                     DbError::unreadable(format!("the album of {key}"), None::<String>)
                 })?,

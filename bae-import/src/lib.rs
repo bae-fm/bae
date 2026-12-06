@@ -7,6 +7,11 @@
 // one. The pipeline (scanning, transcoding, identification), the import tables
 // a phone's library does not hold, and the release-edit model are each gated on
 // `desktop` all the same; only `error`, `session` and `types` carry no gate.
+// The pane's SQL names bae-playback's preview row (`PreviewedWindow`), so the
+// crate links with no Rust path naming it.
+#[cfg(desktop)]
+extern crate bae_playback as _;
+
 #[cfg(desktop)]
 pub mod apply_steps;
 #[cfg(desktop)]
