@@ -60,6 +60,25 @@ struct ReorderDragStepTests {
         )
     }
 
+    /// Presses `y` points down the hosted view and moves the pointer ten
+    /// points further down. The press and each move come in turns of their
+    /// own, as the window server gives them: the gesture recognizes a drag
+    /// from the moves that follow the press.
+    private func startDrag(
+        at y: CGFloat,
+        in window: NSWindow,
+        host: NSView
+    ) async throws {
+        try HostedInput.pressed(at: point(y, in: host), in: window)
+        for moved in [CGFloat(5), 10] {
+            try await HostedResize.rest(window)
+            try HostedInput.dragged(
+                to: point(y + moved, in: host),
+                in: window
+            )
+        }
+    }
+
     @Test("the queue's floating row follows the pointer with no body run")
     func queueFloatingRowFollowsInAppKit() async throws {
         let items = Array(PreviewData.queueEntries.prefix(5))
@@ -140,9 +159,7 @@ struct ReorderDragStepTests {
             // drop gap stays where it is.
             let grab = MacTrackRow.listedHeight * 1.5
             let atRest = recorder.count(of: .playlistListBody)
-            try HostedInput.pressed(at: point(grab, in: host), in: window)
-            try HostedInput.dragged(to: point(grab + 10, in: host), in: window)
-            // The gesture's change reaches the list in a later turn.
+            try await startDrag(at: grab, in: window, host: host)
             try await Wait.until("the list to take the drag") {
                 recorder.count(of: .playlistListBody) > atRest
             }
