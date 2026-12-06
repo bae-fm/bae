@@ -71,7 +71,10 @@ extension ShotScene {
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
-        shot.library = Library(workDetail: { work }, canCreatePlaylist: { canCreate })
+        shot.library = Library(
+            workDetail: { work },
+            playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
+        )
         shot.playing()
         return shot.stage(
             WorkPageContainer(
