@@ -19,49 +19,42 @@ struct ImportOnlineMetadataBrowser: View {
     private var settingsNavigation
 
     var body: some View {
-        if importStore.candidate(forKey: candidateKey) != nil {
-            CandidateRuntimeReader(key: candidateKey) { shownKey, read in
-                // The previous candidate's pane stays until this one's reads
-                // answer, with that candidate's own actions.
-                if let candidate = importStore.candidate(forKey: shownKey) {
-                    ImportSearchFlow.buildSearchPane(
-                        services: ImportSearchFlow.ImportServices(
-                            importer: importer,
-                            importStore: importStore
-                        ),
-                        input: ImportSearchFlow.SearchPaneInput(
-                            candidate: candidate,
-                            key: shownKey,
-                            read: read,
-                            openSection: candidate.panePosition
-                                .findOnlineSection,
-                            onOpenSection: {
-                                onMovePane(.openSection($0))
-                            },
-                            onKeepOwnDraft: { keepOwnDraft(shownKey) },
-                            onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
-                            onCancelIdentification: {
-                                cancelIdentification(shownKey)
-                            }
-                        ),
-                        openSettings: {
-                            settingsNavigation.open(
-                                .importing,
-                                present: { openSettings() }
-                            )
+        if let candidate = importStore.candidate(forKey: candidateKey) {
+            CandidateRuntimeReader(key: candidateKey) { read in
+                ImportSearchFlow.buildSearchPane(
+                    services: ImportSearchFlow.ImportServices(
+                        importer: importer,
+                        importStore: importStore
+                    ),
+                    input: ImportSearchFlow.SearchPaneInput(
+                        candidate: candidate,
+                        key: candidateKey,
+                        read: read,
+                        openSection: candidate.panePosition.findOnlineSection,
+                        onOpenSection: {
+                            onMovePane(.openSection($0))
                         },
-                        onBack: { onMovePane(.back) },
-                        onSelect: { pressing in
-                            ImportSearchFlow.applyMetadata(
-                                importer: importer,
-                                importStore: importStore,
-                                endEditing: endEditing,
-                                key: shownKey,
-                                application: .pick(pressing.link)
-                            )
-                        }
-                    )
-                }
+                        onKeepOwnDraft: keepOwnDraft,
+                        onLinkSharedAlbum: linkSharedAlbum,
+                        onCancelIdentification: cancelIdentification
+                    ),
+                    openSettings: {
+                        settingsNavigation.open(
+                            .importing,
+                            present: { openSettings() }
+                        )
+                    },
+                    onBack: { onMovePane(.back) },
+                    onSelect: { pressing in
+                        ImportSearchFlow.applyMetadata(
+                            importer: importer,
+                            importStore: importStore,
+                            endEditing: endEditing,
+                            key: candidateKey,
+                            application: .pick(pressing.link)
+                        )
+                    }
+                )
             }
             .frame(maxWidth: .infinity)
             .card()
@@ -71,7 +64,7 @@ struct ImportOnlineMetadataBrowser: View {
     /// Keep the candidate's own draft over what its lookup offered, and go
     /// back to the draft once core holds it. Its failure is stated on the
     /// pane, from what core stored.
-    private func keepOwnDraft(_ candidateKey: Data) {
+    private func keepOwnDraft() {
         Task { @MainActor in
             await endEditing()
             do {
@@ -87,7 +80,7 @@ struct ImportOnlineMetadataBrowser: View {
 
     /// Take the candidate off the identification queue, and go back to the
     /// draft once it is off, as Back does.
-    private func cancelIdentification(_ candidateKey: Data) {
+    private func cancelIdentification() {
         Task { @MainActor in
             do {
                 try await importer.cancelCandidateIdentification(candidateKey)
@@ -101,7 +94,7 @@ struct ImportOnlineMetadataBrowser: View {
     /// Link the candidate to the album the offered pressings are of, its
     /// pressing unknown, and go back to the draft once core holds it. Its
     /// failure is stated on the pane, from what core stored.
-    private func linkSharedAlbum(_ candidateKey: Data) {
+    private func linkSharedAlbum() {
         Task { @MainActor in
             await endEditing()
             do {

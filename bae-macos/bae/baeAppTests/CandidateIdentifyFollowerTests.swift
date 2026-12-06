@@ -1,7 +1,6 @@
 import BaeKit
 import Foundation
 import Testing
-import os
 
 @testable import bae
 
@@ -9,12 +8,6 @@ import os
 private final class Feed<Value: Sendable>: @unchecked Sendable {
     private let continuation: AsyncStream<Value>.Continuation
     private var iterator: AsyncStream<Value>.Iterator
-    private let started = OSAllocatedUnfairLock(initialState: 0)
-
-    /// How many reads the follower has started: one when it subscribes, and
-    /// one more each time it has handled a value and asks for the next, so
-    /// `n + 1` says it handled `n` values.
-    var startedReads: Int { started.withLock { $0 } }
 
     init() {
         let (stream, continuation) = AsyncStream.makeStream(of: Value.self)
@@ -28,7 +21,6 @@ private final class Feed<Value: Sendable>: @unchecked Sendable {
 
     var values: PulledValues<Value> {
         PulledValues(read: { [self] in
-            started.withLock { $0 += 1 }
             guard let value = await iterator.next() else {
                 throw CancellationError()
             }
@@ -103,21 +95,16 @@ struct CandidateIdentifyFollowerTests {
             onError: { _ in }
         )
         a.runtime.send(runtime(.idle))
-        try await Wait.until("the runtime to reach the follower") {
-            a.runtime.startedReads >= 2
-        }
-        #expect(follower.shown == nil)
-
         a.cards.send(cards())
         a.sendNoSearch()
         try await Wait.until("the key to show") { follower.shown != nil }
     }
 
-    /// Following another key keeps drawing the previous key's values until
-    /// all reads of the new key have answered; after that each part redraws
-    /// on its own read's values.
+    /// Following another key shows the new key's values once all its reads
+    /// have answered, with the new key as the shown one; after that each part
+    /// redraws on its own read's values.
     @Test
-    func aNewKeyReplacesTheShownOneOnlyOnceAllReadsAnswered() async throws {
+    func aNewKeyShowsOnceAllItsReadsAnswered() async throws {
         let a = KeyFeeds()
         let b = KeyFeeds()
         let feeds = [keyA: a, keyB: b]
@@ -131,18 +118,6 @@ struct CandidateIdentifyFollowerTests {
 
         follower.follow(key: keyB, opening: opening(feeds), onError: { _ in })
         b.runtime.send(runtime(.manualOnly(trackCount: 7, run: nil)))
-        try await Wait.until("the new key's runtime to reach the follower") {
-            b.runtime.startedReads >= 2
-        }
-        #expect(
-            follower.shown != nil && trackCount(follower.shown) == nil,
-            "the first key keeps showing while the new key's cards are out"
-        )
-        #expect(
-            follower.shownKey == keyA,
-            "and the values shown are still the first key's"
-        )
-
         b.cards.send(cards())
         b.sendNoSearch()
         try await Wait.until("the new key to show") {

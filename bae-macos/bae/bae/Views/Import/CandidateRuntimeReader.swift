@@ -107,14 +107,15 @@ struct CandidateIdentifyOpening {
     }
 }
 
-/// Follows the five reads of one key. A pane keeps drawing the previous key's
-/// values until all five reads of the new key have delivered, then draws the
-/// new key's together; after that each part redraws as its own read delivers.
+/// Follows the five reads of one key. It shows the key's values together once
+/// all five reads have delivered, and the previous key's until then, with the
+/// key they are of in `shownKey`; after that each part redraws as its own read
+/// delivers. A reader draws only the values of its own key.
 @MainActor
 @Observable
 final class CandidateIdentifyFollower {
-    /// What the pane draws: the followed key's values once all of its reads
-    /// have delivered, until then the previous key's.
+    /// The followed key's values once all of its reads have delivered, until
+    /// then the previous key's.
     private(set) var shown: CandidateIdentifyRead?
 
     /// The key `shown` is of; `nil` until a key has shown.
@@ -213,10 +214,9 @@ final class CandidateIdentifyFollower {
 /// which only a native bar reads.
 struct CandidateRuntimeReader<Content: View>: View {
     let key: Data
-    /// What to draw: the key whose values these are, which is the previous
-    /// key's until the new key has shown, and its values.
+    /// What to draw: the key's values, `nil` until its reads have answered.
     @ViewBuilder
-    let content: (Data, CandidateIdentifyRead?) -> Content
+    let content: (CandidateIdentifyRead?) -> Content
 
     @Environment(\.heldCandidateIdentify)
     private var held
@@ -230,11 +230,11 @@ struct CandidateRuntimeReader<Content: View>: View {
 
     var body: some View {
         if let held {
-            content(key, held[key])
+            content(held[key])
         }
         else {
             VStack(spacing: 0) {
-                content(follower.shownKey ?? key, follower.shown)
+                content(follower.shownKey == key ? follower.shown : nil)
             }
             .task(id: key) {
                 follower.follow(
