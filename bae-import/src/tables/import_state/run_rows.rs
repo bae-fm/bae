@@ -402,7 +402,7 @@ impl ImportTables {
     ) -> coven::LiveQuery<bae_identify::MatchCards, bae_store::DbError> {
         self.store
             .subscribe(super::identify_state_rows::CandidateCardRowsParams { key: key.clone() })
-            .process(|rows| super::cards_read::candidate_cards_of(rows))
+            .process(super::cards_read::candidate_cards_of)
     }
 
     /// Start `run` from `key`'s wait for `files`, with `state` as the first
