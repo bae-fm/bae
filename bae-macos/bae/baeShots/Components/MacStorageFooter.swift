@@ -82,8 +82,11 @@ extension ShotScene {
                     outbox: streams.outbox
                 )
             ) {
-                fixture.storageManagerStore.list?.count != nil
-                    && fixture.storageManagerStore.queues != nil
+                let store = fixture.storageManagerStore
+                return store.list?.count != nil
+                    && store.uploadQueue == queues.uploads
+                    && store.downloadQueue == queues.downloads
+                    && store.outputQueue == queues.outputs
             }
         }
     }
