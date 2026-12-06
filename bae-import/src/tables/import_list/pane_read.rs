@@ -55,15 +55,13 @@ coven::fragment!(
 coven::fragment!(
     PaneHeadRows with keys(candidate_key BLOB),
     r#"
-    SELECT listed.*, scan.*, identity.*, grouping.*, standing.*, imported.*, signals.*, stated.*,
+    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*, signals.*, stated.*,
            failure.*, pane_failure.*
     FROM keys
     JOIN @crate::tables::import_list::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
         ON listed.listed_key = keys.candidate_key
     LEFT JOIN @crate::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
         AS scan ON scan.path = keys.candidate_key
-    LEFT JOIN @crate::tables::folder_scans::row_fragments::ScannedAudioIdentity(
-        keys: (SELECT * FROM keys)) AS identity ON identity.identity_key = keys.candidate_key
     LEFT JOIN @crate::tables::release_groupings::fragments::GroupingOfCandidate(
         keys: (SELECT * FROM keys)) AS grouping ON grouping.grouping_of_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))

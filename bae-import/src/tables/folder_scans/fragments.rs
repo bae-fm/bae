@@ -38,6 +38,7 @@ coven::fragment!(
         file_root: Vec<u8>,
         scope: String,
         file_edit_revision: i64,
+        file_metadata_identity: Option<String>,
         grouping_key: Option<crate::CandidateKey>,
         files: String,
         parts: String,
@@ -55,7 +56,7 @@ coven::fragment!(
     SELECT candidate.watched_folder_path, candidate.path, candidate.generation,
         candidate.kind, candidate.source_kind, candidate.name, candidate.relative_folder,
         candidate.folder, candidate.file_root, candidate.scope, candidate.file_edit_revision,
-        candidate.grouping_key,(
+        candidate.file_metadata_identity, candidate.grouping_key,(
             SELECT json_group_array(json_object('relative_path', file.relative_path,
                 'absolute_path', hex(file.absolute_path), 'size', file.size,
                 'modified_at_ns', file.modified_at_ns, 'audio_content_type',

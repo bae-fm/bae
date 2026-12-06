@@ -31,7 +31,6 @@ impl ImportCandidateHead {
         let PaneHeadRows {
             listed,
             scan,
-            identity,
             grouping,
             standing,
             imported,
@@ -48,18 +47,16 @@ impl ImportCandidateHead {
             DbError::unreadable("the part count of a listed candidate", error.to_string())
         })?;
         let listed_columns = ListedColumns::of(&listed)?;
-        let entry = release_groupings::CandidateEntry::of(
-            scan.ok_or_else(unlisted)?,
-            grouping,
-            standing,
-            imported.clone(),
-        )?
-        .ok_or_else(unlisted)?;
+        let scan = scan.ok_or_else(unlisted)?;
+        let file_metadata_identity = scan
+            .file_metadata_identity
+            .clone()
+            .ok_or_else(|| broken("has no fingerprint of its audio"))?;
+        let entry =
+            release_groupings::CandidateEntry::of(scan, grouping, standing, imported.clone())?
+                .ok_or_else(unlisted)?;
         let actionable = entry.actionable();
         let stated = stated.ok_or_else(|| broken("states no folder check"))?;
-        let file_metadata_identity = identity
-            .ok_or_else(|| broken("has no fingerprint of its audio"))?
-            .file_metadata_identity;
         let listed = listed_columns.listed(&key)?;
         let importing = entry.runtime.importing();
         let imported = imported.map(|imported| {

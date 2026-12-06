@@ -278,17 +278,3 @@ coven::fragment!(
     SELECT NULL, NULL, NULL, anchored.grouping_key FROM anchored
 "#
 );
-
-// The fingerprint of the audio files of each candidate of `keys` that the scans
-// hold as a release, which the scan stored.
-coven::fragment!(
-    ScannedAudioIdentity with keys(candidate_key BLOB) {
-        identity_key: crate::CandidateKey,
-        file_metadata_identity: String
-    },
-    r#"
-    SELECT scan.path AS identity_key, scan.file_metadata_identity
-    FROM keys
-    JOIN scan_candidate AS scan ON scan.path = keys.candidate_key
-    WHERE scan.file_metadata_identity IS NOT NULL
-"#);
