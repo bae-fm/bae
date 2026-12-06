@@ -1,32 +1,5 @@
 use super::super::*;
 
-impl BridgeFileInfo {
-    fn from_core(file: &bae_import::PaneFile) -> Self {
-        BridgeFileInfo {
-            name: file.name.clone(),
-            size: file.size,
-            file_name: file.file_name.clone(),
-            audio_format: file.audio_format.clone().map(BridgeAudioFormat::from_core),
-        }
-    }
-}
-
-impl BridgeCandidateFile {
-    fn from_core(entry: bae_import::PaneFile) -> Self {
-        use bae_import::PaneFileRole;
-        let file = BridgeFileInfo::from_core(&entry);
-        let role = match entry.role {
-            PaneFileRole::Audio => BridgeFileRole::Audio,
-            PaneFileRole::TrackSheet { track_count } => BridgeFileRole::TrackSheet { track_count },
-            PaneFileRole::Artwork => BridgeFileRole::Artwork,
-            PaneFileRole::DamagedImage => BridgeFileRole::DamagedImage,
-            PaneFileRole::Document => BridgeFileRole::Document,
-            PaneFileRole::Other => BridgeFileRole::Other,
-        };
-        BridgeCandidateFile { file, role }
-    }
-}
-
 mirror_enum! {
     BridgeSheetBindingOffer = bae_import::folder_scanner::SheetBindingOffer,
     from_core: pub(crate) fn,
@@ -47,25 +20,6 @@ mirror_struct! {
         bound: (opt BridgeMappingContainer),
         options: (each BridgeSheetBindingOption),
     },
-}
-
-impl BridgeCandidateFiles {
-    /// Builds the pane's file list from core's files, cover files and audio
-    /// summary, and keeps the identity of the audio files whose tags a
-    /// file-metadata preview reads.
-    pub(crate) fn from_core(
-        file_metadata_identity: String,
-        files: Vec<bae_import::PaneFile>,
-        cover_files: Vec<bae_import::PaneFile>,
-        source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
-    ) -> Self {
-        BridgeCandidateFiles {
-            file_metadata_identity,
-            cover_files: cover_files.into_iter().map(BridgeCandidateFile::from_core).collect(),
-            files: files.into_iter().map(BridgeCandidateFile::from_core).collect(),
-            source_audio: source_audio.map(BridgeSourceAudioSummary::from_core),
-        }
-    }
 }
 
 impl BridgePressingEdit {
@@ -278,17 +232,5 @@ mirror_enum! {
     variants: {
         File(file: (BridgeMappingFile)),
         Sheet(sheet: (BridgeSheetGroup)),
-    },
-}
-
-mirror_struct! {
-    BridgeMappingTable = bae_import::MappingTable,
-    from_core: pub(crate) fn,
-    fields: {
-        images: (opt each BridgeMappingImage),
-        track_sides: (opt each BridgeTrackTableSide),
-        files: (opt each BridgeMappingFileRow),
-        track_count,
-        untitled_track_count,
     },
 }

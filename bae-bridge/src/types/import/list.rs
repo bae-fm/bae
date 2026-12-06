@@ -249,11 +249,12 @@ pub struct BridgeScanningFolder {
     pub found: u64,
 }
 
-/// Where one candidate stands as the pane reads it: the folder with its
-/// files, what the queue makes of it, where the queue places it, what runs
-/// for it, where its import stands, and where the pane opens, or the release
-/// this device imported from it. The candidate's draft is the pane's other
-/// read, [`BridgeCandidateDraftPane`].
+/// Where one candidate stands as the pane reads it: the folder, what the
+/// queue makes of it, where the queue places it, what runs for it, where its
+/// import stands, and where the pane opens, or the release this device
+/// imported from it. The candidate's draft is the pane's other reads, one for
+/// each thing the pane shows of it, [`BridgeCandidateDraftSummary`] and the
+/// records the other reads return.
 ///
 /// The pane holds no copy of any of it. Every control writes, and the next
 /// value of this record is what redraws.
@@ -297,13 +298,10 @@ pub enum BridgeCandidateStage {
         /// there.
         opens_on: BridgeMetadataPresentation,
     },
-    Imported {
-        release: BridgeImportedRelease,
-        /// The folder's images, read from its scan: the gallery beside the
-        /// library release, whose editor lists the release's files; `None`
-        /// when the folder holds no image.
-        images: Option<Vec<crate::types::BridgeMappingImage>>,
-    },
+    /// The folder's images, which the pane's images read returns, are the
+    /// gallery beside the library release, whose editor lists the release's
+    /// files.
+    Imported { release: BridgeImportedRelease },
 }
 
 /// The folder's audio files no draft track reads, in the folder's order.
@@ -314,13 +312,13 @@ pub struct BridgeLeftOutAudio {
     pub files: Vec<String>,
 }
 
-/// A candidate's draft and what goes with it, as its pane draws them.
+/// What a candidate's pane summarizes of its draft: the pane's summary read.
+/// The album artists, the track table, the files, the images, the album an
+/// import files under and the audio it leaves out are reads of their own.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCandidateDraftPane {
+pub struct BridgeCandidateDraftSummary {
     /// Whether the picked release is already in the library.
     pub picked_library_status: Option<BridgeLibraryStatus>,
-    /// The library album an import of it files under.
-    pub album: BridgeDraftAlbum,
     /// The candidate's one editable metadata draft.
     pub metadata_draft: BridgeRawReleaseEdit,
     /// The media and Discogs details the draft's pressing Add menus offer.
@@ -328,10 +326,6 @@ pub struct BridgeCandidateDraftPane {
     /// What the pane's summary states of the draft's release; `None` for a
     /// draft read from the files' own tags.
     pub release_lines: Option<BridgeDraftReleaseLines>,
-    /// The draft's album artists, each with how it stands to the library, as
-    /// the pane's live read found them; each mapping row carries its track's
-    /// own. `None` when the draft names no album artist.
-    pub album_people: Option<crate::types::BridgeArtistField>,
     /// Whether the draft contains no authored or sourced metadata.
     pub metadata_draft_is_blank: bool,
     /// Where the current draft began, absent for direct entry and after clear.
@@ -339,18 +333,41 @@ pub struct BridgeCandidateDraftPane {
     /// What the candidate is linked to in the catalogs — a pressing, or an
     /// album whose pressing is unknown — which Unlink clears.
     pub release_link: Option<crate::types::BridgeReleaseLink>,
-    /// Every source unit the folder offers, with the track committing makes of
-    /// it. Every audio row awaits a pick until there is one.
-    pub mapping: BridgeMappingTable,
-    /// The audio an import of the draft leaves out, which the pane warns of;
-    /// `None` where it takes all the folder's audio.
-    pub left_out_audio: Option<BridgeLeftOutAudio>,
     /// The cover this candidate commits with.
     pub cover: Option<BridgeCoverChoice>,
+    /// Whether the folder has an image the cover picker offers.
+    pub has_cover_files: bool,
+    /// What the folder's audio is, summarized over its audio files.
+    pub source_audio: Option<crate::types::BridgeSourceAudioSummary>,
+    /// How many tracks the draft holds.
+    pub track_count: u32,
+    /// How many of them nobody has named yet. Committing anyway titles each
+    /// after its file.
+    pub untitled_track_count: u32,
     /// Every catalog the linked release is described in, in the order
     /// surfaces list catalogs; `None` for a candidate linked to no release or
     /// one nothing can act on.
     pub records: Option<Vec<crate::types::BridgeReleaseRecord>>,
+}
+
+/// The draft's tracks on the track table's sides, as the pane's track table
+/// read returns them.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeCandidateTracks {
+    pub sides: Vec<crate::types::BridgeTrackTableSide>,
+}
+
+/// The files of the candidate's folder that no track of its draft plays from,
+/// in the folder's order, with each CUE sheet that carves no track.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeCandidateUnplayedFiles {
+    pub rows: Vec<crate::types::BridgeMappingFileRow>,
+}
+
+/// The images of the candidate's folder, in the folder's order.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeCandidateImages {
+    pub images: Vec<crate::types::BridgeMappingImage>,
 }
 
 /// What the import pane's summary states of a draft's release: the parts of

@@ -24,12 +24,13 @@
 mod actions;
 pub(crate) mod fragments;
 mod pane_read;
+pub(crate) mod part_fragments;
 mod person_standings;
 mod row_columns;
 pub mod row_fragments;
 mod top_reads;
 mod window_reads;
-pub(crate) use person_standings::{artist_field_of_json, ArtistFieldJson};
+pub(crate) use person_standings::artist_field_of_json;
 mod counts;
 mod folder_images;
 mod follows_candidates;
@@ -42,12 +43,12 @@ mod listed;
 mod listed_candidates;
 mod mapping_rows;
 mod pane;
-pub(crate) mod pane_files;
 mod placement;
 mod read;
 mod search;
 mod selection;
 pub mod summary;
+pub(crate) mod supported_cover;
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_reads;
 mod window;

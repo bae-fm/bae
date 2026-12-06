@@ -162,15 +162,15 @@ async fn the_pane_counts_and_summarizes_the_folder_s_files() {
         .unwrap()
         .expect("the scanned candidate has a pane");
 
-    let files = &detail.files;
-    assert_eq!(files.track_count, 2);
-    // The mapping statement sums the two five-second tracks.
+    let draft = detail.draft().expect("the candidate holds a draft");
+    assert_eq!(draft.track_count, 2);
+    // The tally sums the two five-second tracks.
     assert_eq!(
-        pane_draft(&db, &candidate).await.release_lines.and_then(|lines| lines.length),
+        draft.release_lines.as_ref().and_then(|lines| lines.length),
         bae_util::duration::DurationUnits::from_millis(10_000)
     );
     assert_eq!(
-        files.source_audio,
+        draft.source_audio,
         Some(bae_records::source_audio::SourceAudioSummary::Uniform {
             descriptor: bae_records::source_audio::SourceAudioDescriptor {
                 layout: bae_records::source_audio::SourceAudioLayout::File,
@@ -184,23 +184,32 @@ async fn the_pane_counts_and_summarizes_the_folder_s_files() {
             },
         })
     );
+    // The folder has images the cover picker can show.
+    assert!(draft.has_cover_files);
     assert_eq!(
-        files.cover_files.iter().map(|file| file.name.as_str()).collect::<Vec<_>>(),
-        vec!["cover.jpg", "scan.webp"]
-    );
-    assert_eq!(
-        files.images.iter().flatten().map(|image| image.file_id.as_str()).collect::<Vec<_>>(),
+        draft
+            .mapping
+            .images
+            .iter()
+            .flatten()
+            .map(|image| image.file_id.as_str())
+            .collect::<Vec<_>>(),
         vec!["booklet.bmp", "cover.jpg", "drawing.svg", "scan.webp"]
     );
-    // Every image keeps its role, whether or not a picker can show it.
-    let images = files
+    // The files no track plays from are the images the picker cannot show and
+    // the document; the audio and the images the gallery shows are not among
+    // them.
+    let unplayed = draft
+        .mapping
         .files
         .iter()
-        .filter(|file| file.role == crate::PaneFileRole::Artwork)
-        .map(|file| file.name.as_str())
+        .flatten()
+        .map(|row| match row {
+            crate::MappingFileRow::File(file) => file.file_id.as_str(),
+            crate::MappingFileRow::Sheet(sheet) => sheet.sheet_id.as_str(),
+        })
         .collect::<Vec<_>>();
-    assert_eq!(images, vec!["booklet.bmp", "cover.jpg", "drawing.svg", "scan.webp"]);
-    assert_eq!(files.files.len(), 7);
+    assert_eq!(unplayed, vec!["booklet.bmp", "drawing.svg", "notes.txt"]);
 }
 
 /// The pane summarizes a folder whose audio files disagree by naming each
@@ -254,7 +263,7 @@ async fn the_pane_summarizes_audio_files_that_disagree() {
 
     use bae_records::source_audio::{SourceAudioDifference, SourceAudioSummary};
     assert_eq!(
-        detail.files.source_audio,
+        detail.draft().expect("the candidate holds a draft").source_audio,
         Some(SourceAudioSummary::Mixed {
             differences: vec![
                 SourceAudioDifference::Codec {

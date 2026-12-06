@@ -1962,22 +1962,21 @@ The pane reads its one candidate's rows by the candidate's
 key, and every read of one candidate's state, draft or preparation finds the
 candidate by its key or its content hash, so how long one takes does not grow
 with how many candidates the queue contains.
-The pane shows two concerns, and it reads each with its own live query and one
-composed statement, set to the selected key. The head reads where the
-candidate stands, and the draft reads what an import files under. A write
-reruns only the read whose rows it changes. The pane draws a newly selected
-candidate once both reads have returned a value for its key, and keeps drawing
-the previous candidate until then. After that each part redraws on its own
-read's values.
+The pane reads its candidate with eight live queries, each its own and each set
+to the selected key: the head, which reads where the candidate stands, and seven
+reads of what an import files under, one for each thing the pane draws of the
+draft. A write reruns only the reads whose rows it changes. The pane draws a
+newly selected candidate once every read has returned a value for its key, and
+keeps drawing the previous candidate until then. After that each part redraws
+on its own read's values.
 
 The head's statement returns one row for the key, or none when the import list
 lists no candidate there. The statement returns each of these values, and
 computes the folder check and where the pane opens, and the app draws them as
 they come:
 
-- the folder's files, with the track count and the audio summary that the
-  statement computes over the scan's rows, and how many folders its files come
-  from;
+- how many folders the candidate's files come from; the files themselves, the
+  track count and the audio summary are the draft's reads', not the head's;
 - whether the person skipped the candidate, and whether anything can act on it;
 - where the import list places the candidate, and, for a Pending candidate,
   the check against the folder that its found release failed, with the rate of
@@ -1992,15 +1991,37 @@ they come:
   person, the draft otherwise);
 - the signals identification settled on.
 
-The draft's statement returns one row for the key, none when the import list
-lists no candidate there, and no draft for a candidate this device imported a
-release from. It returns the draft, its cover choice, its track table with
-each row's draft track, what the library contains for the draft's credits, the
-covers the picker offers, the linked release's library status and the album an
-import files under, and, while the candidate can be acted on and is linked,
-the catalogs that describe the linked release. The statement for the records
-and the covers returns none unless the candidate's state is current for the
-scan.
+Each of the draft's seven reads returns nothing for a key the import list lists
+no candidate at, and, except the images read, nothing for a candidate this
+device imported a release from. Each returns either one row or one row for each
+entry of a list, in the order the pane draws them, and the app draws the rows
+as they come:
+
+- Summary: one row with the draft's album values and pressing, whether the
+  draft is blank, where it was read from, the release the candidate is linked
+  to, the picked release's status in the library, the cover choice, whether the
+  folder has artwork the cover picker offers, the audio line over the folder's
+  audio files, how many tracks the draft holds, how many of them nobody has
+  named, and how long they play together, and, while the candidate can be acted
+  on and is linked, the catalogs that describe the linked release. The
+  statement for the records and the covers returns none unless the candidate's
+  state is current for the scan. The core words the pressing's offers and the
+  release lines from this row.
+- Album artists: one row, the draft's album artists, each with what the library
+  contains for its credits; none when the draft names no album artist.
+- Track table: one row for each track of the draft, in the draft's order, with
+  the track's own artists, whether the album names an artist, the caption of the
+  CUE sheet that carves it, and whether the second player plays its audio. The
+  core groups consecutive rows into sides and runs.
+- Files: one row for each file of the folder that no track plays from, in the
+  folder's order, each CUE sheet that carves no track of the draft with its
+  caption.
+- Images: one row for each image of the folder, in the folder's order, for the
+  Found pane and for the gallery of a candidate this device imported.
+- Filed album: one row, the album an import of the draft files under.
+- Left-out audio: one row per file, in folder order, for each audio file that no
+  track of the draft reads.
+
 Each statement binds only the selected key and finds the candidate's scan row,
 and the content hash the scan stored, by that key, never by a value another
 statement returned. Each statement is a fragment over a relation of candidate
@@ -3209,9 +3230,10 @@ playback and resumes it when it ends, and in a library release's editor by
 playing the release from that track. While the second player holds the audio a
 Found row plays, playing or paused, the row is highlighted and its button
 stops that player. An audio file that a broken folder's pane lists shows the
-same on its own button. The pane's query reads which audio the second player
-holds from `playback_now` (§9.4) and marks that row, so the app compares
-nothing. In a Found folder's pane, the table also
+same on its own button. The track table's read reads which audio the second
+player holds from `playback_now` (§9.4) and marks that row in a column of its
+own, so the app compares nothing, and starting or stopping a preview reruns
+only that read. In a Found folder's pane, the table also
 counts the tracks nobody has named yet, and the action row states that count
 beside Import without blocking it: importing titles each of them after its
 file.

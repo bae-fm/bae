@@ -423,15 +423,16 @@ async fn a_verdict_from_another_revision_does_not_resume() {
     assert_eq!(detail.resumed_identify_state, bae_identify::IdentifyStateView::Idle);
 }
 
-/// One read of the pane runs its two statements, the head and the draft.
+/// One read of the pane runs its eight statements: the head, and one for each
+/// part of the draft.
 #[tokio::test]
-async fn a_read_of_the_pane_runs_two_statements() {
+async fn a_read_of_the_pane_runs_eight_statements() {
     let lib = Library::new().await;
     lib.run(lib.scan("release")).await;
     let tables = crate::tables::ImportTables::new(lib.db.clone());
     let counter = lib.db.track_work_for_test().await.unwrap();
     tables.load_pane_reads(&lib.key("release")).await.unwrap();
-    assert_eq!(counter.take().app_read_statements, 2);
+    assert_eq!(counter.take().app_read_statements, 8);
 }
 
 /// The pane of a candidate its import put in the library is placed Done, which
@@ -458,8 +459,11 @@ async fn the_pane_of_an_imported_candidate_is_placed_done() {
 
     lib.run(lib.imported("release", "2026-01-01T00:00:00Z")).await;
     let (release_id, album_id) = (lib.release_id("release"), lib.album_id("release"));
-    let done = detail(db.clone(), key).await;
+    let done = detail(db.clone(), key.clone()).await;
     assert_eq!(done.placement, crate::CandidatePanePlacement::Done);
+    let (_, draft) =
+        crate::tables::ImportTables::new(db.clone()).load_pane_reads(&key).await.unwrap();
+    assert!(draft.is_none(), "an imported candidate's draft reads return no draft");
     assert_eq!(
         done.import_status,
         Some(crate::CandidateImportStatus::Complete {

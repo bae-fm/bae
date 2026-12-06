@@ -18,14 +18,14 @@ use bae_records::{LibraryCheck, LibraryStatus};
 // Each candidate of `keys`: what automation shows of its scan, grouping,
 // standing, imported release, files, current state, file evidence and verdict
 // cards, its runtime, the library statuses of its stored verdict and of its
-// run in flight, and its draft with its mapping and failure unless this
+// run in flight, and its draft with its tracks and failure unless this
 // device imported a release from it.
 coven::fragment!(
     ListedFolderRows with keys(candidate_key BLOB) { folder_key: crate::CandidateKey },
     r#"
     SELECT keys.candidate_key AS folder_key, scan.*, grouping.*, audio.*, standing.*,
            imported.*, state.*, evidence.*, cards.*, runtime.*, stored_statuses.*,
-           run_statuses.*, draft.*, failure.*, mapping.*
+           run_statuses.*, draft.*, failure.*, tracks.*
     FROM keys
     LEFT JOIN @crate::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
         AS scan ON scan.path = keys.candidate_key
@@ -74,8 +74,25 @@ coven::fragment!(
         AS draft ON imported.imported_key IS NULL AND draft.draft_hash = content.content_hash
     LEFT JOIN @crate::tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))
         AS failure ON imported.imported_key IS NULL AND failure.failure_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_list::fragments::Mapping(keys: (SELECT * FROM keys))
-        AS mapping ON imported.imported_key IS NULL AND mapping.mapping_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_list::listed_candidates::ListedTracks(
+        keys: (SELECT * FROM keys))
+        AS tracks ON imported.imported_key IS NULL AND tracks.tracks_key = keys.candidate_key
+"#);
+
+// The draft tracks of each candidate of `keys`, as the draft stores them, in
+// the draft's order, as one JSON array.
+coven::fragment!(
+    ListedTracks with keys(candidate_key BLOB) {
+        tracks_key: crate::CandidateKey,
+        draft_tracks: Option<String>
+    },
+    r#"
+    SELECT keys.candidate_key AS tracks_key, (
+        SELECT json_group_array(json(track.row_track) ORDER BY track.row_position)
+        FROM @crate::tables::import_list::part_fragments::PaneTrackRows(
+            keys: (SELECT keys.candidate_key AS candidate_key)) AS track
+    ) AS draft_tracks
+    FROM keys
 "#);
 
 // Each placement of `keys` that the list lists as a candidate or as a folder
@@ -240,13 +257,20 @@ impl VerdictStatuses {
 }
 
 /// The summary of a folder's audio that `FolderAudio` computed.
-fn source_audio_of(json: Option<String>) -> Result<Option<SourceAudioSummary>, DbError> {
+pub(super) fn source_audio_of(json: Option<String>) -> Result<Option<SourceAudioSummary>, DbError> {
     let Some(json) = json else {
         return Ok(None);
     };
     SourceAudioSummary::deserialize_stored(&mut serde_json::Deserializer::from_str(&json)).map_err(
         |error| DbError::unreadable_json("the audio summary of a listed folder", &json, error),
     )
+}
+
+/// The draft's tracks that `ListedTracks` returned.
+fn draft_tracks_of(json: String) -> Result<Vec<crate::RawTrackEdit>, DbError> {
+    let stored: Vec<crate::tables::import_state::StoredTrack> = serde_json::from_str(&json)
+        .map_err(|error| DbError::unreadable_json("the draft's tracks", &json, error))?;
+    stored.into_iter().map(|track| Ok(track.track()?.edit.as_edit())).collect()
 }
 
 /// The folder of one row of the list's read.
@@ -276,19 +300,18 @@ fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError>
         }
         None => {
             let draft = rows.draft.ok_or_else(|| unreadable("the draft"))?;
-            let mapping = rows.mapping.and_then(|mapping| mapping.mapping);
-            let mapping = super::mapping_rows::MappingRows::of_document(
-                mapping.ok_or_else(|| unreadable("the mapping"))?,
-            )
-            .read(false, None)?
-            .table;
+            let tracks = draft_tracks_of(
+                rows.tracks
+                    .and_then(|tracks| tracks.draft_tracks)
+                    .ok_or_else(|| unreadable("the draft's tracks"))?,
+            )?;
             let failure = rows
                 .failure
                 .map(|Failure { failure_error, failed_at, .. }| {
                     import_state::failure_of(failure_error, &failed_at)
                 })
                 .transpose()?;
-            Ok((import_state::draft_of(&draft)?, mapping, failure))
+            Ok((import_state::draft_of(&draft)?, tracks, failure))
         }
     };
     let importing = entry.runtime.importing();
@@ -306,12 +329,9 @@ fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError>
             failure.as_ref().map(|failure| &failure.reason),
         ),
     };
-    let draft = stage.ok().map(|(draft, mapping, failure)| ListedDraft {
+    let draft = stage.ok().map(|(draft, tracks, failure)| ListedDraft {
         release_link,
-        edit: crate::RawReleaseEdit {
-            tracks: crate::mapping_tracks(&mapping),
-            ..draft.release_edit()
-        },
+        edit: crate::RawReleaseEdit { tracks, ..draft.release_edit() },
         failure: CandidateImportStatus::shown_failure(importing, failure),
     });
     let runtime =

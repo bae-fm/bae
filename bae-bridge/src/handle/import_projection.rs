@@ -81,12 +81,7 @@ impl crate::types::BridgeWatchedFolderScanStatus {
 }
 
 impl crate::types::BridgeFolderCandidate {
-    pub(super) fn from_core(
-        candidate: bae_import::FolderCandidate,
-        files: crate::types::BridgeCandidateFiles,
-        track_count: u32,
-        skipped: bool,
-    ) -> Self {
+    pub(super) fn from_core(candidate: bae_import::FolderCandidate, skipped: bool) -> Self {
         crate::types::BridgeFolderCandidate {
             parts: candidate
                 .files
@@ -98,8 +93,7 @@ impl crate::types::BridgeFolderCandidate {
             folder_path: coven::path_bytes(&candidate.path),
             source_folder_name: candidate.name.clone(),
             watched_folder_path: coven::path_bytes(&candidate.watched_folder_path),
-            files,
-            track_count,
+            file_metadata_identity: candidate.files.file_metadata_identity(),
             skipped,
         }
     }
@@ -707,7 +701,6 @@ impl crate::types::BridgeImportCandidateHead {
     pub(crate) fn from_core(head: bae_import::ImportCandidateHead) -> Self {
         let bae_import::ImportCandidateHead {
             candidate,
-            files,
             part_count,
             actionable,
             skipped,
@@ -718,42 +711,22 @@ impl crate::types::BridgeImportCandidateHead {
             stage,
         } = head;
         let rate = signals.as_ref().and_then(|signals| signals.origin.not_cd_rate);
-        let bae_import::PaneFiles { files, cover_files, images, track_count, source_audio } = files;
-        #[expect(
-            clippy::read_filter,
-            reason = "kept finding: the candidate's file metadata identity hashes the candidate's audio files, which it filters out of the candidate's files"
-        )]
-        let files = crate::types::BridgeCandidateFiles::from_core(
-            candidate.files.file_metadata_identity(),
-            files,
-            cover_files,
-            source_audio,
-        );
         Self {
-            candidate: crate::types::BridgeFolderCandidate::from_core(
-                candidate,
-                files,
-                track_count,
-                skipped,
-            ),
+            candidate: crate::types::BridgeFolderCandidate::from_core(candidate, skipped),
             part_count,
             actionable,
             placement: crate::types::BridgeCandidatePanePlacement::from_core(placement, rate),
             live: crate::types::BridgeCandidateLiveState::from_core(live),
             import_status: import_status.map(crate::types::BridgeCandidateImportStatus::from_core),
             signals: signals.map(|signals| crate::types::BridgeSignals::from_core(signals.text)),
-            stage: crate::types::BridgeCandidateStage::from_core(stage, images),
+            stage: crate::types::BridgeCandidateStage::from_core(stage),
         }
     }
 }
 
 impl crate::types::BridgeCandidateStage {
-    /// Builds the pane's stage. An imported candidate's gallery shows
-    /// `images`, the images in the candidate's folder.
-    fn from_core(
-        stage: bae_import::CandidateStage,
-        images: Option<Vec<bae_import::MappingImage>>,
-    ) -> Self {
+    /// Builds the pane's stage.
+    fn from_core(stage: bae_import::CandidateStage) -> Self {
         match stage {
             bae_import::CandidateStage::Drafting { failure, pane_failure, opens_on } => {
                 Self::Drafting {
@@ -764,51 +737,75 @@ impl crate::types::BridgeCandidateStage {
                     opens_on: crate::types::BridgeMetadataPresentation::from_core(opens_on),
                 }
             }
-            bae_import::CandidateStage::Imported { release } => Self::Imported {
-                release: crate::types::BridgeImportedRelease::from_core(release),
-                images: mirror_from!(images, (opt each crate::types::BridgeMappingImage)),
-            },
+            bae_import::CandidateStage::Imported { release } => {
+                Self::Imported { release: crate::types::BridgeImportedRelease::from_core(release) }
+            }
         }
     }
 }
 
-impl crate::types::BridgeCandidateDraftPane {
-    pub(crate) fn from_core(draft: bae_import::CandidateDraftPane) -> Self {
-        let bae_import::CandidateDraftPane {
+impl crate::types::BridgeCandidateDraftSummary {
+    pub(crate) fn from_core(summary: bae_import::CandidateDraftSummary) -> Self {
+        let bae_import::CandidateDraftSummary {
             picked_library_status,
-            album,
             metadata_draft,
             pressing_offers,
             release_lines,
-            album_people,
             metadata_draft_is_blank,
             metadata_provenance,
             release_link,
-            mapping,
-            left_out_audio,
             cover,
+            has_cover_files,
+            source_audio,
+            track_count,
+            untitled_track_count,
             records,
-        } = draft;
+        } = summary;
         Self {
             picked_library_status: picked_library_status
                 .map(crate::types::BridgeLibraryStatus::from_core),
-            album: crate::types::BridgeDraftAlbum::from_core(album),
             metadata_draft: crate::types::BridgeRawReleaseEdit::from_core(metadata_draft),
             pressing_offers: crate::types::BridgePressingOffers::from_core(pressing_offers),
             release_lines: release_lines.map(crate::types::BridgeDraftReleaseLines::from_core),
-            album_people: album_people.map(crate::types::BridgeArtistField::from_core),
             metadata_draft_is_blank,
             metadata_provenance: metadata_provenance
                 .map(crate::types::BridgeMetadataProvenance::from_core),
             release_link: release_link.map(crate::types::BridgeReleaseLink::from_core),
-            mapping: crate::types::BridgeMappingTable::from_core(mapping),
-            left_out_audio: left_out_audio.map(|left_out| crate::types::BridgeLeftOutAudio {
-                file_count: left_out.file_count,
-                files: left_out.files,
-            }),
             cover: cover.map(crate::types::BridgeCoverChoice::from_core),
+            has_cover_files,
+            source_audio: source_audio.map(crate::types::BridgeSourceAudioSummary::from_core),
+            track_count,
+            untitled_track_count,
             records: mirror_from!(records, (opt each crate::types::BridgeReleaseRecord)),
         }
+    }
+}
+
+impl crate::types::BridgeCandidateTracks {
+    pub(crate) fn from_core(sides: Vec<bae_import::TrackTableSide>) -> Self {
+        Self {
+            sides: sides.into_iter().map(crate::types::BridgeTrackTableSide::from_core).collect(),
+        }
+    }
+}
+
+impl crate::types::BridgeCandidateUnplayedFiles {
+    pub(crate) fn from_core(rows: Vec<bae_import::MappingFileRow>) -> Self {
+        Self { rows: rows.into_iter().map(crate::types::BridgeMappingFileRow::from_core).collect() }
+    }
+}
+
+impl crate::types::BridgeCandidateImages {
+    pub(crate) fn from_core(images: Vec<bae_import::MappingImage>) -> Self {
+        Self {
+            images: images.into_iter().map(crate::types::BridgeMappingImage::from_core).collect(),
+        }
+    }
+}
+
+impl crate::types::BridgeLeftOutAudio {
+    pub(crate) fn from_core(left_out: bae_import::LeftOutAudio) -> Self {
+        Self { file_count: left_out.file_count, files: left_out.files }
     }
 }
 

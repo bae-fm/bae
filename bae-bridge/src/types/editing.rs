@@ -412,8 +412,8 @@ pub struct BridgeReleaseImage {
 }
 
 /// One side or disc of a release's track table and the runs of rows on it,
-/// headed once: the one shape the import pane's draft and a library
-/// release's editor's draft hand the app. Mirror of bae-import's
+/// headed once: the one shape the import pane's track table and a library
+/// release's editor's tracks hand the app. Mirror of bae-import's
 /// `TrackTableSide`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Record)]
@@ -501,26 +501,6 @@ pub enum BridgeMappingFileRow {
     Sheet {
         sheet: BridgeSheetGroup,
     },
-}
-
-/// The mapping table: every source unit the folder offers, alongside the track
-/// committing makes of it. Mirror of bae-library's `MappingTable`.
-#[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeMappingTable {
-    /// Every image the folder holds, in the scan's authoritative order;
-    /// `None` when it holds none.
-    pub images: Option<Vec<BridgeMappingImage>>,
-    /// The rows that can become release tracks, on the track table's sides;
-    /// `None` when the folder offers no track.
-    pub track_sides: Option<Vec<BridgeTrackTableSide>>,
-    /// The files no track plays from; `None` when there are none.
-    pub files: Option<Vec<BridgeMappingFileRow>>,
-    /// How many track rows the table holds.
-    pub track_count: u32,
-    /// How many track rows nobody has named yet. Committing anyway titles
-    /// each after its file.
-    pub untitled_track_count: u32,
 }
 
 /// One album-level text field of the import pane's metadata form.

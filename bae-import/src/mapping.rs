@@ -131,18 +131,6 @@ pub struct FileAudition {
     pub previewing: bool,
 }
 
-#[cfg(desktop)]
-impl FileAudition {
-    /// The audition of `target` while the preview player holds `previewed`.
-    pub(crate) fn of(
-        target: bae_track_audio::PreviewTarget,
-        previewed: Option<&bae_track_audio::PreviewTarget>,
-    ) -> Self {
-        let previewing = previewed == Some(&target);
-        Self { target, previewing }
-    }
-}
-
 /// A file's audition target as JSON: the file's path and the samples the
 /// target spans. A target records no byte landings, so these three fields
 /// hold all of it.

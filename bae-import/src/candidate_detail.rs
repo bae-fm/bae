@@ -1,7 +1,7 @@
-//! One candidate as its pane shows it, in the two things the pane reads: the
-//! head, where the candidate stands (its folder and files, what identification
-//! and an import say about it, and the stage its live standing puts it at),
-//! and the draft, what it files under.
+//! One candidate as its pane shows it: the head, where the candidate stands
+//! (its folder, what identification and an import say about it, and the stage
+//! its live standing puts it at), and the parts of its draft, what it files
+//! under, which the pane reads one by one.
 
 use super::cover_art::CoverChoice;
 use super::folder_scanner::FolderCandidate;
@@ -11,52 +11,6 @@ use super::types::{MetadataProvenance, RawReleaseEdit, ReleaseLink};
 use super::{ImportFailure, ImportedRelease};
 use bae_identify::signals::PaneSignals;
 use bae_records::LibraryStatus;
-
-/// The candidate's files as its pane lists them. The pane's files statement
-/// (`load_pane_files_on`) reads every fact here from the scan's rows.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PaneFiles {
-    /// Every file of the folder, in release-relative path order.
-    pub files: Vec<PaneFile>,
-    /// The folder's images a cover picker can show, in the same order.
-    pub cover_files: Vec<PaneFile>,
-    /// Every image of the folder, in the same order: the gallery; `None`
-    /// when the folder holds no image.
-    pub images: Option<Vec<super::mapping::MappingImage>>,
-    /// How many tracks the folder holds: its audio units.
-    pub track_count: u32,
-    /// What the folder's audio is, summarized over its audio files; `None`
-    /// for a folder with none.
-    pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
-}
-
-/// One file of the candidate as its pane lists it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct PaneFile {
-    /// The file's path in the release.
-    pub name: String,
-    pub size: u64,
-    pub file_name: String,
-    /// The format of an audio file.
-    pub audio_format: Option<bae_types::audio_format::AudioFormat>,
-    pub role: PaneFileRole,
-}
-
-/// The job the scan proposed for one file, with what the pane states beside
-/// it.
-#[derive(Debug, Clone, PartialEq)]
-pub enum PaneFileRole {
-    Audio,
-    /// A track sheet, with how many audio tracks it lays out.
-    TrackSheet {
-        track_count: u32,
-    },
-    /// An image.
-    Artwork,
-    DamagedImage,
-    Document,
-    Other,
-}
 
 /// The folder's audio files no draft track reads, in the folder's order.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
@@ -160,14 +114,12 @@ impl CandidateImportStatus {
     }
 }
 
-/// One candidate's head, as its pane reads it: the folder with its files,
-/// what the queue makes of it, where it stands, and whether this device
+/// One candidate's head, as its pane reads it: the folder, what the queue
+/// makes of it, where it stands, and whether this device
 /// imported a release from it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImportCandidateHead {
     pub candidate: FolderCandidate,
-    /// The candidate's files as the pane lists them.
-    pub files: PaneFiles,
     /// How many folders the candidate's files come from, as SQL counts
     /// them, when they come from several; 0 when they come from one folder.
     pub part_count: u64,
@@ -265,39 +217,65 @@ pub enum CandidateStage {
         /// Where the pane opens on the candidate.
         opens_on: crate::MetadataPresentation,
     },
-    /// An imported candidate's pane shows the folder's images,
-    /// [`PaneFiles::images`], as its gallery, because the library release's
-    /// editor lists the release's own files.
+    /// An imported candidate's pane shows the folder's images, which the
+    /// pane's images read returns, as its gallery, because the library
+    /// release's editor lists the release's own files.
     Imported { release: ImportedRelease },
 }
 
-/// A candidate's draft and what goes with it, as its pane draws them.
+/// What a candidate's pane summarizes of its draft: the draft's values and the
+/// state around them, which the pane's summary read returns.
 #[derive(Debug, Clone, PartialEq)]
-pub struct CandidateDraftPane {
+pub struct CandidateDraftSummary {
     pub picked_library_status: Option<LibraryStatus>,
-    /// The library album an import of it files under.
-    pub album: crate::DraftAlbum,
     pub metadata_draft: RawReleaseEdit,
     /// The media and Discogs details the draft's pressing Add menus offer.
     pub pressing_offers: crate::PressingOffers,
     /// What the pane's summary states of the draft's release; `None` for a
     /// draft read from the files' own tags.
     pub release_lines: Option<crate::DraftReleaseLines>,
-    /// The draft's album artists, each with how it stands to the library, as
-    /// the pane's live read found them; each mapping row carries its track's
-    /// own. `None` when the draft names no album artist.
-    pub album_people: Option<crate::ArtistField>,
     pub metadata_draft_is_blank: bool,
     pub metadata_provenance: Option<MetadataProvenance>,
     /// What the candidate is linked to in the catalogs, which Unlink clears.
     pub release_link: Option<ReleaseLink>,
-    pub mapping: MappingTable,
-    /// The audio an import of the draft leaves out, which the pane warns of;
-    /// `None` where it takes all the folder's audio.
-    pub left_out_audio: Option<LeftOutAudio>,
     pub cover: Option<CoverChoice>,
+    /// Whether the folder has an image the cover picker offers.
+    pub has_cover_files: bool,
+    /// What the folder's audio is, summarized over its audio files; `None`
+    /// for a folder with none.
+    pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
+    /// How many tracks the draft holds.
+    pub track_count: u32,
+    /// How many of them nobody has named yet. Committing anyway titles each
+    /// after its file.
+    pub untitled_track_count: u32,
     /// Every catalog the linked release is described in, in the order
     /// surfaces list catalogs, while the candidate is actionable and linked
     /// to a release; `None` otherwise.
     pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
+}
+
+/// A candidate's draft as the tests read it, once: the parts the pane reads
+/// one by one, together.
+#[cfg(any(test, feature = "test-utils"))]
+#[derive(Debug, Clone, PartialEq)]
+pub struct CandidateDraftPane {
+    pub summary: CandidateDraftSummary,
+    /// The library album an import of it files under.
+    pub album: crate::DraftAlbum,
+    /// The draft's album artists; `None` when the draft names none.
+    pub album_people: Option<crate::ArtistField>,
+    pub mapping: MappingTable,
+    /// The audio an import of the draft leaves out; `None` where it takes all
+    /// the folder's audio.
+    pub left_out_audio: Option<LeftOutAudio>,
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+impl std::ops::Deref for CandidateDraftPane {
+    type Target = CandidateDraftSummary;
+
+    fn deref(&self) -> &CandidateDraftSummary {
+        &self.summary
+    }
 }

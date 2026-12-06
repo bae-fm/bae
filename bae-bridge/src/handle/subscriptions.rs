@@ -429,10 +429,70 @@ impl AppHandle {
         )
     }
 
-    /// An import candidate's draft, showing nothing until `set_id`.
-    pub fn subscribe_import_candidate_draft(&self) -> Arc<crate::ImportCandidateDraftSubscription> {
-        crate::screens::import_candidate_draft(
-            self.services.subscribe_import_candidate_draft(),
+    /// The summary of an import candidate's draft, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_summary(
+        &self,
+    ) -> Arc<crate::ImportCandidateSummarySubscription> {
+        crate::screens::import_candidate_summary(
+            self.services.subscribe_import_candidate_summary(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The album artists of an import candidate's draft, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_album_artists(
+        &self,
+    ) -> Arc<crate::ImportCandidateAlbumArtistsSubscription> {
+        crate::screens::import_candidate_album_artists(
+            self.services.subscribe_import_candidate_album_artists(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The track table of an import candidate's draft, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_tracks(
+        &self,
+    ) -> Arc<crate::ImportCandidateTracksSubscription> {
+        crate::screens::import_candidate_tracks(
+            self.services.subscribe_import_candidate_tracks(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The files of an import candidate's folder that no track plays from, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_files(&self) -> Arc<crate::ImportCandidateFilesSubscription> {
+        crate::screens::import_candidate_files(
+            self.services.subscribe_import_candidate_files(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The images of an import candidate's folder, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_images(
+        &self,
+    ) -> Arc<crate::ImportCandidateImagesSubscription> {
+        crate::screens::import_candidate_images(
+            self.services.subscribe_import_candidate_images(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The album an import of an import candidate's draft files under, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_filed_album(
+        &self,
+    ) -> Arc<crate::ImportCandidateFiledAlbumSubscription> {
+        crate::screens::import_candidate_filed_album(
+            self.services.subscribe_import_candidate_filed_album(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The audio an import of an import candidate's draft leaves out, showing nothing until `set_id`.
+    pub fn subscribe_import_candidate_left_out(
+        &self,
+    ) -> Arc<crate::ImportCandidateLeftOutSubscription> {
+        crate::screens::import_candidate_left_out(
+            self.services.subscribe_import_candidate_left_out(),
             self.runtime.clone(),
         )
     }

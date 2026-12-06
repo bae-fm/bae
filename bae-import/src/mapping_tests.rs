@@ -972,19 +972,5 @@ fn a_mapping_file_s_audition_target_survives_its_json() {
     }
 }
 
-/// Two stretches of one image, as two entries of its CUE sheet play them, are
-/// two auditions: the preview player holding one marks only that one.
-#[test]
-fn another_stretch_of_the_same_file_is_not_previewing() {
-    let stretch = |start, end| {
-        bae_track_audio::PreviewTarget::sample_range("disc/image.flac".into(), start, Some(end))
-    };
-    let held = stretch(44_100, 88_200);
-
-    assert!(crate::FileAudition::of(held.clone(), Some(&held)).previewing);
-    assert!(!crate::FileAudition::of(stretch(0, 44_100), Some(&held)).previewing);
-    assert!(!crate::FileAudition::of(held, None).previewing);
-}
-
 #[path = "mapping_sheet_place_tests.rs"]
 mod sheet_places;

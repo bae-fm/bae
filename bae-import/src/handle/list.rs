@@ -317,19 +317,95 @@ impl ImportServiceHandle {
         self.services.tables.subscribe_import_candidate_head(initial)
     }
 
-    /// The pane's live read of the draft of the candidate the request names;
-    /// `None` for no key, a key naming no release the list lists, or a release
-    /// this device imported. Setting a new key points the same query at
-    /// another candidate.
-    pub fn subscribe_candidate_draft(
+    /// The pane's live read of the summary of the draft of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_summary(
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<crate::CandidateKey>,
-        Option<crate::CandidateDraftPane>,
+        Option<crate::CandidateDraftSummary>,
         crate::ImportError,
     > {
-        self.services.tables.subscribe_import_candidate_draft(initial)
+        self.services.tables.subscribe_import_candidate_summary(initial)
+    }
+
+    /// The pane's live read of the album artists of the draft of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_album_artists(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<crate::ArtistField>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_album_artists(initial)
+    }
+
+    /// The pane's live read of the tracks of the draft on the track table's sides of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_tracks(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<Vec<crate::TrackTableSide>>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_tracks(initial)
+    }
+
+    /// The pane's live read of the files that no track of the draft plays from of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_files(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<Vec<crate::MappingFileRow>>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_files(initial)
+    }
+
+    /// The pane's live read of the images of the folder of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_images(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<Vec<crate::MappingImage>>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_images(initial)
+    }
+
+    /// The pane's live read of the album an import of the draft files under of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_filed_album(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<crate::DraftAlbum>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_filed_album(initial)
+    }
+
+    /// The pane's live read of the audio an import of the draft leaves out of the candidate the request
+    /// names. Setting a new key points the same query at another candidate.
+    pub fn subscribe_candidate_left_out(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<crate::LeftOutAudio>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_import_candidate_left_out(initial)
     }
 
     /// The live read of the folder that failed validation the request names;

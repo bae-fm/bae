@@ -211,7 +211,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         }
     });
 
-    // The pane's two queries, read as the pane reads them, each value beside
+    // The pane's queries, read as the pane reads them, each value beside
     // how often the query had run when it returned it.
     let mut pane = services.subscribe_import_candidate_head_query_for_test();
     pane.requests().set(Some(key.clone())).unwrap();
@@ -224,22 +224,30 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
             }
         }
     });
-    let mut draft = services.subscribe_import_candidate_draft_query_for_test();
-    draft.requests().set(Some(key.clone())).unwrap();
-    let draft_runs = draft.runs();
-    let (draft_tx, mut draft_seen) = tokio::sync::watch::channel(false);
-    let draft_reader = bae_util::test_spawn::task(async move {
-        while let Some(event) = draft.next_inline().await {
-            if event.result.expect("the draft reads").is_some() {
-                draft_tx.send_replace(true);
+    let mut summary = services.subscribe_import_candidate_summary_query_for_test();
+    summary.requests().set(Some(key.clone())).unwrap();
+    let summary_runs = summary.runs();
+    let (summary_tx, mut summary_seen) = tokio::sync::watch::channel(false);
+    let summary_reader = bae_util::test_spawn::task(async move {
+        while let Some(event) = summary.next_inline().await {
+            if event.result.expect("the summary reads").is_some() {
+                summary_tx.send_replace(true);
             }
+        }
+    });
+    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
+    tracks.requests().set(Some(key.clone())).unwrap();
+    let tracks_runs = tracks.runs();
+    let tracks_reader = bae_util::test_spawn::task(async move {
+        while let Some(event) = tracks.next_inline().await {
+            event.result.expect("the track table reads");
         }
     });
 
     settle(&mut list_seen, "the count", |seen| matches!(seen, Some((1, _)))).await;
     settle(&mut progress_seen, "the progress", |seen| matches!(seen, Some((1, _)))).await;
     settle(&mut pane_seen, "the pane", |shown| matches!(shown, Some((false, _)))).await;
-    settle(&mut draft_seen, "the draft", |shown| *shown).await;
+    settle(&mut summary_seen, "the summary", |shown| *shown).await;
     let window_runs = || -> Vec<Counted> {
         windows.iter().map(|(_, window, _, _)| Counted::of(&window.runs())).collect()
     };
@@ -247,7 +255,8 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     let count_before = list_seen.borrow().expect("the count showed the seed").1;
     let progress_before = progress_seen.borrow().expect("the progress showed the seed").1;
     let pane_before = pane_seen.borrow().expect("the pane showed the candidate").1;
-    let draft_before = Counted::of(&draft_runs);
+    let summary_before = Counted::of(&summary_runs);
+    let tracks_before = Counted::of(&tracks_runs);
 
     for n in 1..=WRITES {
         tables
@@ -294,11 +303,13 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         .since(pane_before)
         .without_closing_write();
 
-    let draft_counted = Counted::of(&draft_runs).since(draft_before);
+    let summary_counted = Counted::of(&summary_runs).since(summary_before);
+    let tracks_counted = Counted::of(&tracks_runs).since(tracks_before);
 
     Counted::report(&[
         ("candidate pane", pane_counted),
-        ("candidate draft", draft_counted),
+        ("candidate summary", summary_counted),
+        ("candidate track table", tracks_counted),
         ("count", count_counted),
         ("window above the scan", windows_counted[0]),
         ("window that holds the scan", windows_counted[1]),
@@ -312,12 +323,13 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
     // rows passes every write and reruns for nearly all of them, so there is
     // nothing in between for a looser bound to allow.
     assert_eq!(pane_counted.runs, 0, "the scan's writes of other folders reran the candidate pane");
-    assert_eq!(draft_counted.runs, 0, "the scan's writes of other folders reran the draft");
+    assert_eq!(summary_counted.runs, 0, "the scan's writes of other folders reran the summary");
+    assert_eq!(tracks_counted.runs, 0, "the scan's writes of other folders reran the track table");
 
     // Each of these readers fails on a read that reports its query ended, as
     // the pane's, the progress's and the count's do once the store closes, so
     // they stop first.
-    for reader in [pane_reader, draft_reader, progress_reader, count_reader] {
+    for reader in [pane_reader, summary_reader, tracks_reader, progress_reader, count_reader] {
         reader.abort();
         assert!(reader.await.unwrap_err().is_cancelled());
     }
@@ -419,10 +431,11 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
     services.close().await.unwrap();
 }
 
-/// The pane's head and its draft are two reads: a write marks only the read
-/// whose rows it changes. Another folder's standing marks neither, a change
-/// of the shown candidate's standing marks the head and not the draft, and an
-/// edit of its draft marks the draft. (A title edit marks the head too: the
+/// The pane's head and the parts of its draft are reads of their own: a write
+/// marks only the read whose rows it changes. Another folder's standing marks
+/// none, a change of the shown candidate's standing marks the head and not the
+/// draft, an edit of its draft marks the summary, and starting the preview
+/// player marks only the track table. (A title edit marks the head too: the
 /// list's row, which the head reads, shows the title.)
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
@@ -450,10 +463,13 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
 
     let mut head = services.subscribe_import_candidate_head_query_for_test();
     head.requests().set(Some(shown.clone())).unwrap();
-    let mut draft = services.subscribe_import_candidate_draft_query_for_test();
+    let mut draft = services.subscribe_import_candidate_summary_query_for_test();
     draft.requests().set(Some(shown.clone())).unwrap();
+    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
+    tracks.requests().set(Some(shown.clone())).unwrap();
     head.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
     draft.next_inline().await.expect("the draft runs").result.unwrap().expect("the draft reads");
+    tracks.next_inline().await.expect("the track table runs").result.unwrap();
 
     tables.set_import_candidate_skipped(&other.test_folder(), true).await.unwrap();
     assert!(
@@ -470,6 +486,20 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
     assert!(!draft.is_marked_for_rerun(), "a standing change leaves the draft alone");
     head.next_inline().await.expect("the head runs").result.unwrap().expect("the head reads");
 
+    // Starting the preview player changes only what the track table marks.
+    let playing = bae_playback::PreviewState::Playing {
+        target: bae_track_audio::PreviewTarget::whole_file(shown.test_folder().join("01.flac")),
+        duration_ms: 1_000,
+    };
+    bae_playback::tables::PlaybackNowRow::new(test_library.store().clone())
+        .apply(&bae_playback::PlaybackChange::Preview(playing))
+        .await
+        .unwrap();
+    assert!(tracks.is_marked_for_rerun(), "the track table marks the row the preview plays");
+    assert!(!draft.is_marked_for_rerun(), "a preview leaves the summary alone");
+    assert!(!head.is_marked_for_rerun(), "a preview leaves the head alone");
+
+    // An edit of the draft marks the summary.
     services
         .import_set_candidate_edit_field(
             shown,

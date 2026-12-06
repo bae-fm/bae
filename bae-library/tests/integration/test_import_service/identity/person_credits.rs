@@ -247,11 +247,11 @@ async fn a_credit_never_meets_a_library_artist_by_its_name_however_it_is_cased_o
 
 // ── The pane reads each credit against the library live ─────────────────────
 
-/// The one live query an open import pane reads its candidate's draft
+/// The one live query an open import pane reads its candidate's album artists
 /// through.
 type PaneQuery = coven::ReconfigurableLiveQuery<
     Option<bae_import::CandidateKey>,
-    Option<bae_import::CandidateDraftPane>,
+    Option<bae_import::ArtistField>,
     bae_import::ImportError,
 >;
 
@@ -265,7 +265,7 @@ async fn open_tagged_pane(
     f.handle.add_watched_folder(dir.to_path_buf()).await.unwrap();
     f.handle.refresh_watched_folder(dir.to_path_buf()).await.unwrap();
     f.handle.select_candidate_file_tags(key.clone()).await.unwrap();
-    let pane = f.handle.subscribe_candidate_draft(Some(key.clone()));
+    let pane = f.handle.subscribe_candidate_album_artists(Some(key.clone()));
     (key, pane)
 }
 
@@ -277,14 +277,13 @@ async fn next_standing(
 ) -> bae_import::PersonStanding {
     tokio::time::timeout(HANG_GUARD, async {
         loop {
-            let projection = pane
+            let field = pane
                 .next_inline()
                 .await
                 .expect("the query stays open")
                 .result
-                .expect("the pane reads")
-                .expect("the candidate stays in the queue");
-            let Some(field) = projection.album_people.clone() else {
+                .expect("the pane reads");
+            let Some(field) = field else {
                 continue;
             };
             let [credit] = field.credits.as_slice() else {

@@ -9,16 +9,6 @@ pub fn bridge_candidate_key_text(candidate_key: Vec<u8>) -> String {
     bae_import::CandidateKey::from(candidate_key).to_string()
 }
 
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeFileInfo {
-    pub name: String,
-    pub size: u64,
-    /// Filename without directory, e.g. "front.jpg".
-    pub file_name: String,
-    /// Probe-verified source audio facts. `None` for non-audio files.
-    pub audio_format: Option<BridgeAudioFormat>,
-}
-
 /// Whether one of a candidate's audio files can back a sheet's binding. Mirror
 /// of bae-library's `SheetBindingOffer`. Core decides from stored scan facts, so no
 /// UI reads a codec to work out what it may offer.
@@ -94,26 +84,6 @@ pub(crate) const SHEET_REFUSED_CODEC_KEY: &str = "core.import.sheet.refused_code
 pub(crate) const SHEET_REFUSED_TIMING_KEY: &str = "core.import.sheet.refused_timing";
 pub(crate) const SHEET_REFUSED_UNREADABLE_KEY: &str = "core.import.sheet.refused_unreadable";
 
-/// The job the scan proposed for one file. Mirror of bae-library's `FileRole`. No
-/// UI decides a file's role, and no UI infers a pairing from a filename.
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeFileRole {
-    Audio,
-    /// A parsed track sheet.
-    TrackSheet {
-        /// Playable tracks the sheet carves.
-        track_count: u32,
-    },
-    Artwork,
-    /// Named as an image, but its bytes do not decode as one: carried with
-    /// the release, never artwork.
-    DamagedImage,
-    Document,
-    /// In the folder and carried with the release, unrecognized — a scene
-    /// sidecar, a stray video, a file with no extension.
-    Other,
-}
-
 /// Every catalog, in the one order surfaces list them in.
 ///
 /// A surface that names the catalogs describing something reads them in this
@@ -121,26 +91,6 @@ pub enum BridgeFileRole {
 #[cfg_attr(desktop, uniffi::export)]
 pub fn bridge_catalogs() -> Vec<crate::types::BridgeCatalog> {
     bae_catalogs::catalog::Catalog::ALL.map(crate::types::BridgeCatalog::from_core).to_vec()
-}
-
-/// One file of a candidate, with its role.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCandidateFile {
-    pub file: BridgeFileInfo,
-    pub role: BridgeFileRole,
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCandidateFiles {
-    /// Core-derived identity of the audio files behind a file-metadata preview.
-    pub file_metadata_identity: String,
-    /// Every file in the folder, each exactly once, in release-relative path
-    /// order.
-    pub files: Vec<BridgeCandidateFile>,
-    /// Artwork supported by the cover decoder, in source order.
-    pub cover_files: Vec<BridgeCandidateFile>,
-    /// What the candidate's audio is, summarized over its audio files.
-    pub source_audio: Option<BridgeSourceAudioSummary>,
 }
 
 /// Phase-0 preparation step, mirroring bae-library's `PrepareStep`. The UI

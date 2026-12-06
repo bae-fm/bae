@@ -16,14 +16,32 @@ pub use detail::*;
 #[cfg(desktop)]
 pub use import_candidate::LiveImportCandidate;
 
-/// The import pane's draft of a candidate read live, by key. The pane's head
-/// of the same candidate is [`LiveImportCandidate`].
+/// One of the import pane's reads of a candidate's draft, read live by key.
+/// The pane's head of the same candidate is [`LiveImportCandidate`].
 #[cfg(desktop)]
-pub type LiveImportCandidateDraft = bae_library::LiveDetail<
-    bae_import::CandidateDraftPane,
-    bae_import::CandidateKey,
-    bae_import::ImportError,
->;
+pub type LiveImportCandidatePart<Value> =
+    bae_library::LiveDetail<Value, bae_import::CandidateKey, bae_import::ImportError>;
+/// The summary of a candidate's draft, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateSummary = LiveImportCandidatePart<bae_import::CandidateDraftSummary>;
+/// The album artists of a candidate's draft, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateAlbumArtists = LiveImportCandidatePart<bae_import::ArtistField>;
+/// The track table of a candidate's draft, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateTracks = LiveImportCandidatePart<Vec<bae_import::TrackTableSide>>;
+/// The files that no track of a candidate's draft plays from, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateFiles = LiveImportCandidatePart<Vec<bae_import::MappingFileRow>>;
+/// The images of a candidate's folder, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateImages = LiveImportCandidatePart<Vec<bae_import::MappingImage>>;
+/// The album an import of a candidate's draft files under, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateFiledAlbum = LiveImportCandidatePart<bae_import::DraftAlbum>;
+/// The audio an import of a candidate's draft leaves out, read live by key.
+#[cfg(desktop)]
+pub type LiveImportCandidateLeftOut = LiveImportCandidatePart<bae_import::LeftOutAudio>;
 #[cfg(desktop)]
 pub use release_files::*;
 pub use release_gallery::*;

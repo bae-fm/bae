@@ -145,8 +145,38 @@ impl DetailValue for crate::types::BridgeImportCandidateHead {
 }
 
 #[cfg(desktop)]
-impl DetailValue for crate::types::BridgeCandidateDraftPane {
-    type Core = bae_import::CandidateDraftPane;
+impl DetailValue for crate::types::BridgeCandidateDraftSummary {
+    type Core = bae_import::CandidateDraftSummary;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeArtistField {
+    type Core = bae_import::ArtistField;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeCandidateTracks {
+    type Core = Vec<bae_import::TrackTableSide>;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeCandidateUnplayedFiles {
+    type Core = Vec<bae_import::MappingFileRow>;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeCandidateImages {
+    type Core = Vec<bae_import::MappingImage>;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeDraftAlbum {
+    type Core = bae_import::DraftAlbum;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeLeftOutAudio {
+    type Core = bae_import::LeftOutAudio;
 }
 
 #[cfg(desktop)]
@@ -201,12 +231,72 @@ detail_subscription! {
 
 detail_subscription! {
     #[cfg(desktop)]
-    object: ImportCandidateDraftSubscription,
-    built by import_candidate_draft,
-    snapshot: BridgeImportCandidateDraftSnapshot,
-    value: crate::types::BridgeCandidateDraftPane,
+    object: ImportCandidateSummarySubscription,
+    built by import_candidate_summary,
+    snapshot: BridgeImportCandidateSummarySnapshot,
+    value: crate::types::BridgeCandidateDraftSummary,
     id: Vec<u8> = bae_import::CandidateKey,
-    read: bae_app::live_reads::LiveImportCandidateDraft,
+    read: bae_app::live_reads::LiveImportCandidateSummary,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateAlbumArtistsSubscription,
+    built by import_candidate_album_artists,
+    snapshot: BridgeImportCandidateAlbumArtistsSnapshot,
+    value: crate::types::BridgeArtistField,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateAlbumArtists,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateTracksSubscription,
+    built by import_candidate_tracks,
+    snapshot: BridgeImportCandidateTracksSnapshot,
+    value: crate::types::BridgeCandidateTracks,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateTracks,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateFilesSubscription,
+    built by import_candidate_files,
+    snapshot: BridgeImportCandidateFilesSnapshot,
+    value: crate::types::BridgeCandidateUnplayedFiles,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateFiles,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateImagesSubscription,
+    built by import_candidate_images,
+    snapshot: BridgeImportCandidateImagesSnapshot,
+    value: crate::types::BridgeCandidateImages,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateImages,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateFiledAlbumSubscription,
+    built by import_candidate_filed_album,
+    snapshot: BridgeImportCandidateFiledAlbumSnapshot,
+    value: crate::types::BridgeDraftAlbum,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateFiledAlbum,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: ImportCandidateLeftOutSubscription,
+    built by import_candidate_left_out,
+    snapshot: BridgeImportCandidateLeftOutSnapshot,
+    value: crate::types::BridgeLeftOutAudio,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateLeftOut,
 }
 
 detail_subscription! {

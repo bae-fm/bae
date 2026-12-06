@@ -13,8 +13,9 @@ pub struct BridgeFolderCandidate {
     /// The watched folder where bae's scan found this candidate, as coven's
     /// bytes for its path.
     pub watched_folder_path: Vec<u8>,
-    pub files: BridgeCandidateFiles,
-    pub track_count: u32,
+    /// Core-derived identity of the audio files behind a file-metadata
+    /// preview.
+    pub file_metadata_identity: String,
     /// Whether the person skipped this candidate.
     pub skipped: bool,
 }

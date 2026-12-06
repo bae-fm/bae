@@ -1,8 +1,10 @@
-//! The candidate pane's reads. The pane reads two concerns, each one live
-//! query: the head reads where the candidate stands, as the scan, the list and
-//! the candidate's state hold it, with the placement, folder check, import
-//! status and opening each computed in SQL; and the draft reads what it files
-//! under, which is the draft it holds. Each statement is a fragment over a
+//! The candidate pane's reads, each one live query of its own. The head reads
+//! where the candidate stands, as the scan, the list and the candidate's state
+//! hold it, with the placement, folder check, import status and opening each
+//! computed in SQL. The draft's parts read what the candidate files under, one
+//! read for each thing the pane shows: the summary, the album artists, the
+//! track table, the files no track plays, the images, the album it files
+//! under, and the audio it leaves out. Each statement is a fragment over a
 //! relation of candidate keys, which the pane reads at its one key.
 
 // What the pane's head decides of each candidate of `keys` from its verdict,
@@ -53,7 +55,7 @@ coven::fragment!(
 coven::fragment!(
     PaneHeadRows with keys(candidate_key BLOB),
     r#"
-    SELECT listed.*, scan.*, grouping.*, files.*, standing.*, imported.*, signals.*, stated.*,
+    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*, signals.*, stated.*,
            failure.*, pane_failure.*
     FROM keys
     JOIN @crate::tables::import_list::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
@@ -62,8 +64,6 @@ coven::fragment!(
         AS scan ON scan.path = keys.candidate_key
     LEFT JOIN @crate::tables::release_groupings::fragments::GroupingOfCandidate(
         keys: (SELECT * FROM keys)) AS grouping ON grouping.grouping_of_key = keys.candidate_key
-    LEFT JOIN @crate::tables::folder_scans::fragments::PaneFiles(keys: (SELECT * FROM keys))
-        AS files ON files.pane_files_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
         AS standing ON standing.standing_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_origin::fragments::ImportedRelease(
@@ -84,58 +84,87 @@ coven::fragment!(
         AND pane_failure.pane_failure_key = keys.candidate_key
 "#);
 
-// The pane's draft of each candidate of `keys` the list lists as one, one row
-// for each key: what the candidate files under, unless this device imported a
-// release from it (`drafting`), and the catalogs the linked release is
-// described in while the candidate is actionable and linked.
+// The candidates of `keys` that the list lists as a candidate, one row for
+// each.
 coven::fragment!(
-    PaneDraftRows with keys(candidate_key BLOB) {
-        pane_key: crate::CandidateKey,
-        drafting: bool,
-        linked_records: Option<String>
-    },
+    PaneListed with keys(candidate_key BLOB) { listed_pane_key: crate::CandidateKey },
     r#"
-    SELECT keys.candidate_key AS pane_key, imported.imported_key IS NULL AS drafting,
-           CASE WHEN placed.actionable AND owner.owner_key IS NOT NULL AND link.link_hash IS NOT NULL
-                THEN link.link_records END AS linked_records,
-           draft.*, flags.*, mapping.*, artist_field.*, provenance.*, link.*, status.*, album.*,
-           cover.*, previewed.*
+    SELECT keys.candidate_key AS listed_pane_key
     FROM keys
     JOIN import_list_placement AS placed
         ON placed.key = keys.candidate_key AND placed.item = 'candidate'
-    LEFT JOIN @crate::tables::import_origin::fragments::ImportedRelease(
-        keys: (SELECT * FROM keys)) AS imported ON imported.imported_key = keys.candidate_key
+"#);
+
+// The candidates of `keys` that the list lists as a candidate and that this
+// device imported no release from: the ones that hold a draft.
+coven::fragment!(
+    PaneDrafting with keys(candidate_key BLOB) { drafting_key: crate::CandidateKey },
+    r#"
+    SELECT listed.listed_pane_key AS drafting_key
+    FROM @crate::tables::import_list::pane_read::PaneListed(keys: (SELECT * FROM keys)) AS listed
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM @crate::tables::import_origin::fragments::ImportedRelease(
+            keys: (SELECT * FROM keys)) AS imported
+        WHERE imported.imported_key = listed.listed_pane_key)
+"#);
+
+// What the pane's summary reads of the draft of each candidate of `keys` that
+// holds one: the draft's album values, pressing and provenance, the release it
+// is linked to and the catalogs that describe it (while the candidate is
+// actionable and linked), the status of the release it picked in the library,
+// its cover choice, whether the folder has artwork the cover picker offers,
+// the summary of the folder's audio, and the tallies of the draft's tracks.
+coven::fragment!(
+    PaneSummaryRows with keys(candidate_key BLOB) {
+        summary_key: crate::CandidateKey,
+        linked_records: Option<String>,
+        has_cover_files: bool,
+        source_audio: Option<String>,
+        track_count: Option<i64>,
+        untitled_track_count: Option<i64>,
+        track_length_ms: Option<i64>
+    },
+    r#"
+    SELECT drafting.drafting_key AS summary_key,
+           CASE WHEN placed.actionable AND owner.owner_key IS NOT NULL
+                     AND link.link_hash IS NOT NULL
+                THEN link.link_records END AS linked_records,
+           EXISTS (SELECT 1
+                   FROM @crate::tables::folder_scans::row_fragments::ShowableArtwork AS shown
+                   WHERE shown.candidate_key = drafting.drafting_key) AS has_cover_files,
+           audio.audio_summary AS source_audio,
+           tally.tally_tracks AS track_count, tally.tally_untitled AS untitled_track_count,
+           tally.tally_length_ms AS track_length_ms,
+           draft.*, flags.*, provenance.*, link.*, status.*, cover.*
+    FROM @crate::tables::import_list::pane_read::PaneDrafting(keys: (SELECT * FROM keys))
+        AS drafting
+    JOIN import_list_placement AS placed ON placed.key = drafting.drafting_key
+        AND placed.item = 'candidate'
     LEFT JOIN @crate::tables::folder_scans::row_fragments::ScanContent AS scan
-        ON scan.candidate_key = keys.candidate_key
+        ON scan.candidate_key = drafting.drafting_key
     LEFT JOIN @crate::tables::import_state::fragments::DraftRows(
         candidate: (SELECT scanned.content_hash
             FROM keys
             JOIN @crate::tables::folder_scans::row_fragments::ScanContent AS scanned
                 ON scanned.candidate_key = keys.candidate_key))
-        AS draft ON imported.imported_key IS NULL AND draft.draft_hash = scan.content_hash
+        AS draft ON draft.draft_hash = scan.content_hash
     LEFT JOIN @crate::tables::import_state::fragments::DraftFlags(keys: (SELECT * FROM keys))
-        AS flags ON imported.imported_key IS NULL AND flags.draft_flags_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_list::fragments::Mapping(keys: (SELECT * FROM keys))
-        AS mapping ON imported.imported_key IS NULL AND mapping.mapping_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_list::fragments::ArtistField(keys: (SELECT * FROM keys))
-        AS artist_field ON imported.imported_key IS NULL
-        AND artist_field.artist_field_key = keys.candidate_key
+        AS flags ON flags.draft_flags_key = drafting.drafting_key
     LEFT JOIN @crate::tables::import_state::listed_fragments::ListedProvenance AS provenance
-        ON imported.imported_key IS NULL AND provenance.provenance_hash = scan.content_hash
+        ON provenance.provenance_hash = scan.content_hash
     LEFT JOIN @crate::tables::import_state::listed_fragments::ListedLink AS link
-        ON imported.imported_key IS NULL AND link.link_hash = scan.content_hash
+        ON link.link_hash = scan.content_hash
     LEFT JOIN @crate::tables::import_state::current_owner::CurrentOwner(
-        keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = keys.candidate_key
+        keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = drafting.drafting_key
     LEFT JOIN @crate::tables::import_state::fragments::PickedLibraryStatus(
-        keys: (SELECT * FROM keys)) AS status ON imported.imported_key IS NULL
-        AND status.picked_status_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::fragments::CandidateAlbum(keys: (SELECT * FROM keys))
-        AS album ON imported.imported_key IS NULL
-        AND album.candidate_album_key = keys.candidate_key
+        keys: (SELECT * FROM keys)) AS status ON status.picked_status_key = drafting.drafting_key
     LEFT JOIN @crate::tables::import_state::fragments::CoverChoice(keys: (SELECT * FROM keys))
-        AS cover ON imported.imported_key IS NULL AND cover.cover_choice_key = keys.candidate_key
-    LEFT JOIN @bae_playback::tables::now::PreviewedWindow AS previewed
-        ON imported.imported_key IS NULL
+        AS cover ON cover.cover_choice_key = drafting.drafting_key
+    LEFT JOIN @crate::tables::folder_scans::fragments::FolderAudio(keys: (SELECT * FROM keys))
+        AS audio ON audio.audio_key = drafting.drafting_key
+    LEFT JOIN @crate::tables::import_list::part_fragments::DraftTally(
+        keys: (SELECT * FROM keys)) AS tally ON tally.tally_key = drafting.drafting_key
 "#);
 
 coven::read!(
@@ -147,11 +176,136 @@ coven::read!(
 "#
 );
 
+// The summary of the draft of the candidate at `key`; no row for a key the
+// list lists as no candidate, or one this device imported a release from.
 coven::read!(
-    writer PaneDraft(key: Option<crate::CandidateKey>),
+    writer PaneSummary(key: Option<crate::CandidateKey>),
     r#"
-    SELECT draft.*
-    FROM @crate::tables::import_list::pane_read::PaneDraftRows(
-        keys: (SELECT :key AS candidate_key)) AS draft
+    SELECT summary.*
+    FROM @crate::tables::import_list::pane_read::PaneSummaryRows(
+        keys: (SELECT :key AS candidate_key)) AS summary
+"#
+);
+
+// The draft's album artists, each with how it stands to the library; no row
+// when the draft names none, or for a candidate that holds no draft.
+coven::read!(
+    writer PaneAlbumArtists(key: Option<crate::CandidateKey>),
+    r#"
+    WITH drafting(candidate_key) AS (
+        SELECT drafting.drafting_key
+        FROM @crate::tables::import_list::pane_read::PaneDrafting(
+            keys: (SELECT :key AS candidate_key)) AS drafting)
+    SELECT artist.*
+    FROM @crate::tables::import_list::fragments::DraftPersonFields(
+        keys: (SELECT * FROM drafting)) AS artist
+    WHERE artist.part = 0
+"#
+);
+
+// The draft's tracks in the draft's order, each with the sheet that carves it,
+// its own artists, whether the album names an artist, and whether the preview
+// player plays its stretch of audio; no row for a candidate that holds no
+// draft.
+coven::read!(
+    writer PaneTracks(key: Option<crate::CandidateKey>) {
+        track_sheet: Option<String>,
+        track_artists: Option<String>,
+        names_artist: bool,
+        previewing: bool
+    },
+    r#"
+    WITH drafting(candidate_key) AS (
+        SELECT drafting.drafting_key
+        FROM @crate::tables::import_list::pane_read::PaneDrafting(
+            keys: (SELECT :key AS candidate_key)) AS drafting)
+    SELECT track.*, sheet.sheet_json AS track_sheet,
+           (SELECT own.field
+            FROM @crate::tables::import_list::fragments::DraftPersonFields(
+                keys: (SELECT * FROM drafting)) AS own
+            WHERE own.part = 1 AND own.track_id = track.row_track_id) AS track_artists,
+           EXISTS (SELECT 1
+                   FROM @crate::tables::import_list::fragments::DraftPersonFields(
+                       keys: (SELECT * FROM drafting)) AS album
+                   WHERE album.part = 0) AS names_artist,
+           previewed.previewed_state IS NOT NULL AS previewing
+    FROM @crate::tables::import_list::part_fragments::PaneTrackRows(
+        keys: (SELECT * FROM drafting)) AS track
+    LEFT JOIN @crate::tables::import_list::part_fragments::PaneSheets(
+        keys: (SELECT * FROM drafting)) AS sheet ON sheet.sheet_path = track.row_sheet_id
+    LEFT JOIN @bae_playback::tables::now::PreviewedWindow AS previewed
+        ON previewed.previewed_path = track.row_unit_path
+        AND previewed.previewed_start_sample =
+            CASE WHEN track.row_unit_kind = 'sheet_slice' THEN track.row_start_sample ELSE 0 END
+        AND previewed.previewed_end_sample IS
+            CASE WHEN track.row_unit_kind = 'sheet_slice' THEN track.row_end_sample END
+    ORDER BY track.row_position
+"#
+);
+
+// The files of the candidate's folder that no track of its draft plays from,
+// in the folder's order; no row for a candidate that holds no draft.
+coven::read!(
+    writer PaneUnplayedFiles(key: Option<crate::CandidateKey>),
+    r#"
+    WITH drafting(candidate_key) AS (
+        SELECT drafting.drafting_key
+        FROM @crate::tables::import_list::pane_read::PaneDrafting(
+            keys: (SELECT :key AS candidate_key)) AS drafting)
+    SELECT free.*
+    FROM @crate::tables::import_list::part_fragments::PaneFileRows(
+        keys: (SELECT * FROM drafting)) AS free
+    ORDER BY free.unplayed_position
+"#
+);
+
+// The images of the candidate's folder, in the folder's order, for the
+// candidate the list lists, whether it holds a draft or this device imported a
+// release from it.
+coven::read!(
+    writer PaneImages(key: Option<crate::CandidateKey>),
+    r#"
+    WITH listed(candidate_key) AS (
+        SELECT listed.listed_pane_key
+        FROM @crate::tables::import_list::pane_read::PaneListed(
+            keys: (SELECT :key AS candidate_key)) AS listed)
+    SELECT image.*
+    FROM listed
+    JOIN @crate::tables::folder_scans::row_fragments::CandidateFiles AS image
+        ON image.candidate_key = listed.candidate_key
+    WHERE image.role = 'artwork'
+    ORDER BY image.position
+"#
+);
+
+// The library album an import of the candidate's draft files under; no row for
+// a candidate that holds no draft.
+coven::read!(
+    writer PaneFiledAlbum(key: Option<crate::CandidateKey>),
+    r#"
+    WITH drafting(candidate_key) AS (
+        SELECT drafting.drafting_key
+        FROM @crate::tables::import_list::pane_read::PaneDrafting(
+            keys: (SELECT :key AS candidate_key)) AS drafting)
+    SELECT album.*
+    FROM @crate::tables::import_state::fragments::CandidateAlbum(
+        keys: (SELECT * FROM drafting)) AS album
+"#
+);
+
+// The audio files no track of the candidate's draft reads, in the folder's
+// order; no row for a candidate that holds no draft.
+coven::read!(
+    writer PaneLeftOut(key: Option<crate::CandidateKey>),
+    r#"
+    WITH drafting(candidate_key) AS (
+        SELECT drafting.drafting_key
+        FROM @crate::tables::import_list::pane_read::PaneDrafting(
+            keys: (SELECT :key AS candidate_key)) AS drafting)
+    SELECT unread.*
+    FROM drafting
+    JOIN @crate::tables::import_list::fragments::LeftOutAudio AS unread
+        ON unread.candidate_key = drafting.candidate_key
+    ORDER BY unread.position
 "#
 );

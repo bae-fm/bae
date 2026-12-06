@@ -69,10 +69,14 @@ async fn the_import_pane_first_selection() {
     work.take();
     let started = Instant::now();
     let mut pane = services.subscribe_import_candidate_head_query_for_test();
-    let mut draft = services.subscribe_import_candidate_draft_query_for_test();
+    let mut summary = services.subscribe_import_candidate_summary_query_for_test();
+    let mut tracks = services.subscribe_import_candidate_tracks_query_for_test();
+    let mut filed_album = services.subscribe_import_candidate_filed_album_query_for_test();
     tokio::time::timeout(SETTLE, async {
         pane.next_inline().await.expect("the pane's head query runs");
-        draft.next_inline().await.expect("the pane's draft query runs");
+        summary.next_inline().await.expect("the pane's summary query runs");
+        tracks.next_inline().await.expect("the pane's track table query runs");
+        filed_album.next_inline().await.expect("the pane's filed album query runs");
     })
     .await
     .expect("the pane's first read");
@@ -83,9 +87,16 @@ async fn the_import_pane_first_selection() {
         work.take();
         let started = Instant::now();
         pane.requests().set(Some(key.clone())).unwrap();
-        draft.requests().set(Some(key.clone())).unwrap();
+        summary.requests().set(Some(key.clone())).unwrap();
+        tracks.requests().set(Some(key.clone())).unwrap();
+        filed_album.requests().set(Some(key.clone())).unwrap();
         tokio::time::timeout(SETTLE, async {
-            tokio::join!(shown(&mut pane, &key), shown(&mut draft, &key));
+            tokio::join!(
+                shown(&mut pane, &key),
+                shown(&mut summary, &key),
+                shown(&mut tracks, &key),
+                shown(&mut filed_album, &key)
+            );
         })
         .await
         .unwrap_or_else(|_| panic!("the pane did not show candidate {candidate} in {SETTLE:?}"));

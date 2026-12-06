@@ -178,50 +178,6 @@ coven::fragment!(
     FROM keys
 "#);
 
-// Each candidate of `keys` with what the pane lists of its files, as one
-// document: its files and the ones a cover can be made from, its images, its
-// track count and a summary of its audio.
-coven::fragment!(
-    PaneFiles with keys(candidate_key BLOB) {
-        pane_files_key: crate::CandidateKey,
-        pane_files: Option<String>
-    },
-    r#"
-    SELECT keys.candidate_key AS pane_files_key, (
-            WITH entries AS (
-            SELECT f.position, f.role, f.relative_path IN (
-                SELECT shown.relative_path
-                FROM @crate::tables::folder_scans::row_fragments::ShowableArtwork AS shown
-                WHERE shown.candidate_key = keys.candidate_key) AS cover, json_object('name',
-                f.relative_path, 'size', f.size, 'file_name', f.file_name, 'path',
-                hex(f.absolute_path), 'modified_at_ns', f.modified_at_ns, 'role', f.role,
-                'content_type', f.audio_content_type, 'sample_rate_hz', f.audio_sample_rate_hz,
-                'bits_per_sample', f.audio_bits_per_sample, 'bitrate_kbps',
-                f.audio_bitrate_kbps, 'channels', f.audio_channels, 'sheet_tracks', CASE WHEN
-                f.role = 'track_sheet' THEN COALESCE(sheet_tracks.audio_tracks, 0) END) AS json
-            FROM @crate::tables::folder_scans::row_fragments::CandidateFiles AS f
-            LEFT JOIN @crate::tables::folder_scans::row_fragments::SheetTrackCounts AS sheet_tracks
-                ON sheet_tracks.candidate_key = f.candidate_key
-                AND sheet_tracks.sheet_relative_path = f.relative_path
-            WHERE f.candidate_key = keys.candidate_key
-            ) SELECT json_object('files', json((
-            SELECT json_group_array(json(json) ORDER BY position)
-            FROM entries
-            )), 'cover_files', json((
-            SELECT json_group_array(json(json) ORDER BY position)
-            FROM entries
-            WHERE cover
-            )), 'images', json(NULLIF((
-            SELECT json_group_array(json(json) ORDER BY position)
-            FROM entries
-            WHERE role = 'artwork'
-            ), '[]')), 'track_count', audio.audio_track_count, 'source_audio',
-            json(audio.audio_summary))) AS pane_files
-    FROM keys
-    JOIN @crate::tables::folder_scans::fragments::FolderAudio(keys: (SELECT * FROM keys))
-        AS audio ON audio.audio_key = keys.candidate_key
-"#);
-
 // What was read from the tags of each file of a stored file-tag snapshot, in
 // the files' order, each with the path of its file, as a JSON array.
 coven::fragment!(

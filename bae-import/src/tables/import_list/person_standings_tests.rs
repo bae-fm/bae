@@ -23,19 +23,19 @@ fn artist(id: &str, name: &str, discogs: Option<&str>, musicbrainz: Option<&str>
 /// The pane's album artists of the candidate `stored_pane_candidate` stores,
 /// and its first track's own artists, each with its standing.
 async fn fields_of(db: &bae_store::Store) -> (Option<ArtistField>, Option<ArtistField>) {
-    let (mapping, album) = ImportTables::new(db.clone())
-        .load_pane_mapping(&crate::tables::import_state::tests::pane_candidate_key())
+    let (_, draft) = ImportTables::new(db.clone())
+        .load_pane_reads(&crate::tables::import_state::tests::pane_candidate_key())
         .await
         .unwrap();
-    let table = mapping.read(album.is_some(), None).unwrap().table;
+    let draft = draft.expect("the candidate holds a draft");
     let track =
-        table.track_sides.iter().flatten().flat_map(|side| side.rows()).find_map(|row| match &row
-            .artist
-        {
-            crate::TrackArtistDisplay::Own(field) => Some(field.clone()),
-            _ => None,
+        draft.mapping.track_sides.iter().flatten().flat_map(|side| side.rows()).find_map(|row| {
+            match &row.artist {
+                crate::TrackArtistDisplay::Own(field) => Some(field.clone()),
+                _ => None,
+            }
         });
-    (album, track)
+    (draft.album_people.clone(), track)
 }
 
 /// The field `standing` of `credits`, each beside its artist's standing.

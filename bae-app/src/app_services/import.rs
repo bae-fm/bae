@@ -178,7 +178,7 @@ impl AppServices {
     }
 
     /// Where the import pane's candidate stands as it changes, read for the
-    /// key the subscription is set to: its folder and files, its placement,
+    /// key the subscription is set to: its folder, its placement,
     /// what is running for it and where its import stands. `None` once the
     /// key names no scanned folder, which is what clears a selection. Another
     /// candidate is a new key on the same read. While the read is set to a
@@ -218,42 +218,87 @@ impl AppServices {
         )
     }
 
-    /// The draft of the import pane's candidate as it changes, read for the
-    /// key the subscription is set to: what the candidate files under, with
-    /// its mapping, cover and linked records. `None` once the key names no
-    /// scanned folder, or a folder this device imported a release from.
-    /// Another candidate is a new key on the same read.
-    pub fn subscribe_import_candidate_draft(&self) -> crate::live_reads::LiveImportCandidateDraft {
-        self.import_candidate_draft_read(self.inner.import.subscribe_candidate_draft(None))
-    }
-
-    /// The live query [`Self::subscribe_import_candidate_draft`] reads
-    /// through, with no key, for a test that counts its runs as it reads it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn subscribe_import_candidate_draft_query_for_test(
-        &self,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<bae_import::CandidateKey>,
-        Option<bae_import::CandidateDraftPane>,
-        bae_import::ImportError,
-    > {
-        self.inner.import.subscribe_candidate_draft(None)
-    }
-
-    /// The pane's draft read through `query`, which starts with no key.
-    fn import_candidate_draft_read(
+    /// The pane's read of one part of the candidate's draft through `query`,
+    /// which starts with no key.
+    fn import_candidate_part_read<Value>(
         &self,
         query: coven::ReconfigurableLiveQuery<
             Option<bae_import::CandidateKey>,
-            Option<bae_import::CandidateDraftPane>,
+            Option<Value>,
             bae_import::ImportError,
         >,
-    ) -> crate::live_reads::LiveImportCandidateDraft {
+    ) -> crate::live_reads::LiveImportCandidatePart<Value>
+    where
+        Value: Clone + PartialEq + Send + 'static,
+    {
         bae_store::live_query::LiveRead::new(
             self.inner.manager.until_closed(query),
             |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
         )
     }
+}
+
+/// The pane's reads of the parts of a candidate's draft, each with the live
+/// query it reads through, with no key, for a test that counts its runs as it
+/// reads it. Each is read for the key the subscription is set to; another
+/// candidate is a new key on the same read, and each shows nothing once the
+/// key names no scanned folder, or a folder this device imported a release
+/// from (the images read shows the folder's images for that one too).
+macro_rules! import_candidate_parts {
+    ($($(#[$doc:meta])* $subscribe:ident, $for_test:ident => $read:ident, $handle:ident, $value:ty;)+) => {
+        #[cfg(desktop)]
+        impl AppServices {$(
+            $(#[$doc])*
+            pub fn $subscribe(&self) -> crate::live_reads::$read {
+                self.import_candidate_part_read(self.inner.import.$handle(None))
+            }
+
+            /// The live query the matching subscription reads through, with
+            /// no key.
+            #[cfg(any(test, feature = "test-utils"))]
+            pub fn $for_test(
+                &self,
+            ) -> coven::ReconfigurableLiveQuery<
+                Option<bae_import::CandidateKey>,
+                Option<$value>,
+                bae_import::ImportError,
+            > {
+                self.inner.import.$handle(None)
+            }
+        )+}
+    };
+}
+
+import_candidate_parts! {
+    /// The summary of the import pane's candidate's draft: its values, cover,
+    /// link and linked records, and the tallies of its tracks.
+    subscribe_import_candidate_summary, subscribe_import_candidate_summary_query_for_test
+        => LiveImportCandidateSummary, subscribe_candidate_summary,
+        bae_import::CandidateDraftSummary;
+    /// The album artists of the import pane's candidate's draft.
+    subscribe_import_candidate_album_artists, subscribe_import_candidate_album_artists_query_for_test
+        => LiveImportCandidateAlbumArtists, subscribe_candidate_album_artists,
+        bae_import::ArtistField;
+    /// The track table of the import pane's candidate's draft.
+    subscribe_import_candidate_tracks, subscribe_import_candidate_tracks_query_for_test
+        => LiveImportCandidateTracks, subscribe_candidate_tracks,
+        Vec<bae_import::TrackTableSide>;
+    /// The files of the import pane's candidate's folder that no track plays from.
+    subscribe_import_candidate_files, subscribe_import_candidate_files_query_for_test
+        => LiveImportCandidateFiles, subscribe_candidate_files,
+        Vec<bae_import::MappingFileRow>;
+    /// The images of the import pane's candidate's folder.
+    subscribe_import_candidate_images, subscribe_import_candidate_images_query_for_test
+        => LiveImportCandidateImages, subscribe_candidate_images,
+        Vec<bae_import::MappingImage>;
+    /// The album an import of the import pane's candidate's draft files under.
+    subscribe_import_candidate_filed_album, subscribe_import_candidate_filed_album_query_for_test
+        => LiveImportCandidateFiledAlbum, subscribe_candidate_filed_album,
+        bae_import::DraftAlbum;
+    /// The audio an import of the import pane's candidate's draft leaves out.
+    subscribe_import_candidate_left_out, subscribe_import_candidate_left_out_query_for_test
+        => LiveImportCandidateLeftOut, subscribe_candidate_left_out,
+        bae_import::LeftOutAudio;
 }
 
 #[cfg(desktop)]
