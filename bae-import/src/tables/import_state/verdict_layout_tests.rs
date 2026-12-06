@@ -536,3 +536,79 @@ async fn verdict_cards_statement_names_the_picked_release_and_the_failed_check()
     let cards = stored_cards(&db, &hash).await;
     assert_eq!(cards.decision, None, "a failed verdict decides nothing");
 }
+
+/// Make `hash`'s candidate's pick the release `release_id` of MusicBrainz.
+async fn pick(db: &Store, hash: &str, release_id: &str) {
+    let hash = hash.to_string();
+    let link = crate::ReleaseLink::Pressing(bae_identify::PressingLink {
+        record: bae_catalogs::records::LookupRef::new(
+            LookupCatalog::MusicBrainz,
+            release_id.to_string(),
+        ),
+        partners: Vec::new(),
+    });
+    db.call(move |sql| super::release_link_rows::store_release_link(&sql, &hash, Some(&link)))
+        .await
+        .unwrap();
+}
+
+/// Each offered row's release and whether the pick is it, in card order.
+fn chosen_rows(cards: &bae_identify::MatchCards) -> Vec<(String, bool)> {
+    cards
+        .groups
+        .iter()
+        .flat_map(bae_identify::release_group::ReleaseGroup::pressings)
+        .map(|row| (row.lead().release_id.clone(), row.choice().chosen))
+        .collect()
+}
+
+/// The next cards `query` delivers; the test fails with a message if none
+/// comes within the guard.
+async fn next_cards(
+    query: &mut coven::LiveQuery<bae_identify::MatchCards, bae_store::DbError>,
+    what: &str,
+) -> bae_identify::MatchCards {
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, query.next_inline())
+        .await
+        .unwrap_or_else(|_| panic!("{what}: no cards were delivered"))
+        .expect("the query stays open")
+        .expect("the query reads")
+}
+
+/// A pick changes the cards read of its own key and no other key's: the other
+/// key's next cards are the ones its own pick makes. The identify state read
+/// of a key reads the pick too, but a pick changes nothing the state shows,
+/// so it delivers no value for it.
+#[tokio::test]
+async fn a_pick_reruns_the_reads_of_its_key_only() {
+    let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
+    std::mem::forget(tmp);
+    let first_hash = store_in(&db, 0, &two_rows(), printing_cat_a()).await;
+    let second_hash = store_in(&db, 1, &two_rows(), printing_cat_a()).await;
+    let first = crate::CandidateKey::folder(&host_root("/music/Album0"));
+    let second = crate::CandidateKey::folder(&host_root("/music/Album1"));
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let mut first_cards = tables.subscribe_candidate_cards(&first);
+    let mut second_cards = tables.subscribe_candidate_cards(&second);
+    assert_eq!(
+        chosen_rows(&next_cards(&mut first_cards, "the first key's first cards").await),
+        [("a".to_string(), false), ("b".to_string(), false)]
+    );
+    next_cards(&mut second_cards, "the second key's first cards").await;
+
+    fetched(&db, "a").await;
+    fetched(&db, "b").await;
+    pick(&db, &first_hash, "a").await;
+    pick(&db, &second_hash, "b").await;
+
+    assert_eq!(
+        chosen_rows(&next_cards(&mut first_cards, "the first key's pick").await),
+        [("a".to_string(), true), ("b".to_string(), false)],
+        "the first key's cards read hears its own pick"
+    );
+    assert_eq!(
+        chosen_rows(&next_cards(&mut second_cards, "the second key's pick").await),
+        [("a".to_string(), false), ("b".to_string(), true)],
+        "the second key's next cards are the ones its own pick makes"
+    );
+}
