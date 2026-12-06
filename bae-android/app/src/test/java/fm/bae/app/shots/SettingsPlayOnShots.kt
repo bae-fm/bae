@@ -81,6 +81,7 @@ private fun Playback(
     restoreOnLaunch = true,
     playOnEnabled = true,
     receivers = { receivers },
+    listsNothing = { receivers.isEmpty() },
     connecting = { connecting },
     transcodeFormat = BridgeCastTranscodeFormat.MP3,
     onBack = {},

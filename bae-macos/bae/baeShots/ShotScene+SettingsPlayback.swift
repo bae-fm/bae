@@ -130,6 +130,7 @@ extension ShotScene {
     ) -> ShotStage {
         let castStore = CastStore()
         castStore.receivers = receivers
+        castStore.listsNothing = receivers.isEmpty
         if let device = receivers.first(where: \.isCasting)?.receiver {
             castStore.applyStatus(.on(device: device))
         }

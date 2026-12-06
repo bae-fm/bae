@@ -43,6 +43,7 @@ class AndroidCastRowShots : BaeBoardShot() {
             CastReceiverRows(
                 place = CastReceiverPlace.PICKER,
                 receivers = emptyList(),
+                listsNothing = true,
                 connecting = null,
                 onCast = {},
                 onDisconnect = {},

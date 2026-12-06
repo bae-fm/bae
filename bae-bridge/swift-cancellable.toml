@@ -359,6 +359,8 @@ every_build = [
     "AppHandle.cast_to",
     "AppHandle.set_cast_enabled",
     "AppHandle.set_cast_transcode_format",
+    "CastPickerListsNothingSubscription.cancel",
+    "CastPickerListsNothingSubscription.next",
     "CastReceiversSubscription.cancel",
     "CastReceiversSubscription.next",
 ]

@@ -144,6 +144,7 @@ class CastPinBoardShots : BaeBoardShot() {
         ) {
             CastPickerContent(
                 receivers = receivers,
+                listsNothing = receivers.isEmpty(),
                 attemptState = attemptState,
                 endedFailure = null,
                 onCast = {},

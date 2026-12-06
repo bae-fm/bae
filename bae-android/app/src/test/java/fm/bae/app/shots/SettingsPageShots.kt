@@ -67,6 +67,7 @@ class SettingsPageShots : BaeBoardShot() {
                     restoreOnLaunch = true,
                     playOnEnabled = false,
                     receivers = { emptyList() },
+                    listsNothing = { true },
                     connecting = { null },
                     transcodeFormat = BridgeCastTranscodeFormat.MP3,
                     onBack = {},

@@ -89,6 +89,7 @@ private fun CastPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val receivers by session.castStore.receivers.collectAsState()
+    val listsNothing by session.castStore.listsNothing.collectAsState()
     val attemptState by session.castStart.attemptState.collectAsState()
     val started by session.castStart.started.collectAsState()
     // The start this sheet began: a sheet opened later has none, so it stays open for an earlier one.
@@ -100,6 +101,7 @@ private fun CastPickerSheet(
     AndroidSheet(heading = castPickerHeading(), onDismiss = onDismiss) {
         CastPickerContent(
             receivers = receivers,
+            listsNothing = listsNothing,
             attemptState = attemptState,
             endedFailure = endedFailure,
             onCast = { receiver -> asked = session.castStart.cast(receiver) },
@@ -118,6 +120,7 @@ internal fun castPickerHeading(): AndroidSheetHeading = AndroidSheetHeading(stri
 @Composable
 internal fun CastPickerContent(
     receivers: List<BridgeListedCastReceiver>,
+    listsNothing: Boolean,
     attemptState: CastStart.AttemptState?,
     endedFailure: DisplayError?,
     onCast: (BridgeCastReceiver) -> Unit,
@@ -127,6 +130,7 @@ internal fun CastPickerContent(
     CastReceiverRows(
         place = CastReceiverPlace.PICKER,
         receivers = receivers,
+        listsNothing = listsNothing,
         connecting = attemptState as? CastStart.Connecting,
         onCast = onCast,
         onDisconnect = onDisconnect,

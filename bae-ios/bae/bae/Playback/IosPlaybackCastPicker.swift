@@ -79,7 +79,7 @@ struct IosPlaybackCastPicker: View {
     @ViewBuilder
     private var rows: some View {
         let list = castStore.receivers
-        if list.isEmpty {
+        if castStore.listsNothing {
             IosCastRow(.looking(Text("Looking for receivers…")), end: end)
         }
         ForEach(list, id: \.receiver.id) { listed in

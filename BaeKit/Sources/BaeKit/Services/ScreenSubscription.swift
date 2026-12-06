@@ -136,6 +136,7 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
 extension PlaybackValuesSubscription: PulledSubscription {}
 extension PlaybackTimelineSubscription: PulledSubscription {}
 extension CastReceiversSubscription: PulledSubscription {}
+extension CastPickerListsNothingSubscription: PulledSubscription {}
 extension ConfigSubscription: PulledSubscription {}
 extension SavePresetSubscription: PulledSubscription {}
 extension SaveChoiceSubscription: PulledSubscription {}

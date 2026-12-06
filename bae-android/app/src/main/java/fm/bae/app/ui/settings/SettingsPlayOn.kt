@@ -62,6 +62,7 @@ fun castToggleAction(
 internal fun SettingsPlayOn(
     enabled: Boolean,
     receivers: () -> List<BridgeListedCastReceiver>,
+    listsNothing: () -> Boolean,
     connecting: () -> CastStart.Connecting?,
     transcodeFormat: BridgeCastTranscodeFormat,
     onEnabledChange: (Boolean) -> Unit,
@@ -82,6 +83,7 @@ internal fun SettingsPlayOn(
             CastReceiverRows(
                 place = CastReceiverPlace.PAGE,
                 receivers = receivers(),
+                listsNothing = listsNothing(),
                 connecting = connecting(),
                 onCast = onCast,
                 onDisconnect = onDisconnect,

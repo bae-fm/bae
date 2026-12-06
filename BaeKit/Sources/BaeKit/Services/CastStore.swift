@@ -5,12 +5,15 @@ import Observation
 /// a renderer, or back here after a renderer's link was lost) and the
 /// receivers the picker lists. Retained playback values drive the status,
 /// including receiver-side ends; the receivers' value stream drives the list,
-/// the one cast to first.
+/// the one cast to first, and its own read says whether it lists nothing.
 @MainActor
 @Observable
 public final class CastStore {
     public var status: BridgeRemotePlayback = .local
     public var receivers: [BridgeListedCastReceiver] = []
+    /// Whether the picker lists nothing, which its own read answers. The
+    /// apps show a spinner while it does, before the first answer too.
+    public var listsNothing = true
 
     public init() {}
 

@@ -17,6 +17,7 @@ import uniffi.bae_bridge.BridgePlaylistListing
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncActivity
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
@@ -45,6 +46,17 @@ internal class FakeKeyedValueStream : KeyedValueStream(NoHandle) {
     override fun cancel() {
         cancelled.complete(Unit)
     }
+}
+
+/** Whether the cast picker lists nothing, which nothing delivers: each pull waits until cancelled. */
+internal class FakeCastPickerListsNothingSubscription : CastPickerListsNothingSubscription(NoHandle) {
+    private val pulls = PullChannel<Boolean>()
+
+    override suspend fun next(): Boolean = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
 }
 
 /** A cast receiver list nothing delivers: each pull waits until cancelled. */

@@ -60,6 +60,7 @@ internal fun SettingsPlaybackSection(
     var restoreOnLaunch by remember { mutableStateOf(RestorePlaybackPref.load(context)) }
     val status by session.castStore.status.collectAsState()
     val receivers by session.castStore.receivers.collectAsState()
+    val listsNothing by session.castStore.listsNothing.collectAsState()
     val attemptState by session.castStart.attemptState.collectAsState()
     var pendingDisconnect by remember { mutableStateOf<String?>(null) }
 
@@ -89,6 +90,7 @@ internal fun SettingsPlaybackSection(
         restoreOnLaunch = restoreOnLaunch,
         playOnEnabled = config.castEnabled,
         receivers = { receivers },
+        listsNothing = { listsNothing },
         connecting = { attemptState as? CastStart.Connecting },
         transcodeFormat = config.castTranscodeFormat,
         onBack = onBack,
@@ -137,6 +139,7 @@ internal fun AndroidSettingsPlayback(
     restoreOnLaunch: Boolean,
     playOnEnabled: Boolean,
     receivers: () -> List<BridgeListedCastReceiver>,
+    listsNothing: () -> Boolean,
     connecting: () -> CastStart.Connecting?,
     transcodeFormat: BridgeCastTranscodeFormat,
     onBack: () -> Unit,
@@ -178,6 +181,7 @@ internal fun AndroidSettingsPlayback(
             SettingsPlayOn(
                 enabled = playOnEnabled,
                 receivers = receivers,
+                listsNothing = listsNothing,
                 connecting = connecting,
                 transcodeFormat = transcodeFormat,
                 onEnabledChange = onPlayOnEnabledChange,

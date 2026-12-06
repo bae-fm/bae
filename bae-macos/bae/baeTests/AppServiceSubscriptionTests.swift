@@ -642,6 +642,12 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         )
     }
 
+    override func subscribeCastPickerListsNothing()
+        -> CastPickerListsNothingSubscription
+    {
+        NoCastPickerListsNothing()
+    }
+
     override func subscribeCastReceivers() -> CastReceiversSubscription {
         NoCastReceivers()
     }

@@ -67,6 +67,7 @@ class CastReceiverRowsTest {
                     CastReceiverRows(
                         place = place,
                         receivers = receivers,
+                        listsNothing = receivers.isEmpty(),
                         connecting = connecting,
                         onCast = onCast,
                         onDisconnect = onDisconnect,
@@ -174,6 +175,7 @@ class CastReceiverRowsTest {
                     CastReceiverRows(
                         place = CastReceiverPlace.PICKER,
                         receivers = receivers,
+                        listsNothing = receivers.isEmpty(),
                         connecting = null,
                         onCast = {},
                         onDisconnect = {},
@@ -205,6 +207,7 @@ class CastReceiverRowsTest {
                     CastReceiverRows(
                         place = CastReceiverPlace.PICKER,
                         receivers = found(kitchen),
+                        listsNothing = false,
                         connecting = connecting,
                         onCast = {},
                         onDisconnect = {},

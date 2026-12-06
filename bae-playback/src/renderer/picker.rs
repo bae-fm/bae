@@ -81,6 +81,16 @@ coven::read!(
 "#
 );
 
+// Whether the picker lists nothing: no receiver playback is cast to and none
+// discovery found. The apps show a spinner while it does.
+coven::read!(
+    writer PickerListsNothing { lists_nothing: bool },
+    r#"
+    SELECT NOT EXISTS (SELECT 1 FROM @crate::tables::now::Casting AS casting)
+           AND NOT EXISTS (SELECT 1 FROM cast_receiver) AS lists_nothing
+"#
+);
+
 /// The receivers the picker lists, as their rows hold them.
 fn listed_receivers_of(rows: Vec<PickerListRow>) -> Result<Vec<ListedReceiver>, DbError> {
     rows.into_iter()
@@ -155,6 +165,12 @@ impl CastPicker {
     /// `name_sort`, so coven reruns it when the device's language changes.
     pub fn subscribe(&self) -> coven::LiveQuery<Vec<ListedReceiver>, bae_store::DbError> {
         self.store.subscribe(PickerListParams {}).process(listed_receivers_of)
+    }
+
+    /// Follow whether the picker lists nothing, which the apps show as a
+    /// spinner.
+    pub fn subscribe_lists_nothing(&self) -> coven::LiveQuery<bool, bae_store::DbError> {
+        self.store.subscribe_row(PickerListsNothingParams {}).process(|row| Ok(row.lists_nothing))
     }
 
     /// Empty the list: what the library opens with, since no discovery

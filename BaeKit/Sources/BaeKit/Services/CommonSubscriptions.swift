@@ -15,6 +15,8 @@ final class CommonSubscriptions {
     private var playbackTimeline:
         ScreenSubscription<PlaybackTimelineSubscription>?
     private var castReceivers: ScreenSubscription<CastReceiversSubscription>?
+    private var castPickerListsNothing:
+        ScreenSubscription<CastPickerListsNothingSubscription>?
     private var config: ScreenSubscription<ConfigSubscription>?
     private var queue: ScreenSubscription<QueueSubscription>?
     private var uploadsPaused: ScreenSubscription<UploadsPausedSubscription>?
@@ -73,6 +75,13 @@ final class CommonSubscriptions {
             appHandle.subscribeCastReceivers(),
             onValue: { [castStore] receivers in
                 castStore.receivers = receivers
+            },
+            onError: onError
+        )
+        castPickerListsNothing = ScreenSubscription(
+            appHandle.subscribeCastPickerListsNothing(),
+            onValue: { [castStore] listsNothing in
+                castStore.listsNothing = listsNothing
             },
             onError: onError
         )

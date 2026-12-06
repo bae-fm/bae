@@ -6,6 +6,26 @@ import Foundation
 // The subscriptions the faked `AppHandle` in `AppServiceSubscriptionTests`
 // hands out: each answers what its test delivers, or nothing.
 
+/// Whether the cast picker lists nothing, which nothing answers: its one pull
+/// answers that it was cancelled, which ends the screen's pulls.
+final class NoCastPickerListsNothing: CastPickerListsNothingSubscription,
+    @unchecked Sendable
+{
+    init() {
+        super.init(noHandle: CastPickerListsNothingSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> Bool {
+        throw BridgeError.Cancelled
+    }
+
+    override func cancel() async throws {}
+}
+
 /// A cast receiver list that lists nothing: its one pull answers that it was
 /// cancelled, which ends the screen's pulls.
 final class NoCastReceivers: CastReceiversSubscription, @unchecked Sendable {

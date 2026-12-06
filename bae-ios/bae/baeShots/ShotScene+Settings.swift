@@ -173,6 +173,7 @@ extension ShotScene {
         shot.configStore.config = BoardSettings.config(castEnabled: castEnabled)
         if let receivers {
             shot.castStore.receivers = receivers
+            shot.castStore.listsNothing = receivers.isEmpty
         }
         if let connecting {
             shot.castStart = CastStart.drawn(connecting: connecting)

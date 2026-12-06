@@ -83,6 +83,7 @@ import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
+import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
@@ -208,6 +209,8 @@ internal open class FakeAppHandle(
     override fun feedPinFileShares(): KeyedValueStream = FakeKeyedValueStream()
 
     override fun feedActivityBars(): KeyedValueStream = FakeKeyedValueStream()
+
+    override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription()
 
     override fun subscribeCastReceivers(): CastReceiversSubscription = FakeCastReceiversSubscription()
 

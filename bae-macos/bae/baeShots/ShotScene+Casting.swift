@@ -23,6 +23,7 @@ extension ShotScene {
                     OverWindow.popover(
                         MacCastPopover(
                             receivers: ownerDecidingReceivers,
+                            listsNothing: false,
                             endedFailure: nil,
                             onDisconnect: {}
                         )
@@ -187,6 +188,7 @@ extension ShotScene {
         let castStore = CastStore()
         castStore.applyStatus(.on(device: livingRoom))
         castStore.receivers = ownerDecidingReceivers
+        castStore.listsNothing = false
         return castStore
     }
 

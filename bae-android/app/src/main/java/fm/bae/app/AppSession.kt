@@ -221,6 +221,13 @@ class OpenLibrary internal constructor(
                 // The picker keeps the list it has; the next read that succeeds replaces it.
                 onError = { error -> subscriptionFailed("cast receivers", error) },
             )
+        screenSubscriptions +=
+            ScreenSubscription(
+                appHandle.subscribeCastPickerListsNothing().let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = stores.cast::setListsNothing,
+                onError = { error -> subscriptionFailed("whether the cast picker lists nothing", error) },
+            )
         screenSubscriptions += queue(scope)
         screenSubscriptions += sessionUpNext(scope)
     }

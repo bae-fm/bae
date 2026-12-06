@@ -35,6 +35,15 @@ class CastStore {
         return (remote as? BridgeRemotePlayback.Ended)?.takeIf { it != previous }
     }
 
+    private val _listsNothing = MutableStateFlow(true)
+
+    /** Whether the picker lists nothing, which its own read answers: the apps show a spinner while it does. */
+    val listsNothing: StateFlow<Boolean> = _listsNothing.asStateFlow()
+
+    fun setListsNothing(listsNothing: Boolean) {
+        _listsNothing.value = listsNothing
+    }
+
     fun setReceivers(receivers: List<BridgeListedCastReceiver>) {
         _receivers.value = receivers
     }

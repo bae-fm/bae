@@ -316,6 +316,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    #[cfg(feature = "cast")]
+    /// Whether the cast picker lists nothing: no receiver playback is cast to
+    /// and none discovery found. A live query of its own, beside the rows.
+    CastPickerListsNothingSubscription: LiveValues<bool> => bool,
+    converted by |lists_nothing: bool| lists_nothing,
+    built by cast_picker_lists_nothing
+}
+
+pulled_read! {
     #[cfg(desktop)]
     /// The Subsonic server besides the settings: what it is doing, the
     /// networks to choose from, and whether a password is saved.

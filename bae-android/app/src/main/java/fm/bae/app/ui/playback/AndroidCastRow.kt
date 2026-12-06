@@ -252,12 +252,13 @@ internal fun CastReceiverDetailsRows(receiver: BridgeCastReceiver) {
 internal fun CastReceiverRows(
     place: CastReceiverPlace,
     receivers: List<BridgeListedCastReceiver>,
+    listsNothing: Boolean,
     connecting: CastStart.Connecting?,
     onCast: (BridgeCastReceiver) -> Unit,
     onDisconnect: () -> Unit,
     looking: String,
 ) {
-    if (receivers.isEmpty()) {
+    if (listsNothing) {
         WaitingRow(text = looking)
     } else {
         receivers.forEach { listed ->

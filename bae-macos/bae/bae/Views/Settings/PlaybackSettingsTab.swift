@@ -153,7 +153,7 @@ private struct CastReceiversSection: View {
 
     var body: some View {
         MacSection {
-            if castStore.receivers.isEmpty {
+            if castStore.listsNothing {
                 MacSpinner("Looking for receivers…")
             }
             else {

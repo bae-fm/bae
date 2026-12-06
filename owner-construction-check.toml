@@ -304,6 +304,7 @@ task_types = [
     "bae_bridge::screens::browse::AlbumSelectionSubscription",
     "bae_bridge::screens::CandidateRuntimeSubscription",
     "bae_bridge::screens::CatalogApplyStepSubscription",
+    "bae_bridge::screens::CastPickerListsNothingSubscription",
     "bae_bridge::screens::CastReceiversSubscription",
     "bae_bridge::screens::ConfigSubscription",
     "bae_bridge::screens::cover_gallery::CoverGallerySubscription",

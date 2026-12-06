@@ -78,6 +78,7 @@ extension ShotScene {
             shot.configStore.config = BoardSettings.config(castEnabled: true)
             shot.castStart = .drawn(refusal: BoardPlayback.kitchenRefusal)
             shot.castStore.receivers = BoardPlayback.foundReceivers
+            shot.castStore.listsNothing = false
             shot.screens.setCastPickerOpen(true)
             return libraryStage(shot, sheets: 1) { screen in
                 screen.sheet(isPresented: .constant(true)) { IosPlaybackCastPicker() }
@@ -168,6 +169,7 @@ extension ShotScene {
         shot.castStart = castStart
         shot.castStore.applyStatus(.on(device: BoardSettings.livingRoom))
         shot.castStore.receivers = BoardSettings.receivers
+        shot.castStore.listsNothing = false
         shot.screens.setCastPickerOpen(true)
         return libraryStage(shot, sheets: 1) { screen in
             screen.sheet(isPresented: .constant(true)) { IosPlaybackCastPicker() }
@@ -192,6 +194,7 @@ extension ShotScene {
         let pin = IosPlaybackCastPin(sheet: sheet, typed: typed)
         if overPicker {
             shot.castStore.receivers = BoardPlayback.foundReceivers
+            shot.castStore.listsNothing = false
             shot.screens.setCastPickerOpen(true)
         }
         return libraryStage(shot, focusing: !pairing, sheets: overPicker ? 2 : 1) { screen in

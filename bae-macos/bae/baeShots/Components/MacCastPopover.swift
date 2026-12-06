@@ -87,6 +87,7 @@ extension ShotScene {
             MacPopoverInPlace(arrowSide: .bottom, arrowOffset: 130) {
                 MacCastPopover(
                     receivers: listedReceivers(casting: casting, found: found),
+                    listsNothing: casting == nil && found.isEmpty,
                     endedFailure: nil,
                     onDisconnect: {}
                 )

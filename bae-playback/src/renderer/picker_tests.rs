@@ -175,3 +175,32 @@ async fn receivers_list_by_name_in_the_devices_language() {
 
     assert_eq!(next(&mut listed).await, found(vec![olle, zon, ostra]));
 }
+
+/// The followed flag's next value.
+async fn next_flag(flag: &mut coven::LiveQuery<bool, DbError>) -> bool {
+    tokio::time::timeout(HANG_GUARD, flag.next_inline())
+        .await
+        .expect("the flag answers")
+        .expect("the flag stays open")
+        .unwrap()
+}
+
+/// The picker lists nothing until a receiver is found or playback is cast to
+/// one, and again once both are gone.
+#[tokio::test]
+async fn the_picker_says_whether_it_lists_nothing() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let picker = CastPicker::new(db.clone());
+    let living_room = receiver("cast-1", "Living Room", RendererKind::Cast);
+    let mut nothing = picker.subscribe_lists_nothing();
+    assert!(next_flag(&mut nothing).await);
+
+    picker.show(vec![living_room.clone()]).await.unwrap();
+    assert!(!next_flag(&mut nothing).await);
+
+    picker.clear().await.unwrap();
+    assert!(next_flag(&mut nothing).await);
+
+    PlaybackNowRow::new(db).apply(&cast_to(&living_room)).await.unwrap();
+    assert!(!next_flag(&mut nothing).await);
+}

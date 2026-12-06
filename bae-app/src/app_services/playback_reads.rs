@@ -58,6 +58,12 @@ impl AppServices {
         self.inner.manager.values_until_closed(self.inner.cast_picker.subscribe())
     }
 
+    /// Whether the cast picker lists nothing: the first answer at once, then
+    /// one after each write that changes it.
+    pub fn subscribe_cast_picker_lists_nothing(&self) -> bae_store::live_query::LiveValues<bool> {
+        self.inner.manager.values_until_closed(self.inner.cast_picker.subscribe_lists_nothing())
+    }
+
     /// List `receivers` as the cast picker's receivers in place of the last
     /// list, in one write.
     pub async fn show_cast_receivers(

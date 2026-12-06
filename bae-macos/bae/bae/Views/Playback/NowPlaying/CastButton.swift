@@ -28,6 +28,7 @@ struct CastButton: View {
         .macPopover(isPresented: $showPicker, arrowEdge: .top) {
             MacCastPopover(
                 receivers: castStore.receivers,
+                listsNothing: castStore.listsNothing,
                 endedFailure: castStore.endedFailure,
                 onDisconnect: {
                     cast.stopCasting()
@@ -76,6 +77,8 @@ struct CastButton: View {
 /// its row.
 struct MacCastPopover: View {
     let receivers: [BridgeListedCastReceiver]
+    /// Whether the picker lists nothing, as its own read says.
+    let listsNothing: Bool
     let endedFailure: DisplayError?
     let onDisconnect: () -> Void
 
@@ -97,7 +100,7 @@ struct MacCastPopover: View {
                     .padding(.vertical, ThemeSpace.line)
                 Divider()
             }
-            if receivers.isEmpty {
+            if listsNothing {
                 Text("No receivers found")
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)

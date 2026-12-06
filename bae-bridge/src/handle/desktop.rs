@@ -4,6 +4,21 @@ use super::*;
 // Casting to a network receiver (Cast, UPnP, AirPlay)
 // =========================================================================
 
+#[cfg(feature = "cast")]
+#[uniffi::export]
+impl AppHandle {
+    /// Whether the cast picker lists nothing now, then each time that
+    /// changes.
+    pub fn subscribe_cast_picker_lists_nothing(
+        &self,
+    ) -> std::sync::Arc<crate::screens::CastPickerListsNothingSubscription> {
+        crate::screens::cast_picker_lists_nothing(
+            self.services.subscribe_cast_picker_lists_nothing(),
+            self.runtime.clone(),
+        )
+    }
+}
+
 forward! {
     #[cfg(feature = "cast")]
     async this => {
