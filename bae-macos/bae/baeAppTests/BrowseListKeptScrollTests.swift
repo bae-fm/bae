@@ -105,11 +105,15 @@ struct BrowseListKeptScrollTests {
         let before = NSScrollView(
             frame: CGRect(x: 0, y: 0, width: 300, height: 200)
         )
-        before.documentView = NSView(
+        let document = NSView(
             frame: CGRect(x: 0, y: 0, width: 300, height: 2_000)
         )
+        before.documentView = document
         before.contentView.scroll(to: NSPoint(x: 0, y: 800))
-        scrolls.appeared(before, leads: true)
+        scrolls.appeared(
+            PageScroll(view: before, document: document),
+            leads: true
+        )
         #expect(scrolls.collapse == 1)
         let kept = KeptScroll()
         try await SnapshotTestSupport.withHostedWindow(

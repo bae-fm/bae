@@ -15,42 +15,35 @@ private let libraryPageScrollsLogger = Logger.bae("LibraryPageScrolls")
 @MainActor
 final class LibraryPageScrolls {
     /// The page's scroll views, the one that leads first.
-    private var scrolls: [Held] = []
+    private var scrolls: [HeldPageScroll] = []
     /// Runs when another scroll view leads, or the one that leads moves.
     var onChange: () -> Void = {}
-
-    /// A scroll view of the page, which the page's views hold.
-    private struct Held {
-        weak var view: NSScrollView?
-    }
 
     /// How far the heading collapses: as far as the scroll view that leads
     /// stands from its top, and not at all over a page with no scroll view.
     var collapse: CGFloat {
-        guard let leading = scrolls.lazy.compactMap(\.view).first else {
+        guard let leading = scrolls.lazy.compactMap(\.scroll).first else {
             return 0
         }
-        return CGFloat(
-            HeaderCollapse.progress(atOffset: Self.offset(of: leading))
-        )
+        return CGFloat(HeaderCollapse.progress(atOffset: leading.offset))
     }
 
-    /// `scrollView` appeared on the page; it leads at once if `leads`.
-    func appeared(_ scrollView: NSScrollView, leads: Bool) {
-        drop(scrollView)
+    /// `scroll` appeared on the page; it leads at once if `leads`.
+    func appeared(_ scroll: PageScroll, leads: Bool) {
+        drop(scroll.view)
         if leads {
-            scrolls.insert(Held(view: scrollView), at: 0)
+            scrolls.insert(HeldPageScroll(scroll), at: 0)
         }
         else {
-            scrolls.append(Held(view: scrollView))
+            scrolls.append(HeldPageScroll(scroll))
         }
         onChange()
     }
 
-    /// The person, or the view, moved `scrollView`: it leads.
-    func moved(_ scrollView: NSScrollView) {
-        drop(scrollView)
-        scrolls.insert(Held(view: scrollView), at: 0)
+    /// The person, or the view, moved `scroll`: it leads.
+    func moved(_ scroll: PageScroll) {
+        drop(scroll.view)
+        scrolls.insert(HeldPageScroll(scroll), at: 0)
         onChange()
     }
 
@@ -62,22 +55,47 @@ final class LibraryPageScrolls {
 
     /// Forgets `scrollView`, and the scroll views that are gone.
     private func drop(_ scrollView: NSScrollView) {
-        scrolls.removeAll { $0.view == nil || $0.view === scrollView }
+        scrolls.removeAll { $0.scroll == nil || $0.view === scrollView }
     }
+}
 
-    /// How far `scrollView` stands from its content's top, within the span
-    /// it scrolls: the elastic overscroll at either end is not scrolling, and
-    /// the snap back from the bottom edge must not count as a move up.
-    static func offset(of scrollView: NSScrollView) -> Double {
-        let clip = scrollView.contentView
+/// A scroll view of the Library's page and the content it scrolls.
+@MainActor
+struct PageScroll {
+    let view: NSScrollView
+    let document: NSView
+
+    /// How far the scroll view stands from its content's top, within the
+    /// span it scrolls: the elastic overscroll at either end is not
+    /// scrolling, and the snap back from the bottom edge must not count as a
+    /// move up.
+    var offset: Double {
+        let clip = view.contentView
         let insets = clip.contentInsets
-        // A scroll view with no document has nothing to scroll.
-        guard let document = scrollView.documentView else { return 0 }
         let offset = clip.bounds.minY + insets.top
         let span =
             document.frame.height + insets.top + insets.bottom
             - clip.bounds.height
         return Double(min(max(offset, 0), max(span, 0)))
+    }
+}
+
+/// A scroll view of the page and its content, held by the views of the page,
+/// which own neither.
+@MainActor
+private struct HeldPageScroll {
+    weak var view: NSScrollView?
+    weak var document: NSView?
+
+    init(_ scroll: PageScroll) {
+        view = scroll.view
+        document = scroll.document
+    }
+
+    /// The scroll view and its content, nil once either is gone.
+    var scroll: PageScroll? {
+        guard let view, let document else { return nil }
+        return PageScroll(view: view, document: document)
     }
 }
 
@@ -126,8 +144,8 @@ private final class LibraryScrollFollowerView: NSView {
     private let bugReports: BugReports
     private weak var scrolls: LibraryPageScrolls?
     private var kept: KeptScroll?
-    /// The scroll view it follows, while it is in a window.
-    private weak var scrollView: NSScrollView?
+    /// The scroll view it follows and its content, while it is in a window.
+    private var followed: HeldPageScroll?
     /// Where the scroll view stood when it last told of it.
     private var offset: Double = 0
 
@@ -161,7 +179,7 @@ private final class LibraryScrollFollowerView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     private func join() {
-        guard scrollView == nil, window != nil else { return }
+        guard followed == nil, window != nil else { return }
         guard let scrollView = enclosingScrollView else {
             libraryPageScrollsLogger.reportBug(
                 operation: "follow a library page's scroll view",
@@ -171,8 +189,18 @@ private final class LibraryScrollFollowerView: NSView {
             )
             return
         }
-        self.scrollView = scrollView
-        offset = LibraryPageScrolls.offset(of: scrollView)
+        guard let document = scrollView.documentView else {
+            libraryPageScrollsLogger.reportBug(
+                operation: "follow a library page's scroll view",
+                detail:
+                    "the scroll view that a view collapsing the library heading stands in has no content",
+                to: bugReports
+            )
+            return
+        }
+        let scroll = PageScroll(view: scrollView, document: document)
+        followed = HeldPageScroll(scroll)
+        offset = scroll.offset
         scrollView.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(
             self,
@@ -180,17 +208,18 @@ private final class LibraryScrollFollowerView: NSView {
             name: NSView.boundsDidChangeNotification,
             object: scrollView.contentView
         )
-        scrolls?.appeared(scrollView, leads: kept != nil)
+        scrolls?.appeared(scroll, leads: kept != nil)
     }
 
     private func leave() {
+        let scrollView = followed?.view
+        followed = nil
         guard let scrollView else { return }
         NotificationCenter.default.removeObserver(
             self,
             name: NSView.boundsDidChangeNotification,
             object: scrollView.contentView
         )
-        self.scrollView = nil
         scrolls?.disappeared(scrollView)
     }
 
@@ -199,11 +228,11 @@ private final class LibraryScrollFollowerView: NSView {
     /// end.
     @objc
     private func clipMoved() {
-        guard let scrollView else { return }
-        let offset = LibraryPageScrolls.offset(of: scrollView)
+        guard let scroll = followed?.scroll else { return }
+        let offset = scroll.offset
         guard offset != self.offset else { return }
         self.offset = offset
         kept?.scrolled(to: offset)
-        scrolls?.moved(scrollView)
+        scrolls?.moved(scroll)
     }
 }

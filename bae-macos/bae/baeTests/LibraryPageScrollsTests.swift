@@ -11,15 +11,16 @@ import Testing
 struct LibraryPageScrollsTests {
     /// A scroll view of 200 points over 2,000 points of content, scrolled
     /// `offset` points from its top.
-    private func scrollView(at offset: CGFloat) -> NSScrollView {
+    private func scrollView(at offset: CGFloat) -> PageScroll {
         let view = NSScrollView(
             frame: CGRect(x: 0, y: 0, width: 300, height: 200)
         )
-        view.documentView = FlippedDocument(
+        let document = FlippedDocument(
             frame: CGRect(x: 0, y: 0, width: 300, height: 2_000)
         )
+        view.documentView = document
         view.contentView.scroll(to: NSPoint(x: 0, y: offset))
-        return view
+        return PageScroll(view: view, document: document)
     }
 
     @Test("with no scroll view, the heading is expanded")
@@ -29,7 +30,7 @@ struct LibraryPageScrollsTests {
         let list = scrollView(at: 800)
         scrolls.appeared(list, leads: true)
         #expect(scrolls.collapse == 1)
-        scrolls.disappeared(list)
+        scrolls.disappeared(list.view)
         #expect(scrolls.collapse == 0)
     }
 
@@ -38,7 +39,7 @@ struct LibraryPageScrollsTests {
         let scrolls = LibraryPageScrolls()
         let list = scrollView(at: 0)
         scrolls.appeared(list, leads: true)
-        list.contentView.scroll(to: NSPoint(x: 0, y: 16))
+        list.view.contentView.scroll(to: NSPoint(x: 0, y: 16))
         #expect(scrolls.collapse == 0.25)
     }
 
@@ -74,17 +75,17 @@ struct LibraryPageScrollsTests {
         let detail = scrollView(at: 0)
         scrolls.appeared(detail, leads: false)
         scrolls.moved(detail)
-        scrolls.disappeared(detail)
+        scrolls.disappeared(detail.view)
         #expect(scrolls.collapse == 1)
     }
 
     @Test("overscroll past either end is not scrolling")
     func overscrollIsClamped() {
         let list = scrollView(at: 0)
-        list.contentView.setBoundsOrigin(NSPoint(x: 0, y: -40))
-        #expect(LibraryPageScrolls.offset(of: list) == 0)
-        list.contentView.setBoundsOrigin(NSPoint(x: 0, y: 2_100))
-        #expect(LibraryPageScrolls.offset(of: list) == 1_800)
+        list.view.contentView.setBoundsOrigin(NSPoint(x: 0, y: -40))
+        #expect(list.offset == 0)
+        list.view.contentView.setBoundsOrigin(NSPoint(x: 0, y: 2_100))
+        #expect(list.offset == 1_800)
     }
 
     @Test("each list keeps its own offset")
