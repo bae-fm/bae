@@ -540,14 +540,18 @@ struct ProgressStripTests {
                 .compactMap { $0 as? NSTextField }.first
         )
         #expect(label.stringValue == "0:45")
-        #expect(animations(of: strip).map(\.duration) == [135])
+        let bar = try #require(
+            SnapshotTestSupport.descendants(of: strip)
+                .compactMap { $0 as? PlaybackTrackNSView }.first
+        )
+        #expect(animations(of: bar).map(\.duration) == [135])
 
         clock.advance(by: 1)
         #expect(label.stringValue == "0:46")
 
         strip.follow(line(92_000, on: clock, seeks: 1))
         #expect(label.stringValue == "1:32")
-        #expect(animations(of: strip).isEmpty)
+        #expect(animations(of: bar).isEmpty)
         #expect(clock.wakes.isEmpty)
         strip.stopFollowing()
     }
