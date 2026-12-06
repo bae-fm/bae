@@ -439,7 +439,7 @@ fn a_settled_state_carries_the_ledger_its_last_frame_showed() {
     // The cell shows the record as the run last read it, its document
     // wanting, as the offered row does.
     assert_eq!(offered[0].document_failure, Some(LookupFailure::Network));
-    assert_eq!(cells(&after[1])[0].releases(), offered.iter().collect::<Vec<_>>());
+    assert_eq!(cells(&after[1])[0].releases(), Some(offered.iter().collect::<Vec<_>>()));
 }
 
 /// A folder with nothing to look up records no ledger.

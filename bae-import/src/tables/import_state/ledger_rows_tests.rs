@@ -175,6 +175,7 @@ async fn the_ledger_round_trips_every_cell_and_every_release_it_found() {
         rows[0].cells[0]
             .lookup
             .releases()
+            .expect("the cell holds its cards")
             .iter()
             .any(|release| release.release_id == "rel-ruled-out"),
         "and its cell lists it"

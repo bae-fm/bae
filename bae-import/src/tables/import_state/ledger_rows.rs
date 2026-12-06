@@ -417,7 +417,7 @@ fn store_lookup(
         // A queued cell or one under way names the run asking it.
         asked_by: asked_by.filter(|_| matches!(answer, "queued" | "looking_up")),
     })?;
-    let releases = lookup.releases();
+    let releases = lookup.releases().expect("a ledger a verdict writes holds its cells' cards");
     if releases.is_empty() {
         return Ok(());
     }

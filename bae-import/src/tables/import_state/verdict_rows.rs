@@ -427,11 +427,10 @@ fn store_matches<'a>(
             (result, Written::NarrowedOut(layout.placed(matches.len() + index)))
         }))
         .collect();
-    for listed in outcome
-        .ledger()
-        .into_iter()
-        .flat_map(IdentifyRunView::lookups)
-        .flat_map(LookupView::releases)
+    for listed in
+        outcome.ledger().into_iter().flat_map(IdentifyRunView::lookups).flat_map(|lookup| {
+            lookup.releases().expect("a ledger a verdict writes holds its cells' cards")
+        })
     {
         let held = written.iter().any(|(result, _)| {
             result.source == listed.source && result.release_id == listed.release_id
