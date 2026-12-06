@@ -117,13 +117,9 @@ impl Library {
     /// takes it after the call returns.
     async fn until_queued(&self, key: &CandidateKey) {
         let runtime = self.import.subscribe_candidate_runtime(key);
-        tokio::time::timeout(HANG_GUARD, async {
-            while runtime.next().await.unwrap().identify_state
-                != bae_import::ShownIdentifyState::Queued
-            {}
-        })
-        .await
-        .expect("the queue takes the request");
+        tokio::time::timeout(HANG_GUARD, until_shown_queued(runtime))
+            .await
+            .expect("the queue takes the request");
     }
 
     /// Wait until the queue holds one of the candidates of `dirs` waiting for
@@ -135,9 +131,7 @@ impl Library {
             let runtime = self.import.subscribe_candidate_runtime(&CandidateKey::folder(dir));
             let dir = dir.clone();
             waits.spawn(async move {
-                while runtime.next().await.unwrap().identify_state
-                    != bae_import::ShownIdentifyState::Queued
-                {}
+                until_shown_queued(runtime).await;
                 dir
             });
         }
@@ -157,6 +151,13 @@ impl Library {
             .into_iter()
             .any(|(_, state)| state.candidate_key == *key && state.identify.is_some())
     }
+}
+
+/// Return once a candidate's live runtime values show it waiting for a slot.
+async fn until_shown_queued(
+    runtime: bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>,
+) {
+    while runtime.next().await.unwrap().identify_state != bae_import::ShownIdentifyState::Queued {}
 }
 
 /// A person cancelling a waiting candidate from its pane takes it off the
