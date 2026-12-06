@@ -200,6 +200,45 @@ impl AppServices {
         self.inner.import.subscribe_candidate_head(None)
     }
 
+    /// The live query [`Self::subscribe_import_candidate_summary`] reads
+    /// through, with no key, for a test that counts its runs as it reads it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_import_candidate_summary_query_for_test(
+        &self,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<bae_import::CandidateKey>,
+        Option<bae_import::CandidateDraftSummary>,
+        bae_import::ImportError,
+    > {
+        self.inner.import.subscribe_candidate_summary(None)
+    }
+
+    /// The live query [`Self::subscribe_import_candidate_tracks`] reads
+    /// through, with no key, for a test that counts its runs as it reads it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_import_candidate_tracks_query_for_test(
+        &self,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<bae_import::CandidateKey>,
+        Option<Vec<bae_import::TrackTableSide>>,
+        bae_import::ImportError,
+    > {
+        self.inner.import.subscribe_candidate_tracks(None)
+    }
+
+    /// The live query [`Self::subscribe_import_candidate_filed_album`] reads
+    /// through, with no key, for a test that counts its runs as it reads it.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn subscribe_import_candidate_filed_album_query_for_test(
+        &self,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<bae_import::CandidateKey>,
+        Option<bae_import::DraftAlbum>,
+        bae_import::ImportError,
+    > {
+        self.inner.import.subscribe_candidate_filed_album(None)
+    }
+
     /// The pane's head read through `query`, which starts with no key.
     fn read_import_candidate_head(
         &self,
@@ -238,32 +277,17 @@ impl AppServices {
     }
 }
 
-/// The pane's reads of the parts of a candidate's draft, each with the live
-/// query it reads through, with no key, for a test that counts its runs as it
-/// reads it. Each is read for the key the subscription is set to; another
+/// The pane's reads of the parts of a candidate's draft. Each is read for the key the subscription is set to; another
 /// candidate is a new key on the same read, and each shows nothing once the
 /// key names no scanned folder, or a folder this device imported a release
 /// from (the images read shows the folder's images for that one too).
 macro_rules! import_candidate_parts {
-    ($($(#[$doc:meta])* $subscribe:ident, $for_test:ident => $read:ident, $handle:ident, $value:ty;)+) => {
+    ($($(#[$doc:meta])* $subscribe:ident => $read:ident, $handle:ident;)+) => {
         #[cfg(desktop)]
         impl AppServices {$(
             $(#[$doc])*
             pub fn $subscribe(&self) -> crate::live_reads::$read {
                 self.import_candidate_part_read(self.inner.import.$handle(None))
-            }
-
-            /// The live query the matching subscription reads through, with
-            /// no key.
-            #[cfg(any(test, feature = "test-utils"))]
-            pub fn $for_test(
-                &self,
-            ) -> coven::ReconfigurableLiveQuery<
-                Option<bae_import::CandidateKey>,
-                Option<$value>,
-                bae_import::ImportError,
-            > {
-                self.inner.import.$handle(None)
             }
         )+}
     };
@@ -272,33 +296,26 @@ macro_rules! import_candidate_parts {
 import_candidate_parts! {
     /// The summary of the import pane's candidate's draft: its values, cover,
     /// link and linked records, and the tallies of its tracks.
-    subscribe_import_candidate_summary, subscribe_import_candidate_summary_query_for_test
-        => LiveImportCandidateSummary, subscribe_candidate_summary,
-        bae_import::CandidateDraftSummary;
+    subscribe_import_candidate_summary
+        => LiveImportCandidateSummary, subscribe_candidate_summary;
     /// The album artists of the import pane's candidate's draft.
-    subscribe_import_candidate_album_artists, subscribe_import_candidate_album_artists_query_for_test
-        => LiveImportCandidateAlbumArtists, subscribe_candidate_album_artists,
-        bae_import::ArtistField;
+    subscribe_import_candidate_album_artists
+        => LiveImportCandidateAlbumArtists, subscribe_candidate_album_artists;
     /// The track table of the import pane's candidate's draft.
-    subscribe_import_candidate_tracks, subscribe_import_candidate_tracks_query_for_test
-        => LiveImportCandidateTracks, subscribe_candidate_tracks,
-        Vec<bae_import::TrackTableSide>;
+    subscribe_import_candidate_tracks
+        => LiveImportCandidateTracks, subscribe_candidate_tracks;
     /// The files of the import pane's candidate's folder that no track plays from.
-    subscribe_import_candidate_files, subscribe_import_candidate_files_query_for_test
-        => LiveImportCandidateFiles, subscribe_candidate_files,
-        Vec<bae_import::MappingFileRow>;
+    subscribe_import_candidate_files
+        => LiveImportCandidateFiles, subscribe_candidate_files;
     /// The images of the import pane's candidate's folder.
-    subscribe_import_candidate_images, subscribe_import_candidate_images_query_for_test
-        => LiveImportCandidateImages, subscribe_candidate_images,
-        Vec<bae_import::MappingImage>;
+    subscribe_import_candidate_images
+        => LiveImportCandidateImages, subscribe_candidate_images;
     /// The album an import of the import pane's candidate's draft files under.
-    subscribe_import_candidate_filed_album, subscribe_import_candidate_filed_album_query_for_test
-        => LiveImportCandidateFiledAlbum, subscribe_candidate_filed_album,
-        bae_import::DraftAlbum;
+    subscribe_import_candidate_filed_album
+        => LiveImportCandidateFiledAlbum, subscribe_candidate_filed_album;
     /// The audio an import of the import pane's candidate's draft leaves out.
-    subscribe_import_candidate_left_out, subscribe_import_candidate_left_out_query_for_test
-        => LiveImportCandidateLeftOut, subscribe_candidate_left_out,
-        bae_import::LeftOutAudio;
+    subscribe_import_candidate_left_out
+        => LiveImportCandidateLeftOut, subscribe_candidate_left_out;
 }
 
 #[cfg(desktop)]

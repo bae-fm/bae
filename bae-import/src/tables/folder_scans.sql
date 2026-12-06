@@ -84,6 +84,9 @@ CREATE TABLE IF NOT EXISTS scan_candidate (
     file_root                      BLOB NOT NULL,
     scope                          TEXT NOT NULL CHECK (scope IN ('direct', 'recursive')),
     content_hash                   TEXT,
+    -- The fingerprint of the audio files alone, which moves when an audio
+    -- file's tags can have changed.
+    file_metadata_identity         TEXT,
     file_edit_revision             INTEGER NOT NULL DEFAULT 0 CHECK (file_edit_revision >= 0),
     grouping_key                   BLOB CHECK (grouping_key IS NULL OR grouping_key = path),
     -- 'grouping' for a release a grouping with no anchor builds from its
@@ -116,6 +119,7 @@ CREATE TABLE IF NOT EXISTS scan_candidate (
     FOREIGN KEY (grouping_key) REFERENCES release_grouping (key)
         ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
     CHECK ((kind = 'invalid') = (content_hash IS NULL)),
+    CHECK ((kind = 'invalid') = (file_metadata_identity IS NULL)),
     CHECK ((kind = 'invalid') = (invalid_reason IS NOT NULL)),
     CHECK (coalesce(invalid_reason IN ('same_name', 'deep_audio'), 0) = (invalid_file_name IS NOT NULL)),
     CHECK ((invalid_reason IS 'deep_audio') = (invalid_audio_bits IS NOT NULL)),

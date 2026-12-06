@@ -299,6 +299,7 @@ coven::write!(
         file_root: Vec<u8>,
         scope: &'static str,
         content_hash: Option<String>,
+        file_metadata_identity: Option<String>,
         file_edit_revision: i64,
         grouping_key: Option<&'p crate::CandidateKey>,
         source_kind: &'p str,
@@ -311,17 +312,18 @@ coven::write!(
     r#"
     INSERT INTO scan_candidate
         (watched_folder_path, path, generation, kind, name, relative_folder, folder, file_root,
-         scope, content_hash, file_edit_revision, grouping_key, source_kind, blank_cover_file,
-         invalid_reason, invalid_file_name, invalid_damaged_audio, invalid_audio_bits)
+         scope, content_hash, file_metadata_identity, file_edit_revision, grouping_key,
+         source_kind, blank_cover_file, invalid_reason, invalid_file_name, invalid_damaged_audio, invalid_audio_bits)
     VALUES (:watched_folder_path, :path, :generation, :kind, :name, :relative_folder, :folder,
-        :file_root, :scope, :content_hash, :file_edit_revision, :grouping_key, :source_kind,
-        :blank_cover_file, :invalid_reason, :invalid_file_name, :invalid_damaged_audio,
-        :invalid_audio_bits)
+        :file_root, :scope, :content_hash, :file_metadata_identity, :file_edit_revision,
+        :grouping_key, :source_kind, :blank_cover_file, :invalid_reason, :invalid_file_name,
+        :invalid_damaged_audio, :invalid_audio_bits)
     ON CONFLICT (watched_folder_path, path) DO UPDATE SET
         generation = excluded.generation, kind = excluded.kind, name = excluded.name,
         relative_folder = excluded.relative_folder, folder = excluded.folder,
         file_root = excluded.file_root, scope = excluded.scope,
         content_hash = excluded.content_hash,
+        file_metadata_identity = excluded.file_metadata_identity,
         file_edit_revision = excluded.file_edit_revision,
         grouping_key = excluded.grouping_key, source_kind = excluded.source_kind,
         blank_cover_file = excluded.blank_cover_file,
@@ -371,6 +373,7 @@ pub(crate) fn insert_candidate_row(
         file_root: coven::path_bytes(&candidate.file_root),
         scope: scope_text(candidate.scope),
         content_hash: Some(candidate.files.content_hash()),
+        file_metadata_identity: Some(candidate.files.file_metadata_identity()),
         file_edit_revision: to_i64(
             candidate.file_edit_revision,
             "a candidate's file edit revision",
@@ -463,6 +466,7 @@ fn insert_invalid(
             crate::folder_scanner::ReleaseFileScope::Direct
         }),
         content_hash: None,
+        file_metadata_identity: None,
         file_edit_revision: 0,
         grouping_key: candidate.grouping.as_ref(),
         source_kind,

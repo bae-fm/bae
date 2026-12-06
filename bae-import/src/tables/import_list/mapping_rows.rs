@@ -411,10 +411,10 @@ pub(super) fn images_of(
 pub(super) fn left_out_of(
     rows: Vec<PaneLeftOutRow>,
 ) -> Result<Option<crate::LeftOutAudio>, ImportError> {
-    let files: Vec<String> = rows.into_iter().map(|row| row.unread.relative_path).collect();
-    Ok((!files.is_empty()).then(|| crate::LeftOutAudio {
-        file_count: u32::try_from(files.len()).unwrap_or(u32::MAX),
-        files,
+    let Some(count) = rows.first().map(|row| row.left_out_count) else { return Ok(None) };
+    Ok(Some(crate::LeftOutAudio {
+        file_count: non_negative(count, "the count of the audio an import leaves out")?,
+        files: rows.into_iter().map(|row| row.unread.relative_path).collect(),
     }))
 }
 
@@ -426,7 +426,7 @@ impl crate::tables::ImportTables {
         key: &crate::CandidateKey,
     ) -> Result<MappingTable, ImportError> {
         let request = Some(key.clone());
-        let (tracks, files, images, tally) = self
+        let (tracks, files, images, summary) = self
             .store
             .read(move |sql| {
                 Ok((
@@ -440,19 +440,27 @@ impl crate::tables::ImportTables {
                 ))
             })
             .await?;
-        let summary = bae_store::at_most_one::<PaneSummaryParams, _>(tally)?
+        let summary = super::pane::summary_of(summary)?
             .ok_or_else(|| internal("the draft of an imported candidate".to_owned()))?;
-        Ok(MappingTable {
-            images: images_of(images)?,
-            track_sides: track_sides_of(tracks)?,
-            files: files_of(files)?,
-            track_count: non_negative(summary.summary.track_count.unwrap_or(0), "the track count")?,
-            untitled_track_count: non_negative(
-                summary.summary.untitled_track_count.unwrap_or(0),
-                "the untitled track count",
-            )?,
-        })
+        mapping_table_of(&summary, tracks, files, images)
     }
+}
+
+/// The mapping table of a draft whose summary is `summary`, from the rows of
+/// its track table, unplayed files and images.
+pub(super) fn mapping_table_of(
+    summary: &crate::CandidateDraftSummary,
+    tracks: Vec<PaneTracksRow>,
+    files: Vec<PaneUnplayedFilesRow>,
+    images: Vec<PaneImagesRow>,
+) -> Result<MappingTable, ImportError> {
+    Ok(MappingTable {
+        images: images_of(images)?,
+        track_sides: track_sides_of(tracks)?,
+        files: files_of(files)?,
+        track_count: summary.track_count,
+        untitled_track_count: summary.untitled_track_count,
+    })
 }
 
 #[cfg(test)]

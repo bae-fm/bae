@@ -30,6 +30,7 @@ mod reading;
 mod roots;
 pub mod row_fragments;
 mod sidecar;
+pub(crate) mod supported_cover;
 pub(super) mod tag_snapshot;
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_reads;

@@ -55,13 +55,15 @@ coven::fragment!(
 coven::fragment!(
     PaneHeadRows with keys(candidate_key BLOB),
     r#"
-    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*, signals.*, stated.*,
+    SELECT listed.*, scan.*, identity.*, grouping.*, standing.*, imported.*, signals.*, stated.*,
            failure.*, pane_failure.*
     FROM keys
     JOIN @crate::tables::import_list::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
         ON listed.listed_key = keys.candidate_key
     LEFT JOIN @crate::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
         AS scan ON scan.path = keys.candidate_key
+    LEFT JOIN @crate::tables::folder_scans::row_fragments::ScannedAudioIdentity(
+        keys: (SELECT * FROM keys)) AS identity ON identity.identity_key = keys.candidate_key
     LEFT JOIN @crate::tables::release_groupings::fragments::GroupingOfCandidate(
         keys: (SELECT * FROM keys)) AS grouping ON grouping.grouping_of_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
@@ -296,13 +298,13 @@ coven::read!(
 // The audio files no track of the candidate's draft reads, in the folder's
 // order; no row for a candidate that holds no draft.
 coven::read!(
-    writer PaneLeftOut(key: Option<crate::CandidateKey>),
+    writer PaneLeftOut(key: Option<crate::CandidateKey>) { left_out_count: i64 },
     r#"
     WITH drafting(candidate_key) AS (
         SELECT drafting.drafting_key
         FROM @crate::tables::import_list::pane_read::PaneDrafting(
             keys: (SELECT :key AS candidate_key)) AS drafting)
-    SELECT unread.*
+    SELECT unread.*, COUNT(*) OVER () AS left_out_count
     FROM drafting
     JOIN @crate::tables::import_list::fragments::LeftOutAudio AS unread
         ON unread.candidate_key = drafting.candidate_key

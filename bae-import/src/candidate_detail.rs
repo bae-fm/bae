@@ -120,6 +120,9 @@ impl CandidateImportStatus {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ImportCandidateHead {
     pub candidate: FolderCandidate,
+    /// The fingerprint of the candidate's audio files, which moves when an
+    /// audio file's tags can have changed.
+    pub file_metadata_identity: String,
     /// How many folders the candidate's files come from, as SQL counts
     /// them, when they come from several; 0 when they come from one folder.
     pub part_count: u64,

@@ -31,6 +31,7 @@ impl ImportCandidateHead {
         let PaneHeadRows {
             listed,
             scan,
+            identity,
             grouping,
             standing,
             imported,
@@ -56,6 +57,9 @@ impl ImportCandidateHead {
         .ok_or_else(unlisted)?;
         let actionable = entry.actionable();
         let stated = stated.ok_or_else(|| broken("states no folder check"))?;
+        let file_metadata_identity = identity
+            .ok_or_else(|| broken("has no fingerprint of its audio"))?
+            .file_metadata_identity;
         let listed = listed_columns.listed(&key)?;
         let importing = entry.runtime.importing();
         let imported = imported.map(|imported| {
@@ -105,6 +109,7 @@ impl ImportCandidateHead {
         };
         Ok(Self {
             candidate: entry.candidate,
+            file_metadata_identity,
             part_count,
             actionable,
             skipped: entry.skipped,
@@ -119,7 +124,7 @@ impl ImportCandidateHead {
 
 /// The summary the pane's summary read answered at its one key; `None` when
 /// the key names no release the list lists, or one this device imported.
-fn summary_of(
+pub(super) fn summary_of(
     rows: Vec<PaneSummaryRow>,
 ) -> Result<Option<CandidateDraftSummary>, crate::ImportError> {
     let Some(row) = bae_store::at_most_one::<PaneSummaryParams, _>(rows)? else {
@@ -380,13 +385,7 @@ impl ImportTables {
                     DbError::unreadable(format!("the album of {key}"), None::<String>)
                 })?,
                 album_people: album_artists_of(artists)?,
-                mapping: crate::MappingTable {
-                    images: super::mapping_rows::images_of(images)?,
-                    track_sides: super::mapping_rows::track_sides_of(tracks)?,
-                    files: super::mapping_rows::files_of(files)?,
-                    track_count: summary.track_count,
-                    untitled_track_count: summary.untitled_track_count,
-                },
+                mapping: super::mapping_rows::mapping_table_of(&summary, tracks, files, images)?,
                 left_out_audio: super::mapping_rows::left_out_of(left_out)?,
                 summary,
             }),

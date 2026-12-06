@@ -26,7 +26,7 @@ static = "SUPPORTED_COVER"
 name = "bae_supported_cover"
 arguments = 1
 version = 1
-compute = "crate::tables::import_list::supported_cover::supported_cover"
+compute = "crate::tables::folder_scans::supported_cover::supported_cover"
 
 # Import's parts, in the order they run.
 

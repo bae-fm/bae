@@ -81,7 +81,11 @@ impl crate::types::BridgeWatchedFolderScanStatus {
 }
 
 impl crate::types::BridgeFolderCandidate {
-    pub(super) fn from_core(candidate: bae_import::FolderCandidate, skipped: bool) -> Self {
+    pub(super) fn from_core(
+        candidate: bae_import::FolderCandidate,
+        file_metadata_identity: String,
+        skipped: bool,
+    ) -> Self {
         crate::types::BridgeFolderCandidate {
             parts: candidate
                 .files
@@ -93,7 +97,7 @@ impl crate::types::BridgeFolderCandidate {
             folder_path: coven::path_bytes(&candidate.path),
             source_folder_name: candidate.name.clone(),
             watched_folder_path: coven::path_bytes(&candidate.watched_folder_path),
-            file_metadata_identity: candidate.files.file_metadata_identity(),
+            file_metadata_identity,
             skipped,
         }
     }
@@ -701,6 +705,7 @@ impl crate::types::BridgeImportCandidateHead {
     pub(crate) fn from_core(head: bae_import::ImportCandidateHead) -> Self {
         let bae_import::ImportCandidateHead {
             candidate,
+            file_metadata_identity,
             part_count,
             actionable,
             skipped,
@@ -712,7 +717,11 @@ impl crate::types::BridgeImportCandidateHead {
         } = head;
         let rate = signals.as_ref().and_then(|signals| signals.origin.not_cd_rate);
         Self {
-            candidate: crate::types::BridgeFolderCandidate::from_core(candidate, skipped),
+            candidate: crate::types::BridgeFolderCandidate::from_core(
+                candidate,
+                file_metadata_identity,
+                skipped,
+            ),
             part_count,
             actionable,
             placement: crate::types::BridgeCandidatePanePlacement::from_core(placement, rate),

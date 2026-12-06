@@ -46,7 +46,6 @@ coven::fragment!(
         row_unit_kind: Option<String>,
         row_unit_length_ms: Option<i64>,
         row_unit_file: Option<String>,
-        row_unit_file_name: Option<String>,
         row_unit_path: Option<Vec<u8>>,
         row_start_sample: Option<i64>,
         row_end_sample: Option<i64>,
@@ -75,7 +74,7 @@ coven::fragment!(
                 THEN t.stated_length_ms END AS row_listed_ms,
            u.position AS row_unit_position, u.file_kind AS row_unit_kind,
            u.duration_ms AS row_unit_length_ms, u.file_id AS row_unit_file,
-           a.file_name AS row_unit_file_name, a.absolute_path AS row_unit_path,
+           a.absolute_path AS row_unit_path,
            u.start_sample AS row_start_sample, u.end_sample AS row_end_sample,
            ct.start_cue_frames * 1000 / 75 AS row_cue_start_ms
     FROM keys
