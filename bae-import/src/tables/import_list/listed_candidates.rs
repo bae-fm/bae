@@ -42,6 +42,9 @@ coven::fragment!(
     LEFT JOIN @crate::tables::import_state::state_fragments::CurrentState(
         owner: (SELECT owner.content_hash, owner.identify_run
             FROM @crate::tables::import_state::current_owner::CurrentOwner(
+                keys: (SELECT * FROM keys)) AS owner),
+        cell_cards_of: (SELECT owner.content_hash, owner.identify_run
+            FROM @crate::tables::import_state::current_owner::CurrentOwner(
                 keys: (SELECT * FROM keys)) AS owner))
         AS state ON state.owner_row = owner.content_hash
     LEFT JOIN @crate::tables::import_state::fragments::FileEvidence(keys: (SELECT * FROM keys))

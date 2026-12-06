@@ -39,7 +39,7 @@ coven::read!(
     )
     SELECT state.*, lines.*
     FROM @crate::tables::import_state::state_fragments::CurrentState(
-        owner: (SELECT * FROM owners)) AS state
+        owner: (SELECT * FROM owners), cell_cards_of: (SELECT * FROM owners)) AS state
     LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(
         owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = state.owner_row
 "#
@@ -55,7 +55,7 @@ coven::read!(
     )
     SELECT state.*, lines.*
     FROM @crate::tables::import_state::state_fragments::CurrentState(
-        owner: (SELECT * FROM owners)) AS state
+        owner: (SELECT * FROM owners), cell_cards_of: (SELECT * FROM owners)) AS state
     LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(
         owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = state.owner_row
 "#

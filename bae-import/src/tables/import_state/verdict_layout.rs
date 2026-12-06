@@ -205,7 +205,8 @@ coven::read!(
     SELECT verdict.verdict_id AS verdict_id, state.*
     FROM import_candidate_verdict AS verdict
     JOIN @crate::tables::import_state::state_fragments::CurrentState(
-        owner: (SELECT :content_hash AS content_hash, :run AS identify_run)) AS state
+        owner: (SELECT :content_hash AS content_hash, :run AS identify_run),
+        cell_cards_of: (SELECT :content_hash AS content_hash, :run AS identify_run)) AS state
         ON state.owner_row = COALESCE(verdict.content_hash, 'run ' || verdict.identify_run)
     WHERE verdict.content_hash IS :content_hash AND verdict.identify_run IS :run
 "#

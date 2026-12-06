@@ -72,7 +72,7 @@ coven::fragment!(
     LEFT JOIN @crate::tables::import_state::fragments::Standing(
         keys: (SELECT * FROM keys)) AS standing ON standing.standing_key = chosen.candidate_key
     LEFT JOIN @crate::tables::import_state::state_fragments::CurrentState(
-        owner: (SELECT * FROM owners)) AS state ON state.owner_row = 'run ' || chosen.identify_run
+        owner: (SELECT * FROM owners), cell_cards_of: (SELECT * FROM owners)) AS state ON state.owner_row = 'run ' || chosen.identify_run
     LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(
         owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = 'run ' || chosen.identify_run
     LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCards(

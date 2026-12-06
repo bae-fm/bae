@@ -110,6 +110,9 @@ coven::fragment!(
     FROM @crate::tables::import_state::state_fragments::CurrentState(owner: (
         SELECT stored.content_hash AS content_hash, NULL AS identify_run
         FROM import_candidate_state AS stored
+        WHERE stored.content_hash = :content_hash), cell_cards_of: (
+        SELECT stored.content_hash AS content_hash, NULL AS identify_run
+        FROM import_candidate_state AS stored
         WHERE stored.content_hash = :content_hash)) AS state
     LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(owner: (
         SELECT stored.content_hash AS content_hash, NULL AS identify_run

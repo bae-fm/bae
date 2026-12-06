@@ -1,7 +1,8 @@
 //! The current state of a candidate or of one identify run, as the candidate pane and the runtime read it.
 
 coven::fragment!(
-    CurrentState with owner(content_hash TEXT, identify_run INTEGER) {
+    CurrentState with owner(content_hash TEXT, identify_run INTEGER),
+        cell_cards_of(content_hash TEXT, identify_run INTEGER) {
         owner_row: String,
         provenance_row: Option<String>,
         provenance_kind: Option<String>,
@@ -123,7 +124,12 @@ coven::fragment!(
                         FROM import_candidate_lookup_release AS found
                         WHERE found.verdict_id = lookup.verdict_id AND found.step = lookup.step
                             AND found.position = lookup.position AND found.cell = lookup.cell
-                        ), 'cards', json((SELECT cards.cards FROM @crate::tables::import_state::cards_fragment::Cards(members: (
+                        ), 'cards', json(CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM cell_cards_of AS wanted
+                            WHERE wanted.content_hash IS verdict.content_hash
+                                AND wanted.identify_run IS verdict.identify_run
+                        ) THEN (SELECT cards.cards FROM @crate::tables::import_state::cards_fragment::Cards(members: (
                                     SELECT found.ordinal AS ord, found.card, found.pressing,
                                         found.record_order, found.section, found.row_order,
                                         'answered' AS kind, matched.source, matched.release_id,
@@ -167,7 +173,7 @@ coven::fragment!(
                                     WHERE l.verdict_id = lookup.verdict_id AND l.step =
                                         lookup.step AND l.position = lookup.position AND l.cell
                                         = lookup.cell
-                                )) AS cards))) ORDER BY lookup.cell)
+                                )) AS cards) ELSE '[]' END)) ORDER BY lookup.cell)
                     FROM import_candidate_lookup AS lookup
                     WHERE lookup.verdict_id = ledger_row.verdict_id AND lookup.step =
                         ledger_row.step AND lookup.position = ledger_row.position
