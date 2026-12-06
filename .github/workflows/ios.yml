@@ -146,6 +146,12 @@ jobs:
         # Continue button of its own, the first time a test types into it.
         xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write \
           com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+        # A new device starts the system's drag service on the first drag,
+        # and on this runner the app's main thread waits more than a second
+        # for it, so the first drag test's press, drag and release reach the
+        # app together. The service starts here, and stays running.
+        xcrun simctl spawn "$BUILDS_SIMULATOR" launchctl kickstart \
+          user/501/com.apple.DragUI.druid
         # The app's first launch on a new device takes about 40 s on this
         # runner, most of the first test's minute, so the app launches once
         # here, until it logs its launch (two minutes at most), and quits. It
