@@ -42,12 +42,8 @@ public struct Logo: View {
         static let wordRise = 0.15
     }
 
-    private enum Motion {
-        static let risePeriod = 6.0
-        static let tiltPeriod = 7.3
-        static let tiltDegrees = 2.0
-        static let wordDelay = 2.0
-    }
+    /// Seconds the word floats behind the sheep.
+    private static let wordDelay = 2.0
 
     private var sheepHeight: CGFloat { size * Proportion.sheepHeight }
     // The word's box and the gap are whole points, as the board and the
@@ -64,41 +60,43 @@ public struct Logo: View {
 
     private var mark: some View {
         let still = reduceMotion || !bob || fixedNow != nil
-        return TimelineView(.animation(paused: still)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            VStack(spacing: gap) {
-                // The sheep's slot is the glow's anchor, so the glow stays
-                // still while the sheep floats over it.
-                Color.clear
-                    .frame(width: size, height: sheepHeight)
-                    .background {
-                        if glow {
-                            glowLayers
-                        }
+        return VStack(spacing: gap) {
+            // The sheep's slot is the glow's anchor, so the glow stays
+            // still while the sheep floats over it.
+            Color.clear
+                .frame(width: size, height: sheepHeight)
+                .background {
+                    if glow {
+                        glowLayers
                     }
-                    .overlay {
-                        // The word names the logo; the sheep is decoration.
+                }
+                .overlay {
+                    // The word names the logo; the sheep is decoration.
+                    moving(
+                        still: still,
+                        rise: Proportion.sheepRise * sheepHeight,
+                        delay: 0
+                    ) {
                         Image(decorative: "Sheep", bundle: .module)
                             .resizable()
                             .scaledToFit()
-                            .modifier(
-                                Bob(
-                                    reduced: still,
-                                    time: t,
-                                    rise: Proportion.sheepRise * sheepHeight
-                                )
-                            )
                     }
-                // The word's box is the logo's one element, as on the
-                // board, so the drawings are behind it: the word fits inside
-                // the box, a fraction of a point narrower, and its edge
-                // reaches past it.
-                Color.clear
-                    .frame(width: wordWidth, height: wordHeight)
-                    .accessibilityElement()
-                    .accessibilityLabel(Text(verbatim: "bae"))
-                    .accessibilityAddTraits(.isImage)
-                    .background {
+                }
+            // The word's box is the logo's one element, as on the
+            // board, so the drawings are behind it: the word fits inside
+            // the box, a fraction of a point narrower, and its edge
+            // reaches past it.
+            Color.clear
+                .frame(width: wordWidth, height: wordHeight)
+                .accessibilityElement()
+                .accessibilityLabel(Text(verbatim: "bae"))
+                .accessibilityAddTraits(.isImage)
+                .background {
+                    moving(
+                        still: still,
+                        rise: Proportion.wordRise * wordHeight,
+                        delay: Self.wordDelay
+                    ) {
                         ZStack {
                             // The word's edge, a copy 1 point right and
                             // below it. A layer shadow of no blur is drawn
@@ -111,16 +109,27 @@ public struct Logo: View {
                             wordImage(glow ? Theme.logoWord : Theme.textPrimary)
                         }
                         .frame(width: wordWidth, height: wordHeight)
-                        .accessibilityHidden(true)
                     }
-                    .modifier(
-                        Bob(
-                            reduced: still,
-                            time: t - Motion.wordDelay,
-                            rise: Proportion.wordRise * wordHeight
-                        )
-                    )
-            }
+                    .accessibilityHidden(true)
+                }
+        }
+    }
+
+    /// `piece`, floating and tilting on a native view's display link unless
+    /// the logo is `still`: SwiftUI draws it once, and no body runs while it
+    /// moves.
+    @ViewBuilder
+    private func moving(
+        still: Bool,
+        rise: CGFloat,
+        delay: Double,
+        @ViewBuilder piece: () -> some View
+    ) -> some View {
+        if still {
+            piece()
+        }
+        else {
+            BobbingHost(rise: rise, delay: delay, content: piece())
         }
     }
 
@@ -174,34 +183,6 @@ public struct Logo: View {
                     height: sheepHeight * Proportion.poolHeight
                 )
                 .offset(y: sheepHeight * (Proportion.poolCentre - 0.5))
-        }
-    }
-
-    /// Rises by `rise` and back every 6 seconds and tilts 2° each way every
-    /// 7.3, each from rest at `time` 0; none when motion is reduced.
-    private struct Bob: ViewModifier {
-        let reduced: Bool
-        let time: Double
-        let rise: CGFloat
-
-        func body(content: Content) -> some View {
-            content
-                .offset(
-                    y: reduced
-                        ? 0 : -rise * (1 - cos(phase(Motion.risePeriod))) / 2
-                )
-                .rotationEffect(
-                    .degrees(
-                        reduced
-                            ? 0
-                            : -Motion.tiltDegrees
-                                * cos(phase(Motion.tiltPeriod))
-                    )
-                )
-        }
-
-        private func phase(_ period: Double) -> Double {
-            2 * .pi * time / period
         }
     }
 }
