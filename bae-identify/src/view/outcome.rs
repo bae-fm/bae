@@ -99,17 +99,17 @@ impl IdentifyStateView {
             RunOutcome::Running { ledger, findings: _, track_count: _ } => {
                 IdentifyStateView::Triangulating {
                     run: ledger,
-                    groups: cards.groups,
-                    agreements: cards.agreements,
+                    groups: cards.cards.groups,
+                    agreements: cards.cards.agreements,
                     narrowed_out_count: cards.narrowed_out_count,
                 }
             }
             RunOutcome::Answered(TerminalVerdict::Found { findings: _, track_count, ledger }) => {
                 IdentifyStateView::Found {
                     run: ledger,
-                    groups: cards.groups,
+                    groups: cards.cards.groups,
                     track_count,
-                    agreements: cards.agreements,
+                    agreements: cards.cards.agreements,
                     narrowed_out_count: cards.narrowed_out_count,
                     decision: cards.decision.expect(
                         "a found verdict's row holds its decision, which the verdict's \
@@ -135,8 +135,8 @@ impl IdentifyStateView {
             }) => IdentifyStateView::Failed {
                 run: ledger,
                 failure_lines: cards.failure_lines,
-                groups: cards.groups,
-                agreements: cards.agreements,
+                groups: cards.cards.groups,
+                agreements: cards.cards.agreements,
                 narrowed_out_count: cards.narrowed_out_count,
                 offers_shared_album: cards.offers_shared_album,
             },

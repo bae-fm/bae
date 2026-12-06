@@ -133,6 +133,38 @@ coven::fragment!(
                     owner: (SELECT * FROM owner)) AS of_verdict)))) AS rows
 "#);
 
+// Whether the offered rows of each owner are several pressings of one album:
+// one card, at least two pressings, and under each catalog at most one album,
+// with at least one album known. The one place the rule is written: the pane's
+// facts and the command that links the album read it here. One row for each
+// owner that has offered rows.
+coven::fragment!(
+    SharedAlbumOffer with offered(owner_row TEXT, card INTEGER, pressing INTEGER,
+        source TEXT, source_group_id TEXT) {
+        offer_row: String,
+        offers_shared_album: bool
+    },
+    r#"
+    SELECT owners.owner_row AS offer_row, (
+        (SELECT COUNT(DISTINCT offered.card) FROM offered
+            WHERE offered.owner_row = owners.owner_row) = 1
+        AND (SELECT COUNT(DISTINCT offered.pressing) FROM offered
+            WHERE offered.owner_row = owners.owner_row) >= 2
+        AND NOT EXISTS (
+            SELECT 1
+            FROM offered
+            WHERE offered.owner_row = owners.owner_row
+                AND offered.source_group_id IS NOT NULL
+            GROUP BY offered.source
+            HAVING COUNT(DISTINCT offered.source_group_id) > 1)
+        AND EXISTS (
+            SELECT 1
+            FROM offered
+            WHERE offered.owner_row = owners.owner_row
+                AND offered.source_group_id IS NOT NULL)) AS offers_shared_album
+    FROM (SELECT DISTINCT offered.owner_row FROM offered) AS owners
+"#);
+
 // What each owner's verdict states beside its cards: what a found verdict
 // decides, the failures no cell of its ledger shows, how many rows the
 // agreement check set aside, and whether the offered rows are several pressings
@@ -221,26 +253,14 @@ coven::fragment!(
     SELECT COUNT(DISTINCT found.pressing)
     FROM import_candidate_match AS found
     WHERE found.verdict_id = verdict.verdict_id AND found.listing = 'narrowed_out'
-    ) AS narrowed_out_count, (
-        (SELECT COUNT(DISTINCT offered.card) FROM offered
-            WHERE offered.owner_row = of_verdict.owner_row) = 1
-        AND (SELECT COUNT(DISTINCT offered.pressing) FROM offered
-            WHERE offered.owner_row = of_verdict.owner_row) >= 2
-        AND NOT EXISTS (
-            SELECT 1
-            FROM offered
-            WHERE offered.owner_row = of_verdict.owner_row
-                AND offered.source_group_id IS NOT NULL
-            GROUP BY offered.source
-            HAVING COUNT(DISTINCT offered.source_group_id) > 1)
-        AND EXISTS (
-            SELECT 1
-            FROM offered
-            WHERE offered.owner_row = of_verdict.owner_row
-                AND offered.source_group_id IS NOT NULL)) AS offers_shared_album
+    ) AS narrowed_out_count,
+    COALESCE(shared.offers_shared_album, 0) AS offers_shared_album
     FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
         owner: (SELECT * FROM owner)) AS of_verdict
     JOIN import_candidate_verdict AS verdict ON verdict.verdict_id = of_verdict.verdict_id
+    LEFT JOIN @crate::tables::import_state::card_fragments::SharedAlbumOffer(
+        offered: (SELECT offered.owner_row, offered.card, offered.pressing, offered.source,
+            offered.source_group_id FROM offered)) AS shared ON shared.offer_row = of_verdict.owner_row
 "#);
 
 // Each owner's verdict as one JSON document: its facts and its cards laid out

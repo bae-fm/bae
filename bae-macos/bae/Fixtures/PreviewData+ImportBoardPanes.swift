@@ -733,7 +733,11 @@ extension PreviewData {
                     )
                 }
             ),
-            cards: BridgeCandidateCards(groups: [], agreements: [:])
+            cards: BridgeCandidateCards(
+                hasGroups: false,
+                groups: [],
+                agreements: [:]
+            )
         )
     }
 

@@ -137,7 +137,7 @@ extension ShotScene {
         var run = PreviewData.identifyRunBandBoard
         run.isrc = .read(
             isrcs: boardIsrcs,
-            lookup: .found(count: 2, groups: []),
+            lookup: .found(count: 2),
             chip: .init(look: .found, trailing: .nothing)
         )
         return run

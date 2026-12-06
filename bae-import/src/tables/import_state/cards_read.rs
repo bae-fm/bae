@@ -91,8 +91,7 @@ impl StoredVerdictCards {
         } = self;
         let agreements = agreements_of(&cards)?;
         Ok(VerdictCards {
-            groups: groups_from(cards)?,
-            agreements,
+            cards: bae_identify::MatchCards { groups: groups_from(cards)?, agreements },
             narrowed_out_count,
             offers_shared_album,
             decision: decision.map(StoredDecision::decision).transpose()?,
@@ -145,11 +144,7 @@ fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, D
 
 /// The cards of the match rows of a key's identify state, with each row's
 /// agreements.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CandidateCards {
-    pub groups: Vec<ReleaseGroup>,
-    pub agreements: Vec<(String, RowAgreements)>,
-}
+pub type CandidateCards = bae_identify::MatchCards;
 
 /// The cards the rows of a [`super::identify_state_rows::CandidateCardRows`]
 /// read hold, which list each pressing row in the order the pane draws them:
@@ -237,8 +232,7 @@ pub(crate) fn verdict_facts_of(
         })
         .transpose()?;
     Ok(VerdictCards {
-        groups: Vec::new(),
-        agreements: Vec::new(),
+        cards: bae_identify::MatchCards::default(),
         narrowed_out_count: u32::try_from(facts.narrowed_out_count).map_err(|error| {
             DbError::unreadable("a verdict's narrowed-out count", error.to_string())
         })?,

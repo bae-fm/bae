@@ -22,20 +22,37 @@ extension EnvironmentValues {
 
 // MARK: - Following a key
 
-/// Follows the two reads of one key, its runtime and its cards, and shows the
-/// key's values once both have answered, so no frame draws a state beside the
-/// cards of another state. Following another key shows nothing until both of
-/// that key's reads have answered.
+/// What one followed key has delivered of its two reads, its runtime and its
+/// cards, and the two subscriptions that deliver them.
+@MainActor
+@Observable
+private final class FollowedKey {
+    var runtime: BridgeCandidateRuntimeSnapshot?
+    var cards: BridgeCandidateCards?
+    @ObservationIgnored
+    var runtimeSubscription: ScreenSubscription<CandidateRuntimeSubscription>?
+    @ObservationIgnored
+    var cardsSubscription: ScreenSubscription<CandidateCardsSubscription>?
+
+    /// The key's values once both reads have answered.
+    var shown: CandidateIdentifyRead? {
+        guard let runtime, let cards else { return nil }
+        return CandidateIdentifyRead(runtime: runtime, cards: cards)
+    }
+}
+
+/// Follows the two reads of one key and shows the key's values once both have
+/// answered: a pane holds a new key until both reads have delivered, and
+/// after that each part redraws as its own read delivers.
 @MainActor
 @Observable
 final class CandidateIdentifyFollower {
-    private(set) var shown: CandidateIdentifyRead?
-    private var runtime: BridgeCandidateRuntimeSnapshot?
-    private var cards: BridgeCandidateCards?
-    private var runtimeSubscription:
-        ScreenSubscription<CandidateRuntimeSubscription>?
-    private var cardsSubscription:
-        ScreenSubscription<CandidateCardsSubscription>?
+    private var following: FollowedKey?
+
+    /// What the followed key shows; `nil` until both of its reads answer.
+    var shown: CandidateIdentifyRead? {
+        following?.shown
+    }
 
     /// Follow `key`'s reads through `importer`; ends the previous key's.
     func follow(
@@ -43,41 +60,23 @@ final class CandidateIdentifyFollower {
         importer: Importer?,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
-        stop()
+        let next = FollowedKey()
+        following = next
         guard let importer else { return }
         if let source = importer.subscribeCandidateRuntime(key) {
-            runtimeSubscription = ScreenSubscription(
+            next.runtimeSubscription = ScreenSubscription(
                 source,
-                onValue: { [weak self] in
-                    self?.runtime = $0
-                    self?.show()
-                },
+                onValue: { [weak next] in next?.runtime = $0 },
                 onError: onError
             )
         }
         if let source = importer.subscribeCandidateCards(key) {
-            cardsSubscription = ScreenSubscription(
+            next.cardsSubscription = ScreenSubscription(
                 source,
-                onValue: { [weak self] in
-                    self?.cards = $0
-                    self?.show()
-                },
+                onValue: { [weak next] in next?.cards = $0 },
                 onError: onError
             )
         }
-    }
-
-    func stop() {
-        runtimeSubscription = nil
-        cardsSubscription = nil
-        runtime = nil
-        cards = nil
-        shown = nil
-    }
-
-    private func show() {
-        guard let runtime, let cards else { return }
-        shown = CandidateIdentifyRead(runtime: runtime, cards: cards)
     }
 }
 

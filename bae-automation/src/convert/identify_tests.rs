@@ -7,8 +7,8 @@ use bae_identify::signals::{DiscIdSignal, SourcedValue};
 use bae_identify::state::{DiscIdEvidence, SignalsContext};
 use bae_identify::{
     Agreements, BarcodeProgress, CatalogProgress, DiscidProgress, FoundDecision, IdentifyState,
-    LookupState, ProviderLookup, RowAgreements, RunOutcome, TerminalVerdict, ValueLookup,
-    VerdictCards,
+    LookupState, MatchCards, ProviderLookup, RowAgreements, RunOutcome, TerminalVerdict,
+    ValueLookup, VerdictCards,
 };
 use bae_records::LibraryStatus;
 
@@ -125,11 +125,13 @@ fn found_state_aligns_agreements_and_pressings_by_release_id() {
     // The cards as the verdict's rows hold them: `rel-2` prints the folder's
     // barcode as well, so its row is on top.
     let cards = VerdictCards {
-        groups: card_of(vec![matches[1].clone(), matches[0].clone()]),
-        agreements: vec![
-            badges("rel-2", Agreements { disc_id: true, barcode: true, ..Agreements::NONE }),
-            badges("rel-1", Agreements { disc_id: true, ..Agreements::NONE }),
-        ],
+        cards: MatchCards {
+            groups: card_of(vec![matches[1].clone(), matches[0].clone()]),
+            agreements: vec![
+                badges("rel-2", Agreements { disc_id: true, barcode: true, ..Agreements::NONE }),
+                badges("rel-1", Agreements { disc_id: true, ..Agreements::NONE }),
+            ],
+        },
         decision: Some(FoundDecision::Declined(None)),
         ..VerdictCards::default()
     };
@@ -178,11 +180,13 @@ fn a_found_verdict_crosses_each_card_with_its_badges() {
         ledger: Some(disc_id_ledger(std::slice::from_ref(&disc))),
     });
     let cards = VerdictCards {
-        groups: [card_of(vec![disc]), card_of(vec![bar])].concat(),
-        agreements: vec![
-            badges("rel-disc", Agreements { disc_id: true, ..Agreements::NONE }),
-            badges("rel-bar", Agreements { barcode: true, ..Agreements::NONE }),
-        ],
+        cards: MatchCards {
+            groups: [card_of(vec![disc]), card_of(vec![bar])].concat(),
+            agreements: vec![
+                badges("rel-disc", Agreements { disc_id: true, ..Agreements::NONE }),
+                badges("rel-bar", Agreements { barcode: true, ..Agreements::NONE }),
+            ],
+        },
         decision: Some(FoundDecision::Declined(None)),
         ..VerdictCards::default()
     };
@@ -273,8 +277,10 @@ fn triangulating_lists_each_code_with_one_cell_per_provider() {
     let outcome = RunOutcome::of(&state).expect("a run in flight");
     // Discogs's match is already on the list while MusicBrainz is out.
     let cards = VerdictCards {
-        groups: card_of(vec![printing(metadata_result("rel-dg", "group-1"), "0123456789012")]),
-        agreements: vec![badges("rel-dg", Agreements { barcode: true, ..Agreements::NONE })],
+        cards: MatchCards {
+            groups: card_of(vec![printing(metadata_result("rel-dg", "group-1"), "0123456789012")]),
+            agreements: vec![badges("rel-dg", Agreements { barcode: true, ..Agreements::NONE })],
+        },
         ..VerdictCards::default()
     };
 

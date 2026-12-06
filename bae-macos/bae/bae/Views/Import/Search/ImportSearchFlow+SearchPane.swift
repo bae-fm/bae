@@ -19,10 +19,7 @@ extension ImportSearchFlow {
         let key: Data
         /// What is in flight for this key: the run whose verdict and ledger
         /// the pane shows. `nil` when nothing is running for it.
-        let runtime: BridgeCandidateRuntimeSnapshot?
-        /// The match cards of the identify state the pane shows, which the
-        /// same read of this key returns beside `runtime`.
-        let cards: BridgeCandidateCards?
+        let read: CandidateIdentifyRead?
         /// Which section is open: a folder candidate's as core's session
         /// says, the release editor's own.
         let openSection: FindOnlineSection
@@ -271,16 +268,15 @@ extension ImportSearchFlow {
         // Core's runtime read says which identify state the pane shows;
         // until the read answers, the pane shows none.
         return ImportSearchState(
-            identifyState: input.runtime.map {
-                IdentifyState(shown: $0.identifyState)
+            identifyState: input.read.map {
+                IdentifyState(shown: $0.runtime.identifyState)
             },
-            identifiedGroups: input.cards?.groups
-                .map(
-                    ReleaseGroup.init(bridge:)
-                ) ?? [],
-            identifiedAgreements: input.cards?.agreements ?? [:],
+            identifiedGroups: input.read?.cards.groups
+                .map(ReleaseGroup.init(bridge:)) ?? [],
+            hasIdentifiedGroups: input.read?.cards.hasGroups ?? false,
+            identifiedAgreements: input.read?.cards.agreements ?? [:],
             error: candidate.error,
-            search: input.runtime?.inFlight?.search,
+            search: input.read?.runtime.inFlight?.search,
             loadingPick: importStore.loadingPick(forKey: input.key),
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
@@ -290,7 +286,8 @@ extension ImportSearchFlow {
             // suggestion pools and its scanning indicator: it knows more than
             // the last stored answer does, and for a re-identify key — which
             // has no row at all — it is the only answer.
-            signals: input.runtime?.inFlight?.signals.map(Signals.init(bridge:))
+            signals: input.read?.runtime.inFlight?.signals
+                .map(Signals.init(bridge:))
                 ?? candidate.settledSignals,
             needsYou: candidate.live?.needsYou,
         )

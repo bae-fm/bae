@@ -777,6 +777,7 @@ extension PreviewData {
         ImportSearchState(
             identifyState: identifyState,
             identifiedGroups: groups,
+            hasIdentifiedGroups: !groups.isEmpty,
             identifiedAgreements: agreements,
             error: nil,
             search: search,

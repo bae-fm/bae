@@ -279,6 +279,7 @@ async fn a_run_in_flight_reads_back_as_it_published() {
     // found.
     let leads: Vec<Vec<String>> = published
         .cards
+        .cards
         .groups
         .iter()
         .map(|group| group.pressings().map(|row| row.lead().release_id.clone()).collect())

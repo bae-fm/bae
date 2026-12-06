@@ -225,7 +225,7 @@ async fn verdict_cards_statement_reads_the_stored_cards() {
 
     let read = stored_cards(&db, &hash).await;
 
-    let ids: Vec<&str> = read.groups.iter().map(|group| group.id.as_str()).collect();
+    let ids: Vec<&str> = read.cards.groups.iter().map(|group| group.id.as_str()).collect();
     assert_eq!(ids, ["group-a", "group-b", "group-c"]);
     let rows = |group: &bae_identify::release_group::ReleaseGroup| {
         (
@@ -234,7 +234,7 @@ async fn verdict_cards_statement_reads_the_stored_cards() {
         )
     };
     assert_eq!(
-        read.groups.iter().map(rows).collect::<Vec<_>>(),
+        read.cards.groups.iter().map(rows).collect::<Vec<_>>(),
         [
             (vec!["a".to_string()], Vec::new()),
             (vec!["b".to_string()], Vec::new()),
@@ -243,7 +243,11 @@ async fn verdict_cards_statement_reads_the_stored_cards() {
     );
     assert_eq!(read.narrowed_out_count, 1);
     let catalog_agrees = |release: &str| {
-        read.agreements.iter().find(|(id, _)| id == release).map(|(_, row)| row.fields.catalog)
+        read.cards
+            .agreements
+            .iter()
+            .find(|(id, _)| id == release)
+            .map(|(_, row)| row.fields.catalog)
     };
     assert_eq!(["a", "b", "c"].map(catalog_agrees), [Some(true), Some(false), Some(false)]);
 }
@@ -275,8 +279,8 @@ async fn the_cards_read_of_a_key_returns_the_stored_verdicts_cards() {
     let read = query.next_inline().await.unwrap().unwrap();
 
     let stored = stored_cards(&db, &hash).await;
-    assert_eq!(read.groups, stored.groups);
-    assert_eq!(read.agreements, stored.agreements);
+    assert_eq!(read.groups, stored.cards.groups);
+    assert_eq!(read.agreements, stored.cards.agreements);
     assert!(!read.groups.is_empty());
 }
 
@@ -371,9 +375,9 @@ async fn verdict_cards_order_the_rows_of_one_card_by_agreement() {
 
     let read = stored_cards(&db, &hash).await;
 
-    assert_eq!(read.groups.len(), 1, "both rows are of one album");
+    assert_eq!(read.cards.groups.len(), 1, "both rows are of one album");
     let rows: Vec<&str> =
-        read.groups[0].pressings().map(|row| row.lead().release_id.as_str()).collect();
+        read.cards.groups[0].pressings().map(|row| row.lead().release_id.as_str()).collect();
     assert_eq!(rows, ["a", "b"], "the row the text agrees with comes first");
 }
 
@@ -386,7 +390,7 @@ async fn verdict_cards_statement_ranks_cards_by_their_best_offered_row() {
 
     let cards = stored_cards(&db, &hash).await;
 
-    let ids: Vec<&str> = cards.groups.iter().map(|group| group.id.as_str()).collect();
+    let ids: Vec<&str> = cards.cards.groups.iter().map(|group| group.id.as_str()).collect();
     assert_eq!(ids, vec!["group-a", "group-b"]);
 }
 

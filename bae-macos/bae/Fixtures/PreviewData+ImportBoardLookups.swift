@@ -191,6 +191,7 @@ extension PreviewData {
                 inFlight: nil
             ),
             cards: BridgeCandidateCards(
+                hasGroups: true,
                 groups: [group],
                 agreements: lowTideHoursAgreements(lookup)
             )

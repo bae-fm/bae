@@ -35,6 +35,8 @@ coven::fragment!(
         SELECT keys.candidate_key AS shown_key,
             CASE
                 WHEN standing.identification = 'queued' THEN 'queued'
+                WHEN chosen.identify_run IS NULL AND standing.identification
+                    IN ('running', 'finalizing', 'reading_pick') THEN 'missing_run'
                 WHEN chosen.identify_run IS NOT NULL AND (standing.identification IS NULL
                     OR standing.identification IN ('running', 'finalizing', 'reading_pick'))
                     THEN 'run'
@@ -115,6 +117,8 @@ coven::read!(
     SELECT cards.*
     FROM @crate::tables::import_state::card_fragments::VerdictCardRows(
         owner: (SELECT * FROM owners)) AS cards
+    ORDER BY cards.card_order, cards.section_number, cards.row_kind = 'narrowed_out',
+        cards.row_order
 "#
 );
 
@@ -164,11 +168,18 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
             let not_cd_rate =
                 current.signals.as_ref().and_then(|signals| signals.origin.not_cd_rate);
             let cards = super::cards_read::verdict_facts_of(row.facts.as_ref())?;
-            let view = super::stored_verdict_view(Some(&current), cards)
-                .unwrap_or(IdentifyStateView::Idle);
+            let view = super::stored_verdict_view(Some(&current), cards).ok_or_else(|| {
+                DbError::unreadable(format!("the stored verdict of {key}"), None::<String>)
+            })?;
             (ShownIdentifyState::State(ShownState { view, not_cd_rate }), None)
         }
         "idle" => (ShownIdentifyState::State(ShownState::idle()), None),
+        "missing_run" => {
+            return Err(DbError::unreadable(
+                format!("the run that {key}'s standing names"),
+                None::<String>,
+            ));
+        }
         other => return Err(DbError::unreadable("the shown identify state", other)),
     };
     Ok(CandidateRuntimeView {

@@ -741,6 +741,7 @@ async fn row_choices(
     };
     state
         .cards
+        .cards
         .groups
         .iter()
         .flat_map(bae_identify::release_group::ReleaseGroup::pressings)

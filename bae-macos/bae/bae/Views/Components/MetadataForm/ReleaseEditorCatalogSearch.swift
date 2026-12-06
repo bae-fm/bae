@@ -32,8 +32,7 @@ struct ReleaseEditorCatalogSearch: View {
                     input: ImportSearchFlow.SearchPaneInput(
                         candidate: candidate,
                         key: searchKey,
-                        runtime: read?.runtime,
-                        cards: read?.cards,
+                        read: read,
                         openSection: section,
                         onOpenSection: onOpenSection,
                         // A library release has no folder draft to keep.

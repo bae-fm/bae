@@ -20,23 +20,18 @@ coven::read!(
     },
     r#"
     WITH offered AS (
-        SELECT found.card, found.pressing, found.source, found.source_group_id,
-               found.release_id, found.record_order, found.section, found.row_order
+        SELECT 'shared' AS owner_row, found.card, found.pressing, found.source,
+               found.source_group_id, found.release_id, found.record_order, found.section,
+               found.row_order
         FROM import_candidate_verdict AS verdict
         JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         WHERE verdict.content_hash = :content_hash AND verdict.identify_run IS NULL
             AND verdict.kind IN ('running', 'found', 'failed') AND found.listing = 'offered'
     ), shared AS (
-        SELECT 1
-        WHERE (SELECT COUNT(DISTINCT offered.card) FROM offered) = 1
-            AND (SELECT COUNT(DISTINCT offered.pressing) FROM offered) >= 2
-            AND NOT EXISTS (
-                SELECT 1
-                FROM offered
-                WHERE offered.source_group_id IS NOT NULL
-                GROUP BY offered.source
-                HAVING COUNT(DISTINCT offered.source_group_id) > 1)
-            AND EXISTS (SELECT 1 FROM offered WHERE offered.source_group_id IS NOT NULL)
+        SELECT offer.offers_shared_album
+        FROM @crate::tables::import_state::card_fragments::SharedAlbumOffer(
+            offered: (SELECT offered.owner_row, offered.card, offered.pressing,
+                offered.source, offered.source_group_id FROM offered)) AS offer
     ), leads AS (
         SELECT 0 AS part_order, 'lead' AS part,
                MAX(offered.source) FILTER (WHERE offered.record_order = 0) AS catalog,
@@ -55,7 +50,7 @@ coven::read!(
     )
     SELECT part, catalog, key
     FROM (SELECT * FROM leads UNION ALL SELECT * FROM albums)
-    WHERE EXISTS (SELECT 1 FROM shared)
+    WHERE EXISTS (SELECT 1 FROM shared WHERE shared.offers_shared_album)
     ORDER BY part_order, section, row_order, pressing
 "#
 );

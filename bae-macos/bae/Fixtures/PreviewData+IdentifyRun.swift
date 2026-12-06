@@ -12,7 +12,7 @@ extension PreviewData {
         discId: .read(discs: [
             BridgeDiscIdRow(
                 discId: "Xx0Yy1Zz2Aa3Bb4Cc5Dd6Ee7-",
-                lookup: .found(count: 1, groups: [searchGroupExactBridge]),
+                lookup: .found(count: 1),
                 chip: .init(look: .found, trailing: .nothing)
             )
         ]),
@@ -36,7 +36,7 @@ extension PreviewData {
         ),
         isrc: .read(
             isrcs: ["XX0000000001", "XX0000000002"],
-            lookup: .found(count: 1, groups: [searchGroupExactBridge]),
+            lookup: .found(count: 1),
             chip: .init(look: .found, trailing: .nothing)
         ),
         search: .notNeeded,
@@ -133,7 +133,7 @@ extension PreviewData {
         discId: .read(discs: [
             BridgeDiscIdRow(
                 discId: "Xx0Yy1Zz2Aa3Bb4Cc5Dd6Ee7-",
-                lookup: .found(count: 1, groups: [searchGroupExactBridge]),
+                lookup: .found(count: 1),
                 chip: .init(look: .found, trailing: .nothing)
             )
         ]),
@@ -164,7 +164,7 @@ extension PreviewData {
         discId: .read(discs: [
             BridgeDiscIdRow(
                 discId: "v8n2Kq1Z…",
-                lookup: .found(count: 2, groups: [searchGroupExactBridge]),
+                lookup: .found(count: 2),
                 chip: .init(look: .found, trailing: .nothing)
             )
         ]),

@@ -264,6 +264,15 @@ pub struct RowAgreements {
     pub notes: Vec<Statement<String>>,
 }
 
+/// The album cards of a verdict or a run, with each row's agreements.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MatchCards {
+    /// The cards that offer a row first, then the cards whose every row the
+    /// agreement check set aside.
+    pub groups: Vec<ReleaseGroup>,
+    pub agreements: Vec<(String, RowAgreements)>,
+}
+
 /// The album cards of a verdict or a run that is still running, and what a
 /// surface shows beside them, as the verdict's rows stored them: the rows
 /// that the agreement check set aside on their album's card beside the
@@ -271,10 +280,7 @@ pub struct RowAgreements {
 /// the counts the "more" disclosure and the album link read.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VerdictCards {
-    /// The cards that offer a row first, then the cards whose every row the
-    /// agreement check set aside.
-    pub groups: Vec<ReleaseGroup>,
-    pub agreements: Vec<(String, RowAgreements)>,
+    pub cards: MatchCards,
     /// How many rows the agreement check set aside, across every card.
     pub narrowed_out_count: u32,
     /// Whether the offered rows are several pressings of one album.

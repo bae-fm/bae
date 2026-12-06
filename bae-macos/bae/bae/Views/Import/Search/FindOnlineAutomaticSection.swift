@@ -59,7 +59,7 @@ struct FindOnlineAutomaticSection: View {
     private var area: FindOnlineResultArea {
         FindOnlineResultArea(
             identifyState: state.identifyState,
-            hasGroups: !state.identifiedGroups.isEmpty
+            hasGroups: state.hasIdentifiedGroups
         )
     }
 
@@ -154,7 +154,7 @@ struct FindOnlineAutomaticSection: View {
     private var belowBand: some View {
         switch area {
         case .identifying:
-            if !state.identifiedGroups.isEmpty {
+            if state.hasIdentifiedGroups {
                 identifiedList { narrowedOut }
             }
             else {

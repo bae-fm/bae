@@ -29,8 +29,7 @@ struct ImportOnlineMetadataBrowser: View {
                     input: ImportSearchFlow.SearchPaneInput(
                         candidate: candidate,
                         key: candidateKey,
-                        runtime: read?.runtime,
-                        cards: read?.cards,
+                        read: read,
                         openSection: candidate.panePosition.findOnlineSection,
                         onOpenSection: {
                             onMovePane(.openSection($0))

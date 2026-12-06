@@ -453,6 +453,7 @@ impl BridgeCandidateCards {
     pub(crate) fn from_core(cards: bae_import::CandidateCards) -> Self {
         let bae_import::CandidateCards { groups, agreements } = cards;
         Self {
+            has_groups: !groups.is_empty(),
             groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
             agreements: agreements
                 .into_iter()

@@ -169,6 +169,7 @@ extension ShotScene {
             state: ImportSearchState(
                 identifyState: nil,
                 identifiedGroups: [],
+                hasIdentifiedGroups: false,
                 identifiedAgreements: [:],
                 error: nil,
                 search: nil,

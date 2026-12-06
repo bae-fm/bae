@@ -140,6 +140,7 @@ async fn the_ledger_round_trips_every_cell_and_every_release_it_found() {
         .load_verdict_cards_for_test(&hash)
         .await
         .unwrap()
+        .cards
         .agreements;
     let by_disc_id = |id: &str| {
         agreements
