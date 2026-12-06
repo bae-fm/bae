@@ -149,16 +149,32 @@ struct ImportSheepTests {
             (SheepSequence.moments[4], 3.2),
         ]
         for (moment, time) in frames {
-            let renderer = ImageRenderer(
-                content: Canvas { context, canvas in
-                    var context = context
-                    ImportSheepPainter(moment: moment, time: time)
-                        .draw(into: &context, size: canvas)
-                }
-                .frame(width: size.width, height: size.height)
+            let pixels = try #require(
+                NSBitmapImageRep(
+                    bitmapDataPlanes: nil,
+                    pixelsWide: Int(size.width),
+                    pixelsHigh: Int(size.height),
+                    bitsPerSample: 8,
+                    samplesPerPixel: 4,
+                    hasAlpha: true,
+                    isPlanar: false,
+                    colorSpaceName: .deviceRGB,
+                    bytesPerRow: 0,
+                    bitsPerPixel: 0
+                )
             )
-            let image = try #require(renderer.cgImage)
-            let pixels = NSBitmapImageRep(cgImage: image)
+            let graphics = try #require(
+                NSGraphicsContext(bitmapImageRep: pixels)
+            )
+            let context = graphics.cgContext
+            // The painter's y runs down.
+            context.translateBy(x: 0, y: size.height)
+            context.scaleBy(x: 1, y: -1)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = graphics
+            ImportSheepPainter(moment: moment, time: time)
+                .draw(into: context, size: size, accent: .pink)
+            NSGraphicsContext.restoreGraphicsState()
             var seen = 0
             for y in stride(from: 0, to: pixels.pixelsHigh, by: 4) {
                 for x in stride(from: 0, to: pixels.pixelsWide, by: 4)
