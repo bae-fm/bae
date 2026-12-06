@@ -32,6 +32,8 @@ struct MacWelcomeResizeTests {
         .environment(LibrarySetup.stub())
         .environment(PreviewData.welcomeRemovals())
         .environment(\.motionRecorder, recorder)
+        // The logo holds still, so the hosted window settles.
+        .environment(\.clockNow, Date(timeIntervalSinceReferenceDate: 0))
         try await SnapshotTestSupport.withHostedWindow(
             view,
             size: Self.size

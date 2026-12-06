@@ -6,12 +6,16 @@ import SwiftUI
 /// SwiftUI canvas is involved.
 struct SheepGraphics {
     let cg: CGContext
+    /// The accent the person chose, which SwiftUI's environment holds and a
+    /// native view's drawing does not.
+    let accent: Color
     /// The product of the opacities of the parts the drawing is inside; each
     /// scope sets it on the context.
     private(set) var opacity: CGFloat = 1
 
-    init(_ cg: CGContext) {
+    init(_ cg: CGContext, accent: Color) {
         self.cg = cg
+        self.accent = accent
     }
 
     /// A move of the drawing's axes.
@@ -77,8 +81,10 @@ struct SheepGraphics {
         cg.strokePath()
     }
 
-    /// The part of the sheep `art` names, at the drawing's origin.
-    func draw(_ art: SheepArt) {
+    /// The part of the sheep `art` names, at the drawing's origin. With
+    /// `keepingOnlyWhatItCovers` the part draws nothing: it keeps what is
+    /// under it where the part is opaque and clears the rest.
+    func draw(_ art: SheepArt, keepingOnlyWhatItCovers: Bool = false) {
         guard let image = NSImage(named: art.assetName) else {
             preconditionFailure("The sheep's part \(art.assetName) is missing")
         }
@@ -91,16 +97,10 @@ struct SheepGraphics {
         image.draw(
             in: CGRect(origin: .zero, size: SheepArt.box),
             from: .zero,
-            operation: .sourceOver,
+            operation: keepingOnlyWhatItCovers ? .destinationIn : .sourceOver,
             fraction: 1,
             respectFlipped: true,
             hints: nil
         )
-    }
-
-    /// What the next drawing in this scope keeps of what is under it: only
-    /// where the new drawing is opaque.
-    func keepOnlyWhatTheNextDrawingCovers() {
-        cg.setBlendMode(.destinationIn)
     }
 }

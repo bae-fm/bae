@@ -154,7 +154,7 @@ struct MacLightbox<Item: LightboxImage>: View {
                 // stage's own layout, so a resize runs no body.
                 .background(BoundsReader { stage.report($0) })
                 .task(id: currentRequest) {
-                    let size = await stage.read()
+                    guard let size = await stage.read() else { return }
                     await load.load(
                         place.current.image,
                         from: imageStore,

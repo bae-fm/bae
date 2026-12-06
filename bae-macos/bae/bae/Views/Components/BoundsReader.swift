@@ -33,7 +33,10 @@ final class BoundsReaderView: NSView {
     }
 
     private func report() {
-        guard window != nil, reported != bounds.size else { return }
+        // A view that has no size yet has nothing to report.
+        guard window != nil, bounds.width > 0, bounds.height > 0,
+            reported != bounds.size
+        else { return }
         reported = bounds.size
         MainActor.assumeIsolated { onChange?(bounds.size) }
     }
@@ -44,18 +47,30 @@ final class BoundsReaderView: NSView {
 @MainActor
 final class ReportedSize {
     private(set) var size: CGSize?
-    private var waiting: [CheckedContinuation<CGSize, Never>] = []
+    private var waiting: [UUID: CheckedContinuation<CGSize?, Never>] = [:]
 
     func report(_ size: CGSize) {
         self.size = size
         let ready = waiting
-        waiting = []
-        for continuation in ready { continuation.resume(returning: size) }
+        waiting = [:]
+        for continuation in ready.values {
+            continuation.resume(returning: size)
+        }
     }
 
-    /// The size now, or the first one reported.
-    func read() async -> CGSize {
+    /// The size now, or the first one reported; nil when the task that waits
+    /// is cancelled first.
+    func read() async -> CGSize? {
         if let size { return size }
-        return await withCheckedContinuation { waiting.append($0) }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { waiting[id] = $0 }
+        } onCancel: {
+            Task { @MainActor in self.cancelRead(id) }
+        }
+    }
+
+    private func cancelRead(_ id: UUID) {
+        waiting.removeValue(forKey: id)?.resume(returning: nil)
     }
 }

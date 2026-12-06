@@ -19,7 +19,7 @@ extension ImportSheepPainter {
     func drawAir(_ context: SheepGraphics) {
         for index in 0..<4 {
             moved(.wind(index), around: .zero, context) {
-                $0.stroke(SheepShapes.wind, Theme.accent, width: 13)
+                $0.stroke(SheepShapes.wind, $0.accent, width: 13)
             }
         }
     }
@@ -40,7 +40,7 @@ extension ImportSheepPainter {
                 case .top: CGPoint(x: 240, y: -40)
                 }
             moved(.surprise(mark.side), around: pivot, context) {
-                $0.stroke(mark.path, Theme.accent, width: 14)
+                $0.stroke(mark.path, $0.accent, width: 14)
             }
         }
     }

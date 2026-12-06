@@ -13,9 +13,9 @@ struct ImportSheepPainter {
 
     /// Draws into `context` over `size`, scaling the view box to fill it.
     /// The context's y runs down.
-    func draw(into context: CGContext, size: CGSize) {
+    func draw(into context: CGContext, size: CGSize, accent: Color) {
         let scale = size.width / Self.viewBox.width
-        SheepGraphics(context)
+        SheepGraphics(context, accent: accent)
             .scoped([
                 .scale(x: scale, y: scale),
                 .translate(x: -Self.viewBox.minX, y: -Self.viewBox.minY),
@@ -89,8 +89,7 @@ struct ImportSheepPainter {
             moved(.features, around: Pivot.features, layer) {
                 drawFeatures($0)
             }
-            layer.keepOnlyWhatTheNextDrawingCovers()
-            draw(.faceClip, in: layer)
+            layer.draw(.faceClip, keepingOnlyWhatItCovers: true)
         }
         draw(.wool, in: context)
         draw(.earcupRight, in: context)

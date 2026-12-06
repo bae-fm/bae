@@ -14,6 +14,8 @@ struct ImportSheepMotionTests {
         let recorder = try ResizeSteps.recorder()
         let view = ImportSheep(size: 140)
             .environment(\.motionRecorder, recorder)
+            // The sheep holds still, so no display link draws between steps.
+            .environment(\.clockNow, Date(timeIntervalSinceReferenceDate: 0))
             .padding(20)
         try await SnapshotTestSupport.withHostedWindow(
             view,
@@ -26,8 +28,7 @@ struct ImportSheepMotionTests {
             // The loop's first seconds: each frame sets the time the display
             // link would read, and draws.
             for step in 1...30 {
-                sheep.elapsedOverride = Double(step) * 0.2
-                sheep.needsDisplay = true
+                sheep.show(at: Double(step) * 0.2)
                 sheep.displayIfNeeded()
             }
             #expect(

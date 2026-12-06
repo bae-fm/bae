@@ -77,14 +77,18 @@ struct ImportSheep: View {
     }
 }
 
-/// SwiftUI's place for the sheep: it hands the view whether the sheep plays,
-/// never a time.
+/// SwiftUI's place for the sheep: it hands the view whether the sheep plays
+/// and the accent it draws with, never a time.
 private struct SheepCanvas: NSViewRepresentable {
     let motion: ImportSheep.Motion
+    @Environment(\.accentChoice)
+    private var accent
+    @Environment(\.colorScheme)
+    private var colorScheme
 
     func makeNSView(context: Context) -> SheepNSView {
         let view = SheepNSView()
-        view.motion = motion
+        take(into: view)
         return view
     }
 
@@ -92,25 +96,31 @@ private struct SheepCanvas: NSViewRepresentable {
         #if DEBUG
             context.environment.motionRecorder?.did(.sheepInput)
         #endif
+        take(into: view)
+    }
+
+    private func take(into view: SheepNSView) {
+        view.accent = accent.color(in: colorScheme)
         view.motion = motion
     }
 }
 
 /// Draws the sheep in its own pass, on its window's display link while it
-/// plays: each frame asks for a drawing at the time since the view appeared.
+/// plays: each frame draws the sheep at the time since the view appeared.
 final class SheepNSView: NSView {
     override var isFlipped: Bool { true }
 
-    private var started = Date()
+    private let started = CACurrentMediaTime()
+    private var now = CACurrentMediaTime()
     private var link: CADisplayLink?
-    private lazy var ticker = SheepTicker { [weak self] in
-        self?.needsDisplay = true
+    private lazy var ticker = FrameTicker { [weak self] time in
+        self?.show(at: time)
     }
-    /// How many times the view drew, which a test reads.
-    private(set) var drawn = 0
-    /// The time since the view appeared that a test sets, in place of the
-    /// clock's.
-    var elapsedOverride: TimeInterval?
+    #if DEBUG
+        /// How many times the view drew, which a test reads.
+        private(set) var drawn = 0
+    #endif
+    var accent = Color.accentColor
 
     var motion = ImportSheep.Motion.playing {
         didSet {
@@ -124,6 +134,13 @@ final class SheepNSView: NSView {
         follow()
     }
 
+    /// Draws the sheep as it is at `time`, on `CACurrentMediaTime`'s clock. A
+    /// test in a window past every display runs its frames itself.
+    func show(at time: CFTimeInterval) {
+        now = time
+        needsDisplay = true
+    }
+
     /// Runs a display link while the sheep plays and the view is in a window.
     private func follow() {
         if motion.isPaused || window == nil {
@@ -133,7 +150,7 @@ final class SheepNSView: NSView {
         else if link == nil {
             let link = displayLink(
                 target: ticker,
-                selector: #selector(SheepTicker.frame(_:))
+                selector: #selector(FrameTicker.frame(_:))
             )
             link.add(to: .main, forMode: .common)
             self.link = link
@@ -142,28 +159,14 @@ final class SheepNSView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else {
-            return
+            preconditionFailure("AppKit draws a view in a graphics context")
         }
-        drawn += 1
-        let elapsed = elapsedOverride ?? Date().timeIntervalSince(started)
+        #if DEBUG
+            drawn += 1
+        #endif
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            motion.painter(elapsed: elapsed)
-                .draw(into: context, size: bounds.size)
+            motion.painter(elapsed: now - started)
+                .draw(into: context, size: bounds.size, accent: accent)
         }
-    }
-}
-
-/// A display link's target, which the view that owns the link can't be.
-private final class SheepTicker: NSObject {
-    private let tick: @MainActor () -> Void
-
-    init(tick: @escaping @MainActor () -> Void) {
-        self.tick = tick
-    }
-
-    @MainActor
-    @objc
-    func frame(_: CADisplayLink) {
-        tick()
     }
 }
