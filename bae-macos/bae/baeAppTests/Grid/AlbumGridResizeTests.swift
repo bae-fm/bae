@@ -16,7 +16,8 @@ import Testing
 /// window, the grid changes its columns as the width crosses each column's
 /// threshold. [...] the card or detail the grid holds stays at the top of the
 /// view, as far as the content allows, so that a width that crosses back puts
-/// the same card or detail at the top again."
+/// the same card or detail at the top again." The grid holds the slot on top
+/// where it stands on screen, as every change of its rows does.
 @MainActor
 @Suite("MacAlbumGrid across a column change", .serialized)
 struct AlbumGridResizeTests {
@@ -267,11 +268,12 @@ struct AlbumGridResizeTests {
         let slotTop = {
             try await Self.slotTop(stage, in: hosted, detailOpen: detailOpen)
         }
+        let beforeTop = try await slotTop()
 
         try await move(true)
         let narrowed = place()
         let narrowedTop = try await slotTop()
-        #expect(abs(narrowedTop) < 1)
+        #expect(abs(narrowedTop - beforeTop) < 1)
         if !detailOpen {
             // Fewer columns put the slot on top further down the content.
             #expect(narrowed > before)
@@ -279,9 +281,10 @@ struct AlbumGridResizeTests {
 
         try await move(false)
         let back = place()
-        // Back at five columns the slot on top is the one that was.
+        // Back at five columns the slot on top is the one that was, where
+        // it was.
         let backTop = try await slotTop()
-        #expect(abs(backTop) < 1)
+        #expect(abs(backTop - beforeTop) < 1)
 
         // Going back and forth again returns to the same places.
         try await move(true)
