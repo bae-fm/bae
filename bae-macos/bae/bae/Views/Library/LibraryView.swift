@@ -154,8 +154,8 @@ extension LibraryView {
     private var headingContent: LibraryHeadingContent {
         LibraryHeadingContent(
             back: AnyView(MacLibraryBack()),
-            showsMode: uiStore.libraryPages.isEmpty,
-            trailing: AnyView(headingControls)
+            controls: uiStore.libraryPages.isEmpty
+                ? AnyView(headingControls) : nil
         )
     }
 

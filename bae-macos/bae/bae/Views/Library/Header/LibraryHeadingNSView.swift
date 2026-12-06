@@ -9,10 +9,10 @@ struct LibraryHeadingContent {
     /// The Back the heading shows first. The Library passes `MacLibraryBack`,
     /// which shows nothing while there is nowhere to go back to.
     let back: AnyView
-    /// Whether the heading shows the view's name and controls.
-    let showsMode: Bool
-    /// The view's controls, at the heading's end.
-    let trailing: AnyView
+    /// The view's controls, at the heading's end, which the heading shows
+    /// after the view's name; nil over a page opened in place, where the
+    /// heading shows Back alone.
+    let controls: AnyView?
 }
 
 /// The library's collapsing heading, sized between full and compact by the
@@ -88,9 +88,16 @@ final class LibraryHeadingNSView: NSView {
             return
         }
         row.isHidden = false
-        titleButton.isHidden = !content.showsMode
-        trailing.isHidden = !content.showsMode
         back.rootView = hosted.install(on: content.back)
+        guard let controls = content.controls else {
+            titleButton.isHidden = true
+            trailing.isHidden = true
+            titleButton.rootView = AnyView(EmptyView())
+            trailing.rootView = AnyView(EmptyView())
+            return
+        }
+        titleButton.isHidden = false
+        trailing.isHidden = false
         titleButton.rootView = hosted.install(
             on: AnyView(LibraryModeHeading(words: words))
         )
@@ -98,7 +105,7 @@ final class LibraryHeadingNSView: NSView {
             on: AnyView(
                 TrailingLine(mark: trailingLine) {
                     HStack(spacing: ThemeSpace.related) {
-                        content.trailing
+                        controls
                     }
                 }
             )
@@ -197,7 +204,7 @@ final class LibraryHeadingNSView: NSView {
             below = shownBack.height / 2
         }
         var mode: RowLine.Mode?
-        if content?.showsMode == true {
+        if content?.controls != nil {
             let titleSize = words.size(collapse: collapse, scale: scale)
             let titleBaseline = words.baseline(
                 collapse: collapse,

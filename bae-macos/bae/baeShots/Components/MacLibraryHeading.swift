@@ -14,10 +14,9 @@ extension ShotScene {
             store: UiStore(),
             content: LibraryHeadingContent(
                 back: AnyView(EmptyView()),
-                showsMode: true,
                 // The preview's slot, as wide as its words: the heading
                 // holds the sort controls as children it does not own.
-                trailing: AnyView(PreviewSlot("Group and sort").fixedSize())
+                controls: AnyView(PreviewSlot("Group and sort").fixedSize())
             )
         ),
         // At the top of its list and scrolled.
@@ -42,8 +41,7 @@ extension ShotScene {
                 back: AnyView(
                     MacBackButton(backTitle: "Artists", onBack: {})
                 ),
-                showsMode: true,
-                trailing: AnyView(EmptyView())
+                controls: AnyView(EmptyView())
             )
         ),
         // Back alone, over a page opened in place.
@@ -55,8 +53,7 @@ extension ShotScene {
                 back: AnyView(
                     MacBackButton(backTitle: "Low Tide Hours", onBack: {})
                 ),
-                showsMode: false,
-                trailing: AnyView(EmptyView())
+                controls: nil
             )
         ),
     ]
@@ -66,8 +63,7 @@ extension ShotScene {
     private static var modeAlone: LibraryHeadingContent {
         LibraryHeadingContent(
             back: AnyView(EmptyView()),
-            showsMode: true,
-            trailing: AnyView(EmptyView())
+            controls: AnyView(EmptyView())
         )
     }
 
