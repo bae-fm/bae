@@ -141,10 +141,14 @@ struct ReorderDragStepTests {
             let grab = MacTrackRow.listedHeight * 1.5
             try HostedInput.pressed(at: point(grab, in: host), in: window)
             try HostedInput.dragged(to: point(grab + 10, in: host), in: window)
-            try await SnapshotTestSupport.settle(host)
             let floating = try #require(
                 host.firstDescendant(ofType: FloatingRowNSView.self)
             )
+            // The gesture's change reaches the list in a later turn.
+            try await Wait.until("the floating copy to appear") {
+                !floating.subviews.isEmpty
+            }
+            try await SnapshotTestSupport.settle(host)
             let copy = try #require(floating.subviews.first)
             expectNoClipping(above: floating)
             let before = recorder.count(of: .playlistListBody)

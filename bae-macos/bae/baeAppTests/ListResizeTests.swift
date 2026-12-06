@@ -91,7 +91,11 @@ struct ListResizeTests {
             }
         let history = HistoryStore(
             library: Library(historyList: { _ in
-                .fixed(plays, answers: UnansweredCount())
+                .fixed(
+                    plays,
+                    answers: UnansweredCount(),
+                    extra: .history(members: [], shown: .everyone)
+                )
             }),
             onError: { Issue.record("History failed: \($0)") }
         )
