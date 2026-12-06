@@ -42,11 +42,12 @@ struct MacModalResizeTests {
             try await SnapshotTestSupport.settle(host)
             #expect(sheet.size == Self.sheetSize(in: Self.size))
             let before = builds.value
-            try await ResizeSteps.shrink(window)
+            try await HostedResize.narrow(window, steps: 30, stride: 10)
+            try await HostedResize.shorten(window, steps: 30, stride: 4)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 builds.value == before,
-                "the sheet's content was built \(builds.value - before) times in \(ResizeSteps.count) steps"
+                "the sheet's content was built \(builds.value - before) times in 60 steps"
             )
             #expect(
                 sheet.size == Self.sheetSize(in: host.bounds.size),
@@ -54,4 +55,11 @@ struct MacModalResizeTests {
             )
         }
     }
+}
+
+/// The size a view took, which a test's view reports from its own geometry
+/// without a SwiftUI update.
+@MainActor
+private final class SizeSink {
+    var size: CGSize = .zero
 }

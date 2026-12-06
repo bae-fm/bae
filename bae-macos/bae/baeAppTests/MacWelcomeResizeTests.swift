@@ -15,7 +15,7 @@ struct MacWelcomeResizeTests {
 
     @Test("Resizing the window builds the welcome content no more often")
     func resizeBuildsNoContent() async throws {
-        let recorder = try ResizeSteps.recorder()
+        let recorder = try HostedResize.counter()
         let view = MacWelcomeHome(
             loadError: nil,
             canDeleteActiveLibrary: true,
@@ -41,11 +41,12 @@ struct MacWelcomeResizeTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .welcomeContent)
-            try await ResizeSteps.shrink(window)
+            try await HostedResize.narrow(window, steps: 30, stride: 10)
+            try await HostedResize.shorten(window, steps: 30, stride: 4)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 recorder.count(of: .welcomeContent) == before,
-                "the content was built \(recorder.count(of: .welcomeContent) - before) times in \(ResizeSteps.count) steps"
+                "the content was built \(recorder.count(of: .welcomeContent) - before) times in 60 steps"
             )
         }
     }

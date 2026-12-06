@@ -85,11 +85,11 @@ struct MacThumbnailStripTests {
             }
             try await SnapshotTestSupport.settle(host)
             let before = builds.value
-            try await ResizeSteps.shrink(window)
+            try await HostedResize.narrow(window, steps: 30, stride: 10)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 builds.value == before,
-                "\(builds.value - before) thumbnails were built in \(ResizeSteps.count) steps"
+                "\(builds.value - before) thumbnails were built in 30 steps"
             )
             let centred = try #require(try centre(of: "Shown", in: window))
             #expect(abs(centred - window.frame.width / 2) < 1)

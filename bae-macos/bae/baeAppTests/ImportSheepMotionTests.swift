@@ -12,7 +12,7 @@ import Testing
 struct ImportSheepMotionTests {
     @Test("Thirty frames of the sheep's loop run no SwiftUI update")
     func framesRunNoSwiftUI() async throws {
-        let recorder = try ResizeSteps.recorder()
+        let recorder = try HostedResize.counter()
         let view = ImportSheep(size: 140)
             .environment(\.motionRecorder, recorder)
             .padding(20)
