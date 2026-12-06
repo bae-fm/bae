@@ -282,7 +282,7 @@ impl ImportTables {
         initial: Option<crate::CandidateKey>,
     ) -> CandidatePartRead<Option<Vec<TrackTableSide>>> {
         follow_candidate::<PaneTracksParams, _>(&self.store, initial, |rows| {
-            Ok(super::mapping_rows::track_sides_of(rows)?)
+            super::mapping_rows::track_sides_of(rows)
         })
     }
 
@@ -293,7 +293,7 @@ impl ImportTables {
         initial: Option<crate::CandidateKey>,
     ) -> CandidatePartRead<Option<Vec<MappingFileRow>>> {
         follow_candidate::<PaneUnplayedFilesParams, _>(&self.store, initial, |rows| {
-            Ok(super::mapping_rows::files_of(rows)?)
+            super::mapping_rows::files_of(rows)
         })
     }
 
@@ -304,7 +304,7 @@ impl ImportTables {
         initial: Option<crate::CandidateKey>,
     ) -> CandidatePartRead<Option<Vec<MappingImage>>> {
         follow_candidate::<PaneImagesParams, _>(&self.store, initial, |rows| {
-            Ok(super::mapping_rows::images_of(rows)?)
+            super::mapping_rows::images_of(rows)
         })
     }
 
@@ -324,7 +324,7 @@ impl ImportTables {
         initial: Option<crate::CandidateKey>,
     ) -> CandidatePartRead<Option<LeftOutAudio>> {
         follow_candidate::<PaneLeftOutParams, _>(&self.store, initial, |rows| {
-            Ok(super::mapping_rows::left_out_of(rows)?)
+            super::mapping_rows::left_out_of(rows)
         })
     }
 

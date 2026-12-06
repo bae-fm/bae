@@ -206,7 +206,7 @@ fn sheet_of_json(json: &str) -> Result<SheetGroup, ImportError> {
 }
 
 fn non_negative<T: TryFrom<i64>>(value: i64, what: &str) -> Result<T, ImportError> {
-    T::try_from(value).map_err(|_| internal(format!("{what} is {value}")))
+    T::try_from(value).map_err(|error| internal(format!("{what} is {value}: {error}")))
 }
 
 /// The track table's rows as the sides and runs they sit on: a side for each
