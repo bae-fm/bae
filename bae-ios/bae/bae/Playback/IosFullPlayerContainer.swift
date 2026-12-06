@@ -61,6 +61,8 @@ private struct IosFullPlayerScreen: View {
     private static var closingPull: CGFloat { 120 }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = SwiftUIWork.did(.fullPlayer)
         Group {
             // Core sends the settings in every playback value, so a track
             // that plays comes with them.

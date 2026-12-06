@@ -40,7 +40,9 @@ private struct IosSwipeBack: ViewModifier {
     private static var edge: CGFloat { 24 }
 
     func body(content: Content) -> some View {
-        content
+        SwiftUIWork.did(.swipeBack)
+        return
+            content
             .offset(x: offset)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width

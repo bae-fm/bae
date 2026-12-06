@@ -145,6 +145,8 @@ private struct GroupedSection<Tiles: View>: View {
     private var tilesTop: CGFloat = 0
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = SwiftUIWork.did(.gridSection)
         Section {
             IosAlbumGrid {
                 tiles

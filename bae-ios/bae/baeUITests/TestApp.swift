@@ -204,6 +204,20 @@ extension XCTestCase {
     }
 }
 
+extension XCUIApplication {
+    /// How many times SwiftUI has done the work the app calls `work`
+    /// (`SwiftUIWork`) since the app launched, as the app's log says. A
+    /// gesture's events reach the app before XCTest returns from the
+    /// gesture, so a read right after it counts all of it.
+    func swiftUIWork(_ work: String) -> Int {
+        guard let path = launchEnvironment["BAE_UI_TESTING_LOG"],
+            let text = try? String(contentsOfFile: path, encoding: .utf8)
+        else { return 0 }
+        let line = " debug [SwiftUIWork] \(work)"
+        return text.split(separator: "\n").filter { $0.hasSuffix(line) }.count
+    }
+}
+
 extension XCUIElement {
     /// Whether the element shows, waiting up to `timeout` seconds for it
     /// only when it does not show yet: `waitForExistence` takes about a

@@ -152,6 +152,8 @@ private struct IosBarPersonTitle: View {
     private static var picture: CGFloat { 24 }
 
     var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = SwiftUIWork.did(.personBarTitle)
         let strength = person.scroll.strength
         HStack(spacing: ThemeSpace.related) {
             Artwork(person.picture, round: true)
