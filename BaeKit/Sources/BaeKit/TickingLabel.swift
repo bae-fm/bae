@@ -15,8 +15,6 @@
         public enum Width {
             /// The width of the widest text the label can show.
             case widest(String)
-            /// The width in points that the board draws the label in.
-            case points(CGFloat)
             /// A width that the label's constraints give: the label asks for none.
             case layout
         }
@@ -103,32 +101,24 @@
                 case .text: (font.ascender - font.descender).rounded()
                 case .line: ceil(font.ascender - font.descender + font.leading)
                 }
-            switch width {
+            let width: CGFloat
+            switch self.width {
             case .widest(let text):
                 let textWidth = (text as NSString)
                     .size(withAttributes: [.font: font])
                     .width
-                fixedSize = NSSize(
-                    width: ceil(textWidth) + 2 * horizontalInset,
-                    height: height
-                )
-                // A stack gives the label its width, never more or less.
-                setContentHuggingPriority(.required, for: .horizontal)
-                setContentCompressionResistancePriority(
-                    .required,
-                    for: .horizontal
-                )
-            case .points(let points):
-                fixedSize = NSSize(width: points, height: height)
-                setContentHuggingPriority(.required, for: .horizontal)
-                setContentCompressionResistancePriority(
-                    .required,
-                    for: .horizontal
-                )
+                width = ceil(textWidth) + 2 * horizontalInset
             case .layout:
-                fixedSize = NSSize(
-                    width: NSView.noIntrinsicMetric,
-                    height: height
+                width = NSView.noIntrinsicMetric
+            }
+            fixedSize = NSSize(width: width, height: height)
+            if width != NSView.noIntrinsicMetric {
+                // A stack gives a label of its own width that width, never
+                // more or less.
+                setContentHuggingPriority(.required, for: .horizontal)
+                setContentCompressionResistancePriority(
+                    .required,
+                    for: .horizontal
                 )
             }
             resizing = true

@@ -43,4 +43,21 @@ public enum DurationClock {
             : .hourMinuteSecond(padHourToLength: 1)
         return duration.formatted(.time(pattern: pattern).locale(locale))
     }
+
+    /// The widest clock a label can show, for a label whose width must not
+    /// follow its clock: three hour digits, `-999:59:59` (about 41 days, which
+    /// covers a track as long as a week), with the sign when `countsDown`.
+    /// Core sets no bound on a clock's hours, so a longer clock is cut short.
+    /// Digits are as wide as each other in a font with monospaced digits, so
+    /// these stand for any.
+    public static func widest(countsDown: Bool) -> String {
+        render(
+            BridgeDurationClock(
+                negative: countsDown,
+                hours: 999,
+                minutes: 59,
+                seconds: 59
+            )
+        )
+    }
 }

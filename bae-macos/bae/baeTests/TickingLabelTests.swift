@@ -62,3 +62,38 @@ struct TickingLabelTests {
         #expect(label.intrinsicContentSize.width > narrow)
     }
 }
+
+@Suite("Clock seconds")
+struct ClockSecondsTests {
+    @Test("positions in one second of a track read the same clocks")
+    func sameSecondIsEqual() {
+        #expect(
+            ClockSeconds(positionMs: 61_000, durationMs: 300_000)
+                == ClockSeconds(positionMs: 61_000, durationMs: 300_000)
+        )
+    }
+
+    @Test(
+        "a position past a second boundary reads other clocks",
+        arguments: [
+            (61_999, 62_000, UInt64(300_000)),
+            (-1, 0, 300_000),
+            (-1_001, -1_000, 300_000),
+        ]
+    )
+    func nextSecondDiffers(before: Int64, after: Int64, duration: UInt64) {
+        #expect(
+            ClockSeconds(positionMs: before, durationMs: duration)
+                != ClockSeconds(positionMs: after, durationMs: duration)
+        )
+    }
+
+    @Test("what is left changes at its own second, not the position's")
+    func remainingChangesOnItsOwnSecond() {
+        // 10.5 s long: 0 ms leaves 10 s and 600 ms leaves 9 s.
+        #expect(
+            ClockSeconds(positionMs: 0, durationMs: 10_500)
+                != ClockSeconds(positionMs: 600, durationMs: 10_500)
+        )
+    }
+}

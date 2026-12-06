@@ -38,8 +38,8 @@
 .bae-m-playpause-wait > .bae-waitarc { z-index: 1; pointer-events: none; }
 .bae-m-playpause { border: 0; padding: 0; font: inherit; position: relative; width: 48px; height: 48px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--tile); color: var(--text-primary); fill: currentColor; }
 .bae-m-seek { height: 20px; font: var(--type-fine-weight) var(--type-fine-size)/var(--type-fine-line-height) var(--font-sans); }
-.bae-m-seek .bae-seek-time:first-child { width: 48px; text-align: right; }
-.bae-m-seek .bae-seek-time:last-child { width: 40px; }
+.bae-m-seek .bae-seek-time:first-child { width: 56px; text-align: right; }
+.bae-m-seek .bae-seek-time:last-child { width: 52px; }
 .bae-m-seek .bae-seek-track { height: 5px; }
 .bae-m-volumeslider { flex: none; display: flex; align-items: center; gap: var(--space-group); }
 .bae-m-volume { width: 96px; height: 5px; flex: none; border-radius: 999px; background: var(--hairline); overflow: hidden; }
@@ -166,7 +166,7 @@
 .bae-m-queue-strip { display: flex; align-items: center; gap: var(--space-related); padding-top: var(--space-compact); height: 10px; }
 .bae-m-queue-strip-bar { flex: 1; height: 4px; border-radius: 999px; background: var(--hairline); overflow: hidden; }
 .bae-m-queue-strip-bar > div { height: 100%; background: var(--accent); }
-.bae-m-queue-strip > span { width: 34px; text-align: right; font: var(--type-fine-weight) var(--type-fine-size)/var(--type-fine-line-height) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.bae-m-queue-strip > span { width: 56px; text-align: right; font: var(--type-fine-weight) var(--type-fine-size)/var(--type-fine-line-height) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .bae-m-queue-np-play { width: var(--size-hit-target); height: var(--size-hit-target); flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--hover); color: var(--text-secondary); fill: currentColor; }
 .bae-m-queue-np-go { position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
 .bae-m-queue-body { flex: 1; min-height: 0; overflow: hidden; padding: 0 var(--space-related); display: flex; flex-direction: column; gap: var(--space-hairline); }

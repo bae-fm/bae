@@ -31,6 +31,9 @@ final class ProgressStripNSView: NSView {
     private let elapsedField: TickingLabel
     /// The label's text, which renders again only when its clock changes.
     private var elapsedText = ShownText.clock()
+    /// What the label was last worked out from; it changes again only when
+    /// the clock's seconds do.
+    private var labelSeconds: ClockSeconds?
 
     init(accent: NSColor) {
         bar = ProgressTrackNSView(progress: 0, accent: accent)
@@ -43,7 +46,7 @@ final class ProgressStripNSView: NSView {
             font: font,
             color: NSColor(Theme.textSecondary),
             alignment: .right,
-            width: .points(34)
+            width: .widest(DurationClock.widest(countsDown: true))
         )
         bar.translatesAutoresizingMaskIntoConstraints = false
 
@@ -91,6 +94,12 @@ final class ProgressStripNSView: NSView {
         if bar.progress != position.progress {
             bar.progress = position.progress
         }
+        let seconds = ClockSeconds(
+            positionMs: position.positionMs,
+            durationMs: position.durationMs
+        )
+        guard seconds != labelSeconds else { return }
+        labelSeconds = seconds
         let clocks = bridgeSeekBar(
             positionMs: position.positionMs,
             durationMs: position.durationMs,
@@ -102,6 +111,7 @@ final class ProgressStripNSView: NSView {
     /// Sets the bar to 0 and empties the label.
     private func reset() {
         bar.progress = 0
+        labelSeconds = nil
         elapsedField.show("")
     }
 }

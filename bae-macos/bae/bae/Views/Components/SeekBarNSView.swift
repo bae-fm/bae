@@ -35,6 +35,14 @@ private struct Followed {
     var dropped: SeekPosition?
 }
 
+/// What the time labels are worked out from: the seconds their clocks read,
+/// or none while nothing plays, and the two settings that change the words.
+private struct LabelsShown: Equatable {
+    let seconds: ClockSeconds?
+    let showsRemaining: Bool
+    let showsIdleClock: Bool
+}
+
 /// A seek slider between its time labels, set straight from its position
 /// stream once per display frame rather than through SwiftUI observation,
 /// since core sends positions about as often as the display draws frames.
@@ -45,6 +53,9 @@ final class SeekBarNSView: NSView {
     /// Each label's text, which renders again only when its clock changes.
     private var elapsedText = ShownText.clock()
     private var durationText = ShownText.clock()
+    /// What the labels were last worked out from; the labels change again only
+    /// when this does.
+    private var labelsShown: LabelsShown?
     /// Whether clicking the leading label switches it between elapsed and
     /// remaining time, which makes room in it for the minus sign.
     private let showsRemainingTimeToggle: Bool
@@ -133,13 +144,13 @@ final class SeekBarNSView: NSView {
         )
         let color = NSColor(Theme.textSecondary)
 
-        // The widths are the board's: the leading label has room for a minus
-        // sign.
+        // The leading label shows a minus sign for a countdown, and before
+        // the track starts.
         elapsedField = TickingLabel(
             font: font,
             color: color,
             alignment: .right,
-            width: .points(48)
+            width: .widest(DurationClock.widest(countsDown: true))
         )
 
         slider = SeekSlider(accent: accent)
@@ -150,7 +161,7 @@ final class SeekBarNSView: NSView {
             font: font,
             color: color,
             alignment: .left,
-            width: .points(40)
+            width: .widest(DurationClock.widest(countsDown: false))
         )
 
         super.init(frame: .zero)
@@ -255,6 +266,19 @@ final class SeekBarNSView: NSView {
     /// Both labels come from one core projection, so they agree on which clock
     /// they show; during a drag the leading one reads the dropped position.
     private func updateLabels() {
+        let key = LabelsShown(
+            seconds: position.map {
+                ClockSeconds(
+                    positionMs: draggingPositionMs
+                        ?? followed?.dropped?.positionMs ?? $0.positionMs,
+                    durationMs: $0.durationMs
+                )
+            },
+            showsRemaining: showsRemainingTimeToggle && showRemainingTime,
+            showsIdleClock: showsIdleClock
+        )
+        guard key != labelsShown else { return }
+        labelsShown = key
         guard let shown = position else {
             let idle =
                 showsIdleClock
@@ -276,7 +300,7 @@ final class SeekBarNSView: NSView {
             positionMs: draggingPositionMs ?? followed?.dropped?.positionMs
                 ?? shown.positionMs,
             durationMs: shown.durationMs,
-            showRemaining: showsRemainingTimeToggle && showRemainingTime
+            showRemaining: key.showsRemaining
         )
         elapsedField.show(elapsedText.text(for: clocks.leading))
         durationField.show(durationText.text(for: clocks.trailing))

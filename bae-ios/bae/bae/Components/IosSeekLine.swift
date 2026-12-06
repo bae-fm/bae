@@ -75,6 +75,11 @@ final class IosSeekLineView: UIView {
     /// Each time's text, which renders again only when its clock changes.
     private var playedText = ShownText.clock()
     private var remainingText = ShownText.clock()
+    /// The seconds the times were last worked out from; they change again
+    /// only when these do.
+    private var shownSeconds: ClockSeconds?
+    private var playedWords = ""
+    private var remainingWords = ""
     /// The played time the slider element last said; the element moves with
     /// it, once a second, never on every frame.
     private var spokenPlayed: String?
@@ -184,6 +189,7 @@ final class IosSeekLineView: UIView {
     private func redraw() {
         guard let position else {
             line.share = 0
+            shownSeconds = nil
             show(played: "", remaining: "")
             spokenPlayed = nil
             slider.value = 0
@@ -193,23 +199,32 @@ final class IosSeekLineView: UIView {
         let drawn = dropped ?? position
         line.share = dragging ?? drawn.progress
         let positionMs = draggedMs ?? drawn.positionMs
-        let played = playedText.text(
-            for: bridgeSeekBar(
-                positionMs: positionMs,
-                durationMs: position.durationMs,
-                showRemaining: false
-            )
-            .leading
+        let seconds = ClockSeconds(
+            positionMs: positionMs,
+            durationMs: position.durationMs
         )
-        let remaining = remainingText.text(
-            for: bridgeSeekBar(
-                positionMs: positionMs,
-                durationMs: position.durationMs,
-                showRemaining: true
+        if seconds != shownSeconds {
+            shownSeconds = seconds
+            playedWords = playedText.text(
+                for: bridgeSeekBar(
+                    positionMs: positionMs,
+                    durationMs: position.durationMs,
+                    showRemaining: false
+                )
+                .leading
             )
-            .leading
-        )
-        show(played: played, remaining: position.durationMs == nil ? "" : remaining)
+            let remaining = remainingText.text(
+                for: bridgeSeekBar(
+                    positionMs: positionMs,
+                    durationMs: position.durationMs,
+                    showRemaining: true
+                )
+                .leading
+            )
+            remainingWords = position.durationMs == nil ? "" : remaining
+        }
+        let played = playedWords
+        show(played: played, remaining: remainingWords)
         if played != spokenPlayed {
             spokenPlayed = played
             slider.value = Float(line.share ?? 0)
