@@ -97,3 +97,26 @@ struct ClockSecondsTests {
         )
     }
 }
+
+extension ClockSecondsTests {
+    /// What the labels skip working out is what core would have worked out:
+    /// positions of equal seconds read the same clocks from core.
+    @Test(
+        "equal seconds read the same clocks from core",
+        arguments: [nil, 0, 999, 10_500, 61_000] as [UInt64?],
+        [false, true]
+    )
+    func equalSecondsReadEqualClocks(duration: UInt64?, remaining: Bool) {
+        var clocks: [ClockSeconds: BridgeSeekBarClocks] = [:]
+        for position in stride(from: Int64(-3_500), through: 70_000, by: 37) {
+            let key = ClockSeconds(positionMs: position, durationMs: duration)
+            let read = bridgeSeekBar(
+                positionMs: position,
+                durationMs: duration,
+                showRemaining: remaining
+            )
+            #expect(clocks[key, default: read] == read)
+            clocks[key] = read
+        }
+    }
+}
