@@ -48,9 +48,7 @@ struct ReleaseEditorView: View {
 
     var body: some View {
         Group {
-            if session.isLoaded, let head = session.head,
-                let filedAlbum = session.filedAlbum
-            {
+            if session.isLoaded {
                 MacReleaseEditor(
                     actionRow: .saving(saveRow),
                     commands: ReleaseEditorCommands(
@@ -65,11 +63,11 @@ struct ReleaseEditorView: View {
                         unlink: session.unlink,
                         identifyDisabled: session.isBusy
                     ),
-                    card: card(head: head, filedAlbum: filedAlbum),
+                    card: card,
                     tracks: ReleaseEditorTracks(
-                        images: drawnImages(),
-                        sides: session.tracks,
-                        files: session.files,
+                        images: drawnImages,
+                        sides: { session.tracks },
+                        files: { session.files },
                         actions: tableActions
                     ),
                     editingCommands: session.editingCommands,
@@ -103,8 +101,13 @@ struct ReleaseEditorView: View {
     }
 
     /// The images the editor draws, from the source the host chose, each
-    /// with what a click on it does.
-    private func drawnImages() -> [ImportImage]? {
+    /// with what a click on it does. The editor's sections call it in their
+    /// own bodies.
+    private var drawnImages: @MainActor () -> [ImportImage]? {
+        { drawImages() }
+    }
+
+    private func drawImages() -> [ImportImage]? {
         switch images {
         case .folder(let images, let open):
             return images?.map { ImportImage($0, open: open) }
@@ -145,25 +148,23 @@ struct ReleaseEditorView: View {
         )
     }
 
-    private func card(
-        head: BridgeReleaseEditHead,
-        filedAlbum: BridgeDraftAlbum
-    ) -> ReleaseEditorCard {
+    /// The card's parts, each read by the view that draws it.
+    private var card: ReleaseEditorCard {
         let session = session
         return ReleaseEditorCard(
             values: { session.values },
-            pressingOffers: session.facts.pressingOffers,
-            albumPeople: session.albumArtists,
+            pressingOffers: { session.facts.pressingOffers },
+            albumPeople: { session.albumArtists },
             writer: session.fieldWriter,
             cover: ReleaseCover(
-                content: head.cover.map { .libraryImage($0) },
+                content: { session.head?.cover.map { .libraryImage($0) } },
                 onEdit: presentCoverPicker,
                 onDropImage: nil
             ),
-            sourceAudio: head.sourceAudio,
-            album: filedAlbum,
+            sourceAudio: { session.head?.sourceAudio },
+            album: { session.filedAlbum },
             albumActions: session.albumActions,
-            records: head.records,
+            records: { session.head?.records },
             pressingUnknown: false
         )
     }

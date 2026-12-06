@@ -220,18 +220,18 @@ extension ShotScene {
         let album = identified ? draft.album : nil
         return ReleaseEditorCard(
             values: { values },
-            pressingOffers: draft.pressingOffers,
-            albumPeople: identified ? draft.albumPeople : nil,
+            pressingOffers: { draft.facts.pressingOffers },
+            albumPeople: { identified ? draft.albumPeople : nil },
             writer: ReleaseFieldWriter { _, _ in },
             cover: ReleaseCover(
-                content: art.map { .localFile($0.file) },
+                content: { art.map { .localFile($0.file) } },
                 onEdit: scanned ? {} : nil,
                 onDropImage: nil
             ),
-            sourceAudio: scanned ? draft.sourceAudio : nil,
-            album: album,
+            sourceAudio: { scanned ? draft.head.sourceAudio : nil },
+            album: { album },
             albumActions: inertAlbumActions,
-            records: identified ? draft.records : nil,
+            records: { identified ? draft.head.records : nil },
             pressingUnknown: false
         )
     }
@@ -264,10 +264,12 @@ extension ShotScene {
             editTrack: mapping.trackTable.editTrack
         )
         return ReleaseEditorTracks(
-            images: art.map { [ImportImage($0, open: { _ in })] },
-            sides: content == .unread
-                ? nil : editorSides(draft.sides, content: content),
-            files: content == .unread ? nil : draft.files,
+            images: { art.map { [ImportImage($0, open: { _ in })] } },
+            sides: {
+                content == .unread
+                    ? nil : editorSides(draft.sides, content: content)
+            },
+            files: { content == .unread ? nil : draft.files },
             actions: actions
         )
     }

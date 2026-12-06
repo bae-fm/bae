@@ -88,20 +88,21 @@ struct ImportMappingPane: View {
                 ),
                 card: ReleaseEditorCard(
                     values: { edit },
-                    pressingOffers: draft.pressingOffers,
-                    albumPeople: draft.albumPeople,
+                    pressingOffers: { draft.pressingOffers },
+                    albumPeople: { draft.albumPeople },
                     writer: editActions,
                     cover: ReleaseCover(
-                        content: coverContent,
+                        content: { coverContent },
                         onEdit: hasCoverOptions ? onEditCover : nil,
                         onDropImage: onDropCoverImage
                     ),
-                    sourceAudio: candidate.files.sourceAudio,
+                    sourceAudio: { candidate.files.sourceAudio },
                     // A blank draft files under nothing yet.
-                    album: candidate.metadataDraftIsBlank
-                        ? nil : draft.album,
+                    album: {
+                        candidate.metadataDraftIsBlank ? nil : draft.album
+                    },
                     albumActions: albumActions,
-                    records: candidate.records,
+                    records: { candidate.records },
                     pressingUnknown: {
                         if case .album = candidate.releaseLink {
                             true
@@ -112,12 +113,14 @@ struct ImportMappingPane: View {
                     }()
                 ),
                 tracks: ReleaseEditorTracks(
-                    images: draft.mapping.images?
-                        .map {
-                            ImportImage($0, open: mappingActions.openImages)
-                        },
-                    sides: draft.mapping.trackSides,
-                    files: draft.mapping.files,
+                    images: {
+                        draft.mapping.images?
+                            .map {
+                                ImportImage($0, open: mappingActions.openImages)
+                            }
+                    },
+                    sides: { draft.mapping.trackSides },
+                    files: { draft.mapping.files },
                     actions: mappingActions.trackTable
                 ),
                 editingCommands: editingCommands,

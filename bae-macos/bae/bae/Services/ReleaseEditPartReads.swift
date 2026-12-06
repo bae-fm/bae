@@ -5,9 +5,9 @@ import BaeKit
 /// on, why the form can't be saved, and the details the pressing's Add menus
 /// offer.
 struct ReleaseFormFacts: Sendable {
-    let changed: Bool
-    let invalid: BridgeValidationReason?
-    let pressingOffers: BridgePressingOffers
+    var changed: Bool
+    var invalid: BridgeValidationReason?
+    var pressingOffers: BridgePressingOffers
 }
 
 /// One thing a release editor shows, which core reads with a live query of

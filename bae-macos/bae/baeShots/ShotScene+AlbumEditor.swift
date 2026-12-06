@@ -179,7 +179,7 @@ extension ShotScene {
                 key: .file(fileId: "Northbound")
             )
         ]
-        release.draft.changed = true
+        release.draft.facts.changed = true
         return release
     }
 

@@ -465,27 +465,27 @@ struct ImportMetadataCardLayoutTests {
             commands: commands(recording: recorder),
             card: ReleaseEditorCard(
                 values: { editValues },
-                pressingOffers: PreviewData.pressingOffers,
-                albumPeople: nil,
+                pressingOffers: { PreviewData.pressingOffers },
+                albumPeople: { nil },
                 writer: ReleaseFieldWriter { _, _ in },
                 cover: ReleaseCover(
-                    content: nil,
+                    content: { nil },
                     onEdit: nil,
                     onDropImage: { _ in }
                 ),
-                sourceAudio: candidate.files.sourceAudio,
-                album: nil,
+                sourceAudio: { candidate.files.sourceAudio },
+                album: { nil },
                 albumActions: DraftAlbumActions(
                     pick: { _ in },
                     search: { _ in .fixed([]) }
                 ),
-                records: nil,
+                records: { nil },
                 pressingUnknown: false
             ),
             tracks: ReleaseEditorTracks(
-                images: nil,
-                sides: nil,
-                files: nil,
+                images: { nil },
+                sides: { nil },
+                files: { nil },
                 actions: inertMappingActions().trackTable
             ),
             editingCommands: EditingCommitCommands(),

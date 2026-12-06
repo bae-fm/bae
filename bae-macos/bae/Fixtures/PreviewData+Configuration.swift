@@ -120,12 +120,15 @@ extension PreviewData {
             channels: 2
         )
         let draft = PreviewReleaseParts(
-            cover: nil,
-            sourceAudio: .uniform(
-                descriptor: BridgeSourceAudioDescriptor(
-                    layout: .file,
-                    format: format
-                )
+            head: BridgeReleaseEditHead(
+                cover: nil,
+                sourceAudio: .uniform(
+                    descriptor: BridgeSourceAudioDescriptor(
+                        layout: .file,
+                        format: format
+                    )
+                ),
+                records: nil
             ),
             images: nil,
             sides: [
@@ -153,12 +156,13 @@ extension PreviewData {
                     artistLine: .named("Preview Artist")
                 )
             ),
-            records: nil,
-            pressingOffers: pressingOffers,
             albumPeople: editMetadataAlbumArtists,
-            changed: false,
             filesToRead: nil,
-            invalid: nil
+            facts: ReleaseFormFacts(
+                changed: false,
+                invalid: nil,
+                pressingOffers: pressingOffers
+            )
         )
         return PreviewReleaseEdit(values: edit, draft: draft)
     }
@@ -285,7 +289,7 @@ actor PreviewReleaseLibrary {
 
     func save(_ release: PreviewReleaseEdit) -> String {
         saved = release
-        saved.draft.changed = false
+        saved.draft.facts.changed = false
         saved.deletesTrackData = false
         return "album-preview"
     }
@@ -371,7 +375,7 @@ actor PreviewReleaseLibrary {
 
     /// `release` linked to no record, as core's Unlink leaves a form.
     private static func unlink(_ release: inout PreviewReleaseEdit) {
-        release.draft.records = nil
+        release.draft.head.records = nil
     }
 
     /// What `session` does with each command.
@@ -640,7 +644,7 @@ actor PreviewReleaseEditSession {
         -> BridgeRawReleaseEdit
     {
         edit(&release)
-        release.draft.changed = true
+        release.draft.facts.changed = true
         await feeds.send(release.draft)
         return release.values
     }

@@ -35,25 +35,57 @@ struct MacReleaseEditor<Search: View>: View {
                     editable: editable
                 )
             }
-            if let images = tracks.images {
-                MacImportImages(images: images)
-            }
-            if let sides = tracks.sides {
-                MacImportTable(
-                    sides: sides,
-                    actions: tracks.actions,
-                    editingCommands: editingCommands
-                )
+            ImagesSection(tracks: tracks)
+            TrackTableSection(
+                tracks: tracks,
+                editingCommands: editingCommands
+            )
+            .disabled(!editable)
+            FilesSection(tracks: tracks)
                 .disabled(!editable)
-            }
-            if let files = tracks.files {
-                MacReleaseFiles(
-                    rows: files,
-                    onOpenDocument: tracks.actions.sheetCaption.open,
-                    sheetActions: tracks.actions.sheetCaption
-                )
-                .disabled(!editable)
-            }
+        }
+    }
+}
+
+/// The release's images. The section reads them in its own body, so a change
+/// to them redraws the section alone.
+private struct ImagesSection: View {
+    let tracks: ReleaseEditorTracks
+
+    var body: some View {
+        if let images = tracks.images() {
+            MacImportImages(images: images)
+        }
+    }
+}
+
+/// The track table, which reads the sides in its own body.
+private struct TrackTableSection: View {
+    let tracks: ReleaseEditorTracks
+    let editingCommands: EditingCommitCommands
+
+    var body: some View {
+        if let sides = tracks.sides() {
+            MacImportTable(
+                sides: sides,
+                actions: tracks.actions,
+                editingCommands: editingCommands
+            )
+        }
+    }
+}
+
+/// The Files list, which reads the files in its own body.
+private struct FilesSection: View {
+    let tracks: ReleaseEditorTracks
+
+    var body: some View {
+        if let files = tracks.files() {
+            MacReleaseFiles(
+                rows: files,
+                onOpenDocument: tracks.actions.sheetCaption.open,
+                sheetActions: tracks.actions.sheetCaption
+            )
         }
     }
 }
@@ -151,28 +183,29 @@ struct ReleaseEditorCommands {
 
 /// What the card shows and where its edits go.
 struct ReleaseEditorCard {
-    /// The values the fields show. The card reads them in the header's own
-    /// body, so a change to them redraws the header alone.
+    /// The values the fields show. Each part of the card is a closure that
+    /// the view that draws it calls in its own body, so a change to one part
+    /// redraws that view alone and not the editor around it.
     let values: @MainActor () -> BridgeRawReleaseEdit
     /// The media and details the pressing's Add menus offer, as core's read
     /// hands them beside the values.
-    let pressingOffers: BridgePressingOffers
+    let pressingOffers: @MainActor () -> BridgePressingOffers
     /// The album artists, each with its badge, as core's read found them;
     /// `nil` while the album names none.
-    let albumPeople: BridgeArtistField?
+    let albumPeople: @MainActor () -> BridgeArtistField?
     let writer: ReleaseFieldWriter
     let cover: ReleaseCover
     /// The audio's codec, rate, depth and channels; `nil` where nothing has
     /// read the files.
-    let sourceAudio: BridgeSourceAudioSummary?
+    let sourceAudio: @MainActor () -> BridgeSourceAudioSummary?
     /// The album the release files under; `nil` while the draft is blank
     /// and files under nothing yet.
-    let album: BridgeDraftAlbum?
+    let album: @MainActor () -> BridgeDraftAlbum?
     let albumActions: DraftAlbumActions
     /// Every catalog record that describes the release, the applied
     /// catalog's first; `nil` while none does, and the card then draws no
     /// records line and no Unlink.
-    let records: [BridgeReleaseRecord]?
+    let records: @MainActor () -> [BridgeReleaseRecord]?
     /// Whether the link names an album and no pressing of it.
     let pressingUnknown: Bool
 }
@@ -180,7 +213,7 @@ struct ReleaseEditorCard {
 /// The card's cover and what it does: a click opens Change cover, and a
 /// folder image dropped on it becomes the cover where the host takes one.
 struct ReleaseCover {
-    let content: ImageContent?
+    let content: @MainActor () -> ImageContent?
     /// Open Change cover; `nil` where there is no artwork to pick from.
     let onEdit: (() -> Void)?
     /// Send a folder image dropped on the cover, by its file id, for core
@@ -191,13 +224,26 @@ struct ReleaseCover {
 /// What the editor shows under its card: the release's images, its track
 /// table and its Files list, and what their controls do.
 struct ReleaseEditorTracks {
-    /// The release's images; `nil` where there are none to show.
-    let images: [ImportImage]?
+    /// The release's images; `nil` where there are none to show. Each part
+    /// is a closure that its section calls in its own body.
+    let images: @MainActor () -> [ImportImage]?
     /// The track table's sides; `nil` while the release has no track.
-    let sides: [BridgeTrackTableSide]?
+    let sides: @MainActor () -> [BridgeTrackTableSide]?
     /// The files no track plays from; `nil` while there are none.
-    let files: [BridgeMappingFileRow]?
+    let files: @MainActor () -> [BridgeMappingFileRow]?
     let actions: ReleaseTrackTableActions
+}
+
+/// The catalogs' records line, which reads the records in its own body.
+private struct RecordsSection<Line: View>: View {
+    let card: ReleaseEditorCard
+    let line: ([BridgeReleaseRecord]) -> Line
+
+    var body: some View {
+        if let records = card.records() {
+            line(records)
+        }
+    }
 }
 
 /// The editor's card: the identify bar and the action row, their notices,
@@ -237,9 +283,7 @@ private struct ReleaseEditorCardView: View {
             .disabled(!editable)
             // The catalogs that describe the release end the card, under
             // their own divider, beside the way to unlink them.
-            if let records = card.records {
-                recordsLine(records)
-            }
+            RecordsSection(card: card, line: recordsLine)
         }
         .padding(.vertical, ThemeSpace.edge)
         .padding(.horizontal, ThemeSpace.section)
@@ -392,25 +436,25 @@ private struct CardHeader: View {
     var body: some View {
         ReleaseMetadataHeader(
             values: card.values(),
-            pressingOffers: card.pressingOffers,
-            albumPeople: card.albumPeople,
+            pressingOffers: card.pressingOffers(),
+            albumPeople: card.albumPeople(),
             writer: card.writer,
             editingCommands: editingCommands,
             artistSearch: artistSearch,
             cover: {
                 ReleaseCoverWell(
-                    coverContent: card.cover.content,
+                    coverContent: card.cover.content(),
                     onEditCover: card.cover.onEdit,
                     onDropImage: card.cover.onDropImage
                 )
             },
             audioFacts: {
-                if let sourceAudio = card.sourceAudio {
+                if let sourceAudio = card.sourceAudio() {
                     SourceAudioLine(sourceAudio: sourceAudio)
                 }
             },
             albumRow: {
-                if let album = card.album {
+                if let album = card.album() {
                     MacAlbumPicker(
                         album: album,
                         canEdit: canPickAlbum,

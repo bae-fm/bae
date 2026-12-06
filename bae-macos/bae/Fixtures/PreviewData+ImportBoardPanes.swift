@@ -165,12 +165,15 @@ extension PreviewData {
     static func northboundRelease(cover: BridgeImageRef) -> PreviewReleaseEdit {
         let edit = northboundEdit()
         let draft = PreviewReleaseParts(
-            cover: cover,
-            sourceAudio: .uniform(
-                descriptor: BridgeSourceAudioDescriptor(
-                    layout: .file,
-                    format: previewSourceAudioFormat
-                )
+            head: BridgeReleaseEditHead(
+                cover: cover,
+                sourceAudio: .uniform(
+                    descriptor: BridgeSourceAudioDescriptor(
+                        layout: .file,
+                        format: previewSourceAudioFormat
+                    )
+                ),
+                records: boardRecords("board-northbound")
             ),
             images: nil,
             sides: [
@@ -198,12 +201,13 @@ extension PreviewData {
                     artistLine: .named(northboundArtist)
                 )
             ),
-            records: boardRecords("board-northbound"),
-            pressingOffers: pressingOffers,
             albumPeople: boardLibraryArtists(northboundArtist),
-            changed: false,
             filesToRead: nil,
-            invalid: nil
+            facts: ReleaseFormFacts(
+                changed: false,
+                invalid: nil,
+                pressingOffers: pressingOffers
+            )
         )
         return PreviewReleaseEdit(values: edit, draft: draft)
     }

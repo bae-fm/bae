@@ -6,47 +6,26 @@ import BaeKit
 /// each part core reads with a query of its own, and what the form answers on
 /// its own.
 struct PreviewReleaseParts: Sendable {
-    var cover: BridgeImageRef?
-    var sourceAudio: BridgeSourceAudioSummary?
+    var head: BridgeReleaseEditHead
     var images: [BridgeReleaseImage]?
     var sides: [BridgeTrackTableSide]?
     var files: [BridgeMappingFileRow]?
     var album: BridgeDraftAlbum
-    var records: [BridgeReleaseRecord]?
-    var pressingOffers: BridgePressingOffers
     var albumPeople: BridgeArtistField?
-    var changed: Bool
     var filesToRead: [String]?
-    var invalid: BridgeValidationReason?
-
     /// What the form answers on its own.
-    var facts: ReleaseFormFacts {
-        ReleaseFormFacts(
-            changed: changed,
-            invalid: invalid,
-            pressingOffers: pressingOffers
-        )
-    }
-
-    /// The head's value.
-    var head: BridgeReleaseEditHead {
-        BridgeReleaseEditHead(
-            cover: cover,
-            sourceAudio: sourceAudio,
-            records: records
-        )
-    }
+    var facts: ReleaseFormFacts
 }
 
 /// A part's values as its read pulls them: the latest value not yet pulled,
 /// if there is one; otherwise the next value sent.
 actor PreviewPartFeed<Value: Sendable> {
-    /// Zero or one value: the one the read has not pulled yet.
-    private var unsent: [Value]
+    /// The value the read has not pulled yet, if there is one.
+    private var unsent: Value?
     private var waiting: CheckedContinuation<Value, any Error>?
 
     init(_ first: Value) {
-        unsent = [first]
+        unsent = first
     }
 
     func send(_ value: Value) {
@@ -55,7 +34,7 @@ actor PreviewPartFeed<Value: Sendable> {
             waiting.resume(returning: value)
         }
         else {
-            unsent = [value]
+            unsent = value
         }
     }
 
@@ -66,8 +45,8 @@ actor PreviewPartFeed<Value: Sendable> {
     /// When a task cancels a pull while it waits, `next()` throws
     /// `CancellationError`.
     private func next() async throws -> Value {
-        if let value = unsent.first {
-            unsent = []
+        if let value = unsent {
+            unsent = nil
             return value
         }
         return try await withTaskCancellationHandler {

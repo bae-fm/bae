@@ -71,7 +71,7 @@ struct ReleaseEditorTests {
         try await AppHostedWindow.with(
             ReleaseMetadataHeader(
                 values: session.values,
-                pressingOffers: release.draft.pressingOffers,
+                pressingOffers: release.draft.facts.pressingOffers,
                 albumPeople: release.draft.albumPeople,
                 writer: session.fieldWriter,
                 editingCommands: session.editingCommands,
@@ -447,7 +447,7 @@ extension ReleaseEditorTests {
             titles.append(title)
             return await session.change {
                 $0.values.albumTitle = title
-                $0.draft.invalid = title.isEmpty ? .emptyAlbumTitle : nil
+                $0.draft.facts.invalid = title.isEmpty ? .emptyAlbumTitle : nil
             }
         }
 
