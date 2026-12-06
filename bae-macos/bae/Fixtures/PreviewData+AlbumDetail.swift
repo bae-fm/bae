@@ -153,32 +153,34 @@ extension PreviewData {
     /// album of that id, so `AlbumDetailView` runs its real read.
     static func albumDetailLibrary() -> Library {
         Library(
-            albumHead: {
-                .fixed(answers: UnansweredCount()) { albumId in
-                    albumDetails[albumId]?.head
+            albumPageReads: AlbumPageReads(
+                albumHead: {
+                    .fixed(answers: UnansweredCount()) { albumId in
+                        albumDetails[albumId]?.head
+                    }
+                },
+                albumReleaseChoices: {
+                    .fixed(answers: UnansweredCount()) { request in
+                        albumDetails[request.albumId]?
+                            .showing(chosenReleaseId: request.chosenReleaseId)
+                            .choices
+                    }
+                },
+                albumRelease: {
+                    .fixed(answers: UnansweredCount()) { request in
+                        albumDetails[request.albumId]?
+                            .showing(chosenReleaseId: request.chosenReleaseId)
+                            .shownRelease
+                    }
+                },
+                albumTrackList: {
+                    .fixed(answers: UnansweredCount()) { request in
+                        albumDetails[request.albumId]?
+                            .showing(chosenReleaseId: request.chosenReleaseId)
+                            .trackList
+                    }
                 }
-            },
-            albumReleaseChoices: {
-                .fixed(answers: UnansweredCount()) { request in
-                    albumDetails[request.albumId]?
-                        .showing(chosenReleaseId: request.chosenReleaseId)
-                        .choices
-                }
-            },
-            albumRelease: {
-                .fixed(answers: UnansweredCount()) { request in
-                    albumDetails[request.albumId]?
-                        .showing(chosenReleaseId: request.chosenReleaseId)
-                        .shownRelease
-                }
-            },
-            albumTrackList: {
-                .fixed(answers: UnansweredCount()) { request in
-                    albumDetails[request.albumId]?
-                        .showing(chosenReleaseId: request.chosenReleaseId)
-                        .trackList
-                }
-            },
+            ),
             releaseDetail: {
                 .fixed(answers: UnansweredCount()) { id in
                     albumDetails.values.lazy.flatMap(\.releases)

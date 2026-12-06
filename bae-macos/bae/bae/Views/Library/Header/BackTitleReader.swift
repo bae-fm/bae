@@ -44,7 +44,7 @@ final class BackTitleReader {
             stop = { reader.close() }
         case .album(let albumId):
             let reader = DetailReader<BridgeAlbumHead>(
-                open: library.albumHead,
+                open: library.albumPageReads.albumHead,
                 onValue: { [weak self] _, head in
                     self?.title = head?.album.title
                 },

@@ -488,27 +488,29 @@ extension PreviewData {
         let totalSize = rows.reduce(UInt64(0)) { $0 + $1.release.totalSize }
         return Library(
             releaseDetail: { .fixed(answers: answers) { details[$0] } },
-            storageList: { _, _, search in
-                let extra = BridgeListCountExtra.storage(
-                    totalSize: totalSize,
-                    searching: !search.isEmpty
-                )
-                return loading > 0
-                    ? loadingStorageList(
-                        rows: rows,
-                        loading: loading,
-                        extra: extra
+            storageManagerReads: StorageManagerReads(
+                storageList: { _, _, search in
+                    let extra = BridgeListCountExtra.storage(
+                        totalSize: totalSize,
+                        searching: !search.isEmpty
                     )
-                    : .fixed(rows, answers: answers, extra: extra)
-            },
-            storageSelection: { _, _ in
-                .fixed(answers: answers) { ids in
-                    selections[ids] ?? storageSelection(ids, in: rows)
-                }
-            },
-            storageUploadQueue: { .fixed(queues.uploads) },
-            storageDownloadQueue: { .fixed(queues.downloads) },
-            storageOutputQueue: { .fixed(queues.outputs) }
+                    return loading > 0
+                        ? loadingStorageList(
+                            rows: rows,
+                            loading: loading,
+                            extra: extra
+                        )
+                        : .fixed(rows, answers: answers, extra: extra)
+                },
+                storageSelection: { _, _ in
+                    .fixed(answers: answers) { ids in
+                        selections[ids] ?? storageSelection(ids, in: rows)
+                    }
+                },
+                storageUploadQueue: { .fixed(queues.uploads) },
+                storageDownloadQueue: { .fixed(queues.downloads) },
+                storageOutputQueue: { .fixed(queues.outputs) }
+            )
         )
     }
 

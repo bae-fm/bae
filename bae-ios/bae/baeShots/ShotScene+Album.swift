@@ -174,12 +174,16 @@ extension ShotScene {
             ? shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
             : PulledValues.fixed(BoardPlaylists.playlists)
         shot.library = Library(
-            albumHead: { head },
-            albumReleaseChoices: { choices },
-            albumRelease: { release },
-            albumTrackList: { trackList },
-            playlistAddTargets: { targets },
-            canCreatePlaylist: { canCreate },
+            albumPageReads: AlbumPageReads(
+                albumHead: { head },
+                albumReleaseChoices: { choices },
+                albumRelease: { release },
+                albumTrackList: { trackList }
+            ),
+            playlistReads: PlaylistReads(
+                playlistAddTargets: { targets },
+                canCreatePlaylist: { canCreate }
+            ),
             albumWrites: AlbumWrites(
                 deleteAlbum: { _ in
                     if let deleteFailure { throw deleteFailure }

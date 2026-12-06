@@ -66,7 +66,7 @@ public final class AlbumPageReader {
         headReader =
             headReader
             ?? DetailReader(
-                open: library.albumHead,
+                open: library.albumPageReads.albumHead,
                 onValue: { [weak self] id, value in
                     self?.head = DetailDelivery(id: id, value: value)
                     self?.refresh()
@@ -76,7 +76,7 @@ public final class AlbumPageReader {
         choicesReader =
             choicesReader
             ?? KeyedDetailReader(
-                open: library.albumReleaseChoices,
+                open: library.albumPageReads.albumReleaseChoices,
                 onValue: { [weak self] id, value in
                     self?.choices = KeyedDetailDelivery(id: id, value: value)
                     self?.refresh()
@@ -86,7 +86,7 @@ public final class AlbumPageReader {
         releaseReader =
             releaseReader
             ?? KeyedDetailReader(
-                open: library.albumRelease,
+                open: library.albumPageReads.albumRelease,
                 onValue: { [weak self] id, value in
                     self?.release = KeyedDetailDelivery(id: id, value: value)
                     self?.refresh()
@@ -96,7 +96,7 @@ public final class AlbumPageReader {
         trackListReader =
             trackListReader
             ?? KeyedDetailReader(
-                open: library.albumTrackList,
+                open: library.albumPageReads.albumTrackList,
                 onValue: { [weak self] id, value in
                     self?.trackList = KeyedDetailDelivery(id: id, value: value)
                     self?.refresh()

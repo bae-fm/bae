@@ -79,7 +79,7 @@ extension ShotScene {
             let canCreate = shot.awaited(PulledValues.fixed(true))
             shot.library = Library(
                 librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) },
-                canCreatePlaylist: { canCreate }
+                playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
             )
         }
         else {

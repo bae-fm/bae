@@ -16,13 +16,13 @@ extension LibraryProjectionStore {
         playlistHeadReader =
             playlistHeadReader
             ?? detailReader(
-                open: library.playlistHead,
+                open: library.playlistReads.playlistHead,
                 state: \.playlistHead
             )
         playlistEntriesReader =
             playlistEntriesReader
             ?? detailReader(
-                open: library.playlistEntries,
+                open: library.playlistReads.playlistEntries,
                 state: \.playlistEntries
             )
         playlistHeadReader?.show(id)
@@ -41,15 +41,15 @@ extension LibraryProjectionStore {
     public func activatePlaylists() {
         guard playlistDeliveries == nil else { return }
         playlistDeliveries = deliveries(
-            of: library.playlists(),
+            of: library.playlistReads.playlists(),
             state: \.playlists
         )
         playlistAddTargetDeliveries = deliveries(
-            of: library.playlistAddTargets(),
+            of: library.playlistReads.playlistAddTargets(),
             state: \.playlistAddTargets
         )
         canCreatePlaylistDeliveries = deliveries(
-            of: library.canCreatePlaylist(),
+            of: library.playlistReads.canCreatePlaylist(),
             state: \.canCreatePlaylist
         )
     }

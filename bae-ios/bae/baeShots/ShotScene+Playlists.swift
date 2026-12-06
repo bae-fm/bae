@@ -79,9 +79,11 @@ extension ShotScene {
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
         shot.library = Library(
-            canCreatePlaylist: { canCreate },
-            playlistHead: { playlistHead },
-            playlistEntries: { playlistEntries }
+            playlistReads: PlaylistReads(
+                canCreatePlaylist: { canCreate },
+                playlistHead: { playlistHead },
+                playlistEntries: { playlistEntries }
+            )
         )
         shot.playing()
         return shot.stage(

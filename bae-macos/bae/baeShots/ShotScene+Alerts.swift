@@ -420,9 +420,11 @@ extension LibraryView {
                     answers: UnansweredCount()
                 )
             },
-            playlists: noPlaylists,
-            playlistAddTargets: noPlaylistAddTargets,
-            canCreatePlaylist: canCreatePlaylist
+            playlistReads: PlaylistReads(
+                playlists: noPlaylists,
+                playlistAddTargets: noPlaylistAddTargets,
+                canCreatePlaylist: canCreatePlaylist
+            )
         )
         let session = LibraryBrowseSession(
             library: library,

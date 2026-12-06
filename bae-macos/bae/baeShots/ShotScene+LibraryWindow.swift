@@ -88,9 +88,11 @@ extension ShotScene {
                     )
                 )
             },
-            playlists: LibraryView.noPlaylists,
-            playlistAddTargets: LibraryView.noPlaylistAddTargets,
-            canCreatePlaylist: LibraryView.canCreatePlaylist
+            playlistReads: PlaylistReads(
+                playlists: LibraryView.noPlaylists,
+                playlistAddTargets: LibraryView.noPlaylistAddTargets,
+                canCreatePlaylist: LibraryView.canCreatePlaylist
+            )
         )
         let uiStore = UiStore()
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
@@ -130,9 +132,11 @@ extension ShotScene {
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
             },
-            playlists: LibraryView.noPlaylists,
-            playlistAddTargets: LibraryView.noPlaylistAddTargets,
-            canCreatePlaylist: LibraryView.canCreatePlaylist,
+            playlistReads: PlaylistReads(
+                playlists: LibraryView.noPlaylists,
+                playlistAddTargets: LibraryView.noPlaylistAddTargets,
+                canCreatePlaylist: LibraryView.canCreatePlaylist
+            ),
             personReads: PersonReads(
                 head: { .fixed(answers: UnansweredCount()) { _ in nil } },
                 sections: { _, _ in .fixed(BridgePersonSections(sections: []))
@@ -322,6 +326,18 @@ extension ShotScene {
             }
     }
 
+    /// The search the title bar opens for typed text; it answers nothing, so
+    /// the shot shows the field and no results.
+    private static let unansweringSearch: @Sendable () -> LibrarySearch = {
+        LibrarySearch(
+            setQuery: { _ in },
+            values: PulledValues(read: {
+                try await Task.sleep(for: .seconds(86_400))
+                throw StubError.notImplemented
+            })
+        )
+    }
+
     /// A browse session over the first `albumCount` of `albums`, which
     /// is as many cards as the scene's board draws, listed under `sections`
     /// when the grid groups by artist, with the first album open when
@@ -361,31 +377,25 @@ extension ShotScene {
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
             },
-            librarySearch: {
-                // A search the title bar opens for typed text; it answers
-                // nothing, so the shot shows the field and no results.
-                LibrarySearch(
-                    setQuery: { _ in },
-                    values: PulledValues(read: {
-                        try await Task.sleep(for: .seconds(86_400))
-                        throw StubError.notImplemented
-                    })
-                )
-            },
-            albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
-            albumReleaseChoices: boardAlbumChoices(readDelay, shown),
-            albumRelease: boardAlbumRelease(readDelay, shown),
-            albumTrackList: boardAlbumTrackList(readDelay, shown),
+            librarySearch: unansweringSearch,
+            albumPageReads: AlbumPageReads(
+                albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
+                albumReleaseChoices: boardAlbumChoices(readDelay, shown),
+                albumRelease: boardAlbumRelease(readDelay, shown),
+                albumTrackList: boardAlbumTrackList(readDelay, shown)
+            ),
             releaseDetail: {
                 .fixed(answers: UnansweredCount()) { id in
                     detail.releases.first { $0.id == id }
                 }
             },
-            playlists: { .fixed(boardPlaylistList(playlists)) },
-            playlistAddTargets: { .fixed(boardAddTargets(playlists)) },
-            canCreatePlaylist: { .fixed(true) },
-            playlistHead: boardPlaylistRead(playlistHeads),
-            playlistEntries: boardPlaylistRead(playlistEntries),
+            playlistReads: PlaylistReads(
+                playlists: { .fixed(boardPlaylistList(playlists)) },
+                playlistAddTargets: { .fixed(boardAddTargets(playlists)) },
+                canCreatePlaylist: { .fixed(true) },
+                playlistHead: boardPlaylistRead(playlistHeads),
+                playlistEntries: boardPlaylistRead(playlistEntries)
+            ),
             historyList: { person in
                 .fixed(
                     history.filter {

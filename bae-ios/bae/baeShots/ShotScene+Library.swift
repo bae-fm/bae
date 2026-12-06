@@ -338,7 +338,7 @@ extension ShotScene {
             let canCreate = shot.awaited(PulledValues.fixed(true))
             shot.library = Library(
                 albumList: { _, _ in albums },
-                canCreatePlaylist: { canCreate }
+                playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
             )
         }
         else {

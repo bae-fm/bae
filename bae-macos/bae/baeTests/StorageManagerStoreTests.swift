@@ -51,53 +51,64 @@ private final class OpenedReads: @unchecked Sendable {
         answers: [Set<String>: BridgeStorageSelection] = [[]: .nothing]
     ) -> Library {
         Library(
-            storageList: { [self] sort, filter, search in
-                lock.withLock {
-                    lists.append(
-                        List(sort: sort, filter: filter, search: search)
-                    )
-                }
-                return .fixed(
-                    rows,
-                    answers: UnansweredCount(),
-                    extra: .storage(totalSize: 7, searching: !search.isEmpty)
-                )
-            },
-            storageSelection: { [self] _, _ in
-                let fixed = StorageSelectionQuery.fixed(
-                    answers: UnansweredCount()
-                ) { ids in
-                    guard let selection = answers[ids] else {
-                        preconditionFailure("no selection answer for \(ids)")
+            storageManagerReads: StorageManagerReads(
+                storageList: { [self] sort, filter, search in
+                    lock.withLock {
+                        lists.append(
+                            List(sort: sort, filter: filter, search: search)
+                        )
                     }
-                    return selection
-                }
-                return StorageSelectionQuery(
-                    setSelected: { [self] ids in
-                        lock.withLock { selections.append(ids.sorted()) }
-                        try fixed.setSelected(ids)
-                    },
-                    values: fixed.values
-                )
-            },
-            storageIdsBetween: { [self] sort, filter, search, from, to in
-                lock.withLock {
-                    let list = List(sort: sort, filter: filter, search: search)
-                    runs.append(Run(list: list, from: from, to: to))
-                }
-                return [from, to]
-            },
-            storageIds: { [self] filter, search in
-                lock.withLock { everyAsks.append((filter, search)) }
-                return rows.map(\.id)
-            },
-            storageUploadQueue: {
-                .fixed(BridgeUploadQueueRun(wait: nil))
-            },
-            storageDownloadQueue: {
-                .fixed(BridgeReleaseQueueRun(wait: nil, active: "rel-1"))
-            },
-            storageOutputQueue: { .fixed(nil) }
+                    return .fixed(
+                        rows,
+                        answers: UnansweredCount(),
+                        extra: .storage(
+                            totalSize: 7,
+                            searching: !search.isEmpty
+                        )
+                    )
+                },
+                storageSelection: { [self] _, _ in
+                    let fixed = StorageSelectionQuery.fixed(
+                        answers: UnansweredCount()
+                    ) { ids in
+                        guard let selection = answers[ids] else {
+                            preconditionFailure(
+                                "no selection answer for \(ids)"
+                            )
+                        }
+                        return selection
+                    }
+                    return StorageSelectionQuery(
+                        setSelected: { [self] ids in
+                            lock.withLock { selections.append(ids.sorted()) }
+                            try fixed.setSelected(ids)
+                        },
+                        values: fixed.values
+                    )
+                },
+                storageIdsBetween: { [self] sort, filter, search, from, to in
+                    lock.withLock {
+                        let list = List(
+                            sort: sort,
+                            filter: filter,
+                            search: search
+                        )
+                        runs.append(Run(list: list, from: from, to: to))
+                    }
+                    return [from, to]
+                },
+                storageIds: { [self] filter, search in
+                    lock.withLock { everyAsks.append((filter, search)) }
+                    return rows.map(\.id)
+                },
+                storageUploadQueue: {
+                    .fixed(BridgeUploadQueueRun(wait: nil))
+                },
+                storageDownloadQueue: {
+                    .fixed(BridgeReleaseQueueRun(wait: nil, active: "rel-1"))
+                },
+                storageOutputQueue: { .fixed(nil) }
+            )
         )
     }
 }

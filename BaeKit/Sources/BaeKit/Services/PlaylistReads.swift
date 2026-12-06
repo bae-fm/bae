@@ -1,0 +1,89 @@
+import Foundation
+
+extension KeyedDetailQuery where Id == String, Value == BridgePlaylistHead {
+    init(_ subscription: PlaylistHeadSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery
+where Id == String, Value == BridgePlaylistEntries {
+    init(_ subscription: PlaylistEntriesSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+/// The reads of the playlist screens: every playlist this device holds, the
+/// targets of Add to playlist, whether the person can make a playlist, and a
+/// playlist page's head and entries. Each is a live read of its own.
+public struct PlaylistReads: Sendable {
+    /// Open the live read of every playlist this device holds.
+    public let playlists: @Sendable () -> PulledValues<BridgePlaylistList>
+    /// Open the live read of the person's own playlists, the targets of Add
+    /// to playlist.
+    public let playlistAddTargets:
+        @Sendable () -> PulledValues<BridgePlaylistList>
+    /// Open the live read of whether the person can make a playlist.
+    public let canCreatePlaylist: @Sendable () -> PulledValues<Bool>
+    /// Open the playlist page head's live read, pointed at each playlist it
+    /// shows in place.
+    public let playlistHead: @Sendable () -> DetailQuery<BridgePlaylistHead>
+    /// Open the playlist page entries' live read, pointed at each playlist it
+    /// shows in place.
+    public let playlistEntries:
+        @Sendable () -> DetailQuery<BridgePlaylistEntries>
+
+    public init(
+        playlists:
+            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
+                fatalError("Library playlists are not installed")
+            },
+        playlistAddTargets:
+            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
+                fatalError("Library playlist add targets are not installed")
+            },
+        canCreatePlaylist:
+            @escaping @Sendable () -> PulledValues<Bool> = {
+                fatalError("Library can-create-playlist is not installed")
+            },
+        playlistHead:
+            @escaping @Sendable () -> DetailQuery<BridgePlaylistHead> = {
+                fatalError("Library playlist head is not installed")
+            },
+        playlistEntries:
+            @escaping @Sendable () -> DetailQuery<BridgePlaylistEntries> = {
+                fatalError("Library playlist entries are not installed")
+            }
+    ) {
+        self.playlists = playlists
+        self.playlistAddTargets = playlistAddTargets
+        self.canCreatePlaylist = canCreatePlaylist
+        self.playlistHead = playlistHead
+        self.playlistEntries = playlistEntries
+    }
+
+    /// The reads of the playlist screens through `handle`.
+    public init(handle: any AppHandleProtocol) {
+        self.init(
+            playlists: { PulledValues(handle.subscribePlaylists()) },
+            playlistAddTargets: {
+                PulledValues(handle.subscribePlaylistAddTargets())
+            },
+            canCreatePlaylist: {
+                PulledValues(handle.subscribeCanCreatePlaylist())
+            },
+            playlistHead: { DetailQuery(handle.subscribePlaylistHead()) },
+            playlistEntries: { DetailQuery(handle.subscribePlaylistEntries()) }
+        )
+    }
+}

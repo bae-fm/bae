@@ -14,8 +14,10 @@ struct PlaylistPageContainer: View {
     private var library
 
     var body: some View {
-        DetailReadContainer(id: playlistId, open: library.playlistHead) { head, retryHead in
-            DetailReadContainer(id: playlistId, open: library.playlistEntries) {
+        DetailReadContainer(id: playlistId, open: library.playlistReads.playlistHead) {
+            head,
+            retryHead in
+            DetailReadContainer(id: playlistId, open: library.playlistReads.playlistEntries) {
                 entries,
                 retryEntries in
                 TrackMenuHost { opener in

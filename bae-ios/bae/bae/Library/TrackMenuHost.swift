@@ -40,7 +40,7 @@ struct TrackMenuHost<Content: View>: View {
     }
 
     var body: some View {
-        LiveReadContainer(open: library.canCreatePlaylist) { canCreate, _ in
+        LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { canCreate, _ in
             content(
                 TrackMenuOpener(
                     credits: { credits = CreditsTrack(id: $0) },

@@ -111,7 +111,11 @@ public final class StorageManagerStore {
         openQueues()
         openSelection(filter: filter, search: search)
         let newList = StorageList(
-            queries: library.storageList(sort, filter, search),
+            queries: library.storageManagerReads.storageList(
+                sort,
+                filter,
+                search
+            ),
             onError: onError
         )
         rebuildTask = Task { [weak self] in
@@ -133,17 +137,17 @@ public final class StorageManagerStore {
     private func openQueues() {
         guard uploadQueueDeliveries == nil else { return }
         uploadQueueDeliveries = ScreenSubscription(
-            library.storageUploadQueue(),
+            library.storageManagerReads.storageUploadQueue(),
             onValue: { [weak self] queue in self?.uploadQueue = queue },
             onError: { [weak self] error in self?.onError(error) }
         )
         downloadQueueDeliveries = ScreenSubscription(
-            library.storageDownloadQueue(),
+            library.storageManagerReads.storageDownloadQueue(),
             onValue: { [weak self] queue in self?.downloadQueue = queue },
             onError: { [weak self] error in self?.onError(error) }
         )
         outputQueueDeliveries = ScreenSubscription(
-            library.storageOutputQueue(),
+            library.storageManagerReads.storageOutputQueue(),
             onValue: { [weak self] queue in self?.outputQueue = queue },
             onError: { [weak self] error in self?.onError(error) }
         )
@@ -155,7 +159,7 @@ public final class StorageManagerStore {
     private func openSelection(filter: BridgeStorageFilter, search: String) {
         selectionDeliveries?.stop()
         answer = nil
-        let query = library.storageSelection(filter, search)
+        let query = library.storageManagerReads.storageSelection(filter, search)
         selectionQuery = query
         selectionDeliveries = ScreenSubscription(
             query.values,
@@ -190,7 +194,7 @@ public final class StorageManagerStore {
     public func idsBetween(from: String, to: String) async -> [String]? {
         guard let shown else { return nil }
         do {
-            return try await library.storageIdsBetween(
+            return try await library.storageManagerReads.storageIdsBetween(
                 shown.sort,
                 shown.filter,
                 shown.search,
@@ -210,7 +214,10 @@ public final class StorageManagerStore {
     public func allIds() async -> [String]? {
         guard let shown else { return nil }
         do {
-            return try await library.storageIds(shown.filter, shown.search)
+            return try await library.storageManagerReads.storageIds(
+                shown.filter,
+                shown.search
+            )
         }
         catch {
             onError(error)

@@ -250,11 +250,13 @@ extension LibraryProjectionStoreDetailTests {
         let entries = DetailFeed<BridgePlaylistEntries>()
         let store = LibraryProjectionStore(
             library: Library(
-                playlists: { listings.open() },
-                playlistAddTargets: { listings.open() },
-                canCreatePlaylist: { .fixed(true) },
-                playlistHead: { heads.query() },
-                playlistEntries: { entries.query() }
+                playlistReads: PlaylistReads(
+                    playlists: { listings.open() },
+                    playlistAddTargets: { listings.open() },
+                    canCreatePlaylist: { .fixed(true) },
+                    playlistHead: { heads.query() },
+                    playlistEntries: { entries.query() }
+                )
             )
         )
 

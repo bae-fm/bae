@@ -21,7 +21,7 @@ struct PlaylistsScreenContainer: View {
         IosScreen(Text("Playlists"), back: back) {
             GeometryReader { screen in
                 ScrollView {
-                    LiveReadContainer(open: library.playlists) { state, retry in
+                    LiveReadContainer(open: library.playlistReads.playlists) { state, retry in
                         switch state {
                         case .reading:
                             EmptyView()
@@ -51,7 +51,7 @@ struct PlaylistsScreenContainer: View {
     /// `playlists` with the New playlist button, which shows once the
     /// person's read of whether they can make a playlist has answered.
     private func canCreateRead(_ list: BridgePlaylistList) -> some View {
-        LiveReadContainer(open: library.canCreatePlaylist) { state, retry in
+        LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { state, retry in
             switch state {
             case .reading:
                 EmptyView()

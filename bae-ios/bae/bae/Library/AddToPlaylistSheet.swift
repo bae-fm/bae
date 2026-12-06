@@ -59,7 +59,7 @@ struct AddToPlaylistSheet: View, Identifiable {
 
     /// The person's own playlists, read while the sheet shows.
     private var targets: some View {
-        LiveReadContainer(open: library.playlistAddTargets) { playlists, retry in
+        LiveReadContainer(open: library.playlistReads.playlistAddTargets) { playlists, retry in
             switch playlists {
             case .reading:
                 IosSpinner()

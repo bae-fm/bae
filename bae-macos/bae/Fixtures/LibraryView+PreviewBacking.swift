@@ -64,9 +64,11 @@ extension LibraryView {
             workDetail: {
                 .fixed(answers: UnansweredCount()) { _ in workDetail }
             },
-            playlists: noPlaylists,
-            playlistAddTargets: noPlaylistAddTargets,
-            canCreatePlaylist: canCreatePlaylist
+            playlistReads: PlaylistReads(
+                playlists: noPlaylists,
+                playlistAddTargets: noPlaylistAddTargets,
+                canCreatePlaylist: canCreatePlaylist
+            )
         )
         let session = LibraryBrowseSession(
             library: library,
