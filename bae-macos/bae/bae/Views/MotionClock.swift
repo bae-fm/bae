@@ -132,6 +132,10 @@ final class MotionClock {
     /// `paneTrack`, so that a view that moves with the pane follows the
     /// frames the window gave it.
     var appliedPaneShare: Double?
+    /// How the window's content area stands once the side pane comes to rest,
+    /// as the window's last layout pass left it; nil outside the main window,
+    /// where the content stands at rest.
+    var contentRest: MainContentRest?
 
     /// The time of the last tick, or of the last `refresh`.
     private(set) var time: CFTimeInterval = CACurrentMediaTime()

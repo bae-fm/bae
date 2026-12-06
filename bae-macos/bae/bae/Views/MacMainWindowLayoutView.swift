@@ -28,7 +28,9 @@ final class MacMainWindowLayoutView: NSView {
     /// The pane's motion begins at the frame after its first layout, which
     /// mounts the pane's content.
     private var paneStart = LateStart()
-    private var appliedContentRest: MainContentRest??
+    /// Whether the hosting views have the roots of the parts the window took
+    /// last.
+    private var rootsApplied = false
     private var appliedPaneMounted: Bool?
 
     override init(frame: NSRect) {
@@ -65,7 +67,7 @@ final class MacMainWindowLayoutView: NSView {
             sidePaneShown = showSidePane
             movePane(to: showSidePane ? 1 : 0)
         }
-        appliedContentRest = nil
+        rootsApplied = false
         appliedPaneMounted = nil
         needsLayout = true
     }
@@ -133,7 +135,13 @@ final class MacMainWindowLayoutView: NSView {
         let middleHeight = max(0, bounds.height - titleHeight - barHeight)
         let paneWidth = MacSidePaneLayout.width
 
-        applyRoots(parts, width: width, paneWidth: paneWidth)
+        // The section lays itself out for the width it has once the pane
+        // comes to rest, which its own layout pass reads from the clock.
+        clock.contentRest = MainContentRest(
+            narrowing: ((sidePaneShown ? 1 : 0) - share) * paneWidth,
+            sidePaneShown: sidePaneShown
+        )
+        applyRoots(parts)
 
         titleBar.frame = CGRect(x: 0, y: 0, width: width, height: titleHeight)
         content.frame = CGRect(
@@ -162,27 +170,18 @@ final class MacMainWindowLayoutView: NSView {
         }
     }
 
-    /// Gives each hosting view its root, once the root has changed: the
-    /// section's with the width it lays out for, the pane's while it is
-    /// open or moving.
-    private func applyRoots(
-        _ parts: MacMainWindowParts,
-        width: CGFloat,
-        paneWidth: CGFloat
-    ) {
-        let rest = MainContentRest(
-            width: width - (sidePaneShown ? paneWidth : 0),
-            sidePaneShown: sidePaneShown
-        )
-        if appliedContentRest != .some(rest) {
-            appliedContentRest = .some(rest)
+    /// Gives each hosting view its root once the window takes new parts,
+    /// and the pane's while it is open or moving. No root takes the window's
+    /// size: each part lays out at the frame the window gives it.
+    private func applyRoots(_ parts: MacMainWindowParts) {
+        if !rootsApplied {
+            rootsApplied = true
             #if DEBUG
                 recorder?.did(.windowRoots)
             #endif
             titleBar.rootView = root(parts.titleBar)
             content.rootView = root(
-                parts.content.environment(\.mainContentRest, rest)
-                    .environment(\.motionClock, clock)
+                parts.content.environment(\.motionClock, clock)
             )
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
         }

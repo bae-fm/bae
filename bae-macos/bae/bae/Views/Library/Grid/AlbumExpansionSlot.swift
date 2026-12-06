@@ -1,13 +1,12 @@
 import BaeKit
 import SwiftUI
 
-/// The open album's detail in the grid, drawn across its own row and only
-/// as far down as the row has opened, so that the detail opens with its row
-/// on the detail's spring.
+/// The open album's detail in the grid, drawn across its own row, whose
+/// width the grid lays the slot's view out at, and only as far down as the
+/// row has opened, so that the detail opens with its row on the detail's
+/// spring.
 struct AlbumExpansionSlot<ExpansionContent: View>: View {
     let albumId: String
-    /// The width of the row the detail is drawn across.
-    let width: CGFloat
     let expansionContent: (String) -> ExpansionContent
     /// Takes the detail's height each time it lays out once it has what it
     /// shows. While it reads, the detail is drawn hidden and gives no
@@ -40,7 +39,7 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
         Color.clear
             .overlay(alignment: .topLeading) {
                 expansionContent(albumId)
-                    .frame(width: width)
+                    .frame(maxWidth: .infinity)
                     // The detail's own height, which the rows learn, whatever
                     // height its row has opened to.
                     .fixedSize(horizontal: false, vertical: true)

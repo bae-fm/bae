@@ -5,8 +5,8 @@ import SwiftUI
 
 extension View {
     /// The view as the main window hosts the album grid: with the window's
-    /// clock, driven by the screen the view is on, and a resting content
-    /// width that is the width the view has, with the side pane closed.
+    /// clock, driven by the screen the view is on, and no side pane, so the
+    /// grid lays out for the width it has.
     func hostedAsMainContent() -> some View {
         MainContentHost { self }
     }
@@ -19,18 +19,9 @@ private struct MainContentHost<Content: View>: View {
     let content: Content
 
     var body: some View {
-        GeometryReader { geometry in
-            content
-                .environment(\.motionClock, clock)
-                .environment(
-                    \.mainContentRest,
-                    MainContentRest(
-                        width: geometry.size.width,
-                        sidePaneShown: false
-                    )
-                )
-        }
-        .background(ClockScreen(clock: clock))
+        content
+            .environment(\.motionClock, clock)
+            .background(ClockScreen(clock: clock))
     }
 }
 

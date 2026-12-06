@@ -29,7 +29,9 @@ struct AlbumGridView: NSViewRepresentable {
 /// The grid's area: the library's heading at its top and the grid's scroll
 /// view under it. Its layout pass is the grid's pass
 /// (`AlbumGridDocumentView.pass`), which places the heading and the scroll
-/// view under it with the slots and the scroll offset.
+/// view under it with the slots and the scroll offset. The pass works out the
+/// columns from the view's own width, as a window resize and the side pane
+/// leave it, so that no change of the width reaches SwiftUI.
 final class AlbumGridNSView: NSView {
     override var isFlipped: Bool { true }
 
@@ -61,6 +63,18 @@ final class AlbumGridNSView: NSView {
         scrollView.attach(viewport) { [weak self] in
             self?.needsLayout = true
         }
+        // The columns leave room for a scroller that stands beside them.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(scrollerStyleChanged),
+            name: NSScroller.preferredScrollerStyleDidChangeNotification,
+            object: nil
+        )
+    }
+
+    @objc
+    private func scrollerStyleChanged() {
+        needsLayout = true
     }
 
     @available(*, unavailable)
@@ -102,14 +116,35 @@ final class AlbumGridNSView: NSView {
 
     override func layout() {
         super.layout()
-        guard let source else { return }
+        guard let source, let input = document.input else { return }
         let area = AlbumGridArea(
             height: bounds.height,
             openHeading: source.openHeight,
             collapsedHeading: source.collapsedHeight,
             scale: window?.backingScaleFactor
         )
-        document.pass(area: area) { collapse, inset in
+        // The columns of the width the grid has once the side pane comes to
+        // rest, which the pane's motion moves the cards to as soon as it
+        // starts; outside the main window the grid stands at rest.
+        let rest = document.clock.contentRest
+        let metrics = AlbumGridMetrics(
+            width: bounds.width - (rest?.narrowing ?? 0)
+                - AlbumGridNSScrollView.scrollerWidth,
+            fullWidth: input.fullWidth
+        )
+        document.viewport?
+            .fit(
+                AlbumGridScreen(
+                    height: bounds.height,
+                    rowHeight: metrics.rowHeight,
+                    columns: metrics.columnCount
+                )
+            )
+        document.pass(
+            area: area,
+            metrics: metrics,
+            paneShown: rest?.sidePaneShown ?? false
+        ) { collapse, inset in
             placeHeading(collapse: collapse, inset: inset, in: area)
         }
     }

@@ -194,6 +194,8 @@ final class AlbumGridViewport {
     var heights = AlbumGridRowHeights()
     /// The columns the grid's last layout pass laid the rows out in.
     private(set) var metrics: AlbumGridMetrics?
+    /// The screen the list's window last fit, as a layout pass measured it.
+    private(set) var screen: AlbumGridScreen?
 
     /// Whether the views above the grid let it animate its changes: not
     /// while they turn animations off, as a shot does.
@@ -229,6 +231,11 @@ final class AlbumGridViewport {
     var onPhase: (ScrollPhase) -> Void = { _ in }
     /// The person scrolled with a wheel or a trackpad.
     var onWheel: () -> Void = {}
+    /// The grid anchored the slot on top itself: it follows that slot's
+    /// place.
+    var onAnchor: () -> Void = {}
+    /// A layout pass measured another screen: the list's window fits it.
+    var onScreen: (AlbumGridScreen) -> Void = { _ in }
     #if DEBUG
         /// An animated change came to rest, or moved no row.
         var onRest: () -> Void = {}
@@ -911,5 +918,28 @@ extension AlbumGridViewport {
 extension CGFloat {
     fileprivate func clamped(to range: ClosedRange<CGFloat>) -> CGFloat {
         Swift.min(Swift.max(self, range.lowerBound), range.upperBound)
+    }
+}
+
+extension AlbumGridViewport {
+    /// The side pane starts to move: the cards move to the columns of the
+    /// width the grid has once the pane stops, on the pane's motion. The slot
+    /// the person last scrolled to stays the one on top, so that the pane
+    /// closing brings back what it opened over; with none yet, the slot on
+    /// top now.
+    func paneMoves() {
+        if anchor == nil {
+            anchorTopSlot()
+            onAnchor()
+        }
+        animated(.pane, armed: true) {}
+    }
+
+    /// A layout pass measured `screen`: the list's window fits it, once for
+    /// each screen.
+    func fit(_ screen: AlbumGridScreen) {
+        guard screen != self.screen else { return }
+        self.screen = screen
+        onScreen(screen)
     }
 }

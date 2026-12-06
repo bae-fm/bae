@@ -108,13 +108,13 @@ extension AlbumGridDocumentView {
     func startMotion(
         _ pending: AlbumGridPendingMotion,
         rows: AlbumGridRows,
-        input: AlbumGridInput,
+        fit: AlbumGridFit,
         viewport: AlbumGridViewport
     ) {
         guard let placed = viewport.placed() else { return }
         let shift = placed.offset - viewport.state.offset
         let reach = placed.builtSpan.upperBound - placed.builtSpan.lowerBound
-        let built = rows.slots(of: input.fit.layout, in: placed.builtSpan)
+        let built = rows.slots(of: fit.layout, in: placed.builtSpan)
         let from = oldFrames(
             pending,
             span: (placed.builtSpan.lowerBound - reach)...(placed
@@ -124,7 +124,7 @@ extension AlbumGridDocumentView {
         let distance = farthest(
             built,
             from: from,
-            metrics: input.fit.metrics,
+            metrics: fit.metrics,
             shift: shift
         )
         let track: SpringTrack

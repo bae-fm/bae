@@ -16,9 +16,8 @@ struct AlbumGridListSwitch: ViewModifier {
     let source: AlbumGridSource
     /// The open album's card, while an album is open.
     let open: AlbumGridCard?
+    /// The grid's viewport, whose screen sizes the next list's window.
     let viewport: AlbumGridViewport
-    /// The grid's screen, which sizes the next list's window.
-    let screen: AlbumGridScreen
 
     private var change: AlbumGridListChange? { lists.change(to: source) }
 
@@ -31,7 +30,7 @@ struct AlbumGridListSwitch: ViewModifier {
             .onAppear { lists.start(source) }
             .task(id: opening) {
                 guard let change, let opening else { return }
-                screen.fit(change.next.list)
+                viewport.screen?.fit(change.next.list)
                 await lists.open(change.next, at: opening)
                 guard !Task.isCancelled else { return }
                 lists.draw(change, in: viewport)
