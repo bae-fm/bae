@@ -15,7 +15,7 @@ struct AlbumGridInput {
     /// given, 0 at its full size and 1 collapsed.
     let heading: (CGFloat) -> AnyView
     /// Where core places the album the grid keeps on top.
-    let albumPlace: (albumId: String, place: BridgeAlbumPlace)?
+    let albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)?
     /// The view that draws `cell`.
     let slot: (AlbumGridCell) -> AnyView
     /// A click on the space around the cards.

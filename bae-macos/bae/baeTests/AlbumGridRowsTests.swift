@@ -303,7 +303,7 @@ struct AlbumGridAnchorTests {
         rowCount: Int,
         open: Int?,
         detail: CGFloat = 400,
-        albumPlace: (albumId: String, place: BridgeAlbumPlace)? = nil
+        albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)? = nil
     ) {
         let (rows, layout) = rows(
             rowCount: rowCount,
@@ -414,26 +414,36 @@ struct AlbumGridAnchorTests {
     }
 
     @Test(
-        "the anchored album moves to the position core gives it, and another album's place moves nothing"
+        "the anchored card moves to the position core gives it, and another card's place moves nothing"
     )
     func anchoredAlbumFollowsItsPlace() {
         let viewport = viewport()
         viewport.scrolled(to: albumGridRingReach + pitch * 3 + 10)
-        let albumId = "a\(3 * columns)"
+        let card = AlbumGridCard(albumId: "a\(3 * columns)", sectionId: nil)
         #expect(viewport.anchor?.shows == album(at: 3 * columns))
-        lay(
-            viewport,
-            rowCount: 20,
-            open: nil,
-            albumPlace: ("other", BridgeAlbumPlace(position: 0, sectionId: nil))
-        )
-        #expect(viewport.anchor?.slot == .position(3 * columns))
+        // Another album's card, and the same album's card in an artist's
+        // group.
+        for other in [
+            AlbumGridCard(albumId: "other", sectionId: nil),
+            AlbumGridCard(albumId: card.albumId, sectionId: "artist"),
+        ] {
+            lay(
+                viewport,
+                rowCount: 20,
+                open: nil,
+                albumPlace: (
+                    other,
+                    BridgeAlbumPlace(position: 0, sectionId: other.sectionId)
+                )
+            )
+            #expect(viewport.anchor?.slot == .position(3 * columns))
+        }
         lay(
             viewport,
             rowCount: 20,
             open: nil,
             albumPlace: (
-                albumId,
+                card,
                 BridgeAlbumPlace(
                     position: UInt64(4 * columns),
                     sectionId: nil
@@ -451,7 +461,7 @@ struct AlbumGridAnchorTests {
         let viewport = viewport()
         viewport.anchor(album(at: 3 * columns))
         viewport.carryAnchoredAlbum(
-            "a\(3 * columns)",
+            AlbumGridCard(albumId: "a\(3 * columns)", sectionId: nil),
             to: 4 * columns + 2,
             sectionId: nil
         )
@@ -535,7 +545,10 @@ extension AlbumGridAnchorTests {
         let moved = AlbumGridPlace.step(
             state,
             .albumMoved(
-                albumId: "a\(3 * columns)",
+                card: AlbumGridCard(
+                    albumId: "a\(3 * columns)",
+                    sectionId: nil
+                ),
                 position: 4 * columns,
                 sectionId: nil,
                 takesTopSlot: false

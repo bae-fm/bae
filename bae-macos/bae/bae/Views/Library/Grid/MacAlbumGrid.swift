@@ -767,14 +767,16 @@ extension MacAlbumGrid {
         #endif
     }
 
-    /// Where core places the album the grid keeps on top, once it answers.
-    private var keptPlace: (albumId: String, place: BridgeAlbumPlace)? {
+    /// Where core places the card the grid keeps on top, once it answers
+    /// for that card. The answer for the same album's card in another group
+    /// is not this card's place.
+    private var keptPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)? {
         guard let kept = lists.kept,
-            case .some(let place?) = lists.keptPlaces.place(
+            case .some(let place?) = lists.keptPlaces.answer(
                 drawn.placeRequest(of: kept)
             )
         else { return nil }
-        return (kept.albumId, place)
+        return (kept, place)
     }
 
     /// The scroll moved: the card on top is the one the grid keeps, and a

@@ -76,11 +76,13 @@ enum AlbumGridEvent: Equatable {
     case columnsChanged
     /// A new list holds no slot the anchor names.
     case released
-    /// Core places the anchored album at `position`, in the group of the
-    /// artist `sectionId`; the anchor follows it, and moves to the first slot
-    /// of its row once the rows hold it when `takesTopSlot`.
+    /// Core places `card` at `position`, in the group of the artist
+    /// `sectionId`. An anchor on `card` follows it there, and moves to the
+    /// first slot of its row once the rows hold it when `takesTopSlot`. An
+    /// album's card in one artist's group is another card than its card in
+    /// the next, so an anchor on that one stays.
     case albumMoved(
-        albumId: String,
+        card: AlbumGridCard,
         position: Int,
         sectionId: String?,
         takesTopSlot: Bool
@@ -241,13 +243,13 @@ enum AlbumGridPlace {
             next.anchor?.delta = 0
         case .released:
             next.anchor = nil
-        case .albumMoved(let albumId, let position, let sectionId, let takes):
+        case .albumMoved(let card, let position, let sectionId, let takes):
             guard let anchor = state.anchor,
-                case .album(albumId, _, _, _) = anchor.shows
+                case .album(card.albumId, _, card.sectionId, _) = anchor.shows
             else { break }
             next.anchor = AlbumGridAnchor(
                 shows: .album(
-                    albumId: albumId,
+                    albumId: card.albumId,
                     position: position,
                     sectionId: sectionId,
                     takesTopSlot: takes || anchor.shows.takesTopSlot

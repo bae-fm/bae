@@ -292,12 +292,12 @@ final class AlbumGridViewport {
     /// Takes the rows the grid lays out and the slots they hold, as the grid
     /// draws them, so that this layout pass and the grid's slots agree. A
     /// new column count puts the anchor on top unless an animated change
-    /// carries it. The anchored album stands at `albumPlace`, where core
-    /// places it.
+    /// carries it. An anchor on `albumPlace`'s card moves to where core
+    /// places that card.
     func lay(
         _ rows: AlbumGridRows?,
         of layout: AlbumGridLayout,
-        albumPlace: (albumId: String, place: BridgeAlbumPlace)?
+        albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)?
     ) {
         let laid = self.rows
         self.rows = rows
@@ -318,7 +318,7 @@ final class AlbumGridViewport {
             state = AlbumGridPlace.step(
                 state,
                 .albumMoved(
-                    albumId: albumPlace.albumId,
+                    card: albumPlace.card,
                     position: Int(albumPlace.place.position),
                     sectionId: albumPlace.place.sectionId,
                     takesTopSlot: false
@@ -437,18 +437,18 @@ final class AlbumGridViewport {
         apply(.released)
     }
 
-    /// The anchored album stands at `position`, in the group of the artist
-    /// `sectionId`, in a new list: the anchor follows it there, and moves to
-    /// the first slot of the album's row once the rows hold it.
+    /// The anchored `card`'s album stands at `position`, in the group of the
+    /// artist `sectionId`, in a new list: the anchor follows it there, and
+    /// moves to the first slot of the album's row once the rows hold it.
     func carryAnchoredAlbum(
-        _ albumId: String,
+        _ card: AlbumGridCard,
         to position: Int,
         sectionId: String?
     ) {
         awaitsInput = true
         apply(
             .albumMoved(
-                albumId: albumId,
+                card: card,
                 position: position,
                 sectionId: sectionId,
                 takesTopSlot: true

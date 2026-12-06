@@ -147,7 +147,7 @@ final class AlbumGridLists {
                 )
             {
                 viewport.carryAnchoredAlbum(
-                    albumId,
+                    kept,
                     to: Int(place.position),
                     sectionId: place.sectionId
                 )
