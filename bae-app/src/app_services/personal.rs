@@ -10,14 +10,14 @@ impl AppServices {
     /// Every playlist this device holds, now and after each change.
     pub fn subscribe_playlists(
         &self,
-    ) -> bae_store::live_query::LiveValues<Vec<bae_views::playlists::PlaylistSummary>> {
+    ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistList> {
         self.inner.manager.values_until_closed(self.inner.views.subscribe_playlists())
     }
     /// The person's own playlists, now and after each change: the Add to
     /// playlist menu's targets.
     pub fn subscribe_playlist_add_targets(
         &self,
-    ) -> bae_store::live_query::LiveValues<Vec<bae_views::playlists::PlaylistSummary>> {
+    ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistList> {
         self.inner.manager.values_until_closed(self.inner.views.subscribe_playlist_add_targets())
     }
     /// Whether the person can make a playlist, now and after each change.

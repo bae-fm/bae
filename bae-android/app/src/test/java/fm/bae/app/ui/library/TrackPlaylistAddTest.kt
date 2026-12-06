@@ -23,7 +23,7 @@ class TrackPlaylistAddTest {
     private val reads = mutableListOf<RecordingPlaylistRead<Boolean>>()
     private val canCreate =
         LiveValueStore(
-            open = { RecordingPlaylistRead<Boolean>().also(reads::add) },
+            openRead = { RecordingPlaylistRead<Boolean>().also(reads::add) },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )
     private val add = TrackPlaylistAdd(canCreate)

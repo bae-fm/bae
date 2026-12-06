@@ -14,7 +14,7 @@ import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgePlaylistSummary
+import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
@@ -305,9 +305,9 @@ internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(NoHandl
 
 /** A playlists read that delivers nothing: a page that only needs to open it, and never closes it, shows no playlists. */
 internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
-    private val events = Channel<List<BridgePlaylistSummary>>(Channel.UNLIMITED)
+    private val events = Channel<BridgePlaylistList>(Channel.UNLIMITED)
 
-    override suspend fun next(): List<BridgePlaylistSummary> = events.receive()
+    override suspend fun next(): BridgePlaylistList = events.receive()
 
     override suspend fun cancel() {
         events.close(BridgeException.Cancelled())
@@ -320,9 +320,9 @@ internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
 
 /** A read of the person's own playlists that delivers nothing, as [FakePlaylistsSubscription] does. */
 internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(NoHandle) {
-    private val events = Channel<List<BridgePlaylistSummary>>(Channel.UNLIMITED)
+    private val events = Channel<BridgePlaylistList>(Channel.UNLIMITED)
 
-    override suspend fun next(): List<BridgePlaylistSummary> = events.receive()
+    override suspend fun next(): BridgePlaylistList = events.receive()
 
     override suspend fun cancel() {
         events.close(BridgeException.Cancelled())

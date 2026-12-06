@@ -13,7 +13,10 @@ enum BoardPlaylists {
 
     /// Late night, Kitchen radio, Running and For Ana, all the person's own,
     /// which they can add tracks to and can add to.
-    static let playlists = [lateNight, kitchenRadio, running, forAna]
+    static let playlists: BridgePlaylistList = {
+        let playlists = [lateNight, kitchenRadio, running, forAna]
+        return BridgePlaylistList(playlists: playlists, count: UInt64(playlists.count))
+    }()
 
     /// Late night's page: its twelve tracks, in the order the board lists
     /// them.

@@ -66,11 +66,11 @@ public final class Library: Sendable, Observable {
         >
     public let workDetail: @Sendable () -> DetailQuery<BridgeWorkDetail>
     /// Open the live read of every playlist this device holds.
-    public let playlists: @Sendable () -> PulledValues<[BridgePlaylistSummary]>
+    public let playlists: @Sendable () -> PulledValues<BridgePlaylistList>
     /// Open the live read of the person's own playlists, the targets of Add
     /// to playlist.
     public let playlistAddTargets:
-        @Sendable () -> PulledValues<[BridgePlaylistSummary]>
+        @Sendable () -> PulledValues<BridgePlaylistList>
     /// Open the live read of whether the person can make a playlist.
     public let canCreatePlaylist: @Sendable () -> PulledValues<Bool>
     /// Open the playlist page head's live read, pointed at each playlist it
@@ -201,11 +201,11 @@ public final class Library: Sendable, Observable {
             fatalError("Library work detail is not installed")
         },
         playlists:
-            @escaping @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
+            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
                 fatalError("Library playlists are not installed")
             },
         playlistAddTargets:
-            @escaping @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
+            @escaping @Sendable () -> PulledValues<BridgePlaylistList> = {
                 fatalError("Library playlist add targets are not installed")
             },
         canCreatePlaylist:
@@ -485,7 +485,7 @@ extension Library {
     /// Every playlist this device holds, read through `handle`.
     private static func playlists(
         _ handle: any AppHandleProtocol
-    ) -> @Sendable () -> PulledValues<[BridgePlaylistSummary]> {
+    ) -> @Sendable () -> PulledValues<BridgePlaylistList> {
         { PulledValues(handle.subscribePlaylists()) }
     }
 

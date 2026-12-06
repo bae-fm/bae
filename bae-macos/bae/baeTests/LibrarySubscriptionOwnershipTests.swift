@@ -295,12 +295,12 @@ private final class PlaylistListingFeed: Sendable {
 
     var opened: Int { opens.count }
 
-    func open() -> PulledValues<[BridgePlaylistSummary]> {
+    func open() -> PulledValues<BridgePlaylistList> {
         opens.increment()
         let answered = AnsweredOnce()
         return PulledValues(read: {
             if answered.take() {
-                return []
+                return BridgePlaylistList(playlists: [], count: 0)
             }
             try await Task.sleep(for: .seconds(3600))
             throw CancellationError()

@@ -36,15 +36,14 @@ extension View {
 extension LibraryView {
     /// The playlists read of a library with none: the library window reads
     /// them whenever it opens, as the app's does.
-    static let noPlaylists:
-        @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
-            .fixed([])
-        }
+    static let noPlaylists: @Sendable () -> PulledValues<BridgePlaylistList> = {
+        .fixed(BridgePlaylistList(playlists: [], count: 0))
+    }
 
     /// The Add to playlist targets of a library with no playlists.
     static let noPlaylistAddTargets:
-        @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
-            .fixed([])
+        @Sendable () -> PulledValues<BridgePlaylistList> = {
+            .fixed(BridgePlaylistList(playlists: [], count: 0))
         }
 
     /// The read of whether the person can make a playlist, for a person with

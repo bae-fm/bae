@@ -9,7 +9,7 @@ use bae_util::test_ids::test_uuid;
 /// value is what is stored.
 async fn playlists_now(store: &bae_store::Store) -> Vec<bae_views::playlists::PlaylistSummary> {
     let views = bae_views::LibraryViews::new(store.clone());
-    query_matching(&mut views.subscribe_playlists(), |_| true).await
+    query_matching(&mut views.subscribe_playlists(), |_| true).await.playlists
 }
 
 #[tokio::test]
@@ -492,7 +492,7 @@ async fn a_playlists_summary_comes_counted_with_its_row() {
     playlist("Empty", &[]).await;
 
     let views = bae_views::LibraryViews::new(library.store().clone());
-    let listing = query_matching(&mut views.subscribe_playlists(), |_| true).await;
+    let listing = query_matching(&mut views.subscribe_playlists(), |_| true).await.playlists;
     let summary = |name: &str| listing.iter().find(|p| p.name == name).unwrap().clone();
     let (many, few, empty) = (summary("Many"), summary("Few"), summary("Empty"));
     assert_eq!((many.track_count.count, many.total_duration_ms), (6, 6 * 180_000));
@@ -500,7 +500,8 @@ async fn a_playlists_summary_comes_counted_with_its_row() {
     assert_eq!((few.track_count.count, few.total_duration_ms), (3, 3 * 180_000));
     assert_eq!(few.cover, PlaylistCover::Single(None));
     assert_eq!((empty.track_count.count, empty.total_duration_ms), (0, 0));
-    let targets = query_matching(&mut views.subscribe_playlist_add_targets(), |_| true).await;
+    let targets =
+        query_matching(&mut views.subscribe_playlist_add_targets(), |_| true).await.playlists;
     assert_eq!(targets, listing);
     library.manager().close().await.unwrap();
 }
@@ -557,8 +558,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     let mut listing = views.subscribe_playlists();
     let mut targets = views.subscribe_playlist_add_targets();
     let mut can_create = views.subscribe_can_create_playlist();
-    assert!(query_matching(&mut listing, |_| true).await.is_empty());
-    assert!(query_matching(&mut targets, |_| true).await.is_empty());
+    assert_eq!(query_matching(&mut listing, |_| true).await.count, 0);
+    assert_eq!(query_matching(&mut targets, |_| true).await.count, 0);
     assert!(query_matching(&mut can_create, |_| true).await);
 
     let id = library
@@ -568,8 +569,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         .unwrap();
     let mut head = views.subscribe_playlist_head(Some(id.to_string()));
     let mut entries = views.subscribe_playlist_entries(Some(id.to_string()));
-    let made = query_matching(&mut listing, |listing| !listing.is_empty()).await;
-    let summary = &made[0];
+    let made = query_matching(&mut listing, |listing| listing.count > 0).await;
+    let summary = &made.playlists[0];
     assert_eq!(summary.id, id);
     assert_eq!(summary.name, "Evening");
     assert_eq!(summary.sharing, Sharing::Private);
@@ -577,7 +578,7 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     assert_eq!(summary.owner.member, robin.id);
     assert_eq!(summary.owner.name, bae_store::test_devices::TEST_CREATOR);
     assert_eq!(summary.track_count.count, 2);
-    assert_eq!(query_matching(&mut targets, |targets| !targets.is_empty()).await, made);
+    assert_eq!(query_matching(&mut targets, |targets| targets.count > 0).await, made);
     let shown = page_matching(&mut head, |head| head.is_some()).await.unwrap();
     assert_eq!(shown.summary, *summary);
     let shown = page_matching(&mut entries, |entries| {
@@ -621,10 +622,11 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
 
     profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
     let renamed = query_matching(&mut listing, |listing| {
-        listing[0].name == "Gathering" && listing[0].sharing == Sharing::Household
+        listing.playlists[0].name == "Gathering"
+            && listing.playlists[0].sharing == Sharing::Household
     })
     .await;
-    assert_eq!(renamed.len(), 1);
+    assert_eq!(renamed.count, 1);
     page_matching(&mut head, |head| {
         head.as_ref().is_some_and(|head| head.summary.name == "Gathering")
     })
@@ -670,8 +672,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
 
     profiles.delete_playlist(id).await.unwrap();
     page_matching(&mut head, |head| head.is_none()).await;
-    query_matching(&mut listing, |listing| listing.is_empty()).await;
-    query_matching(&mut targets, |targets| targets.is_empty()).await;
+    query_matching(&mut listing, |listing| listing.count == 0).await;
+    query_matching(&mut targets, |targets| targets.count == 0).await;
     library.manager().close().await.unwrap();
 }
 
@@ -692,12 +694,12 @@ async fn playlists_list_by_name_in_the_devices_language() {
     for name in ["Ängel", "Zebra", "Apa"] {
         library.manager().create_playlist(name, Sharing::Private, Vec::new()).await.unwrap();
     }
-    let names = |listing: &Vec<bae_views::playlists::PlaylistSummary>| -> Vec<String> {
-        listing.iter().map(|playlist| playlist.name.clone()).collect()
+    let names = |listing: &bae_views::playlists::PlaylistList| -> Vec<String> {
+        listing.playlists.iter().map(|playlist| playlist.name.clone()).collect()
     };
 
     let mut listing = views.subscribe_playlists();
-    let root = query_matching(&mut listing, |listing| listing.len() == 3).await;
+    let root = query_matching(&mut listing, |listing| listing.count == 3).await;
     assert_eq!(names(&root), ["Ängel", "Apa", "Zebra"]);
 
     library.records().set_sort_language("sv").await.unwrap();

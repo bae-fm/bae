@@ -1,4 +1,7 @@
 import Foundation
+import os.log
+
+private let logger = Logger.bae("LibraryProjectionStore+Playlists")
 
 extension LibraryProjectionStore {
     /// Show the playlist `id`'s page: its head and its entries each follow it
@@ -68,6 +71,9 @@ extension LibraryProjectionStore {
                 )
             },
             onError: { [weak self] error in
+                logger.error(
+                    "a playlists read failed: \(String(reflecting: error))"
+                )
                 guard let self else { return }
                 let current = self[keyPath: state]
                 self[keyPath: state] = LibraryProjectionState(

@@ -51,7 +51,7 @@ struct AddToPlaylistMenuTests {
         )
         #expect(unread.entries.isEmpty)
         let noProfile = AddToPlaylistMenu(
-            targets: [],
+            targets: BridgePlaylistList(playlists: [], count: 0),
             canCreate: false,
             onAdd: { _ in },
             onNewPlaylist: {}
@@ -64,7 +64,10 @@ struct AddToPlaylistMenuTests {
         var added: [String] = []
         var started = 0
         let menu = AddToPlaylistMenu(
-            targets: [summary("Late night"), summary("Running")],
+            targets: BridgePlaylistList(
+                playlists: [summary("Late night"), summary("Running")],
+                count: 2
+            ),
             canCreate: true,
             onAdd: { added.append($0) },
             onNewPlaylist: { started += 1 }
@@ -89,7 +92,7 @@ struct AddToPlaylistMenuTests {
     @Test("with no playlist of the person's, it offers New playlist… alone")
     func offersNewAlone() {
         let menu = AddToPlaylistMenu(
-            targets: [],
+            targets: BridgePlaylistList(playlists: [], count: 0),
             canCreate: true,
             onAdd: { _ in },
             onNewPlaylist: {}

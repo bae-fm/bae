@@ -8,9 +8,6 @@ struct MacPlaylistPage: View {
     /// The playlist's head as its read last delivered it; nil until the read
     /// of the open playlist delivers it.
     let head: BridgePlaylistHead?
-    /// The playlist's entries as their read last delivered them; nil until
-    /// that read delivers them.
-    let entries: BridgePlaylistEntries?
 
     @Environment(Playback.self)
     private var playback
@@ -41,25 +38,19 @@ struct MacPlaylistPage: View {
                         },
                         onDelete: { deleting = head.summary }
                     )
-                    if let entries {
-                        PlaylistEntryList(
-                            summary: head.summary,
-                            empty: head.empty,
-                            entries: entries.rows,
-                            play: { entry in
-                                playback.playPlaylist(
-                                    head.summary.id,
-                                    entry.positionId,
-                                    false
-                                )
-                            },
-                            remove: { removeEntry($0, from: head.summary) },
-                            move: { await move($0, to: $1, in: head.summary) },
-                            insert: {
-                                await insert($0, at: $1, in: head.summary)
-                            }
-                        )
-                    }
+                    PlaylistEntriesSection(
+                        head: head,
+                        play: { entry in
+                            playback.playPlaylist(
+                                head.summary.id,
+                                entry.positionId,
+                                false
+                            )
+                        },
+                        remove: { removeEntry($0, from: head.summary) },
+                        move: { await move($0, to: $1, in: head.summary) },
+                        insert: { await insert($0, at: $1, in: head.summary) }
+                    )
                 }
                 // The open playlist's read is local: nothing shows until it
                 // lands.
@@ -187,6 +178,33 @@ struct MacPlaylistPage: View {
         }
         catch {
             uiStore.showError(error)
+        }
+    }
+}
+
+/// The playlist's entries, read from the store where they are drawn, so a
+/// change to an entry redraws them and not the page's head. Nothing shows
+/// until the entries' read delivers them.
+private struct PlaylistEntriesSection: View {
+    let head: BridgePlaylistHead
+    let play: (BridgePlaylistEntryRow) -> Void
+    let remove: (BridgePlaylistEntryRow) -> Void
+    let move: (_ positionId: String, _ place: BridgeEntryPlace) async -> Void
+    let insert: (_ dropped: [String], _ place: BridgeInsertPlace) async -> Void
+
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
+
+    var body: some View {
+        if let entries = libraryProjections.playlistEntries.value {
+            PlaylistEntryList(
+                head: head,
+                entries: entries.rows,
+                play: play,
+                remove: remove,
+                move: move,
+                insert: insert
+            )
         }
     }
 }

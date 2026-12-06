@@ -13,10 +13,11 @@ private val logger = BaeLogger("bae.LiveValueStore")
 /**
  * One live read of a single value, open while a view needs it: [activate] opens it, [deactivate] ends
  * it and forgets its answer, and [retry] opens another after a failure. A failure replaces the value
- * until the read answers again.
+ * until the read answers again. Views that are on screen together share the read: it opens with the
+ * first [activate] and ends with the last [deactivate].
  */
 internal class LiveValueStore<Value>(
-    private val open: () -> PulledSubscription<Value>,
+    private val openRead: () -> PulledSubscription<Value>,
     private val scope: CoroutineScope,
 ) {
     /** The read's latest answer; waiting while the read is not open. */
@@ -27,13 +28,24 @@ internal class LiveValueStore<Value>(
     val value: Value? get() = read.answer
 
     private var deliveries: ScreenSubscription<Value>? = null
+    private var users = 0
 
     fun activate() {
+        users++
         if (deliveries != null) return
+        open()
+    }
+
+    fun deactivate() {
+        if (users > 0) users--
+        if (users == 0) close()
+    }
+
+    private fun open() {
         read = LiveQueryState.Waiting
         deliveries =
             ScreenSubscription(
-                open(),
+                openRead(),
                 scope,
                 onValue = { value -> read = LiveQueryState.Answered(value) },
                 onError = { error ->
@@ -43,14 +55,14 @@ internal class LiveValueStore<Value>(
             )
     }
 
-    fun deactivate() {
+    private fun close() {
         deliveries?.stop()
         deliveries = null
         read = LiveQueryState.Waiting
     }
 
     fun retry() {
-        deactivate()
-        activate()
+        close()
+        open()
     }
 }

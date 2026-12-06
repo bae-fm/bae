@@ -33,7 +33,7 @@ extension ShotScene {
             tab: .playlists,
             lead: .newPlaylist {}
         ) {
-            PlaylistList(playlists: panelPlaylists, canCreate: true)
+            PlaylistList(list: panelPlaylists)
         },
         sidePanel(
             "mac.component.queue-panel.playlist-open",
@@ -205,7 +205,7 @@ extension ShotScene {
     }
 
     /// The playlists the panel's preview lists: Ana's and one Ben shared.
-    private static var panelPlaylists: [BridgePlaylistSummary] {
+    private static var panelPlaylists: BridgePlaylistList {
         let playlists = [
             boardPlaylistListing[0],
             BridgePlaylistSummary(
@@ -223,7 +223,7 @@ extension ShotScene {
                 cover: .single(cover: cover("Copper Sky"))
             ),
         ]
-        return playlists
+        return boardPlaylistList(playlists)
     }
 
     /// History's choice of whose plays, offering Ana and Ben, on the plays

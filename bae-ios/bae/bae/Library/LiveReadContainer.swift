@@ -1,5 +1,8 @@
 import BaeKit
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("LiveReadContainer")
 
 /// What a view's live read has answered: nothing yet, its latest value, or
 /// why its latest read failed.
@@ -69,6 +72,7 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     }
 
     private func fail(_ error: any Error) {
+        logger.error("a live read failed: \(String(reflecting: error))")
         guard let shown = DisplayError(error) else { return }
         state = .failed(shown)
     }

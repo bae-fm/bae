@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.data.BrowserPageState
+import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValueStore
 import fm.bae.app.data.PlaylistListingStore
 import fm.bae.app.factsLine
@@ -63,6 +65,13 @@ internal fun PlaylistListContent(
 ) {
     val canCreatePlaylist = rememberCanCreatePlaylist(session)
     val canCreate = canCreatePlaylist.value == true
+    // The view waits for the can-create read, and shows its failure in the playlists' place.
+    val gated =
+        remember(page, canCreatePlaylist) {
+            object : BrowserPageState {
+                override val state: ListPageState get() = page.stateWith(canCreatePlaylist)
+            }
+        }
     var creating by remember { mutableStateOf(false) }
     val newPlaylistButton: @Composable () -> Unit = {
         AndroidButton(onClick = { creating = true }, kind = ButtonKind.TONAL) {
@@ -71,7 +80,7 @@ internal fun PlaylistListContent(
     }
     LibraryPageContent(
         session = session,
-        page = page,
+        page = gated,
         emptyMessage =
             stringResource(
                 if (canCreate) R.string.library_empty_playlists else R.string.library_empty_playlists_without_profile,

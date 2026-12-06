@@ -37,6 +37,7 @@ import uniffi.bae_bridge.BridgePlaylistCover
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
+import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgePressingFacts
 import uniffi.bae_bridge.BridgeQueueWait
@@ -248,6 +249,9 @@ object BridgeFixtures {
             canMoveUp = canMoveUp,
             canMoveDown = canMoveDown,
         )
+
+    fun playlistList(playlists: List<BridgePlaylistSummary>): BridgePlaylistList =
+        BridgePlaylistList(playlists = playlists, count = playlists.size.toULong())
 
     fun playlistHead(
         summary: BridgePlaylistSummary = playlistSummary(),

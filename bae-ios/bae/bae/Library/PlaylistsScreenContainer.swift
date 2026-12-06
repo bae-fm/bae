@@ -31,8 +31,8 @@ struct PlaylistsScreenContainer: View {
                                 error: error,
                                 retry: retry
                             )
-                        case .read(let playlists):
-                            canCreateRead(playlists)
+                        case .read(let list):
+                            canCreateRead(list)
                         }
                     }
                     .environment(\.iosScreenRemainingHeight, screen.size.height)
@@ -50,7 +50,7 @@ struct PlaylistsScreenContainer: View {
 
     /// `playlists` with the New playlist button, which shows once the
     /// person's read of whether they can make a playlist has answered.
-    private func canCreateRead(_ playlists: [BridgePlaylistSummary]) -> some View {
+    private func canCreateRead(_ list: BridgePlaylistList) -> some View {
         LiveReadContainer(open: library.canCreatePlaylist) { state, retry in
             switch state {
             case .reading:
@@ -62,14 +62,14 @@ struct PlaylistsScreenContainer: View {
                     retry: retry
                 )
             case .read(let canCreate):
-                content(playlists, canCreate: canCreate)
+                content(list, canCreate: canCreate)
             }
         }
     }
 
     @ViewBuilder
-    private func content(_ playlists: [BridgePlaylistSummary], canCreate: Bool) -> some View {
-        if playlists.isEmpty {
+    private func content(_ list: BridgePlaylistList, canCreate: Bool) -> some View {
+        if list.count == 0 {
             if canCreate {
                 IosContentUnavailable(Text("No playlists yet")) { newPlaylist }
                     .iosFillsScreen()
@@ -81,7 +81,7 @@ struct PlaylistsScreenContainer: View {
         }
         else {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(playlists, id: \.id) { playlist in
+                ForEach(list.playlists, id: \.id) { playlist in
                     IosLibraryRow(
                         title: playlist.name,
                         subtitle: FactList.joined([

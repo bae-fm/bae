@@ -12,20 +12,12 @@ struct PlaylistsContent: View {
     var body: some View {
         Group {
             if let playlistId = uiStore.openPlaylistId {
-                MacPlaylistPage(
-                    head: openHead(playlistId),
-                    entries: openHead(playlistId) == nil
-                        ? nil : libraryProjections.playlistEntries.value
-                )
-                // The side pane's body sets the page in from its edge.
-                .padding(.horizontal, ThemeSpace.related)
+                MacPlaylistPage(head: openHead(playlistId))
+                    // The side pane's body sets the page in from its edge.
+                    .padding(.horizontal, ThemeSpace.related)
             }
-            else if let playlists = libraryProjections.playlists.value {
-                PlaylistList(
-                    playlists: playlists,
-                    canCreate: libraryProjections.canCreatePlaylist.value
-                        == true
-                )
+            else if let list = libraryProjections.playlists.value {
+                PlaylistList(list: list)
             }
             else if let error = libraryProjections.playlists.error {
                 MacNotice(
@@ -60,10 +52,10 @@ struct PlaylistsContent: View {
 /// The playlists by name, each opening its page in the pane and taking the
 /// tracks dropped on it.
 struct PlaylistList: View {
-    let playlists: [BridgePlaylistSummary]
-    /// Whether the person can make a playlist, which the empty list says.
-    let canCreate: Bool
+    let list: BridgePlaylistList
 
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
     @Environment(Library.self)
     private var library
     @Environment(UiStore.self)
@@ -75,23 +67,41 @@ struct PlaylistList: View {
     private var dropTarget: String?
 
     var body: some View {
-        if playlists.isEmpty {
-            PlaceholderTitle(
-                canCreate
-                    ? "No playlists"
-                    : "Playlists appear once you have a profile"
-            )
+        if list.count == 0 {
+            emptyList
         }
         else {
             ScrollView {
                 LazyVStack(spacing: ThemeSpace.hairline) {
-                    ForEach(playlists, id: \.id) { playlist in
+                    ForEach(list.playlists, id: \.id) { playlist in
                         row(playlist)
                     }
                 }
                 .padding(.horizontal, ThemeSpace.related)
             }
             .scrollIndicators(.never)
+        }
+    }
+
+    /// What the empty list says, which depends on whether the person can make
+    /// a playlist: nothing until that read answers, and why when it fails.
+    @ViewBuilder
+    private var emptyList: some View {
+        if let canCreate = libraryProjections.canCreatePlaylist.value {
+            PlaceholderTitle(
+                canCreate
+                    ? "No playlists"
+                    : "Playlists appear once you have a profile"
+            )
+        }
+        else if let error = libraryProjections.canCreatePlaylist.error {
+            MacNotice(
+                title: String(localized: "Could not read your library"),
+                advice: nil,
+                error: error,
+                look: .centered,
+                action: nil
+            )
         }
     }
 

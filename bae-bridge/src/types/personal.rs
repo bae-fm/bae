@@ -375,10 +375,6 @@ pub struct BridgePlaylistSummary {
     pub cover: BridgePlaylistCover,
 }
 impl BridgePlaylistSummary {
-    pub(crate) fn from_cores(values: Vec<bae_views::playlists::PlaylistSummary>) -> Vec<Self> {
-        values.into_iter().map(Self::from_core).collect()
-    }
-
     fn from_core(value: bae_views::playlists::PlaylistSummary) -> Self {
         let bae_views::playlists::PlaylistSummary {
             id,
@@ -401,6 +397,21 @@ impl BridgePlaylistSummary {
             total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
                 .map(BridgeDurationUnits::from_core),
             cover: BridgePlaylistCover::from_core(cover),
+        }
+    }
+}
+
+/// A list of playlists in order, beside how many it has.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgePlaylistList {
+    pub playlists: Vec<BridgePlaylistSummary>,
+    pub count: u64,
+}
+impl BridgePlaylistList {
+    pub(crate) fn from_core(value: bae_views::playlists::PlaylistList) -> Self {
+        Self {
+            playlists: value.playlists.into_iter().map(BridgePlaylistSummary::from_core).collect(),
+            count: value.count,
         }
     }
 }

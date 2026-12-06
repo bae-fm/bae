@@ -384,8 +384,8 @@ extension ShotScene {
                     detail.releases.first { $0.id == id }
                 }
             },
-            playlists: { .fixed(playlists) },
-            playlistAddTargets: { .fixed(playlists.filter(\.yours)) },
+            playlists: { .fixed(boardPlaylistList(playlists)) },
+            playlistAddTargets: { .fixed(boardAddTargets(playlists)) },
             canCreatePlaylist: { .fixed(true) },
             playlistHead: boardPlaylistRead(playlistHeads),
             playlistEntries: boardPlaylistRead(playlistEntries),
@@ -461,6 +461,20 @@ extension ShotScene {
                 cancel: { try await query.values.cancel() }
             )
         )
+    }
+
+    /// `playlists` as a playlist list the apps draw.
+    nonisolated static func boardPlaylistList(
+        _ playlists: [BridgePlaylistSummary]
+    ) -> BridgePlaylistList {
+        BridgePlaylistList(playlists: playlists, count: UInt64(playlists.count))
+    }
+
+    /// The person's own of `playlists`, which Add to playlist offers.
+    nonisolated static func boardAddTargets(
+        _ playlists: [BridgePlaylistSummary]
+    ) -> BridgePlaylistList {
+        boardPlaylistList(playlists.filter(\.yours))
     }
 
     /// The read of the playlist page's head or entries, which answers each

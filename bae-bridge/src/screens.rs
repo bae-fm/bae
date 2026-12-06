@@ -579,18 +579,16 @@ pulled_read! {
 pulled_read! {
     /// Every playlist this device holds, for the sidebar.
     PlaylistsSubscription:
-        LiveValues<Vec<bae_views::playlists::PlaylistSummary>>
-            => Vec<crate::types::BridgePlaylistSummary>,
-    converted by crate::types::BridgePlaylistSummary::from_cores,
+        LiveValues<bae_views::playlists::PlaylistList> => crate::types::BridgePlaylistList,
+    converted by crate::types::BridgePlaylistList::from_core,
     built by playlists
 }
 
 pulled_read! {
     /// The person's own playlists: the Add to playlist menu's targets.
     PlaylistAddTargetsSubscription:
-        LiveValues<Vec<bae_views::playlists::PlaylistSummary>>
-            => Vec<crate::types::BridgePlaylistSummary>,
-    converted by crate::types::BridgePlaylistSummary::from_cores,
+        LiveValues<bae_views::playlists::PlaylistList> => crate::types::BridgePlaylistList,
+    converted by crate::types::BridgePlaylistList::from_core,
     built by playlist_add_targets
 }
 

@@ -16,6 +16,21 @@ pub struct PlaylistHead {
     pub empty: bool,
 }
 
+/// A list of playlists in order, beside how many it has.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlaylistList {
+    pub playlists: Vec<PlaylistSummary>,
+    /// How many playlists the list has.
+    pub count: u64,
+}
+
+impl PlaylistList {
+    fn of(rows: Vec<PlaylistSummary>) -> Self {
+        let count = rows.len() as u64;
+        Self { playlists: rows, count }
+    }
+}
+
 /// The entries of a playlist's page in order, one row each.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaylistEntries {
@@ -138,21 +153,25 @@ impl LibraryViews {
     }
 
     /// Every playlist this device holds, live, for the sidebar.
-    pub fn subscribe_playlists(
-        &self,
-    ) -> coven::LiveQuery<Vec<PlaylistSummary>, bae_store::DbError> {
-        self.store
-            .subscribe(SidebarPlaylistsParams {})
-            .process(|rows| rows.into_iter().map(|row| row.playlist.into_summary()).collect())
+    pub fn subscribe_playlists(&self) -> coven::LiveQuery<PlaylistList, bae_store::DbError> {
+        self.store.subscribe(SidebarPlaylistsParams {}).process(|rows| {
+            rows.into_iter()
+                .map(|row| row.playlist.into_summary())
+                .collect::<Result<_, _>>()
+                .map(PlaylistList::of)
+        })
     }
 
     /// The person's own playlists, live: the Add to playlist menu's targets.
     pub fn subscribe_playlist_add_targets(
         &self,
-    ) -> coven::LiveQuery<Vec<PlaylistSummary>, bae_store::DbError> {
-        self.store
-            .subscribe(PlaylistAddTargetsParams {})
-            .process(|rows| rows.into_iter().map(|row| row.playlist.into_summary()).collect())
+    ) -> coven::LiveQuery<PlaylistList, bae_store::DbError> {
+        self.store.subscribe(PlaylistAddTargetsParams {}).process(|rows| {
+            rows.into_iter()
+                .map(|row| row.playlist.into_summary())
+                .collect::<Result<_, _>>()
+                .map(PlaylistList::of)
+        })
     }
 
     /// Whether the person can make a playlist, live.
