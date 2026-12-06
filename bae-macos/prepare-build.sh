@@ -20,6 +20,9 @@ fi
 # cores the app build step reserved and, seeing it, reserves no second set. It
 # is not a cargo fingerprint input, so keeping it forces no rebuild.
 #
+# BAE_RELEASE_BUILD survives so a pre-action build of the release workflow
+# stays a release build (bae-bridge/build-macos.sh).
+#
 # TERM survives too: run.sh runs this in a terminal on a cold checkout, and
 # cargo with no TERM still draws its progress bar but never erases it.
 if [ "${BAE_MACOS_PREPARE_CLEAN_ENV:-0}" != 1 ]; then
@@ -33,7 +36,8 @@ if [ "${BAE_MACOS_PREPARE_CLEAN_ENV:-0}" != 1 ]; then
     BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:-oauth-providers,cloudkit,cast}" \
     BAE_MACOS_PREPARE_CLEAN_ENV=1
   for var in MACOSX_DEPLOYMENT_TARGET FFMPEG_DIR PKG_CONFIG_PATH LIBRARY_PATH \
-    DYLD_LIBRARY_PATH BINDGEN_EXTRA_CLANG_ARGS C_INCLUDE_PATH TERM BUILDS_CORES; do
+    DYLD_LIBRARY_PATH BINDGEN_EXTRA_CLANG_ARGS C_INCLUDE_PATH TERM BUILDS_CORES \
+    BAE_RELEASE_BUILD; do
     eval "val=\${$var:-}"
     if [ -n "$val" ]; then
       set -- "$@" "$var=$val"

@@ -22,7 +22,7 @@ struct LoadError: Equatable {
         /// in again: the provider refused the sign-in the reset started from.
         case deviceReset(libraryId: String, notice: String?, offersSignIn: Bool)
         #if BAE_DEV_RESET
-            /// The debug app's `--dev-reset` launch.
+            /// A dev build's `--dev-reset` launch.
             case devReset
         #endif
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wipe this Mac's bae libraries and recreate the dev library from a profile.
 
-Confirms, quits the running debug app, empties the profile's S3 bucket, then
+Confirms, quits the running app, empties the profile's S3 bucket, then
 launches the app with `--dev-reset <profile>`.
 
 Every library has its bucket to itself, so the dev library takes the whole
@@ -16,8 +16,8 @@ The app does the rest, before any library opens: it removes every library from
 this Mac without opening it or reading its store (its directory goes and its
 store keys leave the keychain), deletes those libraries' saved restore codes,
 deletes ~/.bae, then creates the profile's library and sets its Discogs token,
-metadata preferences, and S3 storage. Only a Debug build carries
-`--dev-reset`.
+metadata preferences, and S3 storage. Only a dev build carries
+`--dev-reset`: every build but the notarized release, Debug or Release.
 
 The profile (default ~/.config/bae-dev/profile.toml) holds credentials, so it
 must be mode 600; this script never prints them. Its fields:

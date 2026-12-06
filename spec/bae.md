@@ -7176,7 +7176,7 @@ reports a step.
 report their steps the same way: a restore or a join reports where it stands
 (connecting, waiting for approval with the confirmation number and when it
 checks next, loading, or the records it waits on), and creating a library
-reports its one step. The debug Mac app's dev reset reports finishing earlier
+reports its one step. A Mac dev build's dev reset reports finishing earlier
 removals, removing each library on this device (counted by library), deleting
 their saved restore codes (counted by code), deleting this device's pairings
 with speakers, deleting bae's files on this device, creating the profile's
@@ -7667,7 +7667,7 @@ and bae-cast connects each device and hands playback the channel or sink.
   wrong" until the library reopens.
 - **Logs stay in the platform's log.** bae's log lines go to the platform's own
   log on the device: the unified log on macOS and iOS, logcat on Android, ETW
-  on Windows, the systemd journal on Linux. A development (Debug) build of the
+  on Windows, the systemd journal on Linux. A Debug build of the
   macOS or iOS app has the unified log save every level of its lines; a
   release keeps the system's defaults, which save default, error and fault
   lines and drop the rest, so bae doesn't fill a person's log with its detail.
@@ -8208,11 +8208,14 @@ in §6.4, and says only *Signed out* for a sign-out. Subsonic says
 shows the version on both platforms, labeled *Version* on Android,
 and offers *Check for updates…* on the Mac.
 
-Only the notarized release of the Mac app, which CI's release workflow
-builds, updates itself. Every other build, a release build made on a
-developer's Mac included, never checks for or installs an update: its
-*Check for updates…* is disabled, in the app menu and in About, and Sync's
-*Update…* (§6.4) opens no updater.
+A Mac build is a *release build* or a *dev build*. The release build is the
+notarized release that CI's release workflow builds, and a dev build is every
+other build. Debug and Release say how the compiler builds the app, not which
+kind of build it is: a Release build made on a developer's Mac is a dev build. The release build
+updates itself and accepts no `--dev-reset`. A dev build accepts
+`--dev-reset <profile>`, which `scripts/reset-bae.py` passes, and never
+checks for or installs an update: its *Check for updates…* is disabled, in the
+app menu and in About, and Sync's *Update…* (§6.4) opens no updater.
 
 ---
 

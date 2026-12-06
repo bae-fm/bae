@@ -16,8 +16,8 @@
 # what only code under `cfg(debug_assertions)` uses, such as a helper of a
 # function that only tests and Debug builds compile. The second run turns on
 # each named crate's features that a release build of the apps turns on: every
-# bae-bridge feature but the two that only Debug builds add (`test-keyring` and
-# `dev-reset`), and the workspace features those turn on. cargo turns on what a
+# bae-bridge feature but the two that the release build lacks (`test-keyring`,
+# which only Debug builds add, and `dev-reset`, which every dev build adds), and the workspace features those turn on. cargo turns on what a
 # feature implies in the crates below. An item under `cfg(debug_assertions)`
 # that only tests use is dead code in a Debug app's build, which neither run
 # compiles: the libraries without test features that .land-compile lints are

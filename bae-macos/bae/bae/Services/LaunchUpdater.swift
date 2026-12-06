@@ -13,17 +13,13 @@ extension SPUStandardUpdaterController: LaunchUpdater {
     }
 }
 
-/// Starts `updater` and has it check at once, only in a build whose Info.plist
-/// sets `BaeSelfUpdates`: the notarized release, which the release workflow
-/// marks. Every other build leaves its updater unstarted. Sparkle schedules and
-/// runs no check from an unstarted updater, whatever `SUEnableAutomaticChecks`
-/// says, and its `canCheckForUpdates` stays false.
+/// Starts `updater` and has it check at once, only in a release build. A dev
+/// build leaves its updater unstarted. Sparkle schedules and runs no check from
+/// an unstarted updater, whatever `SUEnableAutomaticChecks` says, and its
+/// `canCheckForUpdates` stays false.
 @MainActor
-func startSelfUpdates(
-    of updater: some LaunchUpdater,
-    infoDictionary: [String: Any]?
-) {
-    guard infoDictionary?["BaeSelfUpdates"] as? Bool == true else { return }
+func startSelfUpdates(of updater: some LaunchUpdater, build: BuildKind) {
+    guard build == .release else { return }
     updater.startUpdater()
     updater.checkForUpdatesInBackground()
 }

@@ -23,23 +23,17 @@ private final class RecordingUpdater: LaunchUpdater {
 @Suite("startSelfUpdates")
 @MainActor
 struct SelfUpdatesTests {
-    @Test("a build marked as updating itself starts its updater, then checks")
-    func markedBuild() {
+    @Test("a release build starts its updater, then checks")
+    func releaseBuild() {
         let updater = RecordingUpdater()
-        startSelfUpdates(
-            of: updater,
-            infoDictionary: ["BaeSelfUpdates": true]
-        )
+        startSelfUpdates(of: updater, build: .release)
         #expect(updater.steps == [.start, .check])
     }
 
-    @Test(
-        "any other build starts no updater",
-        arguments: [["BaeSelfUpdates": false], [:]]
-    )
-    func unmarkedBuild(infoDictionary: [String: Bool]) {
+    @Test("a dev build starts no updater")
+    func devBuild() {
         let updater = RecordingUpdater()
-        startSelfUpdates(of: updater, infoDictionary: infoDictionary)
+        startSelfUpdates(of: updater, build: .dev)
         #expect(updater.steps.isEmpty)
     }
 }

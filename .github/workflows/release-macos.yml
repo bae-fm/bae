@@ -43,6 +43,9 @@ jobs:
       contents: read
     env:
       BAE_ENVIRONMENT: production
+      # This build is the release build: it has no dev-reset and updates
+      # itself. Every other build is a dev build (bae-bridge/build-macos.sh).
+      BAE_RELEASE_BUILD: "1"
       BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
       BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
       BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
@@ -120,6 +123,11 @@ jobs:
     - name: Build Rust bridge
       run: |
         ./bae-bridge/build-macos.sh --release
+        # The app compiles as a dev build when its conditions name BAE_DEV_RESET.
+        if grep -q BAE_DEV_RESET bae-macos/bae/Features.xcconfig; then
+          echo "the release build was configured as a dev build" >&2
+          exit 1
+        fi
 
     - name: Generate Xcode project
       working-directory: ./bae-macos/bae
@@ -138,8 +146,6 @@ jobs:
         # checks for updates (each edition has its own feed so they never cross).
         /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $PRODUCT_NAME" bae-macos/bae/bae/Info.plist
         /usr/libexec/PlistBuddy -c "Set :SUFeedURL $SUFEED_URL" bae-macos/bae/bae/Info.plist
-        # This build is the release, so it updates itself from that feed.
-        /usr/libexec/PlistBuddy -c "Set :BaeSelfUpdates true" bae-macos/bae/bae/Info.plist
 
     - name: Build app
       run: |

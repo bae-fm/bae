@@ -26,7 +26,10 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "  build: BAE_BRIDGE_FEATURES=cast $0"
     echo ""
     echo "  A debug build adds 'test-keyring', the in-memory keychain UI tests"
-    echo "  start the app with, and 'dev-reset', the --dev-reset launch argument."
+    echo "  start the app with. Every build adds 'dev-reset', the --dev-reset"
+    echo "  launch argument, except the release the release workflow builds with"
+    echo "  BAE_RELEASE_BUILD=1: that build is a release build, and every other"
+    echo "  build is a dev build."
     exit 0
 fi
 
@@ -48,16 +51,29 @@ fi
 
 # The bridge's cargo features, from which the Swift #if conditions are derived.
 BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:-oauth-providers,cloudkit,cast}"
+# A build is a dev build unless the release workflow sets BAE_RELEASE_BUILD=1,
+# whatever its profile. A dev build has 'dev-reset', so a developer resets its
+# library with --dev-reset, and the app compiled for it never updates itself.
+# The release has neither.
+case ",$BAE_BRIDGE_FEATURES," in
+    *,dev-reset,*) HAS_DEV_RESET=1 ;;
+    *) HAS_DEV_RESET=0 ;;
+esac
+if [[ "${BAE_RELEASE_BUILD:-}" == "1" ]]; then
+    if [[ "$HAS_DEV_RESET" == 1 ]]; then
+        echo "BAE_RELEASE_BUILD=1 builds a release build, which has no dev-reset feature" >&2
+        exit 1
+    fi
+elif [[ "$HAS_DEV_RESET" == 0 ]]; then
+    BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,dev-reset"
+fi
 # UI tests launch the debug app with an in-memory keychain, so they never touch
-# the login keychain, and a developer resets the debug app's library with
-# --dev-reset; a release build has neither.
+# the login keychain.
 if [[ "$CARGO_PROFILE" == "debug" ]]; then
-    for debug_feature in test-keyring dev-reset; do
-        case ",$BAE_BRIDGE_FEATURES," in
-            *,"$debug_feature",*) ;;
-            *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,$debug_feature" ;;
-        esac
-    done
+    case ",$BAE_BRIDGE_FEATURES," in
+        *,test-keyring,*) ;;
+        *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,test-keyring" ;;
+    esac
 fi
 export BAE_BRIDGE_FEATURES
 

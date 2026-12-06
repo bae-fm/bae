@@ -100,7 +100,7 @@ extension AppDelegate {
         #endif
         startSelfUpdates(
             of: requiredApplicationServices.updaterController,
-            infoDictionary: Bundle.main.infoDictionary
+            build: .current
         )
     }
 

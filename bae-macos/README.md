@@ -57,7 +57,7 @@ All commands run from the repo root.
 
     xcodebuild -project bae-macos/bae/bae.xcodeproj -scheme bae -configuration Release build
 
-The Xcode build runs `build-macos.sh` for the same configuration: Debug builds the Rust bridge in debug with the `test-keyring` and `dev-reset` features, Release builds it with `--release` and neither.
+The Xcode build runs `build-macos.sh` for the same configuration: Debug builds the Rust bridge in debug with the `test-keyring` feature, Release builds it with `--release` and without it. Both add `dev-reset`, because every build is a dev build unless the release workflow sets `BAE_RELEASE_BUILD=1`: a dev build accepts `--dev-reset` and never updates itself, and the release build (the notarized release) updates itself and has no `--dev-reset`. Debug and Release name only how the compiler builds the app.
 
 ## Tests
 
@@ -99,10 +99,10 @@ install boto3`): it aborts every unfinished upload in the bucket and deletes
 every object in it, whatever wrote them, 1,000 keys per request, and prints
 how many of each went. Any failure there stops the script before the app
 launches. A versioned bucket keeps the deleted objects' earlier versions. It
-then launches the Debug app `builds build-app bae mac` copied out with
+then launches the dev build `builds build-app bae mac` copied out (or the build the script's `--app` names) with
 `--dev-reset <profile>`. Before any library opens, the app removes every library
 the way Remove Library does, deletes their saved restore codes, deletes
 `~/.bae`, then creates the profile's library and sets its Discogs token,
 metadata preferences and S3 storage. Any failure stops the reset and shows on
 the welcome screen; Console logs each step under the `DevReset` category.
-Release builds don't contain `--dev-reset`.
+The release build, which the release workflow makes, doesn't contain `--dev-reset`; every other build does, Release configuration included.
