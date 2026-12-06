@@ -205,7 +205,10 @@ fn sheet_of_json(json: &str) -> Result<SheetGroup, ImportError> {
     sheet_group(sheet)
 }
 
-fn non_negative<T: TryFrom<i64>>(value: i64, what: &str) -> Result<T, ImportError> {
+fn non_negative<T: TryFrom<i64>>(value: i64, what: &str) -> Result<T, ImportError>
+where
+    T::Error: std::fmt::Display,
+{
     T::try_from(value).map_err(|error| internal(format!("{what} is {value}: {error}")))
 }
 
