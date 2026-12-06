@@ -179,7 +179,8 @@ class PlaybackProgressViewTest {
         }
         view.follow(
             line(0, moving = true),
-            words = SeekBarWords({ _, _ -> SeekBarState(0.0, null, null, seekable = true) }, ::nextSecond),
+            // The labels never change here, so only the playhead's frames read the clock.
+            words = SeekBarWords({ _, _ -> SeekBarState(0.0, null, null, seekable = true) }, { _, _ -> null }),
         )
         val read = reads
 
@@ -318,6 +319,8 @@ class PlaybackProgressViewTest {
         return PlaybackProgressView(activity, wallNow = { now() }).also {
             activity.setContentView(it, ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT))
             idle(FRAME)
+            // Robolectric reports its window as gone, so the test makes the call a visible window makes.
+            it.onVisibilityAggregated(true)
         }
     }
 
