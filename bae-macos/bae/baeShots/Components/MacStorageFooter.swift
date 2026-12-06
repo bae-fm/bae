@@ -63,9 +63,7 @@ extension ShotScene {
                     totalSize: boardStorageRows.reduce(UInt64(0)) {
                         $0 + $1.release.totalSize
                     },
-                    uploadQueue: store.uploadQueue,
-                    downloadQueue: store.downloadQueue,
-                    outputQueue: store.outputQueue
+                    store: store
                 )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
