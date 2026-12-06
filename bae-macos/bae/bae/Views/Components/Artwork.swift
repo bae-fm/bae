@@ -20,7 +20,13 @@ struct Artwork: View {
 
     let content: ImageContent?
     var contentMode: ContentMode = .fill
+    /// The points on a side the image decodes at, and the art's side unless
+    /// it fills its width.
     let pointSize: CGFloat
+    /// Whether the art stands as a square as wide as its parent makes it,
+    /// whose frame can change without a new `pointSize`: a change of the
+    /// width scales the decoded image and decodes nothing.
+    let fillsWidth: Bool
     /// An enclosing view draws the crop when it passes nil.
     let cornerRadius: CGFloat?
     let ring: Bool
@@ -50,6 +56,7 @@ struct Artwork: View {
         content: ImageContent?,
         contentMode: ContentMode = .fill,
         pointSize: CGFloat,
+        fillsWidth: Bool = false,
         cornerRadius: CGFloat? = ThemeRadius.cover,
         ring: Bool = false,
         shadow: Shadow? = nil,
@@ -59,6 +66,7 @@ struct Artwork: View {
         self.content = content
         self.contentMode = contentMode
         self.pointSize = pointSize
+        self.fillsWidth = fillsWidth
         self.cornerRadius = cornerRadius
         self.ring = ring
         self.shadow = shadow
@@ -85,17 +93,34 @@ struct Artwork: View {
             }
     }
 
+    /// The art at its side: as wide as its parent makes it when it fills
+    /// its width, `pointSize` when it draws its own crop, and as its
+    /// enclosing view frames it otherwise.
     @ViewBuilder
-    private var shapedContent: some View {
+    private var framedContent: some View {
         let content = contentView.overlay {
             Rectangle()
                 .fill(Theme.background)
                 .opacity(dimmed ? 1 - ThemeOpacity.dimmed : 0)
                 .allowsHitTesting(false)
         }
-        if let cornerRadius {
+        if fillsWidth {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { content }
+        }
+        else if cornerRadius != nil {
+            content.frame(width: pointSize, height: pointSize)
+        }
+        else {
             content
-                .frame(width: pointSize, height: pointSize)
+        }
+    }
+
+    @ViewBuilder
+    private var shapedContent: some View {
+        if let cornerRadius {
+            framedContent
                 .clipShape(
                     RoundedRectangle(
                         cornerRadius: cornerRadius,
@@ -104,7 +129,7 @@ struct Artwork: View {
                 )
         }
         else {
-            content
+            framedContent
         }
     }
 
@@ -304,6 +329,7 @@ extension Artwork {
         imageRef: BridgeImageRef?,
         contentMode: ContentMode = .fill,
         pointSize: CGFloat,
+        fillsWidth: Bool = false,
         cornerRadius: CGFloat? = ThemeRadius.cover,
         ring: Bool = false,
         shadow: Shadow? = nil,
@@ -313,6 +339,7 @@ extension Artwork {
             content: imageRef.map { .libraryImage($0) },
             contentMode: contentMode,
             pointSize: pointSize,
+            fillsWidth: fillsWidth,
             cornerRadius: cornerRadius,
             ring: ring,
             shadow: shadow,

@@ -1,8 +1,8 @@
 import BaeKit
 import SwiftUI
 
-/// One album card in the grid. Hover and selection chrome toggle by opacity so
-/// a state change never re-measures the row.
+/// One album card in the grid, as wide as its slot. Hover and selection chrome
+/// toggle by opacity so a state change never re-measures the row.
 struct MacAlbumTile: View {
     let title: String
     let artistNames: String?
@@ -14,11 +14,12 @@ struct MacAlbumTile: View {
     let isSelected: Bool
     let isUnplayable: Bool
     let isHovered: Bool
-    let width: CGFloat
     let menu: AlbumCardMenu
 
     @Environment(\.accessibilityVoiceOverEnabled)
     private var voiceOverEnabled
+    @Environment(\.albumCoverDecodeSide)
+    private var coverDecodeSide
 
     /// Whether the ⋯ menu is open, which keeps the ⋯ shown after the pointer
     /// leaves the cover for the menu.
@@ -32,12 +33,12 @@ struct MacAlbumTile: View {
             title: title,
             artistNames: artistNames,
             year: year,
-            isUnplayable: isUnplayable,
-            width: width
-        ) { side in
+            isUnplayable: isUnplayable
+        ) {
             Artwork(
                 imageRef: cover,
-                pointSize: side,
+                pointSize: coverDecodeSide,
+                fillsWidth: true,
                 ring: isExpanded,
                 shadow: .tile,
                 dimmed: isUnplayable
@@ -95,7 +96,6 @@ struct MacAlbumTileContainer: View {
     /// it draws only the cards whose selection changed.
     let selection: AlbumGridSelection
     let isUnplayable: Bool
-    let width: CGFloat
     let menu: AlbumCardMenu
 
     @State
@@ -116,7 +116,6 @@ struct MacAlbumTileContainer: View {
             isSelected: selection.contains(album.id),
             isUnplayable: isUnplayable,
             isHovered: isHovered,
-            width: width,
             menu: menu
         )
         .contentShape(Rectangle())
@@ -127,35 +126,52 @@ struct MacAlbumTileContainer: View {
 /// The space the grid reserves while an album's row loads: a card's, with
 /// a line for its artists when `showsArtists`.
 struct AlbumCardPlaceholder: View {
-    let width: CGFloat
     var showsArtists = true
 
     var body: some View {
         AlbumCardStack(
             title: " ",
             artistNames: showsArtists ? " " : nil,
-            year: nil,
-            width: width
-        ) { side in
-            Color.clear.frame(width: side, height: side)
+            year: nil
+        ) {
+            Color.clear.aspectRatio(1, contentMode: .fit)
         }
         .hidden()
     }
 }
 
-/// A card's layout: the art over the title, the artists and the year.
+/// The padding around a card's art and text.
+private let albumCardPadding = ThemeSpace.compact
+
+/// The side of the cover of a card `cardWidth` wide.
+func albumCoverSide(cardWidth: CGFloat) -> CGFloat {
+    max(0, cardWidth - 2 * albumCardPadding)
+}
+
+extension EnvironmentValues {
+    /// The points on a side an album card decodes its cover at: the side of
+    /// the cover of the grid's cards when the grid drew the card's slot. The
+    /// cover fills the card's width, so a later change of the width, such as
+    /// each step of a window resize, scales the decoded image.
+    @Entry
+    var albumCoverDecodeSide = albumCoverSide(
+        cardWidth: AlbumGridMetrics.narrowestCardWidth
+    )
+}
+
+/// A card's layout, as wide as the card: the square art over the title, the
+/// artists and the year.
 private struct AlbumCardStack<Art: View>: View {
     let title: String
     let artistNames: String?
     let year: Int32?
     var isUnplayable = false
-    let width: CGFloat
     @ViewBuilder
-    let art: (CGFloat) -> Art
+    let art: () -> Art
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
-            art(max(0, width - 2 * ThemeSpace.compact))
+            art()
                 .padding(.bottom, ThemeSpace.compact)
             Text(title)
                 .themeText(.rowTitle)
@@ -176,8 +192,11 @@ private struct AlbumCardStack<Art: View>: View {
             )
             .unplayableAlbumText(isUnplayable)
         }
-        .padding(ThemeSpace.compact)
-        .frame(width: width, alignment: .leading)
+        // The art takes the card's width and the text its own height, at
+        // any height the card is offered.
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(albumCardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -202,9 +221,9 @@ private struct AlbumCardStack<Art: View>: View {
                 isSelected: false,
                 isUnplayable: false,
                 isHovered: false,
-                width: 200,
                 menu: menu,
             )
+            .frame(width: 200)
             MacAlbumTile(
                 title: selected.title,
                 artistNames: selected.artistLine.text,
@@ -214,9 +233,9 @@ private struct AlbumCardStack<Art: View>: View {
                 isSelected: true,
                 isUnplayable: false,
                 isHovered: false,
-                width: 200,
                 menu: menu,
             )
+            .frame(width: 200)
         }
         .padding()
         .environment(ImageStore.stub())

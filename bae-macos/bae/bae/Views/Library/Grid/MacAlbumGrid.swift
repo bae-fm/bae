@@ -288,18 +288,6 @@ struct MacAlbumGrid<ExpansionContent: View>: View {
 /// tile's padding, is not cut off at the scroll view's edge.
 let albumGridRingReach: CGFloat = 2
 
-/// A card drawn at the width its slot has, which changes on each frame of an
-/// animated change.
-private struct FramedWidth: View {
-    let card: (CGFloat) -> AnyView
-
-    var body: some View {
-        GeometryReader { geometry in
-            card(geometry.size.width)
-        }
-    }
-}
-
 /// A revealed track's row and where a layout puts it in the content.
 struct PlacedRowFrame: Equatable {
     let trackId: String
@@ -424,18 +412,22 @@ extension MacAlbumGrid {
             )
             .frame(maxWidth: .infinity, alignment: .leading)
         case .album(let position, let albumId, let sectionId):
-            FramedWidth(
-                card: albumCard(
-                    albumId,
-                    position: position,
-                    sectionId: sectionId
+            albumCard(albumId, position: position, sectionId: sectionId)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .topLeading
                 )
-            )
-            .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                await list.holdPage(containing: position)
-            }
+                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
+                    await list.holdPage(containing: position)
+                }
         case .placeholder(let position, _):
-            FramedWidth(card: { AnyView(AlbumCardPlaceholder(width: $0)) })
+            AlbumCardPlaceholder()
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .topLeading
+                )
                 .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                     await list.holdPage(containing: position)
                 }
@@ -470,16 +462,15 @@ extension MacAlbumGrid {
     }
 
     /// The album's card, drawn from the row the grid's query returned at
-    /// `position`, or its placeholder until that row's page lands, for the
-    /// width its slot has. The card reads what it shows now, and the width
-    /// when the slot is drawn.
+    /// `position`, or its placeholder until that row's page lands. The card
+    /// lays out at the frame its slot gives it.
     private func albumCard(
         _ albumId: String,
         position: Int,
         sectionId: String?
-    ) -> (CGFloat) -> AnyView {
+    ) -> AnyView {
         guard let appearance = list.row(at: position) else {
-            return { AnyView(AlbumCardPlaceholder(width: $0)) }
+            return AnyView(AlbumCardPlaceholder())
         }
         let album = appearance.album
         #if DEBUG
@@ -490,28 +481,25 @@ extension MacAlbumGrid {
             && (!groupByArtist || expandedSectionId == sectionId)
         let menu = cardMenu(for: albumId)
         let payload = dragPayload(for: albumId)
-        return { width in
-            AnyView(
-                MacAlbumTileContainer(
-                    album: album,
-                    artistNames: appearance.displayArtistLine?.text,
-                    isExpanded: isExpanded,
-                    selection: selection,
-                    isUnplayable: appearance.primaryReleaseUnplayable,
-                    width: width,
-                    menu: menu,
-                )
-                .draggable(payload)
-                .onTapGesture {
-                    handleTap(
-                        on: albumId,
-                        position: position,
-                        sectionId: sectionId,
-                        isOpen: isExpanded
-                    )
-                }
+        return AnyView(
+            MacAlbumTileContainer(
+                album: album,
+                artistNames: appearance.displayArtistLine?.text,
+                isExpanded: isExpanded,
+                selection: selection,
+                isUnplayable: appearance.primaryReleaseUnplayable,
+                menu: menu,
             )
-        }
+            .draggable(payload)
+            .onTapGesture {
+                handleTap(
+                    on: albumId,
+                    position: position,
+                    sectionId: sectionId,
+                    isOpen: isExpanded
+                )
+            }
+        )
     }
 }
 

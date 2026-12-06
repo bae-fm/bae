@@ -271,11 +271,16 @@ final class AlbumGridDocumentView: NSView {
             if let existing = slots[slot.id] {
                 view = existing
                 if redraw {
-                    view.rootView = root(input.slot(slot.cell))
+                    view.rootView = root(
+                        input.slot(slot.cell),
+                        metrics: metrics
+                    )
                 }
             }
             else {
-                view = AlbumGridSlotView(root: root(input.slot(slot.cell)))
+                view = AlbumGridSlotView(
+                    root: root(input.slot(slot.cell), metrics: metrics)
+                )
                 view.clipsContent = slot.cell.isDetail
                 slots[slot.id] = view
                 addSubview(view)
@@ -314,8 +319,13 @@ final class AlbumGridDocumentView: NSView {
         placeShadow()
     }
 
-    private func root(_ view: AnyView) -> AnyView {
-        hosted.installed(on: view)
+    /// `view` in the grid's environment, its cards decoding their covers at
+    /// the side `metrics` gives them, which the root keeps while a resize
+    /// changes the slot's frame.
+    private func root(_ view: AnyView, metrics: AlbumGridMetrics) -> AnyView {
+        hosted.installed(
+            on: view.environment(\.albumCoverDecodeSide, metrics.coverSide)
+        )
     }
 }
 

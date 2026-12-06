@@ -27,10 +27,11 @@ final class AlbumGridRowProbes {
         guard cardWidth > 0, !measured else { return }
         measured = true
         card.rootView = hosted.installed(
-            on: AlbumCardPlaceholder(width: cardWidth)
+            on: AlbumCardPlaceholder().frame(width: cardWidth)
         )
         cardWithoutArtists.rootView = hosted.installed(
-            on: AlbumCardPlaceholder(width: cardWidth, showsArtists: false)
+            on: AlbumCardPlaceholder(showsArtists: false)
+                .frame(width: cardWidth)
         )
         heading.rootView = hosted.installed(
             on: MacArtistGroupHeading(

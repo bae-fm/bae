@@ -84,8 +84,11 @@ extension ShotScene {
             isSelected: selected,
             isUnplayable: unplayable,
             isHovered: hover,
-            width: width,
             menu: menu
         )
+        // The frame and the cover's decode side the grid gives a card
+        // `width` wide.
+        .frame(width: width)
+        .environment(\.albumCoverDecodeSide, albumCoverSide(cardWidth: width))
     }
 }
