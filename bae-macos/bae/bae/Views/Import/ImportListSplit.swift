@@ -8,10 +8,15 @@ import SwiftUI
 /// The list opens at its ideal width, 420 points, as the board draws it, with
 /// the divider's hairline after it, and the divider moves it between its floor,
 /// 410, and its ceiling, 460, never leaving the pane less than its own floor.
-struct ImportListSplit<List: View, Pane: View>: View {
-    static var floorWidth: CGFloat { 410 }
-    static var idealWidth: CGFloat { 420 }
-    static var ceilingWidth: CGFloat { 460 }
+///
+/// The split is an AppKit view that lays the list's and the pane's hosting
+/// views out from its own bounds and the divider's position, in its own
+/// layout pass: a step of a resize, a frame of the side pane's motion or a
+/// move of the divider reruns no SwiftUI body.
+struct ImportListSplit<List: View, Pane: View>: NSViewRepresentable {
+    static var floorWidth: CGFloat { ImportSplitNSView.floorWidth }
+    static var idealWidth: CGFloat { ImportSplitNSView.idealWidth }
+    static var ceilingWidth: CGFloat { ImportSplitNSView.ceilingWidth }
 
     let paneFloor: CGFloat
     @ViewBuilder
@@ -19,25 +24,77 @@ struct ImportListSplit<List: View, Pane: View>: View {
     @ViewBuilder
     let pane: () -> Pane
 
-    @State
-    private var listWidth = Self.idealWidth
-    /// The list's width when the current drag began.
-    @State
-    private var widthAtDragStart: CGFloat?
-
-    var body: some View {
-        GeometryReader { proxy in
-            let width = clamped(listWidth, in: proxy.size.width)
-            HStack(spacing: 0) {
-                list()
-                    .frame(width: width)
-                    .frame(maxHeight: .infinity)
-                divider(width: width, in: proxy.size.width)
-                pane()
-            }
-        }
+    func makeNSView(context: Context) -> ImportSplitNSView {
+        ImportSplitNSView()
     }
 
+    func updateNSView(_ view: ImportSplitNSView, context: Context) {
+        view.paneFloor = paneFloor
+        view.take(
+            list: AnyView(SplitPart(content: list)),
+            pane: AnyView(SplitPart(content: pane)),
+            hosted: context.environment.hostedEnvironment
+        )
+    }
+}
+
+/// A part of the split, which draws its content in its own body, so that
+/// what the content reads of observed state reruns this body and no other.
+private struct SplitPart<Content: View>: View {
+    let content: () -> Content
+
+    var body: some View {
+        content()
+    }
+}
+
+/// The split's AppKit view (`ImportListSplit`).
+final class ImportSplitNSView: NSView {
+    static var floorWidth: CGFloat { 410 }
+    static var idealWidth: CGFloat { 420 }
+    static var ceilingWidth: CGFloat { 460 }
+
+    override var isFlipped: Bool { true }
+
+    var paneFloor: CGFloat = 0 {
+        didSet { needsLayout = true }
+    }
+
+    private let list = NSHostingView<AnyView>.fixed()
+    private let hairline = NSHostingView<AnyView>.fixed()
+    private let pane = NSHostingView<AnyView>.fixed()
+    private let grip = ImportSplitGrip()
+    /// The list's width the divider gave it, before the bounds clamp it.
+    private var listWidth = ImportSplitNSView.idealWidth
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        // The accessibility tree reads the list, then the pane.
+        for part in [list, hairline, pane, grip] {
+            addSubview(part)
+        }
+        grip.split = self
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    /// Takes what the two sides draw next.
+    func take(list: AnyView, pane: AnyView, hosted: HostedEnvironment) {
+        self.list.rootView = hosted.install(on: list)
+        self.pane.rootView = hosted.install(on: pane)
+        hairline.rootView = hosted.install(
+            on: AnyView(MacHairline(axis: .vertical))
+        )
+        needsLayout = true
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        needsLayout = true
+    }
+
+    /// `width` between the floor and the ceiling that `total` leaves.
     private func clamped(_ width: CGFloat, in total: CGFloat) -> CGFloat {
         let ceiling = max(
             Self.floorWidth,
@@ -46,34 +103,71 @@ struct ImportListSplit<List: View, Pane: View>: View {
         return min(max(width, Self.floorWidth), ceiling)
     }
 
-    /// A hairline after the list, outside its width as the board's border is,
-    /// with a wider strip that takes the drag and shows the resize cursor.
-    private func divider(width: CGFloat, in total: CGFloat) -> some View {
-        MacHairline(axis: .vertical)
-            .overlay {
-                Color.clear
-                    .frame(width: ThemeSpace.inline * 2)
-                    .contentShape(Rectangle())
-                    .onHover { inside in
-                        if inside {
-                            NSCursor.resizeLeftRight.push()
-                        }
-                        else {
-                            NSCursor.pop()
-                        }
-                    }
-                    .gesture(
-                        DragGesture(coordinateSpace: .global)
-                            .onChanged { drag in
-                                let start = widthAtDragStart ?? width
-                                widthAtDragStart = start
-                                listWidth = clamped(
-                                    start + drag.translation.width,
-                                    in: total
-                                )
-                            }
-                            .onEnded { _ in widthAtDragStart = nil }
-                    )
-            }
+    override func layout() {
+        super.layout()
+        let width = clamped(listWidth, in: bounds.width)
+        let height = bounds.height
+        let line = ThemeSpace.hairline
+        list.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        // The hairline stands after the list, outside its width as the
+        // board's border is, and the grip's wider strip takes the drag.
+        hairline.frame = CGRect(x: width, y: 0, width: line, height: height)
+        let grabWidth = ThemeSpace.inline * 2
+        grip.frame = CGRect(
+            x: width + (line - grabWidth) / 2,
+            y: 0,
+            width: grabWidth,
+            height: height
+        )
+        pane.frame = CGRect(
+            x: width + line,
+            y: 0,
+            width: max(0, bounds.width - width - line),
+            height: height
+        )
+        for part in [list, hairline, pane] {
+            part.layoutSubtreeIfNeeded()
+        }
     }
+
+    // MARK: The divider's drag
+
+    /// The list's width as the divider's drag began.
+    fileprivate func beginDrag() -> CGFloat {
+        clamped(listWidth, in: bounds.width)
+    }
+
+    /// Moves the divider to `width`.
+    fileprivate func drag(to width: CGFloat) {
+        listWidth = clamped(width, in: bounds.width)
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+}
+
+/// The strip over the divider that takes the drag and shows the resize
+/// cursor.
+private final class ImportSplitGrip: NSView {
+    weak var split: ImportSplitNSView?
+    private var widthAtStart: CGFloat = 0
+    private var pointerAtStart: CGFloat = 0
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .resizeLeftRight)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        widthAtStart = split?.beginDrag() ?? 0
+        pointerAtStart = event.locationInWindow.x
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        split?
+            .drag(
+                to: widthAtStart + event.locationInWindow.x - pointerAtStart
+            )
+    }
+
+    override func accessibilityRole() -> NSAccessibility.Role? { nil }
+    override func isAccessibilityElement() -> Bool { false }
 }

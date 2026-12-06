@@ -47,10 +47,16 @@ enum AppHostedWindow {
     /// `view` inside the app's environment.
     static func installed(_ view: some View, in service: AppService) -> AnyView
     {
+        // A view the window hosts apart from its own tree draws with what
+        // the layer environment installs, as in the app's window.
         AnyView(
             service.installEnvironment(view)
                 .mainWindowPreviewEnvironment()
                 .windowBackground()
+                .layerEnvironment {
+                    service.installEnvironment($0)
+                        .mainWindowPreviewEnvironment()
+                }
         )
     }
 }
