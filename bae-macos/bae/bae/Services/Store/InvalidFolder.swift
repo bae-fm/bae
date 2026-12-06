@@ -9,8 +9,6 @@ struct InvalidFolder: Equatable {
     var imageRead: BridgeCandidateImages?
     var fileRead: BridgeInvalidCandidateFiles?
 
-    var candidate: BridgeInvalidCandidate { head }
-
     /// The folder's images, in the folder's order.
     var images: [BridgeMappingImage] { imageRead?.images ?? [] }
 

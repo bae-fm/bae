@@ -44,7 +44,7 @@ extension MacImportWindow {
                 InvalidCandidatePane(
                     detail: invalid,
                     mappingActions: ImportMappingFlow.actions(
-                        key: invalid.candidate.candidateKey,
+                        key: invalid.head.candidateKey,
                         services: mappingServices
                     ),
                     onNavigateToPlacement: {

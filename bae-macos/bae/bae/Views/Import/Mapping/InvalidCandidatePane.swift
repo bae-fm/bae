@@ -11,7 +11,7 @@ struct InvalidCandidatePane: View {
     let mappingActions: ImportMappingActions
     let onNavigateToPlacement: () -> Void
 
-    private var invalid: BridgeInvalidCandidate { detail.candidate }
+    private var invalid: BridgeInvalidCandidate { detail.head }
 
     var body: some View {
         ScrollView {

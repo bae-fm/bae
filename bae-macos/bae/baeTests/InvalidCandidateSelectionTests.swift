@@ -80,7 +80,7 @@ struct InvalidCandidateSelectionTests {
         #expect(reads.store.selectedInvalidCandidates[secondKey] == nil)
         #expect(
             reads.store.invalidCandidateShown(whileSelecting: secondKey)?
-                .candidate
+                .head
                 == Self.first,
             "the pane keeps drawing the folder it showed"
         )
@@ -120,5 +120,29 @@ struct InvalidCandidateSelectionTests {
         }
         #expect(reads.store.selectedInvalidCandidates[key]?.head == Self.first)
         #expect(reads.store.selectedInvalidCandidates[key]?.imageRead == nil)
+    }
+
+    /// A folder that stops failing validation has no head. When it fails
+    /// again under the same key, its later values reach the pane.
+    @Test("a folder that fails again under its key is drawn again")
+    func aFolderThatFailsAgainIsDrawnAgain() async throws {
+        let reads = Reads()
+        let observation = reads.observation()
+        let key = Self.first.candidateKey
+        observation.selectionChanged(key: key)
+        reads.head.emit(id: key, value: Self.first)
+        reads.images.emit(id: key, value: nil)
+        reads.files.emit(id: key, value: nil)
+        try await Wait.until {
+            reads.store.selectedInvalidCandidates[key] != nil
+        }
+
+        reads.head.emit(id: key, value: nil)
+        try await Wait.until { reads.head.asks() >= 3 }
+        reads.head.emit(id: key, value: Self.second)
+        try await Wait.until {
+            reads.store.selectedInvalidCandidates[key]?.head == Self.second
+        }
+        #expect(reads.store.selectedInvalidCandidates[key]?.head == Self.second)
     }
 }

@@ -407,17 +407,32 @@ final class InvalidCandidateSelectionObservation {
         }
     }
 
-    /// What the reads of the selected key have returned so far; a folder
-    /// with no images, or no other files, answers with no value.
+    /// What a read of the selected key has returned so far: nothing yet, or
+    /// its first answer, which is no value for a folder with none of what the
+    /// read returns.
+    private enum Arrival<Value> {
+        case pending
+        case returned(Value?)
+
+        var value: Value? {
+            if case .returned(let value) = self { return value }
+            return nil
+        }
+
+        var hasReturned: Bool {
+            if case .returned = self { return true }
+            return false
+        }
+    }
+
+    /// What the reads of the selected key have returned so far.
     private struct FirstValues {
         var head: BridgeInvalidCandidate?
-        var images: BridgeCandidateImages?
-        var files: BridgeInvalidCandidateFiles?
-        var imagesReturned = false
-        var filesReturned = false
+        var images = Arrival<BridgeCandidateImages>.pending
+        var files = Arrival<BridgeInvalidCandidateFiles>.pending
 
         var isWhole: Bool {
-            head != nil && imagesReturned && filesReturned
+            head != nil && images.hasReturned && files.hasReturned
         }
     }
 
@@ -502,11 +517,9 @@ final class InvalidCandidateSelectionObservation {
 
     /// A key whose folder no longer fails has no head; the selection then
     /// reads it as the candidate it became, and the pane draws nothing here.
+    /// The folder shown stays as it was for when it fails again.
     private func deliverHead(_ head: BridgeInvalidCandidate?, key: Data) {
-        guard let head else {
-            importStore.selectedInvalidCandidates.removeValue(forKey: key)
-            return
-        }
+        guard let head else { return }
         switch phase {
         case .shown(key):
             importStore.applyInvalidHead(key: key, head: head)
@@ -524,8 +537,7 @@ final class InvalidCandidateSelectionObservation {
         case .shown(key):
             importStore.applyInvalidImages(key: key, images: images)
         case .arriving(key, var first):
-            first.images = images
-            first.imagesReturned = true
+            first.images = .returned(images)
             phase = .arriving(key: key, first: first)
             showIfWhole(key: key)
         case .arriving, .shown, .nothing:
@@ -539,8 +551,7 @@ final class InvalidCandidateSelectionObservation {
         case .shown(key):
             importStore.applyInvalidFiles(key: key, files: files)
         case .arriving(key, var first):
-            first.files = files
-            first.filesReturned = true
+            first.files = .returned(files)
             phase = .arriving(key: key, first: first)
             showIfWhole(key: key)
         case .arriving, .shown, .nothing:
@@ -558,8 +569,8 @@ final class InvalidCandidateSelectionObservation {
             key: key,
             folder: InvalidFolder(
                 head: head,
-                imageRead: first.images,
-                fileRead: first.files
+                imageRead: first.images.value,
+                fileRead: first.files.value
             )
         )
         phase = .shown(key: key)
