@@ -19,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The gallery's motions, such as a swipe down, are read where the view lays out or draws, not in composition. */
+/** The gallery's motions, a swipe down and a tile's pulse, are read where the view lays out or draws, not in composition. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class GalleryMotionTest {
@@ -30,21 +30,30 @@ class GalleryMotionTest {
 
     private var dismissed = 0
 
-    private fun open() {
+    /** The gallery open; [clockStopped] holds the test clock before it opens, since a test that runs the clock itself is the one that lets infinite animations run. */
+    private fun open(
+        never: Set<String> = emptySet(),
+        clockStopped: Boolean = false,
+    ) {
+        if (clockStopped) compose.mainClock.autoAdvance = false
         compose.setContent {
             // Read here, so that a change of it recomposes: the control that shows the count sees a recomposition.
             outside.intValue
             GalleryScene(
-                store = galleryStore("Your files:front.jpg"),
+                store = galleryStore("Your files:front.jpg", never = never),
                 read = LiveValue.Current(boardGallery("Your files:front.jpg,back.jpg")),
                 onDismiss = { dismissed++ },
             )
         }
-        compose.waitForIdle()
+        settle(clockStopped)
         val before = recompositionCount()
         outside.intValue++
-        compose.waitForIdle()
+        settle(clockStopped)
         assertTrue("the count sees a recomposition", recompositionCount() > before)
+    }
+
+    private fun settle(clockStopped: Boolean) {
+        if (clockStopped) compose.mainClock.advanceTimeBy(100) else compose.waitForIdle()
     }
 
     @Test
@@ -61,5 +70,14 @@ class GalleryMotionTest {
         compose.onRoot().performTouchInput { up() }
         // The swipe went far enough to close the gallery, so every step of it reached the view.
         assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun aLoadingTilesPulseDrawsWithoutRecomposing() {
+        open(never = setOf("Your files:back.jpg"), clockStopped = true)
+        val before = recompositionCount()
+
+        repeat(10) { compose.mainClock.advanceTimeBy(100) }
+        assertEquals(before, recompositionCount())
     }
 }

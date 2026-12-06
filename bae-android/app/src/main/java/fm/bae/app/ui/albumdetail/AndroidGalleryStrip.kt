@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -37,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -207,7 +207,8 @@ private fun GalleryThumbnail(
 /** The grey tile standing in for a picture, pulsing while the picture downloads. */
 @Composable
 private fun LoadingTile(pulses: Boolean) {
-    val alpha =
+    // The pulse is read where the tile draws, so each frame of it redraws the tile and composes nothing.
+    val pulse =
         if (pulses) {
             rememberInfiniteTransition(label = "gallery thumbnail")
                 .animateFloat(
@@ -215,9 +216,16 @@ private fun LoadingTile(pulses: Boolean) {
                     targetValue = PULSE_LOW,
                     animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
                     label = "pulse",
-                ).value
+                )
         } else {
-            1f
+            null
         }
-    Box(modifier = Modifier.fillMaxSize().alpha(alpha).background(BaeTheme.colors.onFill.copy(alpha = TILE_SHARE)))
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = pulse?.value ?: 1f
+                }.background(BaeTheme.colors.onFill.copy(alpha = TILE_SHARE)),
+    )
 }
