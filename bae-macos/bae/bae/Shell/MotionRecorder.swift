@@ -54,6 +54,18 @@
         private var storedFrames: [Frame] = []
         @ObservationIgnored
         private var storedTitles: [String: String] = [:]
+        @ObservationIgnored
+        private var storedWork: [Work: Int] = [:]
+
+        /// Work in SwiftUI that a test counts, to learn that a change of the
+        /// window's size reached no SwiftUI view.
+        enum Work: Hashable {
+            /// The main window gave its hosting views new roots.
+            case windowRoots
+            /// The album grid's SwiftUI view gave its AppKit view new input,
+            /// as it does each time the grid's body runs.
+            case gridInput
+        }
 
         /// The layout passes of the album grid so far, in order.
         var passes: [Pass] {
@@ -151,6 +163,17 @@
         func title(_ title: String, ofAlbum albumId: String) {
             guard storedTitles[albumId] != title else { return }
             withMutation(keyPath: \.titles) { storedTitles[albumId] = title }
+        }
+
+        /// Records that the window did `work` once. A test reads the counts
+        /// once the work is over, so no read observes them.
+        func did(_ work: Work) {
+            storedWork[work, default: 0] += 1
+        }
+
+        /// How many times the window has done `work`.
+        func count(of work: Work) -> Int {
+            storedWork[work] ?? 0
         }
 
         /// Records that the app announced `event`.

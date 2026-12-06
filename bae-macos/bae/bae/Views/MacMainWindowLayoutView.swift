@@ -176,6 +176,9 @@ final class MacMainWindowLayoutView: NSView {
         )
         if appliedContentRest != .some(rest) {
             appliedContentRest = .some(rest)
+            #if DEBUG
+                recorder?.did(.windowRoots)
+            #endif
             titleBar.rootView = root(parts.titleBar)
             content.rootView = root(
                 parts.content.environment(\.mainContentRest, rest)

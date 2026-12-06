@@ -17,6 +17,9 @@ struct AlbumGridView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: AlbumGridNSView, context: Context) {
+        #if DEBUG
+            context.environment.motionRecorder?.did(.gridInput)
+        #endif
         view.scrollView.onEscape = input.onEscape
         view.document.recorder = context.environment.motionRecorder
         view.take(input, hosted: context.environment.hostedEnvironment)
