@@ -75,19 +75,15 @@ struct AddToPlaylistSheet: View, Identifiable {
                 )
                 .padding(.horizontal, ThemeSpace.edge)
             case .read(let targets):
-                // The container stacks its content in a ZStack, so the rows
-                // stack in a column of their own.
-                VStack(spacing: 0) {
-                    ForEach(targets.playlists, id: \.id) { playlist in
-                        IosLibraryRow(
-                            title: playlist.name,
-                            subtitle: FactList.joined([
-                                playlist.trackCount.localizedLine, playlist.sharing.label,
-                            ]),
-                            art: .playlist(playlist.cover)
-                        ) {
-                            add(to: playlist.id)
-                        }
+                ForEach(targets.playlists, id: \.id) { playlist in
+                    IosLibraryRow(
+                        title: playlist.name,
+                        subtitle: FactList.joined([
+                            playlist.trackCount.localizedLine, playlist.sharing.label,
+                        ]),
+                        art: .playlist(playlist.cover)
+                    ) {
+                        add(to: playlist.id)
                     }
                 }
             }
