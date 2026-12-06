@@ -194,23 +194,35 @@ extension ShotScene {
         findOnlineScene(
             "mac.component.find-online.set-aside-closed",
             height: 305,
-            state: setAsideState(narrowedOutCount: 3)
+            state: try PreviewData.searchStatePressingBoard(
+                setAsideEurope: true,
+                narrowedOutCount: 3
+            )
         ),
         findOnlineScene(
             "mac.component.find-online.set-aside-shown",
             height: 335,
-            state: setAsideState(narrowedOutCount: 1),
+            state: try PreviewData.searchStatePressingBoard(
+                setAsideEurope: true,
+                narrowedOutCount: 1
+            ),
             showsNarrowedOut: true
         ),
         findOnlineScene(
             "mac.component.find-online.sole-match-no-tracks",
             height: 303,
-            state: PreviewData.searchStateSoleUnchecked
+            state: try PreviewData.searchStatePressingBoard(
+                setAsideEurope: false,
+                folderCheck: .sourceTracksUnknown
+            )
         ),
         findOnlineScene(
             "mac.component.find-online.sole-match-being-read",
             height: 287,
-            state: PreviewData.searchStateReadingPick
+            state: try PreviewData.searchStatePressingBoard(
+                setAsideEurope: false,
+                usIsBeingRead: true
+            )
         ),
         findOnlineScene(
             "mac.component.find-online.search-reading-artwork",
@@ -232,25 +244,6 @@ extension ShotScene {
         ),
     ]
 
-    /// One album with a pressing offered and one set aside, as the set-aside
-    /// boards draw it.
-    private static func setAsideState(
-        narrowedOutCount: UInt32
-    ) -> ImportSearchState {
-        PreviewData.searchState(
-            identifyState: .found(
-                run: PreviewData.identifyRunFound,
-                trackCount: 11,
-                narrowedOutCount: narrowedOutCount,
-                folderCheck: nil,
-                offersSharedAlbum: false
-            ),
-            groups: [PreviewData.searchGroupExactWithSetAside],
-            agreements: PreviewData.searchAgreementsExact,
-            signals: PreviewData.settledSignals
-        )
-    }
-
     /// Both catalogs did not answer.
     private static let failureLines = BridgeFailureLines(
         all: [
@@ -264,7 +257,7 @@ extension ShotScene {
     private static func findOnlineScene(
         _ id: String,
         height: CGFloat,
-        state: ImportSearchState,
+        state: @autoclosure @escaping () throws -> ImportSearchState,
         openSection: FindOnlineSection = .automatic,
         showsNarrowedOut: Bool = false
     ) -> ShotScene {
@@ -276,7 +269,7 @@ extension ShotScene {
         ) {
             findOnline(
                 height: height,
-                state: state,
+                state: try state(),
                 showsDiscogsBar: false,
                 openSection: openSection,
                 showsNarrowedOut: showsNarrowedOut
