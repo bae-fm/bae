@@ -25,6 +25,7 @@ import uniffi.bae_bridge.BridgeGalleryItem
 import uniffi.bae_bridge.BridgeImportDestination
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgeLookupCatalogSetting
@@ -367,6 +368,14 @@ object BridgeFixtures {
         kind: BridgeRendererKind = BridgeRendererKind.CAST,
     ): BridgeCastReceiver =
         BridgeCastReceiver(id = id, name = name, kind = kind, model = null, address = "192.168.1.40", takesVolume = true)
+
+    /** The picker's rows: [casting] first when there is one, then [found]. */
+    fun listedReceivers(
+        casting: BridgeCastReceiver? = null,
+        found: List<BridgeCastReceiver> = emptyList(),
+    ): List<BridgeListedCastReceiver> =
+        listOfNotNull(casting?.let { BridgeListedCastReceiver(receiver = it, isCasting = true) }) +
+            found.map { BridgeListedCastReceiver(receiver = it, isCasting = false) }
 
     fun library(
         id: String,

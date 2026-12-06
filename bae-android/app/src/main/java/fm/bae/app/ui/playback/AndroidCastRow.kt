@@ -36,7 +36,7 @@ import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeRendererKind
 
 /** Where a row's receiver stands in the list, and what the row offers. */
@@ -251,29 +251,26 @@ internal fun CastReceiverDetailsRows(receiver: BridgeCastReceiver) {
 @Composable
 internal fun CastReceiverRows(
     place: CastReceiverPlace,
-    receivers: BridgeCastReceiverList,
+    receivers: List<BridgeListedCastReceiver>,
     connecting: CastStart.Connecting?,
     onCast: (BridgeCastReceiver) -> Unit,
     onDisconnect: () -> Unit,
     looking: String,
 ) {
-    if (receivers.isEmpty) {
+    if (receivers.isEmpty()) {
         WaitingRow(text = looking)
     } else {
-        receivers.casting?.let { casting ->
+        receivers.forEach { listed ->
             AndroidCastRow(
-                receiver = casting,
-                role = CastReceiverRole.Casting(onDisconnect),
+                receiver = listed.receiver,
+                role =
+                    if (listed.isCasting) {
+                        CastReceiverRole.Casting(onDisconnect)
+                    } else {
+                        CastReceiverRole.Found { onCast(listed.receiver) }
+                    },
                 place = place,
-                wait = connecting.waitOn(casting),
-            )
-        }
-        receivers.found.forEach { receiver ->
-            AndroidCastRow(
-                receiver = receiver,
-                role = CastReceiverRole.Found { onCast(receiver) },
-                place = place,
-                wait = connecting.waitOn(receiver),
+                wait = connecting.waitOn(listed.receiver),
             )
         }
     }

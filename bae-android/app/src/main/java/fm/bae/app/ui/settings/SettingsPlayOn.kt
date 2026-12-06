@@ -25,8 +25,8 @@ import fm.bae.app.ui.playback.CastReceiverPlace
 import fm.bae.app.ui.playback.CastReceiverRows
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
+import uniffi.bae_bridge.BridgeListedCastReceiver
 
 /** What flipping the Play on other devices switch should do. */
 sealed interface CastToggleAction {
@@ -61,7 +61,7 @@ fun castToggleAction(
 @Composable
 internal fun SettingsPlayOn(
     enabled: Boolean,
-    receivers: () -> BridgeCastReceiverList,
+    receivers: () -> List<BridgeListedCastReceiver>,
     connecting: () -> CastStart.Connecting?,
     transcodeFormat: BridgeCastTranscodeFormat,
     onEnabledChange: (Boolean) -> Unit,

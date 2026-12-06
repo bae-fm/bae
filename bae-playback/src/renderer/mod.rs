@@ -27,7 +27,7 @@ pub use channel::{
 };
 pub use format::{RendererFlavor, RendererStreamFormat, TRANSCODE_BITRATE_KBPS};
 pub use media_source::{CoverUrlProvider, MediaUrlProvider, RendererMediaSource, ServedTrack};
-pub use picker::{CastPicker, CastReceiverList};
+pub use picker::{CastPicker, ListedReceiver};
 pub use receiver::{CastReceiver, RendererKind};
 pub use session::{EventCallback, RendererSession, RendererSessionEvent, SessionId, StatusSink};
 

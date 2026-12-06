@@ -30,7 +30,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
+import uniffi.bae_bridge.BridgeListedCastReceiver
 
 /** The now-playing bar's Play on control, absent when Play on other devices is turned off. */
 @Composable
@@ -117,7 +117,7 @@ internal fun castPickerHeading(): AndroidSheetHeading = AndroidSheetHeading(stri
 /** The Play on picker's notices and receivers, using the current cast state. */
 @Composable
 internal fun CastPickerContent(
-    receivers: BridgeCastReceiverList,
+    receivers: List<BridgeListedCastReceiver>,
     attemptState: CastStart.AttemptState?,
     endedFailure: DisplayError?,
     onCast: (BridgeCastReceiver) -> Unit,

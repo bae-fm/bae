@@ -26,9 +26,16 @@ fn cast_to(receiver: &CastReceiver) -> PlaybackChange {
     PlaybackChange::Remote(RemotePlayback::On(receiver.clone()))
 }
 
-/// A list with nothing cast to.
-fn found(found: Vec<CastReceiver>) -> CastReceiverList {
-    CastReceiverList { is_empty: found.is_empty(), casting: None, found }
+/// The rows of a list with nothing cast to.
+fn found(found: Vec<CastReceiver>) -> Vec<ListedReceiver> {
+    found.into_iter().map(|receiver| ListedReceiver { receiver, is_casting: false }).collect()
+}
+
+/// The rows of a list that casts to `casting`, then lists `rest`.
+fn casting_then(casting: CastReceiver, rest: Vec<CastReceiver>) -> Vec<ListedReceiver> {
+    let mut rows = vec![ListedReceiver { receiver: casting, is_casting: true }];
+    rows.extend(found(rest));
+    rows
 }
 
 /// A write replaces the whole list; the list reads by name, then id.
@@ -80,13 +87,10 @@ async fn model_address_and_volume_read_back() {
     assert_eq!(picker.receivers().await.unwrap(), found(vec![bare.clone(), modelled.clone()]));
 
     PlaybackNowRow::new(db).apply(&cast_to(&modelled)).await.unwrap();
-    assert_eq!(
-        picker.receivers().await.unwrap(),
-        CastReceiverList { casting: Some(modelled), found: vec![bare], is_empty: false }
-    );
+    assert_eq!(picker.receivers().await.unwrap(), casting_then(modelled, vec![bare]));
 }
 
-/// The receiver playback is cast to is listed apart, with the kind playback
+/// The receiver playback is cast to is listed first, with the kind playback
 /// names it by, whether or not the last search found it; a search
 /// that finds it lists it once. Once playback leaves it, only what discovery
 /// found is listed.
@@ -101,11 +105,7 @@ async fn the_receiver_cast_to_comes_first_even_before_discovery_finds_it() {
     picker.show(vec![kitchen.clone(), den.clone()]).await.unwrap();
 
     playback.apply(&cast_to(&living_room)).await.unwrap();
-    let casting = CastReceiverList {
-        casting: Some(living_room.clone()),
-        found: vec![den.clone(), kitchen.clone()],
-        is_empty: false,
-    };
+    let casting = casting_then(living_room.clone(), vec![den.clone(), kitchen.clone()]);
     assert_eq!(picker.receivers().await.unwrap(), casting);
 
     picker.show(vec![kitchen.clone(), living_room, den.clone()]).await.unwrap();
@@ -119,7 +119,7 @@ async fn the_receiver_cast_to_comes_first_even_before_discovery_finds_it() {
 }
 
 /// The followed list's next value.
-async fn next(listed: &mut coven::LiveQuery<CastReceiverList, DbError>) -> CastReceiverList {
+async fn next(listed: &mut coven::LiveQuery<Vec<ListedReceiver>, DbError>) -> Vec<ListedReceiver> {
     tokio::time::timeout(HANG_GUARD, listed.next_inline())
         .await
         .expect("the list answers")
@@ -140,10 +140,7 @@ async fn the_followed_list_changes_as_playback_moves_to_a_receiver() {
 
     PlaybackNowRow::new(db).apply(&cast_to(&living_room)).await.unwrap();
 
-    assert_eq!(
-        next(&mut listed).await,
-        CastReceiverList { casting: Some(living_room), found: Vec::new(), is_empty: false }
-    );
+    assert_eq!(next(&mut listed).await, casting_then(living_room, Vec::new()));
 }
 
 /// Opening the library empties the list: no discovery outlives the process

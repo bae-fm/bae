@@ -165,7 +165,7 @@ extension ShotScene {
     /// `scrolled`.
     private static func playbackPage(
         castEnabled: Bool,
-        receivers: BridgeCastReceiverList? = nil,
+        receivers: [BridgeListedCastReceiver]? = nil,
         connecting: CastStart.Connecting? = nil,
         scrolled: Bool = false
     ) -> ShotStage {

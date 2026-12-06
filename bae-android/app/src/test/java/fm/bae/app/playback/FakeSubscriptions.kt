@@ -4,13 +4,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.BridgeAdminChanges
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
 import uniffi.bae_bridge.BridgePlaylistListing
@@ -49,9 +49,9 @@ internal class FakeKeyedValueStream : KeyedValueStream(NoHandle) {
 
 /** A cast receiver list nothing delivers: each pull waits until cancelled. */
 internal class FakeCastReceiversSubscription : CastReceiversSubscription(NoHandle) {
-    private val receivers = Channel<BridgeCastReceiverList>(Channel.UNLIMITED)
+    private val receivers = Channel<List<BridgeListedCastReceiver>>(Channel.UNLIMITED)
 
-    override suspend fun next(): BridgeCastReceiverList = receivers.receive()
+    override suspend fun next(): List<BridgeListedCastReceiver> = receivers.receive()
 
     override suspend fun cancel() {
         receivers.close(BridgeException.Cancelled())

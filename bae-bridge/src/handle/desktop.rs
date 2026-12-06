@@ -48,8 +48,8 @@ forward! {
 #[cfg(feature = "cast")]
 #[uniffi::export]
 impl AppHandle {
-    /// The receivers the cast picker lists, the cast-to receiver apart from
-    /// the rest, which are by name: the first list at once, then one after
+    /// The receivers the cast picker lists, the cast-to receiver first, then
+    /// the rest by name: the first list at once, then one after
     /// each change discovery finds or playback moving to or off a receiver.
     pub fn subscribe_cast_receivers(
         &self,

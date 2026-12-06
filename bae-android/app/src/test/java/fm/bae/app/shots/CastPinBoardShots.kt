@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
 import fm.bae.app.coreString
 import fm.bae.app.data.CastStart
@@ -16,7 +17,7 @@ import uniffi.bae_bridge.BridgeAirPlayCodeAsked
 import uniffi.bae_bridge.BridgeAirPlayCodeRefused
 import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeRendererKind
 
 /**
@@ -29,14 +30,9 @@ class CastPinBoardShots : BaeBoardShot() {
     private val kitchen = receiver("Kitchen", BridgeRendererKind.AIR_PLAY)
     private val den = receiver("Den receiver", BridgeRendererKind.DLNA)
 
-    private val receivers =
-        BridgeCastReceiverList(
-            casting = null,
-            found = listOf(livingRoom, kitchen, den),
-            isEmpty = false,
-        )
+    private val receivers = BridgeFixtures.listedReceivers(found = listOf(livingRoom, kitchen, den))
 
-    private val playingReceivers = receivers.copy(casting = livingRoom, found = listOf(kitchen, den))
+    private val playingReceivers = BridgeFixtures.listedReceivers(casting = livingRoom, found = listOf(kitchen, den))
 
     private val pin =
         BridgeAirPlayCodeRequest(
@@ -133,7 +129,7 @@ class CastPinBoardShots : BaeBoardShot() {
      */
     @Composable
     private fun Picker(
-        receivers: BridgeCastReceiverList = this.receivers,
+        receivers: List<BridgeListedCastReceiver> = this.receivers,
         attemptState: CastStart.AttemptState? = CastStart.Connecting(kitchen, ownerDeciding = false),
     ) {
         SheetScene(
@@ -141,7 +137,7 @@ class CastPinBoardShots : BaeBoardShot() {
             behind = {
                 PlayingLibraryScreen(
                     nowPlayingBar = {
-                        Bar(playing, castButton = { CastBarButton(casting = receivers.casting != null, onClick = {}) })
+                        Bar(playing, castButton = { CastBarButton(casting = receivers.any { it.isCasting }, onClick = {}) })
                     },
                 )
             },

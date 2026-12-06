@@ -6716,7 +6716,12 @@ Kitchen?", with no line under it.
 **The Play on picker.** The button that opens it is named "Play on…", and
 "Playing on Kitchen" while a receiver plays. The picker's header is "Play on".
 A list with no receiver says "No receivers found". The receiver playing says
-"Playing" in place of its kind.
+"Playing" in place of its kind. The picker's list is one live query, which the
+Playback settings' receivers share: it returns one row for each receiver, the
+one playback is cast to first and marked as that one, then every receiver
+discovery found, by name in the device's language, then id, and no rows when
+nothing is listed. Each app draws those rows as they come, and its empty state
+is the empty list.
 
 **Play on in the Playback settings.** Settings has no Casting section: the
 receivers sit in Playback, as a group under the pause and restore settings. The

@@ -429,19 +429,15 @@ pub struct BridgeCastReceiver {
     pub takes_volume: bool,
 }
 
-/// What the Play on picker and the Playback settings list: the receiver
-/// playback is on, then the rest discovery found, by name. One list, tagged by
-/// `kind`; the picker doesn't segregate by protocol. Mirrors
-/// `bae_playback::renderer::CastReceiverList`.
+/// A row of the Play on picker and the Playback settings: a receiver, with
+/// whether playback is cast to it. The list is in display order, the cast-to
+/// receiver first, then the rest by name, tagged by `kind`; the picker doesn't
+/// segregate by protocol. Mirrors `bae_playback::renderer::ListedReceiver`.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCastReceiverList {
-    /// The receiver playback is cast to; `None` while it plays elsewhere.
-    pub casting: Option<BridgeCastReceiver>,
-    /// The other receivers discovery found, by name.
-    pub found: Vec<BridgeCastReceiver>,
-    /// Whether the list holds no receiver, cast to or found. The apps show a
-    /// spinner while it does.
-    pub is_empty: bool,
+pub struct BridgeListedCastReceiver {
+    pub receiver: BridgeCastReceiver,
+    /// Whether playback is cast to this receiver.
+    pub is_casting: bool,
 }
 
 /// The protocol flavor of a receiver.
@@ -466,9 +462,9 @@ mirror_struct! {
 
 mirror_struct! {
     #[cfg(feature = "cast")]
-    BridgeCastReceiverList = bae_playback::renderer::CastReceiverList,
+    BridgeListedCastReceiver = bae_playback::renderer::ListedReceiver,
     from_core: pub(crate) fn,
-    fields: { casting: (opt BridgeCastReceiver), found: (each BridgeCastReceiver), is_empty },
+    fields: { receiver: (BridgeCastReceiver), is_casting },
 }
 
 /// A place that lists the receivers bae finds, and so asks it to browse.

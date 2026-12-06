@@ -304,12 +304,14 @@ impl ReleaseEditDraftSubscription {
 
 pulled_read! {
     #[cfg(feature = "cast")]
-    /// The receivers the cast picker lists, the cast-to receiver apart from
-    /// the rest, which are by name.
+    /// The receivers the cast picker lists, one row each: the cast-to
+    /// receiver first, then the rest by name. No rows when it lists nothing.
     CastReceiversSubscription:
-        LiveValues<bae_playback::renderer::CastReceiverList>
-            => crate::types::BridgeCastReceiverList,
-    converted by crate::types::BridgeCastReceiverList::from_core,
+        LiveValues<Vec<bae_playback::renderer::ListedReceiver>>
+            => Vec<crate::types::BridgeListedCastReceiver>,
+    converted by |receivers: Vec<bae_playback::renderer::ListedReceiver>| {
+        receivers.into_iter().map(crate::types::BridgeListedCastReceiver::from_core).collect()
+    },
     built by cast_receivers
 }
 

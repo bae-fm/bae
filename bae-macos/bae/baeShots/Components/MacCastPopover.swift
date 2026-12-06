@@ -59,6 +59,20 @@ extension ShotScene {
         castPopover("mac.component.cast-popover.no-receivers"),
     ]
 
+    /// The rows the picker lists: `casting` first when there is one, then
+    /// `found`.
+    static func listedReceivers(
+        casting: BridgeCastReceiver?,
+        found: [BridgeCastReceiver]
+    ) -> [BridgeListedCastReceiver] {
+        (casting.map {
+            [BridgeListedCastReceiver(receiver: $0, isCasting: true)]
+        } ?? [])
+            + found.map {
+                BridgeListedCastReceiver(receiver: $0, isCasting: false)
+            }
+    }
+
     private static func castPopover(
         _ id: String,
         casting: BridgeCastReceiver? = nil,
@@ -72,11 +86,7 @@ extension ShotScene {
             // the cell's end, which reaches 32 points past the wide column.
             MacPopoverInPlace(arrowSide: .bottom, arrowOffset: 130) {
                 MacCastPopover(
-                    receivers: BridgeCastReceiverList(
-                        casting: casting,
-                        found: found,
-                        isEmpty: casting == nil && found.isEmpty
-                    ),
+                    receivers: listedReceivers(casting: casting, found: found),
                     endedFailure: nil,
                     onDisconnect: {}
                 )

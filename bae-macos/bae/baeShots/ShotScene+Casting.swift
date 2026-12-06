@@ -149,7 +149,7 @@ extension ShotScene {
 
     /// Living Room playing, then Kitchen and the Den's UPnP receiver, as the
     /// owner-deciding boards list them.
-    private static let ownerDecidingReceivers = BridgeCastReceiverList(
+    private static let ownerDecidingReceivers = listedReceivers(
         casting: livingRoom,
         found: [
             kitchen,
@@ -161,8 +161,7 @@ extension ShotScene {
                 address: "192.168.1.57",
                 takesVolume: true
             ),
-        ],
-        isEmpty: false
+        ]
     )
 
     /// The Chromecast the owner-deciding boards play on.

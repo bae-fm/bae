@@ -6,26 +6,20 @@ import SwiftUI
 /// so on its row.
 struct MacCastRows: View {
     let place: MacCastRow.Place
-    let receivers: BridgeCastReceiverList
+    let receivers: [BridgeListedCastReceiver]
     let connecting: CastStart.Connecting?
     let onCast: (BridgeCastReceiver) -> Void
     let onDisconnect: () -> Void
 
     var body: some View {
-        if let casting = receivers.casting {
+        ForEach(receivers, id: \.receiver.id) { listed in
             MacCastRow(
-                receiver: casting,
-                role: .casting(onDisconnect: onDisconnect),
+                receiver: listed.receiver,
+                role: listed.isCasting
+                    ? .casting(onDisconnect: onDisconnect)
+                    : .found(onCast: { onCast(listed.receiver) }),
                 place: place,
-                wait: wait(on: casting)
-            )
-        }
-        ForEach(receivers.found, id: \.id) { receiver in
-            MacCastRow(
-                receiver: receiver,
-                role: .found(onCast: { onCast(receiver) }),
-                place: place,
-                wait: wait(on: receiver)
+                wait: wait(on: listed.receiver)
             )
         }
     }

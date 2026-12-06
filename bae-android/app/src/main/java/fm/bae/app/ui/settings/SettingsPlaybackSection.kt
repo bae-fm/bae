@@ -42,9 +42,9 @@ import fm.bae.app.ui.components.joinsTileAbove
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
 import uniffi.bae_bridge.BridgeConfig
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeSidePauseCountdown
 
@@ -136,7 +136,7 @@ internal fun AndroidSettingsPlayback(
     loudness: BridgeLoudness,
     restoreOnLaunch: Boolean,
     playOnEnabled: Boolean,
-    receivers: () -> BridgeCastReceiverList,
+    receivers: () -> List<BridgeListedCastReceiver>,
     connecting: () -> CastStart.Connecting?,
     transcodeFormat: BridgeCastTranscodeFormat,
     onBack: () -> Unit,

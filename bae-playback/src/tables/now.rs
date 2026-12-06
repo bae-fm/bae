@@ -95,22 +95,6 @@ coven::fragment!(
 "#
 );
 
-impl Casting {
-    /// The receiver playback is cast to. The table's CHECKs give a row that
-    /// casts every column of its receiver but the model.
-    pub(crate) fn into_receiver(self) -> Result<CastReceiver, DbError> {
-        StoredReceiver {
-            id: self.cast_receiver_id,
-            name: self.cast_receiver_name,
-            kind: self.cast_receiver_kind,
-            model: self.cast_receiver_model,
-            address: self.cast_receiver_address,
-            takes_volume: self.cast_receiver_takes_volume,
-        }
-        .read(&CAST_RECEIVER)
-    }
-}
-
 coven::fragment!(
     PreviewedWindow {
         previewed_state: String,

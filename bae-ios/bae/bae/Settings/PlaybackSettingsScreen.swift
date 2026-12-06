@@ -199,7 +199,7 @@ struct PlaybackSettingsScreen: View {
         Binding(
             get: { config.castEnabled },
             set: { enabled in
-                if !enabled, let casting = castStore.receivers.casting {
+                if !enabled, let casting = castStore.receivers.first(where: \.isCasting)?.receiver {
                     stopping = casting
                 }
                 else {
@@ -281,11 +281,11 @@ private struct PlaybackReceiverRows: View {
             if list.isEmpty {
                 IosCastRow(.looking(Text("Looking for receivers…")), end: end(nil))
             }
-            if let casting = list.casting {
-                IosCastRow(receiver(casting, active: true), end: end(casting))
-            }
-            ForEach(list.found, id: \.id) { found in
-                IosCastRow(receiver(found, active: false), end: end(found))
+            ForEach(list, id: \.receiver.id) { listed in
+                IosCastRow(
+                    receiver(listed.receiver, active: listed.isCasting),
+                    end: end(listed.receiver)
+                )
             }
         }
         .sheet(item: $details) { shown in

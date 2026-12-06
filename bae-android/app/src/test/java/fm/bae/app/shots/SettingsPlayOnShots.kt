@@ -13,8 +13,8 @@ import fm.bae.app.ui.playback.CastReceiverRole
 import fm.bae.app.ui.settings.AndroidSettingsPlayback
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeSidePauseCountdown
@@ -31,14 +31,14 @@ class SettingsPlayOnShots : BaeBoardShot() {
     fun androidSettingsPlaybackReceiversOwnerDeciding() =
         shot("android.settings.playback.receivers-owner-deciding") {
             val receivers = receivers()
-            ScreenScene { Playback(receivers, CastStart.Connecting(receivers.found.first(), ownerDeciding = true)) }
+            ScreenScene { Playback(receivers, CastStart.Connecting(receivers[1].receiver, ownerDeciding = true)) }
         }
 
     /** The search before the first receiver answers. */
     @Test
     fun androidSettingsPlaybackReceiversLooking() =
         shot("android.settings.playback.receivers-looking") {
-            ScreenScene { Playback(BridgeCastReceiverList(casting = null, found = emptyList(), isEmpty = true)) }
+            ScreenScene { Playback(emptyList()) }
         }
 
     /** The ⋮ menu of the receiver playing, open over the Playback page: Details and Disconnect. */
@@ -59,7 +59,7 @@ class SettingsPlayOnShots : BaeBoardShot() {
     @Test
     fun androidSettingsPlaybackReceiverDetails() =
         shot("android.settings.playback.receiver-details") {
-            val playing = checkNotNull(receivers().casting)
+            val playing = receivers().single { it.isCasting }.receiver
             SheetScene(AndroidSheetHeading(playing.name), behind = { Playback(receivers()) }) {
                 CastReceiverDetailsRows(playing)
             }
@@ -72,7 +72,7 @@ class SettingsPlayOnShots : BaeBoardShot() {
  */
 @Composable
 private fun Playback(
-    receivers: BridgeCastReceiverList,
+    receivers: List<BridgeListedCastReceiver>,
     connecting: CastStart.Connecting? = null,
 ) = AndroidSettingsPlayback(
     pauseBetweenSides = true,
@@ -96,14 +96,19 @@ private fun Playback(
 
 /** Living Room playing, then the rest as core lists them. */
 private fun receivers() =
-    BridgeCastReceiverList(
-        casting = BridgeCastReceiver("cast-living-room", "Living Room", BridgeRendererKind.CAST, "Google Nest Audio", "192.168.1.42", true),
-        found =
-            listOf(
-                BridgeCastReceiver("cast-kitchen", "Kitchen", BridgeRendererKind.AIR_PLAY, "HomePod mini", "192.168.1.63", true),
-                BridgeCastReceiver("cast-den", "Den receiver", BridgeRendererKind.DLNA, null, "192.168.1.57", true),
-            ),
-        isEmpty = false,
+    listOf(
+        BridgeListedCastReceiver(
+            BridgeCastReceiver("cast-living-room", "Living Room", BridgeRendererKind.CAST, "Google Nest Audio", "192.168.1.42", true),
+            isCasting = true,
+        ),
+        BridgeListedCastReceiver(
+            BridgeCastReceiver("cast-kitchen", "Kitchen", BridgeRendererKind.AIR_PLAY, "HomePod mini", "192.168.1.63", true),
+            isCasting = false,
+        ),
+        BridgeListedCastReceiver(
+            BridgeCastReceiver("cast-den", "Den receiver", BridgeRendererKind.DLNA, null, "192.168.1.57", true),
+            isCasting = false,
+        ),
     )
 
 /** Where the board opens the menu: under the ⋮ of the receiver playing. */

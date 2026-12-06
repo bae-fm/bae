@@ -5,16 +5,12 @@ import Observation
 /// a renderer, or back here after a renderer's link was lost) and the
 /// receivers the picker lists. Retained playback values drive the status,
 /// including receiver-side ends; the receivers' value stream drives the list,
-/// the one cast to apart from the rest.
+/// the one cast to first.
 @MainActor
 @Observable
 public final class CastStore {
     public var status: BridgeRemotePlayback = .local
-    public var receivers = BridgeCastReceiverList(
-        casting: nil,
-        found: [],
-        isEmpty: true
-    )
+    public var receivers: [BridgeListedCastReceiver] = []
 
     public init() {}
 

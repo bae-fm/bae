@@ -17,11 +17,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(
-                receivers: BridgeCastReceiverList(
-                    casting: nil,
-                    found: [],
-                    isEmpty: true
-                ),
+                receivers: [],
                 playsOnOtherDevices: false
             ) { $0 }
         },
@@ -38,11 +34,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             playbackStage(
-                receivers: BridgeCastReceiverList(
-                    casting: nil,
-                    found: [],
-                    isEmpty: true
-                )
+                receivers: []
             ) { $0 }
         },
         ShotScene(
@@ -54,7 +46,7 @@ extension ShotScene {
                 receivers: foundReceivers,
                 start: CastStart.drawn(
                     connecting: CastStart.Connecting(
-                        receiver: foundReceivers.found[0],
+                        receiver: foundReceivers[1].receiver,
                         ownerDeciding: true
                     )
                 )
@@ -104,7 +96,7 @@ extension ShotScene {
     )
 
     /// The receivers the boards list: Living Room playing, then the rest.
-    private static let foundReceivers = BridgeCastReceiverList(
+    private static let foundReceivers = listedReceivers(
         casting: livingRoom,
         found: [
             BridgeCastReceiver(
@@ -123,8 +115,7 @@ extension ShotScene {
                 address: "192.168.1.57",
                 takesVolume: true
             ),
-        ],
-        isEmpty: false
+        ]
     )
 
     /// The Playback pane with pausing between sides on and restoring on
@@ -132,14 +123,14 @@ extension ShotScene {
     /// is false, as the boards draw it, with `start`'s cast connecting.
     /// `over` lays what a board adds over the window.
     private static func playbackStage<Over: View>(
-        receivers: BridgeCastReceiverList,
+        receivers: [BridgeListedCastReceiver],
         playsOnOtherDevices: Bool = true,
         start: CastStart = .stub(),
         over: @MainActor (AnyView) -> Over
     ) -> ShotStage {
         let castStore = CastStore()
         castStore.receivers = receivers
-        if let device = receivers.casting {
+        if let device = receivers.first(where: \.isCasting)?.receiver {
             castStore.applyStatus(.on(device: device))
         }
         guard

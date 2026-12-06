@@ -19,7 +19,6 @@ import fm.bae.app.ui.settings.AndroidSettingsTransfers
 import fm.bae.app.ui.settings.LoudnessChoices
 import fm.bae.app.ui.settings.SettingsSummaries
 import org.junit.Test
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
 import uniffi.bae_bridge.BridgeLoudness
 import uniffi.bae_bridge.BridgeSidePauseCountdown
@@ -67,7 +66,7 @@ class SettingsPageShots : BaeBoardShot() {
                     loudness = BridgeLoudness.ALBUM,
                     restoreOnLaunch = true,
                     playOnEnabled = false,
-                    receivers = { BridgeCastReceiverList(casting = null, found = emptyList(), isEmpty = true) },
+                    receivers = { emptyList() },
                     connecting = { null },
                     transcodeFormat = BridgeCastTranscodeFormat.MP3,
                     onBack = {},

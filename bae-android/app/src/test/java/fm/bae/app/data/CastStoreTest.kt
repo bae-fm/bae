@@ -12,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeRemotePlayback
 import uniffi.bae_bridge.BridgeRendererKind
 
@@ -76,27 +75,30 @@ class CastStoreTest {
     @Test
     fun receiversSurfaceTheLatestList() {
         val store = CastStore()
-        assertTrue(store.receivers.value.isEmpty)
+        assertTrue(store.receivers.value.isEmpty())
 
         store.setReceivers(
-            BridgeCastReceiverList(
+            BridgeFixtures.listedReceivers(
                 casting = device,
                 found =
                     listOf(
                         BridgeFixtures.castReceiver(id = "cast-1", name = "Kitchen"),
                         BridgeFixtures.castReceiver(id = "cast-3", name = "Study"),
                     ),
-                isEmpty = false,
             ),
         )
-        assertEquals(device, store.receivers.value.casting)
         assertEquals(
-            listOf("Kitchen", "Study"),
-            store.receivers.value.found
-                .map { it.name },
+            device,
+            store.receivers.value
+                .single { it.isCasting }
+                .receiver,
+        )
+        assertEquals(
+            listOf("Speaker Name", "Kitchen", "Study"),
+            store.receivers.value.map { it.receiver.name },
         )
 
-        store.setReceivers(BridgeCastReceiverList(casting = null, found = emptyList(), isEmpty = true))
-        assertTrue(store.receivers.value.isEmpty)
+        store.setReceivers(emptyList())
+        assertTrue(store.receivers.value.isEmpty())
     }
 }

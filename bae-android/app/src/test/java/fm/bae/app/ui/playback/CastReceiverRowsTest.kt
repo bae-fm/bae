@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.data.CastStart
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
@@ -22,7 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeRendererKind
 
 /** One row per receiver, wherever receivers are listed: the one cast to says so and offers Disconnect, the rest cast on a tap. */
@@ -51,11 +52,10 @@ class CastReceiverRowsTest {
             takesVolume = true,
         )
 
-    private fun found(vararg receivers: BridgeCastReceiver) =
-        BridgeCastReceiverList(casting = null, found = receivers.toList(), isEmpty = receivers.isEmpty())
+    private fun found(vararg receivers: BridgeCastReceiver) = BridgeFixtures.listedReceivers(found = receivers.toList())
 
     private fun setRows(
-        receivers: BridgeCastReceiverList,
+        receivers: List<BridgeListedCastReceiver>,
         connecting: CastStart.Connecting? = null,
         place: CastReceiverPlace = CastReceiverPlace.PICKER,
         onDisconnect: () -> Unit = {},
@@ -79,7 +79,7 @@ class CastReceiverRowsTest {
 
     @Test
     fun theReceiverPlayingSaysPlayingAndOffersDisconnect() {
-        setRows(BridgeCastReceiverList(casting = livingRoom, found = listOf(kitchen), isEmpty = false))
+        setRows(BridgeFixtures.listedReceivers(casting = livingRoom, found = listOf(kitchen)))
 
         compose.onNodeWithText("Playing").assertIsDisplayed()
         compose.onAllNodesWithText("Disconnect").assertCountEquals(1)
@@ -88,7 +88,7 @@ class CastReceiverRowsTest {
 
     @Test
     fun thePickerHasNoMenuOnItsRows() {
-        setRows(BridgeCastReceiverList(casting = livingRoom, found = listOf(kitchen), isEmpty = false))
+        setRows(BridgeFixtures.listedReceivers(casting = livingRoom, found = listOf(kitchen)))
 
         compose.onAllNodesWithContentDescription("Options for Living Room").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Options for Kitchen").assertCountEquals(0)
@@ -98,7 +98,7 @@ class CastReceiverRowsTest {
     fun everyRowOnThePageHasAMenuWithDetailsAndOnlyTheCastToRowOffersDisconnect() {
         var disconnected = 0
         setRows(
-            BridgeCastReceiverList(casting = livingRoom, found = listOf(kitchen), isEmpty = false),
+            BridgeFixtures.listedReceivers(casting = livingRoom, found = listOf(kitchen)),
             place = CastReceiverPlace.PAGE,
             onDisconnect = { disconnected++ },
         )
@@ -125,7 +125,7 @@ class CastReceiverRowsTest {
     fun theCastToRowsMenuDisconnects() {
         var disconnected = 0
         setRows(
-            BridgeCastReceiverList(casting = livingRoom, found = emptyList(), isEmpty = false),
+            BridgeFixtures.listedReceivers(casting = livingRoom, found = emptyList()),
             place = CastReceiverPlace.PAGE,
             onDisconnect = { disconnected++ },
         )
@@ -140,7 +140,7 @@ class CastReceiverRowsTest {
     @Test
     fun detailsShowAStatedModel() {
         setRows(
-            BridgeCastReceiverList(casting = null, found = listOf(livingRoom.copy(model = "Nest Audio")), isEmpty = false),
+            BridgeFixtures.listedReceivers(found = listOf(livingRoom.copy(model = "Nest Audio"))),
             place = CastReceiverPlace.PAGE,
         )
 
@@ -155,7 +155,7 @@ class CastReceiverRowsTest {
     @Test
     fun tappingAnotherReceiverCastsToIt() {
         val cast = mutableListOf<String>()
-        setRows(BridgeCastReceiverList(casting = livingRoom, found = listOf(kitchen), isEmpty = false)) { cast += it.id }
+        setRows(BridgeFixtures.listedReceivers(casting = livingRoom, found = listOf(kitchen))) { cast += it.id }
 
         compose.onNodeWithText("Living Room").performClick()
         assertEquals(emptyList<String>(), cast)

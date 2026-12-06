@@ -75,7 +75,7 @@ struct CastButton: View {
 /// Disconnect, the one the app's cast start is connecting to saying so on
 /// its row.
 struct MacCastPopover: View {
-    let receivers: BridgeCastReceiverList
+    let receivers: [BridgeListedCastReceiver]
     let endedFailure: DisplayError?
     let onDisconnect: () -> Void
 

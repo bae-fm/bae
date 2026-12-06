@@ -12,18 +12,14 @@ use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
 
 use super::receiver::{CastReceiver, RendererKind};
 
-/// What the Play on picker and the Playback settings list: the receiver playback is cast
-/// to, listed while a new search hasn't found it again, and every other
-/// receiver discovery found.
+/// A receiver the Play on picker and the Playback settings list, with whether
+/// playback is cast to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CastReceiverList {
-    /// The receiver playback is cast to; `None` while it plays elsewhere.
-    pub casting: Option<CastReceiver>,
-    /// The other receivers discovery found, by name, then id.
-    pub found: Vec<CastReceiver>,
-    /// Whether the list holds no receiver, cast to or found. The apps show a
-    /// spinner while it does.
-    pub is_empty: bool,
+pub struct ListedReceiver {
+    pub receiver: CastReceiver,
+    /// Whether playback is cast to this receiver. At most one listed receiver
+    /// is.
+    pub is_casting: bool,
 }
 
 /// `kind` as a `kind` column holds it.
@@ -49,70 +45,60 @@ impl FromSql for RendererKind {
     }
 }
 
-// The receivers discovery found, apart from the one playback is cast to, by
-// name in the device's language, then id.
-coven::fragment!(
-    FoundReceivers {
-        struct FoundReceiverDocument {
-            id: String,
-            name: String,
-            kind: String,
-            model: Option<String>,
-            address: String,
-            takes_volume: bool
-        }
-        found: json<Vec<FoundReceiverDocument>>
+// What the picker lists, one row per receiver: the receiver playback is cast
+// to first, listed while a new search hasn't found it again, then every other
+// receiver discovery found, by name in the device's language, then id. No rows
+// when it lists nothing.
+coven::read!(
+    writer PickerList {
+        id: String,
+        name: String,
+        kind: RendererKind,
+        model: Option<String>,
+        address: String,
+        takes_volume: bool,
+        is_casting: bool
     },
     r#"
-    SELECT json_group_array(json_object(
-               'id', receiver.id, 'name', receiver.name, 'kind', receiver.kind,
-               'model', receiver.model, 'address', receiver.address,
-               'takes_volume', json(iif(receiver.takes_volume, 'true', 'false')))
-               ORDER BY bae_name_key(receiver.name, sort.language), receiver.id) AS found
-    FROM cast_receiver AS receiver
-    JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
-    WHERE NOT EXISTS (SELECT 1 FROM @crate::tables::now::Casting AS casting
-                      WHERE casting.cast_receiver_id = receiver.id)
+    SELECT listed.id, listed.name, listed.kind, listed.model, listed.address,
+           listed.takes_volume, listed.is_casting
+    FROM (
+        SELECT casting.cast_receiver_id AS id, casting.cast_receiver_name AS name,
+               casting.cast_receiver_kind AS kind, casting.cast_receiver_model AS model,
+               casting.cast_receiver_address AS address,
+               casting.cast_receiver_takes_volume AS takes_volume,
+               1 AS is_casting, NULL AS name_key
+        FROM @crate::tables::now::Casting AS casting
+        WHERE casting.cast_receiver_id IS NOT NULL AND casting.cast_receiver_name IS NOT NULL
+          AND casting.cast_receiver_kind IS NOT NULL AND casting.cast_receiver_address IS NOT NULL
+          AND casting.cast_receiver_takes_volume IS NOT NULL
+        UNION ALL
+        SELECT receiver.id, receiver.name, receiver.kind, receiver.model, receiver.address,
+               receiver.takes_volume, 0, bae_name_key(receiver.name, sort.language)
+        FROM cast_receiver AS receiver
+        JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
+        WHERE NOT EXISTS (SELECT 1 FROM @crate::tables::now::Casting AS casting
+                          WHERE casting.cast_receiver_id = receiver.id)
+    ) AS listed
+    ORDER BY listed.is_casting DESC, listed.name_key, listed.id
 "#
 );
 
-// What the picker lists: the found receivers, and the one playback is cast to
-// while it casts, with whether it lists no receiver at all.
-coven::read!(
-    writer PickerList { is_empty: bool },
-    r#"
-    SELECT listed.*, casting.*,
-           casting.remote IS NULL AND json_array_length(listed.found) = 0 AS is_empty
-    FROM @crate::renderer::picker::FoundReceivers AS listed
-    LEFT JOIN @crate::tables::now::Casting AS casting ON 1
-"#
-);
-
-impl FoundReceiverDocument {
-    fn into_receiver(self) -> Result<CastReceiver, DbError> {
-        let kind = RendererKind::column_result(ValueRef::Text(self.kind.as_bytes()))
-            .map_err(|error| DbError::unreadable("cast_receiver.kind", error.to_string()))?;
-        Ok(CastReceiver {
-            id: self.id,
-            name: self.name,
-            kind,
-            model: self.model,
-            address: self.address,
-            takes_volume: self.takes_volume,
+/// The receivers the picker lists, as their rows hold them.
+fn listed_receivers_of(rows: Vec<PickerListRow>) -> Vec<ListedReceiver> {
+    rows.into_iter()
+        .map(|row| ListedReceiver {
+            receiver: CastReceiver {
+                id: row.id,
+                name: row.name,
+                kind: row.kind,
+                model: row.model,
+                address: row.address,
+                takes_volume: row.takes_volume,
+            },
+            is_casting: row.is_casting,
         })
-    }
-}
-
-/// The receivers the picker lists, as their row holds them.
-fn cast_receivers_of(row: PickerListRow) -> Result<CastReceiverList, DbError> {
-    let casting = row.casting.map(|casting| casting.into_receiver()).transpose()?;
-    let found = row
-        .listed
-        .found
-        .into_iter()
-        .map(FoundReceiverDocument::into_receiver)
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(CastReceiverList { casting, found, is_empty: row.is_empty })
+        .collect()
 }
 
 coven::write!(ForgetReceivers, r#"DELETE FROM cast_receiver"#);
@@ -166,10 +152,10 @@ impl CastPicker {
     }
 
     /// Follow the receivers the picker lists, the one playback is cast to
-    /// apart from the rest, by name in the device's language. The read reads
+    /// first, then the rest by name in the device's language. The read reads
     /// `name_sort`, so coven reruns it when the device's language changes.
-    pub fn subscribe(&self) -> coven::LiveQuery<CastReceiverList, bae_store::DbError> {
-        self.store.subscribe_row(PickerListParams {}).process(cast_receivers_of)
+    pub fn subscribe(&self) -> coven::LiveQuery<Vec<ListedReceiver>, bae_store::DbError> {
+        self.store.subscribe(PickerListParams {}).process(|rows| Ok(listed_receivers_of(rows)))
     }
 
     /// Empty the list: what the library opens with, since no discovery
@@ -185,8 +171,8 @@ impl CastPicker {
 
     /// The receivers the picker lists now.
     #[cfg(test)]
-    async fn receivers(&self) -> Result<CastReceiverList, DbError> {
-        cast_receivers_of(self.store.read_row(PickerListParams {}).await?)
+    async fn receivers(&self) -> Result<Vec<ListedReceiver>, DbError> {
+        Ok(listed_receivers_of(self.store.read_rows(PickerListParams {}).await?))
     }
 }
 

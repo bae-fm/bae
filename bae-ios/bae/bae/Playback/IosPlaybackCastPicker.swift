@@ -82,11 +82,11 @@ struct IosPlaybackCastPicker: View {
         if list.isEmpty {
             IosCastRow(.looking(Text("Looking for receivers…")), end: end)
         }
-        if let casting = list.casting {
-            IosCastRow(receiver(casting, active: true), end: end)
-        }
-        ForEach(list.found, id: \.id) { found in
-            IosCastRow(receiver(found, active: false), end: end(playing: found))
+        ForEach(list, id: \.receiver.id) { listed in
+            IosCastRow(
+                receiver(listed.receiver, active: listed.isCasting),
+                end: listed.isCasting ? end : end(playing: listed.receiver)
+            )
         }
     }
 

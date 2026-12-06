@@ -49,12 +49,12 @@ impl AppServices {
         manager.values_until_closed(manager.subscribe_playback_timeline())
     }
 
-    /// The receivers the cast picker lists, the cast-to receiver apart from
+    /// The receivers the cast picker lists, the cast-to receiver first, then
     /// the rest: the first list at once, then one after each write that
     /// changes it.
     pub fn subscribe_cast_receivers(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_playback::renderer::CastReceiverList> {
+    ) -> bae_store::live_query::LiveValues<Vec<bae_playback::renderer::ListedReceiver>> {
         self.inner.manager.values_until_closed(self.inner.cast_picker.subscribe())
     }
 

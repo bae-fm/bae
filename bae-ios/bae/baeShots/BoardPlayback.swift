@@ -10,11 +10,12 @@ enum BoardPlayback {
     static let kitchen = BoardSettings.kitchen
 
     /// Living Room, Kitchen and Den receiver found, none of them playing.
-    static let foundReceivers = BridgeCastReceiverList(
-        casting: nil,
-        found: [BoardSettings.livingRoom, BoardSettings.kitchen, BoardSettings.den],
-        isEmpty: false
-    )
+    static let foundReceivers = [
+        BoardSettings.livingRoom, BoardSettings.kitchen, BoardSettings.den,
+    ]
+    .map {
+        BridgeListedCastReceiver(receiver: $0, isCasting: false)
+    }
 
     /// Living Room playing a track, a receiver that takes no volume from
     /// bae.

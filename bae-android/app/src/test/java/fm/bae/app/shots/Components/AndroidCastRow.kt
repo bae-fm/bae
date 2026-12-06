@@ -9,7 +9,6 @@ import fm.bae.app.ui.playback.CastReceiverRows
 import fm.bae.app.ui.playback.CastWait
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
 import uniffi.bae_bridge.BridgeRendererKind
 
 /** The component shots of `AndroidCastRow`, one for each row of its preview. */
@@ -43,7 +42,7 @@ class AndroidCastRowShots : BaeBoardShot() {
         component("android.component.cast-row.looking") {
             CastReceiverRows(
                 place = CastReceiverPlace.PICKER,
-                receivers = BridgeCastReceiverList(casting = null, found = emptyList(), isEmpty = true),
+                receivers = emptyList(),
                 connecting = null,
                 onCast = {},
                 onDisconnect = {},

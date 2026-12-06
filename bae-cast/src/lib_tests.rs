@@ -425,7 +425,7 @@ fn the_picker_lists_the_devices_from_the_library() {
                 loop {
                     let list = listed.next().await.expect("the picker's list reads");
                     let shown: Vec<_> =
-                        list.found.iter().map(|receiver| receiver.name.as_str()).collect();
+                        list.iter().map(|listed| listed.receiver.name.as_str()).collect();
                     if shown == names {
                         return list;
                     }
@@ -443,9 +443,9 @@ fn the_picker_lists_the_devices_from_the_library() {
     controller.renderer_found(reported_cast_service("Study", "cast-2", port));
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", port));
     let list = until_listed(&["Kitchen", "Study"]);
-    assert_eq!(list.casting, None);
+    assert!(list.iter().all(|listed| !listed.is_casting));
     assert_eq!(
-        list.found[0],
+        list[0].receiver,
         bae_playback::renderer::CastReceiver {
             id: "cast-1".to_string(),
             name: "Kitchen".to_string(),

@@ -93,11 +93,11 @@ enum BoardSettings {
     static let den = receiver("den", "Den receiver", .dlna)
 
     /// Playing on Living Room, with Kitchen and Den receiver found.
-    static let receivers = BridgeCastReceiverList(
-        casting: livingRoom,
-        found: [kitchen, den],
-        isEmpty: false
-    )
+    static let receivers = [
+        BridgeListedCastReceiver(receiver: livingRoom, isCasting: true),
+        BridgeListedCastReceiver(receiver: kitchen, isCasting: false),
+        BridgeListedCastReceiver(receiver: den, isCasting: false),
+    ]
 
     private static func receiver(
         _ id: String,

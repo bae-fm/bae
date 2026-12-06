@@ -7,13 +7,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.bae_bridge.BridgeCastReceiver
-import uniffi.bae_bridge.BridgeCastReceiverList
+import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeRemotePlayback
 
 /**
  * Cast state for the playback surfaces: where playback is going (this device,
  * a renderer, or back here after a renderer's link was lost), and the
- * receivers the picker lists, the one cast to apart from the rest. Both follow
+ * receivers the picker lists, the one cast to first. Both follow
  * retained value subscriptions.
  */
 class CastStore {
@@ -21,8 +21,8 @@ class CastStore {
     val status: StateFlow<BridgeRemotePlayback> = _status.asStateFlow()
 
     private val _receivers =
-        MutableStateFlow(BridgeCastReceiverList(casting = null, found = emptyList(), isEmpty = true))
-    val receivers: StateFlow<BridgeCastReceiverList> = _receivers.asStateFlow()
+        MutableStateFlow<List<BridgeListedCastReceiver>>(emptyList())
+    val receivers: StateFlow<List<BridgeListedCastReceiver>> = _receivers.asStateFlow()
 
     /**
      * Apply the retained status, which every playback value repeats. Returns
@@ -35,7 +35,7 @@ class CastStore {
         return (remote as? BridgeRemotePlayback.Ended)?.takeIf { it != previous }
     }
 
-    fun setReceivers(receivers: BridgeCastReceiverList) {
+    fun setReceivers(receivers: List<BridgeListedCastReceiver>) {
         _receivers.value = receivers
     }
 }
