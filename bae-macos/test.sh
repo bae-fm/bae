@@ -51,9 +51,10 @@
 # mac:app-playing` line), the second closes its library (the `baeApp` scheme and
 # the `test mac:app-closing` line), the third opens a library of the first six of
 # those albums, a list shorter than two screens (the `baeAppShortLibrary` scheme
-# and the `test mac:app-short` line), and the fourth changes the library the
-# other tests share, such as by deleting an album, on a fresh fixture library
-# (the `baeApp` scheme and the `test mac:app-library-change` line).
+# and the `test mac:app-short` line), and the fourth needs a library the other
+# tests cannot share, which it changes, such as by deleting an album, or which
+# holds an album that several artists share (the `baeApp` scheme and the `test
+# mac:app-library-change` line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
@@ -199,8 +200,9 @@ fi
 # album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
 # which has two seconds of pregap and follows a track of three. The short
 # library's bundle keeps the first six albums alone, two rows of cards at each
-# window size of the grid tests. The others add a watched folder of 200 import
-# candidates, each stored state in turn.
+# window size of the grid tests. The library-change bundle credits one album to
+# three artists and four albums to a fourth. Every bundle but the playing one
+# adds a watched folder of 200 import candidates, each stored state in turn.
 if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
     rm -rf /tmp/bae-app-tests
     mkdir -p /tmp/bae-app-tests/home
@@ -277,6 +279,12 @@ if bundle == "baeAppShortLibraryTests":
     # Two rows of cards: five and one in the landscape window, three and three
     # in the portrait one.
     albums = albums[:6]
+if bundle == "baeAppLibraryChangeTests":
+    # One album in three artists' groups, one after another, and a group after
+    # them, so that a scroll goes past its three cards both ways.
+    albums[20]["artists"] = ["Guest One", "Guest Three", "Guest Two"]
+    for index in range(4):
+        albums[index + 1]["artists"] = ["Singer"]
 fixture = {"albums": albums, "watched_folders": [], "playlists": []}
 
 if bundle == "baeAppPlayingTests":

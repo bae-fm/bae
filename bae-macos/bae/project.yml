@@ -396,7 +396,8 @@ targets:
           - MotionRecording*.swift
           - NSView+FirstDescendant.swift
           - Wait+Grid.swift
-  # The tests that change the library, which no other test can share.
+  # The tests that need a library no other test can share: they change it, or
+  # read an album that several artists share.
   baeAppLibraryChangeTests:
     templates: [appTests]
     sources:
