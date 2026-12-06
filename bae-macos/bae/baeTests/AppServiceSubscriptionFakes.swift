@@ -110,21 +110,95 @@ final class FakeSyncStatus: SyncStatusSubscription, @unchecked Sendable {
     override func cancel() async throws { values.cancel() }
 }
 
-/// The sync activity a test hands the app one value at a time.
-final class FakeSyncActivity: SyncActivitySubscription,
-    @unchecked Sendable
-{
-    let values = PullQueue<BridgeSyncActivity>()
+/// What the activity indicator shows, a value a test hands the app at a time.
+final class FakeSyncIndicator: SyncIndicatorSubscription, @unchecked Sendable {
+    let values = PullQueue<BridgeSyncIndicator>()
 
     init() {
-        super.init(noHandle: SyncActivitySubscription.NoHandle())
+        super.init(noHandle: SyncIndicatorSubscription.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         super.init(unsafeFromHandle: handle)
     }
 
-    override func next() async throws -> BridgeSyncActivity {
+    override func next() async throws -> BridgeSyncIndicator {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// The Uploading line, a value a test hands the app at a time.
+final class FakeUploadingLine: UploadingLineSubscription, @unchecked Sendable {
+    let values = PullQueue<BridgeUploadQueueActivity?>()
+
+    init() {
+        super.init(noHandle: UploadingLineSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> BridgeUploadQueueActivity? {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// Whether sync is syncing, which never changes: a pull waits until it is cancelled.
+final class SilentSyncing: SyncingSubscription, @unchecked Sendable {
+    let values = PullQueue<Bool>()
+
+    init() {
+        super.init(noHandle: SyncingSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> Bool { try await values.next() }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// The Pinning line, which never changes: a pull waits until it is cancelled.
+final class SilentPinningLine: PinningLineSubscription, @unchecked Sendable {
+    let values = PullQueue<BridgeDownloadQueueActivity?>()
+
+    init() {
+        super.init(noHandle: PinningLineSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> BridgeDownloadQueueActivity? {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// The Moving to this device line, which never changes: a pull waits until it is cancelled.
+final class SilentMovingToThisDeviceLine: MovingToThisDeviceLineSubscription,
+    @unchecked Sendable
+{
+    let values = PullQueue<BridgeDownloadQueueActivity?>()
+
+    init() {
+        super.init(noHandle: MovingToThisDeviceLineSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> BridgeDownloadQueueActivity? {
         try await values.next()
     }
 

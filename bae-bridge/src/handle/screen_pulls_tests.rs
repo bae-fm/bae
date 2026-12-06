@@ -32,9 +32,17 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     assert!(pull_until(&handle, || Box::pin(unmetered_only.clone().next()), |on| *on));
     let counts = handle.subscribe_download_counts();
     pull_until(&handle, || Box::pin(counts.clone().next()), |_| true);
-    let activity = handle.subscribe_sync_activity();
-    let quiet = pull_until(&handle, || Box::pin(activity.clone().next()), |_| true);
-    assert!(!quiet.moving && quiet.uploads.is_none(), "{quiet:?}");
+    let indicator = handle.subscribe_sync_indicator();
+    let quiet = pull_until(&handle, || Box::pin(indicator.clone().next()), |_| true);
+    assert!(!quiet.moving && !quiet.held, "{quiet:?}");
+    let uploading = handle.subscribe_uploading_line();
+    assert!(pull_until(&handle, || Box::pin(uploading.clone().next()), |_| true).is_none());
+    let pinning = handle.subscribe_pinning_line();
+    assert!(pull_until(&handle, || Box::pin(pinning.clone().next()), |_| true).is_none());
+    let moving = handle.subscribe_moving_to_this_device_line();
+    assert!(pull_until(&handle, || Box::pin(moving.clone().next()), |_| true).is_none());
+    let syncing = handle.subscribe_syncing();
+    pull_until(&handle, || Box::pin(syncing.clone().next()), |_| true);
     let people = handle.subscribe_members_view();
     let alone = pull_until(&handle, || Box::pin(people.clone().next()), |_| true);
     // The creator is this device's person, with the profile the library's

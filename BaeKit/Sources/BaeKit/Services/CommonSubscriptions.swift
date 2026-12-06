@@ -22,7 +22,12 @@ final class CommonSubscriptions {
     private var uploadsPaused: ScreenSubscription<UploadsPausedSubscription>?
     private var downloadCounts: ScreenSubscription<DownloadCountsSubscription>?
     private var syncStatus: ScreenSubscription<SyncStatusSubscription>?
-    private var syncActivity: ScreenSubscription<SyncActivitySubscription>?
+    private var syncIndicator: ScreenSubscription<SyncIndicatorSubscription>?
+    private var syncing: ScreenSubscription<SyncingSubscription>?
+    private var uploadingLine: ScreenSubscription<UploadingLineSubscription>?
+    private var pinningLine: ScreenSubscription<PinningLineSubscription>?
+    private var movingToThisDeviceLine:
+        ScreenSubscription<MovingToThisDeviceLineSubscription>?
     /// The fast streams' feeds, which stop with these subscriptions.
     private var feeds: [LatestFeed] = []
 
@@ -148,13 +153,49 @@ final class CommonSubscriptions {
             },
             onError: { [syncStatusStore] error in syncStatusStore.fail(error) }
         )
-        syncActivity = ScreenSubscription(
-            appHandle.subscribeSyncActivity(),
+        syncIndicator = ScreenSubscription(
+            appHandle.subscribeSyncIndicator(),
             onValue: { [syncActivityStore] value in
-                syncActivityStore.apply(value)
+                syncActivityStore.apply(indicator: value)
             },
             onError: { [syncActivityStore] error in
-                syncActivityStore.fail(error)
+                syncActivityStore.fail(error, in: .indicator)
+            }
+        )
+        syncing = ScreenSubscription(
+            appHandle.subscribeSyncing(),
+            onValue: { [syncActivityStore] value in
+                syncActivityStore.apply(syncing: value)
+            },
+            onError: { [syncActivityStore] error in
+                syncActivityStore.fail(error, in: .syncing)
+            }
+        )
+        uploadingLine = ScreenSubscription(
+            appHandle.subscribeUploadingLine(),
+            onValue: { [syncActivityStore] value in
+                syncActivityStore.apply(uploads: value)
+            },
+            onError: { [syncActivityStore] error in
+                syncActivityStore.fail(error, in: .uploads)
+            }
+        )
+        pinningLine = ScreenSubscription(
+            appHandle.subscribePinningLine(),
+            onValue: { [syncActivityStore] value in
+                syncActivityStore.apply(pins: value)
+            },
+            onError: { [syncActivityStore] error in
+                syncActivityStore.fail(error, in: .pins)
+            }
+        )
+        movingToThisDeviceLine = ScreenSubscription(
+            appHandle.subscribeMovingToThisDeviceLine(),
+            onValue: { [syncActivityStore] value in
+                syncActivityStore.apply(movingToThisDevice: value)
+            },
+            onError: { [syncActivityStore] error in
+                syncActivityStore.fail(error, in: .movingToThisDevice)
             }
         )
     }

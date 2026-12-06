@@ -123,9 +123,9 @@ private fun ActivityDismissalsPruned(
     app: List<AppProblem>,
     state: LibraryBrowserState,
 ) {
-    val activity by store.activity.collectAsState()
+    val indicator by store.indicator.collectAsState()
     val error by store.error.collectAsState()
-    val listed = activityProblems(app, activity, error, emptySet()).listed
+    val listed = activityProblems(app, indicator, error, emptySet()).listed
     LaunchedEffect(listed) { state.activityDismissed = state.activityDismissed.intersect(listed.toSet()) }
 }
 

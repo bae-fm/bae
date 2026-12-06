@@ -99,6 +99,7 @@ import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
+import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.QueueSubscription
@@ -113,10 +114,12 @@ import uniffi.bae_bridge.StorageDownloadQueueSubscription
 import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
 import uniffi.bae_bridge.StorageUploadQueueSubscription
-import uniffi.bae_bridge.SyncActivitySubscription
+import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
+import uniffi.bae_bridge.SyncingSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
+import uniffi.bae_bridge.UploadingLineSubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge.WorkDetailSubscription
 
@@ -178,10 +181,23 @@ internal open class FakeAppHandle(
 
     override fun subscribeSyncStatus(): SyncStatusSubscription = syncStatus
 
-    /** The sync activity the handle answers, which a test delivers to. */
-    val syncActivity = FakeSyncActivitySubscription()
+    /** The sync indicator the handle answers, which a test delivers to. */
+    val syncIndicator = FakeSyncIndicatorSubscription()
 
-    override fun subscribeSyncActivity(): SyncActivitySubscription = syncActivity
+    override fun subscribeSyncIndicator(): SyncIndicatorSubscription = syncIndicator
+
+    val syncing = FakeSyncingSubscription()
+
+    override fun subscribeSyncing(): SyncingSubscription = syncing
+
+    /** The Uploading line the handle answers, which a test delivers to. */
+    val uploadingLine = FakeUploadingLineSubscription()
+
+    override fun subscribeUploadingLine(): UploadingLineSubscription = uploadingLine
+
+    val pinningLine = FakePinningLineSubscription()
+
+    override fun subscribePinningLine(): PinningLineSubscription = pinningLine
 
     /** The download counts the handle answers, which a test delivers to. */
     val downloadCounts = FakeDownloadCountsSubscription()

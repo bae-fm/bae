@@ -53,7 +53,6 @@ import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.glyph
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeSyncActivity
 
 /**
  * The Activity sheet's place in the library's top bar: a small spinner while bytes move, a pause
@@ -73,11 +72,11 @@ internal fun AndroidActivityButton(
     onOpenDownloads: () -> Unit,
     onSetDownloadsPaused: (Boolean) -> Unit,
 ) {
-    val activity by store.activity.collectAsState()
+    val indicator by store.indicator.collectAsState()
     val error by store.error.collectAsState()
-    val problems = activityProblems(app, activity, error, dismissed)
-    val moving = activity?.moving == true
-    val held = activity?.held == true
+    val problems = activityProblems(app, indicator, error, dismissed)
+    val moving = indicator?.moving == true
+    val held = indicator?.held == true
     var listShown by rememberSaveable { mutableStateOf(false) }
     var details by remember { mutableStateOf<ErrorDetails?>(null) }
     if (moving || held || problems.needsAttention) {
@@ -102,11 +101,15 @@ internal fun AndroidActivityButton(
         }
     }
     if (listShown) {
+        // Each line is its own read, collected only while the sheet is open.
+        val syncing by store.syncing.collectAsState()
+        val uploads by store.uploads.collectAsState()
+        val pins by store.pins.collectAsState()
         ActivitySheet(
             problems = problems,
             app = app,
-            activity = activity,
-            words = activityWords(LocalContext.current, activity),
+            lines = TransferLines(syncing, uploads, pins),
+            words = activityWords(LocalContext.current, indicator, uploads, pins),
             error = error,
             bar = store::bar,
             onDismiss = { listShown = false },
@@ -160,7 +163,7 @@ private fun ActivityGlyph(
 private fun ActivitySheet(
     problems: ActivityProblems,
     app: List<AppProblem>,
-    activity: BridgeSyncActivity?,
+    lines: TransferLines,
     words: ActivityWords,
     error: DisplayError?,
     bar: (BridgeActivityLine) -> LatestSource<Double>,
@@ -175,7 +178,7 @@ private fun ActivitySheet(
         AndroidActivity(
             problems = problems,
             app = app,
-            activity = activity,
+            lines = lines,
             words = words,
             error = error,
             bar = bar,
@@ -196,7 +199,7 @@ private fun ActivitySheet(
 internal fun AndroidActivity(
     problems: ActivityProblems,
     app: List<AppProblem>,
-    activity: BridgeSyncActivity?,
+    lines: TransferLines,
     words: ActivityWords,
     error: DisplayError?,
     bar: (BridgeActivityLine) -> LatestSource<Double>,
@@ -228,9 +231,8 @@ internal fun AndroidActivity(
                 )
             }
         }
-        activity?.let { transferRows(it, words, bar, onOpenDownloads, onSetDownloadsPaused) }
-        val transfers = activity != null && (activity.syncing || activity.uploads != null || activity.pins != null)
-        if (!problems.needsAttention && !transfers) {
+        transferRows(lines, words, bar, onOpenDownloads, onSetDownloadsPaused)
+        if (!problems.needsAttention && !lines.shown) {
             item { SecondaryLine(context.coreString("core.activity.idle")) }
         }
     }

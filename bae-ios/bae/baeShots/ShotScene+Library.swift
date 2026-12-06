@@ -192,7 +192,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.activity.sheet.moving", taps: "Activity") {
             activitySheet(
-                BridgeSyncActivity(
+                ActivityShot(
                     moving: true,
                     held: false,
                     failure: nil,
@@ -236,7 +236,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.activity.sheet.paused", taps: "Activity") {
             activitySheet(
-                BridgeSyncActivity(
+                ActivityShot(
                     moving: false,
                     held: true,
                     failure: nil,
@@ -268,29 +268,33 @@ extension ShotScene {
     /// read of what sync does failing with `statusFailure`; the scene taps
     /// the Activity button to open its sheet.
     private static func activitySheet(
-        _ activity: BridgeSyncActivity?,
+        _ activity: ActivityShot?,
         bars: [BridgeActivityLine: Double] = [:],
         launchProblems: LaunchProblems = .none,
         statusFailure: BridgeError? = nil
     ) -> ShotStage {
         let shot = albumsLibrary(BoardLibrary.albums)
         shot.syncActivity = SyncActivityStore(
-            activity: activity,
+            indicator: activity?.indicator,
+            syncing: activity?.syncing ?? false,
+            uploads: activity?.uploads,
+            pins: activity?.pins,
+            movingToThisDevice: activity?.movingToThisDevice,
             bars: .activityBars(
                 holding: Dictionary(
                     uniqueKeysWithValues: bars.map { (String($0.key.rawValue), $0.value) }
                 )
             )
         )
-        if let statusFailure { shot.syncActivity.fail(statusFailure) }
+        if let statusFailure { shot.syncActivity.fail(statusFailure, in: .indicator) }
         shot.launchProblems = launchProblems
         return albumsScreen(shot)
     }
 
     /// Three releases waiting to upload, none of them sent, while sync
     /// fails with `failure`.
-    private static func waitingUploads(failure: BridgeError?) -> BridgeSyncActivity {
-        BridgeSyncActivity(
+    private static func waitingUploads(failure: BridgeError?) -> ActivityShot {
+        ActivityShot(
             moving: false,
             held: false,
             failure: failure,
@@ -378,5 +382,21 @@ extension ShotScene {
         let browse = LibraryBrowse()
         browse.view = .composers
         return shot.stage(IosLibraryScreenContainer(browse: browse))
+    }
+}
+
+/// What the Activity sheet and button read in a shot, as the store's reads
+/// hold it: the indicator's values and each transfer line.
+struct ActivityShot {
+    let moving: Bool
+    let held: Bool
+    let failure: BridgeError?
+    let syncing: Bool
+    let uploads: BridgeUploadQueueActivity?
+    let pins: BridgeDownloadQueueActivity?
+    let movingToThisDevice: BridgeDownloadQueueActivity?
+
+    var indicator: BridgeSyncIndicator {
+        BridgeSyncIndicator(moving: moving, held: held, failure: failure)
     }
 }

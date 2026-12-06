@@ -113,7 +113,7 @@ extension ShotScene {
         playing: Bool,
         waitsOnStorage: Bool = false,
         hasCover: Bool = true,
-        activity: BridgeSyncActivity? = nil,
+        activity: ActivityShot? = nil,
         searchFocused: Bool = false
     ) -> ShotStage {
         let uiStore = storeShowing(section)

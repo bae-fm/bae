@@ -121,3 +121,37 @@ impl StoredDownloadCounts {
         }
     }
 }
+
+// What the Activity panel and its indicator read of the download queue: whether
+// an entry is downloading now, and what holds the queue back. `download_wait`
+// names the wait ([`DownloadQueueHold::wait`] gives what it names): `paused`
+// while the person paused the queue, `offline` while coven says the device has
+// no usable network; NULL when nothing holds the queue, or no network state
+// tells.
+coven::fragment!(
+    DownloadQueueHold { download_moving: bool, download_wait: Option<String> },
+    r#"
+    SELECT EXISTS (SELECT 1 FROM download_queue AS running
+                   WHERE running.state = 'active') AS download_moving,
+           CASE WHEN pause.paused THEN 'paused'
+                WHEN network.network_usable = 0 THEN 'offline'
+           END AS download_wait
+    FROM @crate::queue_counts::QueuePause AS pause
+    JOIN @crate::queue_counts::NetworkUsable AS network ON 1
+    WHERE pause.queue = 'download'
+"#
+);
+
+impl DownloadQueueHold {
+    /// What holds the download queue back; `None` when nothing does.
+    pub fn wait(&self) -> Result<Option<QueueWait>, bae_store::DbError> {
+        self.download_wait
+            .as_deref()
+            .map(|name| match name {
+                "paused" => Ok(QueueWait::Paused),
+                "offline" => Ok(QueueWait::Offline),
+                _ => Err(bae_store::DbError::unreadable("the download queue's wait", name)),
+            })
+            .transpose()
+    }
+}

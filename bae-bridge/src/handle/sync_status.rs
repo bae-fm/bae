@@ -10,10 +10,41 @@ impl AppHandle {
         crate::screens::sync_status(self.services.subscribe_sync_status(), self.runtime.clone())
     }
 
-    /// Everything sync is doing, for the activity indicator and its list:
-    /// the value now, then one after each change.
-    pub fn subscribe_sync_activity(&self) -> std::sync::Arc<crate::SyncActivitySubscription> {
-        crate::screens::sync_activity(self.services.subscribe_sync_activity(), self.runtime.clone())
+    /// What the activity indicator shows, now and after each change.
+    pub fn subscribe_sync_indicator(&self) -> std::sync::Arc<crate::SyncIndicatorSubscription> {
+        crate::screens::sync_indicator(
+            self.services.subscribe_sync_indicator(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// Whether coven's sync state is syncing, now and each time that changes.
+    pub fn subscribe_syncing(&self) -> std::sync::Arc<crate::SyncingSubscription> {
+        crate::screens::syncing(self.services.subscribe_syncing(), self.runtime.clone())
+    }
+
+    /// The Activity panel's Uploading line, now and after each change.
+    pub fn subscribe_uploading_line(&self) -> std::sync::Arc<crate::UploadingLineSubscription> {
+        crate::screens::uploading_line(
+            self.services.subscribe_uploading_line(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The Activity panel's Pinning line, now and after each change.
+    pub fn subscribe_pinning_line(&self) -> std::sync::Arc<crate::PinningLineSubscription> {
+        crate::screens::pinning_line(self.services.subscribe_pinning_line(), self.runtime.clone())
+    }
+
+    /// The Activity panel's Moving to this device line, now and after each
+    /// change.
+    pub fn subscribe_moving_to_this_device_line(
+        &self,
+    ) -> std::sync::Arc<crate::MovingToThisDeviceLineSubscription> {
+        crate::screens::moving_to_this_device_line(
+            self.services.subscribe_moving_to_this_device_line(),
+            self.runtime.clone(),
+        )
     }
 
     /// Whether the person paused uploads now, then each time that changes.

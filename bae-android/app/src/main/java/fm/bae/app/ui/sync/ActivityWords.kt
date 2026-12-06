@@ -5,10 +5,12 @@ import fm.bae.app.DisplayError
 import fm.bae.app.displayError
 import fm.bae.app.queueWaitText
 import fm.bae.app.uploadQueueWaitText
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeDownloadQueueActivity
+import uniffi.bae_bridge.BridgeSyncIndicator
+import uniffi.bae_bridge.BridgeUploadQueueActivity
 
 /**
- * The words of [BridgeSyncActivity] that core's catalog and error lines make: sync's failure as the
+ * The words that core's catalog and error lines make for the activity's reads: sync's failure as the
  * person reads it (nothing for a cancellation), and what holds each queue back. They resolve through
  * the bridge, so the list is handed them rather than making them.
  */
@@ -20,9 +22,11 @@ internal data class ActivityWords(
 
 internal fun activityWords(
     context: Context,
-    activity: BridgeSyncActivity?,
+    indicator: BridgeSyncIndicator?,
+    uploads: BridgeUploadQueueActivity?,
+    pins: BridgeDownloadQueueActivity?,
 ) = ActivityWords(
-    failure = activity?.failure?.let { context.displayError(it) },
-    uploadsWait = activity?.uploads?.wait?.let { context.uploadQueueWaitText(it) },
-    pinsWait = activity?.pins?.wait?.let { context.queueWaitText(it) },
+    failure = indicator?.failure?.let { context.displayError(it) },
+    uploadsWait = uploads?.wait?.let { context.uploadQueueWaitText(it) },
+    pinsWait = pins?.wait?.let { context.queueWaitText(it) },
 )

@@ -10,7 +10,7 @@ extension ShotScene {
         activityPanel(
             "mac.component.activity.transfers",
             height: 330,
-            activity: BridgeSyncActivity(
+            activity: ActivityShot(
                 moving: true,
                 held: false,
                 failure: nil,
@@ -35,7 +35,7 @@ extension ShotScene {
         activityPanel(
             "mac.component.activity.queues-held",
             height: 300,
-            activity: BridgeSyncActivity(
+            activity: ActivityShot(
                 moving: false,
                 held: true,
                 failure: nil,
@@ -67,7 +67,7 @@ extension ShotScene {
         activityPanel(
             "mac.component.activity.sync-needs-you",
             height: 260,
-            activity: BridgeSyncActivity(
+            activity: ActivityShot(
                 moving: false,
                 held: false,
                 failure: syncRefused,
@@ -82,7 +82,7 @@ extension ShotScene {
     private static func activityPanel(
         _ id: String,
         height: CGFloat,
-        activity: BridgeSyncActivity? = nil,
+        activity: ActivityShot? = nil,
         bars: [String: Double] = [:],
         readError: (any Error)? = nil,
         app: [AppProblem] = []
@@ -96,7 +96,7 @@ extension ShotScene {
             MacActivity(
                 problems: ActivityProblems(
                     app: app,
-                    activity: activity,
+                    indicator: activity?.indicator,
                     error: store.error,
                     subsonic: .off,
                     dismissed: []

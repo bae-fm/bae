@@ -73,10 +73,7 @@ pub use search::{
 };
 pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
 pub use storage_browse::{ReleaseQueueRun, StorageSelection, StorageSoleRelease, UploadQueueRun};
-pub use sync_activity::{
-    DownloadQueueActivity, DownloadQueueCounts, SyncActivity, TransferBatch, UploadQueueActivity,
-    UploadQueueCounts,
-};
+pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
 
 pub use album::{AlbumCounts, AlbumDetailProjection};
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};

@@ -2,7 +2,7 @@ use super::*;
 
 /// How coven's sync state names a cause: the state it shows.
 type Names = fn(coven::SyncCause) -> coven::SyncState;
-use bae_transfers::{QueueWait, ReleaseQueueProgress};
+use bae_sync_status::SyncStatusSnapshot;
 
 fn batch(done: u32, total: u32) -> TransferBatch {
     TransferBatch { done, total }
@@ -12,20 +12,6 @@ fn batch(done: u32, total: u32) -> TransferBatch {
 const PAUSED: bae_records::UploadQueueWait =
     bae_records::UploadQueueWait::Paused { by: bae_records::PausedBy::Person };
 
-/// An empty, running upload queue.
-fn idle_uploads() -> UploadQueueCounts {
-    UploadQueueCounts { batch: batch(0, 0), sending: 0, wait: None }
-}
-
-/// An empty, running download queue.
-fn idle_downloads() -> DownloadQueueCounts {
-    DownloadQueueCounts {
-        pins: batch(0, 0),
-        moving_to_this_device: batch(0, 0),
-        queue: ReleaseQueueCounts::default(),
-    }
-}
-
 fn status() -> SyncStatusSnapshot {
     SyncStatusSnapshot {
         coven: coven::SyncStatus { state: coven::SyncState::Synced, last_synced: None },
@@ -34,225 +20,6 @@ fn status() -> SyncStatusSnapshot {
         error: None,
         location: None,
     }
-}
-
-/// Nothing moving, no line and nothing to fix: the indicator is absent.
-#[test]
-fn a_settled_library_is_quiet() {
-    let activity = SyncActivity::new(&status(), &idle_uploads(), &idle_downloads());
-    assert!(!activity.moving);
-    assert!(!activity.held());
-    assert_eq!(activity.failure, None);
-    assert_eq!(
-        (activity.uploads, activity.pins, activity.moving_to_this_device),
-        (None, None, None)
-    );
-}
-
-/// A pass that runs while nothing transfers doesn't spin the indicator; the
-/// panel still says sync is running.
-#[test]
-fn a_pass_alone_is_not_movement() {
-    let mut syncing = status();
-    syncing.coven.state = coven::SyncState::Syncing(coven::SyncActivity::Receiving);
-    let activity = SyncActivity::new(&syncing, &idle_uploads(), &idle_downloads());
-    assert!(activity.syncing);
-    assert!(!activity.moving);
-}
-
-/// A file being sent moves bytes whether or not it belongs to a release: a
-/// cover being sent spins the indicator with no Uploading line, and a
-/// release's file does with its line.
-#[test]
-fn a_file_being_sent_moves_with_or_without_a_line() {
-    let cover = UploadQueueCounts { batch: batch(0, 0), sending: 1, wait: None };
-    let sending_cover = SyncActivity::new(&status(), &cover, &idle_downloads());
-    assert!(sending_cover.moving);
-    assert_eq!(sending_cover.uploads, None);
-
-    let release = UploadQueueCounts { batch: batch(1, 2), sending: 1, wait: None };
-    let sending_release = SyncActivity::new(&status(), &release, &idle_downloads());
-    assert!(sending_release.moving);
-    assert_eq!(
-        sending_release.uploads,
-        Some(UploadQueueActivity { batch: batch(1, 2), wait: None })
-    );
-}
-
-/// Only an entry downloading moves bytes; a pin batch that only waits shows
-/// its line and leaves the indicator still.
-#[test]
-fn a_download_moves_only_while_an_entry_downloads() {
-    let mut downloads = DownloadQueueCounts { pins: batch(0, 2), ..idle_downloads() };
-    let waiting = SyncActivity::new(&status(), &idle_uploads(), &downloads);
-    assert!(!waiting.moving);
-    assert_eq!(waiting.pins, Some(DownloadQueueActivity { batch: batch(0, 2), wait: None }));
-    downloads.queue.total = ReleaseQueueProgress { queued: 1, active: 1, failed: 0 };
-    assert!(SyncActivity::new(&status(), &idle_uploads(), &downloads).moving);
-}
-
-/// Pins and moves-to-this-device share the download queue but are lines of their
-/// own, each from its own batch; a kind whose batch holds nothing has no
-/// line.
-#[test]
-fn pins_and_moves_to_this_device_are_lines_of_their_own() {
-    let downloads = DownloadQueueCounts {
-        pins: batch(0, 0),
-        moving_to_this_device: batch(2, 3),
-        ..idle_downloads()
-    };
-    let activity = SyncActivity::new(&status(), &idle_uploads(), &downloads);
-    assert_eq!(activity.pins, None);
-    assert_eq!(
-        activity.moving_to_this_device,
-        Some(DownloadQueueActivity { batch: batch(2, 3), wait: None })
-    );
-}
-
-/// A held queue keeps its lines and their counts, and each line carries what
-/// holds it: a paused upload queue, and an offline download queue's hold on
-/// both its lines.
-#[test]
-fn a_held_line_keeps_its_count() {
-    let uploads = UploadQueueCounts { batch: batch(1, 3), sending: 0, wait: Some(PAUSED) };
-    let downloads = DownloadQueueCounts {
-        pins: batch(0, 2),
-        moving_to_this_device: batch(1, 1),
-        queue: ReleaseQueueCounts {
-            total: ReleaseQueueProgress { queued: 2, active: 0, failed: 0 },
-            has_entries: true,
-            has_failures: false,
-            wait: Some(QueueWait::Offline),
-        },
-    };
-    let activity = SyncActivity::new(&status(), &uploads, &downloads);
-    assert!(!activity.moving);
-    assert_eq!(
-        activity.uploads,
-        Some(UploadQueueActivity { batch: batch(1, 3), wait: Some(PAUSED) })
-    );
-    assert_eq!(
-        (activity.pins, activity.moving_to_this_device),
-        (
-            Some(DownloadQueueActivity { batch: batch(0, 2), wait: Some(QueueWait::Offline) }),
-            Some(DownloadQueueActivity { batch: batch(1, 1), wait: Some(QueueWait::Offline) })
-        )
-    );
-}
-
-/// A download line ends in Resume only while the person paused its queue:
-/// not while the network holds it, nor while nothing does. Pins and
-/// moves-to-this-device share one queue, so both lines say so.
-#[test]
-fn a_download_line_is_paused_only_by_the_person() {
-    let downloads = |wait| {
-        let downloads = DownloadQueueCounts {
-            pins: batch(0, 2),
-            moving_to_this_device: batch(0, 1),
-            queue: ReleaseQueueCounts {
-                total: ReleaseQueueProgress { queued: 2, active: 0, failed: 0 },
-                has_entries: true,
-                has_failures: false,
-                wait,
-            },
-        };
-        let activity = SyncActivity::new(&status(), &idle_uploads(), &downloads);
-        (activity.pins.unwrap().paused(), activity.moving_to_this_device.unwrap().paused())
-    };
-    assert_eq!(downloads(Some(QueueWait::Paused)), (true, true));
-    assert_eq!(downloads(Some(QueueWait::Offline)), (false, false));
-    assert_eq!(downloads(None), (false, false));
-}
-
-/// The indicator shows the pause symbol while a line shows what holds its
-/// queue, whatever holds it, and no bytes move: a paused, offline, metered or
-/// retrying upload queue, and a paused or offline download queue on either of
-/// its lines.
-#[test]
-fn a_held_line_with_nothing_moving_holds_the_indicator() {
-    use bae_records::UploadQueueWait;
-    let upload_waits = [
-        UploadQueueWait::Paused { by: bae_records::PausedBy::Person },
-        UploadQueueWait::Paused { by: bae_records::PausedBy::SyncStopped },
-        UploadQueueWait::Offline,
-        UploadQueueWait::Metered,
-        UploadQueueWait::Retrying { at_ms: 1_700_000_000_000 },
-    ];
-    for wait in upload_waits {
-        let uploads = UploadQueueCounts { batch: batch(1, 3), sending: 0, wait: Some(wait) };
-        let activity = SyncActivity::new(&status(), &uploads, &idle_downloads());
-        assert!(activity.held(), "{:?}", activity.uploads);
-    }
-    for wait in [QueueWait::Paused, QueueWait::Offline] {
-        let held_queue = ReleaseQueueCounts {
-            total: ReleaseQueueProgress { queued: 1, active: 0, failed: 0 },
-            has_entries: true,
-            has_failures: false,
-            wait: Some(wait),
-        };
-        let pins = DownloadQueueCounts {
-            pins: batch(0, 1),
-            queue: held_queue.clone(),
-            ..idle_downloads()
-        };
-        assert!(SyncActivity::new(&status(), &idle_uploads(), &pins).held(), "pins {wait:?}");
-        let moving_to_this_device = DownloadQueueCounts {
-            moving_to_this_device: batch(0, 1),
-            queue: held_queue,
-            ..idle_downloads()
-        };
-        assert!(
-            SyncActivity::new(&status(), &idle_uploads(), &moving_to_this_device).held(),
-            "moving to this device {wait:?}"
-        );
-    }
-}
-
-/// Bytes moving anywhere show the spinner in the pause symbol's place: a
-/// cover sent while release files are paused, or a pin downloading while
-/// uploads are paused.
-#[test]
-fn bytes_moving_are_not_held() {
-    let wait = Some(PAUSED);
-    let sending_cover = UploadQueueCounts { batch: batch(0, 2), sending: 1, wait: wait.clone() };
-    let activity = SyncActivity::new(&status(), &sending_cover, &idle_downloads());
-    assert!(activity.moving);
-    assert!(!activity.held());
-
-    let uploads = UploadQueueCounts { batch: batch(0, 2), sending: 0, wait };
-    let downloading = DownloadQueueCounts {
-        pins: batch(0, 1),
-        queue: ReleaseQueueCounts {
-            total: ReleaseQueueProgress { queued: 0, active: 1, failed: 0 },
-            has_entries: true,
-            has_failures: false,
-            wait: None,
-        },
-        ..idle_downloads()
-    };
-    let activity = SyncActivity::new(&status(), &uploads, &downloading);
-    assert!(activity.moving);
-    assert!(!activity.held());
-}
-
-/// A queue holds nothing back with no line to say so: a paused queue whose
-/// batch holds no release, or a line whose queue waits on nothing, leaves
-/// the indicator absent.
-#[test]
-fn a_hold_without_its_line_or_a_line_without_a_hold_is_not_held() {
-    let paused_empty = UploadQueueCounts { batch: batch(0, 0), sending: 0, wait: Some(PAUSED) };
-    let downloads_paused_empty = DownloadQueueCounts {
-        queue: ReleaseQueueCounts {
-            wait: Some(QueueWait::Paused),
-            ..ReleaseQueueCounts::default()
-        },
-        ..idle_downloads()
-    };
-    assert!(!SyncActivity::new(&status(), &paused_empty, &downloads_paused_empty).held());
-
-    let waiting = UploadQueueCounts { batch: batch(0, 2), sending: 0, wait: None };
-    let pins_waiting = DownloadQueueCounts { pins: batch(0, 1), ..idle_downloads() };
-    assert!(!SyncActivity::new(&status(), &waiting, &pins_waiting).held());
 }
 
 /// The text coven keeps for an S3 failure the provider answered.
@@ -266,10 +33,6 @@ fn answered(failure: coven::StorageFailure) -> coven::PendingReason {
 /// coven's sync state named by the last pass `pass`, as `state` names it.
 fn named(pass: coven::LastPass, state: Names) -> coven::SyncState {
     state(coven::SyncCause::Pass(pass))
-}
-
-fn activity(status: &SyncStatusSnapshot) -> SyncActivity {
-    SyncActivity::new(status, &idle_uploads(), &idle_downloads())
 }
 
 /// Every state a failure names shows as sync's failure, whatever named it:
@@ -336,7 +99,7 @@ fn every_failed_state_shows_its_failure() {
     for state in states {
         let mut failed = status();
         failed.coven.state = state;
-        assert!(activity(&failed).failure.is_some(), "{:?}", failed.coven.state);
+        assert!(failed.failure().is_some(), "{:?}", failed.coven.state);
     }
 }
 
@@ -352,7 +115,7 @@ fn a_pending_records_failure_shows_its_error() {
     let mut failed = status();
     failed.coven.state = coven::SyncState::NoAccess(coven::SyncCause::Pending(record));
     assert_eq!(
-        activity(&failed).failure,
+        failed.failure(),
         Some(UiError::diagnostic(
             bae_diagnostics::storage_category(coven::StorageFailure::Authentication),
             ANSWERED_S3,
@@ -360,10 +123,31 @@ fn a_pending_records_failure_shows_its_error() {
     );
 }
 
-/// The activity as one read of `store` finds it.
-async fn activity_now(store: &bae_store::Store) -> SyncActivity {
-    let mut activity = crate::LibraryViews::new(store.clone()).subscribe_sync_activity();
-    activity.next().await.expect("the query stays open").unwrap()
+/// The first value of a live read.
+async fn first<T: Clone + PartialEq + Send + 'static>(
+    mut read: bae_store::live_results::LiveResults<coven::LiveQuery<T, bae_store::DbError>>,
+) -> T {
+    read.next().await.expect("the query stays open").unwrap()
+}
+
+/// The activity indicator as one read of `store` finds it.
+async fn indicator_now(store: &bae_store::Store) -> SyncIndicator {
+    first(crate::LibraryViews::new(store.clone()).subscribe_sync_indicator()).await
+}
+
+/// The Uploading line as one read of `store` finds it.
+async fn uploads_now(store: &bae_store::Store) -> Option<UploadQueueActivity> {
+    first(crate::LibraryViews::new(store.clone()).subscribe_uploading_line()).await
+}
+
+/// The Pinning line as one read of `store` finds it.
+async fn pins_now(store: &bae_store::Store) -> Option<DownloadQueueActivity> {
+    first(crate::LibraryViews::new(store.clone()).subscribe_pinning_line()).await
+}
+
+/// The Moving to this device line as one read of `store` finds it.
+async fn moves_now(store: &bae_store::Store) -> Option<DownloadQueueActivity> {
+    first(crate::LibraryViews::new(store.clone()).subscribe_moving_to_this_device_line()).await
 }
 
 /// Run `test` on a library whose storage is set up and whose uploads are
@@ -427,9 +211,9 @@ fn the_upload_batch_holds_every_release_queued_until_none_is() {
     run_on_library_with_storage(async |store, originals| {
         let records = bae_records::test_fixtures::test_records(store);
         write_releases_with_files(store, originals).await;
-        assert_eq!(activity_now(store).await.uploads, None, "nothing is queued to upload");
+        assert_eq!(uploads_now(store).await, None, "nothing is queued to upload");
 
-        let batch_now = async || activity_now(store).await.uploads.map(|uploads| uploads.batch);
+        let batch_now = async || uploads_now(store).await.map(|uploads| uploads.batch);
         queue_upload(store, RELEASE_EARLY).await;
         queue_upload(store, RELEASE_LATE).await;
         assert_eq!(batch_now().await, Some(batch(0, 2)));
@@ -474,13 +258,10 @@ fn uploading_counts_releases_and_no_cover() {
         store.set_uploads_paused(false).await.unwrap();
         store.retry_uploads_now().await.unwrap();
         store.set_uploads_paused(true).await.unwrap();
-        assert_eq!(
-            activity_now(store).await.uploads.map(|uploads| uploads.batch),
-            Some(batch(1, 2))
-        );
+        assert_eq!(uploads_now(store).await.map(|uploads| uploads.batch), Some(batch(1, 2)));
 
         records.cancel_release_uploads(vec![RELEASE_LATE.into()]).await.unwrap();
-        assert_eq!(activity_now(store).await.uploads, None);
+        assert_eq!(uploads_now(store).await, None);
 
         // Sync stopped, the picture's upload stays in the queue.
         bae_store::test_devices::stop_sync(store).await;
@@ -491,7 +272,7 @@ fn uploading_counts_releases_and_no_cover() {
         write_image(&records, bae_records::test_fixtures::PERSON_A).await;
         let queued = store.queued_upload_count_for_test().await.unwrap();
         assert_eq!(queued, 1, "the picture waits in the queue");
-        assert_eq!(activity_now(store).await.uploads, None);
+        assert_eq!(uploads_now(store).await, None);
     });
 }
 
@@ -499,4 +280,45 @@ fn uploading_counts_releases_and_no_cover() {
 async fn write_image(records: &bae_records::Records, artist: &str) {
     let image = bae_records::DbPersonImage::stored_jpeg(artist);
     records.write_person_image(&image, artist.as_bytes()).await.unwrap();
+}
+
+/// A library with nothing queued, moving or wrong: the indicator is absent,
+/// and no transfer line shows.
+#[test]
+fn a_settled_library_is_quiet() {
+    run_on_library_with_storage(async |store, _originals| {
+        let indicator = indicator_now(store).await;
+        assert!(!indicator.moving);
+        assert!(!indicator.held);
+        assert_eq!(uploads_now(store).await, None);
+        assert_eq!((pins_now(store).await, moves_now(store).await), (None, None));
+    });
+}
+
+/// The indicator shows the pause symbol while the Uploading line shows what
+/// holds its queue and no bytes move, and the line carries the hold.
+#[test]
+fn a_held_upload_line_holds_the_indicator() {
+    use bae_records::test_fixtures::storage_listing::RELEASE_EARLY;
+    run_on_library_with_storage(async |store, originals| {
+        write_releases_with_files(store, originals).await;
+        queue_upload(store, RELEASE_EARLY).await;
+        let indicator = indicator_now(store).await;
+        assert!(indicator.held && !indicator.moving, "{indicator:?}");
+        assert_eq!(
+            uploads_now(store).await,
+            Some(UploadQueueActivity { batch: batch(0, 1), wait: Some(PAUSED) })
+        );
+    });
+}
+
+/// A queue holds nothing back with no line to say so: a paused upload queue
+/// whose batch holds no release leaves the indicator absent.
+#[test]
+fn a_hold_without_its_line_is_not_held() {
+    run_on_library_with_storage(async |store, _originals| {
+        let indicator = indicator_now(store).await;
+        assert!(!indicator.held, "uploads are paused and nothing is queued");
+        assert_eq!(uploads_now(store).await, None);
+    });
 }

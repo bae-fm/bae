@@ -847,12 +847,36 @@ impl AppServices {
     // The sync status, each value read from its tables in one go.
     delegate_values!(subscribe_sync_status => subscribe_sync_status() -> bae_sync_status::SyncStatusSnapshot);
 
-    // Everything sync is doing, for the activity indicator: each value read
-    // in one go.
-    pub fn subscribe_sync_activity(
+    // What the activity indicator shows and each line of the Activity panel,
+    // each its own live query.
+    pub fn subscribe_sync_indicator(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::SyncActivity> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_sync_activity())
+    ) -> bae_store::live_query::LiveValues<bae_views::SyncIndicator> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_sync_indicator())
+    }
+
+    pub fn subscribe_syncing(&self) -> bae_store::live_query::LiveValues<bool> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_syncing())
+    }
+
+    pub fn subscribe_uploading_line(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::UploadQueueActivity>> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_uploading_line())
+    }
+
+    pub fn subscribe_pinning_line(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::DownloadQueueActivity>> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_pinning_line())
+    }
+
+    pub fn subscribe_moving_to_this_device_line(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::DownloadQueueActivity>> {
+        self.inner
+            .manager
+            .values_until_closed(self.inner.views.subscribe_moving_to_this_device_line())
     }
 
     delegate_lib!(store, library_name => store_name() -> String);

@@ -47,7 +47,6 @@ import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeSideHeading
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge.BridgeStorageLocation
-import uniffi.bae_bridge.BridgeSyncActivity
 import uniffi.bae_bridge.BridgeTermLabel
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackGroup
@@ -248,8 +247,8 @@ object PreviewData {
 
     /** A library mid-sync: releases uploading and pinning and, when [needsAttention], sync failing until the person
      *  signs in again. */
-    fun syncActivity(needsAttention: Boolean): BridgeSyncActivity =
-        BridgeSyncActivity(
+    fun syncActivity(needsAttention: Boolean): PreviewActivity =
+        PreviewActivity(
             moving = true,
             held = false,
             failure =
@@ -273,7 +272,6 @@ object PreviewData {
                     wait = null,
                     paused = false,
                 ),
-            movingToThisDevice = null,
         )
 
     fun downloadCounts(

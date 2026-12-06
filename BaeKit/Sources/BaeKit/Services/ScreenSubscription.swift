@@ -144,7 +144,11 @@ extension QueueSubscription: PulledSubscription {}
 extension DownloadCountsSubscription: PulledSubscription {}
 extension UploadsPausedSubscription: PulledSubscription {}
 extension SyncStatusSubscription: PulledSubscription {}
-extension SyncActivitySubscription: PulledSubscription {}
+extension SyncIndicatorSubscription: PulledSubscription {}
+extension SyncingSubscription: PulledSubscription {}
+extension UploadingLineSubscription: PulledSubscription {}
+extension PinningLineSubscription: PulledSubscription {}
+extension MovingToThisDeviceLineSubscription: PulledSubscription {}
 extension MembersSubscription: PulledSubscription {}
 extension InvitesSubscription: PulledSubscription {}
 extension AdminChangesSubscription: PulledSubscription {}

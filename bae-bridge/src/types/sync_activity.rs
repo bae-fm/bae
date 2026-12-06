@@ -1,11 +1,10 @@
 //! Everything sync is doing on this device, as the activity indicator and
 //! the Activity panel show it.
 
-/// Everything sync is doing on this device, for the activity indicator in
-/// the title bar and the Activity panel it opens. Mirrors
-/// `bae_views::SyncActivity`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeSyncActivity {
+/// What the activity indicator in the title bar shows. Mirrors
+/// `bae_views::SyncIndicator`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeSyncIndicator {
     /// Bytes are moving: the indicator spins. A pass alone doesn't count.
     pub moving: bool,
     /// A queue is held and no bytes move: the indicator shows a pause
@@ -14,39 +13,12 @@ pub struct BridgeSyncActivity {
     /// Sync's failure, such as being offline: the panel lists it under
     /// Needs attention, and the indicator shows a warning while it does.
     pub failure: Option<super::BridgeError>,
-    /// coven's sync state is syncing: a pass is moving, or a file is being
-    /// sent or downloaded. The panel's Syncing changes line shows while it is.
-    pub syncing: bool,
-    /// The Uploading line, while its batch holds a release.
-    pub uploads: Option<BridgeUploadQueueActivity>,
-    /// The Pinning line, while its batch holds a release.
-    pub pins: Option<BridgeDownloadQueueActivity>,
-    /// The Moving to This Mac line, while its batch holds a release; never on a
-    /// phone, which makes nothing local.
-    pub moving_to_this_device: Option<BridgeDownloadQueueActivity>,
 }
 
-impl BridgeSyncActivity {
-    pub(crate) fn from_core(activity: bae_views::SyncActivity) -> Self {
-        let held = activity.held();
-        let bae_views::SyncActivity {
-            failure,
-            syncing,
-            moving,
-            uploads,
-            pins,
-            moving_to_this_device,
-        } = activity;
-        Self {
-            moving,
-            held,
-            failure: failure.map(super::BridgeError::from_core),
-            syncing,
-            uploads: uploads.map(BridgeUploadQueueActivity::from_core),
-            pins: pins.map(BridgeDownloadQueueActivity::from_core),
-            moving_to_this_device: moving_to_this_device
-                .map(BridgeDownloadQueueActivity::from_core),
-        }
+impl BridgeSyncIndicator {
+    pub(crate) fn from_core(indicator: bae_views::SyncIndicator) -> Self {
+        let bae_views::SyncIndicator { failure, moving, held } = indicator;
+        Self { moving, held, failure: failure.map(super::BridgeError::from_core) }
     }
 }
 
@@ -95,7 +67,7 @@ pub struct BridgeUploadQueueActivity {
 }
 
 impl BridgeUploadQueueActivity {
-    fn from_core(uploads: bae_views::UploadQueueActivity) -> Self {
+    pub(crate) fn from_core(uploads: bae_views::UploadQueueActivity) -> Self {
         Self {
             batch: BridgeTransferBatch::from_core(uploads.batch),
             wait: uploads.wait.map(super::BridgeUploadQueueWait::from_core),
@@ -117,7 +89,7 @@ pub struct BridgeDownloadQueueActivity {
 }
 
 impl BridgeDownloadQueueActivity {
-    fn from_core(downloads: bae_views::DownloadQueueActivity) -> Self {
+    pub(crate) fn from_core(downloads: bae_views::DownloadQueueActivity) -> Self {
         Self {
             batch: BridgeTransferBatch::from_core(downloads.batch),
             paused: downloads.paused(),

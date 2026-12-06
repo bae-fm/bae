@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import fm.bae.app.data.ImageContent
 import fm.bae.app.data.LocalImageStore
+import fm.bae.app.ui.PreviewActivity
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AvatarFace
 import fm.bae.app.ui.library.AndroidLibraryHeader
@@ -12,7 +13,6 @@ import fm.bae.app.ui.library.AndroidSearchBar
 import fm.bae.app.ui.library.LibraryBrowserState
 import fm.bae.app.ui.library.PersonButton
 import org.junit.Test
-import uniffi.bae_bridge.BridgeSyncActivity
 
 /** The component shots of `AndroidLibraryHeader`, one for each row of its preview. */
 class AndroidLibraryHeaderShots : BaeBoardShot() {
@@ -56,7 +56,7 @@ class AndroidLibraryHeaderShots : BaeBoardShot() {
 @Composable
 private fun LibraryHeader(
     collapse: Float = 0f,
-    activity: BridgeSyncActivity = idleActivity,
+    activity: PreviewActivity = idleActivity,
     face: AvatarFace = AvatarFace(initials = "A", picture = null),
     searching: Boolean = false,
 ) {

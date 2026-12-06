@@ -419,12 +419,56 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Everything sync is doing: what needs the person, and the transfers
-    /// moving bytes.
-    SyncActivitySubscription:
-        LiveValues<bae_views::SyncActivity> => crate::types::BridgeSyncActivity,
-    converted by crate::types::BridgeSyncActivity::from_core,
-    built by sync_activity
+    /// What the activity indicator shows: sync's failure, whether it spins
+    /// and whether it shows the pause symbol.
+    SyncIndicatorSubscription:
+        LiveValues<bae_views::SyncIndicator> => crate::types::BridgeSyncIndicator,
+    converted by crate::types::BridgeSyncIndicator::from_core,
+    built by sync_indicator
+}
+
+pulled_read! {
+    /// Whether coven's sync state is syncing, which the Activity panel's
+    /// Syncing changes line shows.
+    SyncingSubscription: LiveValues<bool> => bool,
+    converted by |syncing: bool| syncing,
+    built by syncing
+}
+
+pulled_read! {
+    /// The Activity panel's Uploading line, none while its batch holds no
+    /// release.
+    UploadingLineSubscription:
+        LiveValues<Option<bae_views::UploadQueueActivity>>
+            => Option<crate::types::BridgeUploadQueueActivity>,
+    converted by |line: Option<bae_views::UploadQueueActivity>| {
+        line.map(crate::types::BridgeUploadQueueActivity::from_core)
+    },
+    built by uploading_line
+}
+
+pulled_read! {
+    /// The Activity panel's Pinning line, none while its batch holds no
+    /// release.
+    PinningLineSubscription:
+        LiveValues<Option<bae_views::DownloadQueueActivity>>
+            => Option<crate::types::BridgeDownloadQueueActivity>,
+    converted by |line: Option<bae_views::DownloadQueueActivity>| {
+        line.map(crate::types::BridgeDownloadQueueActivity::from_core)
+    },
+    built by pinning_line
+}
+
+pulled_read! {
+    /// The Activity panel's Moving to this device line, none while its batch
+    /// holds no release.
+    MovingToThisDeviceLineSubscription:
+        LiveValues<Option<bae_views::DownloadQueueActivity>>
+            => Option<crate::types::BridgeDownloadQueueActivity>,
+    converted by |line: Option<bae_views::DownloadQueueActivity>| {
+        line.map(crate::types::BridgeDownloadQueueActivity::from_core)
+    },
+    built by moving_to_this_device_line
 }
 
 pulled_read! {

@@ -69,8 +69,8 @@ async fn upload_queue_until(
         crate::followed::query_matching(&mut queue, |queue| queue.as_ref().is_some_and(&accept))
             .await
             .expect("a file is queued");
-    crate::followed::value_matching(&mut views(manager).subscribe_sync_activity(), |activity| {
-        activity.uploads.as_ref().is_some_and(|uploads| uploads.wait == run.wait)
+    crate::followed::value_matching(&mut views(manager).subscribe_uploading_line(), |line| {
+        line.as_ref().is_some_and(|uploads| uploads.wait == run.wait)
     })
     .await;
     run

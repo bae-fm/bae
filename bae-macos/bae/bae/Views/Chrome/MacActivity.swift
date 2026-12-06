@@ -27,8 +27,7 @@ struct MacActivity: View {
     private var store
 
     var body: some View {
-        let activity = store.activity
-        let showsTransfers = activity.map(Self.showsTransfers) ?? false
+        let showsTransfers = store.syncing || store.hasTransferLine
         VStack(alignment: .leading, spacing: 0) {
             if problems.needsAttention {
                 SettingsTitledBox(
@@ -42,13 +41,13 @@ struct MacActivity: View {
                 }
                 .padding(.top, Self.sectionGap)
             }
-            if let activity, showsTransfers {
+            if showsTransfers {
                 SettingsTitledBox(title: Text("Transfers")) {
-                    TransferRows(activity: activity, bar: store.bar)
+                    TransferRows(store: store)
                         .settingsRowInset(0)
                 }
                 .padding(.top, Self.sectionGap)
-                if activity.hasTransferLine {
+                if store.hasTransferLine {
                     MacButton(
                         verbatim: String(localized: "Open storage manager"),
                         action: onOpenStorageManager
@@ -69,10 +68,6 @@ struct MacActivity: View {
 
     /// The space above each section and above the button under the last.
     private static let sectionGap = SettingsTitledBox<EmptyView>.sectionGap
-
-    private static func showsTransfers(_ activity: BridgeSyncActivity) -> Bool {
-        activity.syncing || activity.hasTransferLine
-    }
 
     @ViewBuilder
     private func problem(_ id: ActivityProblemID) -> some View {
@@ -103,7 +98,7 @@ struct MacActivity: View {
         case .subsonicNotRunning:
             subsonicProblem(dismiss: dismiss)
         case .syncFailure:
-            if let failure = store.activity?.failure,
+            if let failure = store.indicator?.failure,
                 let displayed = DisplayError(failure)
             {
                 MacNotice(
@@ -153,7 +148,7 @@ struct MacActivity: View {
     }
 }
 
-extension BridgeSyncActivity {
+extension SyncActivityStore {
     /// A queue's line shows: its batch holds a release.
     fileprivate var hasTransferLine: Bool {
         uploads != nil || pins != nil || movingToThisDevice != nil
@@ -165,12 +160,11 @@ extension BridgeSyncActivity {
 /// what holds its queue back in the count's place, with a bar of its batch's
 /// bytes. Each queue's line ends in the button that pauses it.
 private struct TransferRows: View {
-    let activity: BridgeSyncActivity
-    /// Each line's bar of its batch's bytes.
-    let bar: (BridgeActivityLine) -> LatestSource<Double>
+    /// Each line's own read, and the bar of its batch's bytes.
+    let store: SyncActivityStore
 
     var body: some View {
-        if activity.syncing {
+        if store.syncing {
             MacTransferLine(
                 title: localizedCoreString("core.activity.syncing"),
                 count: nil,
@@ -178,7 +172,7 @@ private struct TransferRows: View {
                 bar: nil
             )
         }
-        if let uploads = activity.uploads {
+        if let uploads = store.uploads {
             MacTransferLine(
                 title: localizedCoreString("core.activity.uploading"),
                 count: uploads.wait?.text ?? uploads.batch.text,
@@ -186,18 +180,18 @@ private struct TransferRows: View {
                     .uploads,
                     paused: uploads.wait == .paused(by: .person)
                 ),
-                bar: bar(.uploads)
+                bar: store.bar(.uploads)
             )
         }
-        if let pins = activity.pins {
+        if let pins = store.pins {
             MacTransferLine(
                 title: localizedCoreString("core.activity.pinning"),
                 count: pins.wait?.text ?? pins.batch.text,
                 queue: .init(.downloads, paused: pins.paused),
-                bar: bar(.pins)
+                bar: store.bar(.pins)
             )
         }
-        if let movingToThisDevice = activity.movingToThisDevice {
+        if let movingToThisDevice = store.movingToThisDevice {
             MacTransferLine(
                 title: localizedCoreString(
                     "core.activity.moving_to_this_device"
@@ -205,7 +199,7 @@ private struct TransferRows: View {
                 count: movingToThisDevice.wait?.text
                     ?? movingToThisDevice.batch.text,
                 queue: .init(.downloads, paused: movingToThisDevice.paused),
-                bar: bar(.movingToThisDevice)
+                bar: store.bar(.movingToThisDevice)
             )
         }
     }

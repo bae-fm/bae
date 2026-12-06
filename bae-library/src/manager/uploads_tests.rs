@@ -339,9 +339,10 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let mut activity = views(test.library.manager()).subscribe_sync_activity();
+    let mut indicator = views(test.library.manager()).subscribe_sync_indicator();
+    let mut line = views(test.library.manager()).subscribe_uploading_line();
     assert_eq!(
-        crate::followed::value_matching(&mut activity, |_| true).await.uploads,
+        crate::followed::value_matching(&mut line, |_| true).await,
         Some(bae_views::UploadQueueActivity {
             batch: bae_views::TransferBatch { done: 0, total: 1 },
             wait: Some(bae_records::UploadQueueWait::Paused { by: bae_records::PausedBy::Person }),
@@ -361,9 +362,12 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
         let manager = test.library.manager().clone();
         async move { manager.drain_uploads_for_test().await }
     });
-    let sending = crate::followed::value_matching(&mut activity, |next| next.moving).await;
+    crate::followed::value_matching(&mut indicator, |next| next.moving).await;
     assert_eq!(
-        sending.uploads,
+        crate::followed::value_matching(&mut line, |next| {
+            next.as_ref().is_some_and(|line| line.wait.is_none())
+        })
+        .await,
         Some(bae_views::UploadQueueActivity {
             batch: bae_views::TransferBatch { done: 0, total: 1 },
             wait: None
@@ -391,7 +395,7 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
     );
     created.await.unwrap();
     resume.send(()).unwrap();
-    while crate::followed::value_matching(&mut activity, |_| true).await.uploads.is_some() {}
+    while crate::followed::value_matching(&mut line, |_| true).await.is_some() {}
     drain.await.unwrap().unwrap();
 }
 

@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeSyncIndicator
 
 class ActivityProblemsTest {
     private val signIn =
@@ -69,14 +69,5 @@ class ActivityProblemsTest {
 
     private fun failed() = settled().copy(failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "offline"))
 
-    private fun settled() =
-        BridgeSyncActivity(
-            moving = false,
-            held = false,
-            failure = null,
-            syncing = false,
-            uploads = null,
-            pins = null,
-            movingToThisDevice = null,
-        )
+    private fun settled() = BridgeSyncIndicator(moving = false, held = false, failure = null)
 }

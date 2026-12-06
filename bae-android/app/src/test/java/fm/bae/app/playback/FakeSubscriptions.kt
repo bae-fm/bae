@@ -6,6 +6,7 @@ import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
+import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeInvite
@@ -15,20 +16,24 @@ import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
 import uniffi.bae_bridge.BridgePlaylistListing
 import uniffi.bae_bridge.BridgeRefusedInvite
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
+import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.InvitesSubscription
 import uniffi.bae_bridge.KeyedValueStream
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
-import uniffi.bae_bridge.SyncActivitySubscription
+import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
+import uniffi.bae_bridge.SyncingSubscription
+import uniffi.bae_bridge.UploadingLineSubscription
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
 internal class FakeKeyedValueStream : KeyedValueStream(NoHandle) {
@@ -93,15 +98,72 @@ internal class FakeSyncStatusSubscription : SyncStatusSubscription(NoHandle) {
     }
 }
 
-/** A sync activity a test hands the app a value at a time: each pull waits for the next. */
-internal class FakeSyncActivitySubscription : SyncActivitySubscription(NoHandle) {
-    private val values = Channel<BridgeSyncActivity>(Channel.UNLIMITED)
+/** What the activity indicator shows, which a test hands the app a value at a time: each pull waits for the next. */
+internal class FakeSyncIndicatorSubscription : SyncIndicatorSubscription(NoHandle) {
+    private val values = Channel<BridgeSyncIndicator>(Channel.UNLIMITED)
 
-    fun deliver(activity: BridgeSyncActivity) {
-        values.trySend(activity)
+    fun deliver(value: BridgeSyncIndicator) {
+        values.trySend(value)
     }
 
-    override suspend fun next(): BridgeSyncActivity = values.receive()
+    override suspend fun next(): BridgeSyncIndicator = values.receive()
+
+    override suspend fun cancel() {
+        values.close(BridgeException.Cancelled())
+    }
+
+    override fun close() {
+        values.close(BridgeException.Cancelled())
+    }
+}
+
+/** Whether sync is syncing, which a test hands the app a value at a time. */
+internal class FakeSyncingSubscription : SyncingSubscription(NoHandle) {
+    private val values = Channel<Boolean>(Channel.UNLIMITED)
+
+    fun deliver(value: Boolean) {
+        values.trySend(value)
+    }
+
+    override suspend fun next(): Boolean = values.receive()
+
+    override suspend fun cancel() {
+        values.close(BridgeException.Cancelled())
+    }
+
+    override fun close() {
+        values.close(BridgeException.Cancelled())
+    }
+}
+
+/** The Uploading line, which a test hands the app a value at a time. */
+internal class FakeUploadingLineSubscription : UploadingLineSubscription(NoHandle) {
+    private val values = Channel<BridgeUploadQueueActivity?>(Channel.UNLIMITED)
+
+    fun deliver(value: BridgeUploadQueueActivity?) {
+        values.trySend(value)
+    }
+
+    override suspend fun next(): BridgeUploadQueueActivity? = values.receive()
+
+    override suspend fun cancel() {
+        values.close(BridgeException.Cancelled())
+    }
+
+    override fun close() {
+        values.close(BridgeException.Cancelled())
+    }
+}
+
+/** The Pinning line, which a test hands the app a value at a time. */
+internal class FakePinningLineSubscription : PinningLineSubscription(NoHandle) {
+    private val values = Channel<BridgeDownloadQueueActivity?>(Channel.UNLIMITED)
+
+    fun deliver(value: BridgeDownloadQueueActivity?) {
+        values.trySend(value)
+    }
+
+    override suspend fun next(): BridgeDownloadQueueActivity? = values.receive()
 
     override suspend fun cancel() {
         values.close(BridgeException.Cancelled())

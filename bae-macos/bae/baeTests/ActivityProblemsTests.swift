@@ -9,7 +9,7 @@ struct ActivityProblemsTests {
     func listedOrder() {
         let problems = ActivityProblems(
             app: [signIn, libraryLoad],
-            activity: activity(failure: failure),
+            indicator: indicator(failure: failure),
             error: unread,
             subsonic: .off,
             dismissed: []
@@ -26,7 +26,7 @@ struct ActivityProblemsTests {
     func dismissedLeavesShown() {
         let problems = ActivityProblems(
             app: [signIn, libraryLoad],
-            activity: activity(failure: failure),
+            indicator: indicator(failure: failure),
             error: unread,
             subsonic: .off,
             dismissed: [.libraryLoad]
@@ -43,7 +43,7 @@ struct ActivityProblemsTests {
     func everyProblemDismissed() {
         let problems = ActivityProblems(
             app: [signIn],
-            activity: activity(failure: failure),
+            indicator: indicator(failure: failure),
             error: nil,
             subsonic: .off,
             dismissed: [.signInSettings, .syncFailure]
@@ -57,7 +57,7 @@ struct ActivityProblemsTests {
         #expect(
             !ActivityProblems(
                 app: [signIn],
-                activity: nil,
+                indicator: nil,
                 error: nil,
                 subsonic: .off,
                 dismissed: dismissed
@@ -67,7 +67,7 @@ struct ActivityProblemsTests {
         #expect(
             ActivityProblems(
                 app: [signIn],
-                activity: nil,
+                indicator: nil,
                 error: unread,
                 subsonic: .off,
                 dismissed: dismissed
@@ -86,7 +86,7 @@ struct ActivityProblemsTests {
         )
         let problems = ActivityProblems(
             app: [signIn],
-            activity: activity(failure: failure),
+            indicator: indicator(failure: failure),
             error: nil,
             subsonic: notRunning,
             dismissed: []
@@ -99,7 +99,7 @@ struct ActivityProblemsTests {
 
         let dismissed = ActivityProblems(
             app: [],
-            activity: nil,
+            indicator: nil,
             error: nil,
             subsonic: notRunning,
             dismissed: [.subsonicNotRunning]
@@ -114,7 +114,7 @@ struct ActivityProblemsTests {
         ] {
             let problems = ActivityProblems(
                 app: [],
-                activity: nil,
+                indicator: nil,
                 error: nil,
                 subsonic: status,
                 dismissed: []
@@ -148,15 +148,7 @@ struct ActivityProblemsTests {
         )
     }
 
-    private func activity(failure: BridgeError?) -> BridgeSyncActivity {
-        BridgeSyncActivity(
-            moving: false,
-            held: false,
-            failure: failure,
-            syncing: false,
-            uploads: nil,
-            pins: nil,
-            movingToThisDevice: nil
-        )
+    private func indicator(failure: BridgeError?) -> BridgeSyncIndicator {
+        BridgeSyncIndicator(moving: false, held: false, failure: failure)
     }
 }

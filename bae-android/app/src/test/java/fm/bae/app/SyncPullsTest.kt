@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncShown
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge.BridgeSyncStatusWord
@@ -54,7 +54,7 @@ class SyncPullsTest {
     }
 
     @Test
-    fun eachPulledSyncActivityReachesTheStore() {
+    fun eachPulledSyncReadReachesItsStore() {
         val handle =
             object : FakeAppHandle() {
                 override fun closeLibrary(closing: BridgeLibraryClosing?) = Unit
@@ -65,32 +65,26 @@ class SyncPullsTest {
         val session = openTestLibrary(handle, syncActivity = store)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         session.wireUp(scope, testStartSubscriptions(handle))
-        assertEquals(null, store.activity.value)
+        assertEquals(null, store.indicator.value)
+        assertEquals(null, store.uploads.value)
 
-        val uploading = activity(BridgeUploadQueueActivity(BridgeTransferBatch(done = 0u, total = 2u), wait = null))
-        handle.syncActivity.deliver(uploading)
+        val moving = BridgeSyncIndicator(moving = true, held = false, failure = null)
+        handle.syncIndicator.deliver(moving)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(uploading, store.activity.value)
+        assertEquals(moving, store.indicator.value)
 
-        val settled = activity(uploads = null)
-        handle.syncActivity.deliver(settled)
+        val uploading = BridgeUploadQueueActivity(BridgeTransferBatch(done = 0u, total = 2u), wait = null)
+        handle.uploadingLine.deliver(uploading)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(settled, store.activity.value)
+        assertEquals(uploading, store.uploads.value)
+
+        handle.uploadingLine.deliver(null)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(null, store.uploads.value)
 
         session.disposeOnMain(scope)
         scope.cancel()
     }
-
-    private fun activity(uploads: BridgeUploadQueueActivity?) =
-        BridgeSyncActivity(
-            moving = uploads != null,
-            held = false,
-            failure = null,
-            syncing = false,
-            uploads = uploads,
-            pins = null,
-            movingToThisDevice = null,
-        )
 
     private fun status(
         status: BridgeSyncStatusWord,

@@ -5458,6 +5458,18 @@ when both hold, on every platform. The button is
 absent when none of these conditions holds. A sync pass alone does not make
 the button appear.
 
+The button and each line of the Activity panel come from a live query of
+their own, and each query returns what its view shows. The indicator's query
+returns sync's failure, whether the button spins (a file is being sent, or the
+download queue downloads a release) and whether it shows the pause symbol (no
+bytes move, and a queue with a wait has a line). The panel lists sync's failure
+under *Needs attention* from that query. A second query returns whether
+coven's sync state says Syncing, which the Syncing changes line shows. The
+Uploading, Pinning and Moving to This Mac lines each have a query that
+returns a row only while the line's batch holds a release: the batch's done
+and total counts and what holds the line's queue. A change to one line reruns
+only that line's query. The bars stay on their own stream.
+
 Clicking the button opens the Activity panel, a popover on macOS and a sheet
 on phones. The panel follows the Sync page's status and shows what the
 upload and download queues hold. *Needs attention*

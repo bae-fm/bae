@@ -6,15 +6,16 @@ import fm.bae.app.DisplayError
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
+import fm.bae.app.ui.PreviewActivity
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.sync.ActivityWords
 import fm.bae.app.ui.sync.AndroidActivity
+import fm.bae.app.ui.sync.TransferLines
 import fm.bae.app.ui.sync.activityProblems
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
-import uniffi.bae_bridge.BridgeSyncActivity
 import uniffi.bae_bridge.BridgeTransferBatch
 
 /** The component shots of `AndroidActivity`, one for each row of its preview. */
@@ -63,7 +64,7 @@ class AndroidActivityShots : BaeBoardShot() {
 
 @Composable
 private fun Sheet(
-    activity: BridgeSyncActivity?,
+    activity: PreviewActivity?,
     uploads: Double = 0.0,
     pins: Double = 0.0,
     words: ActivityWords = ActivityWords(failure = null, uploadsWait = null, pinsWait = null),
@@ -82,9 +83,9 @@ private fun Sheet(
             )
         }
     AndroidActivity(
-        problems = activityProblems(app, activity, error, emptySet()),
+        problems = activityProblems(app, activity?.indicator, error, emptySet()),
         app = app,
-        activity = activity,
+        lines = TransferLines(activity?.syncing == true, activity?.uploads, activity?.pins),
         words = words,
         error = error,
         bar = store::bar,
@@ -107,12 +108,11 @@ private val screenProblem =
 
 /** Sync with nothing moving, held or failing. */
 internal val idleActivity =
-    BridgeSyncActivity(
+    PreviewActivity(
         moving = false,
         held = false,
         failure = null,
         syncing = false,
         uploads = null,
         pins = null,
-        movingToThisDevice = null,
     )

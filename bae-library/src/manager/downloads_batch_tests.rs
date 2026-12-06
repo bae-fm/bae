@@ -10,14 +10,23 @@ fn batch(done: u32, total: u32) -> bae_views::TransferBatch {
     bae_views::TransferBatch { done, total }
 }
 
-/// The activity as one read finds it now.
-async fn activity_now(manager: &LibraryManager) -> bae_views::SyncActivity {
-    crate::followed::value_matching(&mut views(manager).subscribe_sync_activity(), |_| true).await
+/// The Pinning line as one read finds it now.
+async fn pins_line(manager: &LibraryManager) -> Option<bae_views::DownloadQueueActivity> {
+    crate::followed::value_matching(&mut views(manager).subscribe_pinning_line(), |_| true).await
+}
+
+/// The Moving to this device line as one read finds it now.
+async fn moves_line(manager: &LibraryManager) -> Option<bae_views::DownloadQueueActivity> {
+    crate::followed::value_matching(
+        &mut views(manager).subscribe_moving_to_this_device_line(),
+        |_| true,
+    )
+    .await
 }
 
 /// The Pinning line's batch now; `None` while it shows no line.
 async fn pins_now(manager: &LibraryManager) -> Option<bae_views::TransferBatch> {
-    activity_now(manager).await.pins.map(|pins| pins.batch)
+    pins_line(manager).await.map(|pins| pins.batch)
 }
 
 /// `count` releases stored in the cloud, none of their files kept here, each
@@ -135,13 +144,12 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
         .move_releases_to_this_device(vec![releases[2].clone(), releases[3].clone()], &folder)
         .await
         .unwrap();
-    let activity = activity_now(manager).await;
     let line = |batch| bae_views::DownloadQueueActivity {
         batch,
         wait: Some(bae_transfers::QueueWait::Paused),
     };
     assert_eq!(
-        (activity.pins, activity.moving_to_this_device),
+        (pins_line(manager).await, moves_line(manager).await),
         (Some(line(batch(0, 2))), Some(line(batch(0, 2))))
     );
 
@@ -187,11 +195,10 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
         .await
         .unwrap();
     manager.set_downloads_paused(true).await.unwrap();
-    let activity = activity_now(manager).await;
     assert_eq!(
         (
-            activity.pins.map(|pins| pins.batch),
-            activity.moving_to_this_device.map(|lines| lines.batch)
+            pins_line(manager).await.map(|pins| pins.batch),
+            moves_line(manager).await.map(|line| line.batch)
         ),
         (Some(batch(0, 2)), Some(batch(1, 2))),
         "the move-to-this-device done counts on its own line"
@@ -210,11 +217,10 @@ async fn pins_and_moves_to_this_device_are_counted_apart() {
         .await
         .unwrap();
     manager.move_releases_to_this_device(vec![releases[0].clone()], &folder).await.unwrap();
-    let activity = activity_now(manager).await;
     assert_eq!(
         (
-            activity.pins.map(|pins| pins.batch),
-            activity.moving_to_this_device.map(|lines| lines.batch)
+            pins_line(manager).await.map(|pins| pins.batch),
+            moves_line(manager).await.map(|line| line.batch)
         ),
         (Some(batch(0, 2)), Some(batch(1, 3))),
         "the failed pin, queued again to move to this device, is in both batches"

@@ -12,7 +12,7 @@ public struct ActivityProblems: Equatable {
     /// `subsonic` is nil on a device that runs no Subsonic server.
     public init(
         app: [AppProblem],
-        activity: BridgeSyncActivity?,
+        indicator: BridgeSyncIndicator?,
         error: DisplayError?,
         subsonic: BridgeSubsonicStatus?,
         dismissed: Set<ActivityProblemID>
@@ -21,7 +21,7 @@ public struct ActivityProblems: Equatable {
         if error != nil {
             listed.append(.syncStatusUnread)
         }
-        if activity?.failure.flatMap({ DisplayError($0) }) != nil {
+        if indicator?.failure.flatMap({ DisplayError($0) }) != nil {
             listed.append(.syncFailure)
         }
         if case .notRunning? = subsonic {

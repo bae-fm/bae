@@ -25,18 +25,29 @@ import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeDownloadQueueActivity
+import uniffi.bae_bridge.BridgeUploadQueueActivity
+
+/** What the Transfers section lists: each line is its own read, and a line shows while its read has a row. */
+internal data class TransferLines(
+    val syncing: Boolean,
+    val uploads: BridgeUploadQueueActivity?,
+    val pins: BridgeDownloadQueueActivity?,
+) {
+    /** The section shows: a pass is moving, or a line's batch holds a release. */
+    val shown: Boolean get() = syncing || uploads != null || pins != null
+}
 
 internal fun LazyListScope.transferRows(
-    activity: BridgeSyncActivity,
+    lines: TransferLines,
     words: ActivityWords,
     bar: (BridgeActivityLine) -> LatestSource<Double>,
     onOpenDownloads: () -> Unit,
     onSetDownloadsPaused: (Boolean) -> Unit,
 ) {
-    if (!(activity.syncing || activity.uploads != null || activity.pins != null)) return
+    if (!lines.shown) return
     item { AndroidEyebrow(LocalContext.current.coreString("core.activity.transfers")) }
-    if (activity.syncing) {
+    if (lines.syncing) {
         item {
             AndroidTransferLine(
                 title = LocalContext.current.coreString("core.activity.syncing"),
@@ -44,7 +55,7 @@ internal fun LazyListScope.transferRows(
             )
         }
     }
-    activity.uploads?.let { uploads ->
+    lines.uploads?.let { uploads ->
         item {
             val context = LocalContext.current
             AndroidTransferLine(
@@ -57,7 +68,7 @@ internal fun LazyListScope.transferRows(
             )
         }
     }
-    activity.pins?.let { pins ->
+    lines.pins?.let { pins ->
         item {
             val context = LocalContext.current
             val paused = pins.paused

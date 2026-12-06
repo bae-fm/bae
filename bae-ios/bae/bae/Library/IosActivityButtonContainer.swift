@@ -36,7 +36,7 @@ struct IosActivityButtonContainer: View {
     private var problems: ActivityProblems {
         ActivityProblems(
             app: launchProblems.problems,
-            activity: store.activity,
+            indicator: store.indicator,
             error: store.error,
             subsonic: nil,
             dismissed: dismissed
@@ -48,8 +48,8 @@ struct IosActivityButtonContainer: View {
     /// needs the person; no button with nothing moving, held or wrong.
     private func state(_ problems: ActivityProblems) -> IosActivityState {
         let queue: IosActivityState.Queue? =
-            if store.activity?.moving == true { .moving }
-            else if store.activity?.held == true { .paused }
+            if store.indicator?.moving == true { .moving }
+            else if store.indicator?.held == true { .paused }
             else { nil }
         return IosActivityState(queue: queue, needsAttention: problems.needsAttention)
     }
@@ -78,7 +78,7 @@ private struct ActivitySheetContent: View {
     var body: some View {
         let problems = ActivityProblems(
             app: launchProblems.problems,
-            activity: store.activity,
+            indicator: store.indicator,
             error: store.error,
             subsonic: nil,
             dismissed: dismissed
@@ -100,9 +100,7 @@ private struct ActivitySheetContent: View {
                 }
             }
         } transfers: {
-            if let activity = store.activity {
-                transfers(activity)
-            }
+            transfers()
         }
     }
 
@@ -134,7 +132,7 @@ private struct ActivitySheetContent: View {
                 )
             }
         case .syncFailure:
-            return store.activity?.failure.flatMap { DisplayError($0) }
+            return store.indicator?.failure.flatMap { DisplayError($0) }
                 .map { AppProblem(id: id, title: $0.line, advice: nil, error: $0) }
         case .subsonicNotRunning:
             return nil
@@ -142,14 +140,14 @@ private struct ActivitySheetContent: View {
     }
 
     @ViewBuilder
-    private func transfers(_ activity: BridgeSyncActivity) -> some View {
-        if activity.syncing {
+    private func transfers() -> some View {
+        if store.syncing {
             IosTransferLine(
                 label: localizedCoreString("core.activity.syncing"),
                 progress: .indeterminate
             )
         }
-        if let uploads = activity.uploads {
+        if let uploads = store.uploads {
             IosTransferLine(
                 label: localizedCoreString("core.activity.uploading"),
                 progress: .counted(
@@ -159,7 +157,7 @@ private struct ActivitySheetContent: View {
                 )
             )
         }
-        if let pins = activity.pins {
+        if let pins = store.pins {
             IosTransferLine(
                 label: localizedCoreString("core.activity.pinning"),
                 progress: .counted(

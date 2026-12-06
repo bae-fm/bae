@@ -48,7 +48,7 @@ extension ShotScene {
     private static func titleBar(
         _ id: String,
         section: MainSection,
-        activity: BridgeSyncActivity? = nil,
+        activity: ActivityShot? = nil,
         search: String = "",
         picture: Bool = false
     ) -> ShotScene {

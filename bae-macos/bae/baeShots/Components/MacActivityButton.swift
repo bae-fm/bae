@@ -23,7 +23,7 @@ extension ShotScene {
 
     private static func activityButton(
         _ id: String,
-        _ activity: BridgeSyncActivity
+        _ activity: ActivityShot
     ) -> ShotScene {
         component(id, width: 64, height: 60) {
             MacActivityButton()

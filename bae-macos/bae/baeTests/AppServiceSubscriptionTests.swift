@@ -113,36 +113,43 @@ struct SyncStatusSubscriptionTests {
 @MainActor
 @Suite("Sync activity", .serialized)
 struct SyncActivitySubscriptionTests {
-    @Test("each pulled sync activity reaches its store")
-    func pulledSyncActivityReachesTheStore() async throws {
+    @Test("each pulled indicator reaches its store")
+    func pulledIndicatorReachesTheStore() async throws {
         let handle = FakeAppHandle()
         let appService = makeAppService(handle: handle)
         let store = appService.syncActivityStoreForTesting
         appService.startCommonSubscriptions()
-        #expect(store.activity == nil)
+        #expect(store.indicator == nil)
 
-        handle.deliverSyncActivity(activity(sending: 2))
-        try await Wait.until { store.activity?.moving == true }
+        handle.deliverSyncIndicator(indicator(moving: true))
+        try await Wait.until { store.indicator?.moving == true }
 
-        handle.deliverSyncActivity(activity(sending: nil))
-        try await Wait.until { store.activity?.moving == false }
+        handle.deliverSyncIndicator(indicator(moving: false))
+        try await Wait.until { store.indicator?.moving == false }
     }
 
-    private func activity(sending: UInt32?) -> BridgeSyncActivity {
-        BridgeSyncActivity(
-            moving: sending != nil,
-            held: false,
-            failure: nil,
-            syncing: false,
-            uploads: sending.map {
-                BridgeUploadQueueActivity(
-                    batch: BridgeTransferBatch(done: 0, total: $0),
-                    wait: nil
-                )
-            },
-            pins: nil,
-            movingToThisDevice: nil
+    @Test("each pulled Uploading line reaches its store, and none clears it")
+    func pulledUploadingLineReachesTheStore() async throws {
+        let handle = FakeAppHandle()
+        let appService = makeAppService(handle: handle)
+        let store = appService.syncActivityStoreForTesting
+        appService.startCommonSubscriptions()
+        #expect(store.uploads == nil)
+
+        handle.deliverUploadingLine(
+            BridgeUploadQueueActivity(
+                batch: BridgeTransferBatch(done: 0, total: 2),
+                wait: nil
+            )
         )
+        try await Wait.until { store.uploads?.batch.total == 2 }
+
+        handle.deliverUploadingLine(nil)
+        try await Wait.until { store.uploads == nil }
+    }
+
+    private func indicator(moving: Bool) -> BridgeSyncIndicator {
+        BridgeSyncIndicator(moving: moving, held: false, failure: nil)
     }
 }
 
@@ -532,7 +539,8 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
     private let playbackValues = FakePlaybackValues()
     private let timeline = FakePlaybackTimeline()
     private let syncStatus = FakeSyncStatus()
-    private let syncActivity = FakeSyncActivity()
+    private let syncIndicator = FakeSyncIndicator()
+    private let uploadingLine = FakeUploadingLine()
     private let invites = FakeInvites()
     private let subscribedNames = CallLog<String>()
 
@@ -545,8 +553,12 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         subscribedNames.record(name)
     }
 
-    func deliverSyncActivity(_ activity: BridgeSyncActivity) {
-        syncActivity.values.deliver(activity)
+    func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
+        syncIndicator.values.deliver(indicator)
+    }
+
+    func deliverUploadingLine(_ line: BridgeUploadQueueActivity?) {
+        uploadingLine.values.deliver(line)
     }
 
     func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
@@ -588,8 +600,26 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         NoopKeyedValueStream()
     }
 
-    override func subscribeSyncActivity() -> SyncActivitySubscription {
-        syncActivity
+    override func subscribeSyncIndicator() -> SyncIndicatorSubscription {
+        syncIndicator
+    }
+
+    override func subscribeSyncing() -> SyncingSubscription {
+        SilentSyncing()
+    }
+
+    override func subscribeUploadingLine() -> UploadingLineSubscription {
+        uploadingLine
+    }
+
+    override func subscribePinningLine() -> PinningLineSubscription {
+        SilentPinningLine()
+    }
+
+    override func subscribeMovingToThisDeviceLine()
+        -> MovingToThisDeviceLineSubscription
+    {
+        SilentMovingToThisDeviceLine()
     }
 
     override func subscribePlaybackValues() -> PlaybackValuesSubscription {

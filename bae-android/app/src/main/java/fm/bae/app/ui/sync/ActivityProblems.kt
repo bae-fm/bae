@@ -3,7 +3,7 @@ package fm.bae.app.ui.sync
 import fm.bae.app.DisplayError
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeSyncIndicator
 
 /**
  * The problems the Activity sheet lists, in the order it lists them: [listed] is every one there is,
@@ -19,11 +19,11 @@ data class ActivityProblems(
 
 /**
  * The problems to list: the [app]'s own, then a failure to read sync's activity ([error]), then sync's
- * own failure from [activity]. [dismissed] ones are listed but not shown.
+ * own failure from the [indicator]. [dismissed] ones are listed but not shown.
  */
 fun activityProblems(
     app: List<AppProblem>,
-    activity: BridgeSyncActivity?,
+    indicator: BridgeSyncIndicator?,
     error: DisplayError?,
     dismissed: Set<ActivityProblemId>,
 ): ActivityProblems {
@@ -31,7 +31,7 @@ fun activityProblems(
         app.map { it.id } +
             listOfNotNull(
                 ActivityProblemId.SYNC_STATUS_UNREAD.takeIf { error != null },
-                ActivityProblemId.SYNC_FAILURE.takeIf { activity?.failure != null },
+                ActivityProblemId.SYNC_FAILURE.takeIf { indicator?.failure != null },
             )
     return ActivityProblems(
         listed = listed,

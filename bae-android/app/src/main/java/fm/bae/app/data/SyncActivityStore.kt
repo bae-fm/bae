@@ -8,32 +8,84 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.bae_bridge.BridgeActivityLine
-import uniffi.bae_bridge.BridgeSyncActivity
+import uniffi.bae_bridge.BridgeDownloadQueueActivity
+import uniffi.bae_bridge.BridgeSyncIndicator
+import uniffi.bae_bridge.BridgeUploadQueueActivity
 
 /**
- * Everything sync is doing on this device, as core reports it: the top bar's
- * Activity button and the sheet it opens read it here. The sync-activity value
- * stream is its only writer.
+ * What sync is doing on this device, as core reports it: the top bar's Activity button and the sheet it
+ * opens read it here. Each read has its own live query in core and its own value here: the indicator,
+ * whether a pass moves, and each transfer line. A phone makes nothing local, so it has no Moving to this
+ * device line.
  */
 class SyncActivityStore(
     /** Each transfer line's bar: the share of its batch's bytes done, which core's stream fills. */
     val bars: LatestStream<Double> = LatestStream.activityBars(),
 ) {
-    private val mutableActivity = MutableStateFlow<BridgeSyncActivity?>(null)
-    val activity: StateFlow<BridgeSyncActivity?> = mutableActivity.asStateFlow()
+    /** The reads that can fail, each until it is read again. */
+    enum class Read { INDICATOR, SYNCING, UPLOADS, PINS }
 
-    /** Why the activity couldn't be read, until it is read again. */
+    private val mutableIndicator = MutableStateFlow<BridgeSyncIndicator?>(null)
+
+    /** What the indicator shows: sync's failure, whether it spins and whether it shows the pause symbol. */
+    val indicator: StateFlow<BridgeSyncIndicator?> = mutableIndicator.asStateFlow()
+
+    private val mutableSyncing = MutableStateFlow(false)
+
+    /** Whether coven's sync state is syncing: the sheet's Syncing changes line shows while it is. */
+    val syncing: StateFlow<Boolean> = mutableSyncing.asStateFlow()
+
+    private val mutableUploads = MutableStateFlow<BridgeUploadQueueActivity?>(null)
+
+    /** The Uploading line, while its batch holds a release. */
+    val uploads: StateFlow<BridgeUploadQueueActivity?> = mutableUploads.asStateFlow()
+
+    private val mutablePins = MutableStateFlow<BridgeDownloadQueueActivity?>(null)
+
+    /** The Pinning line, while its batch holds a release. */
+    val pins: StateFlow<BridgeDownloadQueueActivity?> = mutablePins.asStateFlow()
+
+    private val failures = mutableMapOf<Read, DisplayError>()
     private val mutableError = MutableStateFlow<DisplayError?>(null)
+
+    /** Why a read couldn't be read, until it is read again. */
     val error: StateFlow<DisplayError?> = mutableError.asStateFlow()
 
-    fun apply(value: BridgeSyncActivity) {
-        mutableActivity.value = value
-        mutableError.value = null
+    fun applyIndicator(value: BridgeSyncIndicator) {
+        mutableIndicator.value = value
+        read(Read.INDICATOR)
     }
 
-    fun fail(error: DisplayError) {
-        mutableError.value = error
+    fun applySyncing(value: Boolean) {
+        mutableSyncing.value = value
+        read(Read.SYNCING)
     }
+
+    fun applyUploads(value: BridgeUploadQueueActivity?) {
+        mutableUploads.value = value
+        read(Read.UPLOADS)
+    }
+
+    fun applyPins(value: BridgeDownloadQueueActivity?) {
+        mutablePins.value = value
+        read(Read.PINS)
+    }
+
+    fun fail(
+        read: Read,
+        error: DisplayError,
+    ) = synchronized(failures) {
+        failures[read] = error
+        mutableError.value = firstFailure()
+    }
+
+    private fun read(read: Read) =
+        synchronized(failures) {
+            failures.remove(read)
+            mutableError.value = firstFailure()
+        }
+
+    private fun firstFailure(): DisplayError? = Read.entries.firstNotNullOfOrNull { failures[it] }
 
     /** The bar of [line], for the View that draws it. */
     fun bar(line: BridgeActivityLine): LatestSource<Double> = bars.source(line.streamKey)

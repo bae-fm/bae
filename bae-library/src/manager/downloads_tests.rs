@@ -404,8 +404,9 @@ async fn download_bytes_send_no_new_sync_activity() {
             bae_transfers::DownloadTransferProgress::new(&release_id, bytes_done, 7).unwrap(),
         )
     };
-    let mut activity = views(test.library.manager()).subscribe_sync_activity();
-    assert_eq!(crate::followed::value_matching(&mut activity, |_| true).await.pins, None);
+    let mut indicator = views(test.library.manager()).subscribe_sync_indicator();
+    let mut pins = views(test.library.manager()).subscribe_pinning_line();
+    assert_eq!(crate::followed::value_matching(&mut pins, |_| true).await, None);
 
     // The manager's own worker leaves the entry to this test.
     manager.set_downloads_paused(true).await.unwrap();
@@ -416,41 +417,38 @@ async fn download_bytes_send_no_new_sync_activity() {
         .activate_for_test(&release_id, pending.abort_handle(), progress(0))
         .await
         .unwrap());
+    crate::followed::value_matching(&mut indicator, |next| next.moving).await;
     assert_eq!(
-        crate::followed::value_matching(&mut activity, |next| next.moving).await.pins,
+        crate::followed::value_matching(&mut pins, |next| next.is_some()).await,
         Some(bae_views::DownloadQueueActivity {
             batch: bae_views::TransferBatch { done: 0, total: 1 },
             wait: None
         })
     );
 
-    let next = activity.next();
-    tokio::pin!(next);
+    // Neither read sends a value for the bytes.
+    let next_indicator = indicator.next();
+    let next_pins = pins.next();
+    tokio::pin!(next_indicator, next_pins);
     for bytes_done in [3, 7] {
         assert!(manager.downloads.set_active_progress(&release_id, progress(bytes_done)));
         let polled = tokio::task::unconstrained(std::future::poll_fn(|cx| {
-            std::task::Poll::Ready(std::future::Future::poll(next.as_mut(), cx))
+            std::task::Poll::Ready((
+                std::future::Future::poll(next_indicator.as_mut(), cx).is_pending(),
+                std::future::Future::poll(next_pins.as_mut(), cx).is_pending(),
+            ))
         }))
         .await;
-        assert!(polled.is_pending(), "{bytes_done} bytes sent an activity");
+        assert_eq!(polled, (true, true), "{bytes_done} bytes sent an activity");
     }
+    // The cancel ends the movement and the line through the entry's removal
+    // and the worker's drain, each a write of its own, and a query can rerun
+    // between them: the test waits for the value that ends each.
     manager.cancel_download(&release_id).await.unwrap();
-    let hang = bae_util::test_channels::HANG_GUARD;
-    let Ok(after_cancel) = tokio::time::timeout(hang, next).await else {
-        let mut fresh = views(test.library.manager()).subscribe_sync_activity();
-        let now = crate::followed::value_matching(&mut fresh, |_| true).await;
-        panic!("no activity after the cancel; a new subscription reads {now:?}");
-    };
-    // The cancel ends the activity through the entry's removal and the
-    // worker's drain, each a write of its own, and the query can rerun between
-    // them: the activity right after the cancel may still show the pin, and the
-    // test waits for the one that ends it.
-    let mut settled = after_cancel.unwrap().unwrap();
-    if settled.pins.is_some() {
-        let mut fresh = views(test.library.manager()).subscribe_sync_activity();
-        settled = crate::followed::value_matching(&mut fresh, |next| next.pins.is_none()).await;
-    }
-    assert_eq!(settled.pins, None);
+    let mut fresh = views(test.library.manager()).subscribe_sync_indicator();
+    crate::followed::value_matching(&mut fresh, |next| !next.moving).await;
+    let mut fresh = views(test.library.manager()).subscribe_pinning_line();
+    crate::followed::value_matching(&mut fresh, |next| next.is_none()).await;
     pending.abort();
 }
 

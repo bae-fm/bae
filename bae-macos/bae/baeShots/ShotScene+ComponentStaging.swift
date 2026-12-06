@@ -223,16 +223,20 @@ extension ShotScene {
     /// its lines at `bars`, and the failure to read it when `readError`.
     @MainActor
     static func activityStore(
-        _ activity: BridgeSyncActivity?,
+        _ activity: ActivityShot?,
         bars: [String: Double] = [:],
         readError: (any Error)? = nil
     ) -> SyncActivityStore {
         let store = SyncActivityStore(
-            activity: activity,
+            indicator: activity?.indicator,
+            syncing: activity?.syncing ?? false,
+            uploads: activity?.uploads,
+            pins: activity?.pins,
+            movingToThisDevice: activity?.movingToThisDevice,
             bars: .activityBars(holding: bars)
         )
         if let readError {
-            store.fail(readError)
+            store.fail(readError, in: .indicator)
         }
         return store
     }
@@ -240,7 +244,7 @@ extension ShotScene {
     /// What the title bar's activity button reads while bytes move, while a
     /// problem is listed and while a queue is held: the button's scenes and
     /// the title bar's draw the same three.
-    static let movingActivity = BridgeSyncActivity(
+    static let movingActivity = ActivityShot(
         moving: true,
         held: false,
         failure: nil,
@@ -250,7 +254,7 @@ extension ShotScene {
         movingToThisDevice: nil
     )
 
-    static let attentionActivity = BridgeSyncActivity(
+    static let attentionActivity = ActivityShot(
         moving: false,
         held: false,
         failure: syncRefused,
@@ -260,7 +264,7 @@ extension ShotScene {
         movingToThisDevice: nil
     )
 
-    static let pausedActivity = BridgeSyncActivity(
+    static let pausedActivity = ActivityShot(
         moving: false,
         held: true,
         failure: nil,
@@ -800,5 +804,21 @@ extension View {
             .environment(Downloads.stub())
             .environment(Outputs.stub())
             .environment(UiStore())
+    }
+}
+
+/// What the Activity panel and button read in a shot, as the store's reads
+/// hold it: the indicator's values and each transfer line.
+struct ActivityShot {
+    let moving: Bool
+    let held: Bool
+    let failure: BridgeError?
+    let syncing: Bool
+    let uploads: BridgeUploadQueueActivity?
+    let pins: BridgeDownloadQueueActivity?
+    let movingToThisDevice: BridgeDownloadQueueActivity?
+
+    var indicator: BridgeSyncIndicator {
+        BridgeSyncIndicator(moving: moving, held: held, failure: failure)
     }
 }

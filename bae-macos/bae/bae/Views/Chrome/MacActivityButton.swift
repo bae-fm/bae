@@ -39,7 +39,7 @@ struct MacActivityButton: View {
     private var problems: ActivityProblems {
         ActivityProblems(
             app: app,
-            activity: store.activity,
+            indicator: store.indicator,
             error: store.error,
             subsonic: subsonicStore.view.status,
             dismissed: dismissed
@@ -48,8 +48,8 @@ struct MacActivityButton: View {
 
     var body: some View {
         let problems = problems
-        let moving = store.activity?.moving == true
-        let held = store.activity?.held == true
+        let moving = store.indicator?.moving == true
+        let held = store.indicator?.held == true
         Group {
             if moving || held || problems.needsAttention {
                 Button {

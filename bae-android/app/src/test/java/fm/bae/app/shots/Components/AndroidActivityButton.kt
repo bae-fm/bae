@@ -3,10 +3,10 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import fm.bae.app.data.SyncActivityStore
+import fm.bae.app.ui.PreviewActivity
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.sync.AndroidActivityButton
 import org.junit.Test
-import uniffi.bae_bridge.BridgeSyncActivity
 
 /** The component shots of `AndroidActivityButton`, one for each row of its preview. */
 class AndroidActivityButtonShots : BaeBoardShot() {
@@ -29,8 +29,16 @@ class AndroidActivityButtonShots : BaeBoardShot() {
 
 /** The Activity button over [activity], as the library's header holds it. */
 @Composable
-internal fun ActivityButton(activity: BridgeSyncActivity) {
-    val store = remember { SyncActivityStore().also { it.apply(activity) } }
+internal fun ActivityButton(activity: PreviewActivity) {
+    val store =
+        remember {
+            SyncActivityStore().also {
+                it.applyIndicator(activity.indicator)
+                it.applySyncing(activity.syncing)
+                it.applyUploads(activity.uploads)
+                it.applyPins(activity.pins)
+            }
+        }
     AndroidActivityButton(
         store = store,
         app = emptyList(),
