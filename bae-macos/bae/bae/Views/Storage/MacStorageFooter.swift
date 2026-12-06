@@ -10,9 +10,11 @@ struct MacStorageFooter: View {
     /// The size of every row the current filter matches; nil, and not shown,
     /// until fetched.
     let totalSize: UInt64?
-    /// Where the footer reads each transfer queue holding work: a queue
-    /// shows only while its read gives a value.
-    let store: StorageManagerStore
+    /// Each transfer queue holding work; nil, and not shown, while it holds
+    /// none and until its read answers.
+    let uploadQueue: BridgeUploadQueueRun?
+    let downloadQueue: BridgeReleaseQueueRun?
+    let outputQueue: BridgeReleaseQueueRun?
 
     /// The count and total as one text, as the board draws the count with the
     /// dot and the total. No releases, no total: the preview's empty footer
@@ -38,7 +40,7 @@ struct MacStorageFooter: View {
                 summary
             }
             Spacer()
-            if let uploads = store.uploadQueue {
+            if let uploads = uploadQueue {
                 MacQueueRate(
                     queue: .uploads,
                     paused: uploads.wait == .paused(by: .person),
@@ -47,7 +49,7 @@ struct MacStorageFooter: View {
                     StorageUploadRate()
                 }
             }
-            if let downloads = store.downloadQueue {
+            if let downloads = downloadQueue {
                 MacQueueRate(
                     queue: .downloads,
                     paused: downloads.wait == .paused,
@@ -58,7 +60,7 @@ struct MacStorageFooter: View {
                     }
                 }
             }
-            if let outputs = store.outputQueue {
+            if let outputs = outputQueue {
                 MacQueueRate(
                     queue: .outputs,
                     paused: outputs.wait == .paused,
@@ -75,6 +77,24 @@ struct MacStorageFooter: View {
         .themeText(.body)
         .padding(.horizontal)
         .padding(.vertical, ThemeSpace.related)
+    }
+}
+
+/// `MacStorageFooter` over what the Storage Manager's store reads: its total
+/// size and each queue's value. Only this view reads them, so a change to one
+/// redraws the footer and not the window around it.
+struct MacStorageFooterContainer: View {
+    let list: StorageList
+    let store: StorageManagerStore
+
+    var body: some View {
+        MacStorageFooter(
+            list: list,
+            totalSize: store.totalSize,
+            uploadQueue: store.uploadQueue,
+            downloadQueue: store.downloadQueue,
+            outputQueue: store.outputQueue
+        )
     }
 }
 

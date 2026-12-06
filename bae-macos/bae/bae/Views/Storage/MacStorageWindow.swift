@@ -187,9 +187,8 @@ struct MacStorageWindow<Inspector: View>: View {
                         }
                     }
                     MacHairline()
-                    MacStorageFooter(
+                    MacStorageFooterContainer(
                         list: list,
-                        totalSize: storageManagerStore.totalSize,
                         store: storageManagerStore
                     )
                     .accessibilitySortPriority(-2)
