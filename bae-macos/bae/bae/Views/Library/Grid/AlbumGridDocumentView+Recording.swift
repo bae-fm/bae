@@ -48,6 +48,12 @@
                         uniqueKeysWithValues: slots.map {
                             ("\($0.key)", Double($0.value.alphaValue))
                         }
+                    ),
+                    contentHeights: Dictionary(
+                        uniqueKeysWithValues: slots.filter { $0.key.isDetail }
+                            .map {
+                                ("\($0.key)", Double($0.value.contentHeight))
+                            }
                     )
                 )
             )

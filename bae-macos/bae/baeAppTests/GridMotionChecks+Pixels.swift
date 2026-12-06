@@ -304,6 +304,65 @@ extension GridMotionChecks {
         return found
     }
 
+    /// Every picture that shows the detail's panel with its bottom edge in
+    /// view shows the panel's bottom right corner rounded: the pixel 3 points
+    /// in from the slot's right edge, on the last row of the panel's colour
+    /// down column `x`, is not the panel's colour. The radius is
+    /// `ThemeRadius.panel`, which leaves that pixel outside the corner's
+    /// arc. Spec: "On every frame of a detail's opening and closing, the
+    /// panel shows as the board draws it, a rounded rectangle with its
+    /// border and shadow, at the height the motion gives it".
+    static func panelCorners(_ change: RecordedChange, x: Int) -> [String] {
+        var judged = 0
+        var found: [String] = []
+        for frame in change.frames {
+            guard let pixels = frame.pixels() else { continue }
+            guard
+                let pass = change.passes.last(where: { $0.time <= frame.time }),
+                let slot = pass.detail, slot.height > 100
+            else { continue }
+            let row = Int(max(slot.minY, pass.visible.minY)) + 20
+            guard Double(row) < pass.visible.maxY else { continue }
+            let own = pixels.colour(x: x, y: row)
+            let page = pixels.colour(x: 8, y: row)
+            if MotionRecording.Pixels.similar(own, page) { continue }
+            guard
+                let run = pixels.run(x: x, containing: row, colour: own),
+                Double(run.upperBound) < pass.visible.maxY - 8
+            else { continue }
+            judged += 1
+            let corner = pixels.colour(
+                x: Int(slot.maxX) - 3,
+                y: run.upperBound
+            )
+            if MotionRecording.Pixels.similar(corner, own) {
+                found.append(
+                    "t=\(String(format: "%.3f", frame.time)): the panel's bottom right corner at (\(Int(slot.maxX) - 3), \(run.upperBound)) shows the panel's colour, not a rounded corner"
+                )
+            }
+        }
+        if judged == 0 {
+            found.append("no picture shows the panel's bottom edge")
+        }
+        return found
+    }
+
+    /// The detail's content lays out at one height through the change: the
+    /// slot's own frame moves, and the content stays as tall as the panel
+    /// ends or began.
+    static func contentLaysOutOnce(_ change: RecordedChange) -> [String] {
+        let heights = Set(
+            change.passes.flatMap { $0.contentHeights.values }
+                .filter { $0 > 0 }
+                .map { ($0 * 2).rounded() / 2 }
+        )
+        return heights.count <= 1
+            ? []
+            : [
+                "the detail's content laid out at \(heights.count) heights: \(heights.sorted().map { String(Int($0)) }.joined(separator: " "))"
+            ]
+    }
+
     /// No picture of the detail's panel reaches below its slot or over the
     /// first row of cards below it: the panel's colour, found down the column
     /// `x` from inside the panel, ends at the slot's bottom or above it, and

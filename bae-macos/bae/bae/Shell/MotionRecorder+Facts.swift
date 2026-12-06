@@ -26,6 +26,9 @@
             let slots: [String: CGRect]
             /// Each slot's opacity, by the slot's name.
             let opacities: [String: Double]
+            /// The height each detail slot's content lays out at, by the
+            /// slot's name.
+            let contentHeights: [String: Double]
         }
 
         /// An event the app announced, and how many passes the grid had

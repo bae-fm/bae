@@ -46,7 +46,9 @@ struct LibraryPixelMotionTests {
                     titles: run.recorder.titles,
                     sizes: false
                 )
-                + GridMotionChecks.panelEnds(opened, x: x))
+                + GridMotionChecks.panelEnds(opened, x: x)
+                + GridMotionChecks.panelCorners(opened, x: x)
+                + GridMotionChecks.contentLaysOutOnce(opened))
                 .map { "open \($0)" }
             let closed = try await run.click(
                 card: title,
@@ -59,7 +61,9 @@ struct LibraryPixelMotionTests {
                     titles: run.recorder.titles,
                     sizes: false
                 )
-                + GridMotionChecks.panelEnds(closed, x: x))
+                + GridMotionChecks.panelEnds(closed, x: x)
+                + GridMotionChecks.panelCorners(closed, x: x)
+                + GridMotionChecks.contentLaysOutOnce(closed))
                 .map { "close \($0)" }
             #expect(
                 found.isEmpty,

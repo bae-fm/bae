@@ -22,6 +22,9 @@ final class AlbumGridSlotView: NSView {
     /// row opens and closes on its spring.
     var clipsContent = false
 
+    /// The height the slot's view lays out at.
+    var contentHeight: CGFloat { hosting.frame.height }
+
     var rootView: AnyView {
         get { hosting.rootView }
         set { hosting.rootView = newValue }
