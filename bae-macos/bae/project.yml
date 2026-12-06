@@ -367,6 +367,7 @@ targets:
           - GridWindow*.swift
           - HostedInput.swift
           - MotionRecording*.swift
+          - NSView+FirstDescendant.swift
           - Wait+Grid.swift
   # The test that closes the library, which no other test can share.
   baeAppClosingTests:
@@ -380,6 +381,7 @@ targets:
           - GridWindow*.swift
           - HostedInput.swift
           - MotionRecording*.swift
+          - NSView+FirstDescendant.swift
           - Wait+Grid.swift
   # The tests of an album list shorter than two screens, whose library holds
   # six albums, which the grid tests' library of 40 cannot show.
@@ -395,6 +397,7 @@ targets:
           - GridWindow*.swift
           - HostedInput.swift
           - MotionRecording*.swift
+          - NSView+FirstDescendant.swift
           - Wait+Grid.swift
   # The tests that change the library, which no other test can share.
   baeAppLibraryChangeTests:
@@ -410,6 +413,7 @@ targets:
           - GridWindow*.swift
           - HostedInput.swift
           - MotionRecording*.swift
+          - NSView+FirstDescendant.swift
           - Wait+Grid.swift
   baeUITests:
     type: bundle.ui-testing
