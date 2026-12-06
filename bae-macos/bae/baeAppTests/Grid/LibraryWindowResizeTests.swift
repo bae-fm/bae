@@ -4,16 +4,29 @@ import Testing
 @testable import bae
 
 /// The person drags the window's side edge across a column count, then its
-/// bottom edge, in a window of the running app. The window's AppKit layout sets the section's frame, and
-/// the album grid reads its own width in its own layout pass, as it does while
-/// the side pane moves: no step of the drag reaches SwiftUI. The main window
-/// gives its hosting views no new roots, and the grid's SwiftUI view gives its
-/// AppKit view no new input, through the drags and the column change they
-/// start, and no album card draws its body again: no card takes a width, and
+/// bottom edge, in a window of the running app. The window's AppKit layout
+/// sets the section's frame, and the album grid reads its own width in its
+/// own layout pass, as it does while the side pane moves: no step of the drag
+/// reaches SwiftUI. Through the steps, the main window gives its hosting
+/// views no new roots, the grid's SwiftUI view gives its AppKit view no new
+/// input, and no album card draws its body again: no card takes a width, and
 /// no list takes a height.
 @MainActor
 @Suite("A live resize of the window")
 struct LibraryWindowResizeTests {
+    /// How many times the window has done each kind of SwiftUI work.
+    private struct SwiftUIWork {
+        let roots: Int
+        let inputs: Int
+        let cards: Int
+
+        init(_ recorder: MotionRecorder) {
+            roots = recorder.count(of: .windowRoots)
+            inputs = recorder.count(of: .gridInput)
+            cards = recorder.count(of: .cardBody)
+        }
+    }
+
     @Test(
         "Resizing across a column change and in height reaches no SwiftUI view"
     )
@@ -22,16 +35,15 @@ struct LibraryWindowResizeTests {
             let before = try #require(run.recording.passes().last)
             let columns = GridMotionChecks.topRow(before).count
             let recorder = run.recorder
-            let roots = recorder.count(of: .windowRoots)
-            let inputs = recorder.count(of: .gridInput)
-            let cards = recorder.count(of: .cardBody)
             let start = run.window.frame
+            let atStart = SwiftUIWork(recorder)
+            var afterSteps: SwiftUIWork?
             let change = try await run.change(
                 until: { GridMotionChecks.topRow($0).count != columns }
             ) {
                 // A drag of the window's side edge, then of its bottom edge:
-                // steps of ten points, each laid out and drawn as the window
-                // server gives it.
+                // steps of ten points, each laid out and drawn at once, as
+                // the window server gives it.
                 let width = start.width - 300
                 for step in 1...30 {
                     run.window.setFrame(
@@ -56,22 +68,28 @@ struct LibraryWindowResizeTests {
                         display: true
                     )
                 }
+                // Read before the column change's motion ends: the grid then
+                // scrolls to the new rows and tells core which album it keeps
+                // on top, a change of what it reads, which its SwiftUI view
+                // draws once.
+                afterSteps = SwiftUIWork(recorder)
             }
             #expect(
                 change.passes.count >= 40,
                 "the grid laid out \(change.passes.count) passes for 40 steps"
             )
+            let steps = try #require(afterSteps)
             #expect(
-                recorder.count(of: .windowRoots) == roots,
-                "the window gave its hosting views new roots \(recorder.count(of: .windowRoots) - roots) times"
+                steps.roots == atStart.roots,
+                "the window gave its hosting views new roots \(steps.roots - atStart.roots) times"
             )
             #expect(
-                recorder.count(of: .gridInput) == inputs,
-                "the grid's SwiftUI view gave new input \(recorder.count(of: .gridInput) - inputs) times"
+                steps.inputs == atStart.inputs,
+                "the grid's SwiftUI view gave new input \(steps.inputs - atStart.inputs) times"
             )
             #expect(
-                recorder.count(of: .cardBody) == cards,
-                "album cards drew their bodies again \(recorder.count(of: .cardBody) - cards) times"
+                steps.cards == atStart.cards,
+                "album cards drew their bodies again \(steps.cards - atStart.cards) times"
             )
         }
     }
