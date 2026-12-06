@@ -264,12 +264,11 @@ async fn a_poisoned_sources_position_is_never_read() {
         crate::audio_output::audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
     service.output = Some(test_output(source.clone(), audio_rx));
     service.slot = active_slot(prepared, TrackPhase::Playing);
-    std::thread::spawn(move || {
+    let poisoning = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let _held = source.lock().unwrap();
         panic!("a panic while the source is locked");
-    })
-    .join()
-    .unwrap_err();
+    }));
+    assert!(poisoning.is_err());
 
     service.current_track_time();
 }

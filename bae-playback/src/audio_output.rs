@@ -391,11 +391,11 @@ impl AudioDrain {
             }
         }
 
+        let moved = source_guard.take_moved();
         #[cfg_attr(
             not(any(test, feature = "test-utils")),
             expect(unused_variables, reason = "only a test device stops at a report")
         )]
-        let moved = source_guard.take_moved();
         let reported = self
             .reports
             .pulled(
