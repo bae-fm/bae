@@ -33,8 +33,7 @@ coven::fragment!(
                carved: (SELECT cut.sheet_file_id
                         FROM release_files AS carving
                         JOIN carved_tracks AS cut ON cut.sheet_file_id = carving.id
-                        WHERE carving.release_id = rel.id),
-               sheets: (SELECT NULL, NULL WHERE 0)) AS file_lists,
+                        WHERE carving.release_id = rel.id)) AS file_lists,
            described.*,
            storage.*,
            cover.*,
@@ -283,17 +282,14 @@ fn file_of_json(json: &str) -> Result<DbFile, DbError> {
     const DOCUMENT: &str = "a release's files";
     let columns: FileColumns = serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
-    file_of(columns)
-        .map_err(|(field, reason)| DbError::unreadable(DOCUMENT, format!("{field}: {reason}")))
+    checked_file_of(columns)
 }
 
-/// One entry of the `carried` list of
-/// [`ReleaseFiles`](super::file_fragments::ReleaseFiles).
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum CarriedColumns {
-    File(FileColumns),
-    Sheet(super::sheet_files::SheetWithoutTracksColumns),
+/// The release file that `columns` hold, or why they hold none.
+fn checked_file_of(columns: FileColumns) -> Result<DbFile, DbError> {
+    file_of(columns).map_err(|(field, reason)| {
+        DbError::unreadable("a release's files", format!("{field}: {reason}"))
+    })
 }
 
 /// The release's files as [`ReleaseFiles`](super::file_fragments::ReleaseFiles)
@@ -304,7 +300,6 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
         files: Vec<FileColumns>,
         images: Vec<FileColumns>,
         others: Vec<FileColumns>,
-        carried: Vec<CarriedColumns>,
         has_others: i64,
         count: i64,
         image_count: u32,
@@ -315,29 +310,13 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
     const DOCUMENT: &str = "a release's files";
     let stored: Stored = serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?;
-    let file = |columns: FileColumns| {
-        file_of(columns)
-            .map_err(|(field, reason)| DbError::unreadable(DOCUMENT, format!("{field}: {reason}")))
-    };
-    let carried = stored
-        .carried
-        .into_iter()
-        .map(|carried| match carried {
-            CarriedColumns::File(columns) => file(columns).map(DbCarriedFile::File),
-            CarriedColumns::Sheet(sheet) => sheet
-                .decoded()
-                .map(DbCarriedFile::Sheet)
-                .map_err(|reason| DbError::unreadable(DOCUMENT, reason)),
-        })
-        .collect::<Result<Vec<_>, DbError>>()?;
     let files = |columns: Vec<FileColumns>| {
-        columns.into_iter().map(file).collect::<Result<Vec<_>, DbError>>()
+        columns.into_iter().map(checked_file_of).collect::<Result<Vec<_>, DbError>>()
     };
     Ok(DbReleaseFiles {
         files: files(stored.files)?,
         images: files(stored.images)?,
         others: files(stored.others)?,
-        carried,
         has_others: stored.has_others != 0,
         count: stored.count,
         image_count: stored.image_count,

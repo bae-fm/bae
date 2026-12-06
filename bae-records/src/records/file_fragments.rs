@@ -202,8 +202,7 @@ coven::fragment!(
 // them the images the gallery shows and the files no track plays from
 // ([`ListedReleaseFiles`]), each in the release's file order, with the number
 // of files, the number of images, the files' total size and the summary of
-// their audio ([`FilesAudioSummary`]). `carried` lists the files no track plays
-// from in the same order as `others`, each file or such a sheet in its place.
+// their audio ([`FilesAudioSummary`]).
 coven::fragment!(
     ReleaseFiles on releases
     with files(
@@ -213,7 +212,7 @@ coven::fragment!(
         source_audio_duration_ms INTEGER, source_audio_sample_rate_hz INTEGER,
         source_audio_bits_per_sample INTEGER, source_audio_bitrate_kbps INTEGER,
         source_audio_channels INTEGER
-    ), segments(file_id TEXT), carved(sheet_file_id TEXT), sheets(file_id TEXT, sheet TEXT)
+    ), segments(file_id TEXT), carved(sheet_file_id TEXT)
     { release_files: String },
     r#"
     WITH listed AS (
@@ -221,7 +220,7 @@ coven::fragment!(
         FROM @crate::records::file_fragments::ListedReleaseFiles(
             files: (SELECT * FROM files), segments: (SELECT file_id FROM segments),
             carved: (SELECT sheet_file_id FROM carved),
-            sheets: (SELECT file_id, sheet FROM sheets)) AS row)
+            sheets: (SELECT NULL, NULL WHERE 0)) AS row)
     SELECT json_object(
                'files', json(json_group_array(json(listed.file_json)
                     ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)),
@@ -229,12 +228,6 @@ coven::fragment!(
                     ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
                     FILTER (WHERE listed.showable)),
                'others', json(json_group_array(json(listed.file_json)
-                    ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
-                    FILTER (WHERE listed.in_files)),
-               'carried', json(json_group_array(
-                    CASE WHEN listed.sheet_without_tracks IS NULL
-                         THEN json_object('file', json(listed.file_json))
-                         ELSE json_object('sheet', json(listed.sheet_without_tracks)) END
                     ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
                     FILTER (WHERE listed.in_files)),
                'has_others', COALESCE(SUM(listed.in_files), 0) > 0,

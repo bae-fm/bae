@@ -211,7 +211,7 @@ async fn the_draft_lists_the_release_s_records_and_then_the_applied_ones() {
 
     let form = manager.open_release_edit(&release.id).await.unwrap();
     let opened = manager.release_edit_parts(&form).await;
-    assert_eq!(opened.records, Some(vec![stored]));
+    assert_eq!(opened.head.records, Some(vec![stored]));
 
     let new_release_id = "draft-records-mb-rel-new";
     seed_musicbrainz(&test, new_release_id, "draft-records-mb-group-new", 3);
@@ -224,7 +224,7 @@ async fn the_draft_lists_the_release_s_records_and_then_the_applied_ones() {
         .await
         .unwrap();
     let applied_draft = manager.release_edit_parts(&applied).await;
-    let records = applied_draft.records.expect("the applied release's records");
+    let records = applied_draft.head.records.expect("the applied release's records");
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].key(), new_release_id);
 }
@@ -962,7 +962,7 @@ async fn release_edit_seed_names_the_file_each_track_s_body_plays_from() {
     let form = manager.open_release_edit(&release.id).await.unwrap();
     let draft = manager.release_edit_parts(&form).await;
 
-    assert_eq!(draft.cover.map(|cover| cover.id), Some(release.id.clone()));
+    assert_eq!(draft.head.cover.map(|cover| cover.id), Some(release.id.clone()));
     let sides = draft.sides.expect("the release has tracks");
     assert_eq!(
         sides.iter().map(|side| &side.side).collect::<Vec<_>>(),
@@ -984,7 +984,7 @@ async fn release_edit_seed_names_the_file_each_track_s_body_plays_from() {
     assert_eq!(second_row.track.title, "Second Track");
     assert_eq!(second_row.source, bae_import::TrackSource::File { name: "body.flac".to_string() });
     assert!(matches!(
-        draft.source_audio,
+        draft.head.source_audio,
         Some(bae_records::source_audio::SourceAudioSummary::Mixed { .. })
     ));
 }

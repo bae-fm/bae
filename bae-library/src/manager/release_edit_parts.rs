@@ -7,9 +7,7 @@ use super::*;
 /// holds, as its live reads first answer it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseEditParts {
-    pub cover: Option<bae_records::ImageRef>,
-    pub source_audio: Option<bae_records::source_audio::SourceAudioSummary>,
-    pub records: Option<Vec<bae_catalogs::records::ReleaseRecord>>,
+    pub head: bae_import::ReleaseEditHead,
     pub album_people: Option<bae_import::ArtistField>,
     pub sides: Option<Vec<bae_import::TrackTableSide>>,
     pub files: Option<Vec<bae_import::MappingFileRow>>,
@@ -35,13 +33,10 @@ async fn first<Part: Send + 'static>(
 impl LibraryManager {
     /// Every part of the editor of `form`, each read once.
     pub async fn release_edit_parts(&self, form: &bae_import::ReleaseEditForm) -> ReleaseEditParts {
-        let head = first(self.subscribe_release_edit_head(), form)
-            .await
-            .expect("the library holds the release");
         ReleaseEditParts {
-            cover: head.cover,
-            source_audio: head.source_audio,
-            records: head.records,
+            head: first(self.subscribe_release_edit_head(), form)
+                .await
+                .expect("the library holds the release"),
             album_people: first(self.subscribe_release_edit_album_artists(), form).await,
             sides: first(self.subscribe_release_edit_tracks(), form).await,
             files: first(self.subscribe_release_edit_files(), form).await,

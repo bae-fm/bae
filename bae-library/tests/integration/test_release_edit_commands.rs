@@ -117,7 +117,7 @@ async fn unlink_drops_the_records_and_keeps_the_album() {
     assert!(unlinked.changed());
 
     let draft = manager.release_edit_parts(&unlinked).await;
-    assert_eq!(draft.records, None, "the draft shows no records");
+    assert_eq!(draft.head.records, None, "the draft shows no records");
     assert!(
         matches!(&draft.album, bae_import::DraftAlbum::Named { album_id: id, .. } if *id == album_id),
         "{:?}",

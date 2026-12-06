@@ -300,10 +300,6 @@ pub struct DbReleaseFiles {
     /// The files no track plays from: a file a track's segment reads, and a
     /// CUE sheet that carves a track, are played.
     pub others: Vec<DbFile>,
-    /// What the release editor's Files list shows: the files no track plays
-    /// from, each CUE sheet none of whose tracks stay in its place among them. Empty
-    /// where the read is not an editor's.
-    pub carried: Vec<DbCarriedFile>,
     /// Whether any file is one no track plays from.
     pub has_others: bool,
     pub count: i64,

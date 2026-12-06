@@ -3318,8 +3318,9 @@ its form, so a write reruns only the reads of what it changes:
   as the form lays them out (the audio line), the catalogs' records the form
   shows (the form's own once it relinked the release, else the release's, which
   SQL chooses) and whether it shows any.
-- The album artists return one row for each credit of the form's album artist
-  field, in the form's order, with how it stands to the library.
+- The album artists return one row, the form's album artist field: its credits
+  in the form's order, each with how it stands to the library; no row when the
+  form names no album artist.
 - The tracks return the form's tracks in place order, each beside the form row
   that edits it, with its own artists' standing and whether the form's album
   names an artist; no row when the release has no track. The read lays the

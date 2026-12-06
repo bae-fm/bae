@@ -304,7 +304,6 @@ fn no_files() -> bae_records::DbReleaseFiles {
         files: Vec::new(),
         images: Vec::new(),
         others: Vec::new(),
-        carried: Vec::new(),
         has_others: false,
         count: 0,
         image_count: 0,
