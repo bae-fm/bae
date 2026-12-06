@@ -1770,7 +1770,7 @@ tables = [
 
 [[database.domains]]
 name = "store test tables"
-owner = "bae_store::Store"
+owner = "bae_store::store::Store"
 homes = [
     "bae-store/src/before_commit_tests.rs",
     "bae-store/src/read_statement_tests.rs",
