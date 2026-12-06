@@ -96,6 +96,7 @@ extension GridMotionChecks {
     /// output names each picture skipped and counts those judged.
     static func pictureProblems(
         _ change: RecordedChange,
+        shows: (MotionRecording.Pass) -> Void = { _ in },
         _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
     ) -> [String] {
         if change.frames.isEmpty { return ["the change has no picture"] }
@@ -140,6 +141,7 @@ extension GridMotionChecks {
                 )
             }
             shown = best.index
+            if best.problems.isEmpty { shows(passes[best.index]) }
             found += best.problems.map { "\(time): \($0)" }
         }
         print(
@@ -366,34 +368,46 @@ extension GridMotionChecks {
     /// Where a card's cover and the detail's slot overlap, the picture shows
     /// the panel over the cover: the middle of the overlap is not the cover's
     /// colour. The overlap leaves out the panel's rounded corners. Also gives
-    /// how many overlaps it read, so a test can tell that it checked one.
+    /// how many overlaps stand in the passes the pictures show, so a test can
+    /// tell that it checked one.
     /// Spec: "Cards and artist headings draw over each other as they
     /// slide, and under the open detail's panel and its shadow."
     static func panelOverCards(
         _ change: RecordedChange,
         titles: [String: String]
     ) -> (problems: [String], overlaps: Int) {
+        /// The part of a card's cover that stands over the panel in `pass`.
+        func overlap(of card: CGRect, in pass: MotionRecording.Pass)
+            -> CGRect?
+        {
+            guard let detail = pass.detail else { return nil }
+            let part = coverRect(in: card)
+                .intersection(
+                    detail.insetBy(
+                        dx: ThemeRadius.panel,
+                        dy: ThemeRadius.panel
+                    )
+                )
+                .intersection(pass.visible)
+            return !part.isNull && part.width > 4 && part.height > 4
+                ? part : nil
+        }
         var overlaps = 0
-        let found = pictureProblems(change) { pass, pixels in
+        func count(_ pass: MotionRecording.Pass) {
+            overlaps +=
+                cards(pass).values
+                .count { overlap(of: $0, in: pass) != nil }
+        }
+        let found = pictureProblems(change, shows: count) { pass, pixels in
             guard let detail = pass.detail else { return [] }
-            let inner = detail.insetBy(
-                dx: ThemeRadius.panel,
-                dy: ThemeRadius.panel
-            )
             return cards(pass)
                 .compactMap { key, card -> String? in
                     guard let colour = coverColour(of: key, titles: titles)
-                    else { return nil }
+                    else { return "the grid drew no known title for \(key)" }
+                    let over = overlap(of: card, in: pass)
                     let cover = coverRect(in: card)
-                    let overlap = cover.intersection(inner)
-                        .intersection(pass.visible)
-                    let over =
-                        !overlap.isNull && overlap.width > 4
-                        && overlap.height > 4
-                    let at =
-                        over
-                        ? CGPoint(x: overlap.midX, y: overlap.midY)
-                        : CGPoint(x: cover.midX, y: cover.midY)
+                    let part = over ?? cover
+                    let at = CGPoint(x: part.midX, y: part.midY)
                     // A cover clear of the panel and its shadow tells which
                     // pass the picture shows.
                     let reach =
@@ -404,15 +418,14 @@ extension GridMotionChecks {
                         // Another card may be drawn over this one.
                         && !cards(pass)
                             .contains { $0.key != key && $0.value.contains(at) }
-                    guard over || clear else { return nil }
-                    if over { overlaps += 1 }
+                    guard over != nil || clear else { return nil }
                     let shows = MotionRecording.Pixels.similar(
                         pixels.colour(x: Int(at.x), y: Int(at.y)),
                         colour
                     )
-                    if over {
+                    if over != nil {
                         return shows
-                            ? "the cover of \(key) shows over the panel at \(overlap)"
+                            ? "the cover of \(key) shows over the panel at \(at)"
                             : nil
                     }
                     return shows ? nil : "the cover of \(key) is not at \(at)"

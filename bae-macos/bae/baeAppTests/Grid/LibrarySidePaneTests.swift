@@ -105,25 +105,31 @@ struct LibrarySidePaneTests {
         async throws
     {
         try await run.recording.picturesCatchUp()
+        let pass = try #require(run.recording.passes().last)
+        let covers = try GridMotionChecks.cards(pass)
+            .compactMap { key, card -> (CGPoint, [UInt8])? in
+                let cover = GridMotionChecks.coverRect(in: card)
+                let middle = CGPoint(x: cover.midX, y: cover.midY)
+                guard pass.visible.contains(middle) else { return nil }
+                let colour = try #require(
+                    GridMotionChecks.coverColour(
+                        of: key,
+                        titles: run.recorder.titles
+                    ),
+                    "the grid drew no known title for \(key)"
+                )
+                return (middle, colour)
+            }
         try await Wait.until("each card in view to show its cover") {
-            guard let pass = run.recording.passes().last,
-                let pixels = run.recording.frames().last?.pixels()
-            else { return false }
-            return GridMotionChecks.cards(pass)
-                .allSatisfy { key, card in
-                    let cover = GridMotionChecks.coverRect(in: card)
-                    let middle = CGPoint(x: cover.midX, y: cover.midY)
-                    guard pass.visible.contains(middle),
-                        let colour = GridMotionChecks.coverColour(
-                            of: key,
-                            titles: run.recorder.titles
-                        )
-                    else { return true }
-                    return MotionRecording.Pixels.similar(
-                        pixels.colour(x: Int(middle.x), y: Int(middle.y)),
-                        colour
-                    )
-                }
+            guard let pixels = run.recording.frames().last?.pixels() else {
+                return false
+            }
+            return covers.allSatisfy { middle, colour in
+                MotionRecording.Pixels.similar(
+                    pixels.colour(x: Int(middle.x), y: Int(middle.y)),
+                    colour
+                )
+            }
         }
     }
 
