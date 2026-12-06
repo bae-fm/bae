@@ -228,7 +228,7 @@ pub(crate) fn key_verdicts_of(
         let facts = rows.first().map(|row| row.facts.clone());
         verdict_cards_of(
             facts.as_ref(),
-            rows.into_iter().filter_map(|row| row.cards).map(|cards| cards.rows),
+            rows.into_iter().flat_map(|row| row.cards).map(|cards| cards.rows),
         )
     };
     Ok(KeyVerdicts { stored: verdict(stored)?, run: verdict(run)? })

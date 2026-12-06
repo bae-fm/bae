@@ -189,7 +189,7 @@ pub(crate) fn runtimes_of(
         .into_iter()
         .map(|(_, run)| {
             let (runtime, cards) = super::first_with_cards(
-                run.into_iter(),
+                run,
                 |(_, card): &mut (RuntimeRows, Option<super::card_fragments::KeyOwnerCards>)| {
                     card.take()
                 },

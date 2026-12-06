@@ -429,8 +429,13 @@ impl ImportTables {
         self.store
             .read(move |sql| Ok(statement_rows(&sql, &ListedCandidateOfParams { key })?))
             .process(|rows| {
-                let rows: Vec<_> = rows.into_iter().map(|row| row.listed).collect();
-                (!rows.is_empty()).then(|| listed_of(rows)).transpose()
+                import_state::runs_by_key(rows.into_iter().map(|row| row.listed).collect(), |row| {
+                    row.listed_candidate_key.clone()
+                })
+                .into_iter()
+                .next()
+                .map(|(_, rows)| listed_of(rows))
+                .transpose()
             })
             .await
     }

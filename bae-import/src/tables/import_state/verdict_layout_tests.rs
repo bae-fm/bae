@@ -547,7 +547,7 @@ async fn pick(db: &Store, hash: &str, release_id: &str) {
         ),
         partners: Vec::new(),
     });
-    db.call(move |sql| super::release_link_rows::store_release_link(&sql, &hash, Some(&link)))
+    db.call(move |sql| super::release_link_rows::store_release_link(sql, &hash, Some(&link)))
         .await
         .unwrap();
 }
