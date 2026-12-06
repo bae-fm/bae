@@ -37,7 +37,7 @@ enum LogoMotion {
     /// the display link lifts and turns about its middle.
     @_spi(Testing)
     public final class BobbingView: NSView {
-        override var isFlipped: Bool { true }
+        public override var isFlipped: Bool { true }
 
         /// The view the display link lifts and turns.
         public let rotor = NSView()
@@ -61,7 +61,7 @@ enum LogoMotion {
         }
 
         @available(*, unavailable)
-        required init?(coder: NSCoder) { nil }
+        public required init?(coder: NSCoder) { nil }
 
         func take(_ content: some View) {
             hosting.rootView = AnyView(content)
@@ -71,19 +71,19 @@ enum LogoMotion {
             hosting.sizeThatFits(proposal)
         }
 
-        override func layout() {
+        public override func layout() {
             super.layout()
             hosting.frame = rotor.bounds
             place(pose)
         }
 
-        override func setFrameSize(_ newSize: NSSize) {
+        public override func setFrameSize(_ newSize: NSSize) {
             super.setFrameSize(newSize)
             rotor.frame = bounds
             hosting.frame = rotor.bounds
         }
 
-        override func viewDidMoveToWindow() {
+        public override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if window == nil {
                 link?.invalidate()
@@ -166,7 +166,7 @@ enum LogoMotion {
         }
 
         @available(*, unavailable)
-        required init?(coder: NSCoder) { nil }
+        public required init?(coder: NSCoder) { nil }
 
         func take(_ content: some View) {
             hosting.rootView = AnyView(content)
@@ -181,7 +181,7 @@ enum LogoMotion {
             )
         }
 
-        override func layoutSubviews() {
+        public override func layoutSubviews() {
             super.layoutSubviews()
             // The piece's frame is its place; the transform lifts and turns
             // it about its middle.
@@ -189,7 +189,7 @@ enum LogoMotion {
             hosting.view.center = CGPoint(x: bounds.midX, y: bounds.midY)
         }
 
-        override func didMoveToWindow() {
+        public override func didMoveToWindow() {
             super.didMoveToWindow()
             if window == nil {
                 link?.invalidate()
