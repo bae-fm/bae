@@ -24,7 +24,7 @@ struct MacLightboxResizeTests {
                 fileURLWithPath: PreviewData.previewArtPath("Lightbox fixture")
             )
         )
-        let reads = Reads()
+        let reads = CoverLightboxTests.Reads()
         let images = tests.imageStore(serving: bytes, recording: reads)
         let recorder = try ResizeSteps.recorder()
         let load = LightboxImageLoad()
