@@ -42,13 +42,17 @@ struct LibraryMenuCommandsTests {
         // A delegate of its own, so that the screen the test changes at the
         // end is not the running app's.
         let delegate = AppDelegate(runtime: .testHost)
-        let settings = target.playbackStore.settings
+        // Nothing plays in the library, so its queue status is the idle one
+        // that `showSettings` writes, and the defer restores everything the
+        // test changes in the shared store.
+        let store = target.playbackStore
+        let settings = store.settings
+        #expect(store.queueContext == nil && store.queueIsEmpty)
+        #expect(store.upNextCount == 0 && !store.shuffled)
         let mode = target.uiStore.libraryBrowserMode
         defer {
-            // The test's own settings and queue status leave the shared store
-            // as the app had them, with the settings it had heard.
             if let settings {
-                target.playbackStore.showSettings(
+                store.showSettings(
                     volume: settings.volume,
                     isMuted: settings.isMuted,
                     repeatMode: settings.repeatMode
