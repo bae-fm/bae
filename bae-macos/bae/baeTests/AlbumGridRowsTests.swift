@@ -414,30 +414,43 @@ struct AlbumGridAnchorTests {
     }
 
     @Test(
-        "the anchored card moves to the position core gives it, and another card's place moves nothing"
+        "the place of another card than the anchored one moves nothing",
+        arguments: [
+            // Another album's card.
+            (false, String?.none),
+            // The anchored album's card in an artist's group.
+            (true, "artist"),
+        ]
     )
+    func anotherCardsPlaceMovesNothing(
+        ofAnchoredAlbum: Bool,
+        sectionId: String?
+    ) {
+        let viewport = viewport()
+        let other = AlbumGridCard(
+            albumId: ofAnchoredAlbum ? "a\(3 * columns)" : "other",
+            sectionId: sectionId
+        )
+        viewport.scrolled(to: albumGridRingReach + pitch * 3 + 10)
+        #expect(viewport.anchor?.shows == album(at: 3 * columns))
+        lay(
+            viewport,
+            rowCount: 20,
+            open: nil,
+            albumPlace: (
+                other,
+                BridgeAlbumPlace(position: 0, sectionId: other.sectionId)
+            )
+        )
+        #expect(viewport.anchor?.slot == .position(3 * columns))
+    }
+
+    @Test("the anchored card moves to the position core gives it")
     func anchoredAlbumFollowsItsPlace() {
         let viewport = viewport()
         viewport.scrolled(to: albumGridRingReach + pitch * 3 + 10)
         let card = AlbumGridCard(albumId: "a\(3 * columns)", sectionId: nil)
         #expect(viewport.anchor?.shows == album(at: 3 * columns))
-        // Another album's card, and the same album's card in an artist's
-        // group.
-        for other in [
-            AlbumGridCard(albumId: "other", sectionId: nil),
-            AlbumGridCard(albumId: card.albumId, sectionId: "artist"),
-        ] {
-            lay(
-                viewport,
-                rowCount: 20,
-                open: nil,
-                albumPlace: (
-                    other,
-                    BridgeAlbumPlace(position: 0, sectionId: other.sectionId)
-                )
-            )
-            #expect(viewport.anchor?.slot == .position(3 * columns))
-        }
         lay(
             viewport,
             rowCount: 20,
