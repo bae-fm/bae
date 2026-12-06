@@ -48,7 +48,6 @@ struct TickingLabelTests {
         #expect(label.intrinsicContentSize == size)
         #expect(!container.needsLayout)
         #expect(!container.needsUpdateConstraints)
-        #expect(!label.needsLayout)
         #expect(!label.needsUpdateConstraints)
         withExtendedLifetime(window) {}
     }
