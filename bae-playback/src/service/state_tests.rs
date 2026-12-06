@@ -177,7 +177,7 @@ async fn pause_during_load_emits_paused_and_supersedes_track_ready() {
         TrackPhase::Loading { generation, target: PlayTarget::Playing },
     );
 
-    service.pause();
+    service.pause().await;
     assert!(
         matches!(
             progress_rx.try_recv(),

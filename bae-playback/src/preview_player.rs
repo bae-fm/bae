@@ -19,7 +19,7 @@ use crate::audio_output::{
     AudioEvent, AudioEventReceiver, AudioOutputControls, AudioOutputDevice, AudioState,
     PlayerOutput,
 };
-use crate::progress::{emit_progress, PlaybackProgress, PreviewState};
+use crate::progress::{emit_progress, PlaybackProgress, PositionMotion, PreviewState};
 use crate::service::{dispatch_command, OwnCommands, PlaybackCommand};
 use crate::source::TrackFmt;
 use crate::stream_pipeline::{
@@ -323,12 +323,14 @@ impl PreviewPlayer {
 
         let source = active.source.clone();
         let buffer = source.buffer.clone();
-        let timeline = source.timeline();
 
         // The player has accepted the seek, so it sends the target as the
         // preview's position now; a bar draws it at once and shows no earlier
         // position while the player rebuilds the stream.
-        emit_progress(&self.progress_tx, PlaybackProgress::preview_position(timeline, position));
+        emit_progress(
+            &self.progress_tx,
+            PlaybackProgress::preview_position(position, PositionMotion::Held),
+        );
 
         let was_paused = self
             .audio_output
@@ -373,7 +375,7 @@ impl PreviewPlayer {
         // position. A paused preview's listener sends no progress update with
         // the position, and a playing preview's listener keeps sending
         // updates from the new position.
-        emit_progress(&self.progress_tx, PlaybackProgress::preview_seeked(timeline, position));
+        emit_progress(&self.progress_tx, PlaybackProgress::preview_seeked(position));
     }
 
     /// The active preview's output stream's report, if its device made one,
@@ -426,6 +428,15 @@ impl PreviewPlayer {
         match (preview_output.get_state(), paused) {
             (AudioState::Playing, true) => {
                 preview_output.set_state(AudioState::Paused);
+                // Where the clip stopped, which the output reported up to a
+                // report interval ago.
+                emit_progress(
+                    &self.progress_tx,
+                    PlaybackProgress::preview_position(
+                        active.pipeline.position(),
+                        PositionMotion::Held,
+                    ),
+                );
                 emit_progress(
                     &self.progress_tx,
                     PlaybackProgress::PreviewStateChanged(PreviewState::Paused {
@@ -662,13 +673,18 @@ async fn listen_to_preview(
         let mut completed = false;
         while let Some(event) = audio_events.pop() {
             match event {
-                // Preview is single-track: every tick carries the same fmt
-                // built above, so read its fields rather than keeping a
-                // parallel copy here.
-                AudioEvent::Position((fmt, position)) => {
+                AudioEvent::Position((_, position)) => {
                     emit_progress(
                         &progress_tx,
-                        PlaybackProgress::preview_position(fmt.timeline, position),
+                        PlaybackProgress::preview_position(position, PositionMotion::Output),
+                    );
+                }
+                // The clip stands where its output ran dry until audio flows
+                // again.
+                AudioEvent::Starved { position, producer_finished: false, .. } => {
+                    emit_progress(
+                        &progress_tx,
+                        PlaybackProgress::preview_position(position, PositionMotion::Held),
                     );
                 }
                 AudioEvent::Completion(_) => {

@@ -516,22 +516,23 @@ impl PlaybackService {
     ) {
         // Samples are flowing, so any starvation episode is over.
         self.reset_starvation_episode();
-        // On AirPlay the drain has pulled (and the stream sent) audio the receiver
-        // has not yet played. Offset the position back by it so the bar matches
-        // what is audible, not what has been transmitted.
-        if let Some(delay) = self.renderer.airplay_delay() {
-            position = position.saturating_sub(delay.unheard);
-        }
+        position = self.heard(position);
         self.observe_listening_position(fmt.clone(), position);
         self.checkpoint_listening().await;
+        let mut motion = PositionMotion::Output;
         if let PlaybackSlot::Active(cur) = &mut self.slot {
             if cur.prepared.track_id == fmt.track_id {
+                // An AirPlay receiver plays nothing while it fills its
+                // buffer: what is heard stays where it was.
+                if self.renderer.airplay_delay().is_some() && position <= cur.position {
+                    motion = PositionMotion::Held;
+                }
                 cur.position = position;
             }
         }
         emit_progress(
             &self.progress_tx,
-            PlaybackProgress::position_update(fmt.timeline, fmt.track_id.clone(), position),
+            PlaybackProgress::position_update(fmt.timeline, fmt.track_id.clone(), position, motion),
         );
 
         // Persist the resume point once the track has played a second past the
@@ -583,6 +584,7 @@ impl PlaybackService {
                 // `producer_finished` means a drained track awaiting AutoAdvance,
                 // not the stall this watchdog targets.
                 if !producer_finished {
+                    self.report_stalled_position(&fmt, position);
                     self.handle_starvation(&fmt, position, samples_decoded, starved_ms).await;
                 }
             }

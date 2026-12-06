@@ -86,7 +86,7 @@ struct QueueViewControlsTests {
                                 artist: store.nowPlaying.display?.library?
                                     .artistLine.text,
                                 cover: nil,
-                                position: store.trackPosition(
+                                line: store.line(
                                     forTrack: store.nowPlaying.trackId
                                 )
                             ) : nil,

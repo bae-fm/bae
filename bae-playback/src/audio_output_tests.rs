@@ -33,28 +33,11 @@ fn positions_reported(
         .count()
 }
 
-/// At playback's own interval a drain reports a position for each 8 ms of
-/// audio, one display frame at 120 Hz, when its device takes buffers shorter
-/// than that, such as Android's 256 frames, and one for each buffer when its
-/// device takes longer ones, such as macOS's 512 frames. One second at 48 kHz
-/// is 125 intervals, or 94 buffers of 512 frames.
-#[test]
-fn at_playbacks_interval_a_drain_reports_each_display_frame_or_each_buffer() {
-    for (buffer_frames, reports) in [(256, 125), (512, 94)] {
-        let (mut drain, mut events) = drain_over_frames(48_000, crate::POSITION_REPORT_INTERVAL_MS);
-
-        assert_eq!(
-            positions_reported(&mut drain, &mut events, buffer_frames),
-            reports,
-            "in buffers of {buffer_frames} frames"
-        );
-    }
-}
-
 /// A drain reports the position once per 250 ms of audio it pulls, 12 000
-/// frames at 48 kHz, whatever buffers the device takes it in and however fast.
-/// Sabotage: report on the wall clock, and pulling five reports' worth at full
-/// speed reports at most once.
+/// frames at 48 kHz, whatever buffers the device takes it in and however fast,
+/// besides the report with its first pull and the one at the source's end.
+/// Sabotage: report on the wall clock, and pulling five intervals' worth at
+/// full speed reports at most once between those two.
 #[test]
 fn a_drain_reports_once_per_interval_of_audio_however_fast_it_is_pulled() {
     for buffer_frames in [100, 4_096, 12_000] {
@@ -62,7 +45,7 @@ fn a_drain_reports_once_per_interval_of_audio_however_fast_it_is_pulled() {
 
         assert_eq!(
             positions_reported(&mut drain, &mut events, buffer_frames),
-            5,
+            6,
             "in buffers of {buffer_frames} frames"
         );
     }

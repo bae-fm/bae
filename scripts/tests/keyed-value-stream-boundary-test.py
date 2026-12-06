@@ -142,7 +142,7 @@ class KeyedValueStreamBoundaryTests(unittest.TestCase):
             self.write(
                 root,
                 KOTLIN_VIEW,
-                "val positions = LatestStream.written<BridgeTrackPosition>()\n",
+                "val buffered = LatestStream.written<BridgeTrackBuffered>()\n",
             )
             self.assertEqual(
                 BOUNDARY.check(root),

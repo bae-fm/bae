@@ -76,16 +76,19 @@ final class ShotLibrary {
     /// names another, `elapsed` seconds in: 1:42 unless the scene says.
     init(elapsed: Int64 = 102, track: BoardAlbum.Playing = .lowTideHours) {
         self.track = track
-        playbackStore = PlaybackStore(
-            trackPositions: .trackPositions(
-                holding: [
-                    track.trackId: BridgeTrackPosition(
-                        positionMs: elapsed * 1000,
-                        durationMs: track.durationMs,
-                        progress: Double(elapsed * 1000) / Double(track.durationMs),
-                        seeks: 0
-                    )
-                ]
+        playbackStore = PlaybackStore()
+        // The line stands, so each shot draws the same place.
+        playbackStore.applyTimeline(
+            BridgePlaybackTimeline(
+                library: BridgeTimelinePoint(
+                    trackId: track.trackId,
+                    positionMs: elapsed * 1000,
+                    durationMs: track.durationMs,
+                    moving: false,
+                    atMs: 0,
+                    seeks: 0
+                ),
+                preview: nil
             )
         )
     }

@@ -3,40 +3,42 @@ import SwiftUI
 import UIKit
 
 /// The full player's line of how far the track has played, with the time
-/// played and the time left under it. SwiftUI places it once, and a UIKit
-/// view reads the track's position on each display frame, so a position
-/// never reruns SwiftUI's update. A drag along the line shows the dragged
+/// played and the time left under it. SwiftUI hands a UIKit view each new
+/// playback line, which the view moves along: the render server runs the
+/// fill, and a timer changes the times at each second they show. A drag along the line shows the dragged
 /// time, and the drop seeks there and keeps showing it until playback takes
 /// the seek.
 struct IosSeekLine: UIViewRepresentable {
-    private let position: LatestSource<BridgeTrackPosition>?
+    private let line: PlaybackLine?
     private let onSeek: (Double) -> Void
 
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.lineClock)
+    private var clock
 
     init(
-        position: LatestSource<BridgeTrackPosition>?,
+        line: PlaybackLine?,
         onSeek: @escaping (Double) -> Void
     ) {
-        self.position = position
+        self.line = line
         self.onSeek = onSeek
     }
 
     func makeUIView(context _: Context) -> IosSeekLineView {
-        IosSeekLineView()
+        IosSeekLineView(clock: clock)
     }
 
     func updateUIView(_ view: IosSeekLineView, context _: Context) {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.onSeek = onSeek
-        view.follow(position)
+        view.follow(line)
     }
 
     static func dismantleUIView(_ view: IosSeekLineView, coordinator _: ()) {
-        view.follow(nil)
+        view.stopFollowing()
     }
 
     func sizeThatFits(
@@ -51,13 +53,12 @@ struct IosSeekLine: UIViewRepresentable {
     }
 }
 
-/// The line and its two times, set from the position stream by
-/// `FrameFollowing`.
+/// The line and its two times, moving along a playback line.
 final class IosSeekLineView: UIView {
     var onSeek: ((Double) -> Void)?
     var accent: UIColor {
-        get { line.accent }
-        set { line.accent = newValue }
+        get { bar.accent }
+        set { bar.accent = newValue }
     }
 
     /// The line's thickness, as the board draws it.
@@ -68,7 +69,7 @@ final class IosSeekLineView: UIView {
     /// How far one swipe of VoiceOver's adjust moves the position.
     private static var adjustStep: Double { 0.05 }
 
-    private let line = IosBarTrackView(thickness: thickness, track: Theme.hairlineStrong)
+    private let bar = IosBarTrackView(thickness: thickness, track: Theme.hairlineStrong)
     private let slider = IosSliderElementView(label: String(localized: "Position"))
     private let elapsed = TickingUILabel()
     private let left = TickingUILabel()
@@ -81,28 +82,25 @@ final class IosSeekLineView: UIView {
     private var playedWords = ""
     private var remainingWords = ""
     /// The played time the slider element last said; the element moves with
-    /// it, once a second, never on every frame.
+    /// it, once a second.
     private var spokenPlayed: String?
-    private lazy var following = FrameFollowing<BridgeTrackPosition>(
-        view: self
-    ) { [weak self] position in
-        self?.show(position)
-    }
-    /// What the stream last said; `nil` while it holds nothing.
-    private var position: BridgeTrackPosition?
+    private let clock: any LineClock
+    private let ticker: LineTicker
+    /// The playback line the view draws; `nil` while there is none.
+    private var line: PlaybackLine?
     /// The share of the line under the finger while it drags; `nil` while
     /// none does.
     private var dragging: Double?
-    /// The position a drop named, which the line shows until the stream
-    /// counts a seek past the ones it had counted at the drop.
-    private var dropped: BridgeTrackPosition?
-    /// The stream the line follows, whose drop the line keeps.
-    private var source: LatestSource<BridgeTrackPosition>?
+    /// The drop that waits for playback to take its seek, which a playback
+    /// line says by counting it.
+    private var dropped: SeekDrop?
 
-    init() {
+    init(clock: any LineClock) {
+        self.clock = clock
+        ticker = LineTicker(clock: clock)
         super.init(frame: .zero)
-        line.share = 0
-        addSubview(line)
+        bar.share = 0
+        addSubview(bar)
         for label in [elapsed, left] {
             label.font = ThemeText.detail.uiFont.monospacedDigits
             label.textColor = UIColor(Theme.textSecondary)
@@ -111,8 +109,8 @@ final class IosSeekLineView: UIView {
         left.textAlignment = .right
         slider.onIncrement = { [weak self] in self?.adjust(by: Self.adjustStep) }
         slider.onDecrement = { [weak self] in self?.adjust(by: -Self.adjustStep) }
-        line.isAccessibilityElement = false
-        line.accessibilityElementsHidden = true
+        bar.isAccessibilityElement = false
+        bar.accessibilityElementsHidden = true
         addSubview(slider)
         addGestureRecognizer(
             UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
@@ -120,7 +118,20 @@ final class IosSeekLineView: UIView {
         addGestureRecognizer(
             UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         )
-        show(nil)
+        // The times set no timer while the app is in the background.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(enteredBackground),
+            name: UIApplication.didEnterBackgroundNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(enteredForeground),
+            name: UIApplication.willEnterForegroundNotification,
+            object: nil
+        )
+        redraw()
     }
 
     @available(*, unavailable)
@@ -141,9 +152,9 @@ final class IosSeekLineView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        line.frame = CGRect(x: 0, y: 0, width: bounds.width, height: Self.thickness)
-        slider.frame = line.frame
-        let timesY = line.frame.maxY + ThemeSpace.compact
+        bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: Self.thickness)
+        slider.frame = bar.frame
+        let timesY = bar.frame.maxY + ThemeSpace.compact
         let height = ThemeText.detail.uiLineHeight
         elapsed.frame = CGRect(x: 0, y: timesY, width: bounds.width / 2, height: height)
         left.frame = CGRect(
@@ -154,41 +165,66 @@ final class IosSeekLineView: UIView {
         )
     }
 
-    /// Draw `source` from now on, or nothing.
-    func follow(_ source: LatestSource<BridgeTrackPosition>?) {
-        guard let source else {
-            self.source = nil
-            dropped = nil
-            following.stop()
-            show(nil)
-            return
-        }
-        if let current = self.source, current != source {
+    /// Draw `line` from now on, or nothing.
+    func follow(_ line: PlaybackLine?) {
+        guard line != self.line else { return }
+        self.line = line
+        if let waiting = dropped, line.map(waiting.holds(over:)) != true {
             dropped = nil
         }
-        self.source = source
-        following.follow(source)
-    }
-
-    /// Position, length and fill always come from one value. A track whose
-    /// length is unknown has nothing to seek along.
-    private func show(_ shown: BridgeTrackPosition?) {
-        position = shown
-        if let held = dropped?.seeks, let shown, shown.seeks > held {
-            dropped = nil
-        }
-        if shown == nil {
+        if line == nil {
             dragging = nil
-            dropped = nil
         }
         redraw()
     }
 
-    /// Moves the fill, and sets each label and the slider element only when
-    /// the words they show change.
+    func stopFollowing() {
+        ticker.stop()
+    }
+
+    @objc
+    private func enteredBackground() {
+        ticker.stop()
+    }
+
+    @objc
+    private func enteredForeground() {
+        showTimes()
+        scheduleTick()
+    }
+
+    /// Sets the fill and the times from the finger, the drop or the playback
+    /// line, and the times' next change.
     private func redraw() {
-        guard let position else {
-            line.share = 0
+        if let share = dragging ?? dropped?.share {
+            bar.motion = .stands(share)
+        }
+        else {
+            bar.motion =
+                line?.fill(now: clock.now, mediaTime: clock.mediaTime)
+                ?? .stands(0)
+        }
+        showTimes()
+        scheduleTick()
+    }
+
+    /// The times change by themselves only while they show the playback
+    /// line's own position.
+    private func scheduleTick() {
+        let follows = dragging == nil && dropped == nil
+        ticker.schedule(
+            follows ? line : nil,
+            faces: [.elapsed, .remaining]
+        ) { [weak self] in
+            self?.showTimes()
+            self?.scheduleTick()
+        }
+    }
+
+    /// Sets each label and the slider element only when the words they show
+    /// change. A track whose length is unknown has no time left to show.
+    private func showTimes() {
+        guard let line else {
             shownSeconds = nil
             show(played: "", remaining: "")
             spokenPlayed = nil
@@ -196,19 +232,17 @@ final class IosSeekLineView: UIView {
             slider.accessibilityValue = nil
             return
         }
-        let drawn = dropped ?? position
-        line.share = dragging ?? drawn.progress
-        let positionMs = draggedMs ?? drawn.positionMs
+        let positionMs = draggedMs ?? dropped?.positionMs ?? line.positionMs(at: clock.now)
         let seconds = ClockSeconds(
             positionMs: positionMs,
-            durationMs: position.durationMs
+            durationMs: line.durationMs
         )
         if seconds != shownSeconds {
             shownSeconds = seconds
             playedWords = playedText.text(
                 for: bridgeSeekBar(
                     positionMs: positionMs,
-                    durationMs: position.durationMs,
+                    durationMs: line.durationMs,
                     showRemaining: false
                 )
                 .leading
@@ -216,19 +250,18 @@ final class IosSeekLineView: UIView {
             let remaining = remainingText.text(
                 for: bridgeSeekBar(
                     positionMs: positionMs,
-                    durationMs: position.durationMs,
+                    durationMs: line.durationMs,
                     showRemaining: true
                 )
                 .leading
             )
-            remainingWords = position.durationMs == nil ? "" : remaining
+            remainingWords = line.durationMs == nil ? "" : remaining
         }
-        let played = playedWords
-        show(played: played, remaining: remainingWords)
-        if played != spokenPlayed {
-            spokenPlayed = played
-            slider.value = Float(line.share ?? 0)
-            slider.accessibilityValue = played
+        show(played: playedWords, remaining: remainingWords)
+        if playedWords != spokenPlayed {
+            spokenPlayed = playedWords
+            slider.value = Float(bar.share ?? 0)
+            slider.accessibilityValue = playedWords
         }
     }
 
@@ -239,7 +272,7 @@ final class IosSeekLineView: UIView {
 
     /// The time under the finger while it drags.
     private var draggedMs: Int64? {
-        guard let dragging, let durationMs = position?.durationMs else {
+        guard let dragging, let durationMs = line?.durationMs else {
             return nil
         }
         return Int64(dragging * Double(durationMs))
@@ -252,7 +285,7 @@ final class IosSeekLineView: UIView {
 
     @objc
     private func panned(_ pan: UIPanGestureRecognizer) {
-        guard position?.durationMs != nil else { return }
+        guard line?.durationMs != nil else { return }
         switch pan.state {
         case .began, .changed:
             dragging = share(at: pan.location(in: self))
@@ -267,27 +300,29 @@ final class IosSeekLineView: UIView {
 
     @objc
     private func tapped(_ tap: UITapGestureRecognizer) {
-        guard position?.durationMs != nil else { return }
+        guard line?.durationMs != nil else { return }
         drop(at: share(at: tap.location(in: self)))
     }
 
-    /// Seek to `share` of the track, and keep the line there until playback
+    /// Seek to `share` of the track, and keep the fill there until playback
     /// takes the seek.
     private func drop(at share: Double) {
-        guard let position, let durationMs = position.durationMs else { return }
-        dropped = BridgeTrackPosition(
-            positionMs: Int64(share * Double(durationMs)),
-            durationMs: durationMs,
-            progress: share,
-            seeks: position.seeks
-        )
+        guard let line, let seek = SeekDrop(share: share, on: line, after: dropped)
+        else { return }
+        dropped = seek
         dragging = nil
         onSeek?(share)
         redraw()
     }
 
     private func adjust(by step: Double) {
-        guard let position, position.durationMs != nil else { return }
-        drop(at: min(1, max(0, (dropped ?? position).progress + step)))
+        guard let line, line.durationMs != nil else { return }
+        let from =
+            dropped?.share
+            ?? PlaybackLine.share(
+                positionMs: line.positionMs(at: clock.now),
+                durationMs: line.durationMs
+            )
+        drop(at: min(1, max(0, from + step)))
     }
 }

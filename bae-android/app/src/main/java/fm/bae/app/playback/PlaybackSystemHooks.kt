@@ -23,6 +23,8 @@ class PlaybackSystem(
      *  tap on a widget or a notification), so [PlaybackSystemHooks] starts one
      *  only then. */
     val isAppForeground: () -> Boolean,
+    /** The wall clock, which each of core's lines names its moment on. */
+    val wallNow: () -> Long = System::currentTimeMillis,
 )
 
 /**

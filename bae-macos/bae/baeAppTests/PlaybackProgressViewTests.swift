@@ -5,309 +5,338 @@ import Testing
 @testable import BaeKit
 @testable import bae
 
-/// A track position as its stream holds it.
-private func position(
+/// A line of the track "track", which was at `positionMs` when `clock` read
+/// as it does now.
+@MainActor
+private func line(
     _ positionMs: Int64,
-    of durationMs: UInt64?,
-    progress: Double,
+    of durationMs: UInt64? = 180_000,
+    on clock: ManualLineClock,
+    moving: Bool = false,
     seeks: UInt64 = 0
-) -> BridgeTrackPosition {
-    BridgeTrackPosition(
+) -> PlaybackLine {
+    PlaybackLine(
+        subject: .track("track"),
         positionMs: positionMs,
         durationMs: durationMs,
-        progress: progress,
+        moving: moving,
+        at: clock.now,
         seeks: seeks
     )
+}
+
+/// The lines core's timeline names, which a hosted bar reads from its store.
+@MainActor
+private func timeline(
+    _ positionMs: Int64,
+    of durationMs: UInt64? = 180_000,
+    on clock: ManualLineClock,
+    moving: Bool = false,
+    seeks: UInt64 = 0
+) -> BridgePlaybackTimeline {
+    BridgePlaybackTimeline(
+        library: BridgeTimelinePoint(
+            trackId: "track",
+            positionMs: positionMs,
+            durationMs: durationMs,
+            moving: moving,
+            atMs: Int64((clock.now.timeIntervalSince1970 * 1000).rounded()),
+            seeks: seeks
+        ),
+        preview: nil
+    )
+}
+
+private let noLines = BridgePlaybackTimeline(library: nil, preview: nil)
+
+/// The now-playing bar's progress view over the store's line, as its
+/// container draws it.
+private struct StoreProgressView: View {
+    let store: PlaybackStore
+    var buffered: LatestSource<BridgeTrackBuffered>? =
+        LatestStream.trackBuffered().source(for: "track")
+    var showRemaining = false
+    var onSeek: (Double) -> Void = { _ in }
+
+    var body: some View {
+        PlaybackProgressView(
+            line: store.line(forTrack: "track"),
+            buffered: buffered,
+            showRemainingTime: showRemaining,
+            onSeek: onSeek,
+            onToggleRemainingTime: {}
+        )
+    }
+}
+
+/// The parts of a hosted seek bar a test reads.
+@MainActor
+private struct HostedBar {
+    let bar: SeekBarNSView
+    let slider: SeekSlider
+    let labels: [NSTextField]
+
+    init(in host: NSView) throws {
+        let descendants = SnapshotTestSupport.descendants(of: host)
+        bar = try #require(
+            descendants.compactMap { $0 as? SeekBarNSView }.first
+        )
+        slider = try #require(
+            descendants.compactMap { $0 as? SeekSlider }.first
+        )
+        labels = descendants.compactMap { $0 as? NSTextField }
+    }
+
+    var clocks: [String] { labels.map(\.stringValue) }
+}
+
+/// The animations the layers of `view`'s tree run.
+@MainActor
+private func animations(of view: NSView) -> [CABasicAnimation] {
+    func find(_ layer: CALayer) -> [CABasicAnimation] {
+        (layer.animationKeys() ?? [])
+            .compactMap { layer.animation(forKey: $0) as? CABasicAnimation }
+            + (layer.sublayers ?? []).flatMap(find)
+    }
+    return view.layer.map(find) ?? []
 }
 
 @Suite("Playback timeline", .serialized)
 @MainActor
 struct PlaybackProgressViewTests {
-    @Test("a position that starts after none displays both clocks")
-    func positionAfterNone() async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
+    @Test("a line that starts after none displays both clocks")
+    func lineAfterNone() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
         try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: false,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
-            ),
+            StoreProgressView(store: store).environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            #expect(labels.map(\.stringValue) == ["0:00", "0:00"])
+            let hosted = try HostedBar(in: host)
+            #expect(hosted.clocks == ["0:00", "0:00"])
 
-            positions.set(
-                position(45_000, of: 180_000, progress: 0.25),
-                for: "track"
-            )
-            try await Wait.untilText(of: labels, is: ["0:45", "3:00"])
-            #expect(slider.value == 0.25)
+            store.applyTimeline(timeline(45_000, on: clock))
+            try await Wait.untilText(of: hosted.labels, is: ["0:45", "3:00"])
+            #expect(hosted.slider.value == 0.25)
         }
     }
 
     @Test(
-        "a newly mounted bar shows the position its stream holds",
+        "a newly mounted bar shows the line its store holds",
         arguments: [false, true]
     )
     func mountedBarAndClockModes(showRemaining: Bool) async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(25_000, of: 100_000, progress: 0.25),
-            for: "track"
-        )
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(25_000, of: 100_000, on: clock))
         try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: showRemaining,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
-            ),
+            StoreProgressView(store: store, showRemaining: showRemaining)
+                .environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
+            let hosted = try HostedBar(in: host)
             #expect(
-                labels.map(\.stringValue) == [
-                    showRemaining ? "-1:15" : "0:25", "1:40",
-                ]
+                hosted.clocks == [showRemaining ? "-1:15" : "0:25", "1:40"]
             )
 
-            positions.set(
-                position(-1_250, of: 100_000, progress: 0),
-                for: "track"
-            )
-            bar.tracks.frame()
-            #expect(labels.map(\.stringValue) == ["-0:02", "1:40"])
+            store.applyTimeline(timeline(-1_250, of: 100_000, on: clock))
+            try await Wait.untilText(of: hosted.labels, is: ["-0:02", "1:40"])
 
-            positions.set(position(25_000, of: nil, progress: 0), for: "track")
-            bar.tracks.frame()
-            #expect(labels.map(\.stringValue) == ["0:25", ""])
+            store.applyTimeline(timeline(25_000, of: nil, on: clock))
+            try await Wait.untilText(of: hosted.labels, is: ["0:25", ""])
+        }
+    }
+
+    /// A moving line is one animation of the fill, which the render server
+    /// plays; the app's own work is one wake for each second the clock shows.
+    @Test("a moving line animates the fill and ticks once a second")
+    func movingLine() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock, moving: true))
+        try await SnapshotTestSupport.withHostedWindow(
+            StoreProgressView(store: store).environment(\.lineClock, clock),
+            size: NSSize(width: 460, height: 40)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let hosted = try HostedBar(in: host)
+            let run = try #require(animations(of: hosted.slider).first)
+            #expect(run.keyPath == "bounds.size.width")
+            #expect(run.duration == 135)
+            #expect(clock.wakes == [clock.now.addingTimeInterval(1)])
+
+            clock.advance(by: 0.5)
+            #expect(hosted.clocks == ["0:45", "3:00"])
+            clock.advance(by: 0.5)
+            #expect(hosted.clocks == ["0:46", "3:00"])
+            #expect(clock.wakes == [clock.now.addingTimeInterval(1)])
+            #expect(abs(hosted.slider.value - 46.0 / 180) < 0.000_1)
+
+            store.applyTimeline(timeline(46_200, on: clock))
+            try await Wait.untilLaidOut(host) {
+                animations(of: hosted.slider).isEmpty
+            }
+            #expect(clock.wakes.isEmpty)
+            #expect(hosted.slider.value == 46_200.0 / 180_000)
+        }
+    }
+
+    @Test("a countdown changes as each second of the time left runs out")
+    func countdownTicks() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(
+            timeline(25_000, of: 100_000, on: clock, moving: true)
+        )
+        try await SnapshotTestSupport.withHostedWindow(
+            StoreProgressView(store: store, showRemaining: true)
+                .environment(\.lineClock, clock),
+            size: NSSize(width: 460, height: 40)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let hosted = try HostedBar(in: host)
+            #expect(hosted.clocks == ["-1:15", "1:40"])
+
+            clock.advance(by: 0.001)
+            #expect(hosted.clocks == ["-1:14", "1:40"])
+            clock.advance(by: 0.999)
+            #expect(hosted.clocks == ["-1:14", "1:40"])
+            clock.advance(by: 0.002)
+            #expect(hosted.clocks == ["-1:13", "1:40"])
         }
     }
 
     @Test("preference refreshes keep the timeline and cannot undo an end")
     func preferenceRefresh() async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock))
         func content(showRemaining: Bool) -> some View {
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: showRemaining,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
-            )
+            StoreProgressView(store: store, showRemaining: showRemaining)
+                .environment(\.lineClock, clock)
         }
         try await SnapshotTestSupport.withHostedWindow(
             content(showRemaining: false),
             size: NSSize(width: 460, height: 40)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            #expect(labels.map(\.stringValue) == ["0:45", "3:00"])
+            let hosted = try HostedBar(in: host)
+            #expect(hosted.clocks == ["0:45", "3:00"])
 
             host.rootView = content(showRemaining: true)
             try await SnapshotTestSupport.settle(host)
-            #expect(labels.map(\.stringValue) == ["-2:15", "3:00"])
+            #expect(hosted.clocks == ["-2:15", "3:00"])
             #expect(
                 SnapshotTestSupport.descendants(of: host)
-                    .contains { $0 === bar }
+                    .contains { $0 === hosted.bar }
             )
 
-            positions.remove("track")
-            try await Wait.untilText(of: labels, is: ["0:00", "0:00"])
+            store.applyTimeline(noLines)
+            try await Wait.untilText(of: hosted.labels, is: ["0:00", "0:00"])
             host.rootView = content(showRemaining: false)
             try await SnapshotTestSupport.settle(host)
-            #expect(labels.map(\.stringValue) == ["0:00", "0:00"])
+            #expect(hosted.clocks == ["0:00", "0:00"])
 
-            positions.set(
-                position(120_000, of: 240_000, progress: 0.5),
-                for: "track"
-            )
-            try await Wait.untilText(of: labels, is: ["2:00", "4:00"])
-        }
-    }
-
-    /// A seek the person drops on the bar keeps the dropped position on the
-    /// bar until playback takes it: core names the seek's target as the
-    /// track's position and counts the seek, and the bar draws each position
-    /// the stream holds from then on.
-    @Test("a seek takes the bar to the stream's position once it is taken")
-    func seekLeavesTheBarOnTheStream() async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
-        var seeks: [Double] = []
-        try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: false,
-                onSeek: { seeks.append($0) },
-                onToggleRemainingTime: {}
-            ),
-            size: NSSize(width: 460, height: 40)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            let click = try clickMiddle(of: slider, in: window)
-            #expect(seeks.count == 1, "\(click)")
-            #expect(abs(try #require(seeks.first) - 0.5) < 0.01, "\(click)")
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
-
-            positions.set(
-                position(92_000, of: 180_000, progress: 0.51, seeks: 1),
-                for: "track"
-            )
-            bar.tracks.frame()
-            #expect(labels.map(\.stringValue) == ["1:32", "3:00"])
+            store.applyTimeline(timeline(120_000, of: 240_000, on: clock))
+            try await Wait.untilText(of: hosted.labels, is: ["2:00", "4:00"])
         }
     }
 
     @Test("import audition displays both clocks, and none once it ends")
     func previewClocks() async throws {
-        let target = BridgePreviewTarget(
-            path: Data("/Music/Track.flac".utf8),
-            name: "Track.flac",
-            startSample: 0,
-            endSample: nil
-        )
-        let preview = LatestStream<BridgePreviewPosition>.written()
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
         try await SnapshotTestSupport.withHostedWindow(
             PreviewProgressView(onSeek: { _ in })
-                .environment(\.previewPosition, preview.stream.only),
+                .environment(store)
+                .environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
+            let hosted = try HostedBar(in: host)
 
-            preview.set(
-                BridgePreviewPosition(
-                    target: target,
-                    durationMs: 180_000,
-                    positionMs: 45_000,
-                    progress: 0.25,
-                    seeks: 0
-                )
-            )
-            try await Wait.untilText(of: labels, is: ["0:45", "3:00"])
-            #expect(slider.value == 0.25)
+            store.applyTimeline(clip(45_000, on: clock, moving: true))
+            try await Wait.untilText(of: hosted.labels, is: ["0:45", "3:00"])
+            try await Wait.untilLaidOut(host) {
+                !animations(of: hosted.slider).isEmpty
+            }
+            clock.advance(by: 1)
+            #expect(hosted.clocks == ["0:46", "3:00"])
 
-            preview.set(
-                BridgePreviewPosition(
-                    target: target,
-                    durationMs: 240_000,
-                    positionMs: 120_000,
-                    progress: 0.5,
-                    seeks: 0
-                )
-            )
-            bar.previews.frame()
-            #expect(labels.map(\.stringValue) == ["2:00", "4:00"])
-            #expect(slider.value == 0.5)
+            store.applyTimeline(clip(120_000, on: clock))
+            try await Wait.untilText(of: hosted.labels, is: ["2:00", "3:00"])
+            #expect(animations(of: hosted.slider).isEmpty)
 
-            preview.remove()
-            try await Wait.untilText(of: labels, is: ["", ""])
-            #expect(slider.value == 0)
+            store.applyTimeline(noLines)
+            try await Wait.untilText(of: hosted.labels, is: ["", ""])
+            #expect(hosted.slider.value == 0)
         }
     }
-}
 
-@Suite("Preview seek bar drop", .serialized)
-@MainActor
-struct PreviewSeekBarDropTests {
-    private static let target = BridgePreviewTarget(
-        path: Data("/Music/Track.flac".utf8),
-        name: "Track.flac",
-        startSample: 0,
-        endSample: nil
-    )
-
-    private static func clip(
-        _ positionMs: UInt64,
-        progress: Double,
-        seeks: UInt64
-    ) -> BridgePreviewPosition {
-        BridgePreviewPosition(
-            target: target,
-            durationMs: 180_000,
-            positionMs: positionMs,
-            progress: progress,
-            seeks: seeks
-        )
-    }
-
-    /// The preview's bar keeps the dropped position and fill, whatever the
-    /// playing ticks say, until the stream counts the seek the player took.
+    /// The preview's bar keeps the dropped position and fill, whatever lines
+    /// the playing preview says, until one counts the seek the player took.
     @Test("a preview's drop stays until the player takes the seek")
-    func dropStaysUntilTheSeekIsTaken() async throws {
-        let preview = LatestStream<BridgePreviewPosition>.written()
-        preview.set(Self.clip(45_000, progress: 0.25, seeks: 0))
+    func previewDropStays() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(clip(45_000, on: clock))
         try await SnapshotTestSupport.withHostedWindow(
             PreviewProgressView(onSeek: { _ in })
-                .environment(\.previewPosition, preview.stream.only),
+                .environment(store)
+                .environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            let click = try clickMiddle(of: slider, in: window)
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"], "\(click)")
+            let hosted = try HostedBar(in: host)
+            let click = try clickMiddle(of: hosted.slider, in: window)
+            #expect(hosted.clocks == ["1:30", "3:00"], "\(click)")
 
-            preview.set(Self.clip(47_000, progress: 0.26, seeks: 0))
-            bar.previews.frame()
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
-            #expect(abs(slider.value - 0.5) < 0.05)
+            // Handed to the bar itself, which draws it before the checks.
+            hosted.bar.follow(
+                PlaybackLine(
+                    try #require(
+                        clip(47_000, on: clock, moving: true).preview
+                    )
+                ),
+                held: nil
+            )
+            #expect(hosted.clocks == ["1:30", "3:00"])
+            #expect(abs(hosted.slider.value - 0.5) < 0.01)
+            #expect(animations(of: hosted.slider).isEmpty)
+            #expect(clock.wakes.isEmpty)
 
-            preview.set(Self.clip(90_000, progress: 0.5, seeks: 1))
-            bar.previews.frame()
-            preview.set(Self.clip(91_000, progress: 0.51, seeks: 1))
-            bar.previews.frame()
-            #expect(labels.map(\.stringValue) == ["1:31", "3:00"])
-            #expect(abs(slider.value - 0.51) < 0.001)
+            store.applyTimeline(clip(91_000, on: clock, seeks: 1))
+            try await Wait.untilText(of: hosted.labels, is: ["1:31", "3:00"])
+            #expect(hosted.slider.value == 91.0 / 180)
         }
+    }
+
+    private func clip(
+        _ positionMs: UInt64,
+        on clock: ManualLineClock,
+        moving: Bool = false,
+        seeks: UInt64 = 0
+    ) -> BridgePlaybackTimeline {
+        BridgePlaybackTimeline(
+            library: nil,
+            preview: BridgePreviewTimelinePoint(
+                target: BridgePreviewTarget(
+                    path: Data("/Music/Track.flac".utf8),
+                    name: "Track.flac",
+                    startSample: 0,
+                    endSample: nil
+                ),
+                positionMs: positionMs,
+                durationMs: 180_000,
+                moving: moving,
+                atMs: Int64(
+                    (clock.now.timeIntervalSince1970 * 1000).rounded()
+                ),
+                seeks: seeks
+            )
+        )
     }
 }
 
@@ -315,148 +344,120 @@ struct PreviewSeekBarDropTests {
 @MainActor
 struct SeekBarDragTests {
     /// While the person drags, the time follows the dragged position and the
-    /// positions core keeps sending do not move it, whether the bar counts up
-    /// or down; at the drop it stays until core applies the seek.
+    /// lines core sends do not move it, whether the bar counts up or down; at
+    /// the drop it stays until core applies the seek.
     @Test(
         "the time follows the drag, not the playing position",
         arguments: [false, true]
     )
     func timeFollowsDrag(showRemaining: Bool) async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock))
         try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: showRemaining,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
-            ),
+            StoreProgressView(store: store, showRemaining: showRemaining)
+                .environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            let probe = DragProbe(slider: slider) {
-                positions.set(
-                    position(46_000, of: 180_000, progress: 0.26),
-                    for: "track"
+            let hosted = try HostedBar(in: host)
+            let probe = DragProbe(slider: hosted.slider) {
+                hosted.bar.follow(
+                    line(46_000, on: clock, moving: true),
+                    held: nil
                 )
-                bar.tracks.frame()
             }
-            let click = try clickMiddle(of: slider, in: window)
+            let click = try clickMiddle(of: hosted.slider, in: window)
             #expect(
                 probe.shownDuringDrag == [showRemaining ? "-1:30" : "1:30"],
                 "\(click)"
             )
             #expect(
-                labels.map(\.stringValue)
-                    == [showRemaining ? "-1:30" : "1:30", "3:00"]
+                hosted.clocks == [showRemaining ? "-1:30" : "1:30", "3:00"]
             )
         }
     }
 
     /// From the drop the bar keeps the dropped position and fill, whatever
-    /// the playing ticks say, until the stream counts the seek playback took;
-    /// then it shows the stream's position.
+    /// lines the playing track says, until one counts the seek playback took.
     @Test("a drop stays until playback takes the seek")
     func dropStaysUntilTheSeekIsTaken() async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock, moving: true))
+        var seeks: [Double] = []
         try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: false,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
-            ),
+            StoreProgressView(store: store, onSeek: { seeks.append($0) })
+                .environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            let click = try clickMiddle(of: slider, in: window)
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"], "\(click)")
+            let hosted = try HostedBar(in: host)
+            let click = try clickMiddle(of: hosted.slider, in: window)
+            #expect(seeks.count == 1, "\(click)")
+            #expect(hosted.clocks == ["1:30", "3:00"], "\(click)")
+            #expect(animations(of: hosted.slider).isEmpty)
+            #expect(clock.wakes.isEmpty)
 
-            positions.set(
-                position(47_000, of: 180_000, progress: 0.26),
-                for: "track"
+            // Handed to the bar itself, which draws it before the checks.
+            hosted.bar.follow(
+                line(47_000, on: clock, moving: true),
+                held: nil
             )
-            bar.tracks.frame()
-            #expect(labels.map(\.stringValue) == ["1:30", "3:00"])
-            #expect(abs(slider.value - 0.5) < 0.05)
+            #expect(hosted.clocks == ["1:30", "3:00"])
+            #expect(abs(hosted.slider.value - 0.5) < 0.01)
 
-            positions.set(
-                position(90_000, of: 180_000, progress: 0.5, seeks: 1),
-                for: "track"
+            store.applyTimeline(
+                timeline(91_000, on: clock, moving: true, seeks: 1)
             )
-            bar.tracks.frame()
-            positions.set(
-                position(91_000, of: 180_000, progress: 0.51, seeks: 1),
-                for: "track"
-            )
-            bar.tracks.frame()
-            #expect(labels.map(\.stringValue) == ["1:31", "3:00"])
-            #expect(abs(slider.value - 0.51) < 0.001)
+            try await Wait.untilText(of: hosted.labels, is: ["1:31", "3:00"])
+            #expect(!animations(of: hosted.slider).isEmpty)
+            #expect(!clock.wakes.isEmpty)
         }
     }
 
-    /// A seek that ends playback leaves no position, and the dropped one goes
-    /// with it.
-    @Test("a drop goes when the position does")
-    func dropGoesWithThePosition() async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
+    /// A second drop made before playback takes the first waits past the
+    /// first seek's line.
+    @Test("a second drop outlasts the first seek's line")
+    func secondDropOutlastsTheFirstSeek() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock))
         try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: LatestStream.trackBuffered().source(for: "track"),
-                showRemainingTime: false,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
-            ),
+            StoreProgressView(store: store).environment(\.lineClock, clock),
             size: NSSize(width: 460, height: 40)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            try clickMiddle(of: slider, in: window)
-            positions.remove("track")
-            bar.tracks.frame()
-            positions.set(
-                position(20_000, of: 180_000, progress: 0.11),
-                for: "track"
-            )
-            bar.tracks.frame()
-            let labels = descendants.compactMap { $0 as? NSTextField }
-            #expect(labels.map(\.stringValue) == ["0:20", "3:00"])
+            let hosted = try HostedBar(in: host)
+            try clickMiddle(of: hosted.slider, in: window)
+            try clickMiddle(of: hosted.slider, in: window)
+
+            // Handed to the bar itself, which draws it before the check.
+            hosted.bar.follow(line(20_000, on: clock, seeks: 1), held: nil)
+            #expect(hosted.clocks == ["1:30", "3:00"])
+
+            store.applyTimeline(timeline(92_000, on: clock, seeks: 2))
+            try await Wait.untilText(of: hosted.labels, is: ["1:32", "3:00"])
+        }
+    }
+
+    /// A seek that ends playback leaves no line, and the drop goes with it.
+    @Test("a drop goes when the line does")
+    func dropGoesWithTheLine() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(timeline(45_000, on: clock))
+        try await SnapshotTestSupport.withHostedWindow(
+            StoreProgressView(store: store).environment(\.lineClock, clock),
+            size: NSSize(width: 460, height: 40)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let hosted = try HostedBar(in: host)
+            try clickMiddle(of: hosted.slider, in: window)
+            store.applyTimeline(noLines)
+            try await Wait.untilText(of: hosted.labels, is: ["0:00", "0:00"])
+            store.applyTimeline(timeline(20_000, on: clock))
+            try await Wait.untilText(of: hosted.labels, is: ["0:20", "3:00"])
         }
     }
 }
@@ -468,45 +469,32 @@ struct SeekBarHeldPartsTests {
     /// stream holds them, and each change after.
     @Test("the bar draws the held parts of its track")
     func heldParts() async throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
+        let store = PlaybackStore()
         let buffered = LatestStream<BridgeTrackBuffered>.written()
         let start = [BridgeTrackSpan(start: 0, end: 0.4)]
         buffered.set(BridgeTrackBuffered(ranges: start), for: "track")
         try await SnapshotTestSupport.withHostedWindow(
-            PlaybackProgressView(
-                position: positions.stream.source(for: "track"),
-                buffered: buffered.stream.source(for: "track"),
-                showRemainingTime: false,
-                onSeek: { _ in },
-                onToggleRemainingTime: {}
+            StoreProgressView(
+                store: store,
+                buffered: buffered.stream.source(for: "track")
             ),
             size: NSSize(width: 460, height: 40)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let descendants = SnapshotTestSupport.descendants(of: host)
-            let slider = try #require(
-                descendants.compactMap { $0 as? SeekSlider }.first
-            )
-            let bar = try #require(
-                descendants.compactMap { $0 as? SeekBarNSView }.first
-            )
-            #expect(slider.held == start)
+            let hosted = try HostedBar(in: host)
+            #expect(hosted.slider.held == start)
 
             let gapped = [
                 BridgeTrackSpan(start: 0, end: 0.4),
                 BridgeTrackSpan(start: 0.6, end: 0.8),
             ]
             buffered.set(BridgeTrackBuffered(ranges: gapped), for: "track")
-            bar.buffered.frame()
-            #expect(slider.held == gapped)
+            hosted.bar.buffered.frame()
+            #expect(hosted.slider.held == gapped)
 
             buffered.remove("track")
-            bar.buffered.frame()
-            #expect(slider.held.isEmpty)
+            hosted.bar.buffered.frame()
+            #expect(hosted.slider.held.isEmpty)
         }
     }
 }
@@ -514,31 +502,32 @@ struct SeekBarHeldPartsTests {
 @Suite("Queue strip")
 @MainActor
 struct ProgressStripTests {
-    /// The strip draws each position its track's stream holds, the target of
-    /// a seek among them.
-    @Test("the queue strip draws its track's stream")
-    func stripDrawsTheStream() throws {
-        let positions = LatestStream<BridgeTrackPosition>.written()
-        positions.set(
-            position(45_000, of: 180_000, progress: 0.25),
-            for: "track"
-        )
+    /// The strip runs along its track's line as the seek bar does, and stands
+    /// when the line does, at a seek's target among other places.
+    @Test("the queue strip moves along its track's line")
+    func stripFollowsTheLine() throws {
+        let clock = ManualLineClock()
         let strip = ProgressStripNSView(
-            accent: AccentChoice.standard.appKitColor
+            accent: AccentChoice.standard.appKitColor,
+            clock: clock
         )
-        strip.follow(positions.stream.source(for: "track"))
+        strip.frame = NSRect(x: 0, y: 0, width: 200, height: 20)
+        strip.follow(line(45_000, on: clock, moving: true))
+        strip.layoutSubtreeIfNeeded()
         let label = try #require(
             SnapshotTestSupport.descendants(of: strip)
                 .compactMap { $0 as? NSTextField }.first
         )
         #expect(label.stringValue == "0:45")
+        #expect(animations(of: strip).map(\.duration) == [135])
 
-        positions.set(
-            position(92_000, of: 180_000, progress: 0.51),
-            for: "track"
-        )
-        strip.following.frame()
+        clock.advance(by: 1)
+        #expect(label.stringValue == "0:46")
+
+        strip.follow(line(92_000, on: clock, seeks: 1))
         #expect(label.stringValue == "1:32")
+        #expect(animations(of: strip).isEmpty)
+        #expect(clock.wakes.isEmpty)
         strip.stopFollowing()
     }
 }

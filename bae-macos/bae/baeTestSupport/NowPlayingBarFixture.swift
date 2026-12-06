@@ -9,7 +9,7 @@ import SwiftUI
 @MainActor
 enum NowPlayingBarFixture {
     struct Track {
-        let position: LatestSource<BridgeTrackPosition>
+        let line: PlaybackLine
         var held: [BridgeTrackSpan] = []
         var waitsOnStorage = false
     }
@@ -19,7 +19,7 @@ enum NowPlayingBarFixture {
         receiverWithoutVolume: String? = nil,
         castControl: AnyView = AnyView(EmptyView()),
         track: Track = Track(
-            position: PreviewData.trackPosition(
+            line: PreviewData.trackLine(
                 positionMs: 102_000,
                 durationMs: 303_000
             )
@@ -30,7 +30,7 @@ enum NowPlayingBarFixture {
             secondaryLine: "Artist Name",
             cover: nil,
             isPlaying: true,
-            position: track.position,
+            line: track.line,
             buffered: PreviewData.trackBuffered(track.held),
             waitsOnStorage: track.waitsOnStorage,
             showRemainingTime: false,

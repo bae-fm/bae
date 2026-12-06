@@ -6,33 +6,6 @@ import SwiftUI
 // Fixtures for the component shots.
 @MainActor
 extension PreviewData {
-    /// A shot clip at `positionMs` of `durationMs`, as its stream
-    /// would hold it.
-    static func previewPosition(
-        positionMs: UInt64,
-        durationMs: UInt64
-    ) -> LatestSource<BridgePreviewPosition> {
-        LatestStream.previewPosition(
-            holding: BridgePreviewPosition(
-                target: BridgePreviewTarget(
-                    path: URL(
-                        fileURLWithPath:
-                            "/Music/Downloads/Album Title/01 Track Title.flac"
-                    )
-                    .pathBytes,
-                    name: "01 Track Title.flac",
-                    startSample: 0,
-                    endSample: nil
-                ),
-                durationMs: durationMs,
-                positionMs: positionMs,
-                progress: Double(positionMs) / Double(durationMs),
-                seeks: 0
-            )
-        )
-        .only
-    }
-
     /// A core diagnostic: a generic line and a copyable detail.
     static let displayErrorWithDetail: DisplayError = {
         guard

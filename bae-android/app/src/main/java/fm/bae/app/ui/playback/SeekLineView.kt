@@ -205,6 +205,9 @@ internal class SeekLineView(
         place()
     }
 
+    /** How many pixels the thumb travels from one end of the line to the other. */
+    val lineWidth: Int get() = trackWidth()
+
     private fun trackWidth(): Int = (width - paddingLeft - paddingRight).coerceAtLeast(0)
 
     /** Moves the parts that follow [fraction]. */

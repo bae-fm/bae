@@ -1,6 +1,6 @@
 //! The playback values on [`AppServices`], with the playing track's display
-//! read live from the library, the timeline, the playback positions beside
-//! them, and the receivers the cast picker lists.
+//! read live from the library, the timeline, and the receivers the cast picker
+//! lists.
 
 use super::*;
 
@@ -11,7 +11,7 @@ impl AppServices {
     /// playback's own, or the library's to what the playing track shows.
     /// A track the library no longer holds shows as removed, until playback
     /// moves off it. Where playback is in the track is
-    /// [`subscribe_playback_positions`](Self::subscribe_playback_positions).
+    /// [`subscribe_playback_timeline`](Self::subscribe_playback_timeline).
     pub fn subscribe_playback_values(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::NowPlayingValues> {
@@ -43,13 +43,6 @@ impl AppServices {
         bae_playback::tables::dismiss_playback_failure(&self.inner.store).await
     }
 
-    /// Where playback is in what it plays: the library track's position and
-    /// the preview's, which change as audio plays. A position names its track
-    /// or clip, so a surface shows it only against that one.
-    pub fn subscribe_playback_positions(&self) -> bae_playback::PlaybackPositionsWatch {
-        self.inner.playback.subscribe_positions()
-    }
-
     /// The parts of the playing track whose bytes this device holds, as
     /// fractions of its length, which change as its bytes arrive and as its
     /// buffer drops what playback has passed.
@@ -57,9 +50,9 @@ impl AppServices {
         self.inner.playback.follow_track_buffered()
     }
 
-    /// Where playback is, for a surface that moves the position on itself,
-    /// read from the device's `playback_timeline` row: the first value at
-    /// once, then one each time playback leaves the line it holds.
+    /// Where playback is, as lines to move along, read from the device's
+    /// `playback_timeline` row: the first value at once, then one each time
+    /// playback leaves a line.
     pub fn subscribe_playback_timeline(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PlaybackTimeline> {

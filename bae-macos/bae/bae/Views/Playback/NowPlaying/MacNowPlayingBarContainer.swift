@@ -42,7 +42,7 @@ struct MacNowPlayingBarContainer: View {
                 ? np.secondaryLine : library?.artistLine.text,
             cover: cover,
             isPlaying: np.isPlaying,
-            position: playbackStore.trackPosition(forTrack: np.trackId),
+            line: playbackStore.line(forTrack: np.trackId),
             buffered: playbackStore.trackBuffered(forTrack: np.trackId),
             waitsOnStorage: np.waitsOnStorage,
             showRemainingTime: configStore.config.showRemainingTime,

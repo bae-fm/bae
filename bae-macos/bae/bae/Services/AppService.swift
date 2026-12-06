@@ -283,7 +283,6 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
             .environment(export)
             .environment(outputStore)
             .environment(uiStore)
-            .environment(\.previewPosition, importStore.previewPosition.only)
             .environment(\.importPercents, importStore.importPercents)
             #if BAE_OAUTH_PROVIDERS
                 .environment(cloudSyncSetup)

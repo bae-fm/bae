@@ -3,12 +3,13 @@ import SwiftUI
 import UIKit
 
 /// A bar's track and its fill in the accent, as UIKit draws it for the views
-/// that set it from a fast stream on each display frame: the fill covers
-/// `share` of the track (0 to 1), or moves across it while `share` is nil.
-/// The track is UIKit's progress view, which VoiceOver reads as a progress
-/// bar, with the board's track and fill drawn in place of UIKit's. The fill
-/// is a layer with only a color and corner radius, which the render server
-/// draws, so a new share changes its width and runs no view layout.
+/// that set it from a fast stream or a playback line: the fill stands at a
+/// share of the track, runs along it, or moves across it while it has
+/// neither. The track is UIKit's progress view, which VoiceOver reads as a
+/// progress bar, with the board's track and fill drawn in place of UIKit's.
+/// The fill is a layer with only a color and corner radius, which the render
+/// server draws, so a new share changes its width and runs no view layout,
+/// and a fill that runs is one animation of that width.
 final class IosBarTrackView: UIProgressView {
     let thickness: CGFloat
     private let fill: CALayer = StillLayer.make()
@@ -18,13 +19,21 @@ final class IosBarTrackView: UIProgressView {
     private static var movingDuration: CFTimeInterval { 1.4 }
     private static var stillStart: CGFloat { 0.38 }
     private static var movingKey: String { "moving" }
+    private static var runKey: String { "run" }
 
-    /// The fill's share of the track: nil moves the fill across it.
-    var share: Double? {
+    /// How the fill stands or runs along the track: nil moves the fill across
+    /// it.
+    var motion: BarFill? {
         didSet {
-            guard share != oldValue else { return }
+            guard motion != oldValue else { return }
             layOutFill()
         }
+    }
+
+    /// The fill's share of the track now: nil moves the fill across it.
+    var share: Double? {
+        get { motion?.share(at: CACurrentMediaTime()) }
+        set { motion = newValue.map { .stands($0) } }
     }
 
     /// The track's own box: UIKit frames a progress view taller than the
@@ -59,7 +68,17 @@ final class IosBarTrackView: UIProgressView {
             layer.cornerRadius = ThemeRadius.bar
             fill.cornerRadius = ThemeRadius.bar
         }
+        // A change of the fill's width, animated or not, keeps its start.
+        fill.anchorPoint = CGPoint(x: 0, y: 0.5)
         layer.addSublayer(fill)
+        // Core Animation drops a layer's animations while the app is in the
+        // background.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(enteredForeground),
+            name: UIApplication.willEnterForegroundNotification,
+            object: nil
+        )
     }
 
     @available(*, unavailable)
@@ -77,32 +96,49 @@ final class IosBarTrackView: UIProgressView {
         layOutFill()
     }
 
+    @objc
+    private func enteredForeground() {
+        layOutFill()
+    }
+
     /// The accent, which the view's container sets again for each color
     /// scheme.
     private func colorFill() {
         fill.backgroundColor = accent.resolvedColor(with: traitCollection).cgColor
     }
 
-    /// Fill the track to its share, or move a fill across it while it has
-    /// none.
+    /// Fill the track as its motion says, or move a fill across it while it
+    /// has none.
     private func layOutFill() {
         let width = bounds.width
         let height = bounds.height
-        if let share {
+        fill.removeAnimation(forKey: Self.runKey)
+        if let motion {
             fill.removeAnimation(forKey: Self.movingKey)
+            let share =
+                switch motion {
+                case .stands(let stood): stood
+                case .runs(let from, _, _): from
+                }
             fill.frame = CGRect(x: 0, y: 0, width: width * share, height: height)
+            if let run = motion.animation(
+                keyPath: "bounds.size.width",
+                value: { width * CGFloat($0) }
+            ) {
+                fill.add(run, forKey: Self.runKey)
+            }
             return
         }
         let moving = width * Self.movingWidth
         fill.frame = CGRect(x: 0, y: 0, width: moving, height: height)
         if UIAccessibility.isReduceMotionEnabled {
             fill.removeAnimation(forKey: Self.movingKey)
-            fill.position.x = width * Self.stillStart + moving / 2
+            fill.position.x = width * Self.stillStart
             return
         }
         let animation = CABasicAnimation(keyPath: "position.x")
-        animation.fromValue = -moving / 2
-        animation.toValue = width + moving / 2
+        animation.fromValue = -moving
+        animation.toValue = width
         animation.duration = Self.movingDuration
         animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         animation.repeatCount = .infinity

@@ -45,8 +45,8 @@ struct QueueNowPlaying {
     let title: String?
     let artist: String?
     let cover: ImageContent?
-    /// Where the playing track is; `nil` while the position is unknown.
-    let position: LatestSource<BridgeTrackPosition>?
+    /// The line the playing track follows; `nil` while it is not known.
+    let line: PlaybackLine?
     /// The track the card's track menu acts on; `nil` once the library no
     /// longer holds the track.
     var track: BridgeListedTrack?
@@ -320,7 +320,7 @@ struct QueueTabContent: View {
                     .lineLimit(1)
                     .accessibilitySortPriority(NowPlayingReadingOrder.artist)
             }
-            ProgressStripRepresentable(position: nowPlaying.position)
+            ProgressStripRepresentable(line: nowPlaying.line)
                 .frame(height: 10)
                 .padding(.top, ThemeSpace.compact)
         }

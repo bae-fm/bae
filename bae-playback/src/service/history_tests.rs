@@ -32,7 +32,7 @@ async fn listening_counts_consumed_audio_across_decoder_replacement_and_pause() 
     let (fmt, position) = source.lock().unwrap().position_event();
     service.handle_position_event(fmt, position).await;
     assert!(service.profiles.history().await.unwrap().is_empty());
-    service.pause();
+    service.pause().await;
     service.capture_listening_position();
     service.persist_listening().await;
     service.resume().await;
@@ -181,7 +181,7 @@ async fn a_counted_play_is_saved_again_only_at_its_next_boundary() {
         Duration::from_secs(21),
         "progress after the play counted must not write it again"
     );
-    service.pause();
+    service.pause().await;
     service.capture_listening_position();
     service.persist_listening().await;
     assert_eq!(saved(service.profiles.history().await.unwrap()), Duration::from_secs(26));
@@ -274,7 +274,7 @@ async fn airplay_completion_waits_for_the_audio_still_in_the_receiver() {
         service.persist_listening().await;
         assert_eq!(service.profiles.history().await.unwrap()[0].played, Duration::from_secs(39));
         if pause_tail {
-            service.pause();
+            service.pause().await;
         }
         clock.advance(Duration::from_secs(1));
         service.persist_listening().await;

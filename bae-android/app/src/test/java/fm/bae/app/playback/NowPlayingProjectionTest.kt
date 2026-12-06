@@ -117,7 +117,7 @@ class NowPlayingProjectionTest {
         player.applyPlaybackState(playingState(trackId = "cur", durationMs = 185_000uL))
         val playing = player.currentTimeline
 
-        player.applyTimeline(timeline(line(trackId = "cur", positionMs = 1_000uL)))
+        player.applyTimeline(timeline(line(trackId = "cur", positionMs = 1_000)))
         assertSame(playing, player.currentTimeline)
 
         player.onSessionUpNext(listOf(entry("up2")))
@@ -166,13 +166,14 @@ class NowPlayingProjectionTest {
 
     private fun line(
         trackId: String,
-        positionMs: ULong,
+        positionMs: Long,
     ) = BridgeTimelinePoint(
         trackId = trackId,
         positionMs = positionMs,
         durationMs = 185_000uL,
         moving = true,
-        startedAtSeek = false,
+        atMs = 0,
+        seeks = 0uL,
     )
 
     private fun player(): BaeCorePlayer {

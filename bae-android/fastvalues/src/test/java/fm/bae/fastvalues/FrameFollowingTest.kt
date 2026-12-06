@@ -15,7 +15,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowChoreographer
 import uniffi.bae_bridge.BridgeFastValue
-import uniffi.bae_bridge.BridgeTrackPosition
+import uniffi.bae_bridge.BridgeTrackBuffered
+import uniffi.bae_bridge.BridgeTrackSpan
 import uniffi.bae_bridge.KeyedValueStream
 import uniffi.bae_bridge.NoHandle
 import java.time.Duration
@@ -23,7 +24,7 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FrameFollowingTest {
-    /** A stream that holds one position under every key and counts how often a key is read. */
+    /** A stream that holds one track's held parts under every key and counts how often a key is read. */
     private class CountedReads : KeyedValueStream(NoHandle) {
         var reads = 0
         var moving = true
@@ -32,7 +33,7 @@ class FrameFollowingTest {
 
         override fun latest(key: ByteArray): BridgeFastValue? {
             reads += 1
-            return BridgeFastValue.TrackPosition(BridgeTrackPosition(1, 10uL, 0.1, 0uL))
+            return BridgeFastValue.TrackBuffered(held(0.1))
         }
 
         override fun moving(key: ByteArray): Boolean = moving
@@ -76,31 +77,33 @@ class FrameFollowingTest {
     fun aPreviewKeyIsShownOnceAndAWriteIsShownWithoutFrames() {
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(FRAME)
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write("track", BridgeTrackPosition(1, 10uL, 0.1, 0uL))
+        val buffered = LatestStream.written<BridgeTrackBuffered>()
+        buffered.write("track", held(0.1))
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val view = View(activity)
         activity.setContentView(view)
-        val shown = mutableListOf<Long?>()
-        FrameFollowing<BridgeTrackPosition>(view, show = { shown += it?.positionMs }).follow(positions.source("track"))
+        val shown = mutableListOf<BridgeTrackBuffered?>()
+        FrameFollowing<BridgeTrackBuffered>(view, show = { shown += it }).follow(buffered.source("track"))
         val looper = shadowOf(Looper.getMainLooper())
 
         repeat(3) { looper.idleFor(FRAME) }
-        assertEquals(listOf<Long?>(1L), shown)
+        assertEquals(listOf<BridgeTrackBuffered?>(held(0.1)), shown)
 
-        positions.write("track", BridgeTrackPosition(5, 10uL, 0.5, 0uL))
+        buffered.write("track", held(0.5))
         looper.idleFor(FRAME)
-        assertEquals(listOf<Long?>(1L, 5L), shown)
+        assertEquals(listOf<BridgeTrackBuffered?>(held(0.1), held(0.5)), shown)
     }
 
-    /** A View following the position of a track whose stream is [counted]. */
-    private fun followed(counted: CountedReads): FrameFollowing<BridgeTrackPosition> {
-        val positions = LatestStream.trackPositions()
-        positions.fed(CoroutineScope(Dispatchers.Unconfined), onError = {}) { counted }
+    private fun held(end: Double) = BridgeTrackBuffered(listOf(BridgeTrackSpan(0.0, end)))
+
+    /** A View following the held parts of a track whose stream is [counted]. */
+    private fun followed(counted: CountedReads): FrameFollowing<BridgeTrackBuffered> {
+        val buffered = LatestStream.trackBuffered()
+        buffered.fed(CoroutineScope(Dispatchers.Unconfined), onError = {}) { counted }
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val view = View(activity)
         activity.setContentView(view)
-        return FrameFollowing<BridgeTrackPosition>(view, show = {}).also { it.follow(positions.source("track")) }
+        return FrameFollowing<BridgeTrackBuffered>(view, show = {}).also { it.follow(buffered.source("track")) }
     }
 
     private companion object {

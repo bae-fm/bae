@@ -8,8 +8,6 @@ use crate::renderer::{ReceiverStatus, RendererPlayerState, RendererSessionEvent}
 use crate::service::tests::*;
 use crate::PlaybackClock;
 
-const INTERVAL: Duration = Duration::from_millis(50);
-
 fn playing_at(seconds: u64, rate: Option<f64>) -> ReceiverStatus {
     ReceiverStatus {
         player_state: RendererPlayerState::Playing,
@@ -42,60 +40,69 @@ async fn hear(service: &mut PlaybackService, status: ReceiverStatus) {
         .await;
 }
 
-/// The position updates `rx` holds, in track time.
-fn updates(rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>) -> Vec<u64> {
+/// The position updates `rx` holds, in track time, each with how it moves on.
+fn updates(rx: &mut tokio_mpsc::UnboundedReceiver<PlaybackProgress>) -> Vec<(i64, PositionMotion)> {
     let mut shown = Vec::new();
     while let Ok(progress) = rx.try_recv() {
-        if let PlaybackProgress::PositionUpdate { position_ms, .. } = progress {
-            shown.push(position_ms.try_into().expect("a position is not negative"));
+        if let PlaybackProgress::PositionUpdate { position_ms, motion, .. } = progress {
+            shown.push((position_ms, motion));
         }
     }
     shown
 }
 
+/// A status is a position the device moves on from only while it plays and
+/// states how fast.
 #[tokio::test]
-async fn the_shown_position_moves_on_each_tick_with_no_new_status() {
-    let (_home, mut service, clock, mut rx) = on_a_manual_clock().await;
-    hear(&mut service, playing_at(30, Some(1.0))).await;
+async fn a_status_moves_on_only_while_the_device_plays_at_a_stated_rate() {
+    let (_home, mut service, _clock, mut rx) = on_a_manual_clock().await;
     updates(&mut rx);
 
-    let first = service.remote_display_deadline().expect("a tick is due while the device plays");
-    assert_eq!(first, test_clock_start() + time::Duration::try_from(INTERVAL).unwrap());
-    clock.advance(INTERVAL);
-    service.remote_display_tick(first);
-    assert_eq!(updates(&mut rx), [30_050]);
+    hear(&mut service, playing_at(30, Some(1.0))).await;
+    assert_eq!(updates(&mut rx), [(30_000, PositionMotion::Receiver)]);
 
-    let second = service.remote_display_deadline().expect("the next tick");
-    assert_eq!(second, first + time::Duration::try_from(INTERVAL).unwrap());
-    clock.advance(Duration::from_millis(950));
-    service.remote_display_tick(second);
-    assert_eq!(updates(&mut rx), [31_000]);
-    assert!(service.remote_display_deadline().is_some_and(|next| next > clock.now()));
-}
-
-#[tokio::test]
-async fn nothing_ticks_while_the_device_is_paused_or_states_no_rate() {
-    let (_home, mut service, _clock, _rx) = on_a_manual_clock().await;
-    hear(&mut service, playing_at(30, None)).await;
-    assert_eq!(service.remote_display_deadline(), None, "an unreadable rate holds the position");
+    hear(&mut service, playing_at(31, None)).await;
+    assert_eq!(updates(&mut rx), [(31_000, PositionMotion::Held)]);
 
     hear(
         &mut service,
-        ReceiverStatus { player_state: RendererPlayerState::Paused, ..playing_at(30, Some(1.0)) },
+        ReceiverStatus { player_state: RendererPlayerState::Paused, ..playing_at(32, Some(1.0)) },
     )
     .await;
-    assert_eq!(service.remote_display_deadline(), None);
+    assert_eq!(updates(&mut rx), [(32_000, PositionMotion::Held)]);
+}
+
+/// A device may send no status for minutes while it plays, so a pause says
+/// where it has got to since the last one.
+#[tokio::test]
+async fn a_pause_between_statuses_says_where_the_device_has_got_to() {
+    let (_home, mut service, clock, mut rx) = on_a_manual_clock().await;
+    hear(&mut service, playing_at(30, Some(1.0))).await;
+    updates(&mut rx);
+    clock.advance(Duration::from_secs(5));
+
+    service.pause().await;
+
+    assert_eq!(updates(&mut rx), [(35_000, PositionMotion::Held)]);
+    clock.advance(Duration::from_secs(60));
+    service.resume().await;
+    assert_eq!(
+        service.current_track_position().expect("a current track").1,
+        StreamPosition::from_millis(35_000),
+        "the status from before the pause counts none of the pause"
+    );
 }
 
 #[tokio::test]
-async fn a_seek_waits_for_the_devices_next_status_before_the_position_moves_on() {
-    let (_home, mut service, _clock, _rx) = on_a_manual_clock().await;
+async fn a_seek_works_nothing_out_from_the_status_before_it() {
+    let (_home, mut service, clock, _rx) = on_a_manual_clock().await;
     hear(&mut service, playing_at(30, Some(1.0))).await;
-    assert!(service.remote_display_deadline().is_some());
     service.seek(StreamPosition::from_millis(90_000)).await;
+    clock.advance(Duration::from_secs(2));
+
     assert_eq!(
-        service.remote_display_deadline(),
-        None,
+        service.current_track_position().expect("a current track").1,
+        StreamPosition::from_millis(90_000),
         "the old status would pull the position back to before the seek"
     );
 }

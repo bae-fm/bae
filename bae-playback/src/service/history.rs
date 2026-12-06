@@ -90,6 +90,7 @@ impl PlaybackService {
         if self.listening.is_some() {
             return true;
         }
+        self.catch_up_position();
         let PlaybackSlot::Active(cur) = &self.slot else {
             return true;
         };
@@ -140,22 +141,21 @@ impl PlaybackService {
     }
 
     pub(super) fn capture_listening_position(&mut self) {
-        let Some(listening) = &mut self.listening else {
+        if self.listening.is_none() {
             return;
-        };
+        }
         if self.renderer.is_remote() {
             // What the device has played since its last status, worked out
             // from that status: the play is credited up to this moment.
             self.observe_remote_now();
             return;
         }
-        if let Some(output) = &self.output {
-            let (fmt, mut position) = output.source.lock().unwrap().position_event();
-            if let Some(delay) = self.renderer.airplay_delay() {
-                position = position.saturating_sub(delay.unheard);
-            }
-            listening.observe_local(fmt, position);
-        }
+        let Some(output) = &self.output else {
+            return;
+        };
+        let (fmt, position) = output.source.lock().unwrap().position_event();
+        let position = self.heard(position);
+        self.observe_listening_position(fmt, position);
     }
 
     pub(super) fn observe_listening_position(

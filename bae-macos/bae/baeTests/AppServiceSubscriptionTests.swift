@@ -443,7 +443,7 @@ struct AppServiceMediaControlTests {
 }
 
 /// A library line core's timeline tells.
-private func line(trackId: String, positionMs: UInt64)
+private func line(trackId: String, positionMs: Int64)
     -> BridgePlaybackTimeline
 {
     BridgePlaybackTimeline(
@@ -452,7 +452,8 @@ private func line(trackId: String, positionMs: UInt64)
             positionMs: positionMs,
             durationMs: 120_000,
             moving: true,
-            startedAtSeek: false
+            atMs: Int64(fixedDate.timeIntervalSince1970) * 1000,
+            seeks: 0
         ),
         preview: nil
     )
@@ -499,6 +500,9 @@ private func playbackValues(
 /// The instant the tests' Now Playing measures elapsed time against, which
 /// stands still, so an elapsed time reads what was written.
 private let fixedInstant = ContinuousClock.now
+/// The wall clock the tests' Now Playing reads core's lines against, which
+/// stands still at each line's moment.
+private let fixedDate = Date(timeIntervalSince1970: 1_000_000)
 
 @MainActor
 private func makeAppService(
@@ -507,7 +511,10 @@ private func makeAppService(
 ) -> bae.AppService {
     bae.AppService(
         appHandle: handle,
-        mediaControlService: MediaControlService(now: { fixedInstant }),
+        mediaControlService: MediaControlService(
+            now: { fixedInstant },
+            wallNow: { fixedDate }
+        ),
         diagnostics: configureDiagnostics(
             config: .disabled,
             bugReporter: RecordingBugReporter()
@@ -662,10 +669,6 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func subscribePlaybackTimeline() -> PlaybackTimelineSubscription {
         timeline
-    }
-
-    override func feedPlaybackPositions() -> KeyedValueStream {
-        NoopKeyedValueStream()
     }
 
     override func feedTrackBuffered() -> KeyedValueStream {

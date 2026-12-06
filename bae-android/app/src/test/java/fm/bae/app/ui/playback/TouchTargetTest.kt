@@ -13,18 +13,17 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.playback.TimelineLine
 import fm.bae.app.ui.PreviewTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.ICON_BUTTON_BAR_BOX
-import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeTrackPosition
 
 /**
  * The bar's controls are drawn smaller than Android's 48 dp touch target and still take a press
@@ -56,17 +55,19 @@ class TouchTargetTest {
 
     @Test
     fun aPressAboveTheSeekLinesDrawnRowMovesThePosition() {
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write(KEY, BridgeTrackPosition(10_000, DURATION_MS.toULong(), 0.1, 0uL))
+        val line = TimelineLine(KEY, 10_000, DURATION_MS, moving = false, atMs = 0, seeks = 0)
         val ratios = mutableListOf<Double>()
         compose.setContent {
             PreviewTheme {
                 // The row's drawn line sits 4 dp under its top and is 14 dp tall: 104 to 118 dp.
                 Box(modifier = Modifier.padding(top = 100.dp)) {
                     AndroidSeekBar(
-                        position = positions.source(KEY),
+                        line = line,
                         buffered = null,
-                        state = { SeekBarState(it?.progress ?: 0.0, null, null, seekable = true) },
+                        words =
+                            SeekBarWords(countsDown = false) { shown, positionMs ->
+                                SeekBarState(shown?.share(positionMs) ?: 0.0, null, null, seekable = true)
+                            },
                         onSeekRatio = { ratios += it },
                         onToggleRemaining = {},
                     )

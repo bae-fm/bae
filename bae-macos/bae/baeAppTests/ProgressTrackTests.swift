@@ -42,7 +42,8 @@ struct ProgressTrackTests {
     @Test("the queue's playback strip holds still before any position")
     func playbackStripStartsEmpty() throws {
         let strip = ProgressStripNSView(
-            accent: AccentChoice.standard.appKitColor
+            accent: AccentChoice.standard.appKitColor,
+            clock: DeviceLineClock()
         )
         strip.frame = NSRect(x: 0, y: 0, width: 200, height: 20)
         strip.layoutSubtreeIfNeeded()

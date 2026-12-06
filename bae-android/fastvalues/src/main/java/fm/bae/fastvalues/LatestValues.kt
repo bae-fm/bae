@@ -20,7 +20,6 @@ import uniffi.bae_bridge.BridgeOpenProgress
 import uniffi.bae_bridge.BridgeSetupProgress
 import uniffi.bae_bridge.BridgeStorageSetupProgress
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackPosition
 import uniffi.bae_bridge.KeyedValueStream
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -117,10 +116,6 @@ class LatestStream<V : Any> private constructor(
         /** Each downloading release's bytes and rate, by release id; a shot's holds [values], fed by nothing. */
         fun downloads(values: Map<String, BridgeDownloadTransferProgress>? = null) =
             LatestStream(values) { (it as? BridgeFastValue.Download)?.progress }
-
-        /** Where the playing track is, by track id; a shot's holds [values] and nothing feeds it. */
-        fun trackPositions(values: Map<String, BridgeTrackPosition>? = null) =
-            LatestStream(values) { (it as? BridgeFastValue.TrackPosition)?.position }
 
         /**
          * The share of each Activity transfer line's batch bytes done, from 0 to 1, by the line's
@@ -230,14 +225,6 @@ fun LatestStream<BridgeBootstrapStep>.feed(
     scope: CoroutineScope,
     reportBug: (BridgeException) -> Unit,
 ): LatestFeed = fed(scope, reportBug, setup::feedSetupSteps)
-
-/** Fill from core. */
-@JvmName("feedTrackPositions")
-fun LatestStream<BridgeTrackPosition>.feed(
-    appHandle: AppHandleInterface,
-    scope: CoroutineScope,
-    reportBug: (BridgeException) -> Unit,
-): LatestFeed = fed(scope, reportBug, appHandle::feedPlaybackPositions)
 
 /** Fill from core. */
 @JvmName("feedActivityBars")

@@ -361,7 +361,7 @@ async fn ending_remote_playback_shows_the_resumed_position() {
 #[tokio::test]
 async fn pause_while_remote_pauses_the_device() {
     let (_home, mut service, state, _rx) = remote_over_fake().await;
-    service.pause();
+    service.pause().await;
     assert!(wait_until(&state, |s| s.pauses == 1), "pause while remote must pause the device");
 }
 
@@ -369,7 +369,7 @@ async fn pause_while_remote_pauses_the_device() {
 #[tokio::test]
 async fn resume_while_remote_plays_the_device() {
     let (_home, mut service, state, _rx) = remote_over_fake().await;
-    service.pause();
+    service.pause().await;
     assert!(wait_until(&state, |s| s.pauses == 1));
     service.resume().await;
     assert!(wait_until(&state, |s| s.plays == 1), "resume while remote must play the device");
@@ -643,7 +643,7 @@ async fn airplay_pause_flushes_and_resume_reanchors() {
     let airplay = install_airplay(&mut service, std::time::Duration::from_secs(2));
     let state = &airplay.state;
 
-    service.pause();
+    service.pause().await;
     assert_eq!(
         state.flushed.load(std::sync::atomic::Ordering::Acquire),
         1,
@@ -923,7 +923,7 @@ async fn a_receiver_that_refuses_a_pause_ends_airplay() {
     airplay.state.refuses_flush.set("the receiver went quiet".to_string()).unwrap();
     while progress_rx.try_recv().is_ok() {}
 
-    service.pause();
+    service.pause().await;
     while let Ok(message) = commands.try_recv() {
         let (PlaybackMessage::Asked(command) | PlaybackMessage::Own { command, .. }) = message;
         let _served = service.handle_command(command).await;

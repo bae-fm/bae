@@ -307,24 +307,6 @@ pub(crate) fn move_to_this_device_transfers(
     BridgeMoveToThisDeviceFeeds::Streams { releases, files }
 }
 
-/// The stream [`AppHandle::feed_playback_positions`](crate::AppHandle::feed_playback_positions) hands out.
-pub(crate) fn playback_positions(
-    runtime: OperationRuntime,
-    run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
-    feed(runtime, run, move |services, writer| {
-        let mut positions = services.subscribe_playback_positions();
-        async move {
-            loop {
-                write_track_position(&writer, &positions.positions());
-                if positions.changed().await.is_err() {
-                    return;
-                }
-            }
-        }
-    })
-}
-
 /// The stream [`AppHandle::feed_track_buffered`](crate::AppHandle::feed_track_buffered) hands out.
 pub(crate) fn track_buffered(
     runtime: OperationRuntime,
@@ -337,31 +319,6 @@ pub(crate) fn track_buffered(
                 writer.reset_resting(track_buffered_held(held), |_, value| {
                     track_is_fully_buffered(value)
                 });
-            }
-        }
-    })
-}
-
-#[cfg(desktop)]
-/// The stream [`AppHandle::feed_preview_position`](crate::AppHandle::feed_preview_position) hands out.
-pub(crate) fn preview_position(
-    runtime: OperationRuntime,
-    run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
-    feed(runtime, run, move |services, writer| {
-        let mut positions = services.subscribe_playback_positions();
-        async move {
-            loop {
-                let held = positions.positions();
-                match held.preview {
-                    Some(position) => writer.set_only(BridgeFastValue::PreviewPosition {
-                        position: crate::types::BridgePreviewPosition::from_core(position),
-                    }),
-                    None => writer.remove_only(),
-                }
-                if positions.changed().await.is_err() {
-                    return;
-                }
             }
         }
     })
@@ -414,33 +371,6 @@ pub(crate) fn export_percents(
             }
         }
     })
-}
-
-/// Write each position the audio output reports for the playing track. A
-/// paused or loading track's position does not change, so the stream marks it
-/// as at rest.
-fn write_track_position(writer: &StreamWriter, positions: &bae_playback::PlaybackPositions) {
-    writer.reset_resting(track_position_held(positions), |_, _| !positions.playing);
-}
-
-/// Answers what the stream holds for the playing track: its position under
-/// its track's key, or nothing while no track has a position.
-fn track_position_held(
-    positions: &bae_playback::PlaybackPositions,
-) -> HashMap<Vec<u8>, BridgeFastValue> {
-    positions
-        .library
-        .clone()
-        .map(|position| {
-            (
-                position.track_id.clone().into_bytes(),
-                BridgeFastValue::TrackPosition {
-                    position: crate::types::BridgeTrackPosition::from_core(position),
-                },
-            )
-        })
-        .into_iter()
-        .collect()
 }
 
 /// The playing track's held stretches as their stream holds them: under its

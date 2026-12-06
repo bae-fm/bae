@@ -37,7 +37,7 @@ use crate::audio_output::{
 use crate::error::PlaybackError;
 use crate::preview_player::PreviewPlayer;
 use crate::progress::emit_progress;
-use crate::progress::{PlaybackProgress, PlaybackProgressHandle};
+use crate::progress::{PlaybackProgress, PlaybackProgressHandle, PositionMotion};
 use crate::tables::{
     ContextFill, ContextFilled, LeftOut, ManualPlace, PlaybackStart, ReleaseStart, TracksStart,
 };
@@ -60,7 +60,7 @@ use bae_audio::sparse_buffer::{create_sparse_buffer, SharedSparseBuffer};
 use bae_audio::track_stream::TrackStream;
 use bae_types::track_time::TrackTime;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::mpsc as tokio_mpsc;
 use tokio::sync::oneshot;
 use tracing::{debug, error, info, trace, warn};
@@ -102,7 +102,7 @@ use api::{PlayReply, QueueEditReply};
 use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
 use file_buffers::{prepare_track_for_playback, FileBuffers};
 use library_follow::LibraryFollow;
-use renderer::{RemoteConnect, RemoteEnd, Renderer};
+use renderer::{ObservedStatus, RemoteConnect, RemoteEnd, Renderer};
 use segment_start::segment_start;
 use sides::{side_boundary_between, SideBoundary, SidePauseDecision};
 pub use sides::{PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackTrackInfo};

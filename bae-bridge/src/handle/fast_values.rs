@@ -62,12 +62,6 @@ impl AppHandle {
 
 #[uniffi::export]
 impl AppHandle {
-    /// Write where the playing track is into a stream keyed by track id, the
-    /// playing track's alone, with the seeks applied so far.
-    pub fn feed_playback_positions(&self) -> Arc<KeyedValueStream> {
-        crate::screens::playback_positions(self.runtime.clone(), self.run_feed())
-    }
-
     /// Write the parts of the playing track whose bytes this device holds
     /// into a stream keyed by track id, the playing track's alone.
     pub fn feed_track_buffered(&self) -> Arc<KeyedValueStream> {
@@ -78,12 +72,6 @@ impl AppHandle {
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {
-    /// Write where the preview is in its clip into a stream's one key, `""`,
-    /// while a preview is loaded.
-    pub fn feed_preview_position(&self) -> Arc<KeyedValueStream> {
-        crate::screens::preview_position(self.runtime.clone(), self.run_feed())
-    }
-
     /// Write how far through its step each running import is into a stream
     /// by candidate key.
     pub fn feed_import_percents(&self) -> Arc<KeyedValueStream> {

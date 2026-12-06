@@ -184,10 +184,8 @@ async fn preview_seek_is_relative_to_the_requested_sample_window() {
         told.push(event);
     }
     assert!(
-        told.iter().any(|event| matches!(
-            event,
-            PlaybackProgress::PreviewSeeked { position_ms: 500, progress } if (progress - 0.5).abs() < 0.01
-        )),
+        told.iter()
+            .any(|event| matches!(event, PlaybackProgress::PreviewSeeked { position_ms: 500 })),
         "the applied seek is told at its position: {told:?}"
     );
     // The player reports the target as its position as soon as it accepts

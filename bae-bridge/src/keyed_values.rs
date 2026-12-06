@@ -9,7 +9,7 @@
 //! pulls every screen value, is which keys started or stopped holding a value
 //! or moving, so a view knows when to start and stop drawing, and a failed
 //! read of the feed; a value moving tells nothing. A key whose value is at
-//! rest (a paused track's position) is not read every frame: its value
+//! rest (a track whose bytes are all here) is not read every frame: its value
 //! changing is pulled instead, since nothing else tells the view.
 
 use std::collections::{BTreeSet, HashMap};

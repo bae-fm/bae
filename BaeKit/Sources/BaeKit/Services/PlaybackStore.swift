@@ -4,10 +4,9 @@ import os.log
 
 private let logger = Logger.bae("PlaybackStore")
 
-/// Mirror of core's playback state, written by the playback, queue status and
-/// Up Next subscriptions. Views read it and act through `appHandle`. Where the
-/// playing track is moves too often for it: the native views drawing that
-/// read `trackPositions` each display frame.
+/// Mirror of core's playback state, written by the playback, timeline, queue
+/// status and Up Next subscriptions. Views read it and act through
+/// `appHandle`.
 ///
 /// Not `@MainActor` as a whole; only the upcoming-read methods are, since
 /// the read they open hands its values to `self` on the main actor.
@@ -69,9 +68,10 @@ public class PlaybackStore {
     @MainActor
     private var upcomingScreen: (height: CGFloat, rowHeight: CGFloat)?
 
-    /// Where the playing track is, under its track id, for the native views
-    /// that read it each display frame.
-    public let trackPositions: LatestStream<BridgeTrackPosition>
+    /// The line the playing track follows, as core's latest timeline says it.
+    private var trackLine: PlaybackLine?
+    /// The line the preview clip follows, as core's latest timeline says it.
+    public private(set) var previewLine: PlaybackLine?
 
     /// The parts of the playing track whose bytes this device holds, under
     /// its track id, for the seek bar that reads them each display frame.
@@ -86,22 +86,27 @@ public class PlaybackStore {
         queueItemsAddedSubject.eraseToAnyPublisher()
     }
 
-    /// A store whose positions and held parts the subscription fills, or,
-    /// for a shot, fixed ones.
+    /// A store whose held parts the subscription fills, or, for a shot,
+    /// fixed ones.
     public init(
-        trackPositions: LatestStream<BridgeTrackPosition> = .trackPositions(),
         trackBuffered: LatestStream<BridgeTrackBuffered> = .trackBuffered()
     ) {
-        self.trackPositions = trackPositions
         self.trackBuffered = trackBuffered
     }
 
-    /// Where `trackId` is while it plays, for the native view drawing it;
-    /// `nil` while no track is.
-    public func trackPosition(forTrack trackId: String?)
-        -> LatestSource<BridgeTrackPosition>?
-    {
-        trackId.map { trackPositions.source(for: $0) }
+    /// The line `trackId` follows, for the bars drawing it; `nil` while no
+    /// track plays and until core's timeline names this one.
+    public func line(forTrack trackId: String?) -> PlaybackLine? {
+        guard let trackId, trackLine?.subject == .track(trackId) else {
+            return nil
+        }
+        return trackLine
+    }
+
+    /// Take the lines core's latest timeline says.
+    public func applyTimeline(_ timeline: BridgePlaybackTimeline) {
+        trackLine = timeline.library.map { PlaybackLine($0) }
+        previewLine = timeline.preview.map { PlaybackLine($0) }
     }
 
     /// The parts of `trackId` whose bytes this device holds, for the seek

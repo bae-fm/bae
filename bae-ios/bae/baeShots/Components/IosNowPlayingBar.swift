@@ -28,29 +28,24 @@ extension ShotScene {
         },
     ]
 
-    /// The bar over the foot of a screen, its line `playedShare` along.
+    /// The bar over the foot of a screen, its track standing 1:42 into 5:03.
     static func nowPlayingBar(
         _ track: IosNowPlayingBarTrack,
         playing: Bool = true,
-        waiting: Bool = false,
-        playedShare: Double = 102.0 / 303
+        waiting: Bool = false
     ) -> IosNowPlayingBar {
         IosNowPlayingBar(
             track: track,
             playing: playing,
             waiting: waiting,
-            position: LatestStream<BridgeTrackPosition>
-                .trackPositions(
-                    holding: [
-                        "board": BridgeTrackPosition(
-                            positionMs: 102_000,
-                            durationMs: 303_000,
-                            progress: playedShare,
-                            seeks: 0
-                        )
-                    ]
-                )
-                .source(for: "board"),
+            line: PlaybackLine(
+                subject: .track("board"),
+                positionMs: 102_000,
+                durationMs: 303_000,
+                moving: false,
+                at: Date(timeIntervalSince1970: 0),
+                seeks: 0
+            ),
             onPlayPause: {},
             onNext: {},
             onOpen: {}

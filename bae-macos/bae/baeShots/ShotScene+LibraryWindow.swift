@@ -154,7 +154,6 @@ extension ShotScene {
             uiStore: uiStore,
             backing: LibraryBacking(library: library, session: session),
             playbackStore: boardPlayback(
-                progress: 72.0 / 281.0,
                 held: 0.4,
                 playing: BoardNowPlaying(
                     title: "Glass Weather",
@@ -600,9 +599,9 @@ extension ShotScene {
 
     /// "Low Tide Hours" by Mara Quill playing: 1:42 into 5:03, the slider at
     /// 34 percent, and 60 percent of the track held. With `removedFromLibrary`, the
-    /// library no longer holds the track. `progress` is where the slider sits,
-    /// as the share of the track. With `waitsOnStorage`, the track is loading
-    /// and waits on a download, so the bar draws the waiting arc.
+    /// library no longer holds the track. With `waitsOnStorage`, the track is
+    /// loading and waits on a download, so the bar draws the waiting arc. The
+    /// track's line stands, so each shot draws the same place.
     @MainActor
     /// The id of "Low Tide Hours" in `PreviewData.boardAlbumDetail`'s track
     /// list, so the open album marks it as the track that plays.
@@ -617,7 +616,6 @@ extension ShotScene {
 
     static func boardPlayback(
         removedFromLibrary: Bool = false,
-        progress: Double = 102.0 / 303.0,
         waitsOnStorage: Bool = false,
         hasCover: Bool = true,
         held: Double = 0.6,
@@ -629,22 +627,25 @@ extension ShotScene {
         )
     ) -> PlaybackStore {
         let store = PlaybackStore(
-            trackPositions: .trackPositions(
-                holding: [
-                    boardTrackId: BridgeTrackPosition(
-                        positionMs: playing.positionMs,
-                        durationMs: playing.durationMs,
-                        progress: progress,
-                        seeks: 0
-                    )
-                ]
-            ),
             trackBuffered: .trackBuffered(
                 holding: [
                     boardTrackId: BridgeTrackBuffered(
                         ranges: [BridgeTrackSpan(start: 0, end: held)]
                     )
                 ]
+            )
+        )
+        store.applyTimeline(
+            BridgePlaybackTimeline(
+                library: BridgeTimelinePoint(
+                    trackId: boardTrackId,
+                    positionMs: playing.positionMs,
+                    durationMs: playing.durationMs,
+                    moving: false,
+                    atMs: 0,
+                    seeks: 0
+                ),
+                preview: nil
             )
         )
         // Set the volume the boards' bar shows (70 percent, not muted) and

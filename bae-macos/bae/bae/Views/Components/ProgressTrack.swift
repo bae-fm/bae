@@ -6,7 +6,8 @@ import SwiftUI
 /// nothing themselves: a rounded hairline track, the stretches the caller
 /// names in a lighter accent, and an accent fill. The render server draws each
 /// layer from its color and corner radius, so a new fraction changes the fill
-/// layer's width and nothing draws again. A host view adds `track` to its
+/// layer's width and nothing draws again, and a fill that runs is one
+/// animation of that width, which the render server plays. A host view adds `track` to its
 /// layer, places it in `layout()` and sets the colors in `updateLayer()`.
 @MainActor
 final class ProgressTrackLayers {
@@ -18,10 +19,14 @@ final class ProgressTrackLayers {
     /// The spans' color as `applyColors` last resolved it, for span layers
     /// added after it ran.
     private var spanColor: CGColor?
-    private var fraction: Double?
+    /// How the fill moves; `nil` for no fill.
+    private var motion: BarFill?
+    private static let runKey = "run"
 
     init() {
         track.masksToBounds = true
+        // A change of the fill's width, animated or not, keeps its start.
+        fill.anchorPoint = CGPoint(x: 0, y: 0.5)
         track.addSublayer(fill)
     }
 
@@ -38,8 +43,14 @@ final class ProgressTrackLayers {
     /// at zero or for `nil`. The fill takes `fraction` as it comes, with no
     /// clamping: a fraction outside 0 to 1 is a bug in the code that made it.
     func show(fraction: Double?) {
-        guard fraction != self.fraction else { return }
-        self.fraction = fraction
+        show(fraction.map { BarFill.stands($0) })
+    }
+
+    /// Fills the track as `motion` says: to a share it stands at, or from
+    /// one share to the whole track at a steady speed.
+    func show(_ motion: BarFill?) {
+        guard motion != self.motion else { return }
+        self.motion = motion
         placeFill()
     }
 
@@ -77,19 +88,41 @@ final class ProgressTrackLayers {
         }
     }
 
+    /// Sets the fill's width for now, and replaces its animation; the host
+    /// runs this again after Core Animation drops animations, as it does when
+    /// the view leaves its window.
     private func placeFill() {
+        fill.removeAnimation(forKey: Self.runKey)
         let bounds = track.bounds
-        guard let fraction, fraction > 0 else {
+        let width = { (share: Double) in
+            max(bounds.width * CGFloat(share), bounds.height)
+        }
+        let share: Double
+        switch motion {
+        case nil, .stands(0):
             fill.isHidden = true
             return
+        case .stands(let stood): share = stood
+        case .runs(let from, _, _): share = from
         }
         fill.isHidden = false
         fill.frame = CGRect(
             x: 0,
             y: 0,
-            width: max(bounds.width * CGFloat(fraction), bounds.height),
+            width: width(share),
             height: bounds.height
         )
+        guard bounds.width > 0,
+            let run = motion?
+                .animation(
+                    keyPath: "bounds.size.width",
+                    atLeast: Double(bounds.height / bounds.width),
+                    value: width
+                )
+        else {
+            return
+        }
+        fill.add(run, forKey: Self.runKey)
     }
 
     private func placeSpans() {
@@ -125,7 +158,7 @@ class ProgressTrackNSView: NSView {
         }
     }
 
-    private let bar = ProgressTrackLayers()
+    fileprivate let bar = ProgressTrackLayers()
     private let indeterminateClip: CALayer = StillLayer.make()
     private let indeterminatePill: CALayer = StillLayer.make()
     private static let marchAnimationKey = "march"
@@ -232,6 +265,35 @@ class ProgressTrackNSView: NSView {
         march.duration = 1.4
         march.repeatCount = .infinity
         indeterminatePill.add(march, forKey: Self.marchAnimationKey)
+    }
+}
+
+/// The progress bar of a playback position: its fill runs along the playback
+/// line, and screen readers hear the percent it has reached.
+final class PlaybackTrackNSView: ProgressTrackNSView {
+    var fill: BarFill = .stands(0) {
+        didSet { bar.show(fill) }
+    }
+
+    private let clock: any LineClock
+
+    init(accent: NSColor, clock: any LineClock) {
+        self.clock = clock
+        super.init(progress: 0, accent: accent)
+    }
+
+    override func accessibilityValue() -> Any? {
+        Int(
+            AccessibilityPercentage.percent(
+                for: fill.share(at: clock.mediaTime)
+            )
+        )
+    }
+
+    /// A view back in a window places its fill again, with its animation.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        needsLayout = true
     }
 }
 

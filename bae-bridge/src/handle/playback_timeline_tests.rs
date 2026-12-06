@@ -1,5 +1,4 @@
-//! Where playback is, as the surfaces that move the position on themselves
-//! pull it.
+//! Where playback is, as the surfaces that show it pull it.
 
 use bae_util::test_channels::HANG_GUARD;
 

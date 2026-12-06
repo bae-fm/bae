@@ -106,8 +106,7 @@ extension ShotScenes {
 
 extension View {
     /// What the Import section reads: its store, the list's slot and the
-    /// selection in it, the position of the preview that plays, and what each
-    /// candidate has in flight.
+    /// selection in it, and what each candidate has in flight.
     func importSectionEnvironment(
         store: ImportStore,
         slot: ImportListSlot,
@@ -115,7 +114,6 @@ extension View {
     ) -> some View {
         self
             .environment(store)
-            .environment(\.previewPosition, store.previewPosition.only)
             .environment(slot)
             .environment(slot.selection)
             .environment(\.heldCandidateIdentify, runtimes)

@@ -194,6 +194,7 @@ impl PlaybackService {
                     cur.prepared.timeline,
                     cur.prepared.track_id.clone(),
                     cur.position,
+                    PositionMotion::Held,
                 ),
             );
         }

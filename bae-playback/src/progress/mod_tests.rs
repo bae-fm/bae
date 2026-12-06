@@ -46,7 +46,7 @@ fn the_in_app_position_keeps_the_pregap() {
             position_ms: -1_250,
             duration_ms: Some(100_000),
             track_id: "track-1".to_string(),
-            progress: 0.0,
+            motion: PositionMotion::Output,
         })
         .expect("position update is retained");
 
@@ -61,16 +61,18 @@ fn position_ticks_change_no_playback_value() {
             position_ms: 1_000,
             duration_ms: Some(100_000),
             track_id: "track-1".to_string(),
-            progress: 0.01,
+            motion: PositionMotion::Output,
         },
         PlaybackProgress::Seeked {
             position_ms: 50_000,
             duration_ms: Some(100_000),
             track_id: "track-1".to_string(),
-            progress: 0.5,
         },
-        PlaybackProgress::PreviewPositionUpdate { position_ms: 1_000, progress: 0.01 },
-        PlaybackProgress::PreviewSeeked { position_ms: 1_000, progress: 0.01 },
+        PlaybackProgress::PreviewPositionUpdate {
+            position_ms: 1_000,
+            motion: PositionMotion::Output,
+        },
+        PlaybackProgress::PreviewSeeked { position_ms: 1_000 },
     ] {
         assert!(applied(&mut values, &tick).is_none(), "{tick:?} is a position");
     }
@@ -83,7 +85,7 @@ fn a_state_on_another_track_ends_the_library_position() {
             position_ms: 1_000,
             duration_ms: Some(100_000),
             track_id: "track-1".to_string(),
-            progress: 0.01,
+            motion: PositionMotion::Output,
         })
         .expect("position update is retained");
     let playing = |track_id: &str| PlaybackProgress::StateChanged {
@@ -97,7 +99,6 @@ fn a_state_on_another_track_ends_the_library_position() {
 
     let same_track = positions.applying(&playing("track-1")).expect("a state change is folded");
     assert_eq!(same_track.library, positions.library);
-    assert!(same_track.playing);
 
     let next_track = positions.applying(&playing("track-2")).expect("a state change is folded");
     assert_eq!(next_track.library, None);
@@ -106,7 +107,6 @@ fn a_state_on_another_track_ends_the_library_position() {
         .applying(&PlaybackProgress::StateChanged { state: PlaybackState::Stopped })
         .expect("a state change is folded");
     assert_eq!(stopped.library, None);
-    assert!(!stopped.playing);
 
     let paused = same_track
         .applying(&PlaybackProgress::StateChanged {
@@ -120,7 +120,6 @@ fn a_state_on_another_track_ends_the_library_position() {
         })
         .expect("a state change is folded");
     assert_eq!(paused.library, positions.library);
-    assert!(!paused.playing);
 }
 
 /// A seek the service takes counts on its track's position, and the count
@@ -131,7 +130,7 @@ fn a_taken_seek_counts_on_its_tracks_position() {
         position_ms,
         duration_ms: Some(100_000),
         track_id: track_id.to_string(),
-        progress: position_ms as f64 / 100_000.0,
+        motion: PositionMotion::Output,
     };
     let seeks = |positions: &PlaybackPositions| positions.library.as_ref().expect("position").seeks;
     let taken = |track_id: &str| PlaybackProgress::SeekTaken { track_id: track_id.to_string() };
@@ -175,7 +174,10 @@ fn a_taken_preview_seek_counts_on_its_clips_position() {
     assert_eq!(seeks(&seeked), 1);
 
     let ticked = seeked
-        .applying(&PlaybackProgress::PreviewPositionUpdate { position_ms: 5_000, progress: 0.04 })
+        .applying(&PlaybackProgress::PreviewPositionUpdate {
+            position_ms: 5_000,
+            motion: PositionMotion::Output,
+        })
         .expect("a tick is kept");
     assert_eq!(seeks(&ticked), 1, "a tick keeps the count");
     let reloaded = ticked.applying(&playing(&first)).expect("the same clip reloads");
@@ -202,7 +204,7 @@ fn a_preview_position_names_its_clip_and_keeps_its_place_only_on_that_clip() {
         .and_then(|positions| {
             positions.applying(&PlaybackProgress::PreviewPositionUpdate {
                 position_ms: 30_000,
-                progress: 0.25,
+                motion: PositionMotion::Output,
             })
         })
         .expect("the first clip plays");
@@ -212,7 +214,7 @@ fn a_preview_position_names_its_clip_and_keeps_its_place_only_on_that_clip() {
             target: first.clone(),
             duration_ms: 120_000,
             position_ms: 30_000,
-            progress: 0.25,
+            motion: PositionMotion::Output,
             seeks: 0,
         })
     );
@@ -238,7 +240,7 @@ fn a_preview_position_names_its_clip_and_keeps_its_place_only_on_that_clip() {
             target: second,
             duration_ms: 60_000,
             position_ms: 0,
-            progress: 0.0,
+            motion: PositionMotion::Held,
             seeks: 0,
         })
     );
@@ -250,7 +252,7 @@ fn a_preview_position_names_its_clip_and_keeps_its_place_only_on_that_clip() {
     assert!(
         idle.applying(&PlaybackProgress::PreviewPositionUpdate {
             position_ms: 1_000,
-            progress: 0.01,
+            motion: PositionMotion::Output,
         })
         .is_none(),
         "a position with no preview loaded is no one's"
@@ -268,14 +270,14 @@ fn an_applied_preview_seek_moves_the_position() {
         .expect("the clip plays");
 
     let seeked = playing
-        .applying(&PlaybackProgress::PreviewSeeked { position_ms: 60_000, progress: 0.5 })
+        .applying(&PlaybackProgress::PreviewSeeked { position_ms: 60_000 })
         .expect("a preview seek is folded");
     let preview = seeked.preview.as_ref().expect("the clip is loaded");
-    assert_eq!((preview.position_ms, preview.progress), (60_000, 0.5));
+    assert_eq!((preview.position_ms, preview.motion), (60_000, PositionMotion::Held));
 
     assert!(
         PlaybackPositions::initial()
-            .applying(&PlaybackProgress::PreviewSeeked { position_ms: 1, progress: 0.0 })
+            .applying(&PlaybackProgress::PreviewSeeked { position_ms: 1 })
             .is_none(),
         "a seek with no preview loaded is no one's"
     );

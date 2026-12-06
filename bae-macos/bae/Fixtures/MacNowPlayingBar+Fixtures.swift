@@ -50,8 +50,8 @@ struct NowPlayingBarPreview: View {
             secondaryLine: artistNames,
             cover: cover.map { .libraryImage($0) },
             isPlaying: isPlaying,
-            position: hasPosition
-                ? PreviewData.trackPosition(
+            line: hasPosition
+                ? PreviewData.trackLine(
                     positionMs: Int64(progress * 303_000),
                     durationMs: 303_000
                 )

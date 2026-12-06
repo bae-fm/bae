@@ -293,6 +293,7 @@ open class AppService: @unchecked Sendable, Observable {
                     self?.playbackValues.apply(values)
                 },
                 timeline: { [weak self] timeline in
+                    self?.playbackStore.applyTimeline(timeline)
                     self?.mediaControlService.applyTimeline(timeline)
                 },
                 queueStatus: { [weak self] status in

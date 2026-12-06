@@ -59,7 +59,7 @@ impl PlaybackService {
                 answer_play(reply, played);
             }
             PlaybackCommand::Pause => {
-                self.pause();
+                self.pause().await;
                 self.capture_listening_position();
                 self.persist_listening().await;
             }
@@ -304,7 +304,7 @@ impl PlaybackService {
             PlaybackCommand::Shutdown(reply) => {
                 if matches!(&self.slot, PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Playing))
                 {
-                    self.pause();
+                    self.pause().await;
                 }
                 self.capture_listening_position();
                 self.finish_listening().await;

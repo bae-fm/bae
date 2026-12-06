@@ -90,7 +90,7 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
         track_id: "track-1".into(),
         position_ms,
         duration_ms: Some(100_000),
-        progress: position_ms as f64 / 100_000.0,
+        motion: crate::PositionMotion::Output,
     };
     progress_tx
         .send(PlaybackProgress::StateChanged {
@@ -103,40 +103,25 @@ async fn a_new_line_is_in_the_timeline_row_before_its_event_is_forwarded() {
         })
         .unwrap();
     progress_tx.send(tick(10_000)).unwrap();
-    progress_tx.send(tick(10_200)).unwrap();
+    // Within what an output's position may be off its line.
+    progress_tx.send(tick(10_020)).unwrap();
     for _ in 0..3 {
         next_event(&mut events).await;
     }
 
     let timeline = crate::tables::playback_timeline(&db).await.unwrap();
     assert_eq!(
-        timeline.library,
-        Some(crate::TimelinePoint {
-            track_id: "track-1".into(),
-            position_ms: 10_000,
-            duration_ms: Some(100_000),
-            moving: true,
-            started_at_seek: false,
-        }),
+        timeline.library.map(|line| (line.position_ms, line.moving, line.seeks)),
+        Some((10_000, true, 0)),
         "the tick along the line left the line as told"
     );
 
-    // A seek to a position close to where the line puts the track still
-    // starts a new line, which says playback started it at a seek.
-    progress_tx
-        .send(PlaybackProgress::Seeked {
-            track_id: "track-1".into(),
-            position_ms: 10_400,
-            duration_ms: Some(100_000),
-            progress: 0.104,
-        })
-        .unwrap();
+    // A seek playback takes starts a new line with a higher count, even one
+    // that leaves the track where the line puts it.
+    progress_tx.send(PlaybackProgress::SeekTaken { track_id: "track-1".into() }).unwrap();
     next_event(&mut events).await;
     let timeline = crate::tables::playback_timeline(&db).await.unwrap();
-    assert_eq!(
-        timeline.library.map(|line| (line.position_ms, line.started_at_seek)),
-        Some((10_400, true))
-    );
+    assert_eq!(timeline.library.map(|line| (line.position_ms, line.seeks)), Some((10_020, 1)));
 }
 
 /// A write of what playback is doing that fails reaches the subscribers as
@@ -240,9 +225,8 @@ async fn next_event(events: &mut PlaybackProgressFeed) -> PlaybackProgress {
         .expect("the fan-out stays open")
 }
 
-/// A state change reaches the row and moves no position, only saying in the
-/// positions whether the track's position moves; a position tick moves the
-/// positions and leaves the row.
+/// A state change reaches the row and moves no position; a position report
+/// moves the positions and leaves the row.
 #[tokio::test]
 async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_position() {
     let (handle, progress_tx, db, _tmp) = started().await;
@@ -270,8 +254,8 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
     );
     assert_eq!(
         positions.positions(),
-        PlaybackPositions { playing: true, ..PlaybackPositions::initial() },
-        "a state change moves no position, and says the track's position moves now"
+        PlaybackPositions::initial(),
+        "a state change moves no position"
     );
 
     progress_tx
@@ -279,7 +263,7 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
             track_id: "track-1".into(),
             position_ms: 10,
             duration_ms: Some(100),
-            progress: 0.1,
+            motion: crate::PositionMotion::Output,
         })
         .unwrap();
     next_event(&mut events).await;

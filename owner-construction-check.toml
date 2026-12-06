@@ -602,9 +602,8 @@ task_types = [
 "bae_track_audio::storage_fetch::StorageFetchWatch" = "bae_track_audio::storage_fetch::StorageFetches"
 # One of the playing track's fetches, counted in the arbiter while it runs.
 "bae_track_audio::data_source::ForegroundFetch" = "bae_track_audio::data_source::FetchArbiter"
-# Every progress event playback reports, and where playback is.
+# Every progress event playback reports.
 "bae_playback::progress::handle::PlaybackProgressFeed" = "bae_playback::progress::handle::PlaybackProgressHandle"
-"bae_playback::progress::handle::PlaybackPositionsWatch" = "bae_playback::progress::handle::PlaybackProgressHandle"
 # The ranges one sparse buffer holds, and the playing track's held
 # stretches, which the playback handle follows from the bytes the service
 # tells it.

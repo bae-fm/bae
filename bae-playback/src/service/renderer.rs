@@ -232,9 +232,6 @@ pub(super) struct RemoteRenderer {
     /// worked out from it between statuses. `None` before the first status of
     /// the loaded track, and after a seek, which the next status confirms.
     last_status: Option<ObservedStatus>,
-    /// When the shown position is next brought up to date, while the device
-    /// plays.
-    next_display_tick: Option<time::UtcDateTime>,
 }
 
 /// A status and the moment it arrived.
@@ -373,7 +370,6 @@ impl PlaybackService {
             session_id,
             media_source,
             last_status: None,
-            next_display_tick: None,
         });
         self.hand_over_to_device(device, current, target).await;
     }
@@ -493,9 +489,6 @@ impl PlaybackService {
         };
         if let Renderer::Remote(remote) = &mut self.renderer {
             remote.last_status = Some(ObservedStatus { status, observed_at });
-            remote.next_display_tick.get_or_insert_with(|| {
-                observed_at + time::Duration::milliseconds(self.position_update_interval_ms.into())
-            });
         }
         let track_id = cur.prepared.track_id.clone();
         let was_playing = matches!(cur.phase, TrackPhase::Playing);
@@ -507,9 +500,16 @@ impl PlaybackService {
         if let Some(position) = status.position.map(StreamPosition::from_duration) {
             cur.position = position;
             let timeline = cur.prepared.timeline;
+            let motion = if matches!(status.player_state, RendererPlayerState::Playing)
+                && status.rate.is_some()
+            {
+                PositionMotion::Receiver
+            } else {
+                PositionMotion::Held
+            };
             emit_progress(
                 &self.progress_tx,
-                PlaybackProgress::position_update(timeline, track_id.clone(), position),
+                PlaybackProgress::position_update(timeline, track_id.clone(), position, motion),
             );
         }
 
@@ -542,53 +542,6 @@ impl PlaybackService {
             // Buffering/idle are transient; the installed phase stands.
             RendererPlayerState::Buffering | RendererPlayerState::Idle => {}
         }
-    }
-
-    /// The next moment the shown position is brought up to date: while the
-    /// device plays the track at a known rate, every
-    /// `position_update_interval_ms`, the cadence local playback uses.
-    pub(super) fn remote_display_deadline(&self) -> Option<time::UtcDateTime> {
-        let Renderer::Remote(remote) = &self.renderer else {
-            return None;
-        };
-        let PlaybackSlot::Active(cur) = &self.slot else {
-            return None;
-        };
-        let status = remote.last_status?.status;
-        let moving = matches!(status.player_state, RendererPlayerState::Playing)
-            && status.position.is_some()
-            && status.rate.is_some()
-            && matches!(cur.phase, TrackPhase::Playing);
-        remote.next_display_tick.filter(|_| moving)
-    }
-
-    /// Bring the shown position up to date: where the device has reached by
-    /// now, worked out from its last status. `due` is the moment that was
-    /// waited for; the next is one interval after it.
-    pub(super) fn remote_display_tick(&mut self, due: time::UtcDateTime) {
-        let now = self.clock.now();
-        let interval = time::Duration::milliseconds(self.position_update_interval_ms.into());
-        let Renderer::Remote(remote) = &mut self.renderer else {
-            return;
-        };
-        let next = due + interval;
-        remote.next_display_tick = Some(if next > now { next } else { now + interval });
-        let Some(ObservedStatus { status, observed_at }) = remote.last_status else {
-            return;
-        };
-        let Some(position) = status.position_at(observed_at, now) else {
-            return;
-        };
-        let PlaybackSlot::Active(cur) = &mut self.slot else {
-            return;
-        };
-        let position = StreamPosition::from_duration(position);
-        cur.position = position;
-        let (timeline, track_id) = (cur.prepared.timeline, cur.prepared.track_id.clone());
-        emit_progress(
-            &self.progress_tx,
-            PlaybackProgress::position_update(timeline, track_id, position),
-        );
     }
 
     /// Move the current remote track to `phase` and emit, but only on a real

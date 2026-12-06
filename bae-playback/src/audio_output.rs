@@ -45,6 +45,9 @@ impl AudioState {
 #[derive(Clone)]
 pub struct AudioOutputControls {
     state: Arc<AtomicU8>,
+    /// How many times the state became playing, which tells a drain that it
+    /// starts to play.
+    starts: Arc<AtomicU64>,
     volume: Arc<AtomicF32>,
     /// What a drain on its own thread waits on while it has nothing to do. A
     /// state change notifies it, and so does every track its source holds.
@@ -55,6 +58,7 @@ impl AudioOutputControls {
     pub(crate) fn new(initial_volume: crate::Volume) -> Self {
         Self {
             state: Arc::new(AtomicU8::new(AudioState::Stopped as u8)),
+            starts: Arc::new(AtomicU64::new(0)),
             volume: Arc::new(AtomicF32::new(initial_volume.get())),
             wake: StreamWake::new(),
         }
@@ -63,7 +67,10 @@ impl AudioOutputControls {
     /// Set the state and wake a drain waiting for it. Never from the
     /// real-time callback: the wake takes a lock.
     pub(crate) fn set_state(&self, new_state: AudioState) {
-        self.state.store(new_state as u8, Ordering::Relaxed);
+        let was = self.state.swap(new_state as u8, Ordering::Relaxed);
+        if new_state == AudioState::Playing && was != new_state as u8 {
+            self.starts.fetch_add(1, Ordering::Relaxed);
+        }
         self.wake.notify();
     }
 
@@ -163,8 +170,11 @@ pub(crate) enum DrainStatus {
 enum PositionReports {
     /// A device that plays in real time: each pull fills what the device
     /// asked for, and a report goes out once the audio pulled since the last
-    /// one reaches `interval`.
-    Played { interval: std::time::Duration, since: std::time::Duration },
+    /// one reaches `interval`. A report also goes out with the first pull
+    /// after the player starts to play (`starts_seen` counts the starts
+    /// reported) or after the source moves to audio it was not playing, and
+    /// as the source reaches its end.
+    Played { interval: std::time::Duration, since: std::time::Duration, starts_seen: u64 },
     /// A test device whose audio time the test advances: every `interval`
     /// samples pulled, and no pull past the next report.
     #[cfg(any(test, feature = "test-utils"))]
@@ -182,10 +192,24 @@ impl PositionReports {
     }
 
     /// Count a pull of `read` samples of a track playing `channels` channels
-    /// at `sample_rate`, and say whether a report is due.
-    fn pulled(&mut self, read: usize, sample_rate: u32, channels: u32) -> bool {
+    /// at `sample_rate`, from a player that has started `starts` times and a
+    /// source that moved to other audio if `moved`, and say whether a report
+    /// is due.
+    fn pulled(
+        &mut self,
+        read: usize,
+        sample_rate: u32,
+        channels: u32,
+        starts: u64,
+        moved: bool,
+    ) -> bool {
         match self {
-            PositionReports::Played { interval, since } => {
+            PositionReports::Played { interval, since, starts_seen } => {
+                if moved || starts != *starts_seen {
+                    *starts_seen = starts;
+                    *since = std::time::Duration::ZERO;
+                    return true;
+                }
                 let frames = read as u64 / u64::from(channels);
                 *since += bae_util::sample_time::frame_start(frames, sample_rate);
                 let due = *since >= *interval;
@@ -250,7 +274,8 @@ pub(crate) struct AudioDrain {
 
 impl AudioDrain {
     /// A drain for a device that plays in real time, reporting the position
-    /// after every `position_update_interval_ms` of audio it pulls.
+    /// after every `position_update_interval_ms` of audio it pulls, and at
+    /// once as [`PositionReports::Played`] states.
     pub(crate) fn new(
         controls: AudioOutputControls,
         source: Arc<Mutex<PlaybackSource>>,
@@ -258,7 +283,9 @@ impl AudioDrain {
         position_update_interval_ms: u32,
     ) -> Self {
         let interval = std::time::Duration::from_millis(u64::from(position_update_interval_ms));
-        let reports = PositionReports::Played { interval, since: std::time::Duration::ZERO };
+        // No start is counted yet, so the first pull reports.
+        let reports =
+            PositionReports::Played { interval, since: std::time::Duration::ZERO, starts_seen: 0 };
         Self::reporting(controls, source, audio_events, reports)
     }
 
@@ -347,6 +374,10 @@ impl AudioDrain {
             // crossing or a `replace`, so a persistent stream playing many tracks
             // still reports each one exactly once.
             if let Some(event) = source_guard.take_completion_event() {
+                // Where the track ended, past the last report.
+                if matches!(self.reports, PositionReports::Played { .. }) {
+                    self.audio_events.push(AudioEvent::Position(source_guard.position_event()));
+                }
                 self.controls.stop_from_drain();
                 self.audio_events.push_required(AudioEvent::Completion(event));
             }
@@ -364,9 +395,16 @@ impl AudioDrain {
             not(any(test, feature = "test-utils")),
             expect(unused_variables, reason = "only a test device stops at a report")
         )]
+        let moved = source_guard.take_moved();
         let reported = self
             .reports
-            .pulled(read, source_guard.sample_rate(), source_guard.channels())
+            .pulled(
+                read,
+                source_guard.sample_rate(),
+                source_guard.channels(),
+                self.controls.starts.load(Ordering::Relaxed),
+                moved,
+            )
             .then(|| {
                 let position = source_guard.position_event();
                 self.audio_events.push(AudioEvent::Position(position.clone()));

@@ -1,6 +1,7 @@
 package fm.bae.app.playback
 
 import android.os.Looper
+import android.os.SystemClock
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.plainCreditText
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -24,11 +25,11 @@ class PlaybackSeekProjectionTest {
     private val reported = mutableListOf<Throwable>()
 
     /**
-     * After a seek, Media3 shows the seek's target until core sends a line that playback started at a
-     * seek. Core sent every other line before playback applied the seek, even one at the target.
+     * After a seek, Media3 shows the seek's target until core sends a line that counts the seek. Core
+     * sent every other line before playback applied the seek, even one at the target.
      */
     @Test
-    fun inTrackSeekPublishesDropPositionUntilALineStartedAtTheSeek() {
+    fun inTrackSeekPublishesDropPositionUntilALineCountsTheSeek() {
         val (player, handle) = player()
 
         player.startPlaying(durationMs = 100_000uL)
@@ -54,7 +55,7 @@ class PlaybackSeekProjectionTest {
     }
 
     /** Each line core sends moves Media3's position, which moves on by itself
-     *  from there, and a line playback started at a seek does too. */
+     *  from there, and a line that counts a seek does too. */
     @Test
     fun eachLineIsToldToMedia3() {
         val (player, _) = player()
@@ -70,7 +71,7 @@ class PlaybackSeekProjectionTest {
     }
 
     @Test
-    fun aLinePastTheTargetDoesNotClearProjectionUntilALineStartedAtTheSeek() {
+    fun aLinePastTheTargetDoesNotClearProjectionUntilALineCountsTheSeek() {
         val (player, _) = player()
 
         player.startPlaying(durationMs = 100_000uL)
@@ -251,7 +252,8 @@ class PlaybackSeekProjectionTest {
             BaeCorePlayer(
                 applicationLooper = Looper.getMainLooper(),
                 appHandle = handle,
-                system = PlaybackSystem(context, AudioFocus(context), { false }),
+                // The lines' moments are on the looper's clock, which Media3's is too.
+                system = PlaybackSystem(context, AudioFocus(context), { false }, SystemClock::uptimeMillis),
                 creditLineText = ::plainCreditText,
                 scope =
                     CoroutineScope(
@@ -285,12 +287,12 @@ class PlaybackSeekProjectionTest {
         applyTimeline(timeline(line("track-1", positionMs, durationMs)))
     }
 
-    /** Applies a timeline whose line for track-1 playback started at a seek to [positionMs]. */
+    /** Applies a timeline whose line for track-1 counts a seek, to [positionMs]. */
     private fun BaeCorePlayer.onSeekLine(
         positionMs: Long,
         durationMs: Long?,
     ) {
-        applyTimeline(timeline(line("track-1", positionMs, durationMs, startedAtSeek = true)))
+        applyTimeline(timeline(line("track-1", positionMs, durationMs, seeks = 1uL)))
     }
 
     private fun line(
@@ -298,8 +300,8 @@ class PlaybackSeekProjectionTest {
         positionMs: Long,
         durationMs: Long?,
         moving: Boolean = true,
-        startedAtSeek: Boolean = false,
-    ) = BridgeTimelinePoint(trackId, positionMs.toULong(), durationMs?.toULong(), moving, startedAtSeek)
+        seeks: ULong = 0uL,
+    ) = BridgeTimelinePoint(trackId, positionMs, durationMs?.toULong(), moving, SystemClock.uptimeMillis(), seeks)
 
     /** Where Media3 shows the track: the anchor it moves on from, and the length. */
     private fun assertMedia3Position(

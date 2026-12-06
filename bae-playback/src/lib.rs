@@ -81,9 +81,11 @@ pub use now_playing::{
     MediaControlPlayback, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlayingTrack,
     TrackDisplay,
 };
+#[cfg(any(test, feature = "test-utils"))]
+pub use progress::PlaybackPositionsWatch;
 pub use progress::{
-    PlaybackChange, PlaybackPosition, PlaybackPositions, PlaybackPositionsWatch, PlaybackProgress,
-    PlaybackProgressFeed, PlaybackTimeline, PlaybackValues, PreviewPosition, PreviewState,
+    PlaybackChange, PlaybackPosition, PlaybackPositions, PlaybackProgress, PlaybackProgressFeed,
+    PlaybackTimeline, PlaybackValues, PositionMotion, PreviewPosition, PreviewState,
     PreviewTimelinePoint, RemotePlayback, TimelinePoint, POSITION_REPORT_INTERVAL_MS,
 };
 pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueLane};

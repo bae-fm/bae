@@ -6579,8 +6579,14 @@ Mac a clock label is as wide as the widest clock it can show: `-999:59:59` for
 a time that can count down and `999:59:59` for a length, three hour digits,
 which covers a track as long as a week. On iOS the full player's two times
 take half the row each. A new time or speed redraws only the label and lays
-out nothing around it, and a clock's text is worked out only when its seconds
-change, not on every frame.
+out nothing around it. A clock's text is worked out only when its seconds
+change: bae sets one timer for the moment the shown second changes, and sets
+none while the line stands.
+
+While a track or a preview plays, the playhead and the fill move steadily
+along its line. On Apple platforms the system's compositor animates them, and
+bae runs nothing for each frame. Android has no such animation, so bae moves
+them only on the frames where the playhead reaches a new pixel.
 
 While the person waits on a track to start, or on a seek to land, and one
 of the playing track's reads fetches from storage, an arc turns around the
@@ -6670,10 +6676,10 @@ A Chromecast tells bae of each change as it happens: a pause from its buttons
 or another device, a track's end. bae doesn't ask it for its status after
 connecting. A UPnP renderer is asked twice a second.
 
-On a Chromecast or UPnP receiver, the position shown moves on from the last
-status the receiver gave, at the speed it stated, and a play counts toward
-history the moment the receiver's position reaches the threshold, not at the
-next status. A receiver that states no speed bae can read keeps its position
+On a Chromecast or UPnP receiver, the position shown moves on at the play rate
+from the last status the receiver gave (§9.4), and a play counts toward history
+the moment the receiver's position, worked out at the speed it stated, reaches
+the threshold, not at the next status. A receiver that states no speed bae can read keeps its position
 where it was until its next status.
 
 **AirPlay** receivers of both generations play. An AirPlay 2 receiver that asks
@@ -7395,28 +7401,40 @@ now-playing surfaces show, so a change to one concern reruns only its query:
 
 The macOS app reads the file preview to show the import's preview controls.
 
-The operating system's media controls and Media3 move the position on
-themselves, from a line bae keeps in another device-local row,
-`playback_timeline`: for the playing track and for a preview, a position and
-whether it moves on from it at the play rate, and whether playback started the
-track's line because it applied a seek, in which case the line's position is
-the seek's target. bae writes a new line only as playback leaves the one it
-holds (a seek, even one to where the line puts the track, another track or
-clip, a pause or resume, a new length, the pregap ending, or a position more
-than a second off the line), and starting playback with the library resets it
-to no line. Those surfaces show no time before a track's start, so a playing
-pregap is one line standing at the start, and the line that moves begins as
-the track does. A seek the person makes through Media3 shows its target there
-until playback writes a line for that track that it started at a seek. A
-paused load, such as a restore, starts no line at a seek.
+bae's seek bars, the queue panel's strip and their clocks, the operating
+system's media controls and Media3 all move the position on themselves, from a
+line bae keeps in another device-local row, `playback_timeline`. For the
+playing track and for a preview, a line is a position, the moment the position
+was true, whether it moves on from there at the play rate, and how many of the
+seek bar's seeks playback has taken of the track or clip. Each surface works
+out the position from the line and the time since that moment on the device's
+clock. Past the track's stored length the position holds at the length.
 
-While a track plays here, the position shown moves each time the output has
-played 8 ms of audio, one display frame at 120 Hz; while it plays on a
-receiver, bae works out where the receiver has reached from its last status
-every 8 ms. Past the track's stored length the position holds at the length.
-When playback accepts a seek the person made, every view that draws the track
-(the seek bar, the queue's strip) or the preview shows the target at once, and
-no earlier position follows.
+bae writes a new line only as playback leaves the one it holds: playback takes
+a seek, even one to where the line puts the track, moves to another track or
+clip, pauses, resumes or learns a new length, the pregap ends, or a position
+lands off the line. A position from this device's output is off the line when
+it differs by more than 50 ms, and a position a receiver states (§7.7) when it
+differs by more than a second, since its statuses cross the network. A line
+stands while no audio flows: while a track loads, while the output waits for
+bytes, and while an AirPlay receiver fills its buffer. Starting playback with
+the library resets the row to no line.
+
+An output reports where it is every 250 ms of audio it plays, and at once as
+it starts or resumes, moves to another track or place, and reaches a track's
+end. A pause reports where it stopped. While a track plays on a Chromecast or
+UPnP receiver, each status the receiver gives is a report.
+
+A line's position is negative while the pregap plays, and bae's views count it
+up to the start. The operating system's media controls and Media3 show no time
+before a track's start, so they show the start, standing, until the line that
+begins as the track does.
+
+When the person seeks, with a seek bar or through Media3, that surface shows
+the target until a line counts more seeks than the line did when they sought.
+When playback accepts the seek, every view that draws the track (the seek bar,
+the queue's strip) or the preview shows the target at once, and no earlier
+position follows.
 
 When playback ends on a bug of its own, or because the audio output won't open
 as it starts, bae says so once: playback stops with why, on this device, with
@@ -7867,7 +7885,7 @@ All sync (§5), except `admin_operations`.
 | `playback_context` | entry of what's playing from: its track, its place in the list's own order and its place in the shuffled order |
 | `playback_state` | the one row of what this device was playing (§7.8) |
 | `playback_now` | the one row of what this device's playback is doing: track and phase, whether a load waits on storage, pause prompt, volume, mute, receiver and its kind, preview, and the last failure, with the AirPlay receiver that no longer accepts this device (§9.4) |
-| `playback_timeline` | the one row of where this device's playback is, for the surfaces that move the position on themselves: the playing track's line and the preview's, each a position and whether it moves on from there, and whether playback started the track's line at a seek (§9.4) |
+| `playback_timeline` | the one row of where this device's playback is, for every surface that shows it: the playing track's line and the preview's, each a position, the moment it was true, whether it moves on from there and how many of the seek bar's seeks playback has taken (§9.4) |
 | `cast_receiver` | receiver the Play on picker lists, as discovery last found it: its id, name, kind (Cast, UPnP or AirPlay) and whether it takes a volume |
 
 ### A.4 Watched folders and scans

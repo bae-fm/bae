@@ -2,17 +2,22 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// Both seek bars draw their entire timeline from their position stream,
-/// which the native view reads each display frame. SwiftUI hands it the
-/// stream and updates appearance, preferences, and callbacks only.
+/// Both seek bars draw their entire timeline from their playback line.
+/// SwiftUI hands the native view each new line, appearance, preferences and
+/// callbacks; the view and the render server move along the line.
 struct MacSeekBar: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.lineClock)
+    private var clock
 
     /// `nil` while nothing plays.
-    let source: SeekBarSource?
+    let line: PlaybackLine?
+    /// The parts of the playing track whose bytes are here; `nil` for a
+    /// preview, and while no track plays.
+    var buffered: LatestSource<BridgeTrackBuffered>?
     let showRemainingTime: Bool
     /// Whether the labels read "0:00" while `source` is `nil`.
     var showsIdleClock = false
@@ -22,7 +27,8 @@ struct MacSeekBar: NSViewRepresentable {
     func makeNSView(context _: Context) -> SeekBarNSView {
         let view = SeekBarNSView(
             showsRemainingTimeToggle: onToggleRemainingTime != nil,
-            accent: NSColor(accent.color(in: colorScheme))
+            accent: NSColor(accent.color(in: colorScheme)),
+            clock: clock
         )
         apply(to: view)
         return view
@@ -42,6 +48,6 @@ struct MacSeekBar: NSViewRepresentable {
         view.onToggleRemainingTime = onToggleRemainingTime
         view.showRemainingTime = showRemainingTime
         view.showsIdleClock = showsIdleClock
-        view.follow(source)
+        view.follow(line, held: buffered)
     }
 }

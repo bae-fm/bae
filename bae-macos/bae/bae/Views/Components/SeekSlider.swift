@@ -6,13 +6,13 @@ private let seekSliderLogger = Logger.bae("SeekSlider")
 
 /// The seek bar's slim track, which shows its fill through Core Animation
 /// layers (`ProgressTrackLayers`) and follows the pointer itself. A new value
-/// changes the fill layer's width, and nothing draws again. It is no `NSSlider`: `NSSliderCell` opens an
-/// `NSAnimationContext` group each time it places its bar, and inside a
-/// SwiftUI window that group makes SwiftUI apply its pending updates, which
-/// during playback happens on every frame. Used by `SeekBarNSView`.
+/// changes the fill layer's width, and nothing draws again. It is no
+/// `NSSlider`: `NSSliderCell` opens an `NSAnimationContext` group each time
+/// it places its bar, and inside a SwiftUI window that group makes SwiftUI
+/// apply its pending updates. Used by `SeekBarNSView`.
 ///
-/// The value runs from 0 to 1: core sends the played fraction, or the person
-/// presses or drags to a new one. A press jumps to the pointer, and
+/// The value runs from 0 to 1: the fill the bar is given stands or runs
+/// along the playback line, or the person presses or drags to a new one. A press jumps to the pointer, and
 /// `mouseDown` follows the pointer until the release, so `isDragging` is
 /// accurate. The control sends its action when the press starts and on each
 /// move that changes the value, then reports the released value through
@@ -36,22 +36,27 @@ final class SeekSlider: NSControl {
         didSet { bar.show(spans: held) }
     }
 
-    /// The fill's fraction, 0 to 1.
-    var value: Double = 0 {
-        didSet { bar.show(fraction: value) }
+    /// How the fill moves. A press or drag makes it stand under the pointer.
+    var fill: BarFill = .stands(0) {
+        didSet { bar.show(fill) }
     }
 
+    /// The fraction the track is filled to now, 0 to 1.
+    var value: Double { fill.share(at: clock.mediaTime) }
+
     private let bar = ProgressTrackLayers()
+    private let clock: any LineClock
 
     var onSeekComplete: ((Double) -> Void)?
     private(set) var isDragging = false
 
-    init(accent: NSColor) {
+    init(accent: NSColor, clock: any LineClock) {
         self.accent = accent
+        self.clock = clock
         super.init(frame: .zero)
         wantsLayer = true
         layer?.addSublayer(bar.track)
-        bar.show(fraction: value)
+        bar.show(fill)
         setContentHuggingPriority(.defaultHigh, for: .vertical)
     }
 
@@ -97,12 +102,18 @@ final class SeekSlider: NSControl {
         bar.place(in: trackRect)
     }
 
+    /// A view back in a window places its fill again, with its animation.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        needsLayout = true
+    }
+
     // MARK: - Pointer
 
     override func mouseDown(with event: NSEvent) {
         guard isEnabled else { return }
         isDragging = true
-        value = value(at: event)
+        fill = .stands(value(at: event))
         sendAction(action, to: target)
         while let next = NSApp.nextEvent(
             matching: [.leftMouseDragged, .leftMouseUp],
@@ -112,7 +123,7 @@ final class SeekSlider: NSControl {
         ) {
             let moved = value(at: next)
             if moved != value {
-                value = moved
+                fill = .stands(moved)
                 sendAction(action, to: target)
             }
             if next.type == .leftMouseUp { break }
@@ -191,7 +202,7 @@ final class SeekSlider: NSControl {
             seekSliderLogger.debug("Ignored a seek of the disabled slider")
             return false
         }
-        value = AccessibilityPercentage.fraction(for: percent)
+        fill = .stands(AccessibilityPercentage.fraction(for: percent))
         onSeekComplete?(value)
         return true
     }

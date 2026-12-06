@@ -8,22 +8,21 @@ use crate::preview_player::AfterPreview;
 impl PlaybackService {
     /// Pause main player for preview. Called after a preview successfully starts
     /// so that a failed preview start doesn't leave the main player paused.
-    fn pause_main_for_preview(&mut self) {
+    async fn pause_main_for_preview(&mut self) {
+        // Apply what the output reported before this pause first, so no
+        // earlier position follows the one the pause reports.
+        self.drain_current_audio_events().await;
         // Pause the main player only if it is actually playing (a load still
         // filling counts as playing intent). A paused/stopped main player is left
         // alone, and the preview is told nothing, so its end doesn't spuriously
         // resume it.
-        let paused = match &mut self.slot {
-            PlaybackSlot::Active(cur) if cur.phase.intent() == PlayIntent::Playing => {
-                cur.phase = TrackPhase::Paused(PausePhase::Manual);
-                true
-            }
-            _ => false,
-        };
-        if paused {
+        let playing = matches!(
+            &self.slot,
+            PlaybackSlot::Active(cur) if cur.phase.intent() == PlayIntent::Playing
+        );
+        if playing {
             self.preview.main_player_paused();
-            self.sync_audio_state();
-            self.emit_state();
+            self.pause_current_track();
         }
     }
 
@@ -64,7 +63,7 @@ impl PlaybackService {
         // audio stream couldn't be built.
         use crate::preview_player::PreviewPlayOutcome;
         match self.preview.play(target, self.audio_device.as_ref()).await {
-            PreviewPlayOutcome::Started => self.pause_main_for_preview(),
+            PreviewPlayOutcome::Started => self.pause_main_for_preview().await,
             PreviewPlayOutcome::SetupFailed(reason) => {
                 self.telemetry_playback_failed(PlaybackOperation::Preview);
                 self.preview_failed(reason);

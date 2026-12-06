@@ -1,6 +1,6 @@
-//! The device's `playback_timeline` row: where playback is, for the surfaces
-//! that move the position on themselves, written only as playback leaves the
-//! line it holds, and read by their live query. Its table is `timeline.sql`.
+//! The device's `playback_timeline` row: where playback is, as lines every
+//! surface that shows it moves along, written only as playback leaves a line
+//! it holds, and read by their live query. Its table is `timeline.sql`.
 
 use super::preview_target::preview_target_values;
 use super::*;
@@ -21,8 +21,7 @@ impl PlaybackTimelineRow {
     }
 }
 
-/// Follow where playback is, as the surfaces that move the position on
-/// themselves read it.
+/// Follow where playback is.
 pub fn subscribe_playback_timeline(
     store: &Store,
 ) -> coven::LiveQuery<PlaybackTimeline, bae_store::DbError> {
@@ -38,24 +37,28 @@ pub async fn playback_timeline(store: &Store) -> Result<PlaybackTimeline, DbErro
 coven::write!(
     SetPlaybackTimeline(
         track_id: Option<&'p str>,
-        position_ms: Option<u64>,
+        position_ms: Option<i64>,
         duration_ms: Option<u64>,
         moving: Option<bool>,
-        started_at_seek: Option<bool>,
+        at_ms: Option<i64>,
+        seeks: Option<u64>,
         preview_path: Option<&'p [u8]>,
         preview_start_sample: Option<u64>,
         preview_end_sample: Option<u64>,
         preview_position_ms: Option<u64>,
         preview_duration_ms: Option<u64>,
         preview_moving: Option<bool>,
+        preview_at_ms: Option<i64>,
+        preview_seeks: Option<u64>,
     ),
     r#"
     UPDATE playback_timeline
     SET track_id = :track_id, position_ms = :position_ms, duration_ms = :duration_ms,
-        moving = :moving, started_at_seek = :started_at_seek, preview_path = :preview_path,
+        moving = :moving, at_ms = :at_ms, seeks = :seeks, preview_path = :preview_path,
         preview_start_sample = :preview_start_sample, preview_end_sample = :preview_end_sample,
         preview_position_ms = :preview_position_ms, preview_duration_ms = :preview_duration_ms,
-        preview_moving = :preview_moving
+        preview_moving = :preview_moving, preview_at_ms = :preview_at_ms,
+        preview_seeks = :preview_seeks
 "#
 );
 
@@ -64,9 +67,9 @@ coven::write!(
     r#"
     UPDATE playback_timeline
     SET track_id = NULL, position_ms = NULL, duration_ms = NULL, moving = NULL,
-        started_at_seek = NULL, preview_path = NULL, preview_start_sample = NULL,
+        at_ms = NULL, seeks = NULL, preview_path = NULL, preview_start_sample = NULL,
         preview_end_sample = NULL, preview_position_ms = NULL, preview_duration_ms = NULL,
-        preview_moving = NULL
+        preview_moving = NULL, preview_at_ms = NULL, preview_seeks = NULL
 "#
 );
 
@@ -89,13 +92,16 @@ fn write_on(sql: &WriteContext<'_>, timeline: &PlaybackTimeline) -> rusqlite::Re
         position_ms: library.map(|line| line.position_ms),
         duration_ms: library.and_then(|line| line.duration_ms),
         moving: library.map(|line| line.moving),
-        started_at_seek: library.map(|line| line.started_at_seek),
+        at_ms: library.map(|line| line.at_ms),
+        seeks: library.map(|line| line.seeks),
         preview_path: preview.as_ref().map(|clip| clip.0.as_slice()),
         preview_start_sample: preview.as_ref().map(|clip| clip.1),
         preview_end_sample: preview.as_ref().and_then(|clip| clip.2),
         preview_position_ms: preview.as_ref().map(|clip| clip.3.position_ms),
         preview_duration_ms: preview.as_ref().map(|clip| clip.3.duration_ms),
         preview_moving: preview.as_ref().map(|clip| clip.3.moving),
+        preview_at_ms: preview.as_ref().map(|clip| clip.3.at_ms),
+        preview_seeks: preview.as_ref().map(|clip| clip.3.seeks),
     })?;
     Ok(())
 }
@@ -110,17 +116,18 @@ pub(super) fn reset_playback_timeline_on(sql: &bae_store::BulkContext<'_>) -> ru
 coven::fragment!(
     LibraryTimelineLine {
         track_id: String,
-        position_ms: u64,
+        position_ms: i64,
         duration_ms: Option<u64>,
         moving: bool,
-        started_at_seek: bool
+        at_ms: i64,
+        seeks: u64
     },
     r#"
     SELECT line.singleton AS library_singleton, line.track_id, line.position_ms,
-           line.duration_ms, line.moving, line.started_at_seek
+           line.duration_ms, line.moving, line.at_ms, line.seeks
     FROM playback_timeline AS line
     WHERE line.track_id IS NOT NULL AND line.position_ms IS NOT NULL
-      AND line.moving IS NOT NULL AND line.started_at_seek IS NOT NULL
+      AND line.moving IS NOT NULL AND line.at_ms IS NOT NULL AND line.seeks IS NOT NULL
 "#
 );
 
@@ -132,16 +139,19 @@ coven::fragment!(
         preview_end_sample: Option<u64>,
         preview_position_ms: u64,
         preview_duration_ms: u64,
-        preview_moving: bool
+        preview_moving: bool,
+        preview_at_ms: i64,
+        preview_seeks: u64
     },
     r#"
     SELECT line.singleton AS preview_singleton, line.preview_path, line.preview_start_sample,
            line.preview_end_sample, line.preview_position_ms, line.preview_duration_ms,
-           line.preview_moving
+           line.preview_moving, line.preview_at_ms, line.preview_seeks
     FROM playback_timeline AS line
     WHERE line.preview_path IS NOT NULL AND line.preview_start_sample IS NOT NULL
       AND line.preview_position_ms IS NOT NULL AND line.preview_duration_ms IS NOT NULL
-      AND line.preview_moving IS NOT NULL
+      AND line.preview_moving IS NOT NULL AND line.preview_at_ms IS NOT NULL
+      AND line.preview_seeks IS NOT NULL
 "#
 );
 
@@ -166,7 +176,8 @@ fn playback_timeline_of(row: TimelineLinesRow) -> Result<PlaybackTimeline, DbErr
         position_ms: line.position_ms,
         duration_ms: line.duration_ms,
         moving: line.moving,
-        started_at_seek: line.started_at_seek,
+        at_ms: line.at_ms,
+        seeks: line.seeks,
     });
     let preview = row
         .preview
@@ -180,6 +191,8 @@ fn playback_timeline_of(row: TimelineLinesRow) -> Result<PlaybackTimeline, DbErr
                 position_ms: line.preview_position_ms,
                 duration_ms: line.preview_duration_ms,
                 moving: line.preview_moving,
+                at_ms: line.preview_at_ms,
+                seeks: line.preview_seeks,
             })
         })
         .transpose()?;
@@ -194,17 +207,23 @@ coven::write!(TimelineTrackWithoutPosition, r#"UPDATE playback_timeline SET trac
 #[cfg(test)]
 coven::write!(
     TimelineLineWithoutMoving,
-    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0"#
+    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, at_ms = 0, seeks = 0"#
 );
 
 #[cfg(test)]
 coven::write!(
-    TimelineLineWithoutSeekMark,
-    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, moving = 1"#
+    TimelineLineWithoutMoment,
+    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, moving = 1, seeks = 0"#
 );
 
 #[cfg(test)]
-coven::write!(TimelineSeekMarkWithoutLine, r#"UPDATE playback_timeline SET started_at_seek = 0"#);
+coven::write!(
+    TimelineLineWithoutSeekCount,
+    r#"UPDATE playback_timeline SET track_id = 'track-1', position_ms = 0, moving = 1, at_ms = 0"#
+);
+
+#[cfg(test)]
+coven::write!(TimelineSeekCountWithoutLine, r#"UPDATE playback_timeline SET seeks = 0"#);
 
 #[cfg(test)]
 coven::write!(TimelineLengthWithoutLine, r#"UPDATE playback_timeline SET duration_ms = 1000"#);
@@ -214,7 +233,7 @@ coven::write!(
     TimelinePreviewWithoutMoving,
     r#"
     UPDATE playback_timeline SET preview_path = x'2f61', preview_start_sample = 0,
-        preview_position_ms = 0, preview_duration_ms = 1000
+        preview_position_ms = 0, preview_duration_ms = 1000, preview_at_ms = 0, preview_seeks = 0
 "#
 );
 

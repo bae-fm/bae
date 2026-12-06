@@ -8,42 +8,32 @@ extension ShotScene {
     static let macSeekBarScenes: [ShotScene] = [
         seekBar(
             "mac.component.seek-bar.playing",
-            source: track(
-                at: 102_000,
-                held: [BridgeTrackSpan(start: 0, end: 0.6)]
-            )
+            held: [BridgeTrackSpan(start: 0, end: 0.6)]
         ),
         seekBar(
             "mac.component.seek-bar.holes",
-            source: track(
-                at: 102_000,
-                held: [
-                    BridgeTrackSpan(start: 0, end: 0.3),
-                    BridgeTrackSpan(start: 0.55, end: 0.7),
-                ]
-            )
+            held: [
+                BridgeTrackSpan(start: 0, end: 0.3),
+                BridgeTrackSpan(start: 0.55, end: 0.7),
+            ]
         ),
-        seekBar("mac.component.seek-bar.off", source: nil),
+        seekBar("mac.component.seek-bar.off", held: nil),
     ]
 
-    private static func track(at positionMs: Int64, held: [BridgeTrackSpan])
-        -> SeekBarSource
-    {
-        .track(
-            PreviewData.trackPosition(
-                positionMs: positionMs,
-                durationMs: 303_000
-            ),
-            buffered: PreviewData.trackBuffered(held)
-        )
-    }
-
-    private static func seekBar(_ id: String, source: SeekBarSource?)
+    /// The bar 1:42 into 5:03 with `held` of the track here; with no `held`,
+    /// nothing plays.
+    private static func seekBar(_ id: String, held: [BridgeTrackSpan]?)
         -> ShotScene
     {
         component(id, width: 840, height: 60) {
             MacSeekBar(
-                source: source,
+                line: held.map { _ in
+                    PreviewData.trackLine(
+                        positionMs: 102_000,
+                        durationMs: 303_000
+                    )
+                },
+                buffered: held.map { PreviewData.trackBuffered($0) },
                 showRemainingTime: false,
                 showsIdleClock: true,
                 onSeek: { _ in },

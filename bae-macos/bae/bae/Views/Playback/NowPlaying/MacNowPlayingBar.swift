@@ -9,8 +9,8 @@ struct MacNowPlayingBar: View {
     let secondaryLine: String?
     let cover: ImageContent?
     let isPlaying: Bool
-    /// Where the playing track is; `nil` while no track plays.
-    let position: LatestSource<BridgeTrackPosition>?
+    /// The line the playing track follows; `nil` while no track plays.
+    let line: PlaybackLine?
     /// The parts of the playing track whose bytes are here; `nil` while no
     /// track plays.
     let buffered: LatestSource<BridgeTrackBuffered>?
@@ -174,7 +174,7 @@ struct MacNowPlayingBar: View {
     /// under the played part.
     private var progressBar: some View {
         PlaybackProgressView(
-            position: position,
+            line: line,
             buffered: buffered,
             showRemainingTime: showRemainingTime,
             onSeek: onSeek,

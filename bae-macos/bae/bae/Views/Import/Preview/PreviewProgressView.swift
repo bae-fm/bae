@@ -1,21 +1,14 @@
 import BaeKit
 import SwiftUI
 
-extension EnvironmentValues {
-    /// Where the import tab's preview is in its clip, for the native bar
-    /// that reads it each display frame; `nil` where no preview plays.
-    @Entry
-    var previewPosition: LatestSource<BridgePreviewPosition>?
-}
-
 struct PreviewProgressView: View {
-    @Environment(\.previewPosition)
-    private var position
+    @Environment(PlaybackStore.self)
+    private var playbackStore
     let onSeek: (Double) -> Void
 
     var body: some View {
         MacSeekBar(
-            source: position.map(SeekBarSource.preview),
+            line: playbackStore.previewLine,
             showRemainingTime: false,
             onSeek: onSeek,
             onToggleRemainingTime: nil

@@ -52,6 +52,7 @@ impl PlaybackService {
         // current track — a seek arriving right at a boundary then rebuilds the
         // track the callback already advanced into, not the finishing one.
         self.drain_current_audio_events().await;
+        self.catch_up_position();
 
         // Seek only operates on an active track: take it out to tear its decoder
         // down and rebuild. A Stopped or still-resolving (Loading) slot has no
@@ -86,7 +87,12 @@ impl PlaybackService {
         // below says the rebuild is done.
         emit_progress(
             &self.progress_tx,
-            PlaybackProgress::position_update(cur.prepared.timeline, track_id.clone(), position),
+            PlaybackProgress::position_update(
+                cur.prepared.timeline,
+                track_id.clone(),
+                position,
+                PositionMotion::Held,
+            ),
         );
 
         // On AirPlay, decode is local so the rebuild below re-fills the sink at the

@@ -30,15 +30,17 @@
         }
 
         /// Set Now Playing's elapsed time to the preview's `positionMs`, from
-        /// which the system moves it forward at the shown rate.
-        func updatePreviewPosition(positionMs: UInt64) {
+        /// which the system moves it forward at the shown rate while the line
+        /// `moving`.
+        func updatePreviewPosition(positionMs: UInt64, moving: Bool) {
             let infoCenter = MPNowPlayingInfoCenter.default()
             guard let info = infoCenter.nowPlayingInfo else {
                 return
             }
+            lineMoves = moving
             anchor = ElapsedAnchor(
                 positionMs: positionMs,
-                rate: rate,
+                rate: moving ? rate : 0,
                 at: now()
             )
             publish(info, on: infoCenter)
@@ -59,10 +61,15 @@
                 else {
                     return
                 }
-                anchor = anchor?.rebased(rate: playbackRate, at: now())
+                anchor = anchor?
+                    .rebased(
+                        rate: lineMoves ? playbackRate : 0,
+                        at: now()
+                    )
             }
             else {
                 anchor = nil
+                lineMoves = true
             }
             shown = .preview(target)
             writtenLibrary = nil

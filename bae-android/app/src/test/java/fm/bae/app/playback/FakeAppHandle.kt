@@ -240,8 +240,6 @@ internal open class FakeAppHandle(
 
     override fun subscribePlaybackTimeline(): PlaybackTimelineSubscription = playbackTimeline
 
-    override fun feedPlaybackPositions(): KeyedValueStream = FakeKeyedValueStream()
-
     override fun feedTrackBuffered(): KeyedValueStream = FakeKeyedValueStream()
 
     override fun triggerSync() {}

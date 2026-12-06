@@ -57,15 +57,15 @@ private struct IosMiniPlayerPlacement: ViewModifier {
 
 /// The playing track in a bar that floats over the foot of a library screen:
 /// its cover, title and artist, then play or pause and next, and a line along
-/// its foot filled as far as the track has played, which follows the track's
-/// position each display frame. `waiting` turns a spinner in play's place
+/// its foot filled as far as the track has played, which runs along the
+/// track's playback line. `waiting` turns a spinner in play's place
 /// while the track waits on storage. A tap on the track runs `onOpen`, which
 /// opens the full player.
 struct IosNowPlayingBar: View {
     private let track: IosNowPlayingBarTrack
     private let isPlaying: Bool
     private let isWaiting: Bool
-    private let position: LatestSource<BridgeTrackPosition>?
+    private let line: PlaybackLine?
     private let onPlayPause: () -> Void
     private let onNext: () -> Void
     private let onOpen: () -> Void
@@ -77,7 +77,7 @@ struct IosNowPlayingBar: View {
         track: IosNowPlayingBarTrack,
         playing: Bool,
         waiting: Bool,
-        position: LatestSource<BridgeTrackPosition>?,
+        line: PlaybackLine?,
         onPlayPause: @escaping () -> Void,
         onNext: @escaping () -> Void,
         onOpen: @escaping () -> Void
@@ -85,7 +85,7 @@ struct IosNowPlayingBar: View {
         self.track = track
         self.isPlaying = playing
         self.isWaiting = waiting
-        self.position = position
+        self.line = line
         self.onPlayPause = onPlayPause
         self.onNext = onNext
         self.onOpen = onOpen
@@ -130,13 +130,9 @@ struct IosNowPlayingBar: View {
         .padding(ThemeSpace.related)
         .overlay(alignment: .bottom) {
             if case .track = track {
-                IosFollowingBar(
-                    source: position,
-                    thickness: Self.lineThickness,
-                    rounded: false
-                ) { $0?.progress ?? 0 }
-                .frame(height: Self.lineThickness)
-                .accessibilityHidden(true)
+                IosPlaybackBar(line: line, thickness: Self.lineThickness)
+                    .frame(height: Self.lineThickness)
+                    .accessibilityHidden(true)
             }
         }
         .background(Theme.surfaceElevated, in: .rect(cornerRadius: ThemeRadius.panel))

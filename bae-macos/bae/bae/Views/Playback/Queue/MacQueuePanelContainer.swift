@@ -114,7 +114,7 @@ private struct QueueTabContainer: View {
                     title: np.display?.title,
                     artist: library?.artistLine.text,
                     cover: cover,
-                    position: playbackStore.trackPosition(forTrack: np.trackId),
+                    line: playbackStore.line(forTrack: np.trackId),
                     track: np.display?.listed
                 ) : nil,
             onShowUpcoming: { await playbackStore.showUpcoming(queue: queue) },

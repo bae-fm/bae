@@ -111,8 +111,7 @@ impl LibraryManager {
             .ok_or_else(|| LibraryError::TrackMapping(format!("Track not found: {track_id}")))
     }
 
-    /// Follow where playback is, as the surfaces that move the position on
-    /// themselves read it.
+    /// Follow where playback is, as lines to move along.
     pub fn subscribe_playback_timeline(
         &self,
     ) -> coven::LiveQuery<bae_playback::PlaybackTimeline, bae_store::DbError> {

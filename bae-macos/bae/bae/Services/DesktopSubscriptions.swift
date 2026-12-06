@@ -758,10 +758,6 @@ final class DesktopSubscriptions {
                     from: appHandle,
                     bugReporter: bugReporter
                 ),
-                importStore.previewPosition.feed(
-                    from: appHandle,
-                    bugReporter: bugReporter
-                ),
                 importStore.importPercents.feed(
                     from: appHandle,
                     bugReporter: bugReporter

@@ -143,14 +143,9 @@ pub enum BridgeFastValue {
     MoveToThisDevice { progress: BridgeMoveToThisDeviceProgress },
     /// An exporting release's percent; keyed by release.
     ExportPercent { percent: u8 },
-    /// Where the playing track is; keyed by track, the playing one alone.
-    TrackPosition { position: BridgeTrackPosition },
     /// The parts of the playing track whose bytes this device holds; keyed
     /// by track, the playing one alone.
     TrackBuffered { buffered: BridgeTrackBuffered },
-    /// Where the preview is in its clip; a stream's one key, `""`, while a
-    /// preview is loaded.
-    PreviewPosition { position: BridgePreviewPosition },
     /// How far through its step a running import is; keyed by candidate.
     ImportPercent { percent: u32 },
     /// How far an open of a library has come; a stream's one key, `""`,

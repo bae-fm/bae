@@ -40,9 +40,7 @@ import uniffi.bae_bridge.BridgePlayingTrack
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.BridgeRepeatMode
-import uniffi.bae_bridge.BridgeTimelinePoint
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackPosition
 
 private const val TAG = "bae.BaeCorePlayer"
 private val logger = BaeLogger(TAG)
@@ -248,10 +246,14 @@ class BaeCorePlayer(
 
     private var sidePausePrompt: SidePausePrompt? = null
 
-    /** The latest library line core's timeline told. It arrives on its own
-     *  subscription, so one can come before the value that makes its track
-     *  current; it is folded in once that track is. */
-    private var latestLine: BridgeTimelinePoint? = null
+    private val latestLine = MutableStateFlow<TimelineLine?>(null)
+
+    /**
+     * The latest library line core's timeline told, for the seek bars that move along it. It arrives on its own
+     * subscription, so one can come before the value that makes its track current; it is folded in once that track
+     * is.
+     */
+    internal val line: StateFlow<TimelineLine?> = latestLine.asStateFlow()
     private var hasNext: Boolean = false
     private var shuffled: Boolean = false
 
@@ -290,12 +292,6 @@ class BaeCorePlayer(
 
     /** Whether core's load waits on a download; [publish] shows it. */
     private var loadWaitsOnStorage = false
-
-    /**
-     * Where the playing track is, by track id, for the View that draws it each
-     * display frame: the session's to feed.
-     */
-    val trackPositions: LatestStream<BridgeTrackPosition> = LatestStream.trackPositions()
 
     /**
      * The parts of the playing track whose bytes this device holds, by track
@@ -362,7 +358,7 @@ class BaeCorePlayer(
                     false
                 }
             }
-        latestLine
+        latestLine.value
             ?.takeIf { playingTrackId != previousTrackId && it.trackId == playingTrackId }
             ?.let { fold(it) }
         _volume.value = values.volume
@@ -376,13 +372,14 @@ class BaeCorePlayer(
     /**
      * Fold core's latest line into Media3's position: Media3 moves the position
      * on from the state's playing speed, so it is told only as playback leaves
-     * the line it holds, which is when core sends one. Playback starts a new line at each seek it
-     * applies and marks the line as started at a seek. After a seek this player sent, core sends
-     * such a line at the seek's target.
+     * the line it holds, which is when core sends one. Each line counts the
+     * seeks playback has taken, so after a seek this player sent, the first
+     * line to count it is at the seek's target.
      */
     fun applyTimeline(timeline: BridgePlaybackTimeline) {
-        latestLine = timeline.library
-        val line = timeline.library ?: return
+        val line = timeline.library?.let { TimelineLine(it) }
+        latestLine.value = line
+        line ?: return
         when (fold(line)) {
             PositionUpdate.Applied -> {
                 publish()
@@ -399,17 +396,7 @@ class BaeCorePlayer(
     }
 
     /** Fold [line] into the position model. */
-    private fun fold(line: BridgeTimelinePoint): PositionUpdate =
-        positionModel.onLine(
-            playingTrackId,
-            TimelineLine(
-                trackId = line.trackId,
-                positionMs = line.positionMs.toLong(),
-                durationMs = line.durationMs?.toLong(),
-                moving = line.moving,
-                startedAtSeek = line.startedAtSeek,
-            ),
-        )
+    private fun fold(line: TimelineLine): PositionUpdate = positionModel.onLine(playingTrackId, line)
 
     /** Enter loading for [track]; true when that made playback active. */
     private fun onLoading(track: BridgeLoadingTrack): Boolean {
@@ -583,6 +570,7 @@ class BaeCorePlayer(
         val playlist = currentPlaylist()
         val playbackState = playbackStateFor(transport, playlistIsEmpty = playlist.metas.isEmpty())
 
+        val now = system.wallNow()
         return playlist.state
             .buildUpon()
             .setAvailableCommands(availableCommands(hasNext, hasPrevious))
@@ -592,13 +580,18 @@ class BaeCorePlayer(
             .setCurrentMediaItemIndex(playlist.currentIndex)
             .setContentPositionMs(
                 PositionSupplier.getExtrapolating(
-                    positionModel.effectivePositionMs.coerceAtLeast(0L),
-                    // Media3 moves the position on at this speed; through a
-                    // pregap the line stands at the track's start.
-                    if (playbackState == Player.STATE_READY && playWhenReady && positionModel.lineMoves) 1.0f else 0.0f,
+                    positionModel.positionAt(now),
+                    // Media3 moves the position on at this speed.
+                    speedAt(playbackState, now),
                 ),
             ).build()
     }
+
+    /** The speed the position moves at in [playbackState] when the wall clock reads [nowMs]. */
+    private fun speedAt(
+        playbackState: Int,
+        nowMs: Long,
+    ): Float = if (playbackState == Player.STATE_READY && playWhenReady && positionModel.movesAt(nowMs)) 1.0f else 0.0f
 
     /** The playlist for the queue, the current track and its duration as they
      *  are now, built again only when one of them changed. */
@@ -692,13 +685,13 @@ class BaeCorePlayer(
             else -> {
                 // COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM. Core seeks by ratio, and
                 // Media3 shows the requested position until core sends a line
-                // that playback started at the seek.
-                val ratio = positionModel.beginInTrackSeek(playingTrackId, positionMs)
+                // that counts the seek.
+                val ratio = playingTrackId?.let { positionModel.beginInTrackSeek(it, positionMs) }
                 if (ratio != null) {
                     appHandle.seekByRatio(ratio)
                     publish()
                 } else {
-                    logger.warning("handleSeek ignored: no duration for in-track seek")
+                    logger.warning("handleSeek ignored: no track with a duration for in-track seek")
                 }
             }
         }

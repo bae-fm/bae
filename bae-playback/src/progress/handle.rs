@@ -3,6 +3,7 @@ use super::{PlaybackPositions, PlaybackProgress, PlaybackValues};
 use bae_util::task_failure::caught_sync;
 use std::sync::{Arc, Mutex, PoisonError};
 use tokio::sync::mpsc as tokio_mpsc;
+#[cfg(any(test, feature = "test-utils"))]
 use tokio::sync::watch;
 use tracing::{error, info};
 /// Fans one progress stream out to every subscriber, writes what playback is
@@ -12,6 +13,7 @@ use tracing::{error, info};
 #[derive(Clone)]
 pub struct PlaybackProgressHandle {
     subscriptions: Arc<Mutex<Vec<tokio_mpsc::UnboundedSender<PlaybackProgress>>>>,
+    #[cfg(any(test, feature = "test-utils"))]
     positions: watch::Receiver<PlaybackPositions>,
 }
 
@@ -39,10 +41,12 @@ impl bae_util::test_channels::EventReader<PlaybackProgress> for PlaybackProgress
     }
 }
 
-/// Where playback is, now and as audio plays, from the
+/// The positions the fan-out folds, as a test watches them, from the
 /// [`PlaybackProgressHandle`] that made it.
+#[cfg(any(test, feature = "test-utils"))]
 pub struct PlaybackPositionsWatch(watch::Receiver<PlaybackPositions>);
 
+#[cfg(any(test, feature = "test-utils"))]
 impl PlaybackPositionsWatch {
     /// The positions now; the value seen from here on.
     pub fn positions(&mut self) -> PlaybackPositions {
@@ -64,7 +68,6 @@ impl PlaybackPositionsWatch {
 
     /// Wait until the positions satisfy `done`, and return them; an error
     /// once playback has stopped running.
-    #[cfg(any(test, feature = "test-utils"))]
     pub async fn wait_for(
         &mut self,
         done: impl FnMut(&PlaybackPositions) -> bool,
@@ -96,12 +99,14 @@ impl PlaybackProgressHandle {
         let subscriptions: Arc<Mutex<Vec<tokio_mpsc::UnboundedSender<PlaybackProgress>>>> =
             Arc::new(Mutex::new(Vec::new()));
         let subscriptions_clone = subscriptions.clone();
-        let (positions_tx, positions) = watch::channel(PlaybackPositions::initial());
+        #[cfg(any(test, feature = "test-utils"))]
+        let (positions_tx, positions_watch) = watch::channel(PlaybackPositions::initial());
         let fan_out_diagnostics = diagnostics.clone();
         let fan_out = async move {
             // What the row holds, as starting playback left it and this
             // fan-out wrote it since: what each event is compared against.
             let mut values = PlaybackValues::initial();
+            let mut positions = PlaybackPositions::initial();
             let mut fold = TimelineFold::new();
             loop {
                 match progress_rx.recv().await {
@@ -109,9 +114,13 @@ impl PlaybackProgressHandle {
                         let mut write_failure = None;
                         let folded = caught_sync("fold a playback event", || {
                             let change = values.change_for(&progress);
-                            publish_change(&positions_tx, |positions| {
-                                positions.applying(&progress)
-                            });
+                            if let Some(next) = positions.applying(&progress) {
+                                if next != positions {
+                                    positions = next;
+                                    #[cfg(any(test, feature = "test-utils"))]
+                                    positions_tx.send_replace(positions.clone());
+                                }
+                            }
                             change
                         });
                         match folded {
@@ -156,12 +165,7 @@ impl PlaybackProgressHandle {
                                     }
                                 }
                                 match caught_sync("fold a playback event", || {
-                                    fold.next(
-                                        &positions_tx.borrow(),
-                                        &values,
-                                        matches!(progress, PlaybackProgress::Seeked { .. }),
-                                        clock.now(),
-                                    )
+                                    fold.next(&positions, &values, clock.now())
                                 }) {
                                     Ok(Some(timeline)) => {
                                         if let Err(e) = timeline_row.write(&timeline).await {
@@ -204,7 +208,11 @@ impl PlaybackProgressHandle {
             fan_out,
             move |_| ended_subscriptions.lock().unwrap_or_else(PoisonError::into_inner).clear(),
         ));
-        Self { subscriptions, positions }
+        Self {
+            subscriptions,
+            #[cfg(any(test, feature = "test-utils"))]
+            positions: positions_watch,
+        }
     }
     /// Every progress update from now on. Dropping the feed unsubscribes
     /// (the fan-out prunes closed senders).
@@ -214,22 +222,11 @@ impl PlaybackProgressHandle {
         PlaybackProgressFeed(rx)
     }
 
-    /// The playback positions, which change as audio plays.
+    /// The playback positions, which change as playback reports them.
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_positions(&self) -> PlaybackPositionsWatch {
         PlaybackPositionsWatch(self.positions.clone())
     }
-}
-
-/// Store `next`'s result for `tx`'s value and wake its receivers, only when
-/// that result differs from the value they hold.
-fn publish_change<T: PartialEq>(tx: &watch::Sender<T>, next: impl FnOnce(&T) -> Option<T>) {
-    tx.send_if_modified(|current| match next(current) {
-        Some(next) if next != *current => {
-            *current = next;
-            true
-        }
-        Some(_) | None => false,
-    });
 }
 
 #[cfg(test)]

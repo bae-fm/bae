@@ -90,6 +90,10 @@ pub struct PlaybackSource {
     /// across a persistent output stream that plays many tracks through the
     /// same source.
     completion_reported: bool,
+    /// Whether the source moved to audio its drain was not playing since the
+    /// drain last asked: another track, another place in one, or audio again
+    /// after running dry.
+    moved: bool,
     /// The wake of the drain reading this source, once one is built over it.
     /// Every track placed here notifies it as it decodes, and placing one
     /// notifies it too.
@@ -110,6 +114,7 @@ impl PlaybackSource {
             next: None,
             starvation: Stall::default(),
             completion_reported: false,
+            moved: false,
             wake: None,
             replay_gain_mode: crate::ReplayGainModeCell::new(bae_preferences::ReplayGainMode::Off),
         }
@@ -176,6 +181,7 @@ impl PlaybackSource {
         self.current = next;
         self.current_fmt = Arc::new(next_fmt);
         self.completion_reported = false;
+        self.moved = true;
         self.starvation.clear();
     }
 
@@ -201,12 +207,18 @@ impl PlaybackSource {
         self.current = next;
         self.current_fmt = next_fmt;
         self.completion_reported = false;
+        self.moved = true;
         self.starvation.clear();
         // Already waking the drain since it was staged; what it reads changed.
         if let Some(wake) = &self.wake {
             wake.notify();
         }
         true
+    }
+
+    /// Whether the source moved to other audio since the last call.
+    pub(crate) fn take_moved(&mut self) -> bool {
+        std::mem::take(&mut self.moved)
     }
 
     /// A position-tick event tagged with the current track's fmt. Built here
@@ -282,6 +294,7 @@ impl PlaybackSource {
                 // come (the finishing track reported via the crossing, not a
                 // Completion event).
                 self.completion_reported = false;
+                self.moved = true;
                 audio_events.push_required(AudioEvent::TrackCrossing(crossing));
                 filled += self.current.pull_samples(&mut output[filled..]);
             }
@@ -294,6 +307,7 @@ impl PlaybackSource {
     fn record_starvation_if_needed(&mut self, filled: usize, audio_events: &mut AudioEventSender) {
         if filled > 0 {
             if let Some(starved) = self.starvation.ended(Instant::now()) {
+                self.moved = true;
                 audio_events.push(AudioEvent::StarvationEnded {
                     fmt: self.current_fmt.clone(),
                     starved_ms: duration_millis(starved),

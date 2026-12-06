@@ -10,13 +10,13 @@ private let logger = Logger.bae("LatestValues")
 
 // The Swift attach API for the bridge's `KeyedValueStream`: values core
 // sends many times a second (transfer bytes and rates, file shares, export
-// percents, playback and preview positions, import percents, a library
-// open's steps) arrive in a stream the bridge holds and writes itself, and the
-// only reader of a value is `FrameFollowing`, which hands it to the native
-// view drawing that key once per display frame. App code passes streams and
-// sources around; it never holds a value, so nothing SwiftUI observes can
-// change with one. Which keys started or stopped holding a value is pulled
-// through `ScreenSubscription`, as every screen value is.
+// percents, import percents, a library open's steps) arrive in a stream the
+// bridge holds and writes itself, and the only reader of a value is
+// `FrameFollowing`, which hands it to the native view drawing that key once
+// per display frame. App code passes streams and sources around; it never
+// holds a value, so nothing SwiftUI observes can change with one. Which keys
+// started or stopped holding a value is pulled through `ScreenSubscription`,
+// as every screen value is.
 // `scripts/keyed-value-stream-boundary.py` keeps the bridge's stream
 // inside the attach API.
 
@@ -629,31 +629,6 @@ extension LatestStream {
     public var only: LatestSource<Value> { source(for: onlyKey) }
 }
 
-extension LatestStream where Value == BridgeTrackPosition {
-    /// Where the playing track is, under its track id; a shot's holds
-    /// `values` and nothing feeds it.
-    public static func trackPositions(holding values: [String: Value] = [:])
-        -> LatestStream
-    {
-        LatestStream(holding: keyed(values)) {
-            if case .trackPosition(let position) = $0 {
-                position
-            }
-            else {
-                nil
-            }
-        }
-    }
-
-    /// Fill from core.
-    public func feed(
-        from appHandle: AppHandle,
-        bugReporter: any BridgeBugReporter
-    ) -> LatestFeed {
-        fed(bugReporter: bugReporter) { appHandle.feedPlaybackPositions() }
-    }
-}
-
 extension LatestStream where Value == BridgeTrackBuffered {
     /// The parts of the playing track whose bytes this device holds, under
     /// its track id; a shot's holds `values` and nothing feeds it.
@@ -677,33 +652,6 @@ extension LatestStream where Value == BridgeTrackBuffered {
     ) -> LatestFeed {
         fed(bugReporter: bugReporter) { appHandle.feedTrackBuffered() }
     }
-}
-
-extension LatestStream where Value == BridgePreviewPosition {
-    /// Where the preview is in its clip, while one is loaded; a preview's
-    /// holds `value` and nothing feeds it.
-    public static func previewPosition(holding value: Value? = nil)
-        -> LatestStream
-    {
-        LatestStream(holding: value.map { [onlyKey: $0] } ?? [:]) {
-            if case .previewPosition(let position) = $0 {
-                position
-            }
-            else {
-                nil
-            }
-        }
-    }
-
-    #if os(macOS)
-        /// Fill from core.
-        public func feed(
-            from appHandle: AppHandle,
-            bugReporter: any BridgeBugReporter
-        ) -> LatestFeed {
-            fed(bugReporter: bugReporter) { appHandle.feedPreviewPosition() }
-        }
-    #endif
 }
 
 /// One key of a fast stream, which a view hands to the native view that

@@ -3,10 +3,12 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import fm.bae.app.creditLineNamed
 import fm.bae.app.playback.NowPlaying
+import fm.bae.app.playback.TimelineLine
 import fm.bae.app.playback.library
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.playback.AndroidSeekBar
 import fm.bae.app.ui.playback.SeekBarState
+import fm.bae.app.ui.playback.SeekBarWords
 import fm.bae.app.ui.playback.SeekLineLook
 import fm.bae.fastvalues.LatestStream
 import uniffi.bae_bridge.BridgeDurationClock
@@ -15,7 +17,6 @@ import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeTrackBuffered
 import uniffi.bae_bridge.BridgeTrackDisplay
-import uniffi.bae_bridge.BridgeTrackPosition
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSpan
 
@@ -58,14 +59,16 @@ internal class PlayerStaging(
 ) {
     private val durationMs = durationSeconds * MILLIS_PER_SECOND
 
-    private val position =
-        BridgeTrackPosition(
+    /** The track's line, which stands, so each shot draws the same place. */
+    private val line =
+        TimelineLine(
+            trackId = track.trackId,
             positionMs = elapsedSeconds * MILLIS_PER_SECOND,
-            durationMs = durationMs.toULong(),
-            progress = if (durationMs == 0L) 0.0 else (elapsedSeconds * MILLIS_PER_SECOND).toDouble() / durationMs,
-            seeks = 0uL,
+            durationMs = durationMs,
+            moving = false,
+            atMs = 0,
+            seeks = 0,
         )
-    val positions = LatestStream.trackPositions(mapOf(track.trackId to position)).source(track.trackId)
     val buffered = LatestStream.trackBuffered(mapOf(track.trackId to BridgeTrackBuffered(held))).source(track.trackId)
     val cover get() = track.display.library?.coverImage
 
@@ -73,16 +76,17 @@ internal class PlayerStaging(
     @Composable
     fun SeekRow(look: SeekLineLook = SeekLineLook.BAR) {
         AndroidSeekBar(
-            position = positions,
+            line = line,
             buffered = buffered,
-            state = { shown ->
-                SeekBarState(
-                    progress = shown?.progress ?: 0.0,
-                    leading = clock(shown?.positionMs ?: 0L),
-                    trailing = clock(durationMs),
-                    seekable = true,
-                )
-            },
+            words =
+                SeekBarWords(countsDown = false) { shown, positionMs ->
+                    SeekBarState(
+                        progress = shown?.share(positionMs) ?: 0.0,
+                        leading = clock(positionMs),
+                        trailing = clock(durationMs),
+                        seekable = true,
+                    )
+                },
             onSeekRatio = {},
             onToggleRemaining = {},
             look = look,

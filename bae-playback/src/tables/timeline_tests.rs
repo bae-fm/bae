@@ -10,16 +10,20 @@ fn timeline() -> PlaybackTimeline {
     PlaybackTimeline {
         library: Some(TimelinePoint {
             track_id: "track-1".to_string(),
-            position_ms: 61_000,
+            // Through the pregap.
+            position_ms: -1_500,
             duration_ms: None,
             moving: true,
-            started_at_seek: true,
+            at_ms: 1_700_000_000_000,
+            seeks: 2,
         }),
         preview: Some(PreviewTimelinePoint {
             target: PreviewTarget::sample_range("/music/Album Title/01.flac".into(), 44_100, None),
             position_ms: 2_500,
             duration_ms: 30_000,
             moving: false,
+            at_ms: 1_700_000_000_250,
+            seeks: 1,
         }),
     }
 }
@@ -46,6 +50,8 @@ async fn the_row_holds_each_line_as_written() {
         position_ms: 0,
         duration_ms: 2_000,
         moving: true,
+        at_ms: 1_700_000_001_000,
+        seeks: 0,
     });
     row.write(&ended).await.unwrap();
     assert_eq!(playback_timeline(&db).await.unwrap(), ended);
@@ -69,8 +75,9 @@ async fn the_schema_refuses_half_a_line() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     assert!(refuses(&db, TimelineTrackWithoutPositionParams {}).await);
     assert!(refuses(&db, TimelineLineWithoutMovingParams {}).await);
-    assert!(refuses(&db, TimelineLineWithoutSeekMarkParams {}).await);
-    assert!(refuses(&db, TimelineSeekMarkWithoutLineParams {}).await);
+    assert!(refuses(&db, TimelineLineWithoutMomentParams {}).await);
+    assert!(refuses(&db, TimelineLineWithoutSeekCountParams {}).await);
+    assert!(refuses(&db, TimelineSeekCountWithoutLineParams {}).await);
     assert!(refuses(&db, TimelineLengthWithoutLineParams {}).await);
     assert!(refuses(&db, TimelinePreviewWithoutMovingParams {}).await);
     assert!(refuses(&db, TimelinePreviewEndWithoutPreviewParams {}).await);

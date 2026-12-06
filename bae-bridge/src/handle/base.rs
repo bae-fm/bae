@@ -56,8 +56,8 @@ impl AppHandle {
         crate::screens::preview(self.services.subscribe_preview(), self.runtime.clone())
     }
 
-    /// Where playback is, for a surface that moves the position on itself:
-    /// the timeline now, then each time playback leaves the line it holds.
+    /// Where playback is, as lines to move along: the timeline now, then
+    /// each time playback leaves a line.
     pub fn subscribe_playback_timeline(
         &self,
     ) -> std::sync::Arc<crate::PlaybackTimelineSubscription> {

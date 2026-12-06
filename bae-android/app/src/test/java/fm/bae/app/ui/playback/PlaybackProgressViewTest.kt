@@ -7,6 +7,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.playback.TimelineLine
+import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,13 +21,15 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackPosition
 import uniffi.bae_bridge.BridgeTrackSpan
 import java.time.Duration
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class PlaybackProgressViewTest {
+    /** The wall clock of the views in a window: the looper's, which a test moves. */
+    private var now: () -> Long = SystemClock::uptimeMillis
+
     @Test
     fun setPositionUpdatesTheFractionAndLabels() {
         val view = PlaybackProgressView(RuntimeEnvironment.getApplication())
@@ -57,19 +61,17 @@ class PlaybackProgressViewTest {
 
     /** The time follows the dragged position, not the playing one, and keeps it from the drop until playback takes the seek. */
     @Test
-    fun theTimeFollowsTheDragThenTheStreamsPosition() {
+    fun theTimeFollowsTheDragThenTheLine() {
         val view = attachedView()
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write(KEY, position(10_000))
-        view.bind(positions.source(KEY), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
+        view.follow(line(10_000))
 
         touch(view, MotionEvent.ACTION_DOWN, 0.3)
         assertEquals("0:30", view.leadingTextView.text.toString())
         touch(view, MotionEvent.ACTION_MOVE, 0.75)
         assertEquals("1:15", view.leadingTextView.text.toString())
 
-        positions.write(KEY, position(11_000))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        view.follow(line(11_000, moving = true))
+        idle(Duration.ofSeconds(2))
         assertEquals("1:15", view.leadingTextView.text.toString())
         assertEquals(0.75, view.seekLine.fraction, 1e-6)
 
@@ -77,13 +79,7 @@ class PlaybackProgressViewTest {
         assertEquals("1:15", view.leadingTextView.text.toString())
         assertEquals(0.75, view.seekLine.fraction, 1e-6)
 
-        positions.write(KEY, position(12_000))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
-        assertEquals("1:15", view.leadingTextView.text.toString())
-        assertEquals(0.75, view.seekLine.fraction, 1e-6)
-
-        positions.write(KEY, position(76_000, seeks = 1uL))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        view.follow(line(76_000, seeks = 1))
         assertEquals("1:16", view.leadingTextView.text.toString())
         assertEquals(0.76, view.seekLine.fraction, 1e-6)
     }
@@ -150,55 +146,79 @@ class PlaybackProgressViewTest {
     }
 
     @Test
-    fun bindShowsTheStreamsPositionAndEachOneAfter() {
+    fun bindShowsTheLineAndEachOneAfter() {
         val view = attachedView()
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write(KEY, position(10_000))
 
-        view.bind(positions.source(KEY), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
-
+        view.follow(line(10_000))
         assertEquals("0:10", view.leadingTextView.text.toString())
         assertEquals(0.1, view.seekLine.fraction, 1e-6)
 
-        positions.write(KEY, position(40_000))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
-
+        view.follow(line(40_000))
         assertEquals("0:40", view.leadingTextView.text.toString())
         assertEquals(0.4, view.seekLine.fraction, 1e-6)
 
-        // The key going idle is told by a message posted to the main thread,
-        // which runs once the frame the last value's layout asked for has.
-        positions.write(KEY, null)
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
-
+        view.follow(null)
         assertEquals("", view.leadingTextView.text.toString())
         assertEquals(0.0, view.seekLine.fraction, 0.0)
     }
 
+    /**
+     * On a line 100 s long drawn across fewer pixels than that, the playhead stays where it is until it reaches
+     * its next pixel, and then moves there: the bar posts for no frame before.
+     */
     @Test
-    fun rebindStopsShowingThePreviousPositions() {
-        val view = attachedView()
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write("first", position(10_000))
-        positions.write("second", position(50_000))
+    fun theSeekBarPostsAFrameOnlyForItsNextPixel() {
+        val view = attachedView(width = NARROW_WIDTH)
+        val pixels = view.seekLine.lineWidth
+        val msPerPixel = (DURATION_MS + pixels - 1) / pixels
+        assertTrue("a pixel takes several frames, $msPerPixel ms", msPerPixel > 10 * FRAME.toMillis())
+        var reads = 0
+        now = {
+            reads += 1
+            SystemClock.uptimeMillis()
+        }
+        view.follow(
+            line(0, moving = true),
+            words = SeekBarWords(countsDown = false) { _, _ -> SeekBarState(0.0, null, null, seekable = true) },
+        )
+        val read = reads
 
-        view.bind(positions.source("first"), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
-        view.bind(positions.source("second"), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
-        positions.write("first", position(20_000))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        idle(Duration.ofMillis(msPerPixel / 2))
+        assertEquals("no frame ran", read, reads)
+        assertEquals(0.0, view.seekLine.fraction, 0.0)
 
-        assertEquals("0:50", view.leadingTextView.text.toString())
-        assertEquals(0.5, view.seekLine.fraction, 1e-6)
+        idle(Duration.ofMillis(msPerPixel / 2) + FRAME)
+        assertTrue("the playhead reached a pixel: ${view.seekLine.fraction}", view.seekLine.fraction * pixels >= 1.0)
+        assertEquals("one frame read the clock", read + 1, reads)
     }
 
-    /** After a drop, the bar keeps the dropped position until the stream counts the seek playback took, and shows the stream's position from then on. */
+    /** A moving line's clock changes at each second, and a standing line posts nothing. */
+    @Test
+    fun theClockTicksOnceASecondWhileTheLineMoves() {
+        val view = attachedView()
+        view.follow(line(10_400, moving = true))
+        assertEquals("0:10", view.leadingTextView.text.toString())
+
+        idle(Duration.ofMillis(580))
+        assertEquals("0:10", view.leadingTextView.text.toString())
+        idle(Duration.ofMillis(40))
+        assertEquals("0:11", view.leadingTextView.text.toString())
+        idle(Duration.ofSeconds(1))
+        assertEquals("0:12", view.leadingTextView.text.toString())
+        assertEquals(0.12, view.seekLine.fraction, 0.002)
+
+        view.follow(line(12_100))
+        idle(Duration.ofSeconds(3))
+        assertEquals("0:12", view.leadingTextView.text.toString())
+        assertEquals(0.121, view.seekLine.fraction, 1e-6)
+    }
+
+    /** After a drop, the bar keeps the dropped position until a line counts the seek playback took. */
     @Test
     fun aDropStaysUntilPlaybackTakesTheSeek() {
         val view = attachedView()
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write(KEY, position(10_000))
         val ratios = mutableListOf<Double>()
-        view.bind(positions.source(KEY), buffered = null, state = ::labels, onSeekRatio = { ratios += it }, onToggleRemaining = {})
+        view.follow(line(10_000, moving = true), onSeekRatio = { ratios += it })
 
         touch(view, MotionEvent.ACTION_DOWN, 0.75)
         touch(view, MotionEvent.ACTION_UP, 0.75)
@@ -206,36 +226,47 @@ class PlaybackProgressViewTest {
         assertEquals(listOf(0.75), ratios.map { Math.round(it * 1000) / 1000.0 })
         assertEquals("1:15", view.leadingTextView.text.toString())
         assertEquals(0.75, view.seekLine.fraction, 1e-6)
-
-        positions.write(KEY, position(11_000))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        idle(Duration.ofSeconds(2))
         assertEquals("1:15", view.leadingTextView.text.toString())
 
-        positions.write(KEY, position(75_000, seeks = 1uL))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        view.follow(line(12_000, moving = true))
         assertEquals("1:15", view.leadingTextView.text.toString())
 
-        positions.write(KEY, position(76_000, seeks = 1uL))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        view.follow(line(76_000, moving = true, seeks = 1))
+        assertEquals("1:16", view.leadingTextView.text.toString())
+        idle(Duration.ofSeconds(1))
+        assertEquals("1:17", view.leadingTextView.text.toString())
+    }
+
+    /** A second drop made before playback takes the first waits past the first seek's line. */
+    @Test
+    fun aSecondDropOutlastsTheFirstSeeksLine() {
+        val view = attachedView()
+        view.follow(line(10_000))
+        touch(view, MotionEvent.ACTION_DOWN, 0.5)
+        touch(view, MotionEvent.ACTION_UP, 0.5)
+        touch(view, MotionEvent.ACTION_DOWN, 0.75)
+        touch(view, MotionEvent.ACTION_UP, 0.75)
+
+        view.follow(line(50_000, seeks = 1))
+        assertEquals("1:15", view.leadingTextView.text.toString())
+
+        view.follow(line(76_000, seeks = 2))
         assertEquals("1:16", view.leadingTextView.text.toString())
     }
 
-    /** A seek that ends playback leaves no position, and the dropped one goes with it. */
+    /** A seek that ends playback leaves no line, and the drop goes with it. */
     @Test
-    fun aDropGoesWhenThePositionDoes() {
+    fun aDropGoesWhenTheLineDoes() {
         val view = attachedView()
-        val positions = LatestStream.written<BridgeTrackPosition>()
-        positions.write(KEY, position(10_000))
-        view.bind(positions.source(KEY), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
+        view.follow(line(10_000))
 
         touch(view, MotionEvent.ACTION_DOWN, 0.75)
         touch(view, MotionEvent.ACTION_UP, 0.75)
-        positions.write(KEY, null)
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        view.follow(null)
         assertEquals("", view.leadingTextView.text.toString())
 
-        positions.write(KEY, position(20_000))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        view.follow(line(20_000))
         assertEquals("0:20", view.leadingTextView.text.toString())
     }
 
@@ -243,12 +274,10 @@ class PlaybackProgressViewTest {
     @Test
     fun theBarDrawsTheHeldPartsOfItsTrack() {
         val view = attachedView()
-        val positions = LatestStream.written<BridgeTrackPosition>()
         val buffered = LatestStream.written<BridgeTrackBuffered>()
-        positions.write(KEY, position(10_000))
         buffered.write(KEY, BridgeTrackBuffered(listOf(BridgeTrackSpan(0.0, 0.25))))
 
-        view.bind(positions.source(KEY), buffered.source(KEY), ::labels, onSeekRatio = {}, onToggleRemaining = {})
+        view.follow(line(10_000), buffered.source(KEY))
 
         assertEquals(listOf(0 to 0.25), held(view))
 
@@ -263,7 +292,7 @@ class PlaybackProgressViewTest {
         shadowOf(Looper.getMainLooper()).idleFor(FRAME)
         assertEquals(listOf(0 to 0.30, 500 to 0.75), held(view))
 
-        view.bind(positions.source(KEY), buffered = null, state = ::labels, onSeekRatio = {}, onToggleRemaining = {})
+        view.follow(line(10_000))
         assertEquals(emptyList<Pair<Int, Double>>(), held(view))
     }
 
@@ -283,13 +312,24 @@ class PlaybackProgressViewTest {
         }
     }
 
-    private fun attachedView(): PlaybackProgressView {
+    /** A view in a window on screen, [width] pixels wide, whose wall clock is [now]. */
+    private fun attachedView(width: Int = WIDTH): PlaybackProgressView {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        return PlaybackProgressView(activity).also {
-            activity.setContentView(it)
-            layOut(it)
+        return PlaybackProgressView(activity, wallNow = { now() }).also {
+            activity.setContentView(it, ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT))
+            idle(FRAME)
         }
     }
+
+    private fun idle(duration: Duration) = shadowOf(Looper.getMainLooper()).idleFor(duration)
+
+    /** Binds the view to [line], with the test's words for its labels. */
+    private fun PlaybackProgressView.follow(
+        line: TimelineLine?,
+        buffered: LatestSource<BridgeTrackBuffered>? = null,
+        words: SeekBarWords = SeekBarWords(countsDown = false, ::labels),
+        onSeekRatio: (Double) -> Unit = {},
+    ) = bind(line, buffered, words, onSeekRatio, onToggleRemaining = {})
 
     private fun laidOutView() = PlaybackProgressView(RuntimeEnvironment.getApplication()).also(::layOut)
 
@@ -318,20 +358,28 @@ class PlaybackProgressViewTest {
     /** The clock of [ms]. */
     private fun clock(ms: Long) = BridgeDurationClock(false, null, (ms / 60_000).toUInt(), (ms / 1_000 % 60).toUInt())
 
-    /** The bar's clocks for [position] without the bridge: its own time. */
-    private fun labels(position: BridgeTrackPosition?): SeekBarState =
-        position?.let {
-            SeekBarState(it.progress, clock(it.positionMs), null, seekable = it.durationMs != null)
+    /** The bar's clocks for a position without the bridge: its own time. */
+    private fun labels(
+        line: TimelineLine?,
+        positionMs: Long,
+    ): SeekBarState =
+        line?.let {
+            SeekBarState(it.share(positionMs), clock(positionMs), null, seekable = it.durationMs != null)
         } ?: SeekBarState(0.0, null, null, seekable = false)
 
-    private fun position(
+    /** A line of the track at [positionMs] now. */
+    private fun line(
         positionMs: Long,
-        seeks: ULong = 0uL,
-    ) = BridgeTrackPosition(positionMs, DURATION_MS.toULong(), positionMs.toDouble() / DURATION_MS, seeks)
+        moving: Boolean = false,
+        seeks: Long = 0,
+    ) = TimelineLine(KEY, positionMs, DURATION_MS, moving, atMs = SystemClock.uptimeMillis(), seeks = seeks)
 
     private companion object {
         const val KEY = "track"
         const val WIDTH = 1_000
+
+        /** A row narrow enough that its line has far fewer pixels than the track has seconds. */
+        const val NARROW_WIDTH = 220
         const val DURATION_MS = 100_000L
         val FRAME: Duration = Duration.ofMillis(20)
     }

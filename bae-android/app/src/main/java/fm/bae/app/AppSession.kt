@@ -210,8 +210,6 @@ class OpenLibrary internal constructor(
         screenSubscriptions += playbackValues(scope)
         screenSubscriptions += playbackTimeline(scope)
         streamFeeds +=
-            playback.trackPositions.feed(appHandle, scope) { bugs.report("read the playing track's position", it) }
-        streamFeeds +=
             playback.trackBuffered.feed(appHandle, scope) { bugs.report("read the playing track's held bytes", it) }
         subscribeToTransfers(scope, started)
         screenSubscriptions +=

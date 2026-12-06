@@ -217,11 +217,9 @@ extension PreviewData {
     static func queueStore(
         manualCount: Int,
         context: BridgePlaybackSourceKind? = .release,
-        shuffled: Bool = false,
-        trackPositions: LatestStream<BridgeTrackPosition> =
-            .trackPositions()
+        shuffled: Bool = false
     ) -> PlaybackStore {
-        let store = PlaybackStore(trackPositions: trackPositions)
+        let store = PlaybackStore()
         let manual = Array(queueEntries.prefix(manualCount))
         let upcoming = Array(queueEntries.suffix(from: manualCount))
         store.applyUpNext(manual)

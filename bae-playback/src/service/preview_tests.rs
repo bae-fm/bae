@@ -96,7 +96,7 @@ async fn a_failed_preview_leaves_the_main_track_playing() {
     let prepared = test_prepared_track("earlier-preview", buffer.clone());
     let pipeline = test_pipeline(&prepared, Box::new(TestAudioStream));
     service.preview.set_active_for_test("earlier-preview".into(), pipeline, buffer);
-    service.pause_main_for_preview();
+    service.pause_main_for_preview().await;
     assert!(
         matches!(&service.slot, PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Paused(_))),
         "the earlier preview paused the main player"

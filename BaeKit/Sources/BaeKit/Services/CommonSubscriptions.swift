@@ -193,10 +193,6 @@ final class CommonSubscriptions {
                     from: appHandle,
                     bugReporter: bugReporter
                 ),
-                playbackStore.trackPositions.feed(
-                    from: appHandle,
-                    bugReporter: bugReporter
-                ),
                 playbackStore.trackBuffered.feed(
                     from: appHandle,
                     bugReporter: bugReporter

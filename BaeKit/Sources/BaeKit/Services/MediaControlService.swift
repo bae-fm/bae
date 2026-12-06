@@ -71,14 +71,16 @@ public final class MediaControlService: @unchecked Sendable {
     var writtenLibrary: NowPlayingMetadata?
     /// The playback rate the state gives: 1.0 playing, 0.0 otherwise.
     var rate: Double = 0.0
-    /// Whether the library line core last told moves. Through a pregap it
-    /// stands at the track's start while the track plays, and so does Now
-    /// Playing's elapsed time.
+    /// Whether the shown track's or clip's line moves. While it stands,
+    /// through a pregap or while no audio reaches the output, Now Playing's
+    /// elapsed time stands too.
     var lineMoves = true
     /// The elapsed time Now Playing was last given; `nil` while it shows
     /// nothing, or a track or clip no position has been written for yet.
     var anchor: ElapsedAnchor?
     let now: @Sendable () -> ContinuousClock.Instant
+    /// The wall clock, which each of core's lines names its moment on.
+    private let wallNow: @Sendable () -> Date
 
     /// Whether a preview clip currently owns Now Playing. Only the macOS
     /// preview session shows one, so shared bodies read it without a gate.
@@ -96,18 +98,21 @@ public final class MediaControlService: @unchecked Sendable {
     var activeSession: ActiveMediaSession?
 
     /// `now` is the clock the elapsed time is measured against, which the
-    /// system moves Now Playing's elapsed time forward by.
+    /// system moves Now Playing's elapsed time forward by; `wallNow` is the
+    /// clock core's lines name their moments on.
     public init(
         now: @escaping @Sendable () -> ContinuousClock.Instant = {
             ContinuousClock.now
-        }
+        },
+        wallNow: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.now = now
+        self.wallNow = wallNow
     }
 
     /// Write core's latest line onto Now Playing: the elapsed time of the
-    /// track or clip it shows. Core tells a line only as playback leaves the
-    /// last one, so each is written.
+    /// track or clip it shows, where the line puts it now. Core tells a line
+    /// only as playback leaves the last one, so each is written.
     public func applyTimeline(_ timeline: BridgePlaybackTimeline) {
         latestTimeline = timeline
         showLatestTimeline()
@@ -130,10 +135,12 @@ public final class MediaControlService: @unchecked Sendable {
                 )
                 return
             }
+            let reached = PlaybackLine(line).positionMs(at: wallNow())
+            // Through a pregap Now Playing stands at the track's start.
             updatePosition(
-                positionMs: line.positionMs,
+                positionMs: UInt64(max(0, reached)),
                 durationMs: line.durationMs,
-                moving: line.moving
+                moving: line.moving && reached >= 0
             )
         #if os(macOS)
             case .preview(let target):
@@ -146,7 +153,11 @@ public final class MediaControlService: @unchecked Sendable {
                     )
                     return
                 }
-                updatePreviewPosition(positionMs: line.positionMs)
+                let reached = PlaybackLine(line).positionMs(at: wallNow())
+                updatePreviewPosition(
+                    positionMs: UInt64(max(0, reached)),
+                    moving: line.moving
+                )
         #endif
         }
     }

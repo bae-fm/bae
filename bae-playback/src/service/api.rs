@@ -617,6 +617,7 @@ impl PlaybackHandle {
         self.progress_handle.subscribe_all()
     }
 
+    #[cfg(any(test, feature = "test-utils"))]
     pub fn subscribe_positions(&self) -> crate::PlaybackPositionsWatch {
         self.progress_handle.subscribe_positions()
     }

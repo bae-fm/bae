@@ -173,12 +173,6 @@ class ImportStore {
 
     var previewState: BridgePreviewState = .idle
 
-    /// Where the import tab's shot is in its clip, while one is loaded,
-    /// for the native bar that reads it each display frame.
-    @ObservationIgnored
-    let previewPosition = LatestStream<BridgePreviewPosition>
-        .previewPosition()
-
     /// How far through its step each running import is, for the native bars
     /// that read it each display frame.
     @ObservationIgnored

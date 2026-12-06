@@ -1,7 +1,11 @@
 package fm.bae.app.ui.playback
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.TypedValue
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -19,13 +23,14 @@ import androidx.core.view.ViewCompat
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.playback.BaeCorePlayer
+import fm.bae.app.playback.SeekDrop
+import fm.bae.app.playback.TimelineLine
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.fastvalues.FrameFollowing
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.BridgeTrackPosition
 import uniffi.bae_bridge.bridgeSeekBar
 
 /** The space between a time label and the bar. */
@@ -45,18 +50,32 @@ internal data class SeekBarState(
     val seekable: Boolean,
 )
 
-/** The bar's state for [position], with no clocks when nothing is playing. */
+/** What the bar's labels read of a position. */
+internal class SeekBarWords(
+    /** Whether the leading clock counts down the time left. */
+    val countsDown: Boolean,
+    private val read: (line: TimelineLine?, positionMs: Long) -> SeekBarState,
+) {
+    /** The bar's state at [positionMs] of [line], which is null when nothing is playing. */
+    operator fun invoke(
+        line: TimelineLine?,
+        positionMs: Long,
+    ): SeekBarState = read(line, positionMs)
+}
+
+/** The bar's state for [positionMs] of [line], with no clocks when nothing is playing. */
 internal fun seekBarState(
-    position: BridgeTrackPosition?,
+    line: TimelineLine?,
+    positionMs: Long,
     showRemaining: Boolean,
 ): SeekBarState {
-    position ?: return SeekBarState(0.0, null, null, seekable = false)
-    val clocks = bridgeSeekBar(position.positionMs, position.durationMs, showRemaining)
+    line ?: return SeekBarState(0.0, null, null, seekable = false)
+    val clocks = bridgeSeekBar(positionMs, line.durationMs?.toULong(), showRemaining)
     return SeekBarState(
-        progress = position.progress,
+        progress = line.share(positionMs),
         leading = clocks.leading,
         trailing = clocks.trailing,
-        seekable = position.durationMs != null,
+        seekable = line.durationMs != null,
     )
 }
 
@@ -76,12 +95,13 @@ fun AndroidSeekBarContainer(
     val config by session.configStore.config.collectAsState()
     val showRemaining = config.showRemainingTime
     val nowPlaying by player.nowPlaying.collectAsState()
+    val line by player.line.collectAsState()
     AndroidSeekBar(
-        position = nowPlaying?.let { player.trackPositions.source(it.trackId) },
+        line = line?.takeIf { it.trackId == nowPlaying?.trackId },
         // The large line shows no held parts, so it follows none.
         buffered = if (look == SeekLineLook.BAR) nowPlaying?.let { player.trackBuffered.source(it.trackId) } else null,
-        state = { seekBarState(it, showRemaining) },
-        // Core seeks, and sends the seek's target as the track's position once it accepts it.
+        words = SeekBarWords(showRemaining) { shown, positionMs -> seekBarState(shown, positionMs, showRemaining) },
+        // Core seeks, and starts a line at the seek's target once it accepts it.
         onSeekRatio = { ratio -> session.appHandle.seekByRatio(ratio) },
         // The config subscription re-renders the bar.
         onToggleRemaining = {
@@ -95,15 +115,14 @@ fun AndroidSeekBarContainer(
 }
 
 /**
- * The seek row: the time labels [state] words, and the bar, which draws
- * [position] over the parts of its track [buffered] holds, in the [look]
- * given. The View reads both streams each display frame.
+ * The seek row: the time labels [words] words, and the bar, which moves along
+ * [line] over the parts of its track [buffered] holds, in the [look] given.
  */
 @Composable
 internal fun AndroidSeekBar(
-    position: LatestSource<BridgeTrackPosition>?,
+    line: TimelineLine?,
     buffered: LatestSource<BridgeTrackBuffered>?,
-    state: (BridgeTrackPosition?) -> SeekBarState,
+    words: SeekBarWords,
     onSeekRatio: (Double) -> Unit,
     onToggleRemaining: () -> Unit,
     modifier: Modifier = Modifier,
@@ -123,9 +142,9 @@ internal fun AndroidSeekBar(
                 text = colors.onSurfaceVariant.toArgb(),
             )
             view.bind(
-                position = position,
+                line = line,
                 buffered = buffered,
-                state = state,
+                words = words,
                 onSeekRatio = onSeekRatio,
                 onToggleRemaining = onToggleRemaining,
             )
@@ -148,9 +167,16 @@ private fun Modifier.seekRowLayout(look: SeekLineLook): Modifier =
         }
     }
 
+/**
+ * The seek row's views, which move along a playback line: one frame callback posted for the frame at which the
+ * playhead reaches its next pixel, and one message for the moment the leading clock reads another second. A line
+ * that stands posts neither, and nor does a bar that is not on screen.
+ */
 internal class PlaybackProgressView(
     context: Context,
     look: SeekLineLook = SeekLineLook.BAR,
+    /** The wall clock, which each of core's lines names its moment on. */
+    private val wallNow: () -> Long = System::currentTimeMillis,
 ) : LinearLayout(context) {
     internal val leadingTextView = ClockLabel(context, negative = true, Gravity.END or Gravity.CENTER_VERTICAL)
     internal val trailingTextView = ClockLabel(context, negative = false, Gravity.START or Gravity.CENTER_VERTICAL)
@@ -158,7 +184,7 @@ internal class PlaybackProgressView(
         SeekLineView(context, look).apply {
             contentDescription = context.getString(R.string.seek_position)
             onTrackingStarted = { beginTracking() }
-            onTrackedTo = { if (isDragging) showShown() }
+            onTrackedTo = { if (isDragging) showLine() }
             onTrackingStopped = { finishTracking() }
         }
 
@@ -166,25 +192,29 @@ internal class PlaybackProgressView(
     var onToggleRemaining: () -> Unit = {}
 
     private var isDragging = false
-    private val following = FrameFollowing<BridgeTrackPosition>(this) { show(it) }
+    private var onScreen = false
     private val bufferedFollowing =
         FrameFollowing<BridgeTrackBuffered>(this) { seekLine.showHeld(it?.ranges.orEmpty()) }
 
-    /** What the bar shows of a position. [bind] sets it. */
-    private var state: (BridgeTrackPosition?) -> SeekBarState = { SeekBarState(0.0, null, null, seekable = false) }
+    /** What the labels read of a position. [bind] sets it. */
+    private var words = SeekBarWords(countsDown = false) { _, _ -> SeekBarState(0.0, null, null, seekable = false) }
 
-    /** What the stream last said; null while it holds nothing. */
-    private var position: BridgeTrackPosition? = null
+    /** The line the bar moves along; null while nothing plays. */
+    private var line: TimelineLine? = null
 
     /**
-     * The position a drop named, from the drop until playback takes the seek, which the stream
-     * says by counting it: the time and the fill stay there while the stream still sends the
-     * playing position. Screen state only. Null when no drop waits.
+     * The seek a drop made, from the drop until playback takes it, which a line says by counting it: the time and
+     * the fill stay there meanwhile. Screen state only. Null when no drop waits.
      */
-    private var dropped: BridgeTrackPosition? = null
+    private var dropped: SeekDrop? = null
 
-    /** The track the bar follows, so a drop never outlives its track. */
-    private var followedTrack: LatestSource<BridgeTrackPosition>? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val nextPixel = Choreographer.FrameCallback { movePlayhead() }
+    private val nextSecond =
+        Runnable {
+            showClocks()
+            awaitNextSecond()
+        }
 
     init {
         orientation = HORIZONTAL
@@ -242,29 +272,23 @@ internal class PlaybackProgressView(
     }
 
     /**
-     * Show [position] and the parts of its track [buffered] holds from now
-     * on, or nothing, through [state]. The same streams already followed
-     * change nothing.
+     * Move along [line] over the parts of its track [buffered] holds from now
+     * on, or show nothing, through [words].
      */
     fun bind(
-        position: LatestSource<BridgeTrackPosition>?,
+        line: TimelineLine?,
         buffered: LatestSource<BridgeTrackBuffered>?,
-        state: (BridgeTrackPosition?) -> SeekBarState,
+        words: SeekBarWords,
         onSeekRatio: (Double) -> Unit,
         onToggleRemaining: () -> Unit,
     ) {
         this.onSeekRatio = onSeekRatio
         this.onToggleRemaining = onToggleRemaining
-        this.state = state
-        if (position != followedTrack) dropped = null
-        followedTrack = position
-        if (position == null) {
-            following.stop()
-            show(null)
-        } else {
-            following.follow(position)
-            showShown()
-        }
+        this.words = words
+        this.line = line
+        // A drop never outlives its track, and goes once playback takes its seek.
+        if (line == null || dropped?.holds(line) == false) dropped = null
+        showLine()
         if (buffered == null) {
             bufferedFollowing.stop()
             seekLine.showHeld(emptyList())
@@ -273,39 +297,97 @@ internal class PlaybackProgressView(
         }
     }
 
-    /** A position the stream holds; core names a seek's target as the position when it accepts the seek. */
-    private fun show(position: BridgeTrackPosition?) {
-        this.position = position
-        val held = dropped
-        if (position == null || (held != null && position.seeks > held.seeks)) dropped = null
-        showShown()
+    /** Sets the labels and the fill from the finger, the drop or the line, and what moves them next. */
+    private fun showLine() {
+        showClocks()
+        movePlayhead()
+        awaitNextSecond()
     }
 
     /**
-     * What the labels and fill show: the dragged position while the person drags, the dropped one
-     * until playback takes the seek, else the stream's position.
+     * What the labels and fill show: the dragged position while the person drags, the dropped one until playback
+     * takes the seek, else where the line is.
      */
-    private fun showShown() {
-        val shown = if (isDragging) positionAt(seekLine.fraction) ?: position else dropped ?: position
-        setPosition(state(shown))
+    private fun showClocks() {
+        val line = line
+        val positionMs =
+            when {
+                line == null -> 0L
+                isDragging -> positionAt(line, seekLine.fraction) ?: line.positionAt(wallNow())
+                else -> dropped?.positionMs ?: line.positionAt(wallNow())
+            }
+        setPosition(words(line, positionMs))
     }
 
-    /** The stream's position moved to [ratio] of its track; null while the length is unknown. */
-    private fun positionAt(ratio: Double): BridgeTrackPosition? {
-        val position = position
-        val durationMs = position?.durationMs ?: return null
-        return position.copy(positionMs = (ratio * durationMs.toDouble()).toLong(), progress = ratio)
+    /** The line the bar moves by itself: none while a finger or a drop holds it, or it is not on screen. */
+    private fun movingLine(): TimelineLine? = line?.takeIf { it.moving && onScreen && !isDragging && dropped == null }
+
+    /** Puts the playhead where the line is, and posts for the frame at which it reaches its next pixel. */
+    private fun movePlayhead() {
+        val choreographer = Choreographer.getInstance()
+        choreographer.removeFrameCallback(nextPixel)
+        val line = movingLine() ?: return
+        val positionMs = line.positionAt(wallNow())
+        seekLine.fraction = line.share(positionMs)
+        line.msToNextPixel(positionMs, seekLine.lineWidth)?.let {
+            choreographer.postFrameCallbackDelayed(nextPixel, it)
+        }
     }
+
+    private fun awaitNextSecond() {
+        handler.removeCallbacks(nextSecond)
+        val line = movingLine() ?: return
+        val now = wallNow()
+        val change = line.nextClockChange(line.positionAt(now), words.countsDown) ?: return
+        val wait = (line.momentOf(change) - now).coerceAtLeast(0L)
+        handler.postAtTime(nextSecond, SystemClock.uptimeMillis() + wait)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        onScreen = isVisible
+        showLine()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        onScreen = false
+        showLine()
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        super.onLayout(changed, left, top, right, bottom)
+        // The playhead's next pixel depends on the line's width.
+        movePlayhead()
+    }
+
+    /** The position at [ratio] of [line]'s track; null while the length is unknown. */
+    private fun positionAt(
+        line: TimelineLine,
+        ratio: Double,
+    ): Long? = line.durationMs?.let { (ratio * it).toLong() }
 
     internal fun beginTracking() {
         isDragging = true
+        movePlayhead()
+        awaitNextSecond()
     }
 
     internal fun finishTracking() {
         val ratio = seekLine.fraction
-        dropped = positionAt(ratio)
+        val line = line
+        val target = line?.let { positionAt(it, ratio) }
+        if (line != null && target != null) {
+            dropped = SeekDrop.after(line.trackId, target, line.seeks, dropped)
+        }
         isDragging = false
-        showShown()
+        showLine()
         onSeekRatio(ratio)
     }
 

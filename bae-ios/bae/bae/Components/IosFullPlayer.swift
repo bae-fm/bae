@@ -36,7 +36,7 @@ struct IosFullPlayer: View {
     private let isPlaying: Bool
     private let isWaiting: Bool
     private let isCasting: Bool
-    private let position: LatestSource<BridgeTrackPosition>?
+    private let line: PlaybackLine?
     private let volume: IosFullPlayerVolume
     private let repeatMode: BridgeRepeatMode
     private let actions: IosFullPlayerActions
@@ -47,7 +47,7 @@ struct IosFullPlayer: View {
         playing: Bool,
         waiting: Bool,
         casting: Bool,
-        position: LatestSource<BridgeTrackPosition>?,
+        line: PlaybackLine?,
         volume: IosFullPlayerVolume,
         repeatMode: BridgeRepeatMode,
         actions: IosFullPlayerActions
@@ -57,7 +57,7 @@ struct IosFullPlayer: View {
         self.isPlaying = playing
         self.isWaiting = waiting
         self.isCasting = casting
-        self.position = position
+        self.line = line
         self.volume = volume
         self.repeatMode = repeatMode
         self.actions = actions
@@ -94,7 +94,7 @@ struct IosFullPlayer: View {
                     }
                 }
                 .padding(.top, ThemeSpace.page)
-                IosSeekLine(position: position, onSeek: actions.seek)
+                IosSeekLine(line: line, onSeek: actions.seek)
                     .padding(.top, ThemeSpace.section)
                 transport
                     .padding(.top, ThemeSpace.section)

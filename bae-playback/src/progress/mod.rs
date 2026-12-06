@@ -3,7 +3,9 @@ pub mod timeline;
 use crate::renderer::CastReceiver;
 use crate::service::PlaybackState;
 use crate::timeline::{StreamPosition, TrackTimeline};
-pub use handle::{PlaybackPositionsWatch, PlaybackProgressFeed, PlaybackProgressHandle};
+#[cfg(any(test, feature = "test-utils"))]
+pub use handle::PlaybackPositionsWatch;
+pub use handle::{PlaybackProgressFeed, PlaybackProgressHandle};
 pub use timeline::{PlaybackTimeline, PreviewTimelinePoint, TimelinePoint};
 use tokio::sync::mpsc as tokio_mpsc;
 use tracing::warn;
@@ -18,6 +20,18 @@ pub enum PreviewState {
     Paused { target: bae_track_audio::PreviewTarget, duration_ms: u64 },
 }
 
+/// How a reported position moves on until the next report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PositionMotion {
+    /// This device's output plays on from it.
+    Output,
+    /// A receiver plays on from it, at the speed it stated.
+    Receiver,
+    /// It stays where it is: no audio flows from it, or a receiver stated no
+    /// speed.
+    Held,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaybackPosition {
     pub track_id: String,
@@ -26,11 +40,9 @@ pub struct PlaybackPosition {
     pub position_ms: i64,
     /// `None` when the track's length is unknown.
     pub duration_ms: Option<u64>,
-    /// The seek bar's fill; zero throughout when the length is unknown.
-    pub progress: f64,
-    /// How many seeks by the seek bar playback has taken of this track. A bar
-    /// that holds the position its drop named, until playback takes the
-    /// seek, compares this with the count it saw at the drop.
+    pub motion: PositionMotion,
+    /// How many seeks by the seek bar playback has taken of this track
+    /// ([`TimelinePoint::seeks`]).
     pub seeks: u64,
 }
 
@@ -41,10 +53,9 @@ pub struct PreviewPosition {
     pub target: bae_track_audio::PreviewTarget,
     pub duration_ms: u64,
     pub position_ms: u64,
-    pub progress: f64,
+    pub motion: PositionMotion,
     /// How many seeks by the seek bar the preview player has taken of this
-    /// clip, which a bar that holds the drop's position until the player
-    /// takes the seek compares with its count at the drop.
+    /// clip ([`PreviewTimelinePoint::seeks`]).
     pub seeks: u64,
 }
 
@@ -78,12 +89,11 @@ pub enum PlaybackChange {
 }
 
 /// How much audio an output plays between the positions it reports, in
-/// milliseconds: one display frame at 120 Hz, the fastest display bae draws
-/// on, so a seek bar has a new position each frame. An output reports at most
-/// once per buffer it takes from playback, so one whose device takes longer
-/// buffers reports once per buffer. Core works out a remote renderer's
-/// position from the device's last status at the same interval.
-pub const POSITION_REPORT_INTERVAL_MS: u32 = 8;
+/// milliseconds. No surface draws each report: the surfaces move on along
+/// [`PlaybackTimeline`]'s lines, and the reports check where playback is. An
+/// output also reports at once as it starts to play, as its track changes
+/// and as it reaches the end of what it was given.
+pub const POSITION_REPORT_INTERVAL_MS: u32 = 250;
 
 /// Where playback is in what it plays: the library track's position and the
 /// preview's. Each names the track or clip it is a position of.
@@ -92,9 +102,6 @@ pub struct PlaybackPositions {
     /// `None` until the playing track reports a position, and again once
     /// playback moves to another track or stops.
     pub library: Option<PlaybackPosition>,
-    /// Whether the library track is playing, so its position moves; false
-    /// while it is paused, loading or stopped.
-    pub playing: bool,
     /// `None` while no preview is loaded.
     pub preview: Option<PreviewPosition>,
 }
@@ -188,7 +195,7 @@ impl PlaybackValues {
 
 impl PlaybackPositions {
     pub(super) fn initial() -> Self {
-        Self { library: None, playing: false, preview: None }
+        Self { library: None, preview: None }
     }
 
     /// These positions after `event`, or `None` when `event` is not about
@@ -206,22 +213,18 @@ impl PlaybackPositions {
                 {
                     next.library = None;
                 }
-                next.playing = matches!(state, PlaybackState::Playing { .. });
             }
-            PlaybackProgress::PositionUpdate { track_id, position_ms, duration_ms, progress }
-            | PlaybackProgress::Seeked { track_id, position_ms, duration_ms, progress } => {
-                let seeks = next
-                    .library
-                    .as_ref()
-                    .filter(|position| position.track_id == *track_id)
-                    .map_or(0, |position| position.seeks);
-                next.library = Some(PlaybackPosition {
-                    track_id: track_id.clone(),
-                    position_ms: *position_ms,
-                    duration_ms: *duration_ms,
-                    progress: *progress,
-                    seeks,
-                });
+            PlaybackProgress::PositionUpdate { track_id, position_ms, duration_ms, motion } => {
+                next.library = Some(next.library_at(track_id, *position_ms, *duration_ms, *motion));
+            }
+            PlaybackProgress::Seeked { track_id, position_ms, duration_ms } => {
+                // The stream the seek rebuilt reports again once it plays.
+                next.library = Some(next.library_at(
+                    track_id,
+                    *position_ms,
+                    *duration_ms,
+                    PositionMotion::Held,
+                ));
             }
             PlaybackProgress::SeekTaken { track_id } => {
                 let Some(position) = next.library.as_mut().filter(|p| p.track_id == *track_id)
@@ -239,23 +242,24 @@ impl PlaybackPositions {
                 | PreviewState::Paused { target, duration_ms },
             ) => {
                 // The same clip pausing, resuming or reloading for a seek
-                // keeps its place; another clip starts from its beginning.
-                let (position_ms, progress, seeks) = next
+                // keeps its place; another clip starts from its beginning,
+                // where it stays until its output reports.
+                let (position_ms, motion, seeks) = next
                     .preview
                     .as_ref()
                     .filter(|preview| preview.target == *target)
-                    .map_or((0, 0.0, 0), |preview| {
-                        (preview.position_ms, preview.progress, preview.seeks)
+                    .map_or((0, PositionMotion::Held, 0), |preview| {
+                        (preview.position_ms, preview.motion, preview.seeks)
                     });
                 next.preview = Some(PreviewPosition {
                     target: target.clone(),
                     duration_ms: *duration_ms,
                     position_ms,
-                    progress,
+                    motion,
                     seeks,
                 });
             }
-            PlaybackProgress::PreviewPositionUpdate { position_ms, progress } => {
+            PlaybackProgress::PreviewPositionUpdate { position_ms, motion } => {
                 let Some(preview) = next.preview.as_mut() else {
                     tracing::debug!(
                         "preview position {position_ms} ms arrived with no preview loaded; dropped"
@@ -263,9 +267,9 @@ impl PlaybackPositions {
                     return None;
                 };
                 preview.position_ms = *position_ms;
-                preview.progress = *progress;
+                preview.motion = *motion;
             }
-            PlaybackProgress::PreviewSeeked { position_ms, progress } => {
+            PlaybackProgress::PreviewSeeked { position_ms } => {
                 let Some(preview) = next.preview.as_mut() else {
                     tracing::debug!(
                         "preview seek to {position_ms} ms arrived with no preview loaded; dropped"
@@ -273,7 +277,7 @@ impl PlaybackPositions {
                     return None;
                 };
                 preview.position_ms = *position_ms;
-                preview.progress = *progress;
+                preview.motion = PositionMotion::Held;
             }
             PlaybackProgress::PreviewSeekTaken => {
                 let Some(preview) = next.preview.as_mut() else {
@@ -293,6 +297,23 @@ impl PlaybackPositions {
         }
         Some(next)
     }
+
+    /// The library position at `position_ms` of `track_id`, with the seeks
+    /// these positions have counted of that track.
+    fn library_at(
+        &self,
+        track_id: &str,
+        position_ms: i64,
+        duration_ms: Option<u64>,
+        motion: PositionMotion,
+    ) -> PlaybackPosition {
+        let seeks = self
+            .library
+            .as_ref()
+            .filter(|position| position.track_id == track_id)
+            .map_or(0, |position| position.seeks);
+        PlaybackPosition { track_id: track_id.to_string(), position_ms, duration_ms, motion, seeks }
+    }
 }
 
 /// Progress updates during playback. The variants below the "Internal events"
@@ -311,7 +332,7 @@ pub enum PlaybackProgress {
         /// `None` when the track's length is unknown.
         duration_ms: Option<u64>,
         track_id: String,
-        progress: f64,
+        motion: PositionMotion,
     },
     VolumeChanged {
         volume: f32,
@@ -354,7 +375,6 @@ pub enum PlaybackProgress {
         /// `None` when the track's length is unknown.
         duration_ms: Option<u64>,
         track_id: String,
-        progress: f64,
     },
     /// Playback took a seek the seek bar made on the track, whether it moved
     /// the track, left it where it was or ended playback: the track's
@@ -373,13 +393,12 @@ pub enum PlaybackProgress {
     /// Preview position tick (decoupled from state so ticks don't imply playing).
     PreviewPositionUpdate {
         position_ms: u64,
-        progress: f64,
+        motion: PositionMotion,
     },
     /// The preview's stream was rebuilt at a new position, by a seek: the
     /// position moved, and the seek is applied.
     PreviewSeeked {
         position_ms: u64,
-        progress: f64,
     },
     /// The preview player took a seek the seek bar made on the preview,
     /// whether it moved the preview or ended it: the preview's
@@ -396,12 +415,13 @@ impl PlaybackProgress {
         timeline: TrackTimeline,
         track_id: String,
         position: StreamPosition,
+        motion: PositionMotion,
     ) -> Self {
         Self::PositionUpdate {
             position_ms: timeline.track_time(position).as_millis(),
             duration_ms: timeline.duration_ms(),
             track_id,
-            progress: timeline.progress(position),
+            motion,
         }
     }
 
@@ -416,24 +436,17 @@ impl PlaybackProgress {
             position_ms: timeline.track_time(position).as_millis(),
             duration_ms: timeline.duration_ms(),
             track_id,
-            progress: timeline.progress(position),
         }
     }
 
-    /// The preview tick at `position` of a preview on `timeline`.
-    pub(crate) fn preview_position(timeline: TrackTimeline, position: StreamPosition) -> Self {
-        Self::PreviewPositionUpdate {
-            position_ms: position.as_millis(),
-            progress: timeline.progress(position),
-        }
+    /// A preview position report at `position`.
+    pub(crate) fn preview_position(position: StreamPosition, motion: PositionMotion) -> Self {
+        Self::PreviewPositionUpdate { position_ms: position.as_millis(), motion }
     }
 
-    /// The preview's stream rebuilt at `position` of a preview on `timeline`.
-    pub(crate) fn preview_seeked(timeline: TrackTimeline, position: StreamPosition) -> Self {
-        Self::PreviewSeeked {
-            position_ms: position.as_millis(),
-            progress: timeline.progress(position),
-        }
+    /// The preview's stream rebuilt at `position`.
+    pub(crate) fn preview_seeked(position: StreamPosition) -> Self {
+        Self::PreviewSeeked { position_ms: position.as_millis() }
     }
 }
 

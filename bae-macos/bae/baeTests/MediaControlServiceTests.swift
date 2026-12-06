@@ -20,7 +20,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             previewMedia(durationMs: 120_000, isPlaying: true),
@@ -48,7 +51,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = [:]
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.updatePosition(
             positionMs: 5_000,
@@ -75,7 +81,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = [:]
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         // Enable the scrubber, then clear — `clearNowPlaying` disables it. A
         // preview started afterwards, with its always-known duration, must turn
@@ -104,7 +113,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             .library(state: playingState(trackId: "track-1")),
@@ -128,7 +140,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             previewMedia(durationMs: 120_000, isPlaying: true),
@@ -156,7 +171,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             previewMedia(durationMs: 120_000, isPlaying: true),
@@ -182,7 +200,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             .library(state: playingState(trackId: "track-1")),
@@ -204,9 +225,16 @@ struct MediaControlServiceTests {
 
         clock.advance(ms: 200)
         service.applyTimeline(
-            libraryTimeline(trackId: "track-1", positionMs: 4_000)
+            libraryTimeline(trackId: "track-1", positionMs: 4_000, atMs: 200)
         )
         #expect(elapsedSeconds == 4.0)
+
+        // A line is written where it is when it is shown, past its moment.
+        clock.advance(ms: 500)
+        service.applyTimeline(
+            libraryTimeline(trackId: "track-1", positionMs: 8_000, atMs: 200)
+        )
+        #expect(elapsedSeconds == 8.5)
     }
 
     /// Through a pregap core's line stands at the track's start while the
@@ -218,7 +246,10 @@ struct MediaControlServiceTests {
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             .library(state: playingState(trackId: "track-1")),
@@ -240,19 +271,25 @@ struct MediaControlServiceTests {
 
         clock.advance(ms: 1_500)
         service.applyTimeline(
-            libraryTimeline(trackId: "track-1", positionMs: 0)
+            libraryTimeline(trackId: "track-1", positionMs: 0, atMs: 3_000)
         )
         #expect(elapsedSeconds == 0.0)
         #expect(playbackRate == 1.0)
     }
 
+}
+
+extension MediaControlServiceTests {
     @Test("pausing writes the elapsed time where playback paused")
     func pausingWritesTheElapsedTimeWherePlaybackPaused() {
         let infoCenter = MPNowPlayingInfoCenter.default()
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
         let clock = TestClock()
-        let service = MediaControlService(now: clock.now)
+        let service = MediaControlService(
+            now: clock.now,
+            wallNow: clock.wallNow
+        )
 
         service.applyMedia(
             .library(state: playingState(trackId: "track-1")),
@@ -273,9 +310,7 @@ struct MediaControlServiceTests {
                 as? Double == 0.0
         )
     }
-}
 
-extension MediaControlServiceTests {
     /// The system's handler cannot be fired from a test; it is a call to
     /// `perform`, which this exercises.
     @Test(
@@ -386,12 +421,19 @@ extension MediaControlServiceTests {
 private final class TestClock: @unchecked Sendable {
     private var instant = ContinuousClock.now
 
+    private var wall = Date(timeIntervalSince1970: TimeInterval(timelineAt))
+
     var now: @Sendable () -> ContinuousClock.Instant {
         { [self] in instant }
     }
 
+    var wallNow: @Sendable () -> Date {
+        { [self] in wall }
+    }
+
     func advance(ms: Int) {
         instant += .milliseconds(ms)
+        wall += Double(ms) / 1000
     }
 }
 
@@ -445,10 +487,16 @@ private func nowPlayingTrack(
     )
 }
 
+/// The wall-clock second a `TestClock` starts at.
+private let timelineAt = 1_000_000
+
+/// A library line that was at `positionMs` `atMs` after a `TestClock`
+/// started.
 private func libraryTimeline(
     trackId: String,
-    positionMs: UInt64,
-    moving: Bool = true
+    positionMs: Int64,
+    moving: Bool = true,
+    atMs: Int64 = 0
 ) -> BridgePlaybackTimeline {
     BridgePlaybackTimeline(
         library: BridgeTimelinePoint(
@@ -456,7 +504,8 @@ private func libraryTimeline(
             positionMs: positionMs,
             durationMs: 200_000,
             moving: moving,
-            startedAtSeek: false
+            atMs: Int64(timelineAt) * 1000 + atMs,
+            seeks: 0
         ),
         preview: nil
     )
@@ -472,7 +521,9 @@ private func previewTimeline(
             target: target,
             positionMs: positionMs,
             durationMs: 120_000,
-            moving: true
+            moving: true,
+            atMs: Int64(timelineAt) * 1000,
+            seeks: 0
         )
     )
 }

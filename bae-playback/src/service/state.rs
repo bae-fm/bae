@@ -9,7 +9,8 @@ impl PlaybackService {
 
     /// The current track and where its stream has played to; `None` without
     /// a current track.
-    pub(super) fn current_track_position(&self) -> Option<(String, StreamPosition)> {
+    pub(super) fn current_track_position(&mut self) -> Option<(String, StreamPosition)> {
+        self.catch_up_position();
         match &self.slot {
             PlaybackSlot::Active(cur) => Some((cur.prepared.track_id.clone(), cur.position)),
             _ => None,
@@ -19,11 +20,110 @@ impl PlaybackService {
     /// How far the current track has played from its start (INDEX 01): the
     /// time the player shows, negative while the pregap plays. `None` without a
     /// current track.
-    pub(super) fn current_track_time(&self) -> Option<TrackTime> {
+    pub(super) fn current_track_time(&mut self) -> Option<TrackTime> {
+        self.catch_up_position();
         match &self.slot {
             PlaybackSlot::Active(cur) => Some(cur.prepared.timeline.track_time(cur.position)),
             _ => None,
         }
+    }
+
+    /// `position` of the stream as the person hears it. On AirPlay the drain
+    /// has pulled (and the stream sent) audio the receiver has not played
+    /// yet, which the position stays behind by.
+    pub(super) fn heard(&self, position: StreamPosition) -> StreamPosition {
+        match self.renderer.airplay_delay() {
+            Some(delay) => position.saturating_sub(delay.unheard),
+            None => position,
+        }
+    }
+
+    /// Where the current track is at this moment, read from this device's
+    /// output or worked out from a receiver's last status. `None` when
+    /// neither says.
+    fn position_now(&self) -> Option<StreamPosition> {
+        let PlaybackSlot::Active(cur) = &self.slot else {
+            return None;
+        };
+        if self.renderer.is_remote() {
+            let ObservedStatus { status, observed_at } = self.renderer.last_remote_status()?;
+            return status
+                .position_at(observed_at, self.clock.now())
+                .map(StreamPosition::from_duration);
+        }
+        let output = self.output.as_ref()?;
+        let (fmt, position) =
+            output.source.lock().unwrap_or_else(PoisonError::into_inner).position_event();
+        // An output past a crossing playback has not taken up yet reads the
+        // next track.
+        (fmt.track_id == cur.prepared.track_id).then(|| self.heard(position))
+    }
+
+    /// Move a playing track's position to where it is now: an output reports
+    /// every [`crate::POSITION_REPORT_INTERVAL_MS`], and a receiver only as
+    /// its statuses arrive.
+    pub(super) fn catch_up_position(&mut self) {
+        let playing = matches!(
+            &self.slot,
+            PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Playing)
+        );
+        if !playing {
+            return;
+        }
+        if let Some(position) = self.position_now() {
+            if let PlaybackSlot::Active(cur) = &mut self.slot {
+                cur.position = position;
+            }
+        }
+    }
+
+    /// Pause the current track and report where it stopped, so what shows it
+    /// stands there. Nothing without a current track.
+    pub(super) fn pause_current_track(&mut self) {
+        let PlaybackSlot::Active(cur) = &mut self.slot else {
+            return;
+        };
+        let was_playing = matches!(cur.phase, TrackPhase::Playing);
+        cur.phase = TrackPhase::Paused(PausePhase::Manual);
+        // The output stops pulling before its position is read.
+        self.sync_audio_state();
+        if was_playing {
+            if let Some(position) = self.position_now() {
+                if let PlaybackSlot::Active(cur) = &mut self.slot {
+                    cur.position = position;
+                    let event = PlaybackProgress::position_update(
+                        cur.prepared.timeline,
+                        cur.prepared.track_id.clone(),
+                        position,
+                        PositionMotion::Held,
+                    );
+                    emit_progress(&self.progress_tx, event);
+                }
+            }
+        }
+        self.emit_state();
+    }
+
+    /// The output ran dry at `position` of the playing track: what shows the
+    /// track stands there until audio flows again.
+    pub(super) fn report_stalled_position(&mut self, fmt: &TrackFmt, position: StreamPosition) {
+        let position = self.heard(position);
+        let PlaybackSlot::Active(cur) = &mut self.slot else {
+            return;
+        };
+        if cur.prepared.track_id != fmt.track_id || !matches!(cur.phase, TrackPhase::Playing) {
+            return;
+        }
+        cur.position = position;
+        emit_progress(
+            &self.progress_tx,
+            PlaybackProgress::position_update(
+                fmt.timeline,
+                fmt.track_id.clone(),
+                position,
+                PositionMotion::Held,
+            ),
+        );
     }
 
     /// Emit the current track's position as a `Seeked` progress event, once
@@ -348,6 +448,7 @@ impl PlaybackService {
         // (Completed). A Loading or playing/paused Active track writes the row.
         // A resume point that was never taken up stays until playback saves
         // one of its own.
+        self.catch_up_position();
         if self.resume_unread && matches!(&self.slot, PlaybackSlot::Stopped) {
             return;
         }
@@ -414,7 +515,10 @@ impl PlaybackService {
         }
     }
 
-    pub(super) fn pause(&mut self) {
+    pub(super) async fn pause(&mut self) {
+        // Apply what the output reported before this pause first, so no
+        // earlier position follows the one the pause reports.
+        self.drain_current_audio_events().await;
         // While playing remotely, the device holds playback: pause it too.
         self.renderer.pause_remote();
         // On AirPlay, decode is local: `sync_audio_state` below stops the sink
@@ -423,11 +527,7 @@ impl PlaybackService {
         // Pausing during a load collapses the Loading phase to Paused, so the
         // pending TrackReady no longer matches and is ignored. A Stopped or
         // still-resolving slot is a no-op (nothing is playing to pause).
-        if let PlaybackSlot::Active(cur) = &mut self.slot {
-            cur.phase = TrackPhase::Paused(PausePhase::Manual);
-            self.sync_audio_state();
-            self.emit_state();
-        }
+        self.pause_current_track();
         self.discard_buffered_listening();
         self.renderer.flush_airplay();
     }
@@ -457,6 +557,8 @@ impl PlaybackService {
             self.emit_state();
             return;
         }
+        // A receiver's last status is from before this resume.
+        self.renderer.forget_remote_status();
         // Capture the listener before allowing the renderer to consume more audio.
         if let PlaybackSlot::Active(cur) = &mut self.slot {
             cur.phase = TrackPhase::Playing;

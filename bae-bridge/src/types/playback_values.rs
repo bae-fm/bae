@@ -197,25 +197,6 @@ pub enum BridgePreviewState {
     Paused { target: BridgePreviewTarget, duration_ms: u64 },
 }
 
-/// Where the playing track is, as its seek bar draws it: the value its
-/// track's key holds in the playback positions' `KeyedValueStream`, a new one
-/// each time the output reports where it has played to. The native view
-/// draws the latest one each display frame. Mirrors
-/// `bae_playback::PlaybackPosition`.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgeTrackPosition {
-    /// Track-relative: negative while pregap audio plays.
-    pub position_ms: i64,
-    /// `None` when the track's length is unknown.
-    pub duration_ms: Option<u64>,
-    /// The seek bar's fill; zero throughout when the length is unknown.
-    pub progress: f64,
-    /// How many seeks by the seek bar playback has taken of this track: a bar
-    /// that holds the position its drop named shows the stream's position
-    /// again once this is more than it was at the drop.
-    pub seeks: u64,
-}
-
 /// The parts of the playing track whose bytes this device holds, as its
 /// seek bar draws them under the played part: the value its track's key
 /// holds in the track buffered `KeyedValueStream`. Sorted and none touching;
@@ -239,19 +220,6 @@ mirror_struct! {
     BridgeTrackSpan = bae_playback::TrackSpan,
     from_core: pub(crate) fn,
     fields: { start, end },
-}
-
-/// Where the preview is in its clip, and which clip that is.
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct BridgePreviewPosition {
-    pub target: BridgePreviewTarget,
-    pub duration_ms: u64,
-    pub position_ms: u64,
-    pub progress: f64,
-    /// How many seeks by the seek bar the preview player has taken of this
-    /// clip: a bar that holds the position its drop named shows the stream's
-    /// position again once this is more than it was at the drop.
-    pub seeks: u64,
 }
 
 /// What the operating-system media surface shows. Mirrors
@@ -320,28 +288,34 @@ pub struct BridgePlaybackValues {
     pub failure: Option<super::BridgePlaybackErrorReason>,
 }
 
-/// Where playback is, for a surface that moves the position on itself: the
-/// operating system's media controls and Media3. Sent only as playback
-/// leaves the line it holds. Mirrors `bae_playback::PlaybackTimeline`.
+/// Where playback is, as every surface that shows it reads it: bae's seek
+/// bars and clocks, the operating system's media controls and Media3. A
+/// surface works out the position from a line and the time since the line's
+/// moment. Sent only as playback leaves a line. Mirrors
+/// `bae_playback::PlaybackTimeline`.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgePlaybackTimeline {
-    /// The library track's line, at or after the track's start.
     pub library: Option<BridgeTimelinePoint>,
     pub preview: Option<BridgePreviewTimelinePoint>,
 }
 
-/// One track's line: where it was when told, and whether it moves on at the
-/// play rate. Mirrors `bae_playback::TimelinePoint`.
+/// One track's line: where it was, when it was there, and whether it moves on
+/// at the play rate. Mirrors `bae_playback::TimelinePoint`.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTimelinePoint {
     pub track_id: String,
-    pub position_ms: u64,
+    /// Track-relative: negative while the pregap plays.
+    pub position_ms: i64,
     /// `None` when the track's length is unknown.
     pub duration_ms: Option<u64>,
     pub moving: bool,
-    /// Playback started this line because it applied a seek, so the
-    /// position is the seek's target.
-    pub started_at_seek: bool,
+    /// When the position was `position_ms`, in milliseconds since the Unix
+    /// epoch, on this device's clock.
+    pub at_ms: i64,
+    /// How many seeks by the seek bar playback has taken of this track: a
+    /// bar keeps the position its drop named until a line's count passes the
+    /// one it saw at the drop.
+    pub seeks: u64,
 }
 
 /// The preview clip's line. Mirrors
@@ -352,6 +326,8 @@ pub struct BridgePreviewTimelinePoint {
     pub position_ms: u64,
     pub duration_ms: u64,
     pub moving: bool,
+    pub at_ms: i64,
+    pub seeks: u64,
 }
 
 #[derive(Debug, Clone, uniffi::Enum)]
@@ -415,32 +391,16 @@ impl BridgeLoadingTrack {
     }
 }
 
-#[cfg(desktop)]
-impl BridgePreviewPosition {
-    /// The preview's position.
-    pub(crate) fn from_core(position: bae_playback::PreviewPosition) -> Self {
-        let bae_playback::PreviewPosition { target, duration_ms, position_ms, progress, seeks } =
-            position;
-        Self {
-            target: BridgePreviewTarget::from_core(target),
-            duration_ms,
-            position_ms,
-            progress,
-            seeks,
-        }
-    }
-}
-
 mirror_struct! {
     BridgeTimelinePoint = bae_playback::TimelinePoint,
     from_core: fn,
-    fields: { track_id, position_ms, duration_ms, moving, started_at_seek },
+    fields: { track_id, position_ms, duration_ms, moving, at_ms, seeks },
 }
 
 mirror_struct! {
     BridgePreviewTimelinePoint = bae_playback::PreviewTimelinePoint,
     from_core: fn,
-    fields: { target: (BridgePreviewTarget), position_ms, duration_ms, moving },
+    fields: { target: (BridgePreviewTarget), position_ms, duration_ms, moving, at_ms, seeks },
 }
 
 mirror_struct! {
@@ -450,21 +410,6 @@ mirror_struct! {
         library: (opt BridgeTimelinePoint),
         preview: (opt BridgePreviewTimelinePoint),
     },
-}
-
-impl BridgeTrackPosition {
-    /// The track's position, without the track it names, which is the key
-    /// the stream holds it under.
-    pub(crate) fn from_core(position: bae_playback::PlaybackPosition) -> Self {
-        let bae_playback::PlaybackPosition {
-            track_id: _,
-            position_ms,
-            duration_ms,
-            progress,
-            seeks,
-        } = position;
-        Self { position_ms, duration_ms, progress, seeks }
-    }
 }
 
 mirror_enum! {
