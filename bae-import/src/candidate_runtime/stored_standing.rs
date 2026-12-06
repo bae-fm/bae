@@ -42,7 +42,6 @@ pub(crate) struct StoredRuntime {
     /// no identification standing (a library release's re-identify session),
     /// its latest run in flight, else its latest answer.
     pub(crate) run: Option<(IdentifyRunId, bae_identify::PublishedRun)>,
-    pub(crate) search: Option<crate::candidate_search::CandidateSearch>,
 }
 
 /// An identification of the files it names.

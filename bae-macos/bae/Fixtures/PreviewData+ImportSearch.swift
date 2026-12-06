@@ -475,28 +475,45 @@ extension PreviewData {
     }
 
     /// A settled search over both providers, with results.
-    static let manualSearchRun = BridgeCandidateSearch(
-        query: .general(artist: "Artist Name", album: "Album Title One"),
-        unusableBarcode: nil,
+    static let manualSearchRun = TypedSearch(
+        head: BridgeTypedSearchHead(
+            query: .general(artist: "Artist Name", album: "Album Title One"),
+            unusableBarcode: nil,
+            status: .found
+        ),
         sources: searchSources(
             musicbrainz: .done(count: 3),
             discogs: .done(count: 1)
         ),
-        groups: searchGroupsManualBridge,
-        status: .found
+        groups: searchGroupsManualBridge
     )
 
     /// MusicBrainz has landed; Discogs is still out.
-    static let searchRunInFlight = BridgeCandidateSearch(
-        query: .general(artist: "Artist Name", album: "Album Title One"),
-        unusableBarcode: nil,
+    static let searchRunInFlight = TypedSearch(
+        head: BridgeTypedSearchHead(
+            query: .general(artist: "Artist Name", album: "Album Title One"),
+            unusableBarcode: nil,
+            status: .searching
+        ),
         sources: searchSources(
             musicbrainz: .done(count: 3),
             discogs: .searching
         ),
-        groups: searchGroupsManualBridge,
-        status: .searching
+        groups: searchGroupsManualBridge
     )
+
+    /// What a key shows of its search while `typed` is the typed search it
+    /// holds, if any, and the form suggests no clues.
+    static func searchRead(_ typed: TypedSearch? = nil) -> CandidateSearchRead {
+        CandidateSearchRead(
+            head: BridgeSearchHead(
+                typed: typed?.head,
+                signals: nil
+            ),
+            sources: BridgeSearchSources(sources: typed?.sources ?? []),
+            cards: BridgeSearchCards(groups: typed?.groups ?? [])
+        )
+    }
 
     // MARK: - Pane states
 
@@ -763,7 +780,7 @@ extension PreviewData {
         identifyState: IdentifyState,
         groups: [ReleaseGroup] = [],
         agreements: [String: BridgeAgreements] = [:],
-        search: BridgeCandidateSearch? = nil,
+        search: TypedSearch? = nil,
         signals: Signals? = nil,
         loadingPick: LoadingPick? = nil,
         needsYou: BridgeNeedsYouReason? = nil,

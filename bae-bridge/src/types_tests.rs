@@ -23,8 +23,6 @@ mod triage_tests {
             import: Some(bae_import::ImportInFlight {
                 step: bae_import::ImportStep::Running(bae_import::ImportPhase::ReadingFiles),
             }),
-            search: None,
-            signals: None,
         });
         assert!(matches!(
             idle.in_flight.and_then(|in_flight| in_flight.import).map(|import| import.step),
@@ -40,8 +38,6 @@ mod triage_tests {
             has_cards: false,
             identify_state: bae_import::ShownIdentifyState::Queued,
             import: None,
-            search: None,
-            signals: None,
         });
         assert!(matches!(queued.identify_state, BridgeShownIdentifyState::Queued));
         assert!(queued.in_flight.is_none(), "a queued candidate runs no import or search");

@@ -5,7 +5,7 @@ import SwiftUI
 /// product, each source's album cards so far, then a line for each source
 /// still searching or failed.
 struct FindOnlineSearchResults: View {
-    let search: BridgeCandidateSearch
+    let search: TypedSearch
     let isImporting: Bool
     let loadingPick: LoadingPick?
     var releaseSelectionFailure: ReleaseSelectionFailure?
@@ -18,7 +18,7 @@ struct FindOnlineSearchResults: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let unusable = search.unusableBarcode {
+            if let unusable = search.head.unusableBarcode {
                 Label {
                     Text(
                         verbatim: localizedCoreString(
@@ -56,7 +56,7 @@ struct FindOnlineSearchResults: View {
     /// Shown only once every source has answered with nothing.
     @ViewBuilder
     private var emptyLine: some View {
-        if search.status == .noMatches {
+        if search.head.status == .noMatches {
             Text("No matches. Try different terms.")
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)

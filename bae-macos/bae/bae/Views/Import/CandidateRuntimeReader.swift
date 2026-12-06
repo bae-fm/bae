@@ -3,11 +3,42 @@ import SwiftUI
 
 // MARK: - What a key shows
 
-/// What one key's pane shows of identification: what is in flight for it and
-/// the match cards of its identify state, which two reads return.
+/// What one key's pane shows of its search: the head with the clues the form
+/// suggests, each source's part of the typed search and its match cards,
+/// which three reads return. The sources and the cards are empty while the key
+/// holds no typed search.
+struct CandidateSearchRead {
+    let head: BridgeSearchHead
+    let sources: BridgeSearchSources
+    let cards: BridgeSearchCards
+
+    /// The typed search as the pane's result area draws it; `nil` while the
+    /// key holds none.
+    var typed: TypedSearch? {
+        head.typed.map {
+            TypedSearch(
+                head: $0,
+                sources: sources.sources,
+                groups: cards.groups
+            )
+        }
+    }
+}
+
+/// A typed search with its three reads put together for the result area.
+struct TypedSearch {
+    let head: BridgeTypedSearchHead
+    let sources: [BridgeSourceSearchEntry]
+    let groups: [BridgeReleaseGroup]
+}
+
+/// What one key's pane shows of identification: what is in flight for it,
+/// the match cards of its identify state and its search, which five reads
+/// return.
 struct CandidateIdentifyRead {
     let runtime: BridgeCandidateRuntimeSnapshot
     let cards: BridgeCandidateCards
+    let search: CandidateSearchRead
 }
 
 // MARK: - Environment key
@@ -22,24 +53,27 @@ extension EnvironmentValues {
 
 // MARK: - Following a key
 
-/// What one followed key's two reads have delivered so far, and the two
+/// What one followed key's five reads have delivered so far, and the
 /// subscriptions that deliver them.
 @MainActor
 private final class FollowedKey {
     var runtime: BridgeCandidateRuntimeSnapshot?
     var cards: BridgeCandidateCards?
-    var runtimeSubscription:
-        ScreenSubscription<PulledValues<BridgeCandidateRuntimeSnapshot>>?
-    var cardsSubscription:
-        ScreenSubscription<PulledValues<BridgeCandidateCards>>?
+    var searchHead: BridgeSearchHead?
+    var searchSources: BridgeSearchSources?
+    var searchCards: BridgeSearchCards?
+    var subscriptions: [any Sendable] = []
 }
 
-/// How a follower opens the two reads of a key: through the importer in the
+/// How a follower opens the five reads of a key: through the importer in the
 /// app, through values a test supplies.
 struct CandidateIdentifyOpening {
     let runtime:
         @MainActor (Data) -> PulledValues<BridgeCandidateRuntimeSnapshot>?
     let cards: @MainActor (Data) -> PulledValues<BridgeCandidateCards>?
+    let searchHead: @MainActor (Data) -> PulledValues<BridgeSearchHead>?
+    let searchSources: @MainActor (Data) -> PulledValues<BridgeSearchSources>?
+    let searchCards: @MainActor (Data) -> PulledValues<BridgeSearchCards>?
 
     /// The reads `importer` opens; none without one.
     @MainActor
@@ -51,18 +85,30 @@ struct CandidateIdentifyOpening {
             },
             cards: { key in
                 importer?.subscribeCandidateCards(key).map { PulledValues($0) }
+            },
+            searchHead: { key in
+                importer?.subscribeCandidateSearchHead(key)
+                    .map { PulledValues($0) }
+            },
+            searchSources: { key in
+                importer?.subscribeCandidateSearchSources(key)
+                    .map { PulledValues($0) }
+            },
+            searchCards: { key in
+                importer?.subscribeCandidateSearchCards(key)
+                    .map { PulledValues($0) }
             }
         )
     }
 }
 
-/// Follows the two reads of one key. A pane keeps drawing the previous key's
-/// values until both reads of the new key have delivered, then draws the new
-/// key's together; after that each part redraws as its own read delivers.
+/// Follows the five reads of one key. A pane keeps drawing the previous key's
+/// values until all five reads of the new key have delivered, then draws the
+/// new key's together; after that each part redraws as its own read delivers.
 @MainActor
 @Observable
 final class CandidateIdentifyFollower {
-    /// What the pane draws: the followed key's values once both of its reads
+    /// What the pane draws: the followed key's values once all of its reads
     /// have delivered, until then the previous key's.
     private(set) var shown: CandidateIdentifyRead?
 
@@ -83,42 +129,84 @@ final class CandidateIdentifyFollower {
         following = next
         followedRuntime = nil
         if let source = opening.runtime(key) {
-            next.runtimeSubscription = ScreenSubscription(
-                source,
-                onValue: { [weak self, weak next] in
-                    guard let self, let next, following === next else { return }
-                    next.runtime = $0
-                    followedRuntime = $0
-                    show(next)
-                },
-                onError: onError
+            next.subscriptions.append(
+                subscribe(source, to: next, onError: onError) {
+                    [weak self] key, value in
+                    key.runtime = value
+                    self?.followedRuntime = value
+                }
             )
         }
         if let source = opening.cards(key) {
-            next.cardsSubscription = ScreenSubscription(
-                source,
-                onValue: { [weak self, weak next] in
-                    guard let self, let next, following === next else { return }
-                    next.cards = $0
-                    show(next)
-                },
-                onError: onError
+            next.subscriptions.append(
+                subscribe(source, to: next, onError: onError) { $0.cards = $1 }
+            )
+        }
+        if let source = opening.searchHead(key) {
+            next.subscriptions.append(
+                subscribe(source, to: next, onError: onError) {
+                    $0.searchHead = $1
+                }
+            )
+        }
+        if let source = opening.searchSources(key) {
+            next.subscriptions.append(
+                subscribe(source, to: next, onError: onError) {
+                    $0.searchSources = $1
+                }
+            )
+        }
+        if let source = opening.searchCards(key) {
+            next.subscriptions.append(
+                subscribe(source, to: next, onError: onError) {
+                    $0.searchCards = $1
+                }
             )
         }
     }
 
+    /// One read of `key`, which stores each value it delivers with `store`
+    /// and then shows the key if every read has delivered.
+    private func subscribe<Value: Sendable>(
+        _ source: PulledValues<Value>,
+        to key: FollowedKey,
+        onError: @escaping @MainActor @Sendable (any Error) -> Void,
+        store: @escaping @MainActor (FollowedKey, Value) -> Void
+    ) -> ScreenSubscription<PulledValues<Value>> {
+        ScreenSubscription(
+            source,
+            onValue: { [weak self, weak key] value in
+                guard let self, let key, following === key else { return }
+                store(key, value)
+                show(key)
+            },
+            onError: onError
+        )
+    }
+
     private func show(_ key: FollowedKey) {
-        guard let runtime = key.runtime, let cards = key.cards else { return }
-        shown = CandidateIdentifyRead(runtime: runtime, cards: cards)
+        guard let runtime = key.runtime, let cards = key.cards,
+            let head = key.searchHead, let sources = key.searchSources,
+            let searchCards = key.searchCards
+        else { return }
+        shown = CandidateIdentifyRead(
+            runtime: runtime,
+            cards: cards,
+            search: CandidateSearchRead(
+                head: head,
+                sources: sources,
+                cards: searchCards
+            )
+        )
     }
 }
 
 // MARK: - Reader
 
 /// Draws `content` with what one key shows of identification: a run's
-/// identify state and the signals it last read, a running import's step, its
-/// typed search, and the match cards of the identify state. It follows the
-/// key's own two subscriptions, so it redraws only as that key changes; how
+/// identify state, a running import's step, the match cards of the identify
+/// state, and the key's search with the clues the form suggests. It follows
+/// the key's own five subscriptions, so it redraws only as that key changes; how
 /// far an import has got is not here but in the import percents' stream,
 /// which only a native bar reads.
 struct CandidateRuntimeReader<Content: View>: View {

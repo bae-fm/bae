@@ -335,6 +335,40 @@ pulled_read! {
 
 pulled_read! {
     #[cfg(desktop)]
+    /// The head of the search one candidate holds: its typed search while it
+    /// holds one, and the clues the form suggests.
+    CandidateSearchHeadSubscription:
+        LiveValues<bae_import::SearchHead> => crate::types::BridgeSearchHead,
+    converted by |head: bae_import::SearchHead| crate::types::BridgeSearchHead::from_core(head),
+    built by candidate_search_head
+}
+
+pulled_read! {
+    #[cfg(desktop)]
+    /// Each source's part of the typed search one candidate holds.
+    CandidateSearchSourcesSubscription:
+        LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>
+            => crate::types::BridgeSearchSources,
+    converted by |sources: Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>| {
+        crate::types::BridgeSearchSources::from_core(sources)
+    },
+    built by candidate_search_sources
+}
+
+pulled_read! {
+    #[cfg(desktop)]
+    /// The match cards of the typed search one candidate holds.
+    CandidateSearchCardsSubscription:
+        LiveValues<Vec<bae_identify::release_group::ReleaseGroup>>
+            => crate::types::BridgeSearchCards,
+    converted by |groups: Vec<bae_identify::release_group::ReleaseGroup>| {
+        crate::types::BridgeSearchCards::from_core(groups)
+    },
+    built by candidate_search_cards
+}
+
+pulled_read! {
+    #[cfg(desktop)]
     /// The match cards of the identify state one candidate's pane shows.
     CandidateCardsSubscription:
         LiveValues<bae_identify::MatchCards> => crate::types::BridgeCandidateCards,

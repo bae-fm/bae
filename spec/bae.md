@@ -1999,8 +1999,7 @@ they come:
 - the release this device imported from the candidate, with its album, or else
   the failure of the pane's last command and where the pane opens (Find online
   while identification runs for the candidate or its answer waits on the
-  person, the draft otherwise);
-- the signals identification settled on.
+  person, the draft otherwise).
 
 Each of the draft's seven reads returns nothing for a key the import list lists
 no candidate at, and, except the images read, nothing for a candidate this
@@ -2058,12 +2057,19 @@ matches spreads the same fragments, each handed the owners whose rows it reads,
 a candidate's content hash or an identify run: the candidate's identify state is
 one statement that chooses whose verdict the pane shows (the queue's, the run
 the candidate's standing names while it runs, the stored verdict, or none) and
-reads that verdict's state, the run's signals and the typed search from the
-fragments, and the candidate's match cards are a statement of their own at the
-same key that returns one row per pressing row, ordered by card, section and
-row, which Rust groups into cards and sections. The pane draws the state and
-the cards once both have answered for the key. The candidate's preparation reads
-its state from the same fragments.
+reads that verdict's state from the fragments, and the candidate's match cards
+are a statement of their own at the same key that returns one row per pressing
+row, ordered by card, section and row, which Rust groups into cards and
+sections. The candidate's typed search is three statements of their own at the
+same key: its head, which is one row for every key and holds the query, where
+the search stands as a whole and the clues the search form suggests (the
+signals the run reading the folder last read, else the signals stored for the
+candidate), and holds no query while the candidate has no typed search; one row
+for each source's part in the catalogs' order, with the number of releases the
+source returned; and one row per pressing row of its cards, which Rust groups
+as it does the match cards. The pane draws the key once all five of these
+reads have answered for it, and keeps drawing the previous key until then. The
+candidate's preparation reads its state from the same fragments.
 The candidate's preparation is one composed statement, given the candidate's
 content hash: its state, the release this device imported from its files, its
 draft from the same draft fragment, its cover with the bytes fetched for it and

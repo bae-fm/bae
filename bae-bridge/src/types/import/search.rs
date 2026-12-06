@@ -298,38 +298,73 @@ pub struct BridgeSourceSearchEntry {
     pub state: BridgeSourceSearch,
 }
 
-/// A candidate's typed search as its sources land. Mirrors
-/// `bae_import::CandidateSearch`.
+/// The head of a candidate's search: its typed search while it holds one, and
+/// the clues the search form suggests. Mirrors `bae_import::SearchHead`.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCandidateSearch {
+pub struct BridgeSearchHead {
+    /// `None` while the candidate holds no typed search.
+    pub typed: Option<BridgeTypedSearchHead>,
+    /// The text clues of the signals the run reading the folder last read,
+    /// else of the candidate's stored signals: the search form's
+    /// autocomplete pools. `None` while neither exists.
+    pub signals: Option<BridgeSignals>,
+}
+
+#[cfg(desktop)]
+impl BridgeSearchHead {
+    pub(crate) fn from_core(head: bae_import::SearchHead) -> Self {
+        let bae_import::SearchHead { typed, signals } = head;
+        Self {
+            typed: typed.map(BridgeTypedSearchHead::from_core),
+            signals: signals.map(BridgeSignals::from_core),
+        }
+    }
+}
+
+/// What a candidate's typed search asked and where it stands as a whole.
+/// Mirrors `bae_import::TypedSearchHead`.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeTypedSearchHead {
     /// What was asked — the line the result area heads itself with.
     pub query: BridgeSearchQuery,
     /// Why the barcode asked for names no product; `None` for a code, and for
     /// every other query.
     pub unusable_barcode: Option<BridgeUnusableBarcode>,
-    /// Each source's part, one entry per metadata source in core's order. A
-    /// surface iterates this; no source is the main one.
-    pub sources: Vec<BridgeSourceSearchEntry>,
-    /// Every settled source's results, folded into album cards.
-    pub groups: Vec<BridgeReleaseGroup>,
     /// Where the search stands as a whole.
     pub status: BridgeSearchStatus,
 }
 
 #[cfg(desktop)]
-impl BridgeCandidateSearch {
-    pub(crate) fn from_core(search: bae_import::CandidateSearch) -> Self {
+impl BridgeTypedSearchHead {
+    pub(crate) fn from_core(head: bae_import::TypedSearchHead) -> Self {
         #[expect(
             clippy::read_cutoff,
             reason = "a barcode's comparison key works on the characters of one text value; its shortest length is a property of barcodes, not a cutoff between two reads"
         )]
-        let unusable_barcode =
-            search.query.unusable_barcode().map(BridgeUnusableBarcode::from_core);
-        let bae_import::CandidateSearch { query, sources, groups, status } = search;
+        let unusable_barcode = head.query.unusable_barcode().map(BridgeUnusableBarcode::from_core);
+        let bae_import::TypedSearchHead { query, status } = head;
         Self {
             status: BridgeSearchStatus::from_core(status),
             unusable_barcode,
             query: BridgeSearchQuery::from_core(query),
+        }
+    }
+}
+
+/// Each source's part of a candidate's typed search, in core's order.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeSearchSources {
+    /// One entry per metadata source. A surface iterates this; no source is
+    /// the main one.
+    pub sources: Vec<BridgeSourceSearchEntry>,
+}
+
+#[cfg(desktop)]
+impl BridgeSearchSources {
+    pub(crate) fn from_core(
+        sources: Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>,
+    ) -> Self {
+        Self {
             sources: sources
                 .into_iter()
                 .map(|(source, state)| BridgeSourceSearchEntry {
@@ -337,7 +372,20 @@ impl BridgeCandidateSearch {
                     state: BridgeSourceSearch::from_core(state),
                 })
                 .collect(),
-            groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
         }
+    }
+}
+
+/// Every settled source's results of a candidate's typed search, folded into
+/// album cards.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeSearchCards {
+    pub groups: Vec<BridgeReleaseGroup>,
+}
+
+#[cfg(desktop)]
+impl BridgeSearchCards {
+    pub(crate) fn from_core(groups: Vec<bae_identify::release_group::ReleaseGroup>) -> Self {
+        Self { groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect() }
     }
 }

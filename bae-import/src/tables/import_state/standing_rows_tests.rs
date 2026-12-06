@@ -579,7 +579,7 @@ async fn an_entry_rewritten_with_other_files_ends_its_search() {
         .unwrap());
     let searched = |db: Store| async move {
         let tables = crate::tables::ImportTables::new(db);
-        tables.load_candidate_runtime(&pane_candidate_key()).await.unwrap().search
+        tables.load_candidate_search_for_test(&pane_candidate_key()).await
     };
     assert!(searched(db.clone()).await.is_some());
 

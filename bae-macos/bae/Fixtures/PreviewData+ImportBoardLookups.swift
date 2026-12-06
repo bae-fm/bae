@@ -194,7 +194,8 @@ extension PreviewData {
             cards: BridgeCandidateCards(
                 groups: [group],
                 agreements: lowTideHoursAgreements(lookup)
-            )
+            ),
+            search: searchRead()
         )
     }
 

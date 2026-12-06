@@ -21,7 +21,7 @@ struct ImportSearchState {
     let error: String?
     /// The typed search submitted for this candidate, as its providers land.
     /// `nil` before one is submitted and after it is cleared.
-    let search: BridgeCandidateSearch?
+    let search: TypedSearch?
     /// The release the person picked, while core reads it in full from the
     /// network. Its row shows which lookup core is waiting on.
     let loadingPick: LoadingPick?

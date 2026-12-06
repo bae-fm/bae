@@ -276,19 +276,17 @@ extension ImportSearchFlow {
             hasIdentifiedGroups: input.read?.runtime.hasGroups ?? false,
             identifiedAgreements: input.read?.cards.agreements ?? [:],
             error: candidate.error,
-            search: input.read?.runtime.inFlight?.search,
+            search: input.read?.search.typed,
             loadingPick: importStore.loadingPick(forKey: input.key),
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
             ),
             isImporting: isImporting(candidate),
-            // The signals the run in flight last read, feeding the form's
-            // suggestion pools and its scanning indicator: it knows more than
-            // the last stored answer does, and for a re-identify key — which
-            // has no row at all — it is the only answer.
-            signals: input.read?.runtime.inFlight?.signals
-                .map(Signals.init(bridge:))
-                ?? candidate.settledSignals,
+            // The signals the search head carries — the run's while one
+            // reads the folder, else the stored ones — feed the form's
+            // suggestion pools and its scanning indicator.
+            signals: input.read?.search.head.signals
+                .map(Signals.init(bridge:)),
             needsYou: candidate.live?.needsYou,
         )
     }

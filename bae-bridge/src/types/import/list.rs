@@ -275,8 +275,6 @@ pub struct BridgeImportCandidateHead {
     /// Where the candidate's import stands for the pane: the one running now,
     /// or what the last one left in the tables.
     pub import_status: Option<BridgeCandidateImportStatus>,
-    /// The signals identification settled on, or `None` before it has.
-    pub signals: Option<BridgeSignals>,
     pub stage: BridgeCandidateStage,
 }
 

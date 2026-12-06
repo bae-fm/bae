@@ -1,7 +1,7 @@
 //! Each key's [`CandidateRuntimeSnapshot`]: the import step the standings
 //! table records for the key, with the state of the run
 //! its runtime shows (the run the table names, or a library release's
-//! re-identify run), and its typed search, each read from its own table.
+//! re-identify run, each read from its own table.
 
 use super::stored_standing::{Admission, SaveFailure};
 use super::{CandidateRuntime, IdentificationStage, StoredRuntime};
@@ -21,11 +21,10 @@ pub(crate) fn compose(
         None => release_run(stored),
     };
     let import = stored.standing.import.as_ref().map(|import| ImportInFlight { step: import.step });
-    let search = stored.search.clone();
-    if identification.is_none() && import.is_none() && search.is_none() {
+    if identification.is_none() && import.is_none() {
         return None;
     }
-    Some(CandidateRuntimeSnapshot { identification, import, search })
+    Some(CandidateRuntimeSnapshot { identification, import })
 }
 
 /// A folder candidate's identification as the table holds it, with the
@@ -148,23 +147,12 @@ impl ImportPercentsWatch {
 /// Where a folder candidate's identification and import stand is read from
 /// the standings table, the only place it is held; the state a run published,
 /// a library release's re-identify run included, from the runs table beside
-/// it; the search from the search tables.
+/// it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CandidateRuntimeSnapshot {
     pub identification: Option<IdentificationRuntime>,
     /// The running import: claimed, preparing, or partway through a phase.
     pub import: Option<ImportInFlight>,
-    /// The typed search a person submitted for this candidate, as its sources
-    /// land. `None` before one is submitted and after the files it was of
-    /// change.
-    ///
-    /// It is stored rather than held by the pane because its sources land one
-    /// at a time and the pane is rebuilt from stored state: a value the pane
-    /// owned would be lost on every redraw, and lost outright if the person
-    /// looked at another candidate while a provider was still answering. Each
-    /// landing is a write to the rows this is read from, so what a surface
-    /// draws cannot disagree with what a landing wrote.
-    pub search: Option<crate::candidate_search::CandidateSearch>,
 }
 
 impl CandidateRuntimeSnapshot {
@@ -195,11 +183,6 @@ pub struct CandidateRuntimeView {
     pub has_cards: bool,
     /// The running import; `None` while none runs.
     pub import: Option<ImportInFlight>,
-    /// The typed search the person submitted; `None` before one is.
-    pub search: Option<crate::candidate_search::CandidateSearch>,
-    /// The signals the run the pane shows last read; `None` while no run
-    /// shows or extraction has not reported.
-    pub signals: Option<bae_identify::signals::Signals>,
 }
 
 /// The identify state a key's pane shows.

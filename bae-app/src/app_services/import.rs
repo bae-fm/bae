@@ -49,6 +49,9 @@ impl AppServices {
     delegate_sync!(import, subscribe_scanning_folders => subscribe_scanning_folders() -> bae_store::live_query::LiveValues<Vec<bae_import::ScanningFolder>>);
     delegate_sync!(import, subscribe_import_counts => subscribe_counts() -> bae_store::live_query::LiveValues<bae_import::ImportCounts>);
     delegate_sync!(import, subscribe_candidate_cards => subscribe_candidate_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_identify::MatchCards>);
+    delegate_sync!(import, subscribe_candidate_search_head => subscribe_candidate_search_head(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::SearchHead>);
+    delegate_sync!(import, subscribe_candidate_search_sources => subscribe_candidate_search_sources(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>);
+    delegate_sync!(import, subscribe_candidate_search_cards => subscribe_candidate_search_cards(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<Vec<bae_identify::release_group::ReleaseGroup>>);
     delegate_sync!(import, subscribe_candidate_runtime => subscribe_candidate_runtime(key: &bae_import::CandidateKey) -> bae_store::live_query::LiveValues<bae_import::CandidateRuntimeView>);
     delegate_sync!(import, new_catalog_apply_id => new_catalog_apply_id() -> bae_import::CatalogApplyId);
     delegate_sync!(import, catalog_apply_steps => catalog_apply_steps(id: bae_import::CatalogApplyId) -> bae_import::CatalogApplySteps);

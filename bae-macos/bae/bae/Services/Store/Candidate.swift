@@ -490,10 +490,4 @@ struct Candidate: Equatable, Identifiable {
     var releaseLink: BridgeReleaseLink? {
         draft.summary?.releaseLink
     }
-
-    /// The signals identification settled on for this candidate's files, as
-    /// its stored row carries them.
-    var settledSignals: Signals? {
-        head?.signals.map(Signals.init(bridge:))
-    }
 }

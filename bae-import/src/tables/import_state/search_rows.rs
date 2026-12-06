@@ -16,13 +16,11 @@
 //! search replaces it, and the table is emptied as the library opens.
 //! Its tables are `search_rows.sql`, which every device's library holds.
 
-use super::cards_read::groups_of;
-use super::column_list::JsonColumns;
 use super::layout::lay_out_search_on;
 use super::lookup_failure_columns::{failure_columns, failure_of};
 use super::match_rows::{store_match, MatchOwner, Written};
 use super::*;
-use crate::candidate_search::{CandidateSearch, SearchRun, SearchStatus, SourceSearch};
+use crate::candidate_search::{SearchRun, SearchStatus, SourceSearch};
 use crate::CandidateFiles;
 use bae_catalogs::album_links::AlbumLinks;
 use bae_catalogs::catalog::LookupCatalog;
@@ -46,12 +44,12 @@ pub(super) fn delete_every_search_on(sql: &WriteContext<'_>) -> Result<(), DbErr
 }
 
 /// A query as its row's columns: the mode, and the values that mode asks.
-struct QueryColumns<'a> {
-    mode: &'a str,
-    artist: Option<&'a str>,
-    album: Option<&'a str>,
-    catalog_number: Option<&'a str>,
-    barcode: Option<&'a str>,
+pub(super) struct QueryColumns<'a> {
+    pub(super) mode: &'a str,
+    pub(super) artist: Option<&'a str>,
+    pub(super) album: Option<&'a str>,
+    pub(super) catalog_number: Option<&'a str>,
+    pub(super) barcode: Option<&'a str>,
 }
 
 fn query_columns(query: &SearchQuery) -> QueryColumns<'_> {
@@ -71,7 +69,7 @@ fn query_columns(query: &SearchQuery) -> QueryColumns<'_> {
 }
 
 /// The query a search row's columns hold.
-fn query_of(columns: QueryColumns<'_>) -> Result<SearchQuery, DbError> {
+pub(super) fn query_of(columns: QueryColumns<'_>) -> Result<SearchQuery, DbError> {
     let QueryColumns { mode, artist, album, catalog_number, barcode } = columns;
     let value = |column: &str, value: Option<&str>| {
         value.map(str::to_owned).ok_or_else(|| {
@@ -134,17 +132,17 @@ fn landed_columns(outcome: &Result<Vec<MetadataResult>, Failure>) -> PartColumns
 /// One part as [`parts_column`] holds it: its row, and how many releases it
 /// returned.
 #[derive(serde::Deserialize)]
-struct StoredPart {
-    catalog: String,
-    state: String,
-    failure: Option<String>,
-    failure_status: Option<i64>,
-    error_detail: Option<String>,
-    found: i64,
+pub(super) struct StoredPart {
+    pub(super) catalog: String,
+    pub(super) state: String,
+    pub(super) failure: Option<String>,
+    pub(super) failure_status: Option<i64>,
+    pub(super) error_detail: Option<String>,
+    pub(super) found: i64,
 }
 
 /// The status a [`status_column`] holds.
-fn status_of(status: &str) -> Result<SearchStatus, DbError> {
+pub(super) fn status_of(status: &str) -> Result<SearchStatus, DbError> {
     Ok(match status {
         "searching" => SearchStatus::Searching,
         "found" => SearchStatus::Found,
@@ -156,7 +154,7 @@ fn status_of(status: &str) -> Result<SearchStatus, DbError> {
 
 impl StoredPart {
     /// The part and the catalog it is of.
-    fn part(self) -> Result<(LookupCatalog, SourceSearch), DbError> {
+    pub(super) fn part(self) -> Result<(LookupCatalog, SourceSearch), DbError> {
         let Self { catalog, state, failure, failure_status, error_detail, found } = self;
         let part = match state.as_str() {
             "off" => SourceSearch::Off,
@@ -185,25 +183,6 @@ impl StoredPart {
         };
         Ok((catalog_of(&catalog)?, part))
     }
-}
-
-/// The search the JSON object of a runtime read's search holds.
-pub(super) fn search_in(search: &JsonColumns) -> Result<CandidateSearch, DbError> {
-    let parts = search.get::<String>("parts")?;
-    let stored: Vec<StoredPart> = serde_json::from_str(&parts)
-        .map_err(|error| DbError::unreadable_json("a search's stored parts", &parts, error))?;
-    Ok(CandidateSearch {
-        query: query_of(QueryColumns {
-            mode: &search.get::<String>("mode")?,
-            artist: search.get::<Option<String>>("artist")?.as_deref(),
-            album: search.get::<Option<String>>("album")?.as_deref(),
-            catalog_number: search.get::<Option<String>>("catalog_number")?.as_deref(),
-            barcode: search.get::<Option<String>>("barcode")?.as_deref(),
-        })?,
-        sources: stored.into_iter().map(StoredPart::part).collect::<Result<_, _>>()?,
-        groups: groups_of(&search.get::<String>("cards")?)?,
-        status: status_of(&search.get::<String>("status")?)?,
-    })
 }
 
 /// A MusicBrainz result a pick read: what its documents state its album is on
@@ -753,77 +732,6 @@ impl ImportTables {
         .await;
     }
 }
-
-coven::fragment!(
-    RuntimeSearch with keys(candidate_key TEXT) {
-        search_key: crate::CandidateKey,
-        search: String
-    },
-    r#"
-    SELECT typed.candidate_key AS search_key, (
-            json_object('mode', typed.mode, 'artist', typed.artist, 'album', typed.album,
-                'catalog_number', typed.catalog_number, 'barcode', typed.barcode, 'cards',(SELECT cards.cards FROM @crate::tables::import_state::cards_fragment::Cards(members: (
-                        SELECT ROW_NUMBER() OVER (ORDER BY part.position, found.position) - 1 AS
-                            ord, found.card, found.pressing, found.record_order, found.section,
-                            found.row_order, 'returned' AS kind, found.source, found.release_id,
-                            0 AS a_disc_id, 0 AS a_barcode, 0 AS a_catalog, 0 AS a_label, 0 AS
-                            a_year, 0 AS a_country, 0 AS a_title, 0 AS a_person, NULL AS
-                            named_note,(EXISTS(
-                        SELECT 1
-                        FROM import_candidate_release_link AS release_link
-                            WHERE release_link.content_hash =(
-                            SELECT asked.content_hash
-                            FROM import_candidate_search AS asked
-                            WHERE asked.search_run = found.search_run
-                        ) AND release_link.kind = 'pressing' AND release_link.source =
-                            found.source AND release_link.release_id = found.release_id
-                        )) AS chosen, 0 AS pick_being_read
-                    FROM import_candidate_match AS found
-                    JOIN import_candidate_search_source AS part ON part.search_run =
-                        found.search_run AND part.catalog = found.source
-                    WHERE found.search_run = typed.search_run
-                ), records: (
-                        SELECT ROW_NUMBER() OVER (ORDER BY part.position, found.position) - 1 AS
-                            ord, json(@crate::tables::import_state::match_record::MatchRecord(parent: found)) AS record
-                    FROM import_candidate_match AS found
-                    JOIN import_candidate_search_source AS part ON part.search_run =
-                        found.search_run AND part.catalog = found.source
-                    WHERE found.search_run = typed.search_run
-                ), card_list: (
-                        SELECT l.list
-                        FROM import_candidate_card_list AS l
-                        WHERE l.search_run = typed.search_run
-                    )) AS cards), 'parts',(
-                SELECT json_group_array(json_object('catalog', part.catalog, 'state',
-                    part.state, 'failure', part.failure, 'failure_status', part.failure_status,
-                    'error_detail', part.error_detail, 'found',(
-                SELECT COUNT(*)
-                FROM import_candidate_match AS found
-                WHERE found.search_run = part.search_run AND found.source = part.catalog
-            )) ORDER BY part.position)
-            FROM import_candidate_search_source AS part
-            WHERE part.search_run = typed.search_run
-            ), 'status', CASE WHEN EXISTS (
-            SELECT 1
-            FROM import_candidate_search_source AS part
-            WHERE part.search_run = typed.search_run AND part.state = 'searching'
-            ) THEN 'searching' WHEN EXISTS (
-            SELECT 1
-            FROM import_candidate_search_source AS part
-            WHERE part.search_run = typed.search_run AND part.state = 'failed'
-            ) THEN 'failed' WHEN EXISTS (
-            SELECT 1
-            FROM import_candidate_search_source AS part
-            WHERE part.search_run = typed.search_run AND part.state = 'done'
-            ) AND NOT EXISTS (
-            SELECT 1
-            FROM import_candidate_match AS found
-            WHERE found.search_run = typed.search_run
-        ) THEN 'no_matches' ELSE 'found' END)
-    ) AS search
-    FROM keys
-    JOIN import_candidate_search AS typed ON typed.candidate_key = keys.candidate_key
-"#);
 
 #[cfg(test)]
 #[path = "search_rows_tests.rs"]

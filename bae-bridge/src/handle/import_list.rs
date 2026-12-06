@@ -49,6 +49,42 @@ impl AppHandle {
         )
     }
 
+    /// The head of the typed search one candidate holds, now and as it
+    /// changes.
+    pub fn subscribe_candidate_search_head(
+        &self,
+        candidate_key: Vec<u8>,
+    ) -> std::sync::Arc<crate::CandidateSearchHeadSubscription> {
+        crate::screens::candidate_search_head(
+            self.services.subscribe_candidate_search_head(&candidate_key.into()),
+            self.runtime.clone(),
+        )
+    }
+
+    /// Each source's part of the typed search one candidate holds, now and as
+    /// it changes.
+    pub fn subscribe_candidate_search_sources(
+        &self,
+        candidate_key: Vec<u8>,
+    ) -> std::sync::Arc<crate::CandidateSearchSourcesSubscription> {
+        crate::screens::candidate_search_sources(
+            self.services.subscribe_candidate_search_sources(&candidate_key.into()),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The match cards of the typed search one candidate holds, now and as
+    /// they change.
+    pub fn subscribe_candidate_search_cards(
+        &self,
+        candidate_key: Vec<u8>,
+    ) -> std::sync::Arc<crate::CandidateSearchCardsSubscription> {
+        crate::screens::candidate_search_cards(
+            self.services.subscribe_candidate_search_cards(&candidate_key.into()),
+            self.runtime.clone(),
+        )
+    }
+
     /// What one candidate has in flight — a run's identify state and the
     /// signals it last read, a running import's step, its typed search — now
     /// and as it changes; `None` while nothing is.

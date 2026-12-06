@@ -458,11 +458,10 @@ async fn every_key_read_together_holds_what_it_holds_alone() {
     let folder = of(&key).unwrap();
     assert!(folder.run.is_none());
     assert!(folder.standing.identification.is_some());
-    assert_eq!(folder.search.as_ref(), Some(&typed_search()));
+    assert_eq!(tables.load_candidate_search_for_test(&key).await, Some(typed_search()));
 
     let two = of(&first).unwrap();
     assert_eq!(two.run, Some((run(2), published(search_waiting()))));
-    assert!(two.search.is_none());
 
     let one = of(&second).unwrap();
     assert_eq!(one.run, Some((run(3), published(search_waiting()))));
@@ -470,7 +469,6 @@ async fn every_key_read_together_holds_what_it_holds_alone() {
     let search_only = of(&third).unwrap();
     assert!(search_only.run.is_none());
     assert!(search_only.standing.identification.is_none());
-    assert_eq!(search_only.search.as_ref(), Some(&typed_search()));
 
     for key in &keys {
         assert_eq!(of(key).unwrap(), &tables.load_candidate_runtime(key).await.unwrap());

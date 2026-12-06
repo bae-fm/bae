@@ -136,17 +136,11 @@ impl crate::types::BridgeInvalidCandidateFiles {
 
 impl crate::types::BridgeCandidateRuntimeSnapshot {
     pub(crate) fn from_core(view: bae_import::CandidateRuntimeView) -> Self {
-        let bae_import::CandidateRuntimeView { identify_state, has_cards, import, search, signals } =
-            view;
+        let bae_import::CandidateRuntimeView { identify_state, has_cards, import } = view;
         // A failed write, and whether an Import was asked of the answer,
         // reach the UI through the row's live state.
-        let in_flight = (import.is_some() || search.is_some() || signals.is_some()).then(|| {
-            crate::types::BridgeCandidateInFlight {
-                import: import.map(crate::types::BridgeImportInFlight::from_core),
-                search: search.map(crate::types::BridgeCandidateSearch::from_core),
-                signals: signals
-                    .map(|signals| crate::types::BridgeSignals::from_core(signals.pane.text)),
-            }
+        let in_flight = import.map(|import| crate::types::BridgeCandidateInFlight {
+            import: Some(crate::types::BridgeImportInFlight::from_core(import)),
         });
         Self {
             identify_state: crate::types::BridgeShownIdentifyState::from_core(identify_state),
@@ -694,10 +688,9 @@ impl crate::types::BridgeImportCandidateHead {
             placement,
             live,
             import_status,
-            signals,
+            not_cd_rate,
             stage,
         } = head;
-        let rate = signals.as_ref().and_then(|signals| signals.origin.not_cd_rate);
         Self {
             candidate: crate::types::BridgeFolderCandidate::from_core(
                 candidate,
@@ -706,10 +699,12 @@ impl crate::types::BridgeImportCandidateHead {
             ),
             part_count,
             actionable,
-            placement: crate::types::BridgeCandidatePanePlacement::from_core(placement, rate),
+            placement: crate::types::BridgeCandidatePanePlacement::from_core(
+                placement,
+                not_cd_rate,
+            ),
             live: crate::types::BridgeCandidateLiveState::from_core(live),
             import_status: import_status.map(crate::types::BridgeCandidateImportStatus::from_core),
-            signals: signals.map(|signals| crate::types::BridgeSignals::from_core(signals.text)),
             stage: crate::types::BridgeCandidateStage::from_core(stage),
         }
     }

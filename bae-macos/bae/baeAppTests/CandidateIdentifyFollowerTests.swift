@@ -29,10 +29,20 @@ private final class Feed<Value: Sendable>: @unchecked Sendable {
     }
 }
 
-/// The two reads of one key.
+/// The five reads of one key.
 private struct KeyFeeds {
     let runtime = Feed<BridgeCandidateRuntimeSnapshot>()
     let cards = Feed<BridgeCandidateCards>()
+    let searchHead = Feed<BridgeSearchHead>()
+    let searchSources = Feed<BridgeSearchSources>()
+    let searchCards = Feed<BridgeSearchCards>()
+
+    /// A key's three search reads answer: it holds no typed search.
+    func sendNoSearch() {
+        searchHead.send(BridgeSearchHead(typed: nil, signals: nil))
+        searchSources.send(BridgeSearchSources(sources: []))
+        searchCards.send(BridgeSearchCards(groups: []))
+    }
 }
 
 private func runtime(
@@ -68,13 +78,16 @@ struct CandidateIdentifyFollowerTests {
     {
         CandidateIdentifyOpening(
             runtime: { feeds[$0]?.runtime.values },
-            cards: { feeds[$0]?.cards.values }
+            cards: { feeds[$0]?.cards.values },
+            searchHead: { feeds[$0]?.searchHead.values },
+            searchSources: { feeds[$0]?.searchSources.values },
+            searchCards: { feeds[$0]?.searchCards.values }
         )
     }
 
-    /// A key's section draws once both of its reads have answered.
+    /// A key's section draws once all five of its reads have answered.
     @Test
-    func aKeyShowsOnceBothReadsAnswered() async throws {
+    func aKeyShowsOnceAllReadsAnswered() async throws {
         let a = KeyFeeds()
         let follower = CandidateIdentifyFollower()
         follower.follow(
@@ -89,14 +102,15 @@ struct CandidateIdentifyFollowerTests {
         #expect(follower.shown == nil)
 
         a.cards.send(cards())
+        a.sendNoSearch()
         try await Wait.until("the key to show") { follower.shown != nil }
     }
 
     /// Following another key keeps drawing the previous key's values until
-    /// both reads of the new key have answered; after that each part redraws
+    /// all reads of the new key have answered; after that each part redraws
     /// on its own read's values.
     @Test
-    func aNewKeyReplacesTheShownOneOnlyOnceBothReadsAnswered() async throws {
+    func aNewKeyReplacesTheShownOneOnlyOnceAllReadsAnswered() async throws {
         let a = KeyFeeds()
         let b = KeyFeeds()
         let feeds = [keyA: a, keyB: b]
@@ -104,6 +118,7 @@ struct CandidateIdentifyFollowerTests {
         follower.follow(key: keyA, opening: opening(feeds), onError: { _ in })
         a.runtime.send(runtime(.idle))
         a.cards.send(cards())
+        a.sendNoSearch()
         try await Wait.until("the first key to show") { follower.shown != nil }
         #expect(trackCount(follower.shown) == nil)
 
@@ -118,6 +133,7 @@ struct CandidateIdentifyFollowerTests {
         )
 
         b.cards.send(cards())
+        b.sendNoSearch()
         try await Wait.until("the new key to show") {
             trackCount(follower.shown) == 7
         }

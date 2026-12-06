@@ -716,7 +716,7 @@ extension PreviewData {
     static func notFoundRuntime(
         _ found: NotFoundFolder,
         providers: [BridgeLookupCatalog],
-        search: BridgeCandidateSearch? = nil
+        search: TypedSearch? = nil
     ) -> CandidateIdentifyRead {
         CandidateIdentifyRead(
             runtime: BridgeCandidateRuntimeSnapshot(
@@ -726,15 +726,10 @@ extension PreviewData {
                     )
                 ),
                 hasGroups: false,
-                inFlight: search.map {
-                    BridgeCandidateInFlight(
-                        import: nil,
-                        search: $0,
-                        signals: nil
-                    )
-                }
+                inFlight: nil
             ),
-            cards: BridgeCandidateCards(groups: [], agreements: [:])
+            cards: BridgeCandidateCards(groups: [], agreements: [:]),
+            search: searchRead(search)
         )
     }
 
@@ -848,16 +843,21 @@ extension PreviewData {
 
     /// Copper Sky's typed search, as the sources answer it: MusicBrainz has
     /// its album in two pressings, and Discogs has not answered.
-    static func copperSkySearch() throws -> BridgeCandidateSearch {
-        BridgeCandidateSearch(
-            query: .general(artist: copperSky.artist, album: copperSky.album),
-            unusableBarcode: nil,
+    static func copperSkySearch() throws -> TypedSearch {
+        TypedSearch(
+            head: BridgeTypedSearchHead(
+                query: .general(
+                    artist: copperSky.artist,
+                    album: copperSky.album
+                ),
+                unusableBarcode: nil,
+                status: .searching
+            ),
             sources: searchSources(
                 musicbrainz: .done(count: 2),
                 discogs: .searching
             ),
-            groups: [try copperSkyGroup()],
-            status: .searching
+            groups: [try copperSkyGroup()]
         )
     }
 

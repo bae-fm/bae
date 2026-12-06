@@ -291,6 +291,46 @@ impl ImportServiceHandle {
         )
     }
 
+    /// The head of `key`'s typed search: the first value at once, then a
+    /// value after each write that changes it. Closing the library ends it.
+    pub fn subscribe_candidate_search_head(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<crate::SearchHead> {
+        bae_store::live_query::LiveValues::new(
+            self.services.tables.subscribe_candidate_search_head(key),
+            self.services.closing.child_token(),
+            self.bugs(),
+        )
+    }
+
+    /// Each catalog's part of `key`'s typed search, in the catalogs' order,
+    /// as the head's.
+    pub fn subscribe_candidate_search_sources(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<
+        Vec<(bae_catalogs::catalog::LookupCatalog, crate::SourceSearch)>,
+    > {
+        bae_store::live_query::LiveValues::new(
+            self.services.tables.subscribe_candidate_search_sources(key),
+            self.services.closing.child_token(),
+            self.bugs(),
+        )
+    }
+
+    /// The match cards of `key`'s typed search, as the head's.
+    pub fn subscribe_candidate_search_cards(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_identify::release_group::ReleaseGroup>> {
+        bae_store::live_query::LiveValues::new(
+            self.services.tables.subscribe_candidate_search_cards(key),
+            self.services.closing.child_token(),
+            self.bugs(),
+        )
+    }
+
     /// One candidate as the pane reads it, once, with its standing among
     /// the candidates.
     #[cfg(any(test, feature = "test-utils"))]

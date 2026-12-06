@@ -17,7 +17,7 @@ struct FindOnlineSearchingTests {
         #expect(try await spinners(PreviewData.manualSearchRun) == 0)
     }
 
-    private func spinners(_ search: BridgeCandidateSearch) async throws -> Int {
+    private func spinners(_ search: TypedSearch) async throws -> Int {
         let size = NSSize(width: 660, height: 460)
         return try await AppHostedWindow.with(
             FindOnlineSearchResults(

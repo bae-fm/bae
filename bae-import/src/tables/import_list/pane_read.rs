@@ -55,7 +55,7 @@ coven::fragment!(
 coven::fragment!(
     PaneHeadRows with keys(candidate_key BLOB),
     r#"
-    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*, signals.*, stated.*,
+    SELECT listed.*, scan.*, grouping.*, standing.*, imported.*, rate.*, stated.*,
            failure.*, pane_failure.*
     FROM keys
     JOIN @crate::tables::import_list::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
@@ -70,11 +70,11 @@ coven::fragment!(
         keys: (SELECT * FROM keys)) AS imported ON imported.imported_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::current_owner::CurrentOwner(
         keys: (SELECT * FROM keys)) AS owner ON owner.owner_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::state_fragments::Signals(
+    LEFT JOIN @crate::tables::import_state::state_fragments::NotCdRate(
         owner: (SELECT owner.content_hash, owner.identify_run
             FROM @crate::tables::import_state::current_owner::CurrentOwner(
                 keys: (SELECT * FROM keys)) AS owner))
-        AS signals ON signals.owner_row = owner.content_hash
+        AS rate ON rate.rate_owner_row = owner.content_hash
     LEFT JOIN @crate::tables::import_list::pane_read::PaneStated(keys: (SELECT * FROM keys))
         AS stated ON stated.stated_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Failure(keys: (SELECT * FROM keys))

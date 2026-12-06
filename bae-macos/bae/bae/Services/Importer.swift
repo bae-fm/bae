@@ -39,6 +39,15 @@ private struct ImportOperations: Sendable {
     /// `nil` where no bridge is behind the importer: a shot or a test.
     let subscribeCandidateCards: @Sendable (Data) -> CandidateCardsSubscription?
     /// `nil` where no bridge is behind the importer: a shot or a test.
+    let subscribeCandidateSearchHead:
+        @Sendable (Data) -> CandidateSearchHeadSubscription?
+    /// `nil` where no bridge is behind the importer: a shot or a test.
+    let subscribeCandidateSearchSources:
+        @Sendable (Data) -> CandidateSearchSourcesSubscription?
+    /// `nil` where no bridge is behind the importer: a shot or a test.
+    let subscribeCandidateSearchCards:
+        @Sendable (Data) -> CandidateSearchCardsSubscription?
+    /// `nil` where no bridge is behind the importer: a shot or a test.
     let folderImages: @Sendable () -> FolderImagesQuery?
     let coverGallery:
         @Sendable () -> KeyedDetailQuery<
@@ -169,6 +178,15 @@ extension ImportOperations {
             },
             subscribeCandidateCards: {
                 handle.subscribeCandidateCards(candidateKey: $0)
+            },
+            subscribeCandidateSearchHead: {
+                handle.subscribeCandidateSearchHead(candidateKey: $0)
+            },
+            subscribeCandidateSearchSources: {
+                handle.subscribeCandidateSearchSources(candidateKey: $0)
+            },
+            subscribeCandidateSearchCards: {
+                handle.subscribeCandidateSearchCards(candidateKey: $0)
             },
             folderImages: {
                 FolderImagesQuery(handle.subscribeFolderImages())
@@ -350,6 +368,19 @@ final class Importer: Sendable, Observable {
             @escaping @Sendable (Data) -> CandidateCardsSubscription? = {
                 _ in nil
             },
+        subscribeCandidateSearchHead:
+            @escaping @Sendable (Data) -> CandidateSearchHeadSubscription? = {
+                _ in nil
+            },
+        subscribeCandidateSearchSources:
+            @escaping @Sendable (Data) -> CandidateSearchSourcesSubscription? =
+            {
+                _ in nil
+            },
+        subscribeCandidateSearchCards:
+            @escaping @Sendable (Data) -> CandidateSearchCardsSubscription? = {
+                _ in nil
+            },
         folderImages: @escaping @Sendable () -> FolderImagesQuery? = { nil },
         coverGallery:
             @escaping @Sendable () -> KeyedDetailQuery<
@@ -440,6 +471,9 @@ final class Importer: Sendable, Observable {
             retryCandidateSearch: retryCandidateSearch,
             subscribeCandidateRuntime: subscribeCandidateRuntime,
             subscribeCandidateCards: subscribeCandidateCards,
+            subscribeCandidateSearchHead: subscribeCandidateSearchHead,
+            subscribeCandidateSearchSources: subscribeCandidateSearchSources,
+            subscribeCandidateSearchCards: subscribeCandidateSearchCards,
             folderImages: folderImages,
             coverGallery: coverGallery,
             editCandidateLookupChoices: editCandidateLookupChoices,
@@ -797,5 +831,29 @@ extension Importer {
     /// a screen to pull; `nil` where no bridge is behind the importer.
     func subscribeCandidateCards(_ key: Data) -> CandidateCardsSubscription? {
         operations.subscribeCandidateCards(key)
+    }
+
+    /// The head of the search one candidate holds, for a screen to pull; `nil` where no bridge is behind
+    /// the importer.
+    func subscribeCandidateSearchHead(_ key: Data)
+        -> CandidateSearchHeadSubscription?
+    {
+        operations.subscribeCandidateSearchHead(key)
+    }
+
+    /// Each source's part of the typed search one candidate holds, for a screen to pull; `nil` where no bridge is behind
+    /// the importer.
+    func subscribeCandidateSearchSources(_ key: Data)
+        -> CandidateSearchSourcesSubscription?
+    {
+        operations.subscribeCandidateSearchSources(key)
+    }
+
+    /// The match cards of the typed search one candidate holds, for a screen to pull; `nil` where no bridge is behind
+    /// the importer.
+    func subscribeCandidateSearchCards(_ key: Data)
+        -> CandidateSearchCardsSubscription?
+    {
+        operations.subscribeCandidateSearchCards(key)
     }
 }

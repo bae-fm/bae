@@ -275,7 +275,7 @@ pub use candidate_runtime::{
     CandidateRuntimeChange, CandidateRuntimeChanges, IdentificationCounts,
 };
 #[cfg(desktop)]
-pub use candidate_search::{CandidateSearch, SearchStatus, SourceSearch};
+pub use candidate_search::{SearchHead, SearchStatus, SourceSearch, TypedSearchHead};
 #[cfg(desktop)]
 pub use catalog_sessions::{CatalogSessionError, CatalogSessions, DiscogsKeyError};
 #[cfg(desktop)]

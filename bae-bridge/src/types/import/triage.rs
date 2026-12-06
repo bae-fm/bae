@@ -176,20 +176,11 @@ pub struct BridgeCandidateRuntimeSnapshot {
     pub in_flight: Option<BridgeCandidateInFlight>,
 }
 
-/// The work running for one candidate: an import, a typed search, and the
-/// signals a running identification last read. Any of them may be absent
-/// while another runs, or while the candidate only waits on the
-/// identification queue.
+/// The work running for one candidate: an import. It is absent while the
+/// candidate only waits on the identification queue.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCandidateInFlight {
     pub import: Option<BridgeImportInFlight>,
-    /// The typed search submitted for this candidate, as its sources answer.
-    pub search: Option<BridgeCandidateSearch>,
-    /// The signals the run in flight, or the answer bae is writing, last
-    /// read: the search form's autocomplete pools while a run reads the
-    /// folder. `None` while no run reads it, and the form reads the
-    /// candidate's stored signals.
-    pub signals: Option<BridgeSignals>,
 }
 
 /// The identify state a candidate's pane shows.

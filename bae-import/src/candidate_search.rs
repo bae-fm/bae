@@ -22,9 +22,11 @@
 //! decides where the search stands. The driver that runs the lookups is
 //! [`crate::ImportServiceHandle::start_candidate_search`].
 
+#[cfg(test)]
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::SearchQuery;
 use bae_catalogs::Failure;
+#[cfg(test)]
 use bae_identify::release_group::ReleaseGroup;
 
 /// The run a stored search is on: what each catalog's answer names to land
@@ -81,19 +83,31 @@ pub enum SearchStatus {
     Failed,
 }
 
-/// A candidate's typed search as its rows read: the query, each source's
-/// part of it, the album cards of every release a source returned, and where
-/// the search stands as a whole.
+/// What a candidate's typed search asked and where it stands as a whole.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TypedSearchHead {
+    pub query: SearchQuery,
+    pub status: SearchStatus,
+}
+
+/// The head of a candidate's search as its rows read: the typed search, while
+/// it holds one, and the clues the search form suggests, which exist before
+/// anything is typed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SearchHead {
+    /// `None` while the candidate holds no typed search.
+    pub typed: Option<TypedSearchHead>,
+    /// The text clues of the signals the run reading the folder last read,
+    /// else of the candidate's stored signals; `None` while neither exists.
+    pub signals: Option<bae_identify::signals::TextSignal>,
+}
+
+/// A candidate's typed search with its three reads put together, for a test.
+#[cfg(test)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CandidateSearch {
     pub query: SearchQuery,
-    /// Each catalog's part of this search, one entry per
-    /// [`LookupCatalog`], in that order. Neither is the main one: a
-    /// surface iterates this.
     pub sources: Vec<(LookupCatalog, SourceSearch)>,
-    /// Every settled source's results as album cards, the cards the search's
-    /// own write stored: a card gains a second source's rows the moment that
-    /// source answers.
     pub groups: Vec<ReleaseGroup>,
     pub status: SearchStatus,
 }

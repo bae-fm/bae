@@ -9,7 +9,7 @@
 //! statement also reads, for each row, whether the library holds the row's
 //! lead release as a pressing. The
 //! statement returns the cards as nested JSON, each record the release itself
-//! as [`match_record_sql`] holds it, and [`groups_of`] reads that JSON into
+//! as [`match_record_sql`] holds it, and [`groups_from`] reads that JSON into
 //! the cards.
 
 use super::match_record::StoredRecord;
@@ -149,13 +149,20 @@ fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, D
 pub(crate) fn candidate_cards_of(
     rows: Vec<super::identify_state_rows::CandidateCardRowsRow>,
 ) -> Result<bae_identify::MatchCards, DbError> {
+    match_cards_of(rows.into_iter().map(|row| row.cards.rows))
+}
+
+/// The cards the rows of a card rows fragment hold, which list each pressing
+/// row in the order the pane draws them.
+pub(crate) fn match_cards_of(
+    rows: impl IntoIterator<Item = super::cards_fragment::CardRows>,
+) -> Result<bae_identify::MatchCards, DbError> {
     fn json<T: serde::de::DeserializeOwned>(what: &str, value: &str) -> Result<T, DbError> {
         serde_json::from_str(value).map_err(|error| DbError::unreadable_json(what, value, error))
     }
     let mut cards: Vec<StoredCard> = Vec::new();
     let mut last: Option<(i64, i64)> = None;
     for row in rows {
-        let row = row.cards.rows;
         let place = (row.card_number, row.section_number);
         let new_card = last.is_none_or(|(card, _)| card != row.card_number);
         if new_card {
@@ -424,13 +431,6 @@ fn statements_of(stored: Vec<StoredStatement>) -> Result<Statements, DbError> {
         }
     }
     Ok(statements)
-}
-
-/// The cards of a list that [`cards_sql`] answered.
-pub(super) fn groups_of(json: &str) -> Result<Vec<ReleaseGroup>, DbError> {
-    let cards: Vec<StoredCard> = serde_json::from_str(json)
-        .map_err(|error| DbError::unreadable_json("a list's stored cards", json, error))?;
-    groups_from(cards)
 }
 
 /// The cards of a list that [`cards_sql`] answered, already read from their

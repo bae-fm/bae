@@ -277,6 +277,21 @@ coven::fragment!(
     SELECT * FROM statement
 "#);
 
+// The rate at which the owner's audio rules out being a CD rip, which the
+// pane places a candidate by; no row while the owner has no signals.
+coven::fragment!(
+    NotCdRate with owner(content_hash TEXT, identify_run INTEGER) {
+        rate_owner_row: String,
+        head_not_cd_rate: Option<u32>
+    },
+    r#"
+    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS rate_owner_row,
+        signals.not_cd_rate AS head_not_cd_rate
+    FROM owner
+    JOIN import_candidate_signals AS signals ON signals.content_hash IS owner.content_hash AND
+        signals.identify_run IS owner.identify_run
+"#);
+
 coven::fragment!(
     StateRow with owner(content_hash TEXT, identify_run INTEGER) {
         owner_row: String,

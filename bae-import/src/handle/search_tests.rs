@@ -32,25 +32,21 @@ async fn an_answer_that_cannot_be_saved_fails_its_source() {
         .unwrap();
 
     fixture
-        .await_runtime(&key, |runtime| {
-            runtime.search.as_ref().is_some_and(|search| {
-                matches!(
-                    search.source(LookupCatalog::MusicBrainz),
-                    Some(crate::SourceSearch::Failed(bae_catalogs::Failure::Internal(failure)))
-                        if failure.detail.contains("the disk is full")
-                )
+        .await_search_sources(&key, |parts| {
+            parts.iter().any(|(catalog, part)| {
+                *catalog == LookupCatalog::MusicBrainz
+                    && matches!(part, crate::SourceSearch::Failed(bae_catalogs::Failure::Internal(failure))
+                        if failure.detail.contains("the disk is full"))
             })
         })
         .await;
 }
 
-/// Returns each row of the runtime's typed search as its lead release's ID and
+/// Returns each row of the typed search's cards as its lead release's ID and
 /// whether bae linked the candidate to that row.
-fn chosen_rows(runtime: &crate::CandidateRuntimeSnapshot) -> Vec<(String, bool)> {
-    let mut rows: Vec<(String, bool)> = runtime
-        .search
+fn chosen_rows(groups: &[bae_identify::release_group::ReleaseGroup]) -> Vec<(String, bool)> {
+    let mut rows: Vec<(String, bool)> = groups
         .iter()
-        .flat_map(|search| &search.groups)
         .flat_map(bae_identify::release_group::ReleaseGroup::pressings)
         .map(|pressing| (pressing.lead().release_id.clone(), pressing.choice().chosen))
         .collect();
@@ -95,7 +91,7 @@ async fn the_row_holding_the_linked_release_reads_as_chosen() {
         .unwrap();
     let rows =
         |picked: bool| vec![("mb-other".to_string(), false), ("mb-picked".to_string(), picked)];
-    fixture.await_runtime(&key, |runtime| chosen_rows(runtime) == rows(false)).await;
+    fixture.await_search_cards(&key, |groups| chosen_rows(groups) == rows(false)).await;
 
     fixture
         .import
@@ -112,5 +108,5 @@ async fn the_row_holding_the_linked_release_reads_as_chosen() {
         )
         .await
         .unwrap();
-    fixture.await_runtime(&key, |runtime| chosen_rows(runtime) == rows(true)).await;
+    fixture.await_search_cards(&key, |groups| chosen_rows(groups) == rows(true)).await;
 }

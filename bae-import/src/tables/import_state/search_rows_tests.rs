@@ -3,7 +3,7 @@
 //! a picked release's documents joining it.
 
 use super::*;
-use crate::candidate_search::{SearchStatus, SourceSearch};
+use crate::candidate_search::{CandidateSearch, SearchStatus, SourceSearch};
 use crate::tables::import_state::tests::{pane_candidate_key, stored_pane_candidate};
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::MetadataRef;
@@ -44,7 +44,7 @@ pub(crate) async fn search_of(
     tables: &ImportTables,
     key: &CandidateKey,
 ) -> Option<CandidateSearch> {
-    tables.load_candidate_runtime(key).await.unwrap().search
+    tables.load_candidate_search_for_test(key).await
 }
 
 /// Whether `run` is the run `key`'s search is on.
@@ -166,6 +166,88 @@ async fn two_landings_on_one_run_both_stand() {
     };
     assert_eq!(ids(returned(&tables, run, LookupCatalog::MusicBrainz).await), ["mb-1", "mb-2"]);
     assert_eq!(ids(returned(&tables, run, LookupCatalog::Discogs).await), ["dg-1"]);
+}
+
+/// The search head is one row for every key: it holds no typed search before
+/// one starts, so the form still has its place for the clues, and holds the
+/// query and its status once it does.
+#[tokio::test]
+async fn the_search_head_exists_before_a_search_starts() {
+    let (tables, key, _tmp) = scanned().await;
+    let mut head = tables.subscribe_candidate_search_head(&key);
+    let before = next_of(&mut head, "the head before a search").await;
+    assert_eq!(before.typed, None);
+
+    started_search(&tables, &key).await;
+
+    let after = next_of(&mut head, "the head after a search starts").await;
+    let typed = after.typed.expect("the head holds the typed search");
+    assert_eq!(typed.query, search_query());
+    assert_eq!(typed.status, SearchStatus::Searching);
+}
+
+/// The next value `query` delivers; the test fails with a message if none
+/// comes within the guard.
+async fn next_of<T: Clone + PartialEq + Send + 'static>(
+    query: &mut coven::LiveQuery<T, bae_store::DbError>,
+    what: &str,
+) -> T {
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, query.next_inline())
+        .await
+        .unwrap_or_else(|_| panic!("{what}: no value was delivered"))
+        .expect("the query stays open")
+        .expect("the query reads")
+}
+
+/// One source's answer reruns the read of that source's part and the cards
+/// read, and no other read of the key: the identify state read, which the
+/// typed search does not enter, delivers nothing for it.
+#[tokio::test]
+async fn one_source_s_answer_reruns_its_part_and_the_cards_only() {
+    let (tables, key, _tmp) = scanned().await;
+    let run = started_search(&tables, &key).await;
+    let mut state = tables.subscribe_candidate_runtime(&key);
+    let mut sources = tables.subscribe_candidate_search_sources(&key);
+    let mut cards = tables.subscribe_candidate_search_cards(&key);
+    next_of(&mut state, "the identify state's first value").await;
+    let waiting = next_of(&mut sources, "the sources' first value").await;
+    assert!(waiting.iter().all(|(_, part)| *part == SourceSearch::Searching));
+    assert!(next_of(&mut cards, "the cards' first value").await.is_empty());
+
+    assert!(
+        land(
+            &tables,
+            run,
+            LookupCatalog::MusicBrainz,
+            Ok(vec![search_result(LookupCatalog::MusicBrainz, "mb-1")]),
+        )
+        .await
+    );
+
+    let answered = next_of(&mut sources, "the sources after the answer").await;
+    assert_eq!(
+        answered.iter().find(|(catalog, _)| *catalog == LookupCatalog::MusicBrainz).map(|(_, p)| p),
+        Some(&SourceSearch::Done { found: 1 }),
+    );
+    assert_eq!(
+        answered
+            .iter()
+            .find(|(catalog, _)| *catalog == LookupCatalog::Discogs)
+            .map(|(_, part)| part),
+        Some(&SourceSearch::Searching),
+        "the other source's part still waits"
+    );
+    let found = next_of(&mut cards, "the cards after the answer").await;
+    assert_eq!(found.iter().flat_map(|group| group.pressings()).count(), 1);
+    // Both reads delivered, so the write has reached every read of the key. The
+    // state read reran too if it read the search, and its value would differ;
+    // a short wait for an event that must not come is the only way to see that.
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(300), state.next_inline())
+            .await
+            .is_err(),
+        "the identify state read hears nothing of the typed search"
+    );
 }
 
 /// A started search lists every catalog in the library's order, searching

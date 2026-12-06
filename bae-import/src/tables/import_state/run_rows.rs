@@ -13,15 +13,12 @@
 //! identification standing are a release's.
 //! Its table is `run_rows.sql`, which every device's library holds.
 
-use super::column_list::JsonColumns;
-use super::search_rows::search_in;
 use super::signal_rows::{store_signals, StoredPaneSignals, StoredSignals};
 use super::standing_rows::change_identification_on;
 use super::verdict_rows::{outcome_of, store_outcome};
 use super::verdict_rows::{Outcome, Owner};
 use super::*;
 use crate::candidate_runtime::{IdentificationChange, IdentificationMove, StoredRuntime};
-use crate::candidate_search::CandidateSearch;
 use crate::CandidateFiles;
 use crate::IdentifyRunId;
 use bae_catalogs::source_release::SourceRelease;
@@ -67,7 +64,7 @@ coven::fragment!(
         WHERE chosen.identify_run IS NOT NULL
     )
     SELECT chosen.candidate_key AS runtime_key, chosen.identify_run AS runtime_run,
-        standing.*, state.*, lines.*, cards.*, search.*
+        standing.*, state.*, lines.*, cards.*
     FROM chosen
     LEFT JOIN @crate::tables::import_state::fragments::Standing(
         keys: (SELECT * FROM keys)) AS standing ON standing.standing_key = chosen.candidate_key
@@ -77,8 +74,6 @@ coven::fragment!(
         owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = 'run ' || chosen.identify_run
     LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCards(
         owner: (SELECT * FROM owners)) AS cards ON cards.owner_row = 'run ' || chosen.identify_run
-    LEFT JOIN @crate::tables::import_state::search_rows::RuntimeSearch(
-        keys: (SELECT * FROM keys)) AS search ON search.search_key = chosen.candidate_key
 "#);
 
 coven::read!(
@@ -159,27 +154,12 @@ fn published_of(
     Ok(Some((IdentifyRunId::of_number(number), PublishedRun { outcome, signals, cards })))
 }
 
-/// The typed search a runtime read returned.
-pub(super) fn search_of(
-    search: Option<super::search_rows::RuntimeSearch>,
-) -> Result<Option<CandidateSearch>, DbError> {
-    search
-        .map(|found| {
-            let columns: JsonColumns = serde_json::from_str(&found.search).map_err(|error| {
-                DbError::unreadable_json("a key's stored search", &found.search, error)
-            })?;
-            search_in(&columns)
-        })
-        .transpose()
-}
-
 /// What one row of a runtime read holds, as the runtime shows it: where its key
 /// stands, what the run it names last published, and its typed search.
 pub(crate) fn runtime_of(row: RuntimeRows) -> Result<(CandidateKey, StoredRuntime), DbError> {
     let key = row.runtime_key.clone();
     let standing = super::standing_of(row.standing.clone(), &key)?;
-    let search = search_of(row.search.clone())?;
-    Ok((key.clone(), StoredRuntime { standing, run: published_of(&key, row)?, search }))
+    Ok((key.clone(), StoredRuntime { standing, run: published_of(&key, row)? }))
 }
 
 /// The runtime of the one key the row of a [`RuntimeOf`] read holds.
@@ -364,8 +344,8 @@ impl ImportTables {
     }
 
     /// The identify state `key`'s pane shows and what is running for it,
-    /// live: a value as each write of its standing, runs, stored verdict or
-    /// search leaves it.
+    /// live: a value as each write of its standing, runs or stored verdict
+    /// leaves it.
     pub(crate) fn subscribe_candidate_runtime(
         &self,
         key: &CandidateKey,
@@ -381,7 +361,7 @@ impl ImportTables {
     }
 
     /// What is in flight for `key`, live: a value as each write of its
-    /// standing, runs or search leaves it.
+    /// standing or runs leaves it.
     #[cfg(test)]
     pub(crate) fn subscribe_candidate_runtime_snapshot(
         &self,
@@ -403,6 +383,46 @@ impl ImportTables {
         self.store
             .subscribe(super::identify_state_rows::CandidateCardRowsParams { key: key.clone() })
             .process(super::cards_read::candidate_cards_of)
+    }
+
+    /// The head of `key`'s search, live: its typed search while it holds one,
+    /// and the clues the search form suggests.
+    pub(crate) fn subscribe_candidate_search_head(
+        &self,
+        key: &CandidateKey,
+    ) -> coven::LiveQuery<crate::candidate_search::SearchHead, bae_store::DbError> {
+        self.store.subscribe(super::search_reads::SearchHeadOfParams { key: key.clone() }).process(
+            |rows| {
+                super::search_reads::search_head_of(bae_store::exactly_one::<
+                    super::search_reads::SearchHeadOfParams,
+                    _,
+                >(rows)?)
+            },
+        )
+    }
+
+    /// Each catalog's part of `key`'s typed search, live, in the catalogs'
+    /// order; none while it holds no search.
+    pub(crate) fn subscribe_candidate_search_sources(
+        &self,
+        key: &CandidateKey,
+    ) -> coven::LiveQuery<
+        Vec<(bae_catalogs::catalog::LookupCatalog, crate::candidate_search::SourceSearch)>,
+        bae_store::DbError,
+    > {
+        self.store
+            .subscribe(super::search_reads::SearchSourcesOfParams { key: key.clone() })
+            .process(super::search_reads::search_sources_of)
+    }
+
+    /// The match cards of `key`'s typed search, live.
+    pub(crate) fn subscribe_candidate_search_cards(
+        &self,
+        key: &CandidateKey,
+    ) -> coven::LiveQuery<Vec<bae_identify::release_group::ReleaseGroup>, bae_store::DbError> {
+        self.store
+            .subscribe(super::search_reads::SearchCardRowsOfParams { key: key.clone() })
+            .process(super::search_reads::search_cards_of)
     }
 
     /// Start `run` from `key`'s wait for `files`, with `state` as the first

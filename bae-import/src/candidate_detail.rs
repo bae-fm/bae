@@ -10,7 +10,6 @@ use super::mapping::MappingTable;
 use super::triage::{CandidateLiveState, TriageImportStatus};
 use super::types::{MetadataProvenance, RawReleaseEdit, ReleaseLink};
 use super::{ImportFailure, ImportedRelease};
-use bae_identify::signals::PaneSignals;
 use bae_records::LibraryStatus;
 
 /// The folder's audio files no draft track reads, in the folder's order.
@@ -138,8 +137,9 @@ pub struct ImportCandidateHead {
     /// Where the candidate's import stands for the pane: the one running now,
     /// or what the last one left in the tables.
     pub import_status: Option<CandidateImportStatus>,
-    /// The signals identification settled on, or `None` before it has.
-    pub signals: Option<PaneSignals>,
+    /// The rate at which the candidate's audio rules out a CD rip, once
+    /// identification settled its signals and found one.
+    pub not_cd_rate: Option<u32>,
     pub stage: CandidateStage,
 }
 

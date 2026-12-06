@@ -76,7 +76,7 @@ coven::fragment!(
         WHERE shown.shown IN ('run', 'stored')
     )
     SELECT keys.candidate_key AS state_key, shown.shown, standing.*, state.*, lines.*,
-        facts.*, search.*
+        facts.*
     FROM keys
     JOIN shown ON shown.shown_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
@@ -91,8 +91,6 @@ coven::fragment!(
     LEFT JOIN @crate::tables::import_state::card_fragments::VerdictFacts(
         owner: (SELECT * FROM owners)) AS facts ON facts.facts_row =
             COALESCE(shown.shown_content_hash, 'run ' || shown.shown_run)
-    LEFT JOIN @crate::tables::import_state::search_rows::RuntimeSearch(
-        keys: (SELECT * FROM keys)) AS search ON search.search_key = keys.candidate_key
 "#);
 
 coven::read!(
@@ -127,7 +125,7 @@ coven::read!(
 fn run_state_of(
     key: &CandidateKey,
     row: &IdentifyStateRows,
-) -> Result<(IdentifyStateView, Option<u32>, Option<bae_identify::signals::Signals>), DbError> {
+) -> Result<(IdentifyStateView, Option<u32>), DbError> {
     let missing =
         |what: &str| DbError::unreadable(format!("the {what} of {key}'s run"), None::<String>);
     let state = row.state.as_ref().ok_or_else(|| missing("stored rows"))?;
@@ -145,7 +143,7 @@ fn run_state_of(
         signals,
         cards: super::cards_read::verdict_facts_of(row.facts.as_ref())?,
     };
-    Ok((published.view(), published.rate_ruling_out_cd(), published.signals))
+    Ok((published.view(), published.rate_ruling_out_cd()))
 }
 
 /// The view of the identify state and what runs for the key that one row of
@@ -154,12 +152,11 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
     let row = row.identify;
     let key = row.state_key.clone();
     let standing = super::standing_of(row.standing.clone(), &key)?;
-    let search = super::run_rows::search_of(row.search.clone())?;
-    let (identify_state, signals) = match row.shown.as_str() {
-        "queued" => (ShownIdentifyState::Queued, None),
+    let identify_state = match row.shown.as_str() {
+        "queued" => ShownIdentifyState::Queued,
         "run" => {
-            let (view, not_cd_rate, signals) = run_state_of(&key, &row)?;
-            (ShownIdentifyState::State(ShownState { view, not_cd_rate }), signals)
+            let (view, not_cd_rate) = run_state_of(&key, &row)?;
+            ShownIdentifyState::State(ShownState { view, not_cd_rate })
         }
         "stored" => {
             let state = row.state.clone().ok_or_else(|| {
@@ -172,9 +169,9 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
             let view = super::stored_verdict_view(Some(&current), cards).ok_or_else(|| {
                 DbError::unreadable(format!("the stored verdict of {key}"), None::<String>)
             })?;
-            (ShownIdentifyState::State(ShownState { view, not_cd_rate }), None)
+            ShownIdentifyState::State(ShownState { view, not_cd_rate })
         }
-        "idle" => (ShownIdentifyState::State(ShownState::idle()), None),
+        "idle" => ShownIdentifyState::State(ShownState::idle()),
         "missing_run" => {
             return Err(DbError::unreadable(
                 format!("the run that {key}'s standing names"),
@@ -187,7 +184,5 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
         identify_state,
         has_cards: row.facts.as_ref().is_some_and(|facts| facts.has_cards),
         import: standing.import.map(|import| ImportInFlight { step: import.step }),
-        search,
-        signals,
     })
 }

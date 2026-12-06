@@ -33,7 +33,7 @@ impl ImportCandidateHead {
             grouping,
             standing,
             imported,
-            signals,
+            rate,
             stated,
             failure,
             pane_failure,
@@ -112,7 +112,7 @@ impl ImportCandidateHead {
             placement,
             live: CandidateLiveState::of(listed.actions, entry.runtime, listed.standing),
             import_status,
-            signals: import_state::pane_signals_of(signals.as_ref())?,
+            not_cd_rate: rate.and_then(|rate| rate.head_not_cd_rate),
             stage,
         })
     }

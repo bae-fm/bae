@@ -793,12 +793,10 @@ async fn a_release_picked_from_a_typed_search_is_not_imported() {
         .await
         .unwrap();
     fixture
-        .await_runtime(&key, |runtime| {
-            runtime.search.as_ref().is_some_and(|search| {
-                matches!(
-                    search.source(bae_catalogs::catalog::LookupCatalog::MusicBrainz),
-                    Some(crate::SourceSearch::Done { .. })
-                )
+        .await_search_sources(&key, |parts| {
+            parts.iter().any(|(catalog, part)| {
+                *catalog == bae_catalogs::catalog::LookupCatalog::MusicBrainz
+                    && matches!(part, crate::SourceSearch::Done { .. })
             })
         })
         .await;

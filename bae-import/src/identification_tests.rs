@@ -356,15 +356,26 @@ impl Fixture {
         stored.remove(&hash).expect("the wanted row is in the state it satisfied")
     }
 
-    /// Wait until `key`'s runtime, as its live read has it, satisfies
-    /// `wanted`.
-    pub(crate) async fn await_runtime(
+    /// Wait until the parts of `key`'s typed search, as their live read has
+    /// them, satisfy `wanted`.
+    pub(crate) async fn await_search_sources(
         &self,
         key: &crate::CandidateKey,
-        wanted: impl Fn(&crate::CandidateRuntimeSnapshot) -> bool,
+        wanted: impl Fn(&[(bae_catalogs::catalog::LookupCatalog, crate::SourceSearch)]) -> bool,
     ) {
-        let mut runtime = self.context.tables.subscribe_candidate_runtime_snapshot(key);
-        live_until(&mut runtime, |snapshot| snapshot.as_ref().is_some_and(&wanted)).await;
+        let mut sources = self.context.tables.subscribe_candidate_search_sources(key);
+        live_until(&mut sources, |parts| wanted(parts)).await;
+    }
+
+    /// Wait until the match cards of `key`'s typed search, as their live read
+    /// has them, satisfy `wanted`.
+    pub(crate) async fn await_search_cards(
+        &self,
+        key: &crate::CandidateKey,
+        wanted: impl Fn(&[bae_identify::release_group::ReleaseGroup]) -> bool,
+    ) {
+        let mut cards = self.context.tables.subscribe_candidate_search_cards(key);
+        live_until(&mut cards, |groups| wanted(groups)).await;
     }
 
     /// Wait until nothing is recorded as running for `key`.

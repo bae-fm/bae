@@ -373,67 +373,36 @@ fn enqueue_export_missing_release_does_not_panic() {
     ));
 }
 
-/// The text pools the run in flight last read cross with its runtime, for
-/// the search form's autocomplete; a queued key carries none.
+/// The text pools the search head carries cross for the search form's
+/// autocomplete; a head with none crosses with none.
 #[cfg(desktop)]
 #[test]
-fn a_run_s_signals_cross_with_its_runtime() {
-    let signals = bae_identify::signals::Signals {
-        pane: bae_identify::signals::PaneSignals {
-            origin: bae_catalogs::AudioOrigin::default(),
-            disc_id: bae_identify::signals::DiscIdSignal::Absent,
-            barcode: bae_identify::signals::BarcodeSignal::Settled { codes: Vec::new() },
-            text: bae_identify::signals::TextSignal::Settled {
-                catalogs: vec!["CAT-1".to_string()],
-                free_text: vec!["Album Title".to_string()],
-            },
-            isrcs: Vec::new(),
-            track_titles: Vec::new(),
-        },
-        text_pool: Vec::new(),
+fn a_search_head_s_signals_cross_with_it() {
+    let head = |signals: Option<bae_identify::signals::TextSignal>| {
+        crate::types::BridgeSearchHead::from_core(bae_import::SearchHead { typed: None, signals })
     };
-    let running = |signals: Option<bae_identify::signals::Signals>| {
-        let run = bae_identify::PublishedRun {
-            outcome: bae_identify::RunOutcome::Answered(
-                bae_identify::TerminalVerdict::ManualOnly { track_count: 9, ledger: None },
-            ),
-            signals,
-            cards: Default::default(),
-        };
-        crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
-            has_cards: false,
-            identify_state: bae_import::ShownIdentifyState::State(bae_import::ShownState {
-                view: run.view(),
-                not_cd_rate: run.rate_ruling_out_cd(),
-            }),
-            import: None,
-            search: None,
-            signals: run.signals,
-        })
-    };
-
-    let signals_of = |runtime: crate::types::BridgeCandidateRuntimeSnapshot| {
-        runtime.in_flight.and_then(|in_flight| in_flight.signals)
-    };
-    let crossed =
-        signals_of(running(Some(signals))).expect("the run's signals cross with its runtime");
+    let crossed = head(Some(bae_identify::signals::TextSignal::Settled {
+        catalogs: vec!["CAT-1".to_string()],
+        free_text: vec!["Album Title".to_string()],
+    }))
+    .signals
+    .expect("the head's signals cross with it");
     let crate::types::BridgeTextSignal::Settled { catalogs, free_text } = crossed.text else {
         panic!("a settled text signal crosses as settled, got {:?}", crossed.text);
     };
     assert_eq!(free_text, vec!["Album Title".to_string()]);
     assert_eq!(catalogs, vec!["CAT-1".to_string()]);
-    assert!(
-        signals_of(running(None)).is_none(),
-        "a run extraction has not reported to carries none"
-    );
+    assert!(head(None).signals.is_none(), "a head with no signals carries none");
+}
 
+#[cfg(desktop)]
+#[test]
+fn a_queued_key_has_nothing_in_flight() {
     let queued =
         crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
             has_cards: false,
             identify_state: bae_import::ShownIdentifyState::Queued,
             import: None,
-            search: None,
-            signals: None,
         });
     assert!(queued.in_flight.is_none(), "a queued key has no run to have read any");
 }

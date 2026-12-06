@@ -238,9 +238,9 @@ async fn a_verdict_the_folder_rules_out_reads_back_as_its_failed_check() {
         detail.resumed_identify_state
     );
     assert_eq!(
-        detail.signals.as_ref().expect("the stored signals read back").origin,
-        bae_catalogs::AudioOrigin { source: None, not_cd_rate: Some(96_000) },
-        "the pane's signals carry the origin the rate comes from"
+        detail.not_cd_rate,
+        Some(96_000),
+        "the pane's head carries the rate the origin rules out a CD at"
     );
 }
 
@@ -850,11 +850,11 @@ async fn pane_reads_no_draft_from_files() {
     assert!(refused.to_string().contains("import_candidate_edit"), "{refused}");
 }
 
-/// The pane draws the catalog numbers and free text of a folder's signals but
-/// none of the text lines they were ranked against, so coven reruns its read
-/// when a catalog number changes and not when a text line does.
+/// The pane's head draws the rate of a folder's signals and none of their
+/// catalog numbers or text lines, so coven reruns its read when neither
+/// changes.
 #[tokio::test]
-async fn the_pane_s_read_holds_no_text_line_of_its_candidate() {
+async fn the_pane_s_read_holds_no_text_of_its_candidate_s_signals() {
     let (db, _temp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::tables::ImportTables::new(db.clone());
     let root = &crate::tables::watched_path::host_root("/music");
@@ -871,6 +871,7 @@ async fn the_pane_s_read_holds_no_text_line_of_its_candidate() {
     let mut row = new_candidate_row(&hash, &candidate.path, &verdict("shown-release", None));
     row.candidate_key = candidate.key();
     row.signals = crate::tables::import_state::tests::sample_signals();
+    row.signals.origin.not_cd_rate = Some(96_000);
     row.signals.text = bae_identify::signals::TextSignal::Settled {
         catalogs: vec!["CAT-1".to_string()],
         free_text: Vec::new(),
@@ -883,14 +884,11 @@ async fn the_pane_s_read_holds_no_text_line_of_its_candidate() {
     let mut live = tables.subscribe_import_candidate_head(Some(key));
     let detail =
         live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");
-    assert_eq!(
-        detail.signals.expect("the stored signals read back").text.catalogs(),
-        ["CAT-1".to_string()]
-    );
+    assert_eq!(detail.not_cd_rate, Some(96_000), "the stored signals' rate reads back");
 
     crate::tables::import_state::tests::delete_text_lines(&db, &hash).await;
     assert!(!live.is_marked_for_rerun(), "the pane reads none of its candidate's text lines");
 
     crate::tables::import_state::tests::delete_catalog_numbers(&db, &hash).await;
-    assert!(live.is_marked_for_rerun(), "the pane reads its candidate's catalog numbers");
+    assert!(!live.is_marked_for_rerun(), "the pane reads none of its candidate's catalog numbers");
 }
