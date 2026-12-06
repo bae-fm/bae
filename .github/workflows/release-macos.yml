@@ -201,6 +201,8 @@ jobs:
       # The dSYM made above keeps every symbol, so crash reports still read
       # (UUIDs below). The shipped executable needs none of them: they were
       # about 80 MB of it. -S drops the debug map, -x the local symbols.
+      # Both editions strip; only the full edition's dSYM is uploaded, because
+      # the baeium edition has no crash reporting.
       run: |
         EXECUTABLE="$APP_PATH/Contents/MacOS/$PRODUCT_NAME"
         BEFORE=$(stat -f %z "$EXECUTABLE")
