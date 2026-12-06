@@ -100,6 +100,14 @@ final class ScrollAndDragTests: XCTestCase {
         app.drag(from: 0.7, to: 0.45)
 
         XCTAssertEqual(app.swiftUIWork("personBarTitle"), before)
+        // The header has gone, so the bar, at the top of the screen, names
+        // the person.
+        let bar = app.frame.height * 0.14
+        XCTAssertTrue(
+            app.staticTexts.matching(identifier: "Mara Quill").allElementsBoundByIndex
+                .contains { $0.frame.midY < bar },
+            "the bar shows the person's name"
+        )
     }
 
     @MainActor

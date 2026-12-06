@@ -200,6 +200,7 @@ private struct IosBarPersonTitle: UIViewControllerRepresentable {
     private func update(_ controller: IosBarPersonTitleController, context: Context) {
         let person = person
         let environment = context.environment
+        controller.titleView.accessibilityLabel = person.name
         controller.host.rootView = AnyView(
             IosBarPersonTitleContent(person: person)
                 .transformEnvironment(\.self) { $0 = environment }
@@ -211,7 +212,7 @@ private struct IosBarPersonTitleContent: View {
     let person: IosBarPerson
 
     /// The side of the person's picture in the bar.
-    private static var picture: CGFloat { 24 }
+    static var picture: CGFloat { 24 }
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -219,19 +220,17 @@ private struct IosBarPersonTitleContent: View {
         HStack(spacing: ThemeSpace.related) {
             Artwork(person.picture, round: true)
                 .frame(width: Self.picture, height: Self.picture)
-                .accessibilityHidden(true)
             Text(verbatim: person.name)
                 .themeText(.heading)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
 final class IosBarPersonTitleController: UIViewController {
     let host = UIHostingController(rootView: AnyView(EmptyView()))
+    let titleView = IosBarPersonTitleView()
     private let scroll: IosPersonScroll
 
     init(scroll: IosPersonScroll) {
@@ -244,8 +243,14 @@ final class IosBarPersonTitleController: UIViewController {
         fatalError("init(coder:) is not used")
     }
 
+    override func loadView() {
+        view = titleView
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
+        // The title's own view is what VoiceOver reads, not what it hosts.
+        host.view.accessibilityElementsHidden = true
         host.view.backgroundColor = .clear
         addChild(host)
         host.view.frame = view.bounds
@@ -259,8 +264,36 @@ final class IosBarPersonTitleController: UIViewController {
     /// The title at `strength`: wholly drawn, and read by VoiceOver, only
     /// once the header has wholly gone.
     private func show(_ strength: Double) {
-        view.alpha = strength
-        view.accessibilityElementsHidden = strength < 1
+        titleView.alpha = strength
+        titleView.isAccessibilityElement = strength >= 1
+    }
+}
+
+/// The title's view, which VoiceOver reads as one heading: the person's name,
+/// framed where the name is drawn, beside the picture.
+final class IosBarPersonTitleView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        accessibilityTraits = [.header, .staticText]
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    override var accessibilityFrame: CGRect {
+        get {
+            let picture = IosBarPersonTitleContent.picture + ThemeSpace.related
+            var name = bounds
+            name.size.width = max(0, bounds.width - picture)
+            if effectiveUserInterfaceLayoutDirection == .leftToRight {
+                name.origin.x += picture
+            }
+            return UIAccessibility.convertToScreenCoordinates(name, in: self)
+        }
+        set {}
     }
 }
 
