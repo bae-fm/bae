@@ -1,5 +1,6 @@
 use crate::test_playback_behavior::fixtures::*;
 use crate::test_playback_behavior::support::*;
+use std::sync::LazyLock;
 
 // Pregap tests. The CUE/FLAC fixture's track 2 has a 2s pregap (INDEX 00 at
 // 8s, INDEX 01 at 10s). Play and Next skip it, so the track's first position
@@ -515,18 +516,31 @@ async fn test_direct_play_skips_pregap_cue_flac(shape: AlbumShape) {
 /// pregap), track 3 0:17.5–0:28. Times past 0:07 are ~7 ms later than written,
 /// since 2.5 s is 187.5 CD frames.
 fn generate_back_album_files(dir: &bae_util::test_files::TestFolder, shape: AlbumShape) {
+    let files = match shape {
+        AlbumShape::OneFile => &BACK_ALBUM_ONE_FILE,
+        AlbumShape::FilePerTrack => &BACK_ALBUM_PER_TRACK,
+    };
+    write_album_files(dir, dir.path(), files);
+}
+
+static BACK_ALBUM_ONE_FILE: LazyLock<AlbumFiles> =
+    LazyLock::new(|| back_album(AlbumShape::OneFile));
+static BACK_ALBUM_PER_TRACK: LazyLock<AlbumFiles> =
+    LazyLock::new(|| back_album(AlbumShape::FilePerTrack));
+
+fn back_album(shape: AlbumShape) -> AlbumFiles {
     const SAMPLE_RATE: u32 = 44_100;
-    const FILE_SECONDS: usize = 28;
+    const FILE_SECONDS: u32 = 28;
+    let (pregap_at, starts_at) = (5 * 75, 7 * 75 + 38);
     let tracks = [
         CueTrack { pregap_at: None, starts_at: 0 },
-        CueTrack { pregap_at: Some(5 * 75), starts_at: 7 * 75 + 38 },
+        CueTrack { pregap_at: Some(pregap_at), starts_at },
         CueTrack { pregap_at: None, starts_at: 17 * 75 + 38 },
     ];
-    // Stereo: two samples a frame, and 588 frames a CD frame.
-    let sample_at = |cd_frame: u32| cd_frame as usize * 588 * 2;
-    let mut samples = noise(FILE_SECONDS * SAMPLE_RATE as usize * 2, 0x0bac);
-    samples[sample_at(5 * 75)..sample_at(7 * 75 + 38)].fill(0);
-    write_cue_album(dir, dir.path(), shape, &tracks, &samples, SAMPLE_RATE, 2);
+    let at = |cd_frame| sample_at(cd_frame, SAMPLE_RATE, 2);
+    let mut samples = noise(at(FILE_SECONDS * 75), 0x0bac);
+    samples[at(pregap_at)..at(starts_at)].fill(0);
+    cue_album_files(shape, &tracks, &samples, SAMPLE_RATE, 2)
 }
 
 fn create_back_album() -> DiscogsRelease {

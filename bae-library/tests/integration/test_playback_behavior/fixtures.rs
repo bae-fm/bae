@@ -1,4 +1,5 @@
 use super::support::*;
+use std::sync::LazyLock;
 
 /// Playing a track emits a bare `Loading`, then `Loading` with the prepared
 /// track so the UI can show it while audio fills, then `Playing`.
@@ -184,17 +185,35 @@ pub(super) struct CueTrack {
     pub(super) starts_at: u32,
 }
 
-/// Write the album of `samples` into `dir` as FLAC files laid out as `shape`,
-/// with the CUE sheet that names its `tracks`.
-pub(super) fn write_cue_album(
+/// The index in interleaved samples of `channels` channels at `sample_rate`
+/// where CD frame `cd_frame` starts.
+pub(super) fn sample_at(cd_frame: u32, sample_rate: u32, channels: u32) -> usize {
+    (u64::from(cd_frame) * u64::from(sample_rate) / 75) as usize * channels as usize
+}
+
+/// An album's files, each with its name: its FLACs and its CUE sheet.
+pub(super) type AlbumFiles = Vec<(String, Vec<u8>)>;
+
+/// Write `files` into `dir`.
+pub(super) fn write_album_files(
     folder: &bae_util::test_files::TestFolder,
     dir: &std::path::Path,
+    files: &AlbumFiles,
+) {
+    for (name, bytes) in files {
+        folder.write(dir.join(name), bytes);
+    }
+}
+
+/// The album of `samples` as FLAC files laid out as `shape`, with the CUE sheet
+/// that names its `tracks`.
+pub(super) fn cue_album_files(
     shape: AlbumShape,
     tracks: &[CueTrack],
     samples: &[i32],
     sample_rate: u32,
     channels: u32,
-) {
+) -> AlbumFiles {
     bae_audio::init();
     let encode = |samples: &[i32]| {
         bae_audio::encode_i32(
@@ -204,9 +223,6 @@ pub(super) fn write_cue_album(
             channels,
         )
         .expect("encode an album file")
-    };
-    let sample_at = |cd_frame: u32| {
-        (u64::from(cd_frame) * u64::from(sample_rate) / 75) as usize * channels as usize
     };
     let time = |cd_frame: u32| {
         format!("{:02}:{:02}:{:02}", cd_frame / 75 / 60, cd_frame / 75 % 60, cd_frame % 75)
@@ -239,23 +255,20 @@ pub(super) fn write_cue_album(
         }
         cue += &format!("    INDEX 01 {}\n", time(track.starts_at - file_starts));
     }
-    folder.write(dir.join("Album.cue"), cue);
-
+    let mut files = vec![("Album.cue".to_string(), cue.into_bytes())];
     match shape {
-        AlbumShape::OneFile => {
-            folder.write(dir.join("Album.flac"), encode(samples));
-        }
+        AlbumShape::OneFile => files.push(("Album.flac".to_string(), encode(samples))),
         AlbumShape::FilePerTrack => {
             for (index, track) in tracks.iter().enumerate() {
-                let end =
-                    tracks.get(index + 1).map_or(samples.len(), |next| sample_at(next.starts_at));
-                folder.write(
-                    dir.join(file_of(index).0),
-                    encode(&samples[sample_at(track.starts_at)..end]),
-                );
+                let start = sample_at(track.starts_at, sample_rate, channels);
+                let end = tracks
+                    .get(index + 1)
+                    .map_or(samples.len(), |next| sample_at(next.starts_at, sample_rate, channels));
+                files.push((file_of(index).0, encode(&samples[start..end])));
             }
         }
     }
+    files
 }
 
 /// `count` samples of seeded white noise.
@@ -273,9 +286,13 @@ pub(super) fn generate_cue_flac_album(
     dir: &std::path::Path,
     shape: AlbumShape,
 ) {
-    if shape == AlbumShape::OneFile {
-        return generate_cue_flac_files(folder, dir);
+    match shape {
+        AlbumShape::OneFile => generate_cue_flac_files(folder, dir),
+        AlbumShape::FilePerTrack => write_album_files(folder, dir, &CUE_FLAC_PER_TRACK),
     }
+}
+
+static CUE_FLAC_PER_TRACK: LazyLock<AlbumFiles> = LazyLock::new(|| {
     let data = bae_util::test_files::read_fixture(
         bae_audio::test_fixtures::cue_flac_dir().join("Test Album.flac"),
     );
@@ -283,15 +300,21 @@ pub(super) fn generate_cue_flac_album(
         bae_audio::decode_audio(bae_audio::test_samples::filled_sparse_buffer(&data), None, None)
             .expect("decode the cue_flac fixture");
     // Track 1 runs 0-8 s, track 2's pregap 8-10 s.
-    let track_one = (audio.sample_rate * 8 * audio.channels) as usize;
+    let track_one = sample_at(8 * 75, audio.sample_rate, audio.channels);
     audio.samples[..track_one].copy_from_slice(&noise(track_one, 0x0bae));
     let tracks = [
         CueTrack { pregap_at: None, starts_at: 0 },
         CueTrack { pregap_at: Some(8 * 75), starts_at: 10 * 75 },
         CueTrack { pregap_at: None, starts_at: 20 * 75 },
     ];
-    write_cue_album(folder, dir, shape, &tracks, &audio.samples, audio.sample_rate, audio.channels);
-}
+    cue_album_files(
+        AlbumShape::FilePerTrack,
+        &tracks,
+        &audio.samples,
+        audio.sample_rate,
+        audio.channels,
+    )
+});
 
 /// Playback of a three-track CUE/FLAC album: the `cue_flac` fixture's, or one a
 /// test writes through `import`, on a capture device whose audio plays only
@@ -598,12 +621,31 @@ pub(super) fn generate_multi_window_cue_flac_files(
     dir: &std::path::Path,
     shape: AlbumShape,
 ) {
+    let files = match shape {
+        AlbumShape::OneFile => &MULTI_WINDOW_ONE_FILE,
+        AlbumShape::FilePerTrack => &MULTI_WINDOW_PER_TRACK,
+    };
+    write_album_files(folder, dir, files);
+}
+
+static MULTI_WINDOW_ONE_FILE: LazyLock<AlbumFiles> =
+    LazyLock::new(|| multi_window_album(AlbumShape::OneFile));
+static MULTI_WINDOW_PER_TRACK: LazyLock<AlbumFiles> =
+    LazyLock::new(|| multi_window_album(AlbumShape::FilePerTrack));
+
+fn multi_window_album(shape: AlbumShape) -> AlbumFiles {
     let tracks = [
         CueTrack { pregap_at: None, starts_at: 0 },
         CueTrack { pregap_at: Some(58 * 75), starts_at: 60 * 75 },
         CueTrack { pregap_at: None, starts_at: 120 * 75 },
     ];
-    write_cue_album(folder, dir, shape, &tracks, &multi_window_samples(), MULTI_WINDOW_RATE, 1);
+    let files = cue_album_files(shape, &tracks, &multi_window_samples(), MULTI_WINDOW_RATE, 1);
+    let bytes: usize = files.iter().map(|(_, bytes)| bytes.len()).sum();
+    assert!(
+        bytes as u64 > 8 * MULTI_WINDOW_FETCH,
+        "the album must span several fetch windows, got {bytes} bytes"
+    );
+    files
 }
 
 pub(super) fn create_multi_window_cue_album() -> DiscogsRelease {
