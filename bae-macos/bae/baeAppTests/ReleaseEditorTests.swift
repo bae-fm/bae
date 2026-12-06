@@ -45,15 +45,15 @@ struct ReleaseEditorTests {
 
         #expect(await library.open().values.albumTitle == "Saved title")
         #expect(session.values.albumTitle == "Saved title")
-        try await Wait.until { session.draft?.changed == false }
+        try await Wait.until { session.facts.changed == false }
 
         await session.fieldWriter.setField(.albumTitle, "Unsaved title")
         #expect(session.values.albumTitle == "Unsaved title")
-        try await Wait.until { session.draft?.changed == true }
+        try await Wait.until { session.facts.changed == true }
         session.cancelChanges()
         try await Wait.until { !session.isBusy }
         #expect(session.values.albumTitle == "Saved title")
-        try await Wait.until { session.draft?.changed == false }
+        try await Wait.until { session.facts.changed == false }
     }
 
     @MainActor
@@ -256,6 +256,35 @@ extension ReleaseEditorTests {
 
 extension ReleaseEditorTests {
     @MainActor
+    @Test(
+        "A save that deletes track data asks first, and saves once the person accepts"
+    )
+    func saveAsksBeforeDeletingTrackData() async throws {
+        var release = PreviewData.releaseEdit(trackCount: 2)
+        release.deletesTrackData = true
+        let library = PreviewReleaseLibrary(release: release)
+        let session = PreviewData.releaseEditSession(
+            releaseId: "release-test",
+            release: release,
+            library: library
+        )
+        await session.fieldWriter.setField(.albumTitle, "Saved title")
+
+        session.save { _ in }
+        try await Wait.until { session.asksToDeleteTrackData }
+        try await Wait.until { !session.isBusy }
+        #expect(session.failure == nil)
+        #expect(await library.open().values.albumTitle != "Saved title")
+
+        await withCheckedContinuation { continuation in
+            session.save(acceptingTrackDataLoss: true) { _ in
+                continuation.resume()
+            }
+        }
+        #expect(await library.open().values.albumTitle == "Saved title")
+    }
+
+    @MainActor
     @Test("cancel restores the saved form")
     func cancelRestoresSavedForm() async throws {
         let release = PreviewData.releaseEdit(trackCount: 2)
@@ -267,11 +296,11 @@ extension ReleaseEditorTests {
         await session.fieldWriter.setPressingFact(
             .area(area: .country(code: "JP"))
         )
-        try await Wait.until { session.draft?.changed == true }
+        try await Wait.until { session.facts.changed == true }
 
         session.cancelChanges()
         try await Wait.until { !session.isBusy }
-        try await Wait.until { session.draft?.changed == false }
+        try await Wait.until { session.facts.changed == false }
         #expect(session.values.albumTitle == release.values.albumTitle)
         #expect(session.values.pressing.facts == release.values.pressing.facts)
     }
@@ -279,20 +308,20 @@ extension ReleaseEditorTests {
 
 extension ReleaseEditorTests {
     @MainActor
-    @Test("a side picked for a sheet reaches the form and shows in the draft")
+    @Test("a side picked for a sheet reaches the form and shows in the tracks")
     func sidePickedForASheetShowsInTheDraft() async throws {
         let release = twoTrackRelease(shared: true)
         let session = PreviewData.releaseEditSession(
             releaseId: "release-test",
             release: release
         )
-        try await Wait.until { session.draft != nil }
+        try await Wait.until { session.isLoaded }
 
         session.pickSheetPlace("disc.cue", place: .on(side: .firstOf(2)))
         try await Wait.until { !session.isBusy }
         try await Wait.until {
             guard
-                case .sheet(let sheet, _) = session.draft?.sides?.first?
+                case .sheet(let sheet, _) = session.tracks?.first?
                     .runs.first
             else { return false }
             return sheet.assigned == .disc(2)
@@ -326,7 +355,8 @@ extension ReleaseEditorTests {
             releaseId: "release-test",
             opened: OpenedReleaseEdit(
                 values: release.values,
-                drafts: core.drafts(),
+                facts: release.draft.facts,
+                parts: core.parts(),
                 form: ReleaseEditFormCommands(
                     setField: preview.setField,
                     setLabels: preview.setLabels,
@@ -343,13 +373,14 @@ extension ReleaseEditorTests {
                         await log.record(sheet, place)
                     },
                     setSheetFile: preview.setSheetFile,
+                    facts: preview.facts,
                     cancel: preview.cancel,
                     save: preview.save
                 )
             ),
             commands: library.commands()
         )
-        try await Wait.until { session.draft != nil }
+        try await Wait.until { session.isLoaded }
 
         session.pickSheetPlace("disc.cue", place: .ignored)
         try await Wait.until { !session.isBusy }
@@ -362,14 +393,14 @@ extension ReleaseEditorTests {
 
 extension ReleaseEditorTests {
     @MainActor
-    @Test("a file picked for a sheet reaches the form and shows in the draft")
+    @Test("a file picked for a sheet reaches the form and shows in the tracks")
     func filePickedForASheetShowsInTheDraft() async throws {
         let release = twoTrackRelease(shared: true)
         let session = PreviewData.releaseEditSession(
             releaseId: "release-test",
             release: release
         )
-        try await Wait.until { session.draft != nil }
+        try await Wait.until { session.isLoaded }
 
         session.pickSheetFile(
             "disc.cue",
@@ -379,20 +410,20 @@ extension ReleaseEditorTests {
         try await Wait.until { !session.isBusy }
         try await Wait.until {
             guard
-                case .sheet(let sheet, _) = session.draft?.sides?.first?
+                case .sheet(let sheet, _) = session.tracks?.first?
                     .runs.first,
                 case .describes(let source) = sheet.bound
             else { return false }
             return source.name == "Disc audio (rip).flac"
         }
-        #expect(session.draft?.filesToRead == ["Disc audio (rip).flac"])
+        #expect(session.filesToRead == ["Disc audio (rip).flac"])
     }
 }
 
 extension ReleaseEditorTests {
     /// The titles the editor's form takes, in the order they reached it.
     /// This actor writes each title to the form's values and judges it in the
-    /// draft the editor's subscription reads.
+    /// facts the editor reads.
     private actor CoreSession {
         private(set) var titles: [String] = []
         let session: PreviewReleaseEditSession
@@ -429,7 +460,7 @@ extension ReleaseEditorTests {
 
     @MainActor
     @Test(
-        "each change reaches the form in the order the person made it, and the editor shows the form and the draft core sends"
+        "each change reaches the form in the order the person made it, and the editor shows the form and the facts core sends"
     )
     func changesReachCoreInOrder() async throws {
         let release = PreviewData.releaseEdit(trackCount: 1)
@@ -440,7 +471,8 @@ extension ReleaseEditorTests {
             releaseId: "release-test",
             opened: OpenedReleaseEdit(
                 values: release.values,
-                drafts: core.session.drafts(),
+                facts: release.draft.facts,
+                parts: core.session.parts(),
                 form: ReleaseEditFormCommands(
                     setField: { _, value in await core.setTitle(value) },
                     setLabels: preview.setLabels,
@@ -455,6 +487,7 @@ extension ReleaseEditorTests {
                     setAlbum: preview.setAlbum,
                     setSheetPlace: preview.setSheetPlace,
                     setSheetFile: preview.setSheetFile,
+                    facts: preview.facts,
                     cancel: preview.cancel,
                     save: preview.save
                 )
@@ -474,14 +507,14 @@ extension ReleaseEditorTests {
         await second.value
         #expect(await core.titles == ["", "Album Title"])
         #expect(session.values.albumTitle == "Album Title")
-        // The editor reads each draft from its subscription after the change
-        // returns: the second change's draft is the one changed and savable.
-        try await Wait.until("the draft of the second change") {
-            session.draft?.changed == true && session.validationMessage == nil
+        // The editor reads what the form answers after each change returns:
+        // the second change's form is the one changed and savable.
+        try await Wait.until("the facts of the second change") {
+            session.facts.changed == true && session.validationMessage == nil
         }
 
         await session.fieldWriter.setField(.albumTitle, "")
         try await Wait.until { session.validationMessage != nil }
-        #expect(session.draft?.changed == true)
+        #expect(session.facts.changed == true)
     }
 }

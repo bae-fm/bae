@@ -190,14 +190,15 @@ final class ReleaseEditor: Observable {
     ) async throws -> OpenedReleaseEdit {
         let form = HeldReleaseEditForm(
             form: try await handle.openReleaseEdit(releaseId: releaseId),
-            drafts: handle.subscribeReleaseEditDraft(),
+            parts: HeldReleaseEditParts(handle),
             handle: handle,
             bugReporter: bugReporter
         )
-        try form.showDraft()
+        try form.showParts()
         return OpenedReleaseEdit(
             values: form.values,
-            drafts: PulledValues(form.drafts),
+            facts: form.facts(),
+            parts: form.parts.reads,
             form: ReleaseEditFormCommands(
                 setField: { field, value in
                     try await form.change {
@@ -242,8 +243,9 @@ final class ReleaseEditor: Observable {
                         )
                     }
                 },
+                facts: { form.facts() },
                 cancel: { try await form.reopen() },
-                save: { try await form.save() }
+                save: { try await form.save(acceptsTrackDataLoss: $0) }
             )
         )
     }
@@ -280,26 +282,73 @@ final class ReleaseEditor: Observable {
     #endif
 }
 
-/// The form one release editor holds, as core gave it, and the draft read
-/// that follows it. Core keeps no form: each change replaces the form held
-/// here and sets it on the read, and an apply, a save or a Cancel hands core
-/// the form and holds the form core returns. Each command that can change
-/// the form's values returns them, for the editor to draw.
+/// The subscriptions of one release editor's parts, each reading the form the
+/// editor holds.
+@MainActor
+final class HeldReleaseEditParts {
+    private let head: ReleaseEditHeadSubscription
+    private let albumArtists: ReleaseEditAlbumArtistsSubscription
+    private let tracks: ReleaseEditTracksSubscription
+    private let files: ReleaseEditFilesSubscription
+    private let images: ReleaseEditImagesSubscription
+    private let filedAlbum: ReleaseEditFiledAlbumSubscription
+    private let filesToRead: ReleaseEditFilesToReadSubscription
+
+    init(_ handle: any AppHandleProtocol) {
+        head = handle.subscribeReleaseEditHead()
+        albumArtists = handle.subscribeReleaseEditAlbumArtists()
+        tracks = handle.subscribeReleaseEditTracks()
+        files = handle.subscribeReleaseEditFiles()
+        images = handle.subscribeReleaseEditImages()
+        filedAlbum = handle.subscribeReleaseEditFiledAlbum()
+        filesToRead = handle.subscribeReleaseEditFilesToRead()
+    }
+
+    /// The reads of the parts, for the editor to pull.
+    var reads: ReleaseEditPartReads {
+        ReleaseEditPartReads(
+            head: PulledValues(head),
+            albumArtists: PulledValues(albumArtists),
+            tracks: PulledValues(tracks),
+            files: PulledValues(files),
+            images: PulledValues(images),
+            filedAlbum: PulledValues(filedAlbum),
+            filesToRead: PulledValues(filesToRead)
+        )
+    }
+
+    /// Point every part's read at `form`.
+    func show(_ form: BridgeReleaseEditForm) throws {
+        try head.setForm(form: form)
+        try albumArtists.setForm(form: form)
+        try tracks.setForm(form: form)
+        try files.setForm(form: form)
+        try images.setForm(form: form)
+        try filedAlbum.setForm(form: form)
+        try filesToRead.setForm(form: form)
+    }
+}
+
+/// The form one release editor holds, as core gave it, and the reads of its
+/// parts that follow it. Core keeps no form: each change replaces the form
+/// held here and sets it on the reads, and an apply, a save or a Cancel hands
+/// core the form and holds the form core returns. Each command that can
+/// change the form's values returns them, for the editor to draw.
 @MainActor
 final class HeldReleaseEditForm {
     private var form: BridgeReleaseEditForm
-    let drafts: ReleaseEditDraftSubscription
+    let parts: HeldReleaseEditParts
     private let handle: any AppHandleProtocol
     private let bugReporter: any BridgeBugReporter
 
     init(
         form: BridgeReleaseEditForm,
-        drafts: ReleaseEditDraftSubscription,
+        parts: HeldReleaseEditParts,
         handle: any AppHandleProtocol,
         bugReporter: any BridgeBugReporter
     ) {
         self.form = form
-        self.drafts = drafts
+        self.parts = parts
         self.handle = handle
         self.bugReporter = bugReporter
     }
@@ -309,9 +358,18 @@ final class HeldReleaseEditForm {
         form.edit()
     }
 
-    /// Point the draft read at the form held now.
-    func showDraft() throws {
-        try drafts.setForm(form: form)
+    /// What the form held now answers on its own.
+    func facts() -> ReleaseFormFacts {
+        ReleaseFormFacts(
+            changed: form.changed(),
+            invalid: form.invalid(),
+            pressingOffers: form.pressingOffers()
+        )
+    }
+
+    /// Point the reads of the parts at the form held now.
+    func showParts() throws {
+        try parts.show(form)
     }
 
     /// Hold the form `next` makes of the one held now; returns its values.
@@ -320,7 +378,7 @@ final class HeldReleaseEditForm {
             @Sendable (BridgeReleaseEditForm) throws -> BridgeReleaseEditForm
     ) throws -> BridgeRawReleaseEdit {
         form = try next(form)
-        try showDraft()
+        try showParts()
         return values
     }
 
@@ -376,11 +434,15 @@ final class HeldReleaseEditForm {
 
     /// Save the form held now, then hold the form opened on what the save
     /// wrote; returns the album the release is on after the save and the
-    /// values of that form.
-    func save() async throws -> SavedReleaseEdit {
-        let saved = try await handle.saveReleaseEdit(form: form)
+    /// values of that form. Core refuses the save, and writes nothing, when
+    /// it deletes track data and `acceptsTrackDataLoss` is false.
+    func save(acceptsTrackDataLoss: Bool) async throws -> SavedReleaseEdit {
+        let saved = try await handle.saveReleaseEdit(
+            form: form,
+            acceptsTrackDataLoss: acceptsTrackDataLoss
+        )
         form = saved.form
-        try showDraft()
+        try showParts()
         return SavedReleaseEdit(albumId: saved.albumId, values: values)
     }
 
@@ -392,13 +454,13 @@ final class HeldReleaseEditForm {
         }
     }
 
-    /// Hold the form core returns for the one held now, and point the draft
-    /// read at it; returns its values.
+    /// Hold the form core returns for the one held now, and point the reads
+    /// of the parts at it; returns its values.
     private func hold(
         _ next: (BridgeReleaseEditForm) async throws -> BridgeReleaseEditForm
     ) async throws -> BridgeRawReleaseEdit {
         form = try await next(form)
-        try showDraft()
+        try showParts()
         return values
     }
 }

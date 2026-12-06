@@ -32,11 +32,6 @@ struct ReleaseEditorView: View {
     /// The cover picker's lightbox image as it loads.
     @State
     private var coverLightboxLoad = LightboxImageLoad()
-    /// Save asks first, since the save deletes tracks that have ratings,
-    /// plays or playlist entries.
-    @State
-    private var confirmingSave = false
-
     @Environment(Importer.self)
     private var importer
     @Environment(ImportStore.self)
@@ -53,7 +48,9 @@ struct ReleaseEditorView: View {
 
     var body: some View {
         Group {
-            if let draft = session.draft {
+            if session.isLoaded, let head = session.head,
+                let filedAlbum = session.filedAlbum
+            {
                 MacReleaseEditor(
                     actionRow: .saving(saveRow),
                     commands: ReleaseEditorCommands(
@@ -68,11 +65,11 @@ struct ReleaseEditorView: View {
                         unlink: session.unlink,
                         identifyDisabled: session.isBusy
                     ),
-                    card: card(draft),
+                    card: card(head: head, filedAlbum: filedAlbum),
                     tracks: ReleaseEditorTracks(
-                        images: images(of: draft),
-                        sides: draft.sides,
-                        files: draft.files,
+                        images: drawnImages(),
+                        sides: session.tracks,
+                        files: session.files,
                         actions: tableActions
                     ),
                     editingCommands: session.editingCommands,
@@ -93,22 +90,27 @@ struct ReleaseEditorView: View {
             }
         }
         .onDisappear { endSearch() }
-        .macAlert(isPresented: $confirmingSave) {
+        .macAlert(
+            isPresented: Binding(
+                get: { session.asksToDeleteTrackData },
+                set: { session.asksToDeleteTrackData = $0 }
+            )
+        ) {
             DropTracksConfirmation.alert {
-                session.save(onSuccess: onSaved)
+                session.save(acceptingTrackDataLoss: true, onSuccess: onSaved)
             }
         }
     }
 
     /// The images the editor draws, from the source the host chose, each
     /// with what a click on it does.
-    private func images(of draft: BridgeReleaseEditDraft) -> [ImportImage]? {
+    private func drawnImages() -> [ImportImage]? {
         switch images {
         case .folder(let images, let open):
             return images?.map { ImportImage($0, open: open) }
         case .release:
             let releaseId = session.releaseId
-            return draft.images?
+            return session.images?
                 .map { image in
                     ImportImage(image, releaseId: releaseId) { key in
                         presentImageViewer(at: key)
@@ -122,25 +124,17 @@ struct ReleaseEditorView: View {
     private var saveRow: ReleaseSaveRow {
         let session = session
         let onSaved = onSaved
-        let confirmSave = $confirmingSave
         return ReleaseSaveRow(
             controls: {
                 ReleaseEditControls(
-                    changed: session.draft?.changed == true,
+                    changed: session.facts.changed,
                     isBusy: session.isBusy,
                     reading: session.readingLine,
                     onCancel: {
                         searchSection = nil
                         session.cancelChanges()
                     },
-                    onSave: {
-                        if session.draft?.deletesTrackData == true {
-                            confirmSave.wrappedValue = true
-                        }
-                        else {
-                            session.save(onSuccess: onSaved)
-                        }
-                    }
+                    onSave: { session.save(onSuccess: onSaved) }
                 )
             },
             applying: { session.catalogApplying },
@@ -151,22 +145,25 @@ struct ReleaseEditorView: View {
         )
     }
 
-    private func card(_ draft: BridgeReleaseEditDraft) -> ReleaseEditorCard {
+    private func card(
+        head: BridgeReleaseEditHead,
+        filedAlbum: BridgeDraftAlbum
+    ) -> ReleaseEditorCard {
         let session = session
         return ReleaseEditorCard(
             values: { session.values },
-            pressingOffers: draft.pressingOffers,
-            albumPeople: draft.albumPeople,
+            pressingOffers: session.facts.pressingOffers,
+            albumPeople: session.albumArtists,
             writer: session.fieldWriter,
             cover: ReleaseCover(
-                content: draft.cover.map { .libraryImage($0) },
+                content: head.cover.map { .libraryImage($0) },
                 onEdit: presentCoverPicker,
                 onDropImage: nil
             ),
-            sourceAudio: draft.sourceAudio,
-            album: draft.album,
+            sourceAudio: head.sourceAudio,
+            album: filedAlbum,
             albumActions: session.albumActions,
-            records: draft.records,
+            records: head.records,
             pressingUnknown: false
         )
     }

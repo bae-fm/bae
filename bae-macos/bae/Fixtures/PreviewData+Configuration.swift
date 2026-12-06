@@ -119,7 +119,7 @@ extension PreviewData {
             bitrateKbps: nil,
             channels: 2
         )
-        let draft = BridgeReleaseEditDraft(
+        let draft = PreviewReleaseParts(
             cover: nil,
             sourceAudio: .uniform(
                 descriptor: BridgeSourceAudioDescriptor(
@@ -158,7 +158,6 @@ extension PreviewData {
             albumPeople: editMetadataAlbumArtists,
             changed: false,
             filesToRead: nil,
-            deletesTrackData: false,
             invalid: nil
         )
         return PreviewReleaseEdit(values: edit, draft: draft)
@@ -250,10 +249,13 @@ extension PreviewData {
 }
 
 /// A release as its editor opens on it in previews, shots and tests: the
-/// values of the form the editor holds, and the draft beside them.
+/// values of the form the editor holds, and the parts beside them.
 struct PreviewReleaseEdit: Sendable {
     var values: BridgeRawReleaseEdit
-    var draft: BridgeReleaseEditDraft
+    var draft: PreviewReleaseParts
+    /// Whether a save deletes a track that has a rating, a play or a
+    /// playlist entry, which core refuses unless the person accepted.
+    var deletesTrackData = false
 }
 
 /// A release's library as an editor's form commands meet it: opening reads
@@ -284,12 +286,26 @@ actor PreviewReleaseLibrary {
     func save(_ release: PreviewReleaseEdit) -> String {
         saved = release
         saved.draft.changed = false
+        saved.deletesTrackData = false
         return "album-preview"
     }
 
     /// Save `session`'s form, then open the session again on what it saved.
-    func save(_ session: PreviewReleaseEditSession) async -> SavedReleaseEdit {
-        let albumId = save(await session.release)
+    /// Like core, refuse a save that deletes track data the person has not
+    /// accepted losing.
+    func save(
+        _ session: PreviewReleaseEditSession,
+        acceptsTrackDataLoss: Bool
+    ) async throws -> SavedReleaseEdit {
+        if holdsSaves { try await Task.neverAnswers() }
+        let release = await session.release
+        if release.deletesTrackData, !acceptsTrackDataLoss {
+            throw BridgeError.Diagnostic(
+                category: .trackDataWouldBeLost,
+                detail: "the save deletes track data"
+            )
+        }
+        let albumId = save(release)
         let values = await session.replace(with: open())
         return SavedReleaseEdit(albumId: albumId, values: values)
     }
@@ -306,14 +322,14 @@ actor PreviewReleaseLibrary {
         )
     }
 
-    /// Open `session`, and return it with the subscription that sends its
-    /// drafts.
+    /// Open `session`, and return it with the reads that send its parts.
     nonisolated func opened(_ session: PreviewReleaseEditSession)
         -> OpenedReleaseEdit
     {
         OpenedReleaseEdit(
             values: session.opening.values,
-            drafts: session.drafts(),
+            facts: session.opening.draft.facts,
+            parts: session.parts(),
             form: commands(of: session)
         )
     }
@@ -416,10 +432,10 @@ actor PreviewReleaseLibrary {
                     in: session
                 )
             },
+            facts: { await session.release.draft.facts },
             cancel: { await session.replace(with: await self.open()) },
             save: {
-                if self.holdsSaves { try await Task.neverAnswers() }
-                return await self.save(session)
+                try await self.save(session, acceptsTrackDataLoss: $0)
             }
         )
     }
@@ -600,77 +616,47 @@ extension PreviewReleaseLibrary {
         ]
         release.draft.files =
             [.sheet(sheet: sheet)] + (release.draft.files ?? [])
-        release.draft.deletesTrackData = true
+        release.deletesTrackData = true
     }
 }
 
-/// One session's form and draft in a shot library, which each change edits,
-/// and the drafts its subscription sends: the draft at once, then the draft
-/// after each change.
+/// One session's form and parts in a shot library, which each change edits,
+/// and the parts its reads send: each part at once, then each part after
+/// each change.
 actor PreviewReleaseEditSession {
-    /// The form and draft the session opened on.
+    /// The form and parts the session opened on.
     nonisolated let opening: PreviewReleaseEdit
     private(set) var release: PreviewReleaseEdit
-    /// The draft the subscription has not sent yet, if any.
-    private var unsent: BridgeReleaseEditDraft?
-    private var waiting: CheckedContinuation<BridgeReleaseEditDraft?, Never>?
+    private nonisolated let feeds: PreviewReleasePartFeeds
 
     init(release: PreviewReleaseEdit) {
         opening = release
         self.release = release
-        unsent = release.draft
+        feeds = PreviewReleasePartFeeds(release.draft)
     }
 
-    /// Make `edit` to the form or its draft; returns the form's values.
-    func change(_ edit: @Sendable (inout PreviewReleaseEdit) -> Void)
+    /// Make `edit` to the form or its parts; returns the form's values.
+    func change(_ edit: @Sendable (inout PreviewReleaseEdit) -> Void) async
         -> BridgeRawReleaseEdit
     {
         edit(&release)
         release.draft.changed = true
-        send(release.draft)
+        await feeds.send(release.draft)
         return release.values
     }
 
     /// Open the session again on `release`; returns the form's values.
-    func replace(with release: PreviewReleaseEdit) -> BridgeRawReleaseEdit {
+    func replace(with release: PreviewReleaseEdit) async
+        -> BridgeRawReleaseEdit
+    {
         self.release = release
-        send(release.draft)
+        await feeds.send(release.draft)
         return release.values
     }
 
-    /// The subscription's values.
-    nonisolated func drafts() -> PulledValues<BridgeReleaseEditDraft?> {
-        PulledValues(read: { await self.next() })
-    }
-
-    private func send(_ draft: BridgeReleaseEditDraft) {
-        if let waiting {
-            self.waiting = nil
-            waiting.resume(returning: draft)
-        }
-        else {
-            unsent = draft
-        }
-    }
-
-    /// The draft the subscription has not sent yet, if there is one;
-    /// otherwise wait for the next change and return the draft it makes.
-    /// When a task cancels a pull while it waits, `next()` returns `nil`.
-    private func next() async -> BridgeReleaseEditDraft? {
-        if let unsent {
-            self.unsent = nil
-            return unsent
-        }
-        return await withTaskCancellationHandler {
-            await withCheckedContinuation { waiting = $0 }
-        } onCancel: {
-            Task { await self.endWait() }
-        }
-    }
-
-    private func endWait() {
-        waiting?.resume(returning: nil)
-        waiting = nil
+    /// The reads of the session's parts.
+    nonisolated func parts() -> ReleaseEditPartReads {
+        feeds.reads()
     }
 }
 

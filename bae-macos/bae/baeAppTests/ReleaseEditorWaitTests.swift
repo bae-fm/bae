@@ -60,12 +60,14 @@ struct ReleaseEditorWaitTests {
             setAlbum: { _ in },
             setSheetPlace: { _, _ in },
             setSheetFile: { _, _, _ in },
+            facts: { release.draft.facts },
             cancel: { values },
-            save: { try await Task.neverAnswers() }
+            save: { _ in try await Task.neverAnswers() }
         )
         let opened = OpenedReleaseEdit(
             values: values,
-            drafts: PreviewReleaseEditSession(release: release).drafts(),
+            facts: release.draft.facts,
+            parts: PreviewReleaseEditSession(release: release).parts(),
             form: held
         )
         return ReleaseMetadataEditSession(
@@ -99,9 +101,9 @@ struct ReleaseEditorWaitTests {
             .environment(PreviewData.artistAssignmentsLibrary()),
             size: size
         ) { _, host in
-            // The editor draws nothing until the subscription sends the
-            // session's first draft.
-            try await Wait.until { session.draft != nil }
+            // The editor draws nothing until the reads send each part of the
+            // session.
+            try await Wait.until { session.isLoaded }
             try await SnapshotTestSupport.settle(host)
             try await body(host)
         }

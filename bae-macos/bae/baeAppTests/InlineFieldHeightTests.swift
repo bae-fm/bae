@@ -127,8 +127,8 @@ struct InlineFieldHeightTests {
         return try await AppHostedView.open(
             ReleaseMetadataHeader(
                 values: session.values,
-                pressingOffers: release.draft.pressingOffers,
-                albumPeople: release.draft.albumPeople,
+                pressingOffers: session.facts.pressingOffers,
+                albumPeople: session.albumArtists,
                 writer: session.fieldWriter,
                 editingCommands: session.editingCommands,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) },
@@ -147,11 +147,10 @@ struct InlineFieldHeightTests {
 }
 
 /// The library's first release, opened for editing through the app's own
-/// release editor: the session and the draft core read for it.
+/// release editor: the session and the parts core read for it.
 @MainActor
 private struct OpenedRelease {
     let session: ReleaseMetadataEditSession
-    let draft: BridgeReleaseEditDraft
 
     var title: String { session.values.albumTitle }
 
@@ -163,12 +162,9 @@ private struct OpenedRelease {
             opened: try await editor.openReleaseEdit(releaseId),
             commands: editor.editCommands()
         )
-        try await Wait.until("the release's draft to arrive") {
-            session.draft != nil
+        try await Wait.until("the release's parts to arrive") {
+            session.isLoaded
         }
-        guard let draft = session.draft else {
-            preconditionFailure("the draft arrived")
-        }
-        return OpenedRelease(session: session, draft: draft)
+        return OpenedRelease(session: session)
     }
 }

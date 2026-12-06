@@ -164,7 +164,7 @@ extension PreviewData {
     /// the file it plays from and the files no track plays.
     static func northboundRelease(cover: BridgeImageRef) -> PreviewReleaseEdit {
         let edit = northboundEdit()
-        let draft = BridgeReleaseEditDraft(
+        let draft = PreviewReleaseParts(
             cover: cover,
             sourceAudio: .uniform(
                 descriptor: BridgeSourceAudioDescriptor(
@@ -203,7 +203,6 @@ extension PreviewData {
             albumPeople: boardLibraryArtists(northboundArtist),
             changed: false,
             filesToRead: nil,
-            deletesTrackData: false,
             invalid: nil
         )
         return PreviewReleaseEdit(values: edit, draft: draft)

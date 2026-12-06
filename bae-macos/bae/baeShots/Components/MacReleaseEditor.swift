@@ -212,7 +212,7 @@ extension ShotScene {
 
     private static func editorCard(
         values: BridgeRawReleaseEdit,
-        draft: BridgeReleaseEditDraft,
+        draft: PreviewReleaseParts,
         art: BridgeMappingImage?,
         identified: Bool
     ) -> ReleaseEditorCard {
@@ -246,7 +246,7 @@ extension ShotScene {
     }
 
     private static func editorTracks(
-        draft: BridgeReleaseEditDraft,
+        draft: PreviewReleaseParts,
         content: EditorContent,
         art: BridgeMappingImage?,
         importDraft: Bool

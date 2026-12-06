@@ -4,8 +4,8 @@ import Observation
 /// What the form a release editor holds does. Every editor holds its own,
 /// so two editors on one release never share an edit, an apply or a pick,
 /// and an editor that closes drops its form, writing nothing to the release.
-/// Each change replaces the form and points the editor's draft read at it;
-/// an apply, a save and a Cancel return once core has answered. Each command
+/// Each change replaces the form and points the reads of the editor's parts at
+/// it; an apply, a save and a Cancel return once core has answered. Each command
 /// that can change the form's values returns them, which the editor draws.
 struct ReleaseEditFormCommands: Sendable {
     let setField:
@@ -45,13 +45,17 @@ struct ReleaseEditFormCommands: Sendable {
     /// the sheet's file id, the line's text and the audio file's id. A save
     /// reads the file and binds the line to it.
     let setSheetFile: @Sendable (String, String, String?) async throws -> Void
+    /// What the form answers on its own, as its last command left it.
+    let facts: @Sendable () async -> ReleaseFormFacts
     /// Discard every change: the editor opens its form again on the release
     /// as the library holds it now.
     let cancel: @Sendable () async throws -> BridgeRawReleaseEdit
-    /// Save the form, and hold the form opened on what the save wrote. Core
-    /// refuses the save, and writes nothing, when the release changed after
-    /// the form opened on it.
-    let save: @Sendable () async throws -> SavedReleaseEdit
+    /// Save the form, and hold the form opened on what the save wrote; the
+    /// argument says whether the person accepted the loss of the track data
+    /// the save deletes. Core refuses the save, and writes nothing, when the
+    /// release changed after the form opened on it, and when the save deletes
+    /// track data the person did not accept.
+    let save: @Sendable (Bool) async throws -> SavedReleaseEdit
 }
 
 /// What a release editor's save returns: the album the release is on after
@@ -61,15 +65,17 @@ struct SavedReleaseEdit: Sendable {
     let values: BridgeRawReleaseEdit
 }
 
-/// A form an editor just opened on a release: its values, the subscription
-/// that sends the form's draft, and the commands the form takes.
+/// A form an editor just opened on a release: its values, what it answers on
+/// its own, the reads of the parts the editor shows beside it, and the
+/// commands the form takes.
 struct OpenedReleaseEdit: Sendable {
     /// The values of the form as it opened.
     let values: BridgeRawReleaseEdit
-    /// The form's draft at once, then after each change of the form and
-    /// each write that changes what the draft shows; `nil` once someone
-    /// deletes the form's release.
-    let drafts: PulledValues<BridgeReleaseEditDraft?>
+    /// What the form answers on its own as it opened.
+    let facts: ReleaseFormFacts
+    /// Each part at once, then after each change of the form and each write
+    /// that changes what the part shows.
+    let parts: ReleaseEditPartReads
     let form: ReleaseEditFormCommands
 }
 
@@ -89,11 +95,12 @@ struct ReleaseEditCommands {
 /// One release editor's working state, behind the one release editor in the
 /// Library sheet and the import pane of an imported folder: the form it
 /// holds, through its commands, the values of that form, which the editor
-/// draws, and the draft the form's subscription sent last. Every change makes a new form as the person makes it, one after
-/// another in the order the person made them. The subscription sends a new
-/// draft whenever the form changes or a write changes what the draft shows
-/// of the library, such as when someone merges an artist, renames the album
-/// or picks a cover.
+/// draws, what the form answers on its own, and each part the editor shows
+/// beside it, as the part's read sent it last. Every change makes a new form
+/// as the person makes it, one after another in the order the person made
+/// them. A part's read sends a new value whenever the form changes what the
+/// part shows or a write changes what the part shows of the library, such as
+/// when someone merges an artist, renames the album or picks a cover.
 @MainActor
 @Observable
 final class ReleaseMetadataEditSession {
@@ -115,9 +122,24 @@ final class ReleaseMetadataEditSession {
     /// The values of the form the editor holds, as its last command left
     /// them.
     private(set) var values: BridgeRawReleaseEdit
-    /// The draft the subscription sent last; `nil` until it sends its first,
-    /// and the editor shows nothing until then.
-    private(set) var draft: BridgeReleaseEditDraft?
+    /// What the form answers on its own, as its last command left it.
+    private(set) var facts: ReleaseFormFacts
+    /// The release's cover, the summary of its audio and its records, as the
+    /// head's read sent them last.
+    private(set) var head: BridgeReleaseEditHead?
+    private(set) var albumArtists: BridgeArtistField?
+    private(set) var tracks: [BridgeTrackTableSide]?
+    private(set) var files: [BridgeMappingFileRow]?
+    private(set) var images: [BridgeReleaseImage]?
+    private(set) var filedAlbum: BridgeDraftAlbum?
+    /// The audio files a save reads first, as their read sent them last.
+    private(set) var filesToRead: [String]?
+    /// The parts whose reads have sent a value; the editor shows nothing
+    /// until every part has one.
+    private var delivered: Set<ReleaseEditPart> = []
+    /// Core refused a save because it deletes track data, and the editor asks
+    /// the person whether to save anyway.
+    var asksToDeleteTrackData = false
     /// The form's release is gone from the library, so the editor has
     /// nothing to edit and closes.
     private(set) var releaseGone = false
@@ -130,8 +152,7 @@ final class ReleaseMetadataEditSession {
     /// The form this editor holds, for as long as the editor is open.
     private let form: ReleaseEditFormCommands
     @ObservationIgnored
-    private var drafts:
-        ScreenSubscription<PulledValues<BridgeReleaseEditDraft?>>?
+    private var following: ReleaseEditFollowing?
     private var operationTask: Task<Void, Never>?
     private var operationSerial = 0
     /// The last change made to the form; the next waits for it.
@@ -144,22 +165,39 @@ final class ReleaseMetadataEditSession {
     ) {
         self.releaseId = releaseId
         values = opened.values
+        facts = opened.facts
         form = opened.form
         self.commands = commands
-        drafts = ScreenSubscription(
-            opened.drafts,
-            onValue: { [weak self] value in
-                guard let self else { return }
-                if let value {
-                    draft = value
-                }
-                else {
-                    releaseGone = true
-                }
-            },
+        following = opened.parts.follow(
+            onValue: { [weak self] value in self?.receive(value) },
             onError: { [weak self] error in self?.failure = DisplayError(error)
             }
         )
+    }
+
+    /// Whether every part has its first value, so the editor can show.
+    var isLoaded: Bool {
+        delivered.count == ReleaseEditPart.allCases.count
+    }
+
+    /// Hold the value a part's read sent.
+    private func receive(_ value: ReleaseEditPartValue) {
+        delivered.insert(value.part)
+        switch value {
+        case .head(let head):
+            if let head {
+                self.head = head
+            }
+            else {
+                releaseGone = true
+            }
+        case .albumArtists(let field): albumArtists = field
+        case .tracks(let sides): tracks = sides
+        case .files(let rows): files = rows
+        case .images(let list): images = list
+        case .filedAlbum(let album): filedAlbum = album
+        case .filesToRead(let names): filesToRead = names
+        }
     }
 
     /// What the album row does: pick a library album or a new album, or
@@ -199,8 +237,13 @@ final class ReleaseMetadataEditSession {
     /// save wrote. `onSuccess` receives the album the release is on after
     /// the save. Core refuses the save, and writes nothing, when another
     /// editor or device changed the release after this form opened; Cancel
-    /// opens it as it is now.
-    func save(onSuccess: @escaping @MainActor @Sendable (String) -> Void) {
+    /// opens it as it is now. Core also refuses it when the save deletes
+    /// track data and `acceptingTrackDataLoss` is false: the editor then asks
+    /// the person (`asksToDeleteTrackData`) and saves again accepting.
+    func save(
+        acceptingTrackDataLoss: Bool = false,
+        onSuccess: @escaping @MainActor @Sendable (String) -> Void
+    ) {
         let serial = begin(.saving)
         failure = nil
         operationTask = Task { @MainActor in
@@ -211,7 +254,7 @@ final class ReleaseMetadataEditSession {
             }
             do {
                 let saved = try await serially { [form] in
-                    try await form.save()
+                    try await form.save(acceptingTrackDataLoss)
                 }
                 values = saved.values
                 finish(serial)
@@ -219,6 +262,10 @@ final class ReleaseMetadataEditSession {
             }
             catch is CancellationError {
                 finish(serial)
+            }
+            catch BridgeError.Diagnostic(.trackDataWouldBeLost, _) {
+                finish(serial)
+                asksToDeleteTrackData = true
             }
             catch {
                 guard serial == operationSerial else { return }
@@ -279,15 +326,15 @@ final class ReleaseMetadataEditSession {
         }
     }
 
-    /// Stop the editor's work and its read of the draft: the editor no
+    /// Stop the editor's work and the reads of its parts: the editor no
     /// longer shows.
     func cancelTasks() {
         operationSerial += 1
         operationTask?.cancel()
         operationTask = nil
         operation = nil
-        drafts?.stop()
-        drafts = nil
+        following?.stop()
+        following = nil
     }
 
     /// Make one change of the form, and hold the values it leaves.
@@ -313,10 +360,18 @@ final class ReleaseMetadataEditSession {
         _ step: @escaping @MainActor () async throws -> Value
     ) async throws -> Value {
         let previous = lastChange
-        let task = Task { @MainActor in
+        let task = Task { @MainActor [form] in
             await previous?.value
             try Task.checkCancellation()
-            return try await step()
+            do {
+                let value = try await step()
+                self.facts = await form.facts()
+                return value
+            }
+            catch {
+                self.facts = await form.facts()
+                throw error
+            }
         }
         lastChange = Task { _ = await task.result }
         return try await withTaskCancellationHandler {
@@ -418,7 +473,7 @@ extension ReleaseMetadataEditSession {
 
     /// Why the form can't be saved, as core says; `nil` while it can.
     var validationMessage: String? {
-        draft?.invalid?.localizedMessage
+        facts.invalid?.localizedMessage
     }
 
     var isBusy: Bool {
@@ -429,7 +484,7 @@ extension ReleaseMetadataEditSession {
     /// CUE sheets' FILE lines to; `nil` while no such save runs.
     var readingLine: String? {
         guard case .saving = operation,
-            let names = draft?.filesToRead
+            let names = filesToRead
         else { return nil }
         return localizedCoreString(
             "ui.release_edit.reading_files",

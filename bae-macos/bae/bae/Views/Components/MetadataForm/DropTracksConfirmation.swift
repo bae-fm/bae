@@ -1,9 +1,10 @@
 import BaeKit
 import SwiftUI
 
-/// The alert that asks before a release editor's save deletes tracks that
-/// have a rating, a play in the history or a playlist entry: Save runs
-/// `onSave`, and Cancel leaves the editor as it is.
+/// The alert the editor shows once core refuses a save because it deletes
+/// tracks that have a rating, a play in the history or a playlist entry: Save
+/// runs `onSave`, which saves again accepting the loss, and Cancel leaves the
+/// editor as it is.
 enum DropTracksConfirmation {
     /// The alert; Save runs `onSave`.
     static func alert(

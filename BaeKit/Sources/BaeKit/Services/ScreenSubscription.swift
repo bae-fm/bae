@@ -204,7 +204,13 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension ImportCountsSubscription: PulledSubscription {}
     extension CandidateRuntimeSubscription: PulledSubscription {}
     extension CatalogApplyStepSubscription: PulledSubscription {}
-    extension ReleaseEditDraftSubscription: PulledSubscription {}
+    extension ReleaseEditHeadSubscription: PulledSubscription {}
+    extension ReleaseEditAlbumArtistsSubscription: PulledSubscription {}
+    extension ReleaseEditTracksSubscription: PulledSubscription {}
+    extension ReleaseEditFilesSubscription: PulledSubscription {}
+    extension ReleaseEditImagesSubscription: PulledSubscription {}
+    extension ReleaseEditFiledAlbumSubscription: PulledSubscription {}
+    extension ReleaseEditFilesToReadSubscription: PulledSubscription {}
     extension FolderScansSubscription: PulledSubscription {}
     extension ScanningFoldersSubscription: PulledSubscription {}
     extension SubsonicSubscription: PulledSubscription {}
