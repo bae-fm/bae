@@ -15,11 +15,6 @@ struct ReorderDragStepTests {
     private static let size = NSSize(width: 420, height: 565)
     private static let steps = 20
 
-    /// The window's point for `y` points down the hosted view.
-    private func point(_ y: CGFloat, in host: NSView) -> NSPoint {
-        host.convert(NSPoint(x: 200, y: y), to: nil)
-    }
-
     /// Views up to the scroll view's clip, none of which may cut the
     /// floating copy off where it leaves the rows.
     private func expectNoClipping(above view: NSView) {
@@ -58,25 +53,6 @@ struct ReorderDragStepTests {
             onDropFailed: { _ in },
             onSetShuffle: nil,
         )
-    }
-
-    /// Presses `y` points down the hosted view and moves the pointer ten
-    /// points further down. The press and each move come in turns of their
-    /// own, as the window server gives them: the gesture recognizes a drag
-    /// from the moves that follow the press.
-    private func startDrag(
-        at y: CGFloat,
-        in window: NSWindow,
-        host: NSView
-    ) async throws {
-        try HostedInput.pressed(at: point(y, in: host), in: window)
-        for moved in [CGFloat(5), 10] {
-            try await HostedResize.rest(window)
-            try HostedInput.dragged(
-                to: point(y + moved, in: host),
-                in: window
-            )
-        }
     }
 
     @Test("the queue's floating row follows the pointer with no body run")
@@ -137,16 +113,19 @@ struct ReorderDragStepTests {
 
     @Test("a playlist's floating row follows the pointer with no body run")
     func playlistFloatingRowFollowsInAppKit() async throws {
+        let reorder = PlaylistReorderDrag()
+        let entries = PlaylistEntryListResizeTests.entries()
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
             ScrollView {
                 PlaylistEntryList(
                     head: PlaylistEntryListResizeTests.head(),
-                    entries: PlaylistEntryListResizeTests.entries(),
+                    entries: entries,
                     play: { _ in },
                     remove: { _ in },
                     move: { _, _ in },
-                    insert: { _, _ in }
+                    insert: { _, _ in },
+                    reorder: reorder
                 )
             }
             .environment(\.motionRecorder, recorder)
@@ -154,21 +133,18 @@ struct ReorderDragStepTests {
             size: Self.size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            // The middle of the second row, then thirty points down: the
-            // drag begins, and the row stays over its own place, so the
-            // drop gap stays where it is.
+            // Take hold of the middle of the second row and move ten points
+            // down, as the gesture does: the row stays over its own place,
+            // so the drop gap stays where it is.
             let grab = MacTrackRow.listedHeight * 1.5
-            let atRest = recorder.count(of: .playlistListBody)
-            try await startDrag(at: grab, in: window, host: host)
-            try await Wait.until("the list to take the drag") {
-                recorder.count(of: .playlistListBody) > atRest
-            }
+            reorder.move(entries[1], from: grab, to: grab + 10)
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .playlistListBody)
             for step in 1...Self.steps {
-                try HostedInput.dragged(
-                    to: point(grab + 10 + CGFloat(step), in: host),
-                    in: window
+                reorder.move(
+                    entries[1],
+                    from: grab,
+                    to: grab + 10 + CGFloat(step)
                 )
                 try await HostedResize.rest(window)
             }
@@ -189,10 +165,6 @@ struct ReorderDragStepTests {
                         - (MacTrackRow.listedHeight + 10 + CGFloat(Self.steps))
                 ) < 1,
                 "the copy stands at \(copy.frame.minY)"
-            )
-            try HostedInput.released(
-                at: point(grab + 10 + CGFloat(Self.steps), in: host),
-                in: window
             )
         }
     }

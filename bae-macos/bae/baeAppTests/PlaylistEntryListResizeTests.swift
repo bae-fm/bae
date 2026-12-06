@@ -75,7 +75,8 @@ struct PlaylistEntryListResizeTests {
                     play: { _ in },
                     remove: { _ in },
                     move: { _, _ in },
-                    insert: { _, _ in }
+                    insert: { _, _ in },
+                    reorder: PlaylistReorderDrag()
                 )
             }
             .environment(\.motionRecorder, recorder)

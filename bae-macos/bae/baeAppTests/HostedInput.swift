@@ -53,35 +53,6 @@ enum HostedInput {
         }
     }
 
-    /// The left button pressed at `point` in `window`'s coordinates, which
-    /// starts a drag that `dragged(to:in:)` carries and `released(at:in:)`
-    /// ends.
-    static func pressed(at point: NSPoint, in window: NSWindow) throws {
-        try autoreleasepool {
-            window.sendEvent(
-                try mouseEvent(.leftMouseDown, at: point, in: window)
-            )
-        }
-    }
-
-    /// The pointer dragged to `point` in `window`'s coordinates, button down.
-    static func dragged(to point: NSPoint, in window: NSWindow) throws {
-        try autoreleasepool {
-            window.sendEvent(
-                try mouseEvent(.leftMouseDragged, at: point, in: window)
-            )
-        }
-    }
-
-    /// The button let go at `point` in `window`'s coordinates.
-    static func released(at point: NSPoint, in window: NSWindow) throws {
-        try autoreleasepool {
-            window.sendEvent(
-                try mouseEvent(.leftMouseUp, at: point, in: window)
-            )
-        }
-    }
-
     /// A click at `point` in `view`'s own coordinates.
     static func click(
         at point: NSPoint,
