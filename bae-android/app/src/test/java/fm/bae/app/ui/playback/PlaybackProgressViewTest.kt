@@ -182,6 +182,8 @@ class PlaybackProgressViewTest {
             // The labels never change here, so only the playhead's frames read the clock.
             words = SeekBarWords({ _, _ -> SeekBarState(0.0, null, null, seekable = true) }, { _, _ -> null }),
         )
+        // The labels the binding set lay the row out, which places the playhead once more.
+        idle(FRAME)
         val read = reads
 
         idle(Duration.ofMillis(msPerPixel / 2))

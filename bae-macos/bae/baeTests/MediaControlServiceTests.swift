@@ -225,14 +225,14 @@ struct MediaControlServiceTests {
 
         clock.advance(ms: 200)
         service.applyTimeline(
-            libraryTimeline(trackId: "track-1", positionMs: 4_000, atMs: 200)
+            libraryTimeline(trackId: "track-1", positionMs: 4_000, atMs: 400)
         )
         #expect(elapsedSeconds == 4.0)
 
         // A line is written where it is when it is shown, past its moment.
         clock.advance(ms: 500)
         service.applyTimeline(
-            libraryTimeline(trackId: "track-1", positionMs: 8_000, atMs: 200)
+            libraryTimeline(trackId: "track-1", positionMs: 8_000, atMs: 400)
         )
         #expect(elapsedSeconds == 8.5)
     }
