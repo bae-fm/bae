@@ -211,14 +211,14 @@ class ImportStore {
     /// underneath it.
     private var picks: [Data: Pick] = [:]
 
-    /// A selected candidate, shown whole: its head and its draft, as their
-    /// two reads first returned them for `key`. The candidate the pane drew
-    /// until now leaves with this call, so no frame draws the parts of two
-    /// candidates.
+    /// A selected candidate, shown whole: its head and the parts of its draft,
+    /// as their reads first returned them for `key`. The candidate the pane
+    /// drew until now leaves with this call, so no frame draws the parts of
+    /// two candidates.
     func showCandidate(
         key: Data,
         head: BridgeImportCandidateHead,
-        draft: BridgeCandidateDraftPane?
+        draft: CandidateDraft
     ) {
         // The pane's own state stays for a candidate the selection left and
         // came back to before another returned.
@@ -226,7 +226,10 @@ class ImportStore {
         previousCandidate = nil
         var incoming = Candidate(head: head, draft: draft)
         incoming.pane = returning?.pane ?? CandidatePaneState()
-        cancelPickOnChangedAudio(forKey: key, files: incoming.files)
+        cancelPickOnChangedAudio(
+            forKey: key,
+            fileMetadataIdentity: incoming.fileMetadataIdentity
+        )
         selectedCandidates[key] = incoming
     }
 
@@ -237,17 +240,26 @@ class ImportStore {
             preconditionFailure("a head arrived for a candidate not shown")
         }
         candidate.apply(head: head)
-        cancelPickOnChangedAudio(forKey: key, files: candidate.files)
+        cancelPickOnChangedAudio(
+            forKey: key,
+            fileMetadataIdentity: candidate.fileMetadataIdentity
+        )
         selectedCandidates[key] = candidate
     }
 
-    /// The next draft of the candidate shown for `key`, which leaves its head
-    /// as it was.
-    func applyCandidateDraft(key: Data, draft: BridgeCandidateDraftPane?) {
+    /// The next value of one part of the draft of the candidate shown for
+    /// `key`, which leaves its head and the draft's other parts as they were.
+    func applyCandidateDraft<Part>(
+        key: Data,
+        part: WritableKeyPath<CandidateDraft, Part?>,
+        value: Part?
+    ) {
         guard var candidate = selectedCandidates[key] else {
-            preconditionFailure("a draft arrived for a candidate not shown")
+            preconditionFailure(
+                "a draft part arrived for a candidate not shown"
+            )
         }
-        candidate.draft = draft
+        candidate.draft[keyPath: part] = value
         selectedCandidates[key] = candidate
     }
 
@@ -256,10 +268,10 @@ class ImportStore {
     /// longer there.
     private func cancelPickOnChangedAudio(
         forKey key: Data,
-        files: BridgeCandidateFiles
+        fileMetadataIdentity: String
     ) {
         if let pick = picks[key],
-            pick.audioIdentity != files.fileMetadataIdentity
+            pick.audioIdentity != fileMetadataIdentity
         {
             cancelMetadataApplication(forKey: key)
         }
@@ -330,7 +342,7 @@ class ImportStore {
             apply: apply
         )
         picks[key] = Pick(
-            audioIdentity: candidate.files.fileMetadataIdentity,
+            audioIdentity: candidate.fileMetadataIdentity,
             state: .applying(session)
         )
         return session

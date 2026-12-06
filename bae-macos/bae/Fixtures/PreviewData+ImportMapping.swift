@@ -61,7 +61,7 @@ extension PreviewData {
     }
 
     static func mappingFile(
-        _ file: BridgeCandidateFile,
+        _ file: PreviewCandidateFile,
         role: BridgeMappingRole
     ) -> BridgeMappingFile {
         BridgeMappingFile(
@@ -104,7 +104,7 @@ extension PreviewData {
 
     /// One of the folder's files that is not one of the release's tracks.
     private static func carriedRow(
-        _ file: BridgeCandidateFile,
+        _ file: PreviewCandidateFile,
         role: BridgeMappingRole
     ) -> BridgeMappingFileRow {
         .file(file: mappingFile(file, role: role))
@@ -118,7 +118,7 @@ extension PreviewData {
     ]
 
     static func mappingImage(
-        _ file: BridgeCandidateFile,
+        _ file: PreviewCandidateFile,
     ) -> BridgeMappingImage {
         BridgeMappingImage(
             fileId: file.file.name,
@@ -130,7 +130,7 @@ extension PreviewData {
     /// The mapping the picked release produces: nine files against nine
     /// tracks, every row paired, with the folder's images, which the gallery
     /// shows and the files leave out, and documents carried beside them.
-    static let mappingTable = BridgeMappingTable(
+    static let mappingTable = PreviewMappingTable(
         images: mappingImages,
         trackSides: [
             BridgeTrackTableSide(
@@ -144,8 +144,8 @@ extension PreviewData {
         untitledTrackCount: 0
     )
 
-    private static let moreTracksAudio = BridgeCandidateFile(
-        file: BridgeFileInfo(
+    private static let moreTracksAudio = PreviewCandidateFile(
+        file: PreviewFileInfo(
             name: "Album Image.flac",
             size: 221_100_000,
             fileName: "Album Image.flac",
@@ -160,7 +160,7 @@ extension PreviewData {
         role: .audio
     )
 
-    static let moreTracksCandidateFiles = BridgeCandidateFiles(
+    static let moreTracksCandidateFiles = PreviewFolderFiles(
         fileMetadataIdentity: "more-tracks-audio",
         files: [moreTracksAudio],
         coverFiles: [],
@@ -187,7 +187,7 @@ extension PreviewData {
     )
 
     /// Ignoring a CUE replaces its songs with the whole container.
-    static let moreTracksMappingTable = BridgeMappingTable(
+    static let moreTracksMappingTable = PreviewMappingTable(
         images: [],
         trackSides: [
             BridgeTrackTableSide(
@@ -256,7 +256,7 @@ extension PreviewData {
     /// non-audio video. What
     /// the Import-tab shot reads, so a change to any row kind shows up
     /// in the canvas without hunting for the fixture that has it.
-    static let everyRowKindMappingTable = BridgeMappingTable(
+    static let everyRowKindMappingTable = PreviewMappingTable(
         images: mappingImages,
         trackSides: [
             BridgeTrackTableSide(
@@ -310,7 +310,7 @@ extension PreviewData {
 
     private static func mappingFolder(
         name: String,
-        files: BridgeCandidateFiles
+        files: PreviewFolderFiles
     ) -> BridgeFolderCandidate {
         BridgeFolderCandidate(
             parts: [],
@@ -319,7 +319,6 @@ extension PreviewData {
             sourceFolderName: name,
             watchedFolderPath: importWatchedFolderPath,
             files: files,
-            trackCount: 9,
             skipped: false,
         )
     }
@@ -370,7 +369,7 @@ extension PreviewData {
 
     struct ImportPaneFixture {
         let head: BridgeImportCandidateHead
-        let draft: BridgeCandidateDraftPane?
+        let draft: CandidateDraft
         var session = CandidatePaneState()
 
         @MainActor
@@ -392,7 +391,8 @@ extension PreviewData {
         releaseLink: BridgeReleaseLink? = nil,
         edit: BridgeRawReleaseEdit = blankDraftValues,
         releaseLines: BridgeDraftReleaseLines? = nil,
-        mapping: BridgeMappingTable,
+        files: PreviewFolderFiles? = nil,
+        mapping: PreviewMappingTable,
         leftOutAudio: BridgeLeftOutAudio? = nil,
         cover: BridgeCoverChoice? = nil,
         failure: BridgeError? = nil,
@@ -430,7 +430,7 @@ extension PreviewData {
                     opensOn: .draft
                 )
             ),
-            draft: BridgeCandidateDraftPane(
+            draft: CandidateDraft.fixture(
                 pickedLibraryStatus: libraryStatus,
                 album: album,
                 metadataDraft: edit,
@@ -443,7 +443,9 @@ extension PreviewData {
                 mapping: mapping,
                 leftOutAudio: leftOutAudio,
                 cover: cover,
-                records: records
+                records: records,
+                hasCoverFiles: files.map { !$0.coverFiles.isEmpty } ?? false,
+                sourceAudio: files?.sourceAudio
             ),
             session: session
         )
@@ -458,6 +460,7 @@ extension PreviewData {
             name: "Album Title One",
             files: candidateFilesTracks
         ),
+        files: candidateFilesTracks,
         metadataProvenance: .externalRelease(
             record: BridgeLookupRef(
                 catalog: releaseDetailBridge.source,
@@ -491,9 +494,9 @@ extension PreviewData {
             sourceFolderName: "Partial Album",
             watchedFolderPath: importWatchedFolderPath,
             files: moreTracksCandidateFiles,
-            trackCount: 1,
             skipped: false,
         ),
+        files: moreTracksCandidateFiles,
         metadataProvenance: .externalRelease(
             record: BridgeLookupRef(
                 catalog: moreTracksReleaseDetail.source,
@@ -526,6 +529,7 @@ extension PreviewData {
             name: "Album Title One",
             files: bridgeCandidateFiles
         ),
+        files: bridgeCandidateFiles,
         metadataProvenance: .externalRelease(
             record: BridgeLookupRef(
                 catalog: releaseDetailBridge.source,

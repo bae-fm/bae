@@ -20,7 +20,6 @@ extension PreviewData {
             sourceFolderName: "Album Title One",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: bridgeCandidateFiles,
-            trackCount: 9,
             skipped: false,
         ),
         BridgeFolderCandidate(
@@ -34,7 +33,6 @@ extension PreviewData {
             sourceFolderName: "Album Title Two",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: bridgeCandidateFiles,
-            trackCount: 12,
             // Skipped.
             skipped: true,
         ),
@@ -45,7 +43,6 @@ extension PreviewData {
             sourceFolderName: "Compilation Vol. 3",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: bridgeCandidateFiles,
-            trackCount: 15,
             skipped: false,
         ),
         BridgeFolderCandidate(
@@ -55,7 +52,6 @@ extension PreviewData {
             sourceFolderName: "EP Release",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: bridgeCandidateFiles,
-            trackCount: 5,
             skipped: false,
         ),
         BridgeFolderCandidate(
@@ -65,7 +61,6 @@ extension PreviewData {
             sourceFolderName: "Live Recording 2023",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: bridgeCandidateFiles,
-            trackCount: 18,
             skipped: false,
         ),
         // Two more, so Pending shows a group beside an ungrouped row.
@@ -76,7 +71,6 @@ extension PreviewData {
             sourceFolderName: "Album Title Three",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: bridgeCandidateFiles,
-            trackCount: 11,
             skipped: false,
         ),
         BridgeFolderCandidate(
@@ -86,7 +80,6 @@ extension PreviewData {
             sourceFolderName: "Single Release",
             watchedFolderPath: Data("/Music/Downloads".utf8),
             files: candidateFilesTracks,
-            trackCount: 2,
             skipped: false,
         ),
     ]
@@ -190,7 +183,6 @@ extension PreviewData {
                 sourceFolderName: row.folderName,
                 watchedFolderPath: Data(releaseQueueRoot.utf8),
                 files: candidateFilesTracks,
-                trackCount: 9,
                 skipped: false,
             ),
             folders: .one(folderPath: row.candidateKey)

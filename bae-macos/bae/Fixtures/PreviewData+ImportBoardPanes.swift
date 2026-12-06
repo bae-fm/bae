@@ -11,13 +11,14 @@ extension PreviewData {
     static func northboundFolder(images: NorthboundImages)
         -> BridgeFolderCandidate
     {
-        boardFolder(
-            .northbound,
-            files: boardFolderFiles(
-                tracks: northboundTracks,
-                images: images.gallery
-            )
-        )
+        boardFolder(.northbound, files: northboundFiles(images: images))
+    }
+
+    /// The files of Northbound's folder.
+    static func northboundFiles(images: NorthboundImages)
+        -> PreviewFolderFiles
+    {
+        boardFolderFiles(tracks: northboundTracks, images: images.gallery)
     }
 
     /// The two files of Northbound's folder that a picked release has no
@@ -37,6 +38,7 @@ extension PreviewData {
     ) -> ImportPaneFixture {
         paneFixture(
             folder: northboundFolder(images: images),
+            files: northboundFiles(images: images),
             metadataProvenance: .externalRelease(
                 record: BridgeLookupRef(
                     catalog: .musicBrainz,
@@ -64,14 +66,10 @@ extension PreviewData {
     {
         let edit = longWeekendEdit()
         let live = triageLive([], status: .queuedToImport).paneFixtureState
+        let files = boardFolderFiles(tracks: northboundTracks, images: [cover])
         return paneFixture(
-            folder: boardFolder(
-                .longWeekend,
-                files: boardFolderFiles(
-                    tracks: northboundTracks,
-                    images: [cover]
-                )
-            ),
+            folder: boardFolder(.longWeekend, files: files),
+            files: files,
             metadataProvenance: .externalRelease(
                 record: BridgeLookupRef(
                     catalog: .musicBrainz,
@@ -81,7 +79,7 @@ extension PreviewData {
             releaseLink: boardLink("board-long-weekend"),
             edit: edit,
             releaseLines: releaseLines(of: edit, minutes: 18),
-            mapping: BridgeMappingTable(
+            mapping: PreviewMappingTable(
                 images: [cover],
                 trackSides: boardTrackSides(
                     northboundTracks,
@@ -145,12 +143,12 @@ extension PreviewData {
                 live: BridgeCandidateLiveState(actions: [.revealFolder]),
                 importStatus: .complete(release: release),
                 signals: nil,
-                stage: .imported(
-                    release: release,
-                    images: images.gallery
-                )
+                stage: .imported(release: release)
             ),
-            draft: nil
+            draft: CandidateDraft(
+                images: images.gallery.isEmpty
+                    ? nil : BridgeCandidateImages(images: images.gallery)
+            )
         )
     }
 
@@ -313,14 +311,10 @@ extension PreviewData {
                     )
                 )
             ]
+        let files = boardFolderFiles(tracks: tracks, images: [cover])
         return paneFixture(
-            folder: boardFolder(
-                .lowTideHours,
-                files: boardFolderFiles(
-                    tracks: tracks,
-                    images: [cover]
-                )
-            ),
+            folder: boardFolder(.lowTideHours, files: files),
+            files: files,
             metadataProvenance: .externalRelease(
                 record: BridgeLookupRef(
                     catalog: .musicBrainz,
@@ -329,7 +323,7 @@ extension PreviewData {
             ),
             releaseLink: boardLink("board-low-tide-hours"),
             edit: edit,
-            mapping: BridgeMappingTable(
+            mapping: PreviewMappingTable(
                 images: [cover],
                 trackSides: boardTrackSides(
                     tracks,
@@ -371,17 +365,16 @@ extension PreviewData {
     @MainActor
     static func untitledCandidate() -> ImportPaneFixture {
         let edit = blankDraft(files: untitledTracks.map(\.file))
+        let files = boardFolderFiles(
+            tracks: untitledTracks,
+            images: [],
+            log: false
+        )
         return paneFixture(
-            folder: boardFolder(
-                .untitled07,
-                files: boardFolderFiles(
-                    tracks: untitledTracks,
-                    images: [],
-                    log: false
-                )
-            ),
+            folder: boardFolder(.untitled07, files: files),
+            files: files,
             edit: edit,
-            mapping: BridgeMappingTable(
+            mapping: PreviewMappingTable(
                 images: [],
                 trackSides: boardTrackSides(
                     untitledTracks,
@@ -569,6 +562,7 @@ extension PreviewData {
         )
         return paneFixture(
             folder: boardFolder(.fieldRecordings, files: files),
+            files: files,
             metadataProvenance: .externalRelease(
                 record: BridgeLookupRef(
                     catalog: .musicBrainz,
@@ -577,7 +571,7 @@ extension PreviewData {
             ),
             releaseLink: boardLink("board-field-recordings"),
             edit: edit,
-            mapping: BridgeMappingTable(
+            mapping: PreviewMappingTable(
                 images: [],
                 trackSides: [
                     BridgeTrackTableSide(
@@ -661,17 +655,13 @@ extension PreviewData {
                     )
                 }
         )
+        let files = boardFolderFiles(tracks: notFoundTracks, images: [image])
         return paneFixture(
-            folder: boardFolder(
-                found.folder,
-                files: boardFolderFiles(
-                    tracks: notFoundTracks,
-                    images: [image]
-                )
-            ),
+            folder: boardFolder(found.folder, files: files),
+            files: files,
             metadataProvenance: .fileMetadata,
             edit: edit,
-            mapping: BridgeMappingTable(
+            mapping: PreviewMappingTable(
                 images: [image],
                 trackSides: boardTrackSides(
                     notFoundTracks,

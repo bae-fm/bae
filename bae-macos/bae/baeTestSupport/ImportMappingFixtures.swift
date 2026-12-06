@@ -124,8 +124,8 @@ extension MappingFixtures {
 
     /// The same thirteen rows with the last one named — what the next read
     /// answers with once that row has been written.
-    static func thirteenFileTable(lastTitle: String) -> BridgeMappingTable {
-        BridgeMappingTable(
+    static func thirteenFileTable(lastTitle: String) -> PreviewMappingTable {
+        PreviewMappingTable(
             images: [],
             trackSides: [
                 flatSide(
@@ -209,7 +209,7 @@ extension MappingFixtures {
     }
 
     /// The sheet describes nothing, so it carves nothing.
-    static let unboundSheetTable = BridgeMappingTable(
+    static let unboundSheetTable = PreviewMappingTable(
         images: [],
         trackSides: looseContainerTrackSides,
         files: [
@@ -225,7 +225,7 @@ extension MappingFixtures {
 
     /// An ignored sheet speaks for nothing either, so its container is loose
     /// audio again.
-    static let ignoredSheetTable = BridgeMappingTable(
+    static let ignoredSheetTable = PreviewMappingTable(
         images: [],
         trackSides: looseContainerTrackSides,
         files: [
@@ -276,8 +276,8 @@ extension MappingFixtures {
     /// The same folder once the sheet is bound: twelve entries out of one file.
     static func boundSheetTable(
         assigned: BridgeSheetSideChoice? = .disc(1)
-    ) -> BridgeMappingTable {
-        BridgeMappingTable(
+    ) -> PreviewMappingTable {
+        PreviewMappingTable(
             images: [],
             trackSides: [
                 BridgeTrackTableSide(
@@ -300,7 +300,7 @@ extension MappingFixtures {
 
     /// What the folder's own tags say it is: two tracks, no release behind
     /// them, so the table carries no tally.
-    static let fileTagsTable = BridgeMappingTable(
+    static let fileTagsTable = PreviewMappingTable(
         images: [],
         trackSides: [
             flatSide(
@@ -356,24 +356,18 @@ extension MappingFixtures {
         tracks: []
     )
 
-    static let emptyFiles = BridgeCandidateFiles(
-        fileMetadataIdentity: "empty-audio-files",
-        files: [],
-        coverFiles: [],
-        sourceAudio: nil
-    )
-
-    /// The two reads of one candidate, as the pane shows them together.
+    /// The reads of one candidate, as the pane shows them together: its head
+    /// and the parts of its draft.
     struct CandidateReads {
         var head: BridgeImportCandidateHead
-        var draft: BridgeCandidateDraftPane?
+        var draft: CandidateDraft
     }
 
     /// The values the per-candidate reads answer with for the fixture folder:
     /// picked as the release above, with `mapping` as its table.
     @MainActor
     static func reads(
-        mapping: BridgeMappingTable?,
+        mapping: PreviewMappingTable?,
         edit: BridgeRawReleaseEdit = albumEdit,
         metadataProvenance: BridgeMetadataProvenance? = provenance,
         releaseLink: BridgeReleaseLink? = releaseLink,
@@ -412,25 +406,20 @@ extension MappingFixtures {
                 opensOn: presentation
             )
         )
-        let draft = BridgeCandidateDraftPane(
-            pickedLibraryStatus: nil,
+        let draft = CandidateDraft.fixture(
             album: .new,
             metadataDraft: edit,
             pressingOffers: PreviewData.pressingOffers,
-            releaseLines: nil,
-            albumPeople: nil,
             metadataDraftIsBlank: edit.albumTitle.isEmpty,
             metadataProvenance: metadataProvenance,
             releaseLink: releaseLink,
             mapping: mapping
-                ?? BridgeMappingTable(
+                ?? PreviewMappingTable(
                     images: [],
                     trackSides: [],
                     files: [],
                     untitledTrackCount: 0
                 ),
-            leftOutAudio: nil,
-            cover: nil,
             records: records
         )
         return CandidateReads(head: head, draft: draft)
@@ -447,13 +436,7 @@ extension MappingFixtures {
             folderPath: key,
             sourceFolderName: name,
             watchedFolderPath: Data("/Music/Downloads".utf8),
-            files: BridgeCandidateFiles(
-                fileMetadataIdentity: audioIdentity,
-                files: emptyFiles.files,
-                coverFiles: emptyFiles.coverFiles,
-                sourceAudio: emptyFiles.sourceAudio
-            ),
-            trackCount: 13,
+            fileMetadataIdentity: audioIdentity,
             skipped: false,
         )
     }
@@ -462,7 +445,7 @@ extension MappingFixtures {
     /// with `mapping` as the table core answers with.
     @MainActor
     static func store(
-        mapping: BridgeMappingTable?,
+        mapping: PreviewMappingTable?,
         metadataProvenance: BridgeMetadataProvenance? = provenance,
         releaseLink: BridgeReleaseLink? = releaseLink,
         edit: BridgeRawReleaseEdit = albumEdit,
@@ -487,8 +470,8 @@ extension MappingFixtures {
     /// The mapping table the store's one candidate holds; `nil` until core
     /// read its draft.
     @MainActor
-    static func mapping(of store: ImportStore) -> BridgeMappingTable? {
-        store.selectedCandidates[candidateKey]?.draft?.mapping
+    static func mapping(of store: ImportStore) -> PreviewMappingTable? {
+        store.selectedCandidates[candidateKey]?.draft.mapping
     }
 
     /// Whether bae-library can shape what the pane would commit into a savable
@@ -497,9 +480,9 @@ extension MappingFixtures {
     @MainActor
     static func isCommittable(_ store: ImportStore) -> Bool {
         guard let candidate = store.selectedCandidates[candidateKey],
-            var edit = candidate.draft?.metadataDraft
+            var edit = candidate.draft.summary?.metadataDraft
         else { return false }
-        edit.tracks = (candidate.draft?.mapping.trackRows ?? []).map(\.track)
+        edit.tracks = candidate.draft.mapping.trackRows.map(\.track)
         if case .valid = shapeReleaseEdit(raw: edit) { return true }
         return false
     }

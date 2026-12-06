@@ -217,7 +217,13 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension StorageInspectorSubscription: PulledSubscription {}
     extension StorageFileSubscription: PulledSubscription {}
     extension ImportCandidateHeadSubscription: PulledSubscription {}
-    extension ImportCandidateDraftSubscription: PulledSubscription {}
+    extension ImportCandidateSummarySubscription: PulledSubscription {}
+    extension ImportCandidateAlbumArtistsSubscription: PulledSubscription {}
+    extension ImportCandidateTracksSubscription: PulledSubscription {}
+    extension ImportCandidateFilesSubscription: PulledSubscription {}
+    extension ImportCandidateImagesSubscription: PulledSubscription {}
+    extension ImportCandidateFiledAlbumSubscription: PulledSubscription {}
+    extension ImportCandidateLeftOutSubscription: PulledSubscription {}
     extension InvalidCandidateSubscription: PulledSubscription {}
     extension ReleaseFilesSubscription: PulledSubscription {}
     extension CoverGallerySubscription: PulledSubscription {}

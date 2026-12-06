@@ -503,7 +503,7 @@ struct ImportSearchFlowCoverSelectionTests {
             mapping: MappingFixtures.thirteenFileTable
         )
         let cover = try #require(PreviewData.releaseDetailBridge.defaultCover)
-        reads.draft?.cover = cover
+        reads.draft.summary?.cover = cover
         store.showCandidate(
             key: MappingFixtures.candidateKey,
             reads: reads

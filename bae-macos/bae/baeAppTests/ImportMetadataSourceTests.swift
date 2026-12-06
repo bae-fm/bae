@@ -330,7 +330,7 @@ struct ImportFileTagsRepeatabilityTests {
 
         #expect(recorder.fileTagApplications == [key, key])
         #expect(
-            store.candidate(forKey: key)?.draft?.metadataProvenance
+            store.candidate(forKey: key)?.draft.summary?.metadataProvenance
                 == .fileMetadata
         )
     }

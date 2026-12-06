@@ -15,9 +15,9 @@ struct ImportReleaseSummary {
     let copyLine: String
     let sourceAudio: BridgeSourceAudioSummary?
 
-    /// `candidate`'s draft, `draft`, with the folder's audio.
-    init(candidate: Candidate, draft: BridgeCandidateDraftPane) {
-        let values = draft.metadataDraft
+    /// The candidate's draft, from its `summary`, with the folder's audio.
+    init(summary: BridgeCandidateDraftSummary) {
+        let values = summary.metadataDraft
         titleIsPlaceholder = values.albumTitle.isEmpty
         title =
             values.albumTitle.isEmpty
@@ -26,7 +26,7 @@ struct ImportReleaseSummary {
             values.albumPersonAssignments.isEmpty
             ? nil
             : bridgeCreditLine(credits: values.albumPersonAssignments).text
-        let lines = draft.releaseLines
+        let lines = summary.releaseLines
         editionLine =
             lines.map { PressingText.line($0.editionTerms) } ?? ""
         copyLine =
@@ -37,7 +37,7 @@ struct ImportReleaseSummary {
                     length: $0.totalDuration
                 )
             } ?? ""
-        sourceAudio = candidate.files.sourceAudio
+        sourceAudio = summary.sourceAudio
     }
 
     /// The album a list row's reading names.

@@ -122,7 +122,7 @@ struct ImportMappingTracksLayoutTests {
 extension ImportMappingTracksLayoutTests {
     @Test("track-sheet source is partitioned from playable rows")
     func trackSheetSourceIsPartitionedFromPlayableRows() {
-        let table = BridgeMappingTable(
+        let table = PreviewMappingTable(
             images: [],
             trackSides: [
                 BridgeTrackTableSide(

@@ -216,7 +216,8 @@ extension MacImportWindow {
     /// Whether the cover is worth opening a picker for: the linked pressing's
     /// or album's remote art, or artwork found in the folder.
     private func hasCoverOptions(_ candidate: Candidate) -> Bool {
-        candidate.releaseLink != nil || !candidate.files.coverFiles.isEmpty
+        candidate.releaseLink != nil
+            || candidate.draft.summary?.hasCoverFiles == true
     }
 
     private func presentCoverPicker(for candidate: Candidate) {

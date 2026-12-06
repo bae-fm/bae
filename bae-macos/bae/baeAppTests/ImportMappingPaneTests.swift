@@ -372,7 +372,8 @@ extension ImportMappingPaneTests {
         )
         #expect(candidate.head == before)
         #expect(
-            candidate.draft?.metadataProvenance == MappingFixtures.provenance
+            candidate.draft.summary?.metadataProvenance
+                == MappingFixtures.provenance
         )
     }
 
@@ -550,8 +551,8 @@ extension ImportMappingPaneTests {
         var candidate = try #require(
             store.selectedCandidates[MappingFixtures.candidateKey]
         )
-        #expect(candidate.draft?.metadataProvenance == .fileMetadata)
-        #expect(candidate.draft?.mapping.trackRows.count == 2)
+        #expect(candidate.draft.summary?.metadataProvenance == .fileMetadata)
+        #expect(candidate.draft.mapping.trackRows.count == 2)
         #expect(
             candidate.releaseLink == MappingFixtures.releaseLink,
             "reading the tags leaves the link as it is"
@@ -577,9 +578,10 @@ extension ImportMappingPaneTests {
             store.selectedCandidates[MappingFixtures.candidateKey]
         )
         #expect(
-            candidate.draft?.metadataProvenance == MappingFixtures.provenance
+            candidate.draft.summary?.metadataProvenance
+                == MappingFixtures.provenance
         )
-        #expect(candidate.draft?.mapping.trackRows.count == 13)
+        #expect(candidate.draft.mapping.trackRows.count == 13)
         guard case .pressing(let link) = candidate.releaseLink else {
             Issue.record("the candidate links a pressing")
             return

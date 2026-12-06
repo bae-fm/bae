@@ -8,8 +8,8 @@ import Testing
 
 /// Hand-built bridge records for the snapshot reducers.
 
-private func emptyBridgeFiles() -> BridgeCandidateFiles {
-    BridgeCandidateFiles(
+private func emptyBridgeFiles() -> PreviewFolderFiles {
+    PreviewFolderFiles(
         fileMetadataIdentity: "empty-audio-files",
         files: [],
         coverFiles: [],
@@ -30,7 +30,6 @@ private func bridgeFolder(
         sourceFolderName: name,
         watchedFolderPath: watchedFolderPath,
         files: emptyBridgeFiles(),
-        trackCount: 10,
         skipped: skipped,
     )
 }
@@ -108,25 +107,20 @@ private func reads(
                 opensOn: presentation
             )
         ),
-        draft: BridgeCandidateDraftPane(
-            pickedLibraryStatus: nil,
+        draft: CandidateDraft.fixture(
             album: .new,
             metadataDraft: MappingFixtures.albumEdit,
             pressingOffers: PreviewData.pressingOffers,
-            releaseLines: nil,
-            albumPeople: nil,
             metadataDraftIsBlank: false,
             metadataProvenance: MappingFixtures.provenance,
             releaseLink: MappingFixtures.releaseLink,
-            mapping: BridgeMappingTable(
+            mapping: PreviewMappingTable(
                 images: [],
                 trackSides: [],
                 files: [],
                 untitledTrackCount: 0
             ),
-            leftOutAudio: nil,
-            cover: cover,
-            records: nil
+            cover: cover
         )
     )
 }

@@ -7,23 +7,78 @@ import Testing
 @MainActor
 @Suite("Import candidate selection")
 struct DesktopSubscriptionsTests {
-    /// The observation over two feeds, one for each read of the candidate.
+    /// The observation over eight feeds, one for each read of the candidate:
+    /// its head and each part of its draft.
     @MainActor
     private struct Reads {
         let head = KeyedDetailFeed<BridgeImportCandidateHead, Data>()
-        let draft = KeyedDetailFeed<BridgeCandidateDraftPane, Data>()
+        let summary = KeyedDetailFeed<BridgeCandidateDraftSummary, Data>()
+        let albumArtists = KeyedDetailFeed<BridgeArtistField, Data>()
+        let tracks = KeyedDetailFeed<BridgeCandidateTracks, Data>()
+        let files = KeyedDetailFeed<BridgeCandidateUnplayedFiles, Data>()
+        let images = KeyedDetailFeed<BridgeCandidateImages, Data>()
+        let filedAlbum = KeyedDetailFeed<BridgeDraftAlbum, Data>()
+        let leftOut = KeyedDetailFeed<BridgeLeftOutAudio, Data>()
         let store = ImportStore()
 
         func observation() -> ImportSelectionObservation {
             ImportSelectionObservation(
-                openHead: { head.query() },
-                openDraft: { draft.query() },
+                queries: ImportCandidateQueries(
+                    head: { head.query() },
+                    summary: { summary.query() },
+                    albumArtists: { albumArtists.query() },
+                    tracks: { tracks.query() },
+                    files: { files.query() },
+                    images: { images.query() },
+                    filedAlbum: { filedAlbum.query() },
+                    leftOut: { leftOut.query() }
+                ),
                 importStore: store,
                 uiStore: UiStore()
             )
         }
 
-        /// Emit both reads' values for `key`, as core answers a new key.
+        /// The number of reads opened and of keys each was asked for, which
+        /// every read of the candidate shares.
+        var opened: [Int] {
+            [
+                head.opened, summary.opened, albumArtists.opened,
+                tracks.opened, files.opened, images.opened, filedAlbum.opened,
+                leftOut.opened,
+            ]
+        }
+
+        /// The keys each read was asked for.
+        var requested: [[Data]] {
+            [
+                head.requested, summary.requested, albumArtists.requested,
+                tracks.requested, files.requested, images.requested,
+                filedAlbum.requested, leftOut.requested,
+            ]
+        }
+
+        /// Whether the first read of every feed is cancelled.
+        var allCancelled: Bool {
+            head.isCancelled(read: 0) && summary.isCancelled(read: 0)
+                && albumArtists.isCancelled(read: 0)
+                && tracks.isCancelled(read: 0) && files.isCancelled(read: 0)
+                && images.isCancelled(read: 0)
+                && filedAlbum.isCancelled(read: 0)
+                && leftOut.isCancelled(read: 0)
+        }
+
+        /// Whether any feed's first read is cancelled.
+        var anyCancelled: Bool {
+            head.isCancelled(read: 0) || summary.isCancelled(read: 0)
+                || albumArtists.isCancelled(read: 0)
+                || tracks.isCancelled(read: 0) || files.isCancelled(read: 0)
+                || images.isCancelled(read: 0)
+                || filedAlbum.isCancelled(read: 0)
+                || leftOut.isCancelled(read: 0)
+        }
+
+        /// Emit every read's value for `key`, as core answers a new key; the
+        /// parts a candidate has none of answer with no value.
         func emit(
             key: Data,
             _ reads: MappingFixtures.CandidateReads = MappingFixtures.reads(
@@ -31,32 +86,35 @@ struct DesktopSubscriptionsTests {
             )
         ) {
             head.emit(id: key, value: reads.head)
-            draft.emit(id: key, value: reads.draft)
+            emitDraft(key: key, reads.draft)
+        }
+
+        /// Emit each part of `draft` for `key`.
+        func emitDraft(key: Data, _ draft: CandidateDraft) {
+            summary.emit(id: key, value: draft.summary)
+            albumArtists.emit(id: key, value: draft.albumArtists)
+            tracks.emit(id: key, value: draft.tracks)
+            files.emit(id: key, value: draft.files)
+            images.emit(id: key, value: draft.images)
+            filedAlbum.emit(id: key, value: draft.filedAlbum)
+            leftOut.emit(id: key, value: draft.leftOut)
         }
     }
 
-    @Test("two reads follow the one selected candidate, and end without one")
-    func twoReadsFollowTheSingleSelection() async throws {
+    @Test("the reads follow the one selected candidate, and end without one")
+    func theReadsFollowTheSingleSelection() async throws {
         let reads = Reads()
         let observation = reads.observation()
 
         observation.selectionChanged(single: Data("candidate-a".utf8))
         observation.selectionChanged(single: Data("candidate-b".utf8))
         let keys = [Data("candidate-a".utf8), Data("candidate-b".utf8)]
-        #expect(reads.head.opened == 1)
-        #expect(reads.draft.opened == 1)
-        #expect(reads.head.requested == keys)
-        #expect(reads.draft.requested == keys)
+        #expect(reads.opened == Array(repeating: 1, count: 8))
+        #expect(reads.requested == Array(repeating: keys, count: 8))
 
         observation.selectionChanged(single: nil)
-        try await Wait.until {
-            reads.head.isCancelled(read: 0) && reads.draft.isCancelled(read: 0)
-        }
-        #expect(reads.head.isCancelled(read: 0), "no single selection, no read")
-        #expect(
-            reads.draft.isCancelled(read: 0),
-            "no single selection, no read"
-        )
+        try await Wait.until { reads.allCancelled }
+        #expect(reads.allCancelled, "no single selection, no read")
     }
 
     /// Each of the list's values carries the selection, so the one selected
@@ -74,12 +132,9 @@ struct DesktopSubscriptionsTests {
         observation.selectionChanged(single: key)
 
         #expect(reads.store.selectedCandidates[key] != nil)
-        #expect(reads.head.opened == 1)
-        #expect(reads.draft.opened == 1)
-        #expect(reads.head.requested == [key])
-        #expect(reads.draft.requested == [key])
-        #expect(!reads.head.isCancelled(read: 0))
-        #expect(!reads.draft.isCancelled(read: 0))
+        #expect(reads.opened == Array(repeating: 1, count: 8))
+        #expect(reads.requested == Array(repeating: [key], count: 8))
+        #expect(!reads.anyCancelled)
     }
 
     /// A pick is about a folder. When the read says there is no such folder
@@ -110,10 +165,10 @@ struct DesktopSubscriptionsTests {
     }
 
     /// The pane shows a newly selected candidate whole: it draws no part of
-    /// it until both reads have returned, and keeps drawing the candidate it
+    /// it until every read has returned, and keeps drawing the candidate it
     /// showed until then.
-    @Test("a new candidate shows once both of its reads have returned")
-    func aNewCandidateShowsOnceBothReadsReturned() async throws {
+    @Test("a new candidate shows once all of its reads have returned")
+    func aNewCandidateShowsOnceAllReadsReturned() async throws {
         let first = Data("candidate-a".utf8)
         let second = Data("candidate-b".utf8)
         let reads = Reads()
@@ -139,12 +194,29 @@ struct DesktopSubscriptionsTests {
             "the pane keeps drawing the candidate it showed"
         )
 
-        reads.draft.emit(id: second, value: arriving.draft)
+        // Every part but the last.
+        reads.summary.emit(id: second, value: arriving.draft.summary)
+        reads.albumArtists.emit(id: second, value: arriving.draft.albumArtists)
+        reads.tracks.emit(id: second, value: arriving.draft.tracks)
+        reads.files.emit(id: second, value: arriving.draft.files)
+        reads.images.emit(id: second, value: arriving.draft.images)
+        reads.filedAlbum.emit(id: second, value: arriving.draft.filedAlbum)
+        try await Wait.until { reads.filedAlbum.asks() >= 3 }
+        #expect(
+            reads.store.selectedCandidates[second] == nil,
+            "a read still to return keeps the new candidate from showing"
+        )
+        #expect(
+            reads.store.candidateShown(whileSelecting: second)?.key == first,
+            "the pane still draws the candidate it showed"
+        )
+
+        reads.leftOut.emit(id: second, value: arriving.draft.leftOut)
         try await Wait.until { reads.store.selectedCandidates[second] != nil }
 
         let shown = try #require(reads.store.selectedCandidates[second])
         #expect(shown.head != nil)
-        #expect(shown.draft != nil)
+        #expect(shown.draft == arriving.draft)
         #expect(
             reads.store.selectedCandidates[first] == nil,
             "the new candidate replaces the old one whole"
@@ -153,7 +225,7 @@ struct DesktopSubscriptionsTests {
     }
 
     /// After the first values, each read redraws its own part and leaves the
-    /// other as it was.
+    /// others as they were.
     @Test("a later value of one read changes only its part")
     func aLaterValueOfOneReadChangesOnlyItsPart() async throws {
         let key = MappingFixtures.candidateKey
@@ -164,14 +236,17 @@ struct DesktopSubscriptionsTests {
         reads.emit(key: key, before)
         try await Wait.until { reads.store.selectedCandidates[key] != nil }
 
-        var retitled = before
-        retitled.draft?.metadataDraft.albumTitle = "Retitled"
-        reads.draft.emit(id: key, value: retitled.draft)
+        var retitled = before.draft.summary
+        retitled?.metadataDraft.albumTitle = "Retitled"
+        reads.summary.emit(id: key, value: retitled)
         try await Wait.until {
-            reads.store.selectedCandidates[key]?.draft?.metadataDraft.albumTitle
-                == "Retitled"
+            reads.store.selectedCandidates[key]?.draft.summary == retitled
         }
         #expect(reads.store.selectedCandidates[key]?.head == before.head)
+        #expect(
+            reads.store.selectedCandidates[key]?.draft.filedAlbum
+                == before.draft.filedAlbum
+        )
 
         var skipped = before
         skipped.head.candidate.skipped = true
@@ -180,8 +255,8 @@ struct DesktopSubscriptionsTests {
             reads.store.selectedCandidates[key]?.head == skipped.head
         }
         #expect(
-            reads.store.selectedCandidates[key]?.draft?.metadataDraft.albumTitle
-                == "Retitled"
+            reads.store.selectedCandidates[key]?.draft.summary == retitled,
+            "a head leaves the draft's parts as they were"
         )
     }
 }

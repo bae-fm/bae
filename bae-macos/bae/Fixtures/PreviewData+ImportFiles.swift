@@ -24,11 +24,11 @@ extension PreviewData {
     static func previewFile(
         name: String,
         size: UInt64,
-        role: BridgeFileRole,
+        role: PreviewFileRole,
         dirPrefix: String? = nil
-    ) -> BridgeCandidateFile {
-        BridgeCandidateFile(
-            file: BridgeFileInfo(
+    ) -> PreviewCandidateFile {
+        PreviewCandidateFile(
+            file: PreviewFileInfo(
                 name: dirPrefix.map { $0 + name } ?? name,
                 size: size,
                 fileName: name,
@@ -42,7 +42,7 @@ extension PreviewData {
         name: String,
         size: UInt64,
         dirPrefix: String? = nil
-    ) -> BridgeCandidateFile {
+    ) -> PreviewCandidateFile {
         previewFile(
             name: name,
             size: size,
@@ -144,7 +144,7 @@ extension PreviewData {
         )
     }
 
-    static let bridgeCandidateFiles = BridgeCandidateFiles(
+    static let bridgeCandidateFiles = PreviewFolderFiles(
         fileMetadataIdentity: "cue-backed-preview-audio",
         files: [
             backImage,
@@ -184,8 +184,8 @@ extension PreviewData {
     /// Per-track audio candidate (nine FLAC files) plus one cover image, two
     /// documents, and a sheet describing nothing yet — the file-per-track
     /// counterpart to `bridgeCandidateFiles`.
-    private static let trackAudioFiles: [BridgeCandidateFile] = (1...9)
-        .map { (i: Int) -> BridgeCandidateFile in
+    private static let trackAudioFiles: [PreviewCandidateFile] = (1...9)
+        .map { (i: Int) -> PreviewCandidateFile in
             previewFile(
                 name: "Track \(i).flac",
                 size: UInt64(35_000_000 + i * 2_000_000),
@@ -193,7 +193,7 @@ extension PreviewData {
             )
         }
 
-    static let candidateFilesTracks = BridgeCandidateFiles(
+    static let candidateFilesTracks = PreviewFolderFiles(
         fileMetadataIdentity: "file-backed-preview-audio",
         files: trackAudioFiles
             + [

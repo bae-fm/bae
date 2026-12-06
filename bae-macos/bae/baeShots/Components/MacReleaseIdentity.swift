@@ -117,17 +117,16 @@ extension ShotScene {
     /// What the draft card knows of the folder: its audio.
     private static func draftSummary() -> ImportReleaseSummary {
         let edit = lowTideEdit()
+        let files = PreviewData.boardFolderFiles(
+            tracks: [PreviewData.northboundTracks[0]],
+            images: []
+        )
         let candidate =
             PreviewData.paneFixture(
-                folder: PreviewData.boardFolder(
-                    .lowTideHours,
-                    files: PreviewData.boardFolderFiles(
-                        tracks: [PreviewData.northboundTracks[0]],
-                        images: []
-                    )
-                ),
+                folder: PreviewData.boardFolder(.lowTideHours, files: files),
+                files: files,
                 edit: edit,
-                mapping: BridgeMappingTable(
+                mapping: PreviewMappingTable(
                     images: [],
                     trackSides: [],
                     files: [],
@@ -135,10 +134,10 @@ extension ShotScene {
                 )
             )
             .candidate
-        guard let draft = candidate.draft else {
+        guard let summary = candidate.draft.summary else {
             preconditionFailure("the pane candidate holds a draft")
         }
-        return ImportReleaseSummary(candidate: candidate, draft: draft)
+        return ImportReleaseSummary(summary: summary)
     }
 
     private static func coverWell(_ cover: Bool, canEdit: Bool = true) throws

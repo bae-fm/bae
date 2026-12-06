@@ -70,8 +70,10 @@ struct ImportPreviewDataTests {
     @Test("smoke mapping represents every candidate file exactly")
     func smokeMappingMatchesCandidateFiles() throws {
         let candidate = PreviewData.importTabCandidate
-        let mapping = try #require(candidate.draft?.mapping)
-        let candidateFileIDs = Set(candidate.files.files.map(\.file.name))
+        let mapping = candidate.draft.mapping
+        let candidateFileIDs = Set(
+            PreviewData.bridgeCandidateFiles.files.map(\.file.name)
+        )
         var representedFileIDs = Set((mapping.images ?? []).map(\.fileId))
 
         for run in (mapping.trackSides ?? []).flatMap(\.runs) {
@@ -103,7 +105,7 @@ struct ImportPreviewDataTests {
     @Test("ignoring the cue preview shows the whole file")
     func ignoredCuePreviewShowsWholeFile() throws {
         let candidate = PreviewData.moreTracksMappingCandidate
-        let mapping = try #require(candidate.draft?.mapping)
+        let mapping = candidate.draft.mapping
         let mappings = mapping.trackRows
         let fileSources = mappings.compactMap { mapping -> String? in
             guard case .file(let name) = mapping.source else { return nil }
@@ -111,8 +113,9 @@ struct ImportPreviewDataTests {
         }
         let commitTracks = mappings.map(\.track)
 
-        #expect(candidate.files.files.count == 1)
-        #expect(candidate.files.files[0].file.name == fileSources.first)
+        let folderFiles = PreviewData.moreTracksCandidateFiles.files
+        #expect(folderFiles.count == 1)
+        #expect(folderFiles[0].file.name == fileSources.first)
         #expect(fileSources.count == 1)
         #expect(commitTracks.count == 1)
         #expect(commitTracks[0].title == "Album Image.flac")

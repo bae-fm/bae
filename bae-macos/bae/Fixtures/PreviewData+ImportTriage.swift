@@ -35,8 +35,7 @@ extension PreviewData {
     /// A shot candidate: a folder under the import root.
     static func importTabFolder(
         path: String,
-        name: String,
-        trackCount: UInt32 = 9
+        name: String
     ) -> Candidate {
         Candidate(
             folder: BridgeFolderCandidate(
@@ -46,7 +45,6 @@ extension PreviewData {
                 sourceFolderName: name,
                 watchedFolderPath: importWatchedFolderPath,
                 files: bridgeCandidateFiles,
-                trackCount: trackCount,
                 skipped: false,
             ),
             folders: .one(folderPath: Data("\(importRootPath)/\(path)".utf8))
@@ -55,26 +53,22 @@ extension PreviewData {
 
     static let importTabSeveralMatchesCandidate = importTabFolder(
         path: "Album Title Five",
-        name: "Album Title Five",
-        trackCount: 12
+        name: "Album Title Five"
     )
 
     static let importTabDisagreementCandidate = importTabFolder(
         path: "Album Title Six - Remaster",
-        name: "Album Title Six - Remaster",
-        trackCount: 11
+        name: "Album Title Six - Remaster"
     )
 
     static let importTabNoTracklistCandidate = importTabFolder(
         path: "Album Title Seven",
-        name: "Album Title Seven",
-        trackCount: 10
+        name: "Album Title Seven"
     )
 
     static let importTabAlreadyInLibraryCandidate = importTabFolder(
         path: "Album Title Eight - Reissue",
-        name: "Album Title Eight - Reissue",
-        trackCount: 14
+        name: "Album Title Eight - Reissue"
     )
 
     static let importTabNoMatchCandidate = importTabFolder(
@@ -100,9 +94,9 @@ extension PreviewData {
             sourceFolderName: "Album Title Nine",
             watchedFolderPath: importWatchedFolderPath,
             files: bridgeCandidateFiles,
-            trackCount: 9,
             skipped: false,
         ),
+        files: bridgeCandidateFiles,
         metadataProvenance: .externalRelease(
             record: BridgeLookupRef(
                 catalog: releaseDetailBridge.source,
@@ -550,7 +544,7 @@ extension PreviewData {
         for var candidate in importTabCandidates {
             candidate.placement = rows[candidate.key]
                 .map(panePlacement(of:))
-            candidate.draft?.records = rows[candidate.key]
+            candidate.draft.summary?.records = rows[candidate.key]
                 .flatMap(paneRecords(of:))
             candidate.live = rows[candidate.key]?.live.paneFixtureState
             store.selectedCandidates[candidate.key] = candidate

@@ -160,12 +160,9 @@ struct ImportingCandidatePane: View {
                     .clipShape(
                         RoundedRectangle(cornerRadius: ThemeRadius.artwork)
                     )
-                    if let draft = candidate.draft {
+                    if let summary = candidate.draft.summary {
                         MacImportReleaseSummary(
-                            summary: ImportReleaseSummary(
-                                candidate: candidate,
-                                draft: draft
-                            ),
+                            summary: ImportReleaseSummary(summary: summary),
                             style: .card
                         )
                     }

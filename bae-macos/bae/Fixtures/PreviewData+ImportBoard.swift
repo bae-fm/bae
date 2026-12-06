@@ -60,7 +60,7 @@ extension PreviewData {
 
     static func boardFolder(
         _ folder: BoardFolder,
-        files: BridgeCandidateFiles = boardFolderFiles(
+        files: PreviewFolderFiles = boardFolderFiles(
             tracks: [],
             images: []
         )
@@ -72,7 +72,6 @@ extension PreviewData {
             sourceFolderName: folder.name,
             watchedFolderPath: importWatchedFolderPath,
             files: files,
-            trackCount: UInt32(files.files.filter { $0.role.isAudio }.count),
             skipped: false
         )
     }
@@ -118,7 +117,7 @@ extension PreviewData {
         tracks: [BoardTrack],
         images: [BridgeMappingImage],
         log: Bool = true
-    ) -> BridgeCandidateFiles {
+    ) -> PreviewFolderFiles {
         let audio = tracks.map {
             previewFile(name: $0.file, size: 35_000_000, role: .audio)
         }
@@ -129,7 +128,7 @@ extension PreviewData {
             log
             ? [previewFile(name: "rip.log", size: 4_000, role: .document)]
             : []
-        return BridgeCandidateFiles(
+        return PreviewFolderFiles(
             fileMetadataIdentity: "board-\(tracks.count)-\(images.count)",
             files: audio + art + documents,
             coverFiles: art,
@@ -338,9 +337,9 @@ extension PreviewData {
     /// Northbound's four files, each the track it becomes, with the folder's
     /// two images and the files carried alongside.
     static func northboundMapping(images: NorthboundImages)
-        -> BridgeMappingTable
+        -> PreviewMappingTable
     {
-        BridgeMappingTable(
+        PreviewMappingTable(
             images: images.gallery,
             trackSides: boardTrackSides(
                 northboundTracks,

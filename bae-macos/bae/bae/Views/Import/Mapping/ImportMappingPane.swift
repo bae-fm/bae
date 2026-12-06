@@ -70,10 +70,10 @@ struct ImportMappingPane: View {
     /// the draft is still a read away.
     @ViewBuilder
     private var editor: some View {
-        if let draft = candidate.draft {
-            let edit = draft.metadataDraft
+        if let summary = candidate.draft.summary {
+            let edit = summary.metadataDraft
             MacReleaseEditor(
-                actionRow: .importing(commitControls(draft)),
+                actionRow: .importing(commitControls(summary)),
                 commands: ReleaseEditorCommands(
                     identifyAutomatically: onIdentify,
                     search: onSearchForRelease,
@@ -88,18 +88,19 @@ struct ImportMappingPane: View {
                 ),
                 card: ReleaseEditorCard(
                     values: { edit },
-                    pressingOffers: { draft.pressingOffers },
-                    albumPeople: { draft.albumPeople },
+                    pressingOffers: { summary.pressingOffers },
+                    albumPeople: { candidate.draft.albumArtists },
                     writer: editActions,
                     cover: ReleaseCover(
                         content: { coverContent },
                         onEdit: hasCoverOptions ? onEditCover : nil,
                         onDropImage: onDropCoverImage
                     ),
-                    sourceAudio: { candidate.files.sourceAudio },
+                    sourceAudio: { summary.sourceAudio },
                     // A blank draft files under nothing yet.
                     album: {
-                        candidate.metadataDraftIsBlank ? nil : draft.album
+                        candidate.metadataDraftIsBlank
+                            ? nil : candidate.draft.filedAlbum
                     },
                     albumActions: albumActions,
                     records: { candidate.records },
@@ -114,13 +115,13 @@ struct ImportMappingPane: View {
                 ),
                 tracks: ReleaseEditorTracks(
                     images: {
-                        draft.mapping.images?
+                        candidate.draft.images?.images
                             .map {
                                 ImportImage($0, open: mappingActions.openImages)
                             }
                     },
-                    sides: { draft.mapping.trackSides },
-                    files: { draft.mapping.files },
+                    sides: { candidate.draft.tracks?.sides },
+                    files: { candidate.draft.files?.rows },
                     actions: mappingActions.trackTable
                 ),
                 editingCommands: editingCommands,
@@ -149,18 +150,18 @@ struct ImportMappingPane: View {
         .disabled(!actionable)
     }
 
-    /// The card's commit row over `draft`, absent while the draft is
-    /// entirely blank.
+    /// The card's commit row over the draft's `summary`, absent while the
+    /// draft is entirely blank.
     private func commitControls(
-        _ draft: BridgeCandidateDraftPane
+        _ summary: BridgeCandidateDraftSummary
     ) -> ImportCommitControls? {
-        guard !draft.metadataDraftIsBlank else {
+        guard !summary.metadataDraftIsBlank else {
             return nil
         }
         return ImportCommitControls(
-            untitledTrackCount: Int(draft.mapping.untitledTrackCount),
+            untitledTrackCount: Int(summary.untitledTrackCount),
             folderCheck: candidate.folderCheck,
-            leftOutAudio: draft.leftOutAudio,
+            leftOutAudio: candidate.draft.leftOut,
             importStatus: candidate.importStatus,
             importDestination: $importDestination,
             actions: commitActions,

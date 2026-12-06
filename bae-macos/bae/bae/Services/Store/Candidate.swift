@@ -248,6 +248,31 @@ extension BridgePaneFailure {
 
 // MARK: - Candidate
 
+/// A candidate's draft as core's reads return it, one read for each thing the
+/// pane shows of it. Each part is `nil` while its read holds no value for the
+/// candidate, and for a candidate that holds no draft: a re-identify session,
+/// or one this device imported a release from, whose folder's images the
+/// images read still returns.
+struct CandidateDraft: Equatable {
+    /// The draft's values, its cover choice, link and linked records, and the
+    /// tallies of its tracks.
+    var summary: BridgeCandidateDraftSummary?
+    /// The draft's album artists, each with how it stands to the library;
+    /// `nil` when the draft names none.
+    var albumArtists: BridgeArtistField?
+    /// The draft's tracks on the track table's sides.
+    var tracks: BridgeCandidateTracks?
+    /// The files no track plays from, and the CUE sheets that carve no track.
+    var files: BridgeCandidateUnplayedFiles?
+    /// The images of the candidate's folder.
+    var images: BridgeCandidateImages?
+    /// The library album an import of the draft files under.
+    var filedAlbum: BridgeDraftAlbum?
+    /// The audio an import of the draft leaves out; `nil` where it takes all
+    /// the folder's audio.
+    var leftOut: BridgeLeftOutAudio?
+}
+
 /// A scanned import candidate, including all dynamic state the UI needs while
 /// the user works through identification and import.
 struct Candidate: Equatable, Identifiable {
@@ -258,8 +283,9 @@ struct Candidate: Equatable, Identifiable {
     let key: Data
     let displayName: String
 
-    /// Dynamic — mutated by the import-candidate projection or by views.
-    var files: BridgeCandidateFiles
+    /// Core's identity of the audio files behind a file-metadata preview.
+    /// A pick is a claim about the audio it was made about.
+    var fileMetadataIdentity: String
     /// Where this candidate stands, as core reads it back for this key: its
     /// placement, what runs for it, where its import stands, the failure of
     /// its last import and command, and where the pane opens. `nil` for a
@@ -269,11 +295,11 @@ struct Candidate: Equatable, Identifiable {
     /// The pane keeps no copy of any of it. A control writes through the
     /// importer, core commits, and the next value of this lands here.
     var head: BridgeImportCandidateHead?
-    /// The candidate's draft and what goes with it, as core reads it back for
-    /// this key: the metadata draft and provenance, mapping table, cover and
-    /// linked records. `nil` for a re-identify session, and once this device
-    /// imported the candidate's files, when it holds none.
-    var draft: BridgeCandidateDraftPane?
+    /// The candidate's draft and what goes with it, as core's reads return it
+    /// for this key, one read for each part. Every part is `nil` for a
+    /// re-identify session, and once this device imported the candidate's
+    /// files, when it holds no draft, except the folder's images.
+    var draft = CandidateDraft()
     /// Where the queue places this candidate, with what the pane states
     /// beside it — read by key alongside the folder. `nil` for a re-identify
     /// session, which has no scanned folder and so no place in the queue.
@@ -334,14 +360,14 @@ struct Candidate: Equatable, Identifiable {
         )
         key = folder.candidateKey
         displayName = folder.sourceFolderName
-        files = folder.files
+        fileMetadataIdentity = folder.fileMetadataIdentity
     }
 
     /// The reads of a selected candidate: the folder with where the queue
-    /// places it, and its draft.
+    /// places it, and the parts of its draft.
     init(
         head: BridgeImportCandidateHead,
-        draft: BridgeCandidateDraftPane?
+        draft: CandidateDraft
     ) {
         self.init(
             folder: head.candidate,
@@ -361,7 +387,7 @@ struct Candidate: Equatable, Identifiable {
 
     private init(
         head: BridgeImportCandidateHead,
-        draft: BridgeCandidateDraftPane?,
+        draft: CandidateDraft,
         pane: CandidatePaneState
     ) {
         self.init(head: head, draft: draft)
@@ -383,26 +409,21 @@ struct Candidate: Equatable, Identifiable {
         self.displayName = displayName
         // Re-identify candidates read their files from the DB, not the
         // scanner's scan-event channel, so they start with an empty set.
-        files = BridgeCandidateFiles(
-            fileMetadataIdentity:
-                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-            files: [],
-            coverFiles: [],
-            sourceAudio: nil
-        )
+        fileMetadataIdentity =
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
 
     /// The folder's images, once this device imported its files: the
     /// gallery the imported folder's pane shows beside the library release;
-    /// `nil` before then and when the folder holds no image.
+    /// `nil` when the folder holds no image.
     var importedImages: [BridgeMappingImage]? {
-        guard case .imported(_, let images) = head?.stage else { return nil }
-        return images
+        guard case .imported = head?.stage else { return nil }
+        return draft.images?.images
     }
 
     /// The cover this candidate commits with.
     var cover: BridgeCoverChoice? {
-        draft?.cover
+        draft.summary?.cover
     }
 
     /// The last import of this candidate that failed, as it survives a
@@ -433,13 +454,13 @@ struct Candidate: Equatable, Identifiable {
 
     /// Whether the applied external release is already in the library.
     var pickedLibraryStatus: BridgeLibraryStatus? {
-        draft?.pickedLibraryStatus
+        draft.summary?.pickedLibraryStatus
     }
 
     /// Every catalog that describes the release the candidate is linked
     /// to, in the order core lists them; `nil` while it is linked to none.
     var records: [BridgeReleaseRecord]? {
-        draft?.records
+        draft.summary?.records
     }
 
     /// The tab the queue places this candidate on.
@@ -460,14 +481,14 @@ struct Candidate: Equatable, Identifiable {
     }
 
     var metadataDraftIsBlank: Bool {
-        draft?.metadataDraftIsBlank ?? true
+        draft.summary?.metadataDraftIsBlank ?? true
     }
 
     /// What the candidate is linked to in the catalogs: the pressing picked,
     /// or the album whose pressing is unknown, whatever its draft was read
     /// from since.
     var releaseLink: BridgeReleaseLink? {
-        draft?.releaseLink
+        draft.summary?.releaseLink
     }
 
     /// The signals identification settled on for this candidate's files, as

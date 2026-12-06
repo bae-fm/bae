@@ -97,12 +97,13 @@ extension ShotScene {
         let candidate =
             PreviewData.paneFixture(
                 folder: PreviewData.boardFolder(.northbound, files: files),
+                files: files,
                 metadataProvenance: provenance,
                 edit: edit,
                 releaseLines: provenance == .fileMetadata
                     ? nil
                     : PreviewData.releaseLines(of: edit, minutes: minutes),
-                mapping: BridgeMappingTable(
+                mapping: PreviewMappingTable(
                     images: [],
                     trackSides: PreviewData.boardTrackSides(
                         tracks,
@@ -114,10 +115,10 @@ extension ShotScene {
                 )
             )
             .candidate
-        guard let draft = candidate.draft else {
+        guard let summary = candidate.draft.summary else {
             preconditionFailure("the pane candidate holds a draft")
         }
-        return ImportReleaseSummary(candidate: candidate, draft: draft)
+        return ImportReleaseSummary(summary: summary)
     }
 
     private static let northboundRecord =

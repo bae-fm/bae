@@ -1,64 +1,195 @@
 import BaeKit
 import Foundation
 
-/// The two reads behind the one selected import candidate, whose key changes
-/// on the same live queries as the selection changes: where the candidate
-/// stands (its head) and what it files under (its draft). Several selected
-/// candidates, or none, read nothing here: the pane that shows when the person
-/// selects several candidates reads core's selection summary instead.
+/// How the reads behind the selected import candidate are opened: the head,
+/// and one read for each part of the draft. Each opens a query whose key
+/// changes as the selection changes.
+struct ImportCandidateQueries {
+    let head: () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>
+    let summary: () -> KeyedDetailQuery<BridgeCandidateDraftSummary, Data>
+    let albumArtists: () -> KeyedDetailQuery<BridgeArtistField, Data>
+    let tracks: () -> KeyedDetailQuery<BridgeCandidateTracks, Data>
+    let files: () -> KeyedDetailQuery<BridgeCandidateUnplayedFiles, Data>
+    let images: () -> KeyedDetailQuery<BridgeCandidateImages, Data>
+    let filedAlbum: () -> KeyedDetailQuery<BridgeDraftAlbum, Data>
+    let leftOut: () -> KeyedDetailQuery<BridgeLeftOutAudio, Data>
+
+    /// The queries over `appHandle`'s subscriptions.
+    init(appHandle: AppHandle) {
+        head = Self.query(
+            appHandle.subscribeImportCandidateHead,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        summary = Self.query(
+            appHandle.subscribeImportCandidateSummary,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        albumArtists = Self.query(
+            appHandle.subscribeImportCandidateAlbumArtists,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        tracks = Self.query(
+            appHandle.subscribeImportCandidateTracks,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        files = Self.query(
+            appHandle.subscribeImportCandidateFiles,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        images = Self.query(
+            appHandle.subscribeImportCandidateImages,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        filedAlbum = Self.query(
+            appHandle.subscribeImportCandidateFiledAlbum,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        leftOut = Self.query(
+            appHandle.subscribeImportCandidateLeftOut,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+    }
+
+    /// A query that opens `open`'s subscription when it runs, sets its key
+    /// through `setId` and turns each value into a delivery.
+    private static func query<Source: PulledSubscription, Part: Sendable>(
+        _ open: @escaping () -> Source,
+        setId: @escaping @Sendable (Source, Data) throws -> Void,
+        delivery:
+            @escaping @Sendable (Source.Value) -> KeyedDetailDelivery<
+                Part, Data
+            >
+    ) -> () -> KeyedDetailQuery<Part, Data> {
+        {
+            let subscription = open()
+            return KeyedDetailQuery(
+                setId: { try setId(subscription, $0) },
+                values: PulledValues(subscription, delivery)
+            )
+        }
+    }
+
+    init(
+        head: @escaping () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>,
+        summary:
+            @escaping () -> KeyedDetailQuery<BridgeCandidateDraftSummary, Data>,
+        albumArtists:
+            @escaping () -> KeyedDetailQuery<BridgeArtistField, Data>,
+        tracks: @escaping () -> KeyedDetailQuery<BridgeCandidateTracks, Data>,
+        files:
+            @escaping () -> KeyedDetailQuery<BridgeCandidateUnplayedFiles, Data>,
+        images: @escaping () -> KeyedDetailQuery<BridgeCandidateImages, Data>,
+        filedAlbum: @escaping () -> KeyedDetailQuery<BridgeDraftAlbum, Data>,
+        leftOut: @escaping () -> KeyedDetailQuery<BridgeLeftOutAudio, Data>
+    ) {
+        self.head = head
+        self.summary = summary
+        self.albumArtists = albumArtists
+        self.tracks = tracks
+        self.files = files
+        self.images = images
+        self.filedAlbum = filedAlbum
+        self.leftOut = leftOut
+    }
+}
+
+/// The reads behind the one selected import candidate, whose key changes on
+/// the same live queries as the selection changes: where the candidate stands
+/// (its head) and, for each thing the pane shows of what it files under, a
+/// read of its own. Several selected candidates, or none, read nothing here:
+/// the pane that shows when the person selects several candidates reads core's
+/// selection summary instead.
 ///
 /// The pane shows a newly selected candidate whole: the observation holds the
-/// first value of each read until both have returned one for the key, hands
-/// the store the two together, and after that hands each read's values on as
-/// they come.
+/// first value of each read until every one has returned a value for the key,
+/// hands the store them together, and after that hands each read's values on
+/// as they come.
 @MainActor
 final class ImportSelectionObservation {
-    private let openHead:
-        () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>
-    private let openDraft:
-        () -> KeyedDetailQuery<BridgeCandidateDraftPane, Data>
+    private let queries: ImportCandidateQueries
     private let importStore: ImportStore
     private let uiStore: UiStore
     private var readers: Readers?
     private var phase = Phase.nothing
 
-    /// The two readers of the candidate selected now, which show the same key
+    /// The readers of the candidate selected now, which show the same key
     /// together.
     private struct Readers {
         let head: KeyedDetailReader<BridgeImportCandidateHead, Data>
-        let draft: KeyedDetailReader<BridgeCandidateDraftPane, Data>
+        let summary: KeyedDetailReader<BridgeCandidateDraftSummary, Data>
+        let albumArtists: KeyedDetailReader<BridgeArtistField, Data>
+        let tracks: KeyedDetailReader<BridgeCandidateTracks, Data>
+        let files: KeyedDetailReader<BridgeCandidateUnplayedFiles, Data>
+        let images: KeyedDetailReader<BridgeCandidateImages, Data>
+        let filedAlbum: KeyedDetailReader<BridgeDraftAlbum, Data>
+        let leftOut: KeyedDetailReader<BridgeLeftOutAudio, Data>
+
+        var id: Data? { head.id }
+
+        func show(_ key: Data) {
+            head.show(key)
+            summary.show(key)
+            albumArtists.show(key)
+            tracks.show(key)
+            files.show(key)
+            images.show(key)
+            filedAlbum.show(key)
+            leftOut.show(key)
+        }
+
+        func close() {
+            head.close()
+            summary.close()
+            albumArtists.close()
+            tracks.close()
+            files.close()
+            images.close()
+            filedAlbum.close()
+            leftOut.close()
+        }
     }
 
-    /// What a read of the selected key has returned: nothing yet, or its first
-    /// value, which a candidate with no draft answers with no value.
-    private enum Arrival<Value> {
-        case waiting
-        case returned(Value?)
+    /// The parts of a draft, each of which has a read.
+    private enum Part: CaseIterable {
+        case summary, albumArtists, tracks, files, images, filedAlbum, leftOut
+    }
+
+    /// What the reads of the selected key have returned so far: the head, and
+    /// the draft with each part that has returned its first value, which a
+    /// part the candidate holds none of answers with no value.
+    private struct FirstValues {
+        var head: BridgeImportCandidateHead?
+        var draft = CandidateDraft()
+        var returned: Set<Part> = []
+
+        var isWhole: Bool {
+            head != nil && returned.count == Part.allCases.count
+        }
     }
 
     /// Where the selected candidate stands in reaching the store.
     private enum Phase {
         case nothing
         /// The key's reads have returned in part.
-        case arriving(
-            key: Data,
-            head: BridgeImportCandidateHead?,
-            draft: Arrival<BridgeCandidateDraftPane>
-        )
+        case arriving(key: Data, first: FirstValues)
         /// The store shows the key's whole candidate.
         case shown(key: Data)
     }
 
     init(
-        openHead:
-            @escaping () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>,
-        openDraft:
-            @escaping () -> KeyedDetailQuery<BridgeCandidateDraftPane, Data>,
+        queries: ImportCandidateQueries,
         importStore: ImportStore,
         uiStore: UiStore
     ) {
-        self.openHead = openHead
-        self.openDraft = openDraft
+        self.queries = queries
         self.importStore = importStore
         self.uiStore = uiStore
     }
@@ -69,24 +200,7 @@ final class ImportSelectionObservation {
         uiStore: UiStore
     ) {
         self.init(
-            openHead: {
-                let subscription = appHandle.subscribeImportCandidateHead()
-                return KeyedDetailQuery(
-                    setId: { try subscription.setId(id: $0) },
-                    values: PulledValues(subscription) {
-                        KeyedDetailDelivery(id: $0.id, value: $0.value)
-                    }
-                )
-            },
-            openDraft: {
-                let subscription = appHandle.subscribeImportCandidateDraft()
-                return KeyedDetailQuery(
-                    setId: { try subscription.setId(id: $0) },
-                    values: PulledValues(subscription) {
-                        KeyedDetailDelivery(id: $0.id, value: $0.value)
-                    }
-                )
-            },
+            queries: ImportCandidateQueries(appHandle: appHandle),
             importStore: importStore,
             uiStore: uiStore
         )
@@ -94,32 +208,60 @@ final class ImportSelectionObservation {
 
     /// Read `single`, the one selected candidate, or nothing.
     func selectionChanged(single: Data?) {
-        guard single != readers?.head.id else { return }
+        guard single != readers?.id else { return }
         guard let single else {
             phase = .nothing
             importStore.clearShownCandidate()
-            readers?.head.close()
-            readers?.draft.close()
+            readers?.close()
             readers = nil
             return
         }
         if case .shown(let previous) = phase {
             importStore.setAsideCandidate(forKey: previous)
         }
-        phase = .arriving(key: single, head: nil, draft: .waiting)
-        let readers =
-            readers
-            ?? Readers(
-                head: makeReader(open: openHead) { [weak self] key, head in
-                    self?.deliver(head: head, key: key)
-                },
-                draft: makeReader(open: openDraft) { [weak self] key, draft in
-                    self?.deliver(draft: draft, key: key)
-                }
-            )
+        phase = .arriving(key: single, first: FirstValues())
+        let readers = readers ?? makeReaders()
         self.readers = readers
-        readers.head.show(single)
-        readers.draft.show(single)
+        readers.show(single)
+    }
+
+    private func makeReaders() -> Readers {
+        Readers(
+            head: makeReader(open: queries.head) { [weak self] key, head in
+                self?.deliver(head: head, key: key)
+            },
+            summary: makeReader(open: queries.summary) {
+                [weak self] key, value in
+                self?.deliver(.summary, \.summary, value: value, key: key)
+            },
+            albumArtists: makeReader(open: queries.albumArtists) {
+                [weak self] key, value in
+                self?
+                    .deliver(
+                        .albumArtists,
+                        \.albumArtists,
+                        value: value,
+                        key: key
+                    )
+            },
+            tracks: makeReader(open: queries.tracks) { [weak self] key, value in
+                self?.deliver(.tracks, \.tracks, value: value, key: key)
+            },
+            files: makeReader(open: queries.files) { [weak self] key, value in
+                self?.deliver(.files, \.files, value: value, key: key)
+            },
+            images: makeReader(open: queries.images) { [weak self] key, value in
+                self?.deliver(.images, \.images, value: value, key: key)
+            },
+            filedAlbum: makeReader(open: queries.filedAlbum) {
+                [weak self] key, value in
+                self?.deliver(.filedAlbum, \.filedAlbum, value: value, key: key)
+            },
+            leftOut: makeReader(open: queries.leftOut) {
+                [weak self] key, value in
+                self?.deliver(.leftOut, \.leftOut, value: value, key: key)
+            }
+        )
     }
 
     private func makeReader<Value: Sendable>(
@@ -146,39 +288,41 @@ final class ImportSelectionObservation {
         switch phase {
         case .shown(key):
             importStore.applyCandidateHead(key: key, head: head)
-        case .arriving(key, _, let draft):
-            showIfWhole(key: key, head: head, draft: draft)
+        case .arriving(key, var first):
+            first.head = head
+            phase = .arriving(key: key, first: first)
+            showIfWhole(key: key)
         case .arriving, .shown, .nothing:
             break
         }
     }
 
-    private func deliver(draft: BridgeCandidateDraftPane?, key: Data) {
+    private func deliver<Value>(
+        _ part: Part,
+        _ path: WritableKeyPath<CandidateDraft, Value?>,
+        value: Value?,
+        key: Data
+    ) {
         switch phase {
         case .shown(key):
-            importStore.applyCandidateDraft(key: key, draft: draft)
-        case .arriving(key, let head, _):
-            phase = .arriving(key: key, head: head, draft: .returned(draft))
-            if let head {
-                showIfWhole(key: key, head: head, draft: .returned(draft))
-            }
+            importStore.applyCandidateDraft(key: key, part: path, value: value)
+        case .arriving(key, var first):
+            first.draft[keyPath: path] = value
+            first.returned.insert(part)
+            phase = .arriving(key: key, first: first)
+            showIfWhole(key: key)
         case .arriving, .shown, .nothing:
             break
         }
     }
 
-    /// Hand the store the candidate once both reads have returned a value
-    /// for it; until then keep the first values that have come.
-    private func showIfWhole(
-        key: Data,
-        head: BridgeImportCandidateHead,
-        draft: Arrival<BridgeCandidateDraftPane>
-    ) {
-        guard case .returned(let draft) = draft else {
-            phase = .arriving(key: key, head: head, draft: .waiting)
-            return
-        }
-        importStore.showCandidate(key: key, head: head, draft: draft)
+    /// Hand the store the candidate once every read has returned a value for
+    /// it; until then keep the first values that have come.
+    private func showIfWhole(key: Data) {
+        guard case .arriving(key, let first) = phase, first.isWhole,
+            let head = first.head
+        else { return }
+        importStore.showCandidate(key: key, head: head, draft: first.draft)
         phase = .shown(key: key)
     }
 }
