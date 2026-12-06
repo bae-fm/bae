@@ -7982,6 +7982,12 @@ in §6.4, and says only *Signed out* for a sign-out. Subsonic says
 shows the version on both platforms, labeled *Version* on Android,
 and offers *Check for updates…* on the Mac.
 
+Only the notarized release of the Mac app, which CI's release workflow
+builds, updates itself. Every other build, a release build made on a
+developer's Mac included, never checks for or installs an update: its
+*Check for updates…* is disabled, in the app menu and in About, and Sync's
+*Update…* (§6.4) opens no updater.
+
 ---
 
 ## Appendix D. Subsonic endpoints

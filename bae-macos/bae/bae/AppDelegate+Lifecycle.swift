@@ -98,10 +98,10 @@ extension AppDelegate {
         #else
             showMainWindow()
         #endif
-        #if !DEBUG
-            requiredApplicationServices.updaterController.updater
-                .checkForUpdatesInBackground()
-        #endif
+        startSelfUpdates(
+            of: requiredApplicationServices.updaterController,
+            infoDictionary: Bundle.main.infoDictionary
+        )
     }
 
     /// A Dock click with no window open presents the primary window, as

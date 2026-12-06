@@ -138,6 +138,8 @@ jobs:
         # checks for updates (each edition has its own feed so they never cross).
         /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $PRODUCT_NAME" bae-macos/bae/bae/Info.plist
         /usr/libexec/PlistBuddy -c "Set :SUFeedURL $SUFEED_URL" bae-macos/bae/bae/Info.plist
+        # This build is the release, so it updates itself from that feed.
+        /usr/libexec/PlistBuddy -c "Set :BaeSelfUpdates true" bae-macos/bae/bae/Info.plist
 
     - name: Build app
       run: |

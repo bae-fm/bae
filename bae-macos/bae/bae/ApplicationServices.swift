@@ -90,20 +90,13 @@ final class ApplicationServices {
             host: host,
             bugReporter: bugReports
         )
-        #if DEBUG
-            let updaterController = SPUStandardUpdaterController(
-                startingUpdater: false,
-                updaterDelegate: nil,
-                userDriverDelegate: nil
-            )
-        #else
-            let updaterController = SPUStandardUpdaterController(
-                startingUpdater: true,
-                updaterDelegate: nil,
-                userDriverDelegate: nil
-            )
-        #endif
-        self.updaterController = updaterController
+        // `startSelfUpdates` starts it once the app has launched, in the build
+        // that updates itself.
+        updaterController = SPUStandardUpdaterController(
+            startingUpdater: false,
+            updaterDelegate: nil,
+            userDriverDelegate: nil
+        )
         checkForUpdatesViewModel = CheckForUpdatesViewModel(
             updater: updaterController.updater
         )
