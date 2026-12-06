@@ -9,6 +9,7 @@ import uniffi.bae_bridge.AirPlayCodePromptCallback
 import uniffi.bae_bridge.AlbumHeadSubscription
 import uniffi.bae_bridge.AlbumPlaceSubscription
 import uniffi.bae_bridge.AlbumReleaseChoicesSubscription
+import uniffi.bae_bridge.AlbumReleaseSubscription
 import uniffi.bae_bridge.AlbumSectionsSubscription
 import uniffi.bae_bridge.AlbumSelectionSubscription
 import uniffi.bae_bridge.AlbumTrackListSubscription
@@ -345,6 +346,9 @@ internal open class FakeAppHandle(
     override fun subscribeAlbumReleaseChoices(): AlbumReleaseChoicesSubscription =
         FakeAlbumReleaseChoicesSubscription(FakeDetailRead { albumDetails[it.albumId]?.choices })
             .also(albumChoicesSubscriptions::add)
+
+    override fun subscribeAlbumRelease(): AlbumReleaseSubscription =
+        FakeAlbumReleaseSubscription(FakeDetailRead { albumDetails[it.albumId]?.release })
 
     override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
         FakeAlbumTrackListSubscription(FakeDetailRead { albumDetails[it.albumId]?.trackList })

@@ -1227,13 +1227,15 @@ shown release among them, whether the shown release can become the primary
 release and whether the album has more than one release. The shown release is
 the release that holds the track the page opened at, else the release the
 person chose, else the primary release, and the choices query reruns when the
-person picks another release. The shown release's own query returns its
+person picks another release. The shown release's own query, named by the
+same album, chosen release and opening track, returns the shown release's
 storage state and actions, playability, transfer lines, gallery, files, facts
 and credits, with none of its tracks. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
-each track, and names the track the page opened at when the shown release holds
-it; the page opens at that track. A person's rating of a track reruns only the
-track list.
+each track, and gives the place of the track the page opened at (its side and
+its place on the side) when the shown release holds it; the page opens at that
+track. A person's rating of a track
+reruns only the track list.
 
 **Details** shows the release's facts and credits: on macOS in a sheet that
 opens from the Details button, and on Android and iOS at the end of the album

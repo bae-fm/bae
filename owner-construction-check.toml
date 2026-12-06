@@ -300,6 +300,7 @@ task_types = [
     "bae_bridge::screens::AdminChangesSubscription",
     "bae_bridge::screens::detail::AlbumHeadSubscription",
     "bae_bridge::screens::detail::AlbumReleaseChoicesSubscription",
+    "bae_bridge::screens::detail::AlbumReleaseSubscription",
     "bae_bridge::screens::detail::AlbumTrackListSubscription",
     "bae_bridge::screens::AlbumPlaceSubscription",
     "bae_bridge::screens::AlbumSectionsSubscription",

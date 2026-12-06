@@ -231,6 +231,6 @@ struct BoardAlbumDetail {
 
     /// What the track list read returns.
     var trackList: BridgeAlbumTrackList {
-        BridgeAlbumTrackList(trackGroups: trackGroups, revealedTrackId: nil)
+        BridgeAlbumTrackList(trackGroups: trackGroups, revealedTrack: nil)
     }
 }

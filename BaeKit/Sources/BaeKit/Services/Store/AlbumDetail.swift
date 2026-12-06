@@ -63,8 +63,6 @@ public struct AlbumDetail: Sendable {
     public let showsReleaseChoices: Bool
     /// The shown release's tracks by side, in playing order.
     public let trackGroups: [TrackGroup]
-    /// The track the request named, when the shown release holds it.
-    public let revealedTrackId: String?
 
     /// The shown release's tracks in playing order.
     public var tracks: [Track] {
@@ -80,6 +78,5 @@ public struct AlbumDetail: Sendable {
         shownReleaseCanBecomePrimary = page.choices.shownReleaseCanBecomePrimary
         showsReleaseChoices = page.choices.showsReleaseChoices
         trackGroups = page.trackList.trackGroups.map(TrackGroup.init(from:))
-        revealedTrackId = page.trackList.revealedTrackId
     }
 }

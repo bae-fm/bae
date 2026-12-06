@@ -66,6 +66,11 @@ internal data class AlbumDetailCallbacks(
     val track: TrackActions,
 )
 
+/** The last page the album's reads answered, which the page keeps drawing while they answer another release. */
+private class KeptPage {
+    var page: AlbumPage? = null
+}
+
 /**
  * Album detail: the head, with a menu of the releases when the album has several, the selected release's tracks
  * grouped by side, and under the last track the release's details, whose names and works [detailsOpens] opens.
@@ -85,14 +90,17 @@ internal fun AlbumDetailScreen(
     val choices by queries.albumChoices.state.collectAsState()
     val release by queries.albumRelease.state.collectAsState()
     val trackList by queries.albumTrackList.state.collectAsState()
-    val query = albumPageState(albumId, head, choices, release, trackList)
-    val heart = rememberAlbumHeart(session, albumId)
-    // The album's head is one shared slot that still holds the previous album
-    // right after navigation, so ignore any value for another album.
-    val detail = query.answer?.takeIf { it.album.id == albumId }
     var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
     // The page scrolls to the track it opened at, not to it again on the release the person picks.
     var requestedTrackId by remember(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
+    val request =
+        BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
+    val query = albumPageState(request, head, choices, release, trackList)
+    // Picking another release keeps the last page until the new release's reads answer.
+    val kept = remember(albumId) { KeptPage() }
+    if (query is LiveQueryState.Answered) kept.page = query.value
+    val detail = if (query is LiveQueryState.Waiting) kept.page else query.answer
+    val heart = rememberAlbumHeart(session, albumId)
     val deletion =
         rememberPageDeletion<BridgeAlbum>(session, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.deleteAlbum(albumId)
@@ -101,9 +109,7 @@ internal fun AlbumDetailScreen(
     val unpin = rememberReleaseUnpin(session)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
     var rating by remember(albumId, stars != null) { mutableStateOf(false) }
-    val shownReleaseId =
-        (choices as? LiveQueryState.Answered)?.value?.let { it.releases.getOrNull(it.shownReleaseIndex.toInt())?.id }
-    ActivateAlbumQueries(session, albumId, selectedReleaseId, requestedTrackId, shownReleaseId)
+    ActivateAlbumQueries(session, request)
 
     val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
     val selectRelease: (String) -> Unit = {
@@ -244,27 +250,20 @@ private fun releaseDetails(
 @Composable
 private fun ActivateAlbumQueries(
     session: OpenLibrary,
-    albumId: String,
-    selectedReleaseId: String?,
-    requestedTrackId: String?,
-    shownReleaseId: String?,
+    request: BridgeAlbumDetailRequest,
 ) {
     val queries = session.libraryQueries
-    val request =
-        BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
-    LaunchedEffect(albumId, session) { queries.albumHead.activate(albumId) }
+    LaunchedEffect(request.albumId, session) { queries.albumHead.activate(request.albumId) }
     LaunchedEffect(request, session) {
         queries.albumChoices.activate(request)
+        queries.albumRelease.activate(request)
         queries.albumTrackList.activate(request)
     }
-    if (shownReleaseId != null) {
-        LaunchedEffect(shownReleaseId, session) { queries.albumRelease.activate(shownReleaseId) }
-        DisposableEffect(shownReleaseId, session) { onDispose { queries.albumRelease.deactivate(shownReleaseId) } }
-    }
-    DisposableEffect(albumId, session) {
+    DisposableEffect(request.albumId, session) {
         onDispose {
-            queries.albumHead.deactivate(albumId)
+            queries.albumHead.deactivate(request.albumId)
             queries.albumChoices.deactivate(request)
+            queries.albumRelease.deactivate(request)
             queries.albumTrackList.deactivate(request)
         }
     }
@@ -399,10 +398,10 @@ internal fun AlbumDetailPage(
             onShowGallery = { showGallery = true },
             onShowWhere = { showWhere = true },
         )
-    // The page's blocks, then the track list: a revealed track's index is among the list's items.
-    val revealed = detail.trackList.revealedTrackId?.let { id -> trackItems.indexOfFirst { it.isTrack(id) } }
+    // The page's blocks, then the track list: core says which of the list's items is the revealed track.
+    val revealed = detail.trackList.revealedTrack?.let { revealedItemIndex(detail.trackGroups, it) }
     LaunchedEffect(shown.id, revealed) {
-        if (revealed != null && revealed >= 0) state.scrollToItem(leadingBlocks.size + revealed)
+        if (revealed != null) state.scrollToItem(leadingBlocks.size + revealed)
     }
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }

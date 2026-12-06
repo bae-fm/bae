@@ -161,8 +161,9 @@ extension ShotScene {
             }
         )
         let release = shot.awaited(
-            KeyedDetailQuery.fixed(answers: shot.answers) { (id: String) in
-                detail.releases.first { $0.id == id }
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (request: BridgeAlbumDetailRequest) in
+                request.albumId == detail.album.id ? detail.shownRelease : nil
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
@@ -175,8 +176,8 @@ extension ShotScene {
         shot.library = Library(
             albumHead: { head },
             albumReleaseChoices: { choices },
+            albumRelease: { release },
             albumTrackList: { trackList },
-            releaseDetail: { release },
             playlistAddTargets: { targets },
             canCreatePlaylist: { canCreate },
             albumWrites: AlbumWrites(

@@ -179,6 +179,7 @@ extension AlbumSelectionSubscription: PulledSubscription {}
 extension LibrarySearchSubscription: PulledSubscription {}
 extension AlbumHeadSubscription: PulledSubscription {}
 extension AlbumReleaseChoicesSubscription: PulledSubscription {}
+extension AlbumReleaseSubscription: PulledSubscription {}
 extension AlbumTrackListSubscription: PulledSubscription {}
 extension ReleaseDetailSubscription: PulledSubscription {}
 extension ReleaseDetailsSubscription: PulledSubscription {}

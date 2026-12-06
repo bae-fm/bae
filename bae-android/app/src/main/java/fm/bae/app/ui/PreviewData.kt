@@ -44,6 +44,7 @@ import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageState
+import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeSideHeading
 import uniffi.bae_bridge.BridgeSidePausePrompt
 import uniffi.bae_bridge.BridgeStorageLocation
@@ -192,7 +193,7 @@ object PreviewData {
         album: BridgeAlbum = album(),
         releases: List<BridgeRelease> = listOf(release(albumId = album().id)),
         trackGroups: List<BridgeTrackGroup> = listOf(trackGroup()),
-        revealedTrackId: String? = null,
+        revealedTrack: BridgeRevealedTrack? = null,
     ): AlbumPage =
         AlbumPage(
             head = BridgeAlbumHead(album = album, rating = BridgeAlbumRating.Stars(mine = null, raters = null)),
@@ -204,7 +205,7 @@ object PreviewData {
                     showsReleaseChoices = releases.size > 1,
                 ),
             release = releases.first(),
-            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedTrackId = revealedTrackId),
+            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedTrack = revealedTrack),
         )
 
     fun workSummary(

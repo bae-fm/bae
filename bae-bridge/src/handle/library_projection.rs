@@ -368,10 +368,13 @@ impl BridgeAlbumReleaseChoices {
 
 impl BridgeAlbumTrackList {
     pub(crate) fn from_core(list: bae_views::album_detail::AlbumTrackList) -> Self {
-        let bae_views::album_detail::AlbumTrackList { track_groups, revealed_track_id } = list;
+        let bae_views::album_detail::AlbumTrackList { track_groups, revealed_track } = list;
         BridgeAlbumTrackList {
             track_groups: track_groups.into_iter().map(BridgeTrackGroup::from_core).collect(),
-            revealed_track_id,
+            revealed_track: revealed_track.map(|track| crate::BridgeRevealedTrack {
+                group_index: track.group_index,
+                track_index: track.track_index,
+            }),
         }
     }
 }

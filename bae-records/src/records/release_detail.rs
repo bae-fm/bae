@@ -159,6 +159,25 @@ impl ReleaseChoice {
     }
 }
 
+// Whether the album `album` has more than one release, so its page offers a
+// choice between them.
+coven::fragment!(
+    AlbumReleaseCount(album: String) { shows_release_choices: bool },
+    r#"
+    SELECT (SELECT COUNT(*) FROM releases AS held WHERE held.album_id = owner.id) > 1
+           AS shows_release_choices
+    FROM albums AS owner
+    WHERE owner.id = :album
+"#
+);
+
+impl AlbumReleaseCount {
+    /// Whether the album has more than one release.
+    pub fn shows_release_choices(&self) -> bool {
+        self.shows_release_choices
+    }
+}
+
 // The title of the album a release is in, with its year, its credits and
 // whether it is a compilation.
 coven::fragment!(

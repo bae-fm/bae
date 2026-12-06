@@ -47,6 +47,7 @@ class LibraryLiveFlowTest {
             assertEquals(
                 "rel-album-2",
                 store.state.value.answer
+                    ?.value
                     ?.releases
                     ?.first()
                     ?.id,
@@ -66,6 +67,7 @@ class LibraryLiveFlowTest {
             assertEquals(
                 "rel-album-3",
                 store.state.value.answer
+                    ?.value
                     ?.releases
                     ?.first()
                     ?.id,
@@ -88,6 +90,7 @@ class LibraryLiveFlowTest {
                     store.state.collect {
                         shown +=
                             it.answer
+                                ?.value
                                 ?.releases
                                 ?.first()
                                 ?.id
@@ -126,6 +129,7 @@ class LibraryLiveFlowTest {
             assertEquals(
                 "rel-album-1",
                 store.state.value.answer
+                    ?.value
                     ?.releases
                     ?.first()
                     ?.id,

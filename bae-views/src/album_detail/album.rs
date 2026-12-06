@@ -68,9 +68,9 @@ pub struct ReleaseChoice {
 pub struct AlbumTrackList {
     /// The tracks by side, in playing order.
     pub track_groups: Vec<TrackGroup>,
-    /// The track the request named, when the shown release holds it: the page
-    /// opens at it.
-    pub revealed_track_id: Option<String>,
+    /// The place of the track the request named when the shown release holds
+    /// it: the page opens at it.
+    pub revealed_track: Option<RevealedTrack>,
 }
 
 /// An album's ratings as its page shows them under the library's rating

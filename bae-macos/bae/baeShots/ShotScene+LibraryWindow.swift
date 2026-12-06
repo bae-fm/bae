@@ -374,6 +374,7 @@ extension ShotScene {
             },
             albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
             albumReleaseChoices: boardAlbumChoices(readDelay, shown),
+            albumRelease: boardAlbumRelease(readDelay, shown),
             albumTrackList: boardAlbumTrackList(readDelay, shown),
             releaseDetail: {
                 .fixed(answers: UnansweredCount()) { id in
@@ -462,6 +463,26 @@ extension ShotScene {
                 delay: delay,
                 .fixed(answers: UnansweredCount()) { request in
                     boardAlbum(request, in: details)?.choices
+                }
+            )
+        }
+    }
+
+    /// The shown release's read over `details`.
+    @MainActor
+    private static func boardAlbumRelease(
+        _ delay: Duration?,
+        _ details: [PreviewAlbum]
+    )
+        -> @Sendable () -> KeyedDetailQuery<
+            BridgeRelease, BridgeAlbumDetailRequest
+        >
+    {
+        {
+            boardRead(
+                delay: delay,
+                .fixed(answers: UnansweredCount()) { request in
+                    boardAlbum(request, in: details)?.shownRelease
                 }
             )
         }

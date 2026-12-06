@@ -50,6 +50,7 @@ import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRendererKind
+import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeSaveBitDepth
 import uniffi.bae_bridge.BridgeSaveCodec
 import uniffi.bae_bridge.BridgeSaveExtras
@@ -147,7 +148,7 @@ object BridgeFixtures {
         album: BridgeAlbum,
         releases: List<BridgeRelease> = listOf(release(id = album.primaryReleaseId, albumId = album.id)),
         trackGroups: List<BridgeTrackGroup> = emptyList(),
-        revealedTrackId: String? = null,
+        revealedTrack: BridgeRevealedTrack? = null,
     ): AlbumPage =
         AlbumPage(
             head = BridgeAlbumHead(album = album, rating = BridgeAlbumRating.Stars(mine = null, raters = null)),
@@ -159,7 +160,7 @@ object BridgeFixtures {
                     showsReleaseChoices = releases.size > 1,
                 ),
             release = releases.first(),
-            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedTrackId = revealedTrackId),
+            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedTrack = revealedTrack),
         )
 
     fun albumSearchResult(

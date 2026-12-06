@@ -22,6 +22,7 @@ import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
 import uniffi.bae_bridge.BridgeDurationUnits
+import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge.BridgeTrackSide
@@ -39,10 +40,10 @@ internal sealed interface TrackListItem {
     data class SideTime(
         val time: BridgeDurationUnits,
     ) : TrackListItem
-
-    /** Whether this item is the track [trackId]. */
-    fun isTrack(trackId: String): Boolean = this is Track && track.id == trackId
 }
+
+/** Whether the list shows [group]'s side as a heading before its tracks: a flat group has none. */
+private fun hasHeading(group: BridgeTrackGroup): Boolean = group.side !is BridgeTrackSide.Flat
 
 /**
  * The items of the track list of [groups], each side's heading when it has one, then its tracks, then its play time
@@ -51,11 +52,21 @@ internal sealed interface TrackListItem {
 internal fun trackListItems(groups: List<BridgeTrackGroup>): List<TrackListItem> =
     groups.flatMap { group ->
         buildList {
-            if (group.side !is BridgeTrackSide.Flat) add(TrackListItem.Side(group.side))
+            if (hasHeading(group)) add(TrackListItem.Side(group.side))
             group.tracks.forEach { add(TrackListItem.Track(it)) }
             group.totalDuration?.takeIf { group.showsTime }?.let { add(TrackListItem.SideTime(it)) }
         }
     }
+
+/** The place among [trackListItems] of the track that [revealed] names in [groups]. */
+internal fun revealedItemIndex(
+    groups: List<BridgeTrackGroup>,
+    revealed: BridgeRevealedTrack,
+): Int {
+    val group = revealed.groupIndex.toInt()
+    val heading = if (hasHeading(groups[group])) 1 else 0
+    return trackListItems(groups.take(group)).size + heading + revealed.trackIndex.toInt()
+}
 
 /** The key of the item at [index]: a track's id, so its row keeps its place, and the index for the rest. */
 private fun TrackListItem.key(index: Int): String =

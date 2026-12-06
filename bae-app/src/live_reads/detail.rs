@@ -26,6 +26,22 @@ pub fn subscribe_album_release_choices(
     detail_read(library, library_views.subscribe_album_release_choices(None), |choices| choices)
 }
 
+/// The release the album page shows as it changes, read for the request the
+/// subscription is set to: its detail as the release detail view shows it.
+pub fn subscribe_album_release(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<
+    bae_views::album_detail::ReleaseDetail,
+    bae_views::album_detail::AlbumDetailRequest,
+> {
+    detail_read(
+        library,
+        library_views.subscribe_album_release(None),
+        bae_views::release::resolve_album_release_projection,
+    )
+}
+
 /// The track list of the album page as it changes, read for the request the
 /// subscription is set to.
 pub fn subscribe_album_track_list(

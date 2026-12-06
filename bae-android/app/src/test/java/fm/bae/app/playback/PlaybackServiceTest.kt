@@ -32,12 +32,14 @@ import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.AlbumHeadSubscription
 import uniffi.bae_bridge.AlbumReleaseChoicesSubscription
+import uniffi.bae_bridge.AlbumReleaseSubscription
 import uniffi.bae_bridge.AlbumTrackListSubscription
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumHeadSnapshot
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumReleaseChoicesSnapshot
+import uniffi.bae_bridge.BridgeAlbumReleaseSnapshot
 import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
 import uniffi.bae_bridge.BridgeErrorCategory
@@ -218,6 +220,18 @@ internal class FakeAlbumReleaseChoicesSubscription(
 
     override suspend fun next(): BridgeAlbumReleaseChoicesSnapshot =
         read.next().let { (id, value) -> BridgeAlbumReleaseChoicesSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeAlbumReleaseSubscription(
+    val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeRelease>,
+) : AlbumReleaseSubscription(NoHandle) {
+    override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
+
+    override suspend fun next(): BridgeAlbumReleaseSnapshot = read.next().let { (id, value) -> BridgeAlbumReleaseSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

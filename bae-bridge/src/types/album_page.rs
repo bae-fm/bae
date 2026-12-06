@@ -66,7 +66,15 @@ pub struct BridgeReleaseChoice {
 pub struct BridgeAlbumTrackList {
     /// The tracks by side, in playing order.
     pub track_groups: Vec<super::BridgeTrackGroup>,
-    /// The track the request named, when the shown release holds it: the page
-    /// opens at it; `None` opens the page at its top.
-    pub revealed_track_id: Option<String>,
+    /// The place of the track the request named when the shown release holds
+    /// it: the page opens at it; `None` opens the page at its top.
+    pub revealed_track: Option<BridgeRevealedTrack>,
+}
+
+/// Where a track is in a release's track list: its group, and its place among
+/// the group's tracks, each counted from 0.
+#[derive(Debug, Clone, Copy, uniffi::Record)]
+pub struct BridgeRevealedTrack {
+    pub group_index: u32,
+    pub track_index: u32,
 }

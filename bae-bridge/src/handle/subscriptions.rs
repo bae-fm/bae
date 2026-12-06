@@ -316,6 +316,12 @@ impl AppHandle {
         )
     }
 
+    /// The read of the release the album page shows, showing nothing until
+    /// `set_id`.
+    pub fn subscribe_album_release(&self) -> Arc<crate::AlbumReleaseSubscription> {
+        crate::screens::album_release(self.services.subscribe_album_release(), self.runtime.clone())
+    }
+
     /// The album page's track list read, showing nothing until `set_id`.
     pub fn subscribe_album_track_list(&self) -> Arc<crate::AlbumTrackListSubscription> {
         crate::screens::album_track_list(

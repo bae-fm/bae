@@ -44,14 +44,6 @@ struct AlbumPageContainer: View {
         )
     }
 
-    /// What the reads have answered, or why one failed.
-    private var state: DetailReadState<AlbumPageValue> {
-        guard let read = reader?.state else { return .reading }
-        if let value = read.value { return .read(value) }
-        if let error = read.error { return .failed(error) }
-        return read.delivered ? .missing : .reading
-    }
-
     var body: some View {
         // A view that is always there carries the reads: SwiftUI runs no task
         // on the empty view a page draws while it reads.
@@ -61,8 +53,7 @@ struct AlbumPageContainer: View {
                 AlbumScreen(
                     albumId: albumId,
                     back: back,
-                    state: state,
-                    retry: { reader?.retry() },
+                    reader: reader,
                     focus: focus,
                     opener: opener,
                     onPickRelease: { chosenReleaseId = $0 }
@@ -89,8 +80,7 @@ struct AlbumPageContainer: View {
 private struct AlbumScreen: View {
     let albumId: String
     let back: Text
-    let state: DetailReadState<AlbumPageValue>
-    let retry: () -> Void
+    let reader: AlbumPageReader?
     let focus: AlbumTrackFocus?
     let opener: TrackMenuOpener
     let onPickRelease: (String) -> Void
@@ -120,6 +110,14 @@ private struct AlbumScreen: View {
     @State
     private var unpinning = false
 
+    /// What the reads have answered, or why one failed.
+    private var state: DetailReadState<AlbumPageValue> {
+        guard let read = reader?.state else { return .reading }
+        if let value = read.value { return .read(value) }
+        if let error = read.error { return .failed(error) }
+        return read.delivered ? .missing : .reading
+    }
+
     var body: some View {
         IosDetailScreen(back: back) {
             if case .read(let detail) = state {
@@ -138,7 +136,7 @@ private struct AlbumScreen: View {
                 DetailReadFailure(
                     title: Text("Could not load this album"),
                     error: error,
-                    retry: retry
+                    retry: { reader?.retry() }
                 )
             case .read(let detail):
                 if let deleteFailure {

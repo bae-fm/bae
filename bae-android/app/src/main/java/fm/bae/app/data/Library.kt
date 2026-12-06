@@ -53,6 +53,20 @@ internal data class DetailDelivery<Id, Value>(
     val value: Value?,
 )
 
+/** A delivery whose value, when there is one, says which request it answers. */
+private fun <Id : Any, Value : Any> requested(
+    id: Id?,
+    value: Value?,
+): DetailDelivery<Id, Requested<Id, Value>> =
+    DetailDelivery(
+        id,
+        id?.let { request -> value?.let { Requested(request, it) } },
+    )
+
+/** The read of one album page part that answers each request with the request it answers. */
+internal typealias AlbumPageRead<Value> =
+    DetailRead<BridgeAlbumDetailRequest, Requested<BridgeAlbumDetailRequest, Value>>
+
 /**
  * A detail view's live read: the id it shows changes in place, and each value it is pulled for
  * names the id it answers.
@@ -130,43 +144,43 @@ class Library(
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it
-     * shows. The album page runs four: the album's head, which takes the album; its release choices
-     * and its track list, which take the album, the release the person chose on the page and the
-     * track it opens at; and the shown release, which takes the release the choices show.
+     * shows. The album page runs four: the album's head, which takes the album; and its release choices,
+     * its shown release and its track list, which take the album, the release the person chose on the
+     * page and the track it opens at.
      */
-    internal fun albumHead(): DetailRead<String, BridgeAlbumHead> =
+    internal fun albumHead(): DetailRead<String, Requested<String, BridgeAlbumHead>> =
         handle.subscribeAlbumHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
-                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
                 free = read::close,
             )
         }
 
-    internal fun albumReleaseChoices(): DetailRead<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices> =
+    internal fun albumReleaseChoices(): AlbumPageRead<BridgeAlbumReleaseChoices> =
         handle.subscribeAlbumReleaseChoices().let { read ->
             BridgeDetailRead(
                 set = read::setId,
-                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
                 free = read::close,
             )
         }
 
-    internal fun albumTrackList(): DetailRead<BridgeAlbumDetailRequest, BridgeAlbumTrackList> =
+    internal fun albumTrackList(): AlbumPageRead<BridgeAlbumTrackList> =
         handle.subscribeAlbumTrackList().let { read ->
             BridgeDetailRead(
                 set = read::setId,
-                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
                 free = read::close,
             )
         }
 
-    /** The shown release's detail, read for the release the album page's choices show. */
-    internal fun releaseDetail(): DetailRead<String, BridgeRelease> =
-        handle.subscribeReleaseDetail().let { read ->
+    /** The shown release's detail, read for the same request as the choices. */
+    internal fun albumRelease(): AlbumPageRead<BridgeRelease> =
+        handle.subscribeAlbumRelease().let { read ->
             BridgeDetailRead(
                 set = read::setId,
-                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
                 free = read::close,
             )
         }

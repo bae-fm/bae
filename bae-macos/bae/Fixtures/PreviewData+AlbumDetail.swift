@@ -165,6 +165,13 @@ extension PreviewData {
                         .choices
                 }
             },
+            albumRelease: {
+                .fixed(answers: UnansweredCount()) { request in
+                    albumDetails[request.albumId]?
+                        .showing(chosenReleaseId: request.chosenReleaseId)
+                        .shownRelease
+                }
+            },
             albumTrackList: {
                 .fixed(answers: UnansweredCount()) { request in
                     albumDetails[request.albumId]?

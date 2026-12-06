@@ -78,6 +78,17 @@ pub fn resolve_release_detail_projection(
     projection.context.map(|context| resolve_release_detail(release_id, context))
 }
 
+/// One delivery of the release the album page shows, as the detail view
+/// shows it.
+pub fn resolve_album_release_projection(
+    projection: ReleaseDetailProjection,
+) -> Option<ReleaseDetail> {
+    projection.context.map(|context| {
+        let release_id = context.detail.release.id.clone();
+        resolve_release_detail(&release_id, context)
+    })
+}
+
 /// The release's detail as its view shows it.
 pub(crate) fn resolve_release_detail(
     release_id: &str,

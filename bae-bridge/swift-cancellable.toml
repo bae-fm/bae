@@ -24,6 +24,8 @@ every_build = [
     "AlbumPlaceSubscription.next",
     "AlbumReleaseChoicesSubscription.cancel",
     "AlbumReleaseChoicesSubscription.next",
+    "AlbumReleaseSubscription.cancel",
+    "AlbumReleaseSubscription.next",
     "AlbumSectionsSubscription.cancel",
     "AlbumSectionsSubscription.next",
     "AlbumSelectionSubscription.cancel",

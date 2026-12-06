@@ -1,7 +1,9 @@
 package fm.bae.app.ui.albumdetail
 
 import fm.bae.app.data.LiveQueryState
+import fm.bae.app.data.Requested
 import uniffi.bae_bridge.BridgeAlbum
+import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAlbumReleaseChoices
@@ -45,31 +47,69 @@ internal data class AlbumPage(
 }
 
 /**
- * What the page's four reads answer together for the album [albumId]: the first failure, else nothing
- * until every read answers what the page shows now, else no page when the library holds no such album.
+ * What the page's four reads answer together for [request]: the first failure, else nothing until every read
+ * answers [request] (the head, its album), else no page when the library holds no such album.
  */
 internal fun albumPageState(
-    albumId: String,
-    head: LiveQueryState<BridgeAlbumHead?>,
-    choices: LiveQueryState<BridgeAlbumReleaseChoices?>,
-    release: LiveQueryState<BridgeRelease?>,
-    trackList: LiveQueryState<BridgeAlbumTrackList?>,
+    request: BridgeAlbumDetailRequest,
+    head: LiveQueryState<Requested<String, BridgeAlbumHead>?>,
+    choices: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?>,
+    release: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeRelease>?>,
+    trackList: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?>,
 ): LiveQueryState<AlbumPage?> {
     val failure = listOf(head, choices, release, trackList).firstNotNullOfOrNull { it as? LiveQueryState.Failed }
-    // The head's read is one shared slot that still holds the previous album right after navigation.
-    val answeredHead = (head as? LiveQueryState.Answered)?.value?.takeIf { it.album.id == albumId }
-    val headAnswered = head is LiveQueryState.Answered && (head.value == null || answeredHead != null)
-    val answeredChoices = (choices as? LiveQueryState.Answered)?.value
-    val answeredTrackList = (trackList as? LiveQueryState.Answered)?.value
-    val shownId = answeredChoices?.releases?.getOrNull(answeredChoices.shownReleaseIndex.toInt())?.id
-    val answeredRelease = (release as? LiveQueryState.Answered)?.value?.takeIf { it.id == shownId }
-    val everyReadAnswered =
-        headAnswered && choices is LiveQueryState.Answered && trackList is LiveQueryState.Answered
+    val answeredHead = head.answeredFor(request.albumId)
+    val answeredChoices = choices.answeredFor(request)
+    val answeredRelease = release.answeredFor(request)
+    val answeredTrackList = trackList.answeredFor(request)
+    val answers = listOf(answeredHead, answeredChoices, answeredRelease, answeredTrackList)
     return when {
-        failure != null -> failure
-        !everyReadAnswered -> LiveQueryState.Waiting
-        answeredHead == null || answeredChoices == null || answeredTrackList == null -> LiveQueryState.Answered(null)
-        answeredRelease == null -> LiveQueryState.Waiting
-        else -> LiveQueryState.Answered(AlbumPage(answeredHead, answeredChoices, answeredRelease, answeredTrackList))
+        failure != null -> {
+            failure
+        }
+
+        answers.any { it == null } -> {
+            LiveQueryState.Waiting
+        }
+
+        else -> {
+            LiveQueryState.Answered(
+                albumPageOf(
+                    answeredHead?.value,
+                    answeredChoices?.value,
+                    answeredRelease?.value,
+                    answeredTrackList?.value,
+                ),
+            )
+        }
     }
 }
+
+/** The page of four answers, or null when one says there is no such album. */
+private fun albumPageOf(
+    head: BridgeAlbumHead?,
+    choices: BridgeAlbumReleaseChoices?,
+    release: BridgeRelease?,
+    trackList: BridgeAlbumTrackList?,
+): AlbumPage? =
+    if (head == null || choices == null) {
+        null
+    } else if (release == null || trackList == null) {
+        null
+    } else {
+        AlbumPage(head, choices, release, trackList)
+    }
+
+/**
+ * The read's answer for the request [id]: the answered value, or null once the library holds no such item, and nothing
+ * while the read has answered no request, answers another, or failed.
+ */
+private fun <Id, Value> LiveQueryState<Requested<Id, Value>?>.answeredFor(id: Id): LiveQueryState.Answered<Value?>? =
+    (this as? LiveQueryState.Answered)?.let { answered ->
+        val answer = answered.value
+        when {
+            answer == null -> LiveQueryState.Answered(null)
+            answer.request == id -> LiveQueryState.Answered(answer.value)
+            else -> null
+        }
+    }

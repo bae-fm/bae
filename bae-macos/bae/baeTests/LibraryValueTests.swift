@@ -60,7 +60,7 @@ func makeAlbumPage(
             showsReleaseChoices: releases.count > 1
         ),
         release: releases[shownReleaseIndex],
-        trackList: BridgeAlbumTrackList(trackGroups: [], revealedTrackId: nil)
+        trackList: BridgeAlbumTrackList(trackGroups: [], revealedTrack: nil)
     )
 }
 

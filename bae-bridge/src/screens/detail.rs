@@ -210,6 +210,14 @@ detail_subscription! {
 }
 
 detail_subscription! {
+    object: AlbumReleaseSubscription,
+    built by album_release,
+    snapshot: BridgeAlbumReleaseSnapshot,
+    value: crate::types::BridgeRelease,
+    id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
+}
+
+detail_subscription! {
     object: AlbumTrackListSubscription,
     built by album_track_list,
     snapshot: BridgeAlbumTrackListSnapshot,

@@ -25,6 +25,12 @@ impl AppServices {
         live_reads::subscribe_album_release_choices(&self.inner.manager, &self.inner.views)
     }
 
+    /// The release the album page shows as it changes; see
+    /// [`live_reads::subscribe_album_release`].
+    pub fn subscribe_album_release(&self) -> LiveDetail<ReleaseDetail, AlbumDetailRequest> {
+        live_reads::subscribe_album_release(&self.inner.manager, &self.inner.views)
+    }
+
     /// The album page's track list as it changes; see
     /// [`live_reads::subscribe_album_track_list`].
     pub fn subscribe_album_track_list(&self) -> LiveDetail<AlbumTrackList, AlbumDetailRequest> {
