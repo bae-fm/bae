@@ -35,6 +35,7 @@ struct BaeApp: App {
             queue: nil
         ) { _ in
             logger.info("application will terminate")
+            BaeLogger.flushLaunchLog()
         }
         let environment = ProcessInfo.processInfo.environment
         _holder = State(
@@ -65,7 +66,9 @@ struct BaeApp: App {
         environment: [String: String]
     ) -> AppLaunch {
         BaeCrashReporting.configure(edition: appEdition)
-        logger.info("application launched")
+        logger.info(
+            "application launched, pid \(ProcessInfo.processInfo.processIdentifier)"
+        )
         let host: BridgeHost
         do {
             host = try makeHost(

@@ -66,12 +66,25 @@ private final class LogFile: Sendable {
         self.handle = handle
     }
 
+    /// Returns once every queued write has been made.
+    func flush() {
+        queue.sync {}
+    }
+
     func append(_ level: String, _ category: String, _ message: String) {
         let line =
             "\(Date().timeIntervalSince1970) \(level) [\(category)] \(message)\n"
         queue.async { [handle] in
             handle.write(Data(line.utf8))
         }
+    }
+}
+
+extension BaeLogger {
+    /// Returns once every message logged so far is in the UI test's log
+    /// file, for a message logged just before the process ends.
+    public static func flushLaunchLog() {
+        launchLogFile?.flush()
     }
 }
 

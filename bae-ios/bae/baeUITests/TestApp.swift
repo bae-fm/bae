@@ -157,12 +157,12 @@ extension XCTestCase {
         // doing, since the block before it ran while the app still ran.
         addTeardownBlock { [self, app] in
             guard (testRun?.totalFailureCount ?? 0) > 0 else { return }
-            let text = (try? String(contentsOf: appLog, encoding: .utf8)) ?? ""
+            let text = try String(contentsOf: appLog, encoding: .utf8)
             print(
                 "---- after the app ended, of \(name) ----\n"
                     + "state: \(app.state.rawValue) (1 not running, 2 suspended, "
                     + "3 background, 4 foreground)\n"
-                    + "process: \(processState(of: app))\n"
+                    + "process: \(processState(logged: text))\n"
                     + "app log:\n\(text)---- end ----"
             )
         }
@@ -247,19 +247,23 @@ extension XCUIApplication {
 /// The launched app never showed its library.
 private struct LibraryDidNotOpen: Error {}
 
-/// The kernel's state of the app's process, or why it has none. `processID` is
-/// not public API, so it is read only when the app object answers to it.
-private func processState(of app: XCUIApplication) -> String {
-    let selector = NSSelectorFromString("processID")
-    guard app.responds(to: selector),
-        let number = app.value(forKey: "processID") as? Int32, number > 0
-    else { return "the app object gives no process id" }
+/// The kernel's state of the app's process, whose id the app wrote to its
+/// log as it launched.
+private func processState(logged text: String) -> String {
+    guard
+        let line = text.split(separator: "\n")
+            .first(where: {
+                $0.contains("application launched, pid ")
+            }),
+        let number = Int32(line.split(separator: " ").last ?? "")
+    else { return "the app's log names no process id" }
     var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, number]
     var info = kinfo_proc()
     var size = MemoryLayout<kinfo_proc>.stride
     guard sysctl(&mib, UInt32(mib.count), &info, &size, nil, 0) == 0, size > 0
     else { return "pid \(number) has no process" }
-    let states = [1: "idle", 2: "running", 3: "sleeping", 4: "stopped", 5: "zombie"]
-    let state = states[Int(info.kp_proc.p_stat)] ?? "unknown"
-    return "pid \(number) is \(state), flags \(String(info.kp_proc.p_flag, radix: 16))"
+    let names = [1: "idle", 2: "running", 3: "sleeping", 4: "stopped", 5: "zombie"]
+    let stat = Int(info.kp_proc.p_stat)
+    return "pid \(number) is \(names[stat] ?? "state \(stat)"), "
+        + "flags \(String(info.kp_proc.p_flag, radix: 16))"
 }
