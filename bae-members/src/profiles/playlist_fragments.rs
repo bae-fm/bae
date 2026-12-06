@@ -50,28 +50,20 @@ coven::fragment!(
 "#
 );
 
-// The entries of the playlist `playlist` as its page lists them, as one JSON
-// array in order, each with its track, the track's album, its release's
-// cover, its number from 1, and whether an entry comes before it and after
-// it. `playlist_entries_position` serves the lookup and the numbering's order.
+// The entries of the playlist `playlist` as its page lists them, one row each,
+// with its track, the track's album, its release's cover, its number from 1,
+// and whether an entry comes before it and after it.
+// `playlist_entries_position` serves the lookup and the numbering's order.
 coven::fragment!(
     PagedEntries(playlist: Option<String>) {
-        struct PlaylistEntryDocument {
-            position_id: String,
-            number: u64,
-            can_move_up: bool,
-            can_move_down: bool,
-            track: bae_records::records::track_display::ListedTrackDocument
-        }
-        entries: json<Vec<PlaylistEntryDocument>>,
+        position_id: String,
+        number: u64,
+        can_move_up: bool,
+        can_move_down: bool,
     },
     r#"
-    SELECT json_group_array(json_object(
-               'position_id', listed.position_id, 'number', listed.number,
-               'can_move_up', json(iif(listed.can_move_up, 'true', 'false')),
-               'can_move_down', json(iif(listed.can_move_down, 'true', 'false')),
-               'track', json(listed_track.listed))
-               ORDER BY listed.number) AS entries
+    SELECT listed.position_id, listed.number, listed.can_move_up, listed.can_move_down,
+           listed_track.*
     FROM (SELECT entry.position_id, entry.track_id,
                  ROW_NUMBER() OVER entries AS number,
                  LAG(entry.position_id) OVER entries IS NOT NULL AS can_move_up,
@@ -147,20 +139,15 @@ impl ListedPlaylist {
 }
 
 impl PagedEntries {
-    /// The entries as the playlist's page lists them, in order, each track's
-    /// rating shown under `system`, the library's rating system for tracks.
-    pub fn into_rows(self, system: RatingSystem) -> Result<Vec<PlaylistEntryRow>, DbError> {
-        self.entries
-            .into_iter()
-            .map(|entry| {
-                Ok(PlaylistEntryRow {
-                    position_id: stored_uuid("a playlist entry's id", &entry.position_id)?,
-                    track: ListedTrack::of(entry.track, system)?,
-                    number: entry.number,
-                    can_move_up: entry.can_move_up,
-                    can_move_down: entry.can_move_down,
-                })
-            })
-            .collect()
+    /// The entry as the playlist's page lists it, its track's rating shown
+    /// under `system`, the library's rating system for tracks.
+    pub fn into_row(self, system: RatingSystem) -> Result<PlaylistEntryRow, DbError> {
+        Ok(PlaylistEntryRow {
+            position_id: stored_uuid("a playlist entry's id", &self.position_id)?,
+            track: ListedTrack::of(self.listed_track.into_document(), system)?,
+            number: self.number,
+            can_move_up: self.can_move_up,
+            can_move_down: self.can_move_down,
+        })
     }
 }

@@ -66,10 +66,20 @@ public final class Library: Sendable, Observable {
         >
     public let workDetail: @Sendable () -> DetailQuery<BridgeWorkDetail>
     /// Open the live read of every playlist this device holds.
-    public let playlists: @Sendable () -> PulledValues<BridgePlaylistListing>
-    /// Open the playlist page's live read, pointed at each playlist it shows
-    /// in place.
-    public let playlistDetail: @Sendable () -> DetailQuery<BridgePlaylistDetail>
+    public let playlists: @Sendable () -> PulledValues<[BridgePlaylistSummary]>
+    /// Open the live read of the person's own playlists, the targets of Add
+    /// to playlist.
+    public let playlistAddTargets:
+        @Sendable () -> PulledValues<[BridgePlaylistSummary]>
+    /// Open the live read of whether the person can make a playlist.
+    public let canCreatePlaylist: @Sendable () -> PulledValues<Bool>
+    /// Open the playlist page head's live read, pointed at each playlist it
+    /// shows in place.
+    public let playlistHead: @Sendable () -> DetailQuery<BridgePlaylistHead>
+    /// Open the playlist page entries' live read, pointed at each playlist it
+    /// shows in place.
+    public let playlistEntries:
+        @Sendable () -> DetailQuery<BridgePlaylistEntries>
     /// One live read of the album grid's multi-selection, pointed at each new
     /// selection in place.
     public let albumSelection: @Sendable () -> AlbumSelectionQuery
@@ -191,12 +201,24 @@ public final class Library: Sendable, Observable {
             fatalError("Library work detail is not installed")
         },
         playlists:
-            @escaping @Sendable () -> PulledValues<BridgePlaylistListing> = {
+            @escaping @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
                 fatalError("Library playlists are not installed")
             },
-        playlistDetail:
-            @escaping @Sendable () -> DetailQuery<BridgePlaylistDetail> = {
-                fatalError("Library playlist detail is not installed")
+        playlistAddTargets:
+            @escaping @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
+                fatalError("Library playlist add targets are not installed")
+            },
+        canCreatePlaylist:
+            @escaping @Sendable () -> PulledValues<Bool> = {
+                fatalError("Library can-create-playlist is not installed")
+            },
+        playlistHead:
+            @escaping @Sendable () -> DetailQuery<BridgePlaylistHead> = {
+                fatalError("Library playlist head is not installed")
+            },
+        playlistEntries:
+            @escaping @Sendable () -> DetailQuery<BridgePlaylistEntries> = {
+                fatalError("Library playlist entries are not installed")
             },
         albumSelection: @escaping @Sendable () -> AlbumSelectionQuery = {
             fatalError("Library album selection is not installed")
@@ -268,7 +290,10 @@ public final class Library: Sendable, Observable {
         self.releaseGallery = releaseGallery
         self.workDetail = workDetail
         self.playlists = playlists
-        self.playlistDetail = playlistDetail
+        self.playlistAddTargets = playlistAddTargets
+        self.canCreatePlaylist = canCreatePlaylist
+        self.playlistHead = playlistHead
+        self.playlistEntries = playlistEntries
         self.albumSelection = albumSelection
         self.artistSearch = artistSearch
         self.storageList = storageList
@@ -317,7 +342,14 @@ extension Library {
             },
             workDetail: { DetailQuery(handle.subscribeWorkDetail()) },
             playlists: Self.playlists(handle),
-            playlistDetail: Self.playlistDetail(handle),
+            playlistAddTargets: {
+                PulledValues(handle.subscribePlaylistAddTargets())
+            },
+            canCreatePlaylist: {
+                PulledValues(handle.subscribeCanCreatePlaylist())
+            },
+            playlistHead: { DetailQuery(handle.subscribePlaylistHead()) },
+            playlistEntries: { DetailQuery(handle.subscribePlaylistEntries()) },
             albumSelection: {
                 AlbumSelectionQuery(handle.subscribeAlbumSelection())
             },
@@ -453,7 +485,7 @@ extension Library {
     /// Every playlist this device holds, read through `handle`.
     private static func playlists(
         _ handle: any AppHandleProtocol
-    ) -> @Sendable () -> PulledValues<BridgePlaylistListing> {
+    ) -> @Sendable () -> PulledValues<[BridgePlaylistSummary]> {
         { PulledValues(handle.subscribePlaylists()) }
     }
 
@@ -467,13 +499,6 @@ extension Library {
         >
     {
         { KeyedDetailQuery(handle.subscribeAlbumDetail()) }
-    }
-
-    /// The playlist page's read through `handle`.
-    private static func playlistDetail(
-        _ handle: any AppHandleProtocol
-    ) -> @Sendable () -> DetailQuery<BridgePlaylistDetail> {
-        { DetailQuery(handle.subscribePlaylistDetail()) }
     }
 
     /// The album list read through `handle`, under each sort and grouping
@@ -689,8 +714,20 @@ extension KeyedDetailQuery where Id == String, Value == BridgeRelease {
     }
 }
 
-extension KeyedDetailQuery where Id == String, Value == BridgePlaylistDetail {
-    init(_ subscription: PlaylistDetailSubscription) {
+extension KeyedDetailQuery where Id == String, Value == BridgePlaylistHead {
+    init(_ subscription: PlaylistHeadSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery
+where Id == String, Value == BridgePlaylistEntries {
+    init(_ subscription: PlaylistEntriesSubscription) {
         self.init(
             setId: { try subscription.setId(id: $0) },
             values: PulledValues(subscription) {

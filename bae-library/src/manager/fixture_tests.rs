@@ -48,8 +48,8 @@ async fn a_fixture_playlist_holds_its_tracks_in_order() {
 
     let listing =
         crate::followed::query_matching(&mut views(manager).subscribe_playlists(), |_| true).await;
-    let [playlist] = listing.listed.as_slice() else {
-        panic!("the fixture makes one playlist: {:?}", listing.listed);
+    let [playlist] = listing.as_slice() else {
+        panic!("the fixture makes one playlist: {listing:?}");
     };
     assert_eq!(playlist.name, "Evening");
     assert!(playlist.yours);

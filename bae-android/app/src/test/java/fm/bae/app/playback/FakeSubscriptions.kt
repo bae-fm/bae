@@ -14,10 +14,11 @@ import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
-import uniffi.bae_bridge.BridgePlaylistListing
+import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.CastReceiversSubscription
@@ -29,6 +30,7 @@ import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
+import uniffi.bae_bridge.PlaylistAddTargetsSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
 import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
@@ -303,9 +305,39 @@ internal class FakeDeviceStorageSubscription : DeviceStorageSubscription(NoHandl
 
 /** A playlists read that delivers nothing: a page that only needs to open it, and never closes it, shows no playlists. */
 internal class FakePlaylistsSubscription : PlaylistsSubscription(NoHandle) {
-    private val events = Channel<BridgePlaylistListing>(Channel.UNLIMITED)
+    private val events = Channel<List<BridgePlaylistSummary>>(Channel.UNLIMITED)
 
-    override suspend fun next(): BridgePlaylistListing = events.receive()
+    override suspend fun next(): List<BridgePlaylistSummary> = events.receive()
+
+    override suspend fun cancel() {
+        events.close(BridgeException.Cancelled())
+    }
+
+    override fun close() {
+        events.close(BridgeException.Cancelled())
+    }
+}
+
+/** A read of the person's own playlists that delivers nothing, as [FakePlaylistsSubscription] does. */
+internal class FakePlaylistAddTargetsSubscription : PlaylistAddTargetsSubscription(NoHandle) {
+    private val events = Channel<List<BridgePlaylistSummary>>(Channel.UNLIMITED)
+
+    override suspend fun next(): List<BridgePlaylistSummary> = events.receive()
+
+    override suspend fun cancel() {
+        events.close(BridgeException.Cancelled())
+    }
+
+    override fun close() {
+        events.close(BridgeException.Cancelled())
+    }
+}
+
+/** A read of whether the person can make a playlist that delivers nothing, as [FakePlaylistsSubscription] does. */
+internal class FakeCanCreatePlaylistSubscription : CanCreatePlaylistSubscription(NoHandle) {
+    private val events = Channel<Boolean>(Channel.UNLIMITED)
+
+    override suspend fun next(): Boolean = events.receive()
 
     override suspend fun cancel() {
         events.close(BridgeException.Cancelled())

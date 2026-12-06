@@ -375,6 +375,10 @@ pub struct BridgePlaylistSummary {
     pub cover: BridgePlaylistCover,
 }
 impl BridgePlaylistSummary {
+    pub(crate) fn from_cores(values: Vec<bae_views::playlists::PlaylistSummary>) -> Vec<Self> {
+        values.into_iter().map(Self::from_core).collect()
+    }
+
     fn from_core(value: bae_views::playlists::PlaylistSummary) -> Self {
         let bae_views::playlists::PlaylistSummary {
             id,
@@ -397,42 +401,6 @@ impl BridgePlaylistSummary {
             total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
                 .map(BridgeDurationUnits::from_core),
             cover: BridgePlaylistCover::from_core(cover),
-        }
-    }
-}
-
-/// The playlists this device holds, now and after each change.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePlaylistListing {
-    /// Every playlist this device holds, the person's own and the household
-    /// ones others made, by name.
-    pub listed: Vec<BridgePlaylistSummary>,
-    /// The person's own playlists, by name: where Add to playlist can put a
-    /// track.
-    pub add_targets: Vec<BridgePlaylistSummary>,
-    /// How many playlists this device holds.
-    pub total: u64,
-    /// How many of them are the person's own, where Add to playlist can put
-    /// a track.
-    pub add_target_count: u64,
-    /// Whether the person has a profile, which making a playlist needs.
-    pub can_create: bool,
-}
-impl BridgePlaylistListing {
-    pub(crate) fn from_core(value: bae_views::playlists::PlaylistListing) -> Self {
-        let bae_views::playlists::PlaylistListing {
-            listed,
-            add_targets,
-            total,
-            add_target_count,
-            can_create,
-        } = value;
-        Self {
-            listed: listed.into_iter().map(BridgePlaylistSummary::from_core).collect(),
-            add_targets: add_targets.into_iter().map(BridgePlaylistSummary::from_core).collect(),
-            total,
-            add_target_count,
-            can_create,
         }
     }
 }
@@ -470,23 +438,29 @@ impl BridgePlaylistEntryRow {
     }
 }
 
-/// A playlist's page: the playlist and its entries in order.
+/// A playlist's page head: the playlist as its page names it.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgePlaylistDetail {
+pub struct BridgePlaylistHead {
     pub summary: BridgePlaylistSummary,
-    pub entries: Vec<BridgePlaylistEntryRow>,
     /// Whether the playlist holds no entries, so its start is the one place
     /// its page takes dropped tracks.
     pub empty: bool,
 }
-impl BridgePlaylistDetail {
-    pub(crate) fn from_core(value: bae_views::playlists::PlaylistDetail) -> Self {
-        let bae_views::playlists::PlaylistDetail { summary, entries, empty } = value;
-        Self {
-            summary: BridgePlaylistSummary::from_core(summary),
-            entries: entries.into_iter().map(BridgePlaylistEntryRow::from_core).collect(),
-            empty,
-        }
+impl BridgePlaylistHead {
+    pub(crate) fn from_core(value: bae_views::playlists::PlaylistHead) -> Self {
+        let bae_views::playlists::PlaylistHead { summary, empty } = value;
+        Self { summary: BridgePlaylistSummary::from_core(summary), empty }
+    }
+}
+
+/// The entries of a playlist's page, in order.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgePlaylistEntries {
+    pub rows: Vec<BridgePlaylistEntryRow>,
+}
+impl BridgePlaylistEntries {
+    pub(crate) fn from_core(value: bae_views::playlists::PlaylistEntries) -> Self {
+        Self { rows: value.rows.into_iter().map(BridgePlaylistEntryRow::from_core).collect() }
     }
 }
 

@@ -5,9 +5,12 @@ import SwiftUI
 /// its name, owner and facts over Play and its ⋯ menu, then its tracks in
 /// order.
 struct MacPlaylistPage: View {
-    /// The playlist as its read last delivered it; nil until the read of the
-    /// open playlist delivers it.
-    let detail: BridgePlaylistDetail?
+    /// The playlist's head as its read last delivered it; nil until the read
+    /// of the open playlist delivers it.
+    let head: BridgePlaylistHead?
+    /// The playlist's entries as their read last delivered them; nil until
+    /// that read delivers them.
+    let entries: BridgePlaylistEntries?
 
     @Environment(Playback.self)
     private var playback
@@ -30,29 +33,33 @@ struct MacPlaylistPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                if let detail {
+                if let head {
                     MacPlaylistHeader(
-                        summary: detail.summary,
+                        summary: head.summary,
                         onEdit: {
-                            editing = EditPlaylistSheetState(detail.summary)
+                            editing = EditPlaylistSheetState(head.summary)
                         },
-                        onDelete: { deleting = detail.summary }
+                        onDelete: { deleting = head.summary }
                     )
-                    PlaylistEntryList(
-                        detail: detail,
-                        play: { entry in
-                            playback.playPlaylist(
-                                detail.summary.id,
-                                entry.positionId,
-                                false
-                            )
-                        },
-                        remove: { removeEntry($0, from: detail.summary) },
-                        move: { await move($0, to: $1, in: detail.summary) },
-                        insert: {
-                            await insert($0, at: $1, in: detail.summary)
-                        }
-                    )
+                    if let entries {
+                        PlaylistEntryList(
+                            summary: head.summary,
+                            empty: head.empty,
+                            entries: entries.rows,
+                            play: { entry in
+                                playback.playPlaylist(
+                                    head.summary.id,
+                                    entry.positionId,
+                                    false
+                                )
+                            },
+                            remove: { removeEntry($0, from: head.summary) },
+                            move: { await move($0, to: $1, in: head.summary) },
+                            insert: {
+                                await insert($0, at: $1, in: head.summary)
+                            }
+                        )
+                    }
                 }
                 // The open playlist's read is local: nothing shows until it
                 // lands.

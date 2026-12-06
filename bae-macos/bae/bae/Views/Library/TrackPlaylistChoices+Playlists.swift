@@ -1,18 +1,20 @@
 import BaeKit
 
 extension TrackPlaylistChoices {
-    /// The playlists a track's menu can add to, from `listing`, and what
+    /// The playlists a track's menu can add to, from `targets`, and what
     /// choosing one does: it adds the tracks picked in `list` to the end of
     /// the playlist, or starts a playlist with them. When a write fails,
     /// `uiStore` shows the error.
     static func of(
-        listing: BridgePlaylistListing?,
+        targets: [BridgePlaylistSummary]?,
+        canCreate: Bool,
         list: BridgeTrackList,
         library: Library,
         uiStore: UiStore
     ) -> TrackPlaylistChoices {
         TrackPlaylistChoices(
-            listing: listing,
+            targets: targets,
+            canCreate: canCreate,
             onAdd: { trackIds, playlistId in
                 addToPlaylist(
                     trackIds: trackIds,

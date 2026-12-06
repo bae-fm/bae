@@ -76,10 +76,10 @@ extension ShotScene {
         )
         if results.found {
             // Found results read the person's playlists for the track menu.
-            let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
+            let canCreate = shot.awaited(PulledValues.fixed(true))
             shot.library = Library(
                 librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) },
-                playlists: { playlists }
+                canCreatePlaylist: { canCreate }
             )
         }
         else {

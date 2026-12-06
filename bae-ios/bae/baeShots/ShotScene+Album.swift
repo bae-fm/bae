@@ -140,7 +140,8 @@ extension ShotScene {
         deleteFailure: BridgeError? = nil,
         details: BridgeReleaseDetails = BoardDetails.releaseDetails(),
         scrolledBy: CGFloat? = nil,
-        sheet: AnyView? = nil
+        sheet: AnyView? = nil,
+        readsAddTargets: Bool = false
     ) -> ShotStage {
         let album = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
@@ -148,10 +149,17 @@ extension ShotScene {
                 request.albumId == detail.album.id ? detail : nil
             }
         )
-        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
+        let canCreate = shot.awaited(PulledValues.fixed(true))
+        // Only the Add to playlist sheet reads the targets, so only its scene
+        // waits for them.
+        let targets =
+            readsAddTargets
+            ? shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
+            : PulledValues.fixed(BoardPlaylists.playlists)
         shot.library = Library(
             albumDetail: { album },
-            playlists: { playlists },
+            playlistAddTargets: { targets },
+            canCreatePlaylist: { canCreate },
             albumWrites: AlbumWrites(
                 deleteAlbum: { _ in
                     if let deleteFailure { throw deleteFailure }

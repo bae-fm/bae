@@ -47,7 +47,8 @@ import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import uniffi.bae_bridge.BridgePlaylistDetail
+import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistSummary
 
 /** A playlist's page: its header with Play, then its tracks in order. */
@@ -58,15 +59,23 @@ internal fun PlaylistScreen(
     onBack: () -> Unit,
     backLabel: String,
 ) {
-    val query by session.libraryQueries.playlist.state
+    val headQuery by session.libraryQueries.playlistHead.state
         .collectAsState()
-    // The playlist query is one shared slot that still holds the previous playlist right after navigation.
-    val detail = query.answer?.takeIf { it.summary.id == playlistId }
+    val entriesQuery by session.libraryQueries.playlistEntries.state
+        .collectAsState()
+    // The head query is one shared slot that still holds the previous playlist right after navigation.
+    val head = headQuery.answer?.takeIf { it.summary.id == playlistId }
+    val entries = entriesQuery.answer
     DisposableEffect(playlistId, session) {
-        session.libraryQueries.playlist.activate(playlistId)
-        onDispose { session.libraryQueries.playlist.deactivate(playlistId) }
+        session.libraryQueries.showPlaylist(playlistId)
+        onDispose { session.libraryQueries.hidePlaylist(playlistId) }
     }
-    val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
+    val context = LocalContext.current
+    val loadError =
+        listOf(headQuery, entriesQuery)
+            .firstNotNullOfOrNull { (it as? LiveQueryState.Failed)?.error }
+            ?.let(context::displayError)
+    val retry = session.libraryQueries::retryPlaylist
     val scope = rememberScreenScope()
     val deletion =
         rememberPageDeletion<BridgePlaylistSummary>(session, "delete playlist $playlistId", scope, onBack) {
@@ -77,30 +86,30 @@ internal fun PlaylistScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
-        actions = { if (detail != null) PlaylistBarMenu(session, detail.summary, deletion) { editing = true } },
+        actions = { if (head != null) PlaylistBarMenu(session, head.summary, deletion) { editing = true } },
     ) {
         PageDeletionShown(deletion) { playlist, onConfirm, onDismiss ->
             DeletePlaylistDialog(name = playlist.name, onConfirm = onConfirm, onDismiss = onDismiss)
         }
-        if (editing && detail != null) {
-            EditPlaylistDialog(session = session, playlist = detail.summary, onDismiss = { editing = false })
+        if (editing && head != null) {
+            EditPlaylistDialog(session = session, playlist = head.summary, onDismiss = { editing = false })
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
-                detail != null -> {
-                    PlaylistPage(session = session, detail = detail)
+                head != null && entries != null -> {
+                    PlaylistPage(session = session, head = head, entries = entries)
                 }
 
                 loadError != null -> {
                     AndroidNotice(
                         error = loadError,
                         look = NoticeLook.CENTERED,
-                        action = loadError.retryAction(onClick = session.libraryQueries.playlist::retry),
+                        action = loadError.retryAction(onClick = retry),
                     )
                 }
 
                 // The playlist was deleted, here or on another device.
-                query is LiveQueryState.Answered -> {
+                headQuery is LiveQueryState.Answered && head == null -> {
                     AndroidContentUnavailable(
                         message = stringResource(R.string.playlist_not_in_library),
                         modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
@@ -138,16 +147,18 @@ private fun OpenLibrary.playPlaylist(
     messages.play("play playlist $playlistId") { appHandle.playPlaylist(playlistId, startPositionId, shuffle) }
 }
 
-/** [detail] playing through the session: a play answers as an album's does, in the session's snackbar. */
+/** [head] and [entries] playing through the session: a play answers as an album's does, in the session's snackbar. */
 @Composable
 internal fun PlaylistPage(
     session: OpenLibrary,
-    detail: BridgePlaylistDetail,
+    head: BridgePlaylistHead,
+    entries: BridgePlaylistEntries,
 ) {
-    val playlistId = detail.summary.id
+    val playlistId = head.summary.id
     val nowPlaying = session.playback.nowPlaying.collectAsState()
     PlaylistContent(
-        detail = detail,
+        head = head,
+        entries = entries,
         actions =
             PlaylistEntryActions(
                 onPlay = { startPositionId -> session.playPlaylist(playlistId, startPositionId, shuffle = false) },
@@ -177,12 +188,13 @@ internal fun PlaylistPage(
  */
 @Composable
 internal fun PlaylistContent(
-    detail: BridgePlaylistDetail,
+    head: BridgePlaylistHead,
+    entries: BridgePlaylistEntries,
     actions: PlaylistEntryActions,
     currentTrackId: () -> String?,
 ) {
-    val summary = detail.summary
-    val reorder = rememberPlaylistReorder(detail, actions.onMove)
+    val summary = head.summary
+    val reorder = rememberPlaylistReorder(entries, actions.onMove)
     val latestReorder by rememberUpdatedState(reorder)
     val listState = rememberLazyListState()
     val reorderState =
@@ -194,7 +206,7 @@ internal fun PlaylistContent(
         item {
             AndroidPlaylistHeader(summary = summary, onPlay = { actions.onPlay(null) })
         }
-        playlistEntries(detail, actions, reorder, reorderState, currentTrackId)
+        playlistEntries(summary, actions, reorder, reorderState, currentTrackId)
     }
 }
 

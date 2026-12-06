@@ -45,7 +45,7 @@ struct MacQueuePanelContainer: View {
                 uiStore.closePlaylist()
             }
         }
-        guard libraryProjections.playlists.value?.canCreate == true else {
+        guard libraryProjections.canCreatePlaylist.value == true else {
             return .none
         }
         return .newPlaylist {

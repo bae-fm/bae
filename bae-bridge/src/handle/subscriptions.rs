@@ -328,10 +328,15 @@ impl AppHandle {
         crate::screens::track_credits(self.services.subscribe_track_credits(), self.runtime.clone())
     }
 
-    /// The artist detail view's read, showing nothing until `set_id`.
-    pub fn subscribe_playlist_detail(&self) -> Arc<crate::PlaylistDetailSubscription> {
-        crate::screens::playlist_detail(
-            self.services.subscribe_playlist_detail(),
+    /// The playlist page head's read, showing nothing until `set_id`.
+    pub fn subscribe_playlist_head(&self) -> Arc<crate::PlaylistHeadSubscription> {
+        crate::screens::playlist_head(self.services.subscribe_playlist_head(), self.runtime.clone())
+    }
+
+    /// The playlist page entries' read, showing nothing until `set_id`.
+    pub fn subscribe_playlist_entries(&self) -> Arc<crate::PlaylistEntriesSubscription> {
+        crate::screens::playlist_entries(
+            self.services.subscribe_playlist_entries(),
             self.runtime.clone(),
         )
     }

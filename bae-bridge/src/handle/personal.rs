@@ -48,6 +48,27 @@ impl AppHandle {
         crate::screens::playlists(self.services.subscribe_playlists(), self.runtime.clone())
     }
 
+    /// The person's own playlists, now and after each change: the Add to
+    /// playlist menu's targets.
+    pub fn subscribe_playlist_add_targets(
+        &self,
+    ) -> std::sync::Arc<crate::PlaylistAddTargetsSubscription> {
+        crate::screens::playlist_add_targets(
+            self.services.subscribe_playlist_add_targets(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// Whether the person can make a playlist, now and after each change.
+    pub fn subscribe_can_create_playlist(
+        &self,
+    ) -> std::sync::Arc<crate::CanCreatePlaylistSubscription> {
+        crate::screens::can_create_playlist(
+            self.services.subscribe_can_create_playlist(),
+            self.runtime.clone(),
+        )
+    }
+
     /// How the library shows ratings, now and after each change.
     pub fn subscribe_rating_systems(&self) -> std::sync::Arc<crate::RatingSystemsSubscription> {
         crate::screens::rating_systems(

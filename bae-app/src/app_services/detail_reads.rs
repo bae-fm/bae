@@ -57,10 +57,16 @@ impl AppServices {
         live_reads::subscribe_work_detail(&self.inner.manager, &self.inner.views)
     }
 
-    /// The playlist page's playlist as it changes; see
-    /// [`live_reads::subscribe_playlist_detail`].
-    pub fn subscribe_playlist_detail(&self) -> LiveDetail<bae_views::playlists::PlaylistDetail> {
-        live_reads::subscribe_playlist_detail(&self.inner.manager, &self.inner.views)
+    /// The playlist page's head as it changes; see
+    /// [`live_reads::subscribe_playlist_head`].
+    pub fn subscribe_playlist_head(&self) -> LiveDetail<bae_views::playlists::PlaylistHead> {
+        live_reads::subscribe_playlist_head(&self.inner.manager, &self.inner.views)
+    }
+
+    /// The playlist page's entries as they change; see
+    /// [`live_reads::subscribe_playlist_entries`].
+    pub fn subscribe_playlist_entries(&self) -> LiveDetail<bae_views::playlists::PlaylistEntries> {
+        live_reads::subscribe_playlist_entries(&self.inner.manager, &self.inner.views)
     }
 
     /// The folder that failed validation the import pane looks into, as it

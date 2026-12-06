@@ -213,13 +213,8 @@ extension ShotScene {
     /// The playlists a track menu offers to add its track to: none made yet,
     /// so the menu ends in New playlist….
     private static let playlistChoices = TrackPlaylistChoices(
-        listing: BridgePlaylistListing(
-            listed: [],
-            addTargets: [],
-            total: 0,
-            addTargetCount: 0,
-            canCreate: true
-        ),
+        targets: [],
+        canCreate: true,
         onAdd: { _, _ in },
         onNewPlaylist: { _ in }
     )

@@ -175,9 +175,12 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
         handle.subscribe_member("00000000-0000-4000-8000-000000000099".to_string()).unwrap();
     assert!(pull_until(&handle, || Box::pin(nobody.clone().next()), |_| true).is_none());
     // With a profile the person can make a playlist, and holds none yet.
+    let can_create = handle.subscribe_can_create_playlist();
+    assert!(pull_until(&handle, || Box::pin(can_create.clone().next()), |can| *can));
     let playlists = handle.subscribe_playlists();
-    let listing = pull_until(&handle, || Box::pin(playlists.clone().next()), |l| l.can_create);
-    assert!(listing.listed.is_empty() && listing.add_targets.is_empty());
+    assert!(pull_until(&handle, || Box::pin(playlists.clone().next()), |_| true).is_empty());
+    let targets = handle.subscribe_playlist_add_targets();
+    assert!(pull_until(&handle, || Box::pin(targets.clone().next()), |_| true).is_empty());
 
     handle.runtime.block_on(name.clone().cancel()).unwrap();
     assert!(matches!(

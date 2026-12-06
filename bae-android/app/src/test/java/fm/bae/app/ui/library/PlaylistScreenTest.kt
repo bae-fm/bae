@@ -30,10 +30,13 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeEntryPlace
 import uniffi.bae_bridge.BridgePlayOutcome
-import uniffi.bae_bridge.BridgePlaylistDetail
-import uniffi.bae_bridge.BridgePlaylistDetailSnapshot
+import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistEntriesSnapshot
+import uniffi.bae_bridge.BridgePlaylistHead
+import uniffi.bae_bridge.BridgePlaylistHeadSnapshot
 import uniffi.bae_bridge.NoHandle
-import uniffi.bae_bridge.PlaylistDetailSubscription
+import uniffi.bae_bridge.PlaylistEntriesSubscription
+import uniffi.bae_bridge.PlaylistHeadSubscription
 
 /**
  * A playlist's page plays the playlist, or one of its entries, through the session. The page has a phone's size,
@@ -52,19 +55,34 @@ class PlaylistScreenTest {
     )
 
     private class PlayingHandle(
-        private val detail: BridgePlaylistDetail,
+        private val head: BridgePlaylistHead,
+        private val entries: BridgePlaylistEntries,
     ) : FakeAppHandle() {
         val played = mutableListOf<Played>()
         val removed = mutableListOf<String>()
         val moved = mutableListOf<Pair<String, BridgeEntryPlace>>()
 
-        override fun subscribePlaylistDetail(): PlaylistDetailSubscription {
-            val read = FakeDetailRead<String, BridgePlaylistDetail> { id -> detail.takeIf { it.summary.id == id } }
-            return object : PlaylistDetailSubscription(NoHandle) {
+        override fun subscribePlaylistHead(): PlaylistHeadSubscription {
+            val read = FakeDetailRead<String, BridgePlaylistHead> { id -> head.takeIf { it.summary.id == id } }
+            return object : PlaylistHeadSubscription(NoHandle) {
                 override fun setId(id: String) = read.setId(id)
 
-                override suspend fun next(): BridgePlaylistDetailSnapshot =
-                    read.next().let { (id, value) -> BridgePlaylistDetailSnapshot(id, value) }
+                override suspend fun next(): BridgePlaylistHeadSnapshot =
+                    read.next().let { (id, value) -> BridgePlaylistHeadSnapshot(id, value) }
+
+                override suspend fun cancel() = read.cancel()
+
+                override fun close() = read.cancel()
+            }
+        }
+
+        override fun subscribePlaylistEntries(): PlaylistEntriesSubscription {
+            val read = FakeDetailRead<String, BridgePlaylistEntries> { id -> entries.takeIf { head.summary.id == id } }
+            return object : PlaylistEntriesSubscription(NoHandle) {
+                override fun setId(id: String) = read.setId(id)
+
+                override suspend fun next(): BridgePlaylistEntriesSnapshot =
+                    read.next().let { (id, value) -> BridgePlaylistEntriesSnapshot(id, value) }
 
                 override suspend fun cancel() = read.cancel()
 
@@ -97,16 +115,16 @@ class PlaylistScreenTest {
         }
     }
 
-    private val detail =
-        BridgeFixtures.playlistDetail(
-            BridgeFixtures.playlistSummary(id = "playlist-1", name = "Late night"),
-            entries =
-                listOf(
-                    BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
-                    BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
-                ),
+    private val head =
+        BridgeFixtures.playlistHead(BridgeFixtures.playlistSummary(id = "playlist-1", name = "Late night"))
+    private val entries =
+        BridgeFixtures.playlistEntries(
+            listOf(
+                BridgeFixtures.playlistEntry("position-1", "Two Lamps above Brindle Cut", canMoveDown = true),
+                BridgeFixtures.playlistEntry("position-2", "Footpath past the Tile Kiln", canMoveUp = true),
+            ),
         )
-    private val handle = PlayingHandle(detail)
+    private val handle = PlayingHandle(head, entries)
 
     private fun showPage() {
         val session = openTestLibrary(handle)
@@ -116,12 +134,13 @@ class PlaylistScreenTest {
                     LocalImageStore provides ImageStore.unresolved(),
                     LocalBugReports provides session.bugs,
                 ) {
-                    PlaylistScreen(session = session, playlistId = detail.summary.id, onBack = {}, backLabel = "Back to library")
+                    PlaylistScreen(session = session, playlistId = head.summary.id, onBack = {}, backLabel = "Back to library")
                 }
             }
         }
         compose.waitForIdle()
-        assertEquals(detail, session.libraryQueries.playlist.state.value.answer)
+        assertEquals(head, session.libraryQueries.playlistHead.state.value.answer)
+        assertEquals(entries, session.libraryQueries.playlistEntries.state.value.answer)
     }
 
     @Test

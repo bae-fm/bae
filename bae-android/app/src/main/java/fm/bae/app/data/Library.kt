@@ -32,8 +32,9 @@ import uniffi.bae_bridge.BridgePersonSourceMenus
 import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleaseRow
-import uniffi.bae_bridge.BridgePlaylistDetail
-import uniffi.bae_bridge.BridgePlaylistListing
+import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistHead
+import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
@@ -258,8 +259,17 @@ class Library(
             )
         }
 
-    internal fun playlistDetail(): DetailRead<String, BridgePlaylistDetail> =
-        handle.subscribePlaylistDetail().let { read ->
+    internal fun playlistHead(): DetailRead<String, BridgePlaylistHead> =
+        handle.subscribePlaylistHead().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun playlistEntries(): DetailRead<String, BridgePlaylistEntries> =
+        handle.subscribePlaylistEntries().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
@@ -268,8 +278,20 @@ class Library(
         }
 
     /** Every playlist this device holds, now and after each change. */
-    internal fun playlists(): PulledSubscription<BridgePlaylistListing> {
+    internal fun playlists(): PulledSubscription<List<BridgePlaylistSummary>> {
         val read = handle.subscribePlaylists()
+        return pulled(read::next, read::cancel)
+    }
+
+    /** The person's own playlists, now and after each change: where Add to playlist can put a track. */
+    internal fun playlistAddTargets(): PulledSubscription<List<BridgePlaylistSummary>> {
+        val read = handle.subscribePlaylistAddTargets()
+        return pulled(read::next, read::cancel)
+    }
+
+    /** Whether the person can make a playlist, now and after each change. */
+    internal fun canCreatePlaylist(): PulledSubscription<Boolean> {
+        val read = handle.subscribeCanCreatePlaylist()
         return pulled(read::next, read::cancel)
     }
 

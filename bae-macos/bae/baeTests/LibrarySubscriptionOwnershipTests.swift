@@ -246,53 +246,61 @@ extension LibraryProjectionStoreDetailTests {
     )
     func playlistsAreReadOnceAndThePageMovesOneRead() async throws {
         let listings = PlaylistListingFeed()
-        let feed = DetailFeed<BridgePlaylistDetail>()
+        let heads = DetailFeed<BridgePlaylistHead>()
+        let entries = DetailFeed<BridgePlaylistEntries>()
         let store = LibraryProjectionStore(
             library: Library(
                 playlists: { listings.open() },
-                playlistDetail: { feed.query() }
+                playlistAddTargets: { listings.open() },
+                canCreatePlaylist: { .fixed(true) },
+                playlistHead: { heads.query() },
+                playlistEntries: { entries.query() }
             )
         )
 
         store.activatePlaylists()
         store.activatePlaylists()
-        try await Wait.until { store.playlists.delivered }
-        #expect(store.playlists.value?.canCreate == true)
-        #expect(listings.opened == 1)
+        try await Wait.until {
+            store.playlists.delivered && store.playlistAddTargets.delivered
+                && store.canCreatePlaylist.delivered
+        }
+        #expect(store.canCreatePlaylist.value == true)
+        #expect(listings.opened == 2)
 
         store.activatePlaylist("playlist-1")
         store.activatePlaylist("playlist-2")
-        feed.emit(id: "playlist-2", value: nil)
-        try await Wait.until { store.playlist.delivered }
-        #expect(feed.opened == 1)
-        #expect(feed.requested == ["playlist-1", "playlist-2"])
+        heads.emit(id: "playlist-2", value: nil)
+        entries.emit(id: "playlist-2", value: nil)
+        try await Wait.until {
+            store.playlistHead.delivered && store.playlistEntries.delivered
+        }
+        #expect(heads.opened == 1 && entries.opened == 1)
+        #expect(heads.requested == ["playlist-1", "playlist-2"])
+        #expect(entries.requested == ["playlist-1", "playlist-2"])
 
         store.deactivatePlaylist("playlist-1")
-        #expect(!feed.isCancelled(read: 0))
+        #expect(!heads.isCancelled(read: 0))
+        #expect(!entries.isCancelled(read: 0))
         store.deactivatePlaylist("playlist-2")
-        try await Wait.until { feed.isCancelled(read: 0) }
+        try await Wait.until {
+            heads.isCancelled(read: 0) && entries.isCancelled(read: 0)
+        }
     }
 }
 
-/// Stands in for the playlists read: answers once with an empty listing a
-/// person can add to, then waits, and counts the times it was opened.
+/// Stands in for a read of playlists: answers once with none, then waits, and
+/// counts the times it was opened.
 private final class PlaylistListingFeed: Sendable {
     private let opens = Counter()
 
     var opened: Int { opens.count }
 
-    func open() -> PulledValues<BridgePlaylistListing> {
+    func open() -> PulledValues<[BridgePlaylistSummary]> {
         opens.increment()
         let answered = AnsweredOnce()
         return PulledValues(read: {
             if answered.take() {
-                return BridgePlaylistListing(
-                    listed: [],
-                    addTargets: [],
-                    total: 0,
-                    addTargetCount: 0,
-                    canCreate: true
-                )
+                return []
             }
             try await Task.sleep(for: .seconds(3600))
             throw CancellationError()

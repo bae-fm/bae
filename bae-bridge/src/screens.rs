@@ -577,11 +577,28 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Every playlist this device holds.
+    /// Every playlist this device holds, for the sidebar.
     PlaylistsSubscription:
-        LiveValues<bae_views::playlists::PlaylistListing> => crate::types::BridgePlaylistListing,
-    converted by crate::types::BridgePlaylistListing::from_core,
+        LiveValues<Vec<bae_views::playlists::PlaylistSummary>>
+            => Vec<crate::types::BridgePlaylistSummary>,
+    converted by crate::types::BridgePlaylistSummary::from_cores,
     built by playlists
+}
+
+pulled_read! {
+    /// The person's own playlists: the Add to playlist menu's targets.
+    PlaylistAddTargetsSubscription:
+        LiveValues<Vec<bae_views::playlists::PlaylistSummary>>
+            => Vec<crate::types::BridgePlaylistSummary>,
+    converted by crate::types::BridgePlaylistSummary::from_cores,
+    built by playlist_add_targets
+}
+
+pulled_read! {
+    /// Whether the person can make a playlist.
+    CanCreatePlaylistSubscription: LiveValues<bool> => bool,
+    converted by |can_create| can_create,
+    built by can_create_playlist
 }
 
 pulled_read! {

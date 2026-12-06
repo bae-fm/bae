@@ -24,8 +24,9 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import uniffi.bae_bridge.BridgeBesideEntry
 import uniffi.bae_bridge.BridgeEntryPlace
-import uniffi.bae_bridge.BridgePlaylistDetail
+import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntryRow
+import uniffi.bae_bridge.BridgePlaylistSummary
 
 /** What a playlist's page does: its buttons, and the menu of each entry. */
 internal class PlaylistEntryActions(
@@ -137,19 +138,19 @@ internal class PlaylistReorder(
 }
 
 /**
- * The reorder state of [detail]'s entries, written through [write]. The page draws an order it wrote
+ * The reorder state of [entries], written through [write]. The page draws an order it wrote
  * until the write returns.
  */
 @Composable
 internal fun rememberPlaylistReorder(
-    detail: BridgePlaylistDetail,
+    entries: BridgePlaylistEntries,
     write: (positionId: String, place: BridgeEntryPlace, onReturned: () -> Unit) -> Unit,
 ): PlaylistReorder {
     val held = remember { mutableStateOf<List<String>?>(null) }
     val latestWrite by rememberUpdatedState(write)
-    return remember(detail.entries) {
+    return remember(entries.rows) {
         PlaylistReorder(
-            detail.entries,
+            entries.rows,
             { positionId, place, returned -> latestWrite(positionId, place, returned) },
             held,
         )
@@ -161,13 +162,13 @@ internal fun rememberPlaylistReorder(
  * drags it to another place: the rows between make room, and letting go writes the move.
  */
 internal fun LazyListScope.playlistEntries(
-    detail: BridgePlaylistDetail,
+    summary: BridgePlaylistSummary,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
     reorderState: ReorderableLazyListState,
     currentTrackId: () -> String?,
 ) {
-    val yours = detail.summary.yours
+    val yours = summary.yours
     items(reorder.shown, key = { it.positionId }) { entry ->
         ReorderableItem(reorderState, key = entry.positionId, enabled = yours) { lifted ->
             PlaylistEntry(entry, lifted, yours, actions, reorder, currentTrackId)

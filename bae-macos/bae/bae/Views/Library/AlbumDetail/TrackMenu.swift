@@ -48,7 +48,8 @@ struct TrackMenu: MacMenuPart {
     @MacMenuBuilder
     var entries: [MacMenuEntry] {
         let playlistMenu = AddToPlaylistMenu(
-            listing: playlists.listing,
+            targets: playlists.targets,
+            canCreate: playlists.canCreate,
             onAdd: { playlists.onAdd(targets, $0) },
             onNewPlaylist: { playlists.onNewPlaylist(targets) }
         )

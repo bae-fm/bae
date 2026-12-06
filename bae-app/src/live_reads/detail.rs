@@ -88,13 +88,22 @@ pub fn subscribe_person_edit_text(
     detail_read(library, library_views.subscribe_person_edit_text(None), |text| text)
 }
 
-/// The playlist page's playlist as it changes; another playlist is a new id
-/// on the same read, and the value is none once the playlist is gone.
-pub fn subscribe_playlist_detail(
+/// The playlist page's head as it changes; another playlist is a new id on
+/// the same read, and the value is none once the playlist is gone.
+pub fn subscribe_playlist_head(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::playlists::PlaylistDetail> {
-    detail_read(library, library_views.subscribe_playlist_detail(None), |detail| detail)
+) -> bae_library::LiveDetail<bae_views::playlists::PlaylistHead> {
+    detail_read(library, library_views.subscribe_playlist_head(None), |head| head)
+}
+
+/// The playlist page's entries as they change; another playlist is a new id
+/// on the same read.
+pub fn subscribe_playlist_entries(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<bae_views::playlists::PlaylistEntries> {
+    detail_read(library, library_views.subscribe_playlist_entries(None), |entries| entries)
 }
 
 /// The work detail view's work as it changes; another work is a new id

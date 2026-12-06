@@ -164,7 +164,8 @@ extension ShotScene {
             uiStore: uiStore,
             albumCount: 6,
             playlists: boardPlaylistListing,
-            playlistDetails: boardPlaylistDetails
+            playlistHeads: boardPlaylistHeads,
+            playlistEntries: boardPlaylistEntries
         )
         let projections = LibraryProjectionStore(library: backing.library)
         let window = ShotScenes.libraryWindow(
@@ -178,8 +179,10 @@ extension ShotScene {
         return ShotStage(dressed(AnyView(window)), images: images) {
             (backing.session.albums.list?.positionCount ?? 0) > 0
                 && (open
-                    ? projections.playlist.delivered
-                    : projections.playlists.delivered)
+                    ? projections.playlistHead.delivered
+                        && projections.playlistEntries.delivered
+                    : projections.playlists.delivered
+                        && projections.canCreatePlaylist.delivered)
         }
     }
 
@@ -314,10 +317,16 @@ extension ShotScene {
         BoardEntry("Morning Tide", "Mara Quill", "Low Tide Hours", 3, 15),
     ]
 
-    static let boardPlaylistDetails: [String: BridgePlaylistDetail] = [
-        "playlist-late-night": BridgePlaylistDetail(
+    static let boardPlaylistHeads: [String: BridgePlaylistHead] = [
+        "playlist-late-night": BridgePlaylistHead(
             summary: boardPlaylistListing[0],
-            entries: boardEntries.enumerated()
+            empty: false
+        )
+    ]
+
+    static let boardPlaylistEntries: [String: BridgePlaylistEntries] = [
+        "playlist-late-night": BridgePlaylistEntries(
+            rows: boardEntries.enumerated()
                 .map { index, entry in
                     BridgePlaylistEntryRow(
                         positionId: "position-\(index)",
@@ -338,8 +347,7 @@ extension ShotScene {
                         canMoveUp: index > 0,
                         canMoveDown: index < boardEntries.count - 1
                     )
-                },
-            empty: false
+                }
         )
     ]
 }

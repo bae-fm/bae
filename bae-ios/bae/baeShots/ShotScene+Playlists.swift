@@ -39,12 +39,9 @@ extension ShotScene {
             albumPage(
                 BoardAlbum.lowTideHours,
                 sheet: AnyView(
-                    AddToPlaylistSheet(
-                        trackId: BoardAlbum.playingTrackId,
-                        playlists: .read(BoardPlaylists.listing),
-                        retry: {}
-                    )
-                )
+                    AddToPlaylistSheet(trackId: BoardAlbum.playingTrackId)
+                ),
+                readsAddTargets: true
             )
         },
     ]
@@ -53,8 +50,9 @@ extension ShotScene {
     /// With `sheet` over it, when the scene shows one.
     private static func playlistsScreen(sheet: AnyView? = nil) -> ShotStage {
         let shot = ShotLibrary()
-        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
-        shot.library = Library(playlists: { playlists })
+        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
+        let canCreate = shot.awaited(PulledValues.fixed(true))
+        shot.library = Library(playlists: { playlists }, canCreatePlaylist: { canCreate })
         shot.playing()
         let screen = PlaylistsScreenContainer(back: Text("Albums"))
         guard let sheet else { return shot.stage(screen) }
@@ -67,17 +65,27 @@ extension ShotScene {
     /// Late night's page, opened from Playlists.
     private static func lateNight() -> ShotStage {
         let shot = ShotLibrary()
-        let detail = BoardPlaylists.lateNightDetail
-        let playlist = shot.awaited(
+        let head = BoardPlaylists.lateNightHead
+        let entries = BoardPlaylists.lateNightEntries
+        let playlistHead = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
-                (id: String) in id == detail.summary.id ? detail : nil
+                (id: String) in id == head.summary.id ? head : nil
             }
         )
-        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
-        shot.library = Library(playlists: { playlists }, playlistDetail: { playlist })
+        let playlistEntries = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in id == head.summary.id ? entries : nil
+            }
+        )
+        let canCreate = shot.awaited(PulledValues.fixed(true))
+        shot.library = Library(
+            canCreatePlaylist: { canCreate },
+            playlistHead: { playlistHead },
+            playlistEntries: { playlistEntries }
+        )
         shot.playing()
         return shot.stage(
-            PlaylistPageContainer(playlistId: detail.summary.id, back: Text("Playlists"))
+            PlaylistPageContainer(playlistId: head.summary.id, back: Text("Playlists"))
         )
     }
 }

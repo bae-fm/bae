@@ -23,12 +23,21 @@ public final class LibraryProjectionStore {
     public private(set) var work = LibraryProjectionState<BridgeWorkDetail>()
     public private(set) var search = LibraryProjectionState<SearchResults>()
     /// Every playlist this device holds, read from the first
-    /// `activatePlaylists()` until the library closes: the Playlists view and
-    /// a track's Add to playlist menu both read it.
+    /// `activatePlaylists()` until the library closes: the Playlists view's
+    /// list.
     public internal(set) var playlists =
-        LibraryProjectionState<BridgePlaylistListing>()
-    public internal(set) var playlist =
-        LibraryProjectionState<BridgePlaylistDetail>()
+        LibraryProjectionState<[BridgePlaylistSummary]>()
+    /// The person's own playlists, read beside `playlists`: the targets of a
+    /// track's Add to playlist menu.
+    public internal(set) var playlistAddTargets =
+        LibraryProjectionState<[BridgePlaylistSummary]>()
+    /// Whether the person can make a playlist, read beside `playlists`.
+    public internal(set) var canCreatePlaylist =
+        LibraryProjectionState<Bool>()
+    public internal(set) var playlistHead =
+        LibraryProjectionState<BridgePlaylistHead>()
+    public internal(set) var playlistEntries =
+        LibraryProjectionState<BridgePlaylistEntries>()
 
     @ObservationIgnored
     let library: Library
@@ -36,13 +45,20 @@ public final class LibraryProjectionStore {
     /// one and closed when it stops.
     @ObservationIgnored
     private var workReader: DetailReader<BridgeWorkDetail>?
-    /// The playlist page's read and the pulls of the playlists, which
+    /// The playlist page's two reads and the pulls of the playlists, which
     /// `LibraryProjectionStore+Playlists.swift` drives.
     @ObservationIgnored
-    var playlistReader: DetailReader<BridgePlaylistDetail>?
+    var playlistHeadReader: DetailReader<BridgePlaylistHead>?
+    @ObservationIgnored
+    var playlistEntriesReader: DetailReader<BridgePlaylistEntries>?
     @ObservationIgnored
     var playlistDeliveries:
-        ScreenSubscription<PulledValues<BridgePlaylistListing>>?
+        ScreenSubscription<PulledValues<[BridgePlaylistSummary]>>?
+    @ObservationIgnored
+    var playlistAddTargetDeliveries:
+        ScreenSubscription<PulledValues<[BridgePlaylistSummary]>>?
+    @ObservationIgnored
+    var canCreatePlaylistDeliveries: ScreenSubscription<PulledValues<Bool>>?
     /// The one live search the search field drives while it is open, and
     /// the pulls taking its values.
     @ObservationIgnored

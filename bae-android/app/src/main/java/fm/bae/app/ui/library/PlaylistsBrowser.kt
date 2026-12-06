@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.data.LiveValueStore
 import fm.bae.app.data.PlaylistListingStore
 import fm.bae.app.factsLine
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -37,6 +38,17 @@ internal fun rememberPlaylistListing(session: OpenLibrary): PlaylistListingStore
     return page
 }
 
+/** The read of whether the person can make a playlist, open while the view that shows a create control is on screen. */
+@Composable
+internal fun rememberCanCreatePlaylist(session: OpenLibrary): LiveValueStore<Boolean> {
+    val canCreate = session.browserPages.canCreatePlaylist
+    DisposableEffect(canCreate) {
+        canCreate.activate()
+        onDispose(canCreate::deactivate)
+    }
+    return canCreate
+}
+
 /**
  * The Playlists view: every playlist this device holds, each opening its page, then a New playlist
  * button where the person can make one. With none, the button stands under the empty line; without
@@ -49,8 +61,8 @@ internal fun PlaylistListContent(
     listState: LazyListState,
     onSelectPlaylist: (String) -> Unit,
 ) {
-    val listing = page.listing
-    val canCreate = listing?.canCreate == true
+    val canCreatePlaylist = rememberCanCreatePlaylist(session)
+    val canCreate = canCreatePlaylist.value == true
     var creating by remember { mutableStateOf(false) }
     val newPlaylistButton: @Composable () -> Unit = {
         AndroidButton(onClick = { creating = true }, kind = ButtonKind.TONAL) {
@@ -67,7 +79,7 @@ internal fun PlaylistListContent(
         emptyAction = if (canCreate) newPlaylistButton else null,
     ) {
         PlaylistRows(
-            playlists = listing?.listed.orEmpty(),
+            playlists = page.playlists.orEmpty(),
             listState = listState,
             onSelectPlaylist = onSelectPlaylist,
             newPlaylistButton = if (canCreate) newPlaylistButton else null,

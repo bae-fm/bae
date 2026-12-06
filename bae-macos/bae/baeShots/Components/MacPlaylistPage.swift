@@ -57,11 +57,8 @@ extension ShotScene {
         return component(id, width: 842, height: 240, images: images) {
             let backing = boardLibraryBacking(uiStore: UiStore())
             MacPlaylistPage(
-                detail: BridgePlaylistDetail(
-                    summary: summary,
-                    entries: [],
-                    empty: true
-                )
+                head: BridgePlaylistHead(summary: summary, empty: true),
+                entries: BridgePlaylistEntries(rows: [])
             )
             // Inside the preview environment, whose empty image store
             // would otherwise be the nearest the page reads.

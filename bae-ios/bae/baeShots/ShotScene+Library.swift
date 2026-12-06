@@ -335,8 +335,11 @@ extension ShotScene {
         if readsPlaylists {
             // A screen with track rows reads the person's playlists for the
             // track menu's Add to playlist….
-            let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
-            shot.library = Library(albumList: { _, _ in albums }, playlists: { playlists })
+            let canCreate = shot.awaited(PulledValues.fixed(true))
+            shot.library = Library(
+                albumList: { _, _ in albums },
+                canCreatePlaylist: { canCreate }
+            )
         }
         else {
             shot.library = Library(albumList: { _, _ in albums })

@@ -12,7 +12,8 @@ private let logger = Logger.bae("PlaylistEntries")
 /// until the write returns, then the playlist as stored, so a failed move
 /// puts the row back.
 struct PlaylistEntries<Notice: View>: View {
-    let detail: BridgePlaylistDetail
+    let head: BridgePlaylistHead
+    let entries: BridgePlaylistEntries
     let opener: TrackMenuOpener
     let notice: Notice
 
@@ -27,20 +28,22 @@ struct PlaylistEntries<Notice: View>: View {
     private var pending: PendingMove?
 
     init(
-        detail: BridgePlaylistDetail,
+        head: BridgePlaylistHead,
+        entries: BridgePlaylistEntries,
         opener: TrackMenuOpener,
         @ViewBuilder notice: () -> Notice
     ) {
-        self.detail = detail
+        self.head = head
+        self.entries = entries
         self.opener = opener
         self.notice = notice()
     }
 
     var body: some View {
-        let yours = detail.summary.yours
+        let yours = head.summary.yours
         let onMove: ((IndexSet, Int) -> Void)? = yours ? { move(from: $0, to: $1) } : nil
         List {
-            head
+            header
                 .playlistListRow()
             ForEach(shown, id: \.positionId) { entry in
                 row(entry)
@@ -55,8 +58,8 @@ struct PlaylistEntries<Notice: View>: View {
     }
 
     /// `notice`, then the playlist's head with Play.
-    private var head: some View {
-        let summary = detail.summary
+    private var header: some View {
+        let summary = head.summary
         return Group {
             notice
             IosPlaylistHeader(
@@ -76,13 +79,13 @@ struct PlaylistEntries<Notice: View>: View {
     /// The entries as drawn: the order the page wrote until its write
     /// returns, else the playlist's.
     private var shown: [BridgePlaylistEntryRow] {
-        guard let pending else { return detail.entries }
-        let byId = Dictionary(uniqueKeysWithValues: detail.entries.map { ($0.positionId, $0) })
+        guard let pending else { return entries.rows }
+        let byId = Dictionary(uniqueKeysWithValues: entries.rows.map { ($0.positionId, $0) })
         return pending.order.compactMap { byId[$0] }
     }
 
     private func row(_ entry: BridgePlaylistEntryRow) -> some View {
-        let yours = detail.summary.yours
+        let yours = head.summary.yours
         return TrackRow(
             listed: entry.track,
             opener: opener,
@@ -93,7 +96,7 @@ struct PlaylistEntries<Notice: View>: View {
                     remove(entry.positionId)
                 } : nil,
             tap: .plays {
-                playback.playPlaylist(detail.summary.id, entry.positionId, false)
+                playback.playPlaylist(head.summary.id, entry.positionId, false)
             }
         )
         .accessibilityActions {
@@ -142,7 +145,7 @@ struct PlaylistEntries<Notice: View>: View {
     /// returns.
     private func hold(_ order: [String], writing positionId: String, to place: BridgeEntryPlace) {
         let writes = library.playlistWrites
-        let playlistId = detail.summary.id
+        let playlistId = head.summary.id
         pending = PendingMove(order: order, entry: positionId)
         Task {
             do {
@@ -158,7 +161,7 @@ struct PlaylistEntries<Notice: View>: View {
 
     private func remove(_ positionId: String) {
         let writes = library.playlistWrites
-        let playlistId = detail.summary.id
+        let playlistId = head.summary.id
         messages.perform("remove entry \(positionId) from playlist \(playlistId)") {
             try await writes.removeEntry(playlistId, positionId)
         }

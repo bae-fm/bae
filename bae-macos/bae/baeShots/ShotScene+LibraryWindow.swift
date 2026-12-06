@@ -88,7 +88,9 @@ extension ShotScene {
                     )
                 )
             },
-            playlists: LibraryView.noPlaylists
+            playlists: LibraryView.noPlaylists,
+            playlistAddTargets: LibraryView.noPlaylistAddTargets,
+            canCreatePlaylist: LibraryView.canCreatePlaylist
         )
         let uiStore = UiStore()
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
@@ -129,6 +131,8 @@ extension ShotScene {
                 .fixed(artists, answers: UnansweredCount())
             },
             playlists: LibraryView.noPlaylists,
+            playlistAddTargets: LibraryView.noPlaylistAddTargets,
+            canCreatePlaylist: LibraryView.canCreatePlaylist,
             personReads: PersonReads(
                 head: { .fixed(answers: UnansweredCount()) { _ in nil } },
                 sections: { _, _ in .fixed(BridgePersonSections(sections: []))
@@ -337,7 +341,8 @@ extension ShotScene {
         otherDetails: [BridgeAlbumDetail] = [],
         releaseFiles: [BridgeFile] = PreviewData.previewReleaseFiles,
         playlists: [BridgePlaylistSummary] = [],
-        playlistDetails: [String: BridgePlaylistDetail] = [:],
+        playlistHeads: [String: BridgePlaylistHead] = [:],
+        playlistEntries: [String: BridgePlaylistEntries] = [:],
         history: [BridgeHistoryPlay] = [],
         historyPeople: [(id: String, name: String)] = [],
         artists: [BridgeArtistSummary] = [],
@@ -379,10 +384,11 @@ extension ShotScene {
                     detail.releases.first { $0.id == id }
                 }
             },
-            playlists: { .fixed(playlistListing(playlists)) },
-            playlistDetail: {
-                .fixed(answers: UnansweredCount()) { playlistDetails[$0] }
-            },
+            playlists: { .fixed(playlists) },
+            playlistAddTargets: { .fixed(playlists.filter(\.yours)) },
+            canCreatePlaylist: { .fixed(true) },
+            playlistHead: boardPlaylistRead(playlistHeads),
+            playlistEntries: boardPlaylistRead(playlistEntries),
             historyList: { person in
                 .fixed(
                     history.filter {
@@ -457,22 +463,16 @@ extension ShotScene {
         )
     }
 
-    /// History's menu of whose plays as core counts it under `person`:
-    /// `people` in their order, and whose plays it shows.
-    /// The Playlists list of `playlists`, for a person with a profile, who
-    /// can add to their own.
-    nonisolated static func playlistListing(
-        _ playlists: [BridgePlaylistSummary]
-    ) -> BridgePlaylistListing {
-        BridgePlaylistListing(
-            listed: playlists,
-            addTargets: playlists.filter(\.yours),
-            total: UInt64(playlists.count),
-            addTargetCount: UInt64(playlists.filter(\.yours).count),
-            canCreate: true
-        )
+    /// The read of the playlist page's head or entries, which answers each
+    /// playlist id with its value in `values`, or none.
+    nonisolated static func boardPlaylistRead<Value: Sendable>(
+        _ values: [String: Value]
+    ) -> @Sendable () -> DetailQuery<Value> {
+        { .fixed(answers: UnansweredCount()) { values[$0] } }
     }
 
+    /// History's menu of whose plays as core counts it under `person`:
+    /// `people` in their order, and whose plays it shows.
     nonisolated static func boardHistoryMenu(
         _ people: [(id: String, name: String)],
         person: String?

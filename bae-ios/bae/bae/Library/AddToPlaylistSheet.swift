@@ -9,8 +9,6 @@ import SwiftUI
 /// spinner, and a failed read shows why with Retry.
 struct AddToPlaylistSheet: View, Identifiable {
     let trackId: String
-    let playlists: LiveReadState<BridgePlaylistListing>
-    let retry: () -> Void
 
     nonisolated var id: String { trackId }
 
@@ -59,32 +57,34 @@ struct AddToPlaylistSheet: View, Identifiable {
         }
     }
 
-    @ViewBuilder
+    /// The person's own playlists, read while the sheet shows.
     private var targets: some View {
-        switch playlists {
-        case .reading:
-            IosSpinner()
+        LiveReadContainer(open: library.playlistAddTargets) { playlists, retry in
+            switch playlists {
+            case .reading:
+                IosSpinner()
+                    .padding(.horizontal, ThemeSpace.edge)
+                    .padding(.vertical, ThemeSpace.group)
+            case .failed(let error):
+                IosNotice(
+                    Text(verbatim: error.line),
+                    tone: .danger,
+                    look: .quiet,
+                    primary: error.offersRetry
+                        ? IosNoticeButton(label: Text("Retry"), action: retry) : nil
+                )
                 .padding(.horizontal, ThemeSpace.edge)
-                .padding(.vertical, ThemeSpace.group)
-        case .failed(let error):
-            IosNotice(
-                Text(verbatim: error.line),
-                tone: .danger,
-                look: .quiet,
-                primary: error.offersRetry
-                    ? IosNoticeButton(label: Text("Retry"), action: retry) : nil
-            )
-            .padding(.horizontal, ThemeSpace.edge)
-        case .read(let listing):
-            ForEach(listing.addTargets, id: \.id) { playlist in
-                IosLibraryRow(
-                    title: playlist.name,
-                    subtitle: FactList.joined([
-                        playlist.trackCount.localizedLine, playlist.sharing.label,
-                    ]),
-                    art: .playlist(playlist.cover)
-                ) {
-                    add(to: playlist.id)
+            case .read(let targets):
+                ForEach(targets, id: \.id) { playlist in
+                    IosLibraryRow(
+                        title: playlist.name,
+                        subtitle: FactList.joined([
+                            playlist.trackCount.localizedLine, playlist.sharing.label,
+                        ]),
+                        art: .playlist(playlist.cover)
+                    ) {
+                        add(to: playlist.id)
+                    }
                 }
             }
         }
@@ -100,13 +100,13 @@ struct AddToPlaylistSheet: View, Identifiable {
     }
 }
 
-extension LiveReadState<BridgePlaylistListing> {
-    /// Whether a track's menu offers Add to playlist…: unless the read
-    /// says the person can make no playlist. While the playlists are read,
-    /// or after the read failed, the sheet shows the wait or the failure
-    /// with Retry.
+extension LiveReadState<Bool> {
+    /// Whether a track's menu offers Add to playlist…: unless the read of
+    /// whether the person can make a playlist says they cannot. While the
+    /// read answers, or after it failed, the menu offers it, and the sheet
+    /// shows the wait or the failure of its own read.
     var offersAddToPlaylist: Bool {
-        if case .read(let listing) = self { return listing.canCreate }
+        if case .read(let canCreate) = self { return canCreate }
         return true
     }
 }

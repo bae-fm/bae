@@ -9,7 +9,11 @@ import UniformTypeIdentifiers
 /// same line, and letting go of them writes them in at that place; with no
 /// entries, the list takes them at its top.
 struct PlaylistEntryList: View {
-    let detail: BridgePlaylistDetail
+    let summary: BridgePlaylistSummary
+    /// Whether the playlist holds no entries, so its start takes dropped
+    /// tracks.
+    let empty: Bool
+    let entries: [BridgePlaylistEntryRow]
     let play: (BridgePlaylistEntryRow) -> Void
     let remove: (BridgePlaylistEntryRow) -> Void
     /// Move the entry `positionId` to `place`, where core finds the entry's
@@ -46,7 +50,7 @@ struct PlaylistEntryList: View {
     /// The height of the place a list with no entries takes dropped tracks.
     private static let emptyDropHeight = ThemeSpace.page
 
-    private var canChange: Bool { detail.summary.yours }
+    private var canChange: Bool { summary.yours }
 
     var body: some View {
         LazyVStack(spacing: 0) {
@@ -58,7 +62,7 @@ struct PlaylistEntryList: View {
                     number: held == nil ? entry.number : nil,
                     lift: drag?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
-                    list: .playlist(playlistId: detail.summary.id),
+                    list: .playlist(playlistId: summary.id),
                     drags: !canChange,
                     play: { play(entry) },
                     remove: canChange ? { remove(entry) } : nil
@@ -86,7 +90,7 @@ struct PlaylistEntryList: View {
         // where it takes dropped tracks.
         .frame(
             maxWidth: .infinity,
-            minHeight: detail.empty ? Self.emptyDropHeight : nil,
+            minHeight: empty ? Self.emptyDropHeight : nil,
             alignment: .top
         )
         .onPreferenceChange(PlaylistEntryFramesKey.self) { rowFrames = $0 }
@@ -94,7 +98,7 @@ struct PlaylistEntryList: View {
             of: [UTType.plainText],
             delegate: PlaylistDropDelegate(
                 accepts: canChange,
-                empty: detail.empty,
+                empty: empty,
                 frames: rowFrames,
                 dropping: $dropping,
                 drop: drop,
@@ -127,10 +131,10 @@ struct PlaylistEntryList: View {
     /// returns, else the playlist's rows.
     private var shown: [BridgePlaylistEntryRow] {
         guard let held else {
-            return detail.entries
+            return entries
         }
         let byId = Dictionary(
-            uniqueKeysWithValues: detail.entries.map { ($0.positionId, $0) }
+            uniqueKeysWithValues: entries.map { ($0.positionId, $0) }
         )
         return held.compactMap { byId[$0] }
     }

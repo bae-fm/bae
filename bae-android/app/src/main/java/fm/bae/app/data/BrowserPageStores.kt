@@ -227,6 +227,12 @@ internal class BrowserPageStores(
     val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope)
     val playlists = PlaylistListingStore(library::playlists, appContext, errors, scope)
 
+    /** The person's own playlists, which Add to playlist's sheet reads while it shows. */
+    val playlistAddTargets = PlaylistListingStore(library::playlistAddTargets, appContext, errors, scope)
+
+    /** Whether the person can make a playlist, which every view with a create control reads. */
+    val canCreatePlaylist = LiveValueStore(library::canCreatePlaylist, scope)
+
     fun cancel() {
         albums.deactivate()
         artists.deactivate()
@@ -236,5 +242,7 @@ internal class BrowserPageStores(
         history.deactivate()
         phoneReleases.deactivate()
         playlists.deactivate()
+        playlistAddTargets.deactivate()
+        canCreatePlaylist.deactivate()
     }
 }

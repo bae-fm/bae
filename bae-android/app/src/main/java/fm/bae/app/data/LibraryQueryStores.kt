@@ -16,7 +16,8 @@ import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
-import uniffi.bae_bridge.BridgePlaylistDetail
+import uniffi.bae_bridge.BridgePlaylistEntries
+import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
@@ -260,8 +261,27 @@ internal class LibraryQueryStores(
             sameItem = { a, b -> a.personId == b.personId },
         )
     val work = DetailQueryStore<String, BridgeWorkDetail>(scope, library::workDetail)
-    val playlist = DetailQueryStore<String, BridgePlaylistDetail>(scope, library::playlistDetail)
+    val playlistHead = DetailQueryStore<String, BridgePlaylistHead>(scope, library::playlistHead)
+    val playlistEntries = DetailQueryStore<String, BridgePlaylistEntries>(scope, library::playlistEntries)
     val search = SearchQueryStore(library, scope)
+
+    /** Show the playlist [id]'s page: its head and its entries each follow it on a read of their own. */
+    fun showPlaylist(id: String) {
+        playlistHead.activate(id)
+        playlistEntries.activate(id)
+    }
+
+    /** End the reads of the playlist [id]'s page when they still show it. */
+    fun hidePlaylist(id: String) {
+        playlistHead.deactivate(id)
+        playlistEntries.deactivate(id)
+    }
+
+    /** Read the playlist page's head and entries again on fresh reads, after one failed. */
+    fun retryPlaylist() {
+        playlistHead.retry()
+        playlistEntries.retry()
+    }
 
     fun cancel() {
         album.cancel()
@@ -269,7 +289,8 @@ internal class LibraryQueryStores(
         trackCredits.cancel()
         person.cancel()
         work.cancel()
-        playlist.cancel()
+        playlistHead.cancel()
+        playlistEntries.cancel()
         search.cancel()
     }
 }

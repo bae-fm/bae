@@ -2,9 +2,7 @@ package fm.bae.app.ui.library
 
 import android.os.Looper
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BridgeFixtures
-import fm.bae.app.NoErrorDisplays
-import fm.bae.app.data.PlaylistListingStore
+import fm.bae.app.data.LiveValueStore
 import fm.bae.app.data.RecordingPlaylistRead
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,36 +11,33 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 
-/** When a track's menu offers Add to playlist…: unless the playlists read says the person can make no playlist. */
+/** When a track's menu offers Add to playlist…: unless the can-create read says the person can make no playlist. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class TrackPlaylistAddTest {
-    private val reads = mutableListOf<RecordingPlaylistRead>()
-    private val playlists =
-        PlaylistListingStore(
-            open = { RecordingPlaylistRead().also(reads::add) },
-            appContext = RuntimeEnvironment.getApplication(),
-            errors = NoErrorDisplays,
+    private val reads = mutableListOf<RecordingPlaylistRead<Boolean>>()
+    private val canCreate =
+        LiveValueStore(
+            open = { RecordingPlaylistRead<Boolean>().also(reads::add) },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
         )
-    private val add = TrackPlaylistAdd(playlists)
+    private val add = TrackPlaylistAdd(canCreate)
 
     @Test
     fun theMenuOffersTheItemWhileThePlaylistsAreRead() {
-        playlists.activate()
+        canCreate.activate()
 
         assertTrue(add.offered)
     }
 
     @Test
     fun theMenuOffersTheItemAfterTheReadFailedSoTheSheetShowsTheFailure() {
-        playlists.activate()
+        canCreate.activate()
         reads.single().fail(BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed"))
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -51,8 +46,8 @@ class TrackPlaylistAddTest {
 
     @Test
     fun theMenuOffersTheItemWhenThePersonCanMakePlaylists() {
-        playlists.activate()
-        reads.single().emit(BridgeFixtures.playlistListing(canCreate = true))
+        canCreate.activate()
+        reads.single().emit(true)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(add.offered)
@@ -60,8 +55,8 @@ class TrackPlaylistAddTest {
 
     @Test
     fun theMenuLeavesTheItemOutWhenThePersonCanMakeNoPlaylist() {
-        playlists.activate()
-        reads.single().emit(BridgeFixtures.playlistListing(listed = emptyList(), canCreate = false))
+        canCreate.activate()
+        reads.single().emit(false)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertFalse(add.offered)

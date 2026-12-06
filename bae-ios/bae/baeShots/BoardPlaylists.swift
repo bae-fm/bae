@@ -13,20 +13,11 @@ enum BoardPlaylists {
 
     /// Late night, Kitchen radio, Running and For Ana, all the person's own,
     /// which they can add tracks to and can add to.
-    static let listing: BridgePlaylistListing = {
-        let playlists = [lateNight, kitchenRadio, running, forAna]
-        return BridgePlaylistListing(
-            listed: playlists,
-            addTargets: playlists,
-            total: UInt64(playlists.count),
-            addTargetCount: UInt64(playlists.count),
-            canCreate: true
-        )
-    }()
+    static let playlists = [lateNight, kitchenRadio, running, forAna]
 
     /// Late night's page: its twelve tracks, in the order the board lists
     /// them.
-    static let lateNightDetail: BridgePlaylistDetail = {
+    static let lateNightEntries: BridgePlaylistEntries = {
         let entries = [
             Entry(
                 title: "Harbor Lights",
@@ -113,9 +104,8 @@ enum BoardPlaylists {
                 seconds: 41
             ),
         ]
-        return BridgePlaylistDetail(
-            summary: lateNight,
-            entries: entries.enumerated()
+        return BridgePlaylistEntries(
+            rows: entries.enumerated()
                 .map { index, entry in
                     BridgePlaylistEntryRow(
                         positionId: BoardLibrary.id("Late night entry \(index + 1)"),
@@ -136,10 +126,12 @@ enum BoardPlaylists {
                         canMoveUp: index > 0,
                         canMoveDown: index < entries.count - 1
                     )
-                },
-            empty: false
+                }
         )
     }()
+
+    /// Late night's head: its page's playlist, holding entries.
+    static let lateNightHead = BridgePlaylistHead(summary: lateNight, empty: false)
 
     private static let lateNight = playlist(
         "Late night",

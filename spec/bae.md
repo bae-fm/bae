@@ -4468,6 +4468,20 @@ numbers stay hidden while a move's write runs. The Add to playlist menu
 offers only the person's own playlists. A person can make a playlist
 once they have a profile.
 
+The playlist screens read five live queries, one for each thing they show,
+and no query returns what another shows. The Playlists list's query returns
+every playlist this device holds, by name in the device's language then id,
+each with its picture, name, owner, track count, length and who sees it; it
+runs again when the device's language changes. The Add to playlist menu's
+query returns only the person's own playlists, in the same order. The
+can-create query returns whether the person has a profile, and each screen
+with a *New playlist…* control reads it. A playlist page's head query returns
+the one playlist as the list shows it, or nothing once the library holds no
+such playlist. The page's entries query returns one row for each entry in the
+playlist's order, with the library's rating setting for tracks. Renaming a
+playlist runs the head again and not the entries, and rating a track runs the
+entries again and not the head.
+
 A playlist is made with a name and who sees it, *Only me* or *Everyone*,
 starting on *Only me*; a blank name cannot be made, by the rule that refuses a
 blank library or profile name. On macOS the Playlists pane shows each
@@ -4536,11 +4550,12 @@ page draws the entries as stored, so a write that fails
 puts the row back.
 
 On Android and iOS a track's menu, on an album's page and on a playlist's,
-offers *Add to playlist…* unless the playlists read says the person can make no
+offers *Add to playlist…* unless the can-create query says the person can make no
 playlists: a sheet of their own playlists under *New playlist…*, which adds the
 track to the end of the one chosen or makes a new one holding it. The sheet
-shows a spinner while it reads the playlists, and why with Retry when the read
-fails, so the menu offers the item during the read and after a failed read.
+shows a spinner while the Add to playlist menu's query reads the playlists, and
+why with Retry when the read fails, so the menu offers the item while the
+can-create query reads and after it fails.
 
 Ben adds a track to his party playlist, which holds seven entries: the new
 entry takes position 7. He drags it to the top: the move names the entry and

@@ -157,7 +157,10 @@ extension MembersViewSubscription: PulledSubscription {}
 extension MemberSubscription: PulledSubscription {}
 extension OpenInviteSubscription: PulledSubscription {}
 extension PlaylistsSubscription: PulledSubscription {}
-extension PlaylistDetailSubscription: PulledSubscription {}
+extension PlaylistAddTargetsSubscription: PulledSubscription {}
+extension CanCreatePlaylistSubscription: PulledSubscription {}
+extension PlaylistHeadSubscription: PulledSubscription {}
+extension PlaylistEntriesSubscription: PulledSubscription {}
 extension LibraryNameSubscription: PulledSubscription {}
 extension RatingSystemsSubscription: PulledSubscription {}
 extension DeviceStorageSubscription: PulledSubscription {}

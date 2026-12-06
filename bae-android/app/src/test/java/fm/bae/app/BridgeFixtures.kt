@@ -34,9 +34,9 @@ import uniffi.bae_bridge.BridgeMcpConfig
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRef
 import uniffi.bae_bridge.BridgePlaylistCover
-import uniffi.bae_bridge.BridgePlaylistDetail
+import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistEntryRow
-import uniffi.bae_bridge.BridgePlaylistListing
+import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgePressingFacts
 import uniffi.bae_bridge.BridgeQueueWait
@@ -218,18 +218,6 @@ object BridgeFixtures {
             cover = BridgePlaylistCover.Single(cover = null),
         )
 
-    fun playlistListing(
-        listed: List<BridgePlaylistSummary> = listOf(playlistSummary()),
-        canCreate: Boolean = true,
-    ): BridgePlaylistListing =
-        BridgePlaylistListing(
-            listed = listed,
-            addTargets = listed,
-            total = listed.size.toULong(),
-            addTargetCount = listed.size.toULong(),
-            canCreate = canCreate,
-        )
-
     fun playlistEntry(
         positionId: String,
         title: String,
@@ -261,10 +249,12 @@ object BridgeFixtures {
             canMoveDown = canMoveDown,
         )
 
-    fun playlistDetail(
+    fun playlistHead(
         summary: BridgePlaylistSummary = playlistSummary(),
-        entries: List<BridgePlaylistEntryRow> = emptyList(),
-    ): BridgePlaylistDetail = BridgePlaylistDetail(summary = summary, entries = entries, empty = entries.isEmpty())
+        empty: Boolean = false,
+    ): BridgePlaylistHead = BridgePlaylistHead(summary = summary, empty = empty)
+
+    fun playlistEntries(entries: List<BridgePlaylistEntryRow> = emptyList()): BridgePlaylistEntries = BridgePlaylistEntries(rows = entries)
 
     fun composerSummary(
         personId: String = "artist-1",

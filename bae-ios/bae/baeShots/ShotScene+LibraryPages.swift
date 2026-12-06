@@ -70,8 +70,8 @@ extension ShotScene {
                     ? BoardComposers.lowTideSuite : nil
             }
         )
-        let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.listing))
-        shot.library = Library(workDetail: { work }, playlists: { playlists })
+        let canCreate = shot.awaited(PulledValues.fixed(true))
+        shot.library = Library(workDetail: { work }, canCreatePlaylist: { canCreate })
         shot.playing()
         return shot.stage(
             WorkPageContainer(

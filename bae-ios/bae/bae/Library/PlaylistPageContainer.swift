@@ -14,9 +14,20 @@ struct PlaylistPageContainer: View {
     private var library
 
     var body: some View {
-        DetailReadContainer(id: playlistId, open: library.playlistDetail) { state, retry in
-            TrackMenuHost { opener in
-                PlaylistScreen(back: back, state: state, retry: retry, opener: opener)
+        DetailReadContainer(id: playlistId, open: library.playlistHead) { head, retryHead in
+            DetailReadContainer(id: playlistId, open: library.playlistEntries) {
+                entries,
+                retryEntries in
+                TrackMenuHost { opener in
+                    PlaylistScreen(
+                        back: back,
+                        head: head,
+                        entries: entries,
+                        retryHead: retryHead,
+                        retryEntries: retryEntries,
+                        opener: opener
+                    )
+                }
             }
         }
     }
@@ -31,8 +42,10 @@ struct PlaylistPageContainer: View {
 /// so in the page's middle.
 private struct PlaylistScreen: View {
     let back: Text
-    let state: DetailReadState<BridgePlaylistDetail>
-    let retry: () -> Void
+    let head: DetailReadState<BridgePlaylistHead>
+    let entries: DetailReadState<BridgePlaylistEntries>
+    let retryHead: () -> Void
+    let retryEntries: () -> Void
     let opener: TrackMenuOpener
 
     @Environment(Library.self)
@@ -53,13 +66,13 @@ private struct PlaylistScreen: View {
 
     var body: some View {
         IosScreen(back: back) {
-            if case .read(let detail) = state {
-                menu(detail.summary)
+            if case .read(let head) = head {
+                menu(head.summary)
             }
         } content: {
             GeometryReader { screen in
                 Group {
-                    switch state {
+                    switch head {
                     case .reading:
                         EmptyView()
                     case .missing:
@@ -74,13 +87,11 @@ private struct PlaylistScreen: View {
                             DetailReadFailure(
                                 title: Text("Could not load this playlist"),
                                 error: error,
-                                retry: retry
+                                retry: retryHead
                             )
                         }
-                    case .read(let detail):
-                        PlaylistEntries(detail: detail, opener: opener) {
-                            deleteFailureNotice
-                        }
+                    case .read(let head):
+                        entriesPage(head)
                     }
                 }
                 .environment(\.iosScreenRemainingHeight, screen.size.height)
@@ -90,13 +101,13 @@ private struct PlaylistScreen: View {
             }
         }
         .sheet(isPresented: $editing) {
-            if case .read(let detail) = state {
+            if case .read(let head) = head {
                 let writes = library.playlistWrites
-                let id = detail.summary.id
+                let id = head.summary.id
                 PlaylistSheet(
                     title: Text("Edit playlist"),
-                    name: detail.summary.name,
-                    sharing: detail.summary.sharing
+                    name: head.summary.name,
+                    sharing: head.summary.sharing
                 ) { name, sharing in
                     try await writes.edit(id, name, sharing)
                 }
@@ -114,10 +125,31 @@ private struct PlaylistScreen: View {
     }
 
     private var deleteTitle: Text {
-        if case .read(let detail) = state {
-            return Text("Delete \(detail.summary.name)?")
+        if case .read(let head) = head {
+            return Text("Delete \(head.summary.name)?")
         }
         return Text(verbatim: "")
+    }
+
+    /// The page's head and entries, once its entries are read.
+    @ViewBuilder
+    private func entriesPage(_ head: BridgePlaylistHead) -> some View {
+        switch entries {
+        case .reading, .missing:
+            EmptyView()
+        case .failed(let error):
+            ScrollView {
+                DetailReadFailure(
+                    title: Text("Could not load this playlist"),
+                    error: error,
+                    retry: retryEntries
+                )
+            }
+        case .read(let entries):
+            PlaylistEntries(head: head, entries: entries, opener: opener) {
+                deleteFailureNotice
+            }
+        }
     }
 
     @ViewBuilder
@@ -149,9 +181,9 @@ private struct PlaylistScreen: View {
     /// Delete the playlist; the page returns to Playlists once the delete
     /// succeeds, and a failure keeps it open with why under the bar.
     private func delete() {
-        guard case .read(let detail) = state else { return }
+        guard case .read(let head) = head else { return }
         let writes = library.playlistWrites
-        let id = detail.summary.id
+        let id = head.summary.id
         deleteFailure = nil
         Task {
             do {

@@ -12,12 +12,20 @@ struct PlaylistsContent: View {
     var body: some View {
         Group {
             if let playlistId = uiStore.openPlaylistId {
-                MacPlaylistPage(detail: openDetail(playlistId))
-                    // The side pane's body sets the page in from its edge.
-                    .padding(.horizontal, ThemeSpace.related)
+                MacPlaylistPage(
+                    head: openHead(playlistId),
+                    entries: openHead(playlistId) == nil
+                        ? nil : libraryProjections.playlistEntries.value
+                )
+                // The side pane's body sets the page in from its edge.
+                .padding(.horizontal, ThemeSpace.related)
             }
-            else if let listing = libraryProjections.playlists.value {
-                PlaylistList(listing: listing)
+            else if let playlists = libraryProjections.playlists.value {
+                PlaylistList(
+                    playlists: playlists,
+                    canCreate: libraryProjections.canCreatePlaylist.value
+                        == true
+                )
             }
             else if let error = libraryProjections.playlists.error {
                 MacNotice(
@@ -41,18 +49,20 @@ struct PlaylistsContent: View {
         )
     }
 
-    /// The open playlist's page as the read last delivered it, once the read
+    /// The open playlist's head as the read last delivered it, once the read
     /// has delivered that playlist.
-    private func openDetail(_ playlistId: String) -> BridgePlaylistDetail? {
-        let detail = libraryProjections.playlist.value
-        return detail?.summary.id == playlistId ? detail : nil
+    private func openHead(_ playlistId: String) -> BridgePlaylistHead? {
+        let head = libraryProjections.playlistHead.value
+        return head?.summary.id == playlistId ? head : nil
     }
 }
 
 /// The playlists by name, each opening its page in the pane and taking the
 /// tracks dropped on it.
 struct PlaylistList: View {
-    let listing: BridgePlaylistListing
+    let playlists: [BridgePlaylistSummary]
+    /// Whether the person can make a playlist, which the empty list says.
+    let canCreate: Bool
 
     @Environment(Library.self)
     private var library
@@ -65,9 +75,9 @@ struct PlaylistList: View {
     private var dropTarget: String?
 
     var body: some View {
-        if listing.total == 0 {
+        if playlists.isEmpty {
             PlaceholderTitle(
-                listing.canCreate
+                canCreate
                     ? "No playlists"
                     : "Playlists appear once you have a profile"
             )
@@ -75,7 +85,7 @@ struct PlaylistList: View {
         else {
             ScrollView {
                 LazyVStack(spacing: ThemeSpace.hairline) {
-                    ForEach(listing.listed, id: \.id) { playlist in
+                    ForEach(playlists, id: \.id) { playlist in
                         row(playlist)
                     }
                 }

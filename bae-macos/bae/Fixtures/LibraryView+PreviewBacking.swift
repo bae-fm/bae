@@ -37,17 +37,21 @@ extension LibraryView {
     /// The playlists read of a library with none: the library window reads
     /// them whenever it opens, as the app's does.
     static let noPlaylists:
-        @Sendable () -> PulledValues<BridgePlaylistListing> = {
-            .fixed(
-                BridgePlaylistListing(
-                    listed: [],
-                    addTargets: [],
-                    total: 0,
-                    addTargetCount: 0,
-                    canCreate: true
-                )
-            )
+        @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
+            .fixed([])
         }
+
+    /// The Add to playlist targets of a library with no playlists.
+    static let noPlaylistAddTargets:
+        @Sendable () -> PulledValues<[BridgePlaylistSummary]> = {
+            .fixed([])
+        }
+
+    /// The read of whether the person can make a playlist, for a person with
+    /// a profile.
+    static let canCreatePlaylist: @Sendable () -> PulledValues<Bool> = {
+        .fixed(true)
+    }
 
     /// A canned library whose Library shows `workDetail`'s page in place of
     /// what it showed, and a `LibraryBrowseSession` that reads it, so the
@@ -61,7 +65,9 @@ extension LibraryView {
             workDetail: {
                 .fixed(answers: UnansweredCount()) { _ in workDetail }
             },
-            playlists: noPlaylists
+            playlists: noPlaylists,
+            playlistAddTargets: noPlaylistAddTargets,
+            canCreatePlaylist: canCreatePlaylist
         )
         let session = LibraryBrowseSession(
             library: library,

@@ -4,7 +4,8 @@ extension AlbumDetailView {
     /// The playlists a track's menu can add to, and what choosing one does.
     var trackPlaylistChoices: TrackPlaylistChoices {
         .of(
-            listing: libraryProjections?.playlists.value,
+            targets: libraryProjections?.playlistAddTargets.value,
+            canCreate: libraryProjections?.canCreatePlaylist.value == true,
             list: .release,
             library: library,
             uiStore: uiStore

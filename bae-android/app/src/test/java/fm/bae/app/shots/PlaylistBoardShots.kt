@@ -50,8 +50,8 @@ class PlaylistBoardShots : BaeBoardShot() {
                 }
         }
 
-    private val detail =
-        BridgeFixtures.playlistDetail(
+    private val head =
+        BridgeFixtures.playlistHead(
             BridgeFixtures.playlistSummary(name = "Late night", sharing = BridgeSharing.HOUSEHOLD).copy(
                 owner = BridgeMemberRef(member = "person-ana", name = "Ana", initials = "A", avatarVersion = null),
                 cover =
@@ -59,8 +59,8 @@ class PlaylistBoardShots : BaeBoardShot() {
                         covers = listOf("Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns").map { PreviewData.imageRef(it) },
                     ),
             ),
-            entries,
         )
+    private val playlistEntries = BridgeFixtures.playlistEntries(entries)
 
     private val actions =
         PlaylistEntryActions(
@@ -80,7 +80,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                 actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    PlaylistContent(detail = detail, actions = actions, currentTrackId = { null })
+                    PlaylistContent(head = head, entries = playlistEntries, actions = actions, currentTrackId = { null })
                 }
             }
         }
@@ -135,7 +135,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                     behind = { AlbumPage(boardAlbum()) },
                 ) {
                     PlaylistAddRows(
-                        listing = { BridgeFixtures.playlistListing(boardPlaylists) },
+                        targets = { boardPlaylists },
                         loadError = { null },
                         onNew = {},
                         onAdd = {},

@@ -1,40 +1,78 @@
 import Foundation
 
 extension LibraryProjectionStore {
+    /// Show the playlist `id`'s page: its head and its entries each follow it
+    /// on a read of their own.
     public func activatePlaylist(_ id: String) {
-        if playlistReader?.id != id { playlist = LibraryProjectionState() }
-        playlistReader =
-            playlistReader
+        if playlistHeadReader?.id != id {
+            playlistHead = LibraryProjectionState()
+        }
+        if playlistEntriesReader?.id != id {
+            playlistEntries = LibraryProjectionState()
+        }
+        playlistHeadReader =
+            playlistHeadReader
             ?? detailReader(
-                open: library.playlistDetail,
-                state: \.playlist
+                open: library.playlistHead,
+                state: \.playlistHead
             )
-        playlistReader?.show(id)
+        playlistEntriesReader =
+            playlistEntriesReader
+            ?? detailReader(
+                open: library.playlistEntries,
+                state: \.playlistEntries
+            )
+        playlistHeadReader?.show(id)
+        playlistEntriesReader?.show(id)
     }
 
     public func deactivatePlaylist(_ id: String) {
-        guard playlistReader?.id == id else { return }
-        playlistReader?.close()
+        if playlistHeadReader?.id == id { playlistHeadReader?.close() }
+        if playlistEntriesReader?.id == id { playlistEntriesReader?.close() }
     }
 
-    /// Start reading every playlist, unless it is read already. Both the
-    /// Playlists view and a track's Add to playlist menu need the list, so
-    /// the read stays open for the library's life.
+    /// Start reading every playlist, the person's own and whether they can
+    /// make one, unless they are read already. Both the Playlists view and a
+    /// track's Add to playlist menu need them, so the reads stay open for the
+    /// library's life.
     public func activatePlaylists() {
         guard playlistDeliveries == nil else { return }
-        playlistDeliveries = ScreenSubscription(
-            library.playlists(),
-            onValue: { [weak self] listing in
-                self?.playlists = LibraryProjectionState(
-                    value: listing,
+        playlistDeliveries = deliveries(
+            of: library.playlists(),
+            state: \.playlists
+        )
+        playlistAddTargetDeliveries = deliveries(
+            of: library.playlistAddTargets(),
+            state: \.playlistAddTargets
+        )
+        canCreatePlaylistDeliveries = deliveries(
+            of: library.canCreatePlaylist(),
+            state: \.canCreatePlaylist
+        )
+    }
+
+    /// The values of `source`, each written into `state`, and each failure
+    /// written over the value already shown.
+    private func deliveries<Value: Sendable>(
+        of source: PulledValues<Value>,
+        state: ReferenceWritableKeyPath<
+            LibraryProjectionStore, LibraryProjectionState<Value>
+        >
+    ) -> ScreenSubscription<PulledValues<Value>> {
+        ScreenSubscription(
+            source,
+            onValue: { [weak self] value in
+                self?[keyPath: state] = LibraryProjectionState(
+                    value: value,
                     delivered: true
                 )
             },
             onError: { [weak self] error in
                 guard let self else { return }
-                playlists = LibraryProjectionState(
-                    value: playlists.value,
-                    delivered: playlists.delivered,
+                let current = self[keyPath: state]
+                self[keyPath: state] = LibraryProjectionState(
+                    value: current.value,
+                    delivered: current.delivered,
                     error: DisplayError(error)
                 )
             }

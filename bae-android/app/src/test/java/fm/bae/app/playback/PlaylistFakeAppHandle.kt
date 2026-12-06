@@ -5,7 +5,10 @@ import uniffi.bae_bridge.BridgeInsertPlace
 import uniffi.bae_bridge.BridgePlayOutcome
 import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeTrackList
-import uniffi.bae_bridge.PlaylistDetailSubscription
+import uniffi.bae_bridge.CanCreatePlaylistSubscription
+import uniffi.bae_bridge.PlaylistAddTargetsSubscription
+import uniffi.bae_bridge.PlaylistEntriesSubscription
+import uniffi.bae_bridge.PlaylistHeadSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
 
 /** The bridge handle's playlist calls: the list of playlists sends nothing, and no test fakes the rest. */
@@ -78,7 +81,13 @@ internal abstract class PlaylistFakeAppHandle : EditionFakeAppHandle() {
         unfaked("movePlaylistEntry")
     }
 
-    override fun subscribePlaylistDetail(): PlaylistDetailSubscription = unfaked("subscribePlaylistDetail")
+    override fun subscribePlaylistHead(): PlaylistHeadSubscription = unfaked("subscribePlaylistHead")
+
+    override fun subscribePlaylistEntries(): PlaylistEntriesSubscription = unfaked("subscribePlaylistEntries")
+
+    override fun subscribePlaylistAddTargets(): PlaylistAddTargetsSubscription = FakePlaylistAddTargetsSubscription()
+
+    override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription = FakeCanCreatePlaylistSubscription()
 
     override fun subscribePlaylists(): PlaylistsSubscription = FakePlaylistsSubscription()
 }

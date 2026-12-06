@@ -31,8 +31,8 @@ struct PlaylistsScreenContainer: View {
                                 error: error,
                                 retry: retry
                             )
-                        case .read(let listing):
-                            content(listing)
+                        case .read(let playlists):
+                            canCreateRead(playlists)
                         }
                     }
                     .environment(\.iosScreenRemainingHeight, screen.size.height)
@@ -48,10 +48,29 @@ struct PlaylistsScreenContainer: View {
         }
     }
 
+    /// `playlists` with the New playlist button, which shows once the
+    /// person's read of whether they can make a playlist has answered.
+    private func canCreateRead(_ playlists: [BridgePlaylistSummary]) -> some View {
+        LiveReadContainer(open: library.canCreatePlaylist) { state, retry in
+            switch state {
+            case .reading:
+                EmptyView()
+            case .failed(let error):
+                DetailReadFailure(
+                    title: Text("Could not load your playlists"),
+                    error: error,
+                    retry: retry
+                )
+            case .read(let canCreate):
+                content(playlists, canCreate: canCreate)
+            }
+        }
+    }
+
     @ViewBuilder
-    private func content(_ listing: BridgePlaylistListing) -> some View {
-        if listing.listed.isEmpty {
-            if listing.canCreate {
+    private func content(_ playlists: [BridgePlaylistSummary], canCreate: Bool) -> some View {
+        if playlists.isEmpty {
+            if canCreate {
                 IosContentUnavailable(Text("No playlists yet")) { newPlaylist }
                     .iosFillsScreen()
             }
@@ -62,7 +81,7 @@ struct PlaylistsScreenContainer: View {
         }
         else {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(listing.listed, id: \.id) { playlist in
+                ForEach(playlists, id: \.id) { playlist in
                     IosLibraryRow(
                         title: playlist.name,
                         subtitle: FactList.joined([
@@ -73,7 +92,7 @@ struct PlaylistsScreenContainer: View {
                         open(.playlist(id: playlist.id))
                     }
                 }
-                if listing.canCreate {
+                if canCreate {
                     newPlaylist
                         .padding(.vertical, ThemeSpace.related)
                         .padding(.horizontal, ThemeSpace.edge)
