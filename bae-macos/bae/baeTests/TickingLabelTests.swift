@@ -10,7 +10,7 @@ struct TickingLabelTests {
             font: .monospacedDigitSystemFont(ofSize: 11, weight: .regular),
             color: .secondaryLabelColor,
             alignment: .right,
-            width: .points(48)
+            width: .widest(DurationClock.widest(countsDown: true))
         )
     }
 
