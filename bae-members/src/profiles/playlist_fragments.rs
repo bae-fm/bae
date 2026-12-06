@@ -8,6 +8,16 @@ use bae_records::cover_ref;
 use bae_store::DbError;
 use bae_types::count_label::CountLabel;
 
+// The person using this device, as the member whose playlists are their own.
+coven::fragment!(
+    SelfMember { own_member: String },
+    r#"
+    SELECT own.member AS own_member
+    FROM coven_members AS own
+    WHERE own.is_self AND NOT own.removed
+"#
+);
+
 // Each playlist as it is listed: its owner, whether this device's person made
 // it, how many entries it has, how long their tracks play, and the covers of
 // the first four different releases its entries are on, in entry order.
@@ -22,8 +32,8 @@ coven::fragment!(
     },
     r#"
     SELECT pl.id AS playlist_id, pl.name AS playlist_name, pl.audience, owner.*,
-           COALESCE(pl.profile_id = (SELECT own.member FROM coven_members AS own
-                                    WHERE own.is_self AND NOT own.removed), 0) AS yours,
+           COALESCE(pl.profile_id = (SELECT self.own_member
+                                    FROM @crate::profiles::playlist_fragments::SelfMember AS self), 0) AS yours,
            (SELECT COUNT(*) FROM playlist_entries AS counted
             WHERE counted.playlist_id = pl.id) AS track_count,
            (SELECT COALESCE(SUM(timed.duration_ms), 0)
@@ -92,8 +102,8 @@ coven::fragment!(
     r#"
     SELECT COUNT(*) AS total
     FROM playlists AS counted
-    WHERE counted.profile_id = (SELECT own.member FROM coven_members AS own
-                                WHERE own.is_self AND NOT own.removed)
+    WHERE counted.profile_id = (SELECT self.own_member
+                                FROM @crate::profiles::playlist_fragments::SelfMember AS self)
 "#
 );
 

@@ -31,6 +31,8 @@ struct TrackMenuHost<Content: View>: View {
     /// The track whose Add to playlist sheet shows.
     @State
     private var adding: String?
+    @Environment(SessionMessages.self)
+    private var messages
     /// The menu a long press on one of the content's rows has open.
     @State
     private var presenter = IosTrackMenuPresenter()
@@ -47,6 +49,11 @@ struct TrackMenuHost<Content: View>: View {
                     addToPlaylist: canCreate.offersAddToPlaylist ? { adding = $0 } : nil
                 )
             )
+            // The menu still offers Add to playlist… after a failed read, so
+            // the failure shows once, as a message.
+            .onChange(of: canCreate.failure?.line) {
+                if let failure = canCreate.failure { messages.show(failure) }
+            }
             .sheet(item: $credits) { track in
                 TrackCreditsContainer(trackId: track.id)
             }
