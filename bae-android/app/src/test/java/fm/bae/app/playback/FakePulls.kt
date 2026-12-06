@@ -18,6 +18,7 @@ import uniffi.bae_bridge.BridgePersonSections
 import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSourceMenus
 import uniffi.bae_bridge.BridgePersonSourcePictures
+import uniffi.bae_bridge.BridgePreviewState
 import uniffi.bae_bridge.BridgeQueueEntry
 import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
@@ -36,6 +37,7 @@ import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
 import uniffi.bae_bridge.PersonSourceMenusSubscription
 import uniffi.bae_bridge.PersonSourcePicturesSubscription
+import uniffi.bae_bridge.PreviewSubscription
 import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
 import uniffi.bae_bridge.SourcePictureKeptSubscription
@@ -243,6 +245,17 @@ internal class FakeMediaControlSubscription : MediaControlSubscription(NoHandle)
     private val pulls = PullChannel<BridgeMediaControlPlayback>()
 
     override suspend fun next(): BridgeMediaControlPlayback = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** What the preview player holds, which nothing delivers: each pull waits until cancelled. */
+internal class FakePreviewSubscription : PreviewSubscription(NoHandle) {
+    private val pulls = PullChannel<BridgePreviewState>()
+
+    override suspend fun next(): BridgePreviewState = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

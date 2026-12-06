@@ -103,6 +103,7 @@ import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
+import uniffi.bae_bridge.PreviewSubscription
 import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.RatingSystemsSubscription
 import uniffi.bae_bridge.ReleaseDetailSubscription
@@ -227,6 +228,8 @@ internal open class FakeAppHandle(
     override fun subscribeQueueStatus(): QueueStatusSubscription = FakeQueueStatusSubscription()
 
     override fun subscribeMediaControl(): MediaControlSubscription = FakeMediaControlSubscription()
+
+    override fun subscribePreview(): PreviewSubscription = FakePreviewSubscription()
 
     override fun subscribeUpNext(): UpNextSubscription = FakeUpNextSubscription()
 
