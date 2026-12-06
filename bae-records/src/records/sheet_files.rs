@@ -174,6 +174,7 @@ pub struct DbSheetWithoutTracks {
 
 /// A [`DbSheetWithoutTracks`] with the columns of its side as
 /// [`DbSheetSideChoice::of_columns`] reads them.
+#[cfg(desktop)]
 #[derive(Debug, Clone, serde::Deserialize)]
 pub(super) struct SheetWithoutTracksColumns {
     file_id: String,
@@ -185,6 +186,7 @@ pub(super) struct SheetWithoutTracksColumns {
     unbound: Option<Vec<DbSheetLine>>,
 }
 
+#[cfg(desktop)]
 impl SheetWithoutTracksColumns {
     pub(super) fn decoded(self) -> Result<DbSheetWithoutTracks, String> {
         let place = self.place.map(crate::DbSheetSideColumns::decoded).transpose()?;

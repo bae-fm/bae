@@ -31,6 +31,7 @@ impl crate::DbSheetSideColumns {
         DbSheetSideChoice::of_columns(self.medium, self.side, &self.kind, self.ordinal)
     }
 
+    #[cfg(desktop)]
     pub(crate) fn decoded_list(choices: Vec<Self>) -> Result<Vec<DbSheetSideChoice>, String> {
         choices.into_iter().map(Self::decoded).collect()
     }
