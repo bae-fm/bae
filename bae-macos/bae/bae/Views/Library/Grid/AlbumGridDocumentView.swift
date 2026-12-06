@@ -281,13 +281,7 @@ final class AlbumGridDocumentView: NSView {
                 }
             }
             else {
-                view = AlbumGridSlotView(root: AnyView(EmptyView()))
-                view.rootView = root(
-                    input.slot(slot.cell),
-                    metrics: metrics,
-                    in: slot.cell.isDetail ? view : nil
-                )
-                view.clipsContent = slot.cell.isDetail
+                view = newSlot(for: slot.cell, metrics: metrics, input: input)
                 slots[slot.id] = view
                 addSubview(view)
             }
@@ -297,7 +291,7 @@ final class AlbumGridDocumentView: NSView {
                 shift: shift
             )
             view.contentWidth = slot.cell.spansRow ? to.width : nil
-            view.fullHeight = slot.cell.isDetail ? to.height : nil
+            view.reveal?.fullHeight = to.height
             if let motion {
                 let moved = motion.frame(of: slot.id, at: to, reached: reached)
                 view.frame = moved.frame
@@ -325,10 +319,32 @@ final class AlbumGridDocumentView: NSView {
         }
         placeShadow()
     }
+}
+
+extension AlbumGridDocumentView {
+    /// A view for the slot that shows `cell`.
+    private func newSlot(
+        for cell: AlbumGridCell,
+        metrics: AlbumGridMetrics,
+        input: AlbumGridInput
+    ) -> AlbumGridSlotView {
+        let view = AlbumGridSlotView(root: AnyView(EmptyView()))
+        // The detail's slot takes a reveal before its view can report the
+        // panel's frame into it.
+        if cell.isDetail {
+            view.reveal = AlbumGridDetailReveal(fullHeight: 0)
+        }
+        view.rootView = root(
+            input.slot(cell),
+            metrics: metrics,
+            in: cell.isDetail ? view : nil
+        )
+        return view
+    }
 
     /// `view` in the grid's environment, its cards decoding their covers at
     /// the side `metrics` gives them, which the root keeps while a resize
-    /// changes the slot's frame. A detail's slot also takes the colours its
+    /// changes the slot's frame. A detail's slot also takes the frame its
     /// panel reports.
     private func root(
         _ view: AnyView,
@@ -337,7 +353,7 @@ final class AlbumGridDocumentView: NSView {
     ) -> AnyView {
         let cards = view.environment(\.albumCoverDecodeSide, metrics.coverSide)
         return hosted.installed(
-            on: detail.map { AnyView($0.reportingPaint(of: AnyView(cards))) }
+            on: detail.map { AnyView($0.reportingFrame(of: AnyView(cards))) }
                 ?? AnyView(cards)
         )
     }

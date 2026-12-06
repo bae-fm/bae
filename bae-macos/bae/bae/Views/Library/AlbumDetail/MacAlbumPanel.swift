@@ -54,9 +54,10 @@ struct MacAlbumPanel: View {
     /// Draw the help tag of Not on this device, which a shot cannot get from
     /// the system.
     var showsUnplayableHelp = false
-    /// Whether the panel draws its own rounded fill and border. The album
-    /// grid's slot draws them instead, at the slot's frame on every frame of
-    /// the detail's opening and closing.
+    /// Whether the panel draws its own frame. When it does not, it reports
+    /// its frame (`MacAlbumPanelFrameKey`) for its host to draw: the album
+    /// grid's slot draws it at the slot's frame on every frame of the
+    /// detail's opening and closing.
     var drawsFrame = true
 
     /// The heart the person chose for the album, until its write returns.
@@ -128,18 +129,7 @@ struct MacAlbumPanel: View {
             }
         }
         .padding(ThemeSpace.page)
-        .background {
-            if drawsFrame {
-                RoundedRectangle(cornerRadius: ThemeRadius.panel)
-                    .fill(Theme.surfaceElevated)
-            }
-        }
-        .overlay {
-            if drawsFrame {
-                RoundedRectangle(cornerRadius: ThemeRadius.panel)
-                    .strokeBorder(Theme.hairline, lineWidth: 1)
-            }
-        }
+        .modifier(MacAlbumPanelFraming(drawsFrame: drawsFrame))
         .overlay(alignment: .topTrailing) {
             MacCloseButton(onClose: onClose)
                 .padding(ThemeSpace.edge)
@@ -188,6 +178,67 @@ struct MacAlbumPanel: View {
         )
     }
 }
+/// The panel's frame as it looks in one environment: its fill, its border
+/// and its corners.
+struct MacAlbumPanelFrame: Equatable {
+    let fill: CGColor
+    let border: CGColor
+    let borderWidth: CGFloat
+    let cornerRadius: CGFloat
+
+    init(in environment: EnvironmentValues) {
+        fill =
+            Theme.surfaceElevated.resolve(in: environment)
+            .resolve(in: environment).cgColor
+        border = Theme.hairline.resolve(in: environment).cgColor
+        borderWidth = 1
+        cornerRadius = ThemeRadius.panel
+    }
+}
+
+/// The frame of a panel that does not draw its own.
+struct MacAlbumPanelFrameKey: PreferenceKey {
+    static let defaultValue: MacAlbumPanelFrame? = nil
+
+    static func reduce(
+        value: inout MacAlbumPanelFrame?,
+        nextValue: () -> MacAlbumPanelFrame?
+    ) {
+        value = nextValue() ?? value
+    }
+}
+
+/// Draws the panel's frame, or reports it to the host that draws it.
+private struct MacAlbumPanelFraming: ViewModifier {
+    let drawsFrame: Bool
+
+    @Environment(\.self)
+    private var environment
+
+    func body(content: Content) -> some View {
+        let frame = MacAlbumPanelFrame(in: environment)
+        let shape = RoundedRectangle(cornerRadius: frame.cornerRadius)
+        content
+            .background {
+                if drawsFrame {
+                    shape.fill(Color(cgColor: frame.fill))
+                }
+            }
+            .overlay {
+                if drawsFrame {
+                    shape.strokeBorder(
+                        Color(cgColor: frame.border),
+                        lineWidth: frame.borderWidth
+                    )
+                }
+            }
+            .preference(
+                key: MacAlbumPanelFrameKey.self,
+                value: drawsFrame ? nil : frame
+            )
+    }
+}
+
 /// The board's panel shadow: 0 18px 28px.
 enum ThemeShadow {
     static let panelBlur: CGFloat = 28

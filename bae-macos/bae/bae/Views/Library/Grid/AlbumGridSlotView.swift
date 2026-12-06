@@ -1,24 +1,13 @@
 import AppKit
-import BaeKit
 import SwiftUI
 
-/// The colours of the detail's panel as its view draws them in its
-/// environment: the fill and the border, which the slot's layer draws at the
-/// slot's frame.
-struct PanelFramePaint: Equatable {
-    let fill: CGColor
-    let border: CGColor
-}
-
-struct PanelFramePaintKey: PreferenceKey {
-    static let defaultValue: PanelFramePaint? = nil
-
-    static func reduce(
-        value: inout PanelFramePaint?,
-        nextValue: () -> PanelFramePaint?
-    ) {
-        value = nextValue() ?? value
-    }
+/// What the detail's slot reveals its panel with.
+struct AlbumGridDetailReveal: Equatable {
+    /// The height the detail's view lays out at: the height its row ends at,
+    /// however far its slot has come.
+    var fullHeight: CGFloat
+    /// The panel's frame, once the panel shows and reports it.
+    var frame: MacAlbumPanelFrame?
 }
 
 /// One slot of the grid: the SwiftUI view of a card, a heading or the detail,
@@ -26,9 +15,8 @@ struct PanelFramePaintKey: PreferenceKey {
 /// slot's size. A heading and the detail lay out across the row the grid's
 /// rows give them, which an animated change moves the slot toward: they keep
 /// that width while the slot's frame moves. The detail lays out once at the
-/// height its rows end it at, and its slot reveals it: the slot's layer is
-/// the panel's rounded rectangle with its fill and border, at the slot's
-/// frame on every frame, which clips what it reveals.
+/// height its rows end it at, and its slot reveals it: the slot's layer draws
+/// the panel's frame at the slot's frame on every frame, and clips to it.
 final class AlbumGridSlotView: NSView {
     private let hosting: NSHostingView<AnyView>
 
@@ -40,19 +28,14 @@ final class AlbumGridSlotView: NSView {
         }
     }
 
-    /// The height the slot's view lays out at, when it is not the slot's own:
-    /// the height the detail's row ends at, however far its slot has come.
-    var fullHeight: CGFloat? {
+    /// Set for the detail's slot, which shows only what its frame covers, in
+    /// the shape of the panel's frame; nil for every other slot.
+    var reveal: AlbumGridDetailReveal? {
         didSet {
-            if fullHeight != oldValue { placeHosting() }
+            guard reveal != oldValue else { return }
+            shapeLayer()
+            placeHosting()
         }
-    }
-
-    /// Whether the slot shows only what its frame covers, in the shape of
-    /// the detail's panel: the detail, whose row opens and closes on its
-    /// spring.
-    var clipsContent = false {
-        didSet { shapeLayer() }
     }
 
     /// The height the slot's view lays out at now.
@@ -72,34 +55,24 @@ final class AlbumGridSlotView: NSView {
         addSubview(hosting)
     }
 
-    /// Gives the slot's layer the panel's shape, fill and border when the
-    /// slot clips, and the plain layer of a card, heading or filler when it
-    /// does not.
+    /// Gives the slot's layer the shape, fill and border of the panel's
+    /// frame, and the plain layer of a card, heading or filler without one.
     private func shapeLayer() {
-        guard let layer else { return }
-        layer.masksToBounds = clipsContent
-        layer.cornerRadius = clipsContent ? ThemeRadius.panel : 0
-        layer.borderWidth = clipsContent ? 1 : 0
-        paintLayer()
+        guard let layer else {
+            preconditionFailure("a slot's view has no layer")
+        }
+        layer.masksToBounds = reveal != nil
+        layer.cornerRadius = reveal?.frame?.cornerRadius ?? 0
+        layer.borderWidth = reveal?.frame?.borderWidth ?? 0
+        layer.borderColor = reveal?.frame?.border
+        layer.backgroundColor = reveal?.frame?.fill
     }
 
-    /// The colours the detail's view reports, which fill and outline the
-    /// slot's layer.
-    var paint: PanelFramePaint? {
-        didSet { paintLayer() }
-    }
-
-    private func paintLayer() {
-        let paint = clipsContent ? paint : nil
-        layer?.backgroundColor = paint?.fill
-        layer?.borderColor = paint?.border
-    }
-
-    /// `root` with a report of the panel's colours to this slot.
-    func reportingPaint(of root: AnyView) -> some View {
-        root.onPreferenceChange(PanelFramePaintKey.self) {
-            [weak self] paint in
-            self?.paint = paint
+    /// `root` with a report of the panel's frame to this slot.
+    func reportingFrame(of root: AnyView) -> some View {
+        root.onPreferenceChange(MacAlbumPanelFrameKey.self) {
+            [weak self] frame in
+            self?.reveal?.frame = frame
         }
     }
 
@@ -107,7 +80,7 @@ final class AlbumGridSlotView: NSView {
     /// card, and the open card's ring stands outside its cover. The card's
     /// own SwiftUI clip bounds what it shows.
     override var clipsToBounds: Bool {
-        get { clipsContent }
+        get { reveal != nil }
         set {}
     }
 
@@ -126,7 +99,7 @@ final class AlbumGridSlotView: NSView {
             x: 0,
             y: 0,
             width: contentWidth ?? bounds.width,
-            height: fullHeight ?? bounds.height
+            height: reveal?.fullHeight ?? bounds.height
         )
     }
 

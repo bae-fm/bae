@@ -24,18 +24,6 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     /// that stands in this row has not yet read the album it changed to.
     @State
     private var showing: String?
-    @Environment(\.self)
-    private var environment
-
-    /// The panel's fill and border in this environment, which the slot's
-    /// layer draws.
-    private var paint: PanelFramePaint {
-        PanelFramePaint(
-            fill: Theme.surfaceElevated.resolve(in: environment)
-                .resolve(in: environment).cgColor,
-            border: Theme.hairline.resolve(in: environment).cgColor
-        )
-    }
 
     /// The height, once the detail has what it shows and has laid out: a
     /// detail built again can say it has its content before its first layout.
@@ -72,10 +60,9 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
                     .opacity(reading ? 0 : 1)
             }
             // The slot's layer shows the content only as far down as the row
-            // has opened, and draws the panel's fill and border; the grid
+            // has opened, and draws the frame the panel reports; the grid
             // draws the panel's shadow beside the slot
             // (`AlbumGridShadowView`).
-            .preference(key: PanelFramePaintKey.self, value: paint)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("album-detail")
     }
