@@ -180,7 +180,7 @@ struct MacMainWindowContainer: View {
                 } action: {
                     searchCardHeight = $0
                 }
-                .padding(.trailing, place.trailingInset)
+                .padding(.trailing, place.field.trailingInset)
                 .padding(.top, place.cardTop)
                 .frame(
                     maxWidth: .infinity,
@@ -191,17 +191,12 @@ struct MacMainWindowContainer: View {
                     SearchDismissMonitor(
                         insideRegions: [
                             TrailingRegion(
-                                trailingInset: place.trailingInset,
+                                trailingInset: place.field.trailingInset,
                                 top: place.cardTop,
                                 width: MacSearchCard.width,
                                 height: searchCardHeight
                             ),
-                            TrailingRegion(
-                                trailingInset: place.trailingInset,
-                                top: place.top,
-                                width: place.size.width,
-                                height: place.size.height
-                            ),
+                            place.field,
                         ],
                         onClickAway: {
                             uiStore.showSearchPopover = false

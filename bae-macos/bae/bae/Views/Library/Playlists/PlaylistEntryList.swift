@@ -37,10 +37,6 @@ struct PlaylistEntryList: View {
     /// body reads it.
     @State
     private var pointer = PlaylistDragPointer()
-    /// Where the dragged entry would go: it changes only when the pointer
-    /// moves the copy over another row's half.
-    @State
-    private var dragTarget: PlaylistEntryTarget?
     /// The order the list wrote, which it draws until the write returns. Then
     /// the list draws the playlist's rows, in the order the library stores.
     @State
@@ -129,7 +125,7 @@ struct PlaylistEntryList: View {
             )
         )
         .overlay(alignment: .topLeading) {
-            insertLine(dragTarget?.edge ?? inserting?.edge ?? dropping?.edge)
+            insertLine(drag?.target?.edge ?? inserting?.edge ?? dropping?.edge)
             floatingLayer
         }
     }
@@ -178,9 +174,8 @@ struct PlaylistEntryList: View {
         }
         .onEnded { _ in
             guard let finished = drag else { return }
-            let target = finished.target(over: rowSpans, pointerY: pointer.y)
+            let target = finished.landing(over: rowSpans, pointerY: pointer.y)
             drag = nil
-            dragTarget = nil
             guard let target else { return }
             held = target.order(moving: finished.entry, in: shown)
             Task {
@@ -196,8 +191,9 @@ struct PlaylistEntryList: View {
     /// Works out where the dragged entry would go from the pointer, and
     /// gives it to the observed target when it changed.
     private func refreshTarget() {
-        let target = drag?.target(over: rowSpans, pointerY: pointer.y)
-        if target != dragTarget { dragTarget = target }
+        guard let current = drag else { return }
+        let target = current.landing(over: rowSpans, pointerY: pointer.y)
+        if target != current.target { drag?.target = target }
     }
 
     /// The line at `edge`, where the dragged entry or tracks would go;
@@ -252,11 +248,14 @@ private struct PlaylistEntryDrag {
     let entry: BridgePlaylistEntryRow
     let grab: CGFloat
     let height: CGFloat
+    /// Where the entry would go: it changes only when the pointer moves the
+    /// copy over another row's half.
+    var target: PlaylistEntryTarget?
 
     /// The row the dragged copy's middle is over, from the rows' `spans`,
     /// and whether the entry goes before or after it; nil while the middle
     /// is over the dragged entry's own row or over no row.
-    func target(
+    func landing(
         over spans: [String: PlaylistRowSpan],
         pointerY: CGFloat
     ) -> PlaylistEntryTarget? {

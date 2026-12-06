@@ -40,10 +40,13 @@ struct MacTitleBar: View {
     private var searchFieldPlace: SearchFieldPlace? {
         guard trailingWidth > 0, searchFieldBox.height > 0 else { return nil }
         return SearchFieldPlace(
-            trailingInset: titleBarTrailingPadding + trailingWidth
-                + ThemeSpace.group,
-            top: searchFieldBox.minY,
-            size: searchFieldBox.size
+            field: TrailingRegion(
+                trailingInset: titleBarTrailingPadding + trailingWidth
+                    + ThemeSpace.group,
+                top: searchFieldBox.minY,
+                width: searchFieldBox.width,
+                height: searchFieldBox.height
+            )
         )
     }
 

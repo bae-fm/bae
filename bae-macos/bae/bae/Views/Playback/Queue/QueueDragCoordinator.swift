@@ -33,12 +33,18 @@ private struct ActiveQueueDrag {
     /// Cursor offset from the row's top at grab time, so the row keeps its
     /// grip point under the cursor instead of snapping its top edge there.
     let grabAnchorY: CGFloat
+    /// The slot of the lane that the cursor is over, clamped to the lane;
+    /// nil while the lane has no rows. Set only when it changes.
+    var slotUnderCursor: Int?
+    /// Where a context row over the manual lane would go. Set only when it
+    /// changes.
+    var manualTarget: ManualTarget?
 }
 
 /// Where a context row dragged over the manual lane would go, once the
 /// cursor is over the manual lane's rows or its trailing zone. A row's gap is
 /// the one the cursor is nearest, before it is clamped to the lane's count.
-private enum ManualTarget: Equatable {
+enum ManualTarget: Equatable {
     case gap(Int)
     case append
 }
@@ -134,17 +140,11 @@ final class QueueDragCoordinator {
     /// move; no body reads it.
     @ObservationIgnored
     private var location = CGPoint.zero
-    /// The slot of the live drag's lane that the cursor is over, clamped to
-    /// the lane; nil while the lane has no rows.
-    private var slotUnderCursor: Int?
-    /// Where a context row dragged over the manual lane would go.
-    private var manualTarget: ManualTarget?
     /// Places each lane's floating row.
     @ObservationIgnored
-    private let pointers: [BridgeQueueLane: FloatingRowPointer] = [
-        .manual: FloatingRowPointer(),
-        .context: FloatingRowPointer(),
-    ]
+    private let manualPointer = FloatingRowPointer()
+    @ObservationIgnored
+    private let contextPointer = FloatingRowPointer()
     /// The lanes' measured geometry. No body reads it: the slot and the
     /// manual target above are worked out from it when the cursor moves.
     @ObservationIgnored
@@ -194,10 +194,10 @@ final class QueueDragCoordinator {
 
     /// What places `lane`'s floating row from the pointer.
     func pointer(for lane: BridgeQueueLane) -> FloatingRowPointer {
-        guard let pointer = pointers[lane] else {
-            preconditionFailure("a pointer for each lane")
+        switch lane {
+        case .manual: manualPointer
+        case .context: contextPointer
         }
-        return pointer
     }
 
     func setRowsGeometry(_ lane: BridgeQueueLane, frame: CGRect, rowCount: Int)
@@ -256,26 +256,27 @@ final class QueueDragCoordinator {
     /// The cursor moved: the floating row follows it in AppKit, and the
     /// observed targets change only when the cursor is over another slot.
     func update(location: CGPoint) {
-        guard let active else { return }
+        guard active != nil else { return }
         self.location = location
-        if let top = floatingTop(in: active.lane) {
-            pointers[active.lane]?.follow(top: top)
-        }
         refreshTargets()
     }
 
-    /// Works out the slot under the cursor and the manual lane's target, and
-    /// gives each to its observed property when it changed.
+    /// Places the floating row under the cursor, and works out the slot under
+    /// the cursor and the manual lane's target, which the drag takes only when
+    /// one changed.
     private func refreshTargets() {
-        guard let active else {
-            if slotUnderCursor != nil { slotUnderCursor = nil }
-            if manualTarget != nil { manualTarget = nil }
-            return
+        guard let active else { return }
+        if let top = floatingTop(in: active.lane) {
+            pointer(for: active.lane).follow(top: top)
         }
         let slot = slotUnder(active)
-        if slot != slotUnderCursor { slotUnderCursor = slot }
+        if slot != active.slotUnderCursor {
+            self.active?.slotUnderCursor = slot
+        }
         let target = manualTarget(of: active)
-        if target != manualTarget { manualTarget = target }
+        if target != active.manualTarget {
+            self.active?.manualTarget = target
+        }
     }
 
     private func slotUnder(_ active: ActiveQueueDrag) -> Int? {
@@ -312,7 +313,7 @@ final class QueueDragCoordinator {
     /// The slot the dragged row would take in its own lane: the slot under the
     /// cursor, clamped to the lane.
     func gapSlot(count: Int) -> Int? {
-        guard let active, let slot = slotUnderCursor,
+        guard let active, let slot = active.slotUnderCursor,
             active.startSlot < count
         else {
             return nil
@@ -388,10 +389,7 @@ final class QueueDragCoordinator {
     /// the drag isn't a context row over the manual lane. The manual section
     /// renders its insertion line here; releasing commits the enqueue.
     func manualInsertGap(manualCount: Int) -> Int? {
-        guard active?.lane == .context else {
-            return nil
-        }
-        switch manualTarget {
+        switch active?.manualTarget {
         case .gap(let gap): return min(gap, manualCount)
         case .append: return manualCount
         case nil: return nil
@@ -413,10 +411,7 @@ final class QueueDragCoordinator {
         guard let active else {
             return .none
         }
-        defer {
-            self.active = nil
-            refreshTargets()
-        }
+        defer { self.active = nil }
         if let gap = manualInsertGap(manualCount: manualGapCount) {
             return .insertIntoManual(
                 trackId: active.item.track.trackId,
