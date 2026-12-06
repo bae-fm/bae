@@ -363,7 +363,6 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
             if state.view != bae_identify::IdentifyStateView::Idle)
     })
     .await;
-    assert!(stored.import.is_none(), "nothing is identifying it");
     assert!(!stored.has_cards, "a manual-only verdict has no card");
     let ShownIdentifyState::State(verdict) = stored.identify_state else {
         unreachable!("view_until returned this value for its stored verdict")

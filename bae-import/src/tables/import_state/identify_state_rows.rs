@@ -12,9 +12,7 @@
 use super::signal_rows::{StoredPaneSignals, StoredSignals};
 use super::verdict_rows::{outcome_of, verdict_row_of_state};
 use super::*;
-use crate::candidate_runtime::{
-    CandidateRuntimeView, ImportInFlight, ShownIdentifyState, ShownState,
-};
+use crate::candidate_runtime::{CandidateRuntimeView, ShownIdentifyState, ShownState};
 use bae_identify::{IdentifyStateView, PublishedRun};
 
 // Which owner each key of `keys` shows the identify state of: `queued` for
@@ -151,7 +149,6 @@ fn run_state_of(
 pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntimeView, DbError> {
     let row = row.identify;
     let key = row.state_key.clone();
-    let standing = super::standing_of(row.standing.clone(), &key)?;
     let identify_state = match row.shown.as_str() {
         "queued" => ShownIdentifyState::Queued,
         "run" => {
@@ -183,6 +180,5 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
     Ok(CandidateRuntimeView {
         identify_state,
         has_cards: row.facts.as_ref().is_some_and(|facts| facts.has_cards),
-        import: standing.import.map(|import| ImportInFlight { step: import.step }),
     })
 }

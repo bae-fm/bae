@@ -171,16 +171,6 @@ pub struct BridgeCandidateRuntimeSnapshot {
     /// Whether the shown identify state has any match card, which the key's
     /// cards read returns.
     pub has_groups: bool,
-    /// The work running for the candidate; `None` when no identification,
-    /// import or typed search runs for it.
-    pub in_flight: Option<BridgeCandidateInFlight>,
-}
-
-/// The work running for one candidate: an import. It is absent while the
-/// candidate only waits on the identification queue.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeCandidateInFlight {
-    pub import: Option<BridgeImportInFlight>,
 }
 
 /// The identify state a candidate's pane shows.
@@ -192,14 +182,6 @@ pub enum BridgeShownIdentifyState {
     /// writes the run's answer, or the state that bae builds from the stored
     /// verdict; `Idle` when there is none.
     State { state: BridgeIdentifyState },
-}
-
-/// The step a running import is at. How far through it is moves many times
-/// a second, so it is the candidate's value in the import percents'
-/// `KeyedValueStream`.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeImportInFlight {
-    pub step: BridgeImportStep,
 }
 
 /// A running import, the release this device imported from the folder's

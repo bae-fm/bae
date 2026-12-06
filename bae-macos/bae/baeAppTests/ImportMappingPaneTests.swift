@@ -108,8 +108,7 @@ private func runtime(
 ) -> BridgeCandidateRuntimeSnapshot {
     BridgeCandidateRuntimeSnapshot(
         identifyState: .state(state: identifyState),
-        hasGroups: false,
-        inFlight: nil
+        hasGroups: false
     )
 }
 

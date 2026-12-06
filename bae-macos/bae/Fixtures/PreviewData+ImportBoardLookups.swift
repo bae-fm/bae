@@ -188,8 +188,7 @@ extension PreviewData {
         return CandidateIdentifyRead(
             runtime: BridgeCandidateRuntimeSnapshot(
                 identifyState: .state(state: state),
-                hasGroups: true,
-                inFlight: nil
+                hasGroups: true
             ),
             cards: BridgeCandidateCards(
                 groups: [group],

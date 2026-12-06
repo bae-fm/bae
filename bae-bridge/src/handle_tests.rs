@@ -395,18 +395,6 @@ fn a_search_head_s_signals_cross_with_it() {
     assert!(head(None).signals.is_none(), "a head with no signals carries none");
 }
 
-#[cfg(desktop)]
-#[test]
-fn a_queued_key_has_nothing_in_flight() {
-    let queued =
-        crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
-            has_cards: false,
-            identify_state: bae_import::ShownIdentifyState::Queued,
-            import: None,
-        });
-    assert!(queued.in_flight.is_none(), "a queued key has no run to have read any");
-}
-
 #[test]
 fn upload_progress_keeps_the_counts_and_their_phase() {
     let value = crate::types::BridgeUploadProgress::from_core(bae_records::UploadProgress {
@@ -696,73 +684,24 @@ fn a_providers_wait_crosses_with_a_countdown_to_when_sync_resumes() {
     );
 }
 
-/// One candidate's runtime pulled end to end: a claim crosses as its import
-/// in flight, a subscriber opening mid-import reads it, and the import
-/// failing leaves nothing in flight.
+/// One candidate's runtime pulled end to end: a key with nothing stored reads
+/// as idle, and cancelling ends the pulls.
 #[cfg(desktop)]
 mod candidate_runtime {
     use super::*;
 
-    /// The import running for the candidate a runtime is of.
-    fn import_of(
-        runtime: &crate::types::BridgeCandidateRuntimeSnapshot,
-    ) -> Option<crate::types::BridgeImportInFlight> {
-        runtime.in_flight.as_ref().and_then(|in_flight| in_flight.import.clone())
-    }
-
     #[test]
-    fn a_claimed_import_crosses_as_in_flight_and_leaves_when_it_fails() {
+    fn a_key_with_nothing_stored_reads_idle_and_cancelling_ends_the_pulls() {
         let handle = fresh_bridge_handle();
         let key = b"/watch/Album Title".to_vec();
         let watching = handle.handle().subscribe_candidate_runtime(key.clone());
         let idle = pull_until(handle.handle(), || watching.clone().next(), |_| true);
-        assert!(idle.in_flight.is_none(), "nothing runs yet");
         assert!(matches!(
             idle.identify_state,
             crate::types::BridgeShownIdentifyState::State {
                 state: crate::types::BridgeIdentifyState::Idle
             }
         ));
-
-        handle.handle().runtime.block_on(
-            handle
-                .handle()
-                .services
-                .claim_candidate_for_import_for_test(&key.clone().into(), "import-1"),
-        );
-
-        let claimed = pull_until(
-            handle.handle(),
-            || watching.clone().next(),
-            |runtime: &crate::types::BridgeCandidateRuntimeSnapshot| import_of(runtime).is_some(),
-        );
-        let import = import_of(&claimed).expect("a claimed candidate has an import in flight");
-        assert!(
-            matches!(import.step, crate::types::BridgeImportStep::Preparing { .. }),
-            "a claim is the queued step, got {:?}",
-            import.step
-        );
-
-        // A subscriber opening mid-import reads what is running.
-        let joining = handle.handle().subscribe_candidate_runtime(key.clone());
-        assert!(
-            import_of(&pull_until(handle.handle(), || joining.clone().next(), |_| true)).is_some(),
-            "a late subscriber reads the running import"
-        );
-
-        // The import fails as the worker fails it: its failure ends the
-        // claim, then announces it.
-        handle.handle().runtime.block_on(
-            handle.handle().services.end_candidate_import_for_test(&key.clone().into(), "import-1"),
-        );
-
-        // A failed import is a row by the time it is announced, so the key
-        // simply stops being in flight.
-        pull_until(
-            handle.handle(),
-            || watching.clone().next(),
-            |runtime: &crate::types::BridgeCandidateRuntimeSnapshot| import_of(runtime).is_none(),
-        );
 
         // Cancelling ends the pulls: a pull after it answers that it was
         // cancelled.

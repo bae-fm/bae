@@ -85,9 +85,7 @@ impl AppHandle {
         )
     }
 
-    /// What one candidate has in flight — a run's identify state and the
-    /// signals it last read, a running import's step, its typed search — now
-    /// and as it changes; `None` while nothing is.
+    /// The identify state one candidate's pane shows, now and as it changes.
     pub fn subscribe_candidate_runtime(
         &self,
         candidate_key: Vec<u8>,

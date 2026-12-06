@@ -319,8 +319,7 @@ pulled_read! {
 
 pulled_read! {
     #[cfg(desktop)]
-    /// The identify state one candidate's pane shows, and what it has in
-    /// flight.
+    /// The identify state one candidate's pane shows.
     CandidateRuntimeSubscription:
         LiveValues<bae_import::CandidateRuntimeView>
             => crate::types::BridgeCandidateRuntimeSnapshot,

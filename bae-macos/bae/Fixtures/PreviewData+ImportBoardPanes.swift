@@ -725,8 +725,7 @@ extension PreviewData {
                         run: notFoundRun(found, providers: providers)
                     )
                 ),
-                hasGroups: false,
-                inFlight: nil
+                hasGroups: false
             ),
             cards: BridgeCandidateCards(groups: [], agreements: [:]),
             search: searchRead(search)

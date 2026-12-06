@@ -15,21 +15,6 @@ fn pregap_clock_crosses_the_bridge_in_both_time_modes() {
 mod triage_tests {
     use super::*;
 
-    #[test]
-    fn an_idle_candidate_crosses_with_its_running_import() {
-        let idle = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
-            has_cards: false,
-            identify_state: bae_import::ShownIdentifyState::State(bae_import::ShownState::idle()),
-            import: Some(bae_import::ImportInFlight {
-                step: bae_import::ImportStep::Running(bae_import::ImportPhase::ReadingFiles),
-            }),
-        });
-        assert!(matches!(
-            idle.in_flight.and_then(|in_flight| in_flight.import).map(|import| import.step),
-            Some(crate::types::BridgeImportStep::Running { .. })
-        ));
-    }
-
     /// A candidate waiting on the identification queue crosses as queued, so
     /// its pane says so rather than offering to start.
     #[test]
@@ -37,10 +22,8 @@ mod triage_tests {
         let queued = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
             has_cards: false,
             identify_state: bae_import::ShownIdentifyState::Queued,
-            import: None,
         });
         assert!(matches!(queued.identify_state, BridgeShownIdentifyState::Queued));
-        assert!(queued.in_flight.is_none(), "a queued candidate runs no import or search");
     }
 }
 
