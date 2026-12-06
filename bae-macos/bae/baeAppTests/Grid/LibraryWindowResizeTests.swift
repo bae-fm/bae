@@ -94,4 +94,25 @@ struct LibraryWindowResizeTests {
             )
         }
     }
+
+    @Test("Resizing the window gives its hosting views no new roots")
+    func resizeGivesNoNewRoots() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let view = try #require(run.window.contentView)
+            try await SnapshotTestSupport.settle(view)
+            let recorder = run.recorder
+            let before = recorder.count(of: .windowRoots)
+            // Thirty steps of a point stay inside one column count. The
+            // title bar reports the search field after its layout, which
+            // SwiftUI delivers once the steps' layout passes are over: the
+            // count is read after the window has come to rest.
+            HostedResize.narrow(run.window, steps: 30, stride: 1)
+            try await SnapshotTestSupport.settle(view)
+            let roots = recorder.count(of: .windowRoots) - before
+            #expect(
+                roots == 0,
+                "the window gave its hosting views new roots \(roots) times for 30 steps"
+            )
+        }
+    }
 }

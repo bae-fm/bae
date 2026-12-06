@@ -21,13 +21,32 @@ struct MacTitleBar: View {
     var uiStore
     @Binding
     var searchText: String
-    /// Told the search field's frame in `SearchOverlaySpace` whenever it
-    /// moves, so the search dropdown can hang under it.
-    let onSearchFieldFrame: (CGRect) -> Void
+    /// Told where the search field is, measured from the bar's trailing
+    /// edge, once the bar has measured it, so the search dropdown can hang
+    /// under it. A change of the window's width does not change it.
+    let onSearchFieldPlace: (SearchFieldPlace) -> Void
+    /// The field's top and size in the bar, measured when the bar lays out.
+    @State
+    private var searchFieldBox: CGRect = .zero
+    /// The width of the activity and avatar buttons, which end the bar.
+    @State
+    private var trailingWidth: CGFloat = 0
     @Environment(\.searchFocusRequests)
     private var searchFocusRequests
     @FocusState
     private var searchFocused: Bool
+    /// Where the field is: the buttons, the gap and the bar's padding end
+    /// the bar after it. Nil until the bar has measured both.
+    private var searchFieldPlace: SearchFieldPlace? {
+        guard trailingWidth > 0, searchFieldBox.height > 0 else { return nil }
+        return SearchFieldPlace(
+            trailingInset: titleBarTrailingPadding + trailingWidth
+                + ThemeSpace.group,
+            top: searchFieldBox.minY,
+            size: searchFieldBox.size
+        )
+    }
+
     var body: some View {
         ZStack {
             MacSectionTabs(
@@ -56,14 +75,31 @@ struct MacTitleBar: View {
                 )
                 .frame(width: 300)
                 .onGeometryChange(for: CGRect.self) { geometry in
-                    geometry.frame(in: .named(SearchOverlaySpace.name))
-                } action: { frame in
-                    onSearchFieldFrame(frame)
+                    // The field's top and size, not its left: the left
+                    // follows the window's width.
+                    let frame = geometry.frame(
+                        in: .named(SearchOverlaySpace.name)
+                    )
+                    return CGRect(
+                        x: 0,
+                        y: frame.minY,
+                        width: frame.width,
+                        height: frame.height
+                    )
+                } action: {
+                    searchFieldBox = $0
                 }
 
-                MacActivityButton()
+                HStack(spacing: ThemeSpace.group) {
+                    MacActivityButton()
 
-                MacAvatarButton()
+                    MacAvatarButton()
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    trailingWidth = $0
+                }
             }
         }
         .padding(.leading, titleBarLeadingPadding)
@@ -71,6 +107,9 @@ struct MacTitleBar: View {
         .frame(height: Self.height)
         .background { WindowDragArea() }
         .background(alignment: .bottom) { MacHairline() }
+        .onChange(of: searchFieldPlace, initial: true) { _, place in
+            if let place { onSearchFieldPlace(place) }
+        }
         .onChange(of: searchText, initial: true) { _, newValue in
             libraryProjections.activateSearch(newValue)
             if searchText.isEmpty {

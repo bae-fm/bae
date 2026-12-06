@@ -135,7 +135,7 @@ extension ShotScene {
                     MacMainWindow(showSidePane: false) {
                         MacTitleBar(
                             searchText: .constant(""),
-                            onSearchFieldFrame: { _ in }
+                            onSearchFieldPlace: { _ in }
                         )
                     } content: {
                         // The slot the preview draws for the section, with the

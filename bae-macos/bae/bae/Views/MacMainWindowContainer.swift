@@ -38,16 +38,16 @@ struct MacMainWindowContainer: View {
     /// The lightbox's image as it loads.
     @State
     private var lightboxLoad: LightboxImageLoad
-    /// The dropdown card's frame in the search overlay's space, fed to the
-    /// dismiss monitor so interactions inside the card don't close it.
+    /// The dropdown card's height, which with its place sets the region the
+    /// dismiss monitor leaves alone, so interactions inside the card don't
+    /// close it.
     @State
-    private var searchCardFrame: CGRect = .zero
-    /// The search field's frame in `SearchOverlaySpace`, as the title bar
-    /// reports it when its own layout moves the field. Read from the field
-    /// alone rather than gathered as a preference over the whole window,
-    /// which every layout below — each scrolled list row — combined again.
+    private var searchCardHeight: CGFloat = 0
+    /// Where the search field is, measured from the window's trailing edge,
+    /// as the title bar reports it. It holds no width of the window, so a
+    /// resize does not change it and does not rerun this view.
     @State
-    private var searchFieldFrame: CGRect?
+    private var searchFieldPlace: SearchFieldPlace?
 
     /// The window with `searchText` typed in the search field, whose lightbox
     /// loads its image in `lightboxLoad`.
@@ -123,7 +123,7 @@ struct MacMainWindowContainer: View {
             // left, so its space has the window's origin.
             MacTitleBar(
                 searchText: $searchText,
-                onSearchFieldFrame: { searchFieldFrame = $0 }
+                onSearchFieldPlace: { searchFieldPlace = $0 }
             )
             .coordinateSpace(name: SearchOverlaySpace.name)
         } content: {
@@ -162,7 +162,7 @@ struct MacMainWindowContainer: View {
         .macLayers(layers)
         .overlay {
             if uiStore.showSearchPopover, uiStore.searchResults != nil,
-                let rect = searchFieldFrame
+                let place = searchFieldPlace
             {
                 // Hangs under the title bar, 4 points below it, with its
                 // trailing edge on the field's; the monitor below dismisses it
@@ -175,24 +175,34 @@ struct MacMainWindowContainer: View {
                     onSelectComposer: selectComposer,
                     onSelectWork: selectWork,
                 )
-                .onGeometryChange(for: CGRect.self) { geo in
-                    geo.frame(in: .named(SearchOverlaySpace.name))
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
                 } action: {
-                    searchCardFrame = $0
+                    searchCardHeight = $0
                 }
-                .padding(.leading, rect.maxX - MacSearchCard.width)
-                .padding(
-                    .top,
-                    rect.midY + MacTitleBar.height / 2 + ThemeSpace.inline
-                )
+                .padding(.trailing, place.trailingInset)
+                .padding(.top, place.cardTop)
                 .frame(
                     maxWidth: .infinity,
                     maxHeight: .infinity,
-                    alignment: .topLeading
+                    alignment: .topTrailing
                 )
                 .background(
                     SearchDismissMonitor(
-                        insideRects: [searchCardFrame, rect],
+                        insideRegions: [
+                            TrailingRegion(
+                                trailingInset: place.trailingInset,
+                                top: place.cardTop,
+                                width: MacSearchCard.width,
+                                height: searchCardHeight
+                            ),
+                            TrailingRegion(
+                                trailingInset: place.trailingInset,
+                                top: place.top,
+                                width: place.size.width,
+                                height: place.size.height
+                            ),
+                        ],
                         onClickAway: {
                             uiStore.showSearchPopover = false
                             NSApp.keyWindow?.makeFirstResponder(nil)
