@@ -49,18 +49,12 @@ coven::fragment!(
 "#);
 
 // The pane's head of each candidate of `keys` the list lists as one: no row
-// for a key it lists as no candidate. The import status is the step running
-// now, else the release this device imported, else why a grouping's release
-// cannot be worked on, else the failure the last attempt left.
+// for a key it lists as no candidate.
 coven::fragment!(
-    PaneHeadRows with keys(candidate_key BLOB) { import_status: Option<String> },
+    PaneHeadRows with keys(candidate_key BLOB),
     r#"
     SELECT listed.*, scan.*, grouping.*, files.*, standing.*, imported.*, signals.*, stated.*,
-           failure.*, pane_failure.*,
-           CASE WHEN standing.import_step IS NOT NULL THEN 'importing'
-                WHEN imported.imported_key IS NOT NULL THEN 'complete'
-                WHEN grouping.blocked IS NOT NULL THEN 'blocked'
-                WHEN failure.failure_key IS NOT NULL THEN 'error' END AS import_status
+           failure.*, pane_failure.*
     FROM keys
     JOIN @crate::tables::import_list::fragments::Listed(keys: (SELECT * FROM keys)) AS listed
         ON listed.listed_key = keys.candidate_key
@@ -103,7 +97,7 @@ coven::fragment!(
     r#"
     SELECT keys.candidate_key AS pane_key, imported.imported_key IS NULL AS drafting,
            CASE WHEN placed.actionable AND link.link_hash IS NOT NULL
-                THEN claimed.claimed_records END AS linked_records,
+                THEN link.link_records END AS linked_records,
            draft.*, flags.*, mapping.*, artist_field.*, provenance.*, link.*, status.*, album.*,
            cover.*, previewed.*
     FROM keys
@@ -130,8 +124,6 @@ coven::fragment!(
         ON imported.imported_key IS NULL AND provenance.provenance_hash = scan.content_hash
     LEFT JOIN @crate::tables::import_state::listed_fragments::ListedLink AS link
         ON imported.imported_key IS NULL AND link.link_hash = scan.content_hash
-    LEFT JOIN @crate::tables::import_state::fragments::ClaimedRecords(keys: (SELECT * FROM keys))
-        AS claimed ON imported.imported_key IS NULL AND claimed.claimed_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::PickedLibraryStatus(
         keys: (SELECT * FROM keys)) AS status ON imported.imported_key IS NULL
         AND status.picked_status_key = keys.candidate_key

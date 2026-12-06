@@ -35,7 +35,6 @@ impl ImportCandidateHead {
             stated,
             failure,
             pane_failure,
-            import_status,
         } = row;
         let key = listed.listed_key.clone();
         let unlisted =
@@ -66,26 +65,12 @@ impl ImportCandidateHead {
         let failure = failure
             .map(|failure| import_state::failure_of(failure.failure_error, &failure.failed_at))
             .transpose()?;
-        // The statement names a status only from the columns that carry its
-        // value, so each is present in the row that names it.
-        let import_status = import_status.map(|status| match status.as_str() {
-            "importing" => CandidateImportStatus::Importing {
-                step: entry.runtime.import.expect("an importing row carries its step"),
-            },
-            "complete" => CandidateImportStatus::Complete {
-                release: imported.clone().expect("a complete row carries its release"),
-            },
-            "blocked" => CandidateImportStatus::Blocked {
-                reason: entry.block.clone().expect("a blocked row carries its block"),
-            },
-            "error" => CandidateImportStatus::Error {
-                failure: failure
-                    .as_ref()
-                    .map(|failure| failure.reason.clone())
-                    .expect("an error row carries its failure"),
-            },
-            other => unreachable!("the statement names no import status {other}"),
-        });
+        let import_status = CandidateImportStatus::standing(
+            entry.runtime.import,
+            imported.as_ref(),
+            entry.block.as_ref(),
+            failure.as_ref().map(|failure| &failure.reason),
+        );
         let placement = match listed.basis.placement.tab() {
             TriageTab::Pending => CandidatePanePlacement::Pending {
                 folder_check: import_state::folder_check_of(

@@ -1971,8 +1971,9 @@ the previous candidate until then. After that each part redraws on its own
 read's values.
 
 The head's statement returns one row for the key, or none when the import list
-lists no candidate there. The statement computes each of these values, and the
-app draws them as they come:
+lists no candidate there. The statement returns each of these values, and
+computes the folder check and where the pane opens, and the app draws them as
+they come:
 
 - the folder's files, with the track count and the audio summary that the
   statement computes over the scan's rows, and how many folders its files come
