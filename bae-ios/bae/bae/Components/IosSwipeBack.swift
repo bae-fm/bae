@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension View {
     /// Let a swipe from the screen's leading edge close a screen pushed on a
@@ -20,9 +21,10 @@ extension EnvironmentValues {
     var iosBack: (() -> Void)?
 }
 
-/// SwiftUI mirrors a right-to-left layout, so the screen's own x runs from
-/// its leading edge in either direction, and a positive offset moves it
-/// toward its trailing edge.
+/// The swipe back reads the finger in UIKit: a pan recognizer on the screen's
+/// own hosting view moves that view with the finger, so no frame of the swipe
+/// reaches a SwiftUI view. SwiftUI's part is one background view that holds
+/// what going back runs, and its body runs when that changes.
 private struct IosSwipeBack: ViewModifier {
     @Environment(\.isPresented)
     private var isPresented
@@ -30,58 +32,145 @@ private struct IosSwipeBack: ViewModifier {
     private var dismiss
     @Environment(\.iosBack)
     private var iosBack
-    /// How far the swipe has moved the screen toward its trailing edge.
-    @GestureState
-    private var offset: CGFloat = 0
-    @State
-    private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        SwiftUIWork.did(.swipeBack)
+        return content.background {
+            IosSwipeBackView(isEnabled: isPresented || iosBack != nil) {
+                if let iosBack {
+                    iosBack()
+                }
+                else {
+                    dismiss()
+                }
+            }
+        }
+    }
+}
+
+/// A view behind a screen, whose pan recognizer is on the hosting view of the
+/// screen it is in.
+private struct IosSwipeBackView: UIViewRepresentable {
+    let isEnabled: Bool
+    let back: () -> Void
+
+    func makeUIView(context _: Context) -> IosSwipeBackAnchor {
+        IosSwipeBackAnchor()
+    }
+
+    func updateUIView(_ anchor: IosSwipeBackAnchor, context _: Context) {
+        anchor.swipe.isEnabled = isEnabled
+        anchor.back = back
+    }
+}
+
+/// The view that puts the swipe's recognizer on the screen's hosting view
+/// while it is in a window, and takes it off after.
+final class IosSwipeBackAnchor: UIView, UIGestureRecognizerDelegate {
+    let swipe = IosEdgePan()
+    var back: () -> Void = {}
+    private weak var screen: UIView?
 
     /// How far from the leading edge a swipe may start.
     private static var edge: CGFloat { 24 }
 
-    func body(content: Content) -> some View {
-        SwiftUIWork.did(.swipeBack)
-        return
-            content
-            .offset(x: offset)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
-            } action: {
-                width = $0
-            }
-            .simultaneousGesture(swipe, isEnabled: isPresented || iosBack != nil)
-            .coordinateSpace(.named(Space.screen))
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        swipe.addTarget(self, action: #selector(swiped(_:)))
+        swipe.delegate = self
+        swipe.cancelsTouchesInView = false
     }
 
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 10, coordinateSpace: .named(Space.screen))
-            .updating($offset) { value, offset, _ in
-                guard starts(value) else { return }
-                offset = max(0, value.translation.width)
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        screen?.removeGestureRecognizer(swipe)
+        screen?.transform = .identity
+        screen = nil
+        guard window != nil, let host = hostingView else { return }
+        host.addGestureRecognizer(swipe)
+        screen = host
+    }
+
+    /// The view of the view controller that shows this view's screen.
+    private var hostingView: UIView? {
+        var responder: UIResponder? = next
+        while let current = responder {
+            if let controller = current as? UIViewController {
+                return controller.view
             }
-            .onEnded { value in
-                guard starts(value) else { return }
-                if value.translation.width > width / 3
-                    || value.predictedEndTranslation.width > width / 2
-                {
-                    if let iosBack {
-                        iosBack()
-                    }
-                    else {
-                        dismiss()
-                    }
-                }
-            }
+            responder = current.next
+        }
+        return nil
+    }
+
+    /// A right-to-left layout mirrors the screen, so a swipe moves it toward
+    /// its trailing edge, which is to the left there.
+    private var direction: CGFloat {
+        effectiveUserInterfaceLayoutDirection == .rightToLeft ? -1 : 1
     }
 
     /// Whether the drag started at the leading edge and moves across more
     /// than down.
-    private func starts(_ value: DragGesture.Value) -> Bool {
-        value.startLocation.x <= Self.edge
-            && abs(value.translation.width) > abs(value.translation.height)
+    func gestureRecognizerShouldBegin(_: UIGestureRecognizer) -> Bool {
+        guard let screen else { return false }
+        let start = swipe.start.x
+        let fromLeading = direction > 0 ? start : screen.bounds.width - start
+        let velocity = swipe.velocity(in: screen)
+        return fromLeading <= Self.edge && abs(velocity.x) > abs(velocity.y)
+            && velocity.x * direction > 0
     }
 
-    private enum Space: Hashable {
-        case screen
+    /// The swipe runs beside the screen's own gestures.
+    func gestureRecognizer(
+        _: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+
+    /// The screen follows the finger, and goes back when the swipe ends past
+    /// a third of its width or is thrown past half.
+    @objc
+    private func swiped(_ swipe: UIPanGestureRecognizer) {
+        guard let screen else { return }
+        let moved = max(0, swipe.translation(in: screen).x * direction)
+        switch swipe.state {
+        case .changed:
+            screen.transform = CGAffineTransform(translationX: moved * direction, y: 0)
+        case .ended:
+            screen.transform = .identity
+            let thrown =
+                moved + swipe.velocity(in: screen).x * direction * Self.glide
+            if moved > screen.bounds.width / 3 || thrown > screen.bounds.width / 2 {
+                back()
+            }
+        case .cancelled, .failed:
+            screen.transform = .identity
+        default:
+            break
+        }
+    }
+
+    /// How many seconds of its speed the finger's throw carries on, as a
+    /// scroll view's normal deceleration does.
+    private static var glide: CGFloat { 0.5 }
+}
+
+/// A pan that remembers where its first touch landed, which the pan's own
+/// location no longer says once the finger has moved far enough to start it.
+final class IosEdgePan: UIPanGestureRecognizer {
+    private(set) var start = CGPoint.zero
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first, let view {
+            start = touch.location(in: view)
+        }
+        super.touchesBegan(touches, with: event)
     }
 }
