@@ -51,12 +51,12 @@ impl FromSql for RendererKind {
 // when it lists nothing.
 coven::read!(
     writer PickerList {
-        id: String,
-        name: String,
-        kind: RendererKind,
+        id: Option<String>,
+        name: Option<String>,
+        kind: Option<RendererKind>,
         model: Option<String>,
-        address: String,
-        takes_volume: bool,
+        address: Option<String>,
+        takes_volume: Option<bool>,
         is_casting: bool
     },
     r#"
@@ -69,9 +69,6 @@ coven::read!(
                casting.cast_receiver_takes_volume AS takes_volume,
                1 AS is_casting, NULL AS name_key
         FROM @crate::tables::now::Casting AS casting
-        WHERE casting.cast_receiver_id IS NOT NULL AND casting.cast_receiver_name IS NOT NULL
-          AND casting.cast_receiver_kind IS NOT NULL AND casting.cast_receiver_address IS NOT NULL
-          AND casting.cast_receiver_takes_volume IS NOT NULL
         UNION ALL
         SELECT receiver.id, receiver.name, receiver.kind, receiver.model, receiver.address,
                receiver.takes_volume, 0, bae_name_key(receiver.name, sort.language)
@@ -85,18 +82,20 @@ coven::read!(
 );
 
 /// The receivers the picker lists, as their rows hold them.
-fn listed_receivers_of(rows: Vec<PickerListRow>) -> Vec<ListedReceiver> {
+fn listed_receivers_of(rows: Vec<PickerListRow>) -> Result<Vec<ListedReceiver>, DbError> {
     rows.into_iter()
-        .map(|row| ListedReceiver {
-            receiver: CastReceiver {
-                id: row.id,
-                name: row.name,
-                kind: row.kind,
-                model: row.model,
-                address: row.address,
-                takes_volume: row.takes_volume,
-            },
-            is_casting: row.is_casting,
+        .map(|row| {
+            Ok(ListedReceiver {
+                receiver: crate::tables::now::picker_receiver(
+                    row.id,
+                    row.name,
+                    row.kind,
+                    row.model,
+                    row.address,
+                    row.takes_volume,
+                )?,
+                is_casting: row.is_casting,
+            })
         })
         .collect()
 }
@@ -155,7 +154,7 @@ impl CastPicker {
     /// first, then the rest by name in the device's language. The read reads
     /// `name_sort`, so coven reruns it when the device's language changes.
     pub fn subscribe(&self) -> coven::LiveQuery<Vec<ListedReceiver>, bae_store::DbError> {
-        self.store.subscribe(PickerListParams {}).process(|rows| Ok(listed_receivers_of(rows)))
+        self.store.subscribe(PickerListParams {}).process(listed_receivers_of)
     }
 
     /// Empty the list: what the library opens with, since no discovery
@@ -172,7 +171,7 @@ impl CastPicker {
     /// The receivers the picker lists now.
     #[cfg(test)]
     async fn receivers(&self) -> Result<Vec<ListedReceiver>, DbError> {
-        Ok(listed_receivers_of(self.store.read_rows(PickerListParams {}).await?))
+        listed_receivers_of(self.store.read_rows(PickerListParams {}).await?)
     }
 }
 

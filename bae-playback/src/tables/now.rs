@@ -95,6 +95,19 @@ coven::fragment!(
 "#
 );
 
+/// The receiver a picker row names, from its columns: every one but the model
+/// is present, as the table's CHECKs give a row that casts.
+pub(crate) fn picker_receiver(
+    id: Option<String>,
+    name: Option<String>,
+    kind: Option<RendererKind>,
+    model: Option<String>,
+    address: Option<String>,
+    takes_volume: Option<bool>,
+) -> Result<CastReceiver, DbError> {
+    StoredReceiver { id, name, kind, model, address, takes_volume }.read(&CAST_RECEIVER)
+}
+
 coven::fragment!(
     PreviewedWindow {
         previewed_state: String,
