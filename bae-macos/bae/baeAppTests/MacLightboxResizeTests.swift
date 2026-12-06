@@ -26,10 +26,7 @@ struct MacLightboxResizeTests {
         )
         let reads = Reads()
         let images = tests.imageStore(serving: bytes, recording: reads)
-        let recorder = try MotionRecorder(
-            folder: FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        )
+        let recorder = try ResizeSteps.recorder()
         let load = LightboxImageLoad()
         let view = MacLightbox(
             place: LightboxPlace(
