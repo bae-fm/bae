@@ -135,7 +135,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.awaiting-a-catalog-number",
-            height: 260,
+            height: 192,
             state: PreviewData.searchStateAwaitingCatalog
         ),
         findOnlineScene(
