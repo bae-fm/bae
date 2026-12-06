@@ -1,5 +1,7 @@
 import AppKit
 
+@testable import bae
+
 /// A live resize of a hosted window, which the tests of fast values count the
 /// SwiftUI work of: the window server gives one size at a time, and each is
 /// laid out and drawn before the next.
