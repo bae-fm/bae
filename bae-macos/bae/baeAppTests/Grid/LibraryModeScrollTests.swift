@@ -130,22 +130,31 @@ struct LibraryModeScrollTests {
         return try #require(found)
     }
 
-    /// Waits for the list to stand at `offset`: it moves the clip view's
-    /// bounds, which no frame shows.
-    private func waitForOffset(
+    /// Waits for the list to stand at `offset`, or for 5 seconds, and says
+    /// where it stands: it moves the clip view's bounds, which no frame
+    /// shows.
+    private func expectOffset(
         _ offset: Double,
-        of scroll: NSScrollView
+        of scroll: NSScrollView,
+        _ step: String
     ) async throws {
+        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let standing = { scroll.contentView.bounds.origin.y }
         try await Wait.until(
             notices: [
                 Wait.Notice(
                     NSView.boundsDidChangeNotification,
                     of: scroll.contentView
-                )
+                ),
+                Wait.Notice(deadline: deadline),
             ]
         ) {
-            abs(scroll.contentView.bounds.origin.y - offset) < 1
+            abs(standing() - offset) < 1 || ContinuousClock.now >= deadline
         }
+        #expect(
+            abs(standing() - offset) < 1,
+            "\(step): the list stands at \(standing()), not at \(offset)"
+        )
     }
 
     @Test(
@@ -185,7 +194,7 @@ struct LibraryModeScrollTests {
             }
             uiStore.setLibraryBrowserMode(.artists)
             let again = try await shownList(in: host)
-            try await waitForOffset(kept, of: again)
+            try await expectOffset(kept, of: again, "after Albums")
             #expect(session.headerCollapse.progress == 1)
 
             // Composers, opened for the first time: at their top, with the
@@ -204,7 +213,7 @@ struct LibraryModeScrollTests {
                 session.headerCollapse.progress == 1
             }
             let last = try await shownList(in: host)
-            try await waitForOffset(kept, of: last)
+            try await expectOffset(kept, of: last, "after Composers")
         }
     }
 }
