@@ -8,6 +8,7 @@
 //! candidate may hold live on the value, not here.
 
 use super::rows::full_state_of;
+use super::shared_album_rows::SharedAlbumOfParams;
 use super::*;
 use crate::cover_art::PreparedCover;
 use crate::folder_scanner::CategorizedFiles;
@@ -153,17 +154,6 @@ coven::read!(
     WHERE played.candidate_key = :key AND played.draft_unit_position IS NULL
     ORDER BY played.draft_track_id
     LIMIT 1
-"#
-);
-
-coven::read!(
-    writer PreparationWithCardsOf(content_hash: String),
-    r#"
-    SELECT preparation.*, cards.*
-    FROM @crate::tables::import_state::preparation_rows::Preparation(
-        content_hash: :content_hash) AS preparation
-    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCards(owner: (
-        SELECT :content_hash AS content_hash, NULL AS identify_run)) AS cards ON 1
 "#
 );
 
@@ -495,20 +485,35 @@ impl ImportTables {
             .await
     }
 
-    /// [`Self::load_candidate_preparation`] with the cards of the verdict it
-    /// holds, as one statement.
-    pub(crate) async fn load_candidate_preparation_with_cards(
+    /// [`Self::load_candidate_preparation`] with the shared album of the verdict
+    /// stored under the same content hash, in one snapshot.
+    pub(crate) async fn load_candidate_preparation_with_shared_album(
         &self,
         content_hash: &str,
-    ) -> Result<Option<(CandidatePreparationRead, bae_identify::VerdictCards)>, DbError> {
-        let request = PreparationWithCardsOfParams { content_hash: content_hash.to_string() };
-        let Some(row) = self.store.read_rows(request).await?.pop() else {
-            return Ok(None);
-        };
-        let cards = super::cards_read::verdict_cards_of_column(
-            row.cards.and_then(|cards| cards.verdict_cards).as_deref(),
-        )?;
-        Ok(Some((preparation_of(row.preparation)?, cards)))
+    ) -> Result<Option<(CandidatePreparationRead, Option<bae_identify::SharedAlbum>)>, DbError>
+    {
+        let content_hash = content_hash.to_string();
+        self.store
+            .read(move |sql| {
+                let preparation = statement_optional(
+                    &sql,
+                    &PreparationOfParams { content_hash: content_hash.clone() },
+                )?;
+                let shared =
+                    bae_store::statement_rows(&sql, &SharedAlbumOfParams { content_hash })?;
+                Ok((preparation, shared))
+            })
+            .process(|(preparation, shared)| {
+                preparation
+                    .map(|row| {
+                        Ok((
+                            preparation_of(row.preparation)?,
+                            super::shared_album_rows::shared_album_of(shared)?,
+                        ))
+                    })
+                    .transpose()
+            })
+            .await
     }
 
     /// Write one candidate's whole state, in one transaction, if its stored

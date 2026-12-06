@@ -25,8 +25,8 @@ fn catalog_of(stored: &str) -> Result<Catalog, DbError> {
 /// One stored album link row's columns, as read.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
 pub(crate) struct AlbumLinkRow {
-    pub(super) catalog: String,
-    pub(super) key: String,
+    pub(crate) catalog: String,
+    pub(crate) key: String,
 }
 
 impl AlbumLinkRow {

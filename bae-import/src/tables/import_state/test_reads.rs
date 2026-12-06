@@ -4,6 +4,32 @@
 #[cfg(test)]
 use crate::CandidateKey;
 
+// The cards of the verdict stored under `:content_hash`.
+#[cfg(test)]
+coven::read!(
+    writer VerdictCardsOf(content_hash: String),
+    r#"
+    SELECT cards.*
+    FROM @crate::tables::import_state::card_fragments::VerdictCards(
+        owner: (SELECT :content_hash AS content_hash, NULL AS identify_run)) AS cards
+"#
+);
+
+#[cfg(test)]
+impl crate::tables::ImportTables {
+    /// The cards of the verdict stored under `content_hash`.
+    pub(crate) async fn load_verdict_cards_for_test(
+        &self,
+        content_hash: &str,
+    ) -> Result<bae_identify::VerdictCards, bae_store::DbError> {
+        let row = self
+            .store
+            .read_row(VerdictCardsOfParams { content_hash: content_hash.to_string() })
+            .await?;
+        super::verdict_cards_of_column(row.cards.verdict_cards.as_deref())
+    }
+}
+
 // Whether the stored draft of `:content_hash` is blank and whether it is
 // valid.
 #[cfg(test)]

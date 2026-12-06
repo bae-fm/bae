@@ -2063,7 +2063,10 @@ content hash: its state, the release this device imported from its files, its
 draft from the same draft fragment, its cover with the bytes fetched for it and
 the album picked for it. The start of an identify run and the import worker
 read it, and a save of the preparation runs the same statement inside its
-transaction. Reading the blank draft of a folder is one statement, and so is
+transaction. The command that links a candidate to the album its offered
+pressings are of reads the preparation and one statement of the shared album
+(each offered row's lead release in card order, and the album each catalog files
+them under) at the candidate's content hash, in one snapshot. Reading the blank draft of a folder is one statement, and so is
 reading which of a set of found folders already contain a verdict for their
 files, and whether showing identification's results owes a run, which reads the
 candidate's entry with it. A change to what a candidate's identification asks

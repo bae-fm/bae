@@ -30,9 +30,9 @@ impl ImportServiceHandle {
         candidate_key: crate::CandidateKey,
     ) -> Result<u64, crate::ImportError> {
         let tables = self.services.tables.clone();
-        let (candidate, stored, cards) = self
+        let (candidate, stored, shared) = self
             .metadata_write_base_read_by(&candidate_key, |content_hash| async move {
-                tables.load_candidate_preparation_with_cards(&content_hash).await
+                tables.load_candidate_preparation_with_shared_album(&content_hash).await
             })
             .await?;
         let content_hash = candidate.files.content_hash();
@@ -54,7 +54,7 @@ impl ImportServiceHandle {
         // as it reads now.
         let text =
             bae_identify::CandidateText::of_stored(current.signals.as_ref(), &lookup_choices);
-        let shared = cards.shared_album.ok_or_else(|| crate::ImportError::Internal {
+        let shared = shared.ok_or_else(|| crate::ImportError::Internal {
             detail: format!("{candidate_key}'s lookup did not find several pressings of one album"),
         })?;
         let audio = self.read_candidate_audio(&candidate.files).await?;

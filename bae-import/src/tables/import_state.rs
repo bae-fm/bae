@@ -73,6 +73,7 @@ mod rows;
 pub(crate) mod run_rows;
 mod search_rows;
 mod seed_rows;
+mod shared_album_rows;
 mod signal_rows;
 mod standing_rows;
 pub(crate) mod state_fragments;

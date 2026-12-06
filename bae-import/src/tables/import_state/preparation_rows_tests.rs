@@ -117,8 +117,13 @@ async fn one_statement_reads_a_whole_preparation() {
     assert_eq!(stored.album_pick, crate::AlbumPick::New);
 
     let counter = db.track_work_for_test().await.unwrap();
-    tables.load_candidate_preparation_with_cards(&hash).await.unwrap().expect("it is stored");
-    assert_eq!(counter.take().app_read_statements, 1);
+    tables
+        .load_candidate_preparation_with_shared_album(&hash)
+        .await
+        .unwrap()
+        .expect("it is stored");
+    // The preparation and the shared album, in one snapshot.
+    assert_eq!(counter.take().app_read_statements, 2);
 
     let counter = db.track_work_for_test().await.unwrap();
     tables.load_blank_draft(&hash).await.unwrap().expect("the folder has a blank draft");
