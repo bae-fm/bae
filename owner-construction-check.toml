@@ -1769,10 +1769,26 @@ tables = [
 ]
 
 [[database.domains]]
+name = "store test tables"
+owner = "bae_store::Store"
+homes = [
+    "bae-store/src/before_commit_tests.rs",
+    "bae-store/src/read_statement_tests.rs",
+    "bae-store/src/test_fixtures/followed_rows.sql",
+    "bae-store/src/test_fixtures/notes_table.sql",
+]
+# Tables of bae-store's test parts, which only its tests run on.
+tables = ["notes", "followed_rows", "other_rows"]
+
+[[database.domains]]
 name = "library views"
 owner = "bae_views::LibraryViews"
-homes = ["bae-views/src/"]
+# The second home reads the tables of the views' test part for their tests.
+homes = ["bae-views/src/", "bae-store/src/test_fixtures/trigger_order.rs"]
 tables = [
+    # Tables of the views' test part, which only its tests run on.
+    "watched_insert",
+    "release_listing_refresh_counted",
     "upload_batch",
     "composer_work",
     "composer_release",

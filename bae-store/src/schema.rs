@@ -38,8 +38,10 @@ pub type BeforeCommit = fn(&crate::CommitContext<'_>) -> Result<(), coven::DbErr
 /// tables and namespaces of its tables, its write in the library's first
 /// write, its write for a member's device as it registers, and its function
 /// before each commit.
+#[derive(Clone, Copy)]
 pub struct SchemaPart {
     sql: &'static [&'static str],
+    fingerprint: &'static str,
     functions: &'static [&'static SchemaFunction],
     collations: &'static [&'static SchemaCollation],
     synced_tables: fn() -> Vec<coven::SyncedTable>,
@@ -58,9 +60,13 @@ fn no_namespaces() -> Vec<coven::Namespace> {
 }
 
 impl SchemaPart {
-    pub const fn new(sql: &'static [&'static str]) -> Self {
+    /// A part that runs `sql`, with the fingerprint piece bae's build made of
+    /// it: the objects whose last creation or change was this part's SQL, and
+    /// the functions and collations it names.
+    pub const fn new(sql: &'static [&'static str], fingerprint: &'static str) -> Self {
         Self {
             sql,
+            fingerprint,
             functions: &[],
             collations: &[],
             synced_tables: no_synced_tables,
@@ -173,11 +179,41 @@ pub struct SchemaCollation {
 #[derive(Clone, Copy)]
 pub struct Schema {
     parts: &'static [&'static [SchemaPart]],
+    /// Triggers of the parts that a test created again from their own
+    /// definitions (`Schema::trigger_first`), which run after every part and
+    /// leave the fingerprint as it is.
+    #[cfg(any(test, feature = "test-utils"))]
+    recreated: &'static [&'static str],
+    /// A part that a breaking migration 2 runs after the parts, for a test of
+    /// an update of the app that brings a new schema.
+    #[cfg(any(test, feature = "test-utils"))]
+    raised_by: Option<SchemaPart>,
 }
+
+/// What every library's fingerprint starts from: SQLite's builtins and
+/// coven's own setup, as bae's build made them.
+const BASE_FINGERPRINT: &str = include_str!(concat!(env!("OUT_DIR"), "/fingerprints/base.txt"));
 
 impl Schema {
     pub const fn new(parts: &'static [&'static [SchemaPart]]) -> Self {
-        Self { parts }
+        Self {
+            parts,
+            #[cfg(any(test, feature = "test-utils"))]
+            recreated: &[],
+            #[cfg(any(test, feature = "test-utils"))]
+            raised_by: None,
+        }
+    }
+
+    /// The fingerprint texts of this schema: the base and the piece of each
+    /// part the library creates, which coven merges and checks the library's
+    /// whole schema against as it opens.
+    pub fn fingerprints(self) -> Vec<&'static str> {
+        let mut texts = vec![BASE_FINGERPRINT];
+        texts.extend(self.parts().map(|part| part.fingerprint));
+        #[cfg(any(test, feature = "test-utils"))]
+        texts.extend(self.raised_by.map(|part| part.fingerprint));
+        texts
     }
 
     fn parts(self) -> impl Iterator<Item = &'static SchemaPart> {
@@ -186,7 +222,10 @@ impl Schema {
 
     /// Every SQL file of the schema, in the order they run.
     pub fn sql(self) -> impl Iterator<Item = &'static str> {
-        self.parts().flat_map(|part| part.sql.iter().copied())
+        let parts = self.parts().flat_map(|part| part.sql.iter().copied());
+        #[cfg(any(test, feature = "test-utils"))]
+        let parts = parts.chain(self.recreated.iter().copied());
+        parts
     }
 
     /// The SQL functions the parts name, each once however many parts list it.
@@ -211,16 +250,44 @@ impl Schema {
         collations
     }
 
-    /// This schema with `sql` run after every part, for a test that needs
+    /// This schema with `part` run after every part, for a test that needs
     /// the schema changed in a way only SQL makes; coven makes no schema
-    /// change outside a migration.
+    /// change outside a migration. The part's fingerprint joins the schema's.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn followed_by(self, sql: String) -> Self {
-        let sql: &'static [&'static str] = Box::leak(Box::new([&*Box::leak(sql.into_boxed_str())]));
-        let part: &'static [SchemaPart] = Box::leak(Box::new([SchemaPart::new(sql)]));
+    pub fn followed_by(self, part: SchemaPart) -> Self {
+        let part: &'static [SchemaPart] = Box::leak(Box::new([part]));
         let mut parts = self.parts.to_vec();
         parts.push(part);
-        Self { parts: Box::leak(parts.into_boxed_slice()) }
+        Self { parts: Box::leak(parts.into_boxed_slice()), ..self }
+    }
+
+    /// This schema with its trigger `name` created again from its own
+    /// definition, which makes it the first of the triggers on its event that
+    /// SQLite runs. The schema's fingerprint stays the same: an entry has no
+    /// position.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn trigger_first(self, name: &str) -> Self {
+        let opening = format!("CREATE TRIGGER IF NOT EXISTS {name} ");
+        let created = self
+            .sql()
+            .find_map(|sql| {
+                let start = sql.find(&opening)?;
+                let end = start + sql[start..].find("\nEND;")? + "\nEND;".len();
+                Some(sql[start..end].to_string())
+            })
+            .unwrap_or_else(|| panic!("the schema creates no trigger {name}"));
+        let sql = format!("DROP TRIGGER {name};\n{created}\n");
+        let mut recreated = self.recreated.to_vec();
+        recreated.push(Box::leak(sql.into_boxed_str()));
+        Self { recreated: Box::leak(recreated.into_boxed_slice()), ..self }
+    }
+
+    /// This schema with `part` run as a breaking migration 2 after its own,
+    /// as an update of the app that brings a new schema does. The part's
+    /// fingerprint joins the schema's.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn raised_by(self, part: SchemaPart) -> Self {
+        Self { raised_by: Some(part), ..self }
     }
 
     /// The library's first write, which `coven::CovenBuilder::create_store`
@@ -266,12 +333,28 @@ impl Schema {
     /// The store's migrations: the schema as migration 1, each SQL file run in
     /// order inside coven's migration transaction.
     pub fn migrations(self) -> Vec<coven::Migration> {
-        vec![coven::Migration::addition_with(1, "initial", move |context| {
+        let mut migrations = vec![coven::Migration::addition_with(1, "initial", move |context| {
             for sql in self.sql() {
                 context.execute_batch(sql)?;
             }
             Ok(())
-        })]
+        })];
+        #[cfg(any(test, feature = "test-utils"))]
+        if let Some(raised_by) = self.raised_by {
+            migrations.push(coven::Migration::breaking_with(
+                2,
+                "raised by a test part",
+                move |context| {
+                    for sql in raised_by.sql {
+                        context.execute_batch(sql)?;
+                    }
+                    Ok(())
+                },
+                coven::OldWrites::Drop,
+                self.synced_tables(),
+            ));
+        }
+        migrations
     }
 }
 
@@ -287,7 +370,8 @@ pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::C
         })
         .synced_tables(schema.synced_tables())
         .namespaces(schema.namespaces())
-        .migrations(schema.migrations());
+        .migrations(schema.migrations())
+        .compiled_schema(&schema.fingerprints());
     for collation in schema.collations() {
         builder = builder.collation(collation.name, collation.version, collation.compare);
     }

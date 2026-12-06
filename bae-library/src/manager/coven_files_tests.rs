@@ -125,15 +125,8 @@ fn a_cover_whose_row_arrives_before_its_file_moves_its_version_when_the_file_lan
         store_test_cover(devices.a().manager(), &release.id, b"the cover").await;
         let cover = cover_file(devices.a().manager(), &release.id).await.id();
         let uploader = devices.a().manager().store.device_id();
-        let mut raised = crate::SCHEMA.migrations();
-        raised.push(coven::Migration::breaking(
-            2,
-            "index works by title",
-            bae_records::test_fixtures::WORKS_BY_TITLE,
-            coven::OldWrites::Drop,
-            crate::SCHEMA.synced_tables(),
-        ));
-        devices.a_mut().reopen_with(raised.clone()).await;
+        let raised = crate::SCHEMA.raised_by(bae_records::WORKS_BY_TITLE);
+        devices.a_mut().reopen_with(raised).await;
         devices.a().storage().set_online(true);
         // The cover's upload backs off from its failed attempts; retrying
         // ends that wait, as the person's retry does.

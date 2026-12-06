@@ -130,23 +130,17 @@ pub async fn pair_store(
 /// `Store::sync_often`.
 pub const SYNC_OFTEN: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// Open the device's store `store` again, as the app opens a library. With
-/// `migrations`, the store opens with them in place of `schema`'s own, as an
-/// update of the app that brings a new schema does.
+/// Open the device's store `store` again on `schema`, as the app opens a
+/// library: a schema `Schema::raised_by` raised is an update of the app that
+/// brings a new schema.
 pub async fn reopen_store(
     schema: crate::Schema,
     installation: &coven::Coven,
     sources: &crate::TestSources,
     storage: Arc<coven::MemoryStorage>,
     store: coven::StoreId,
-    migrations: Option<Vec<coven::Migration>>,
 ) -> coven::CovenHandle {
-    let builder = crate::configure_store(sources.builder(installation), schema);
-    let builder = match migrations {
-        Some(migrations) => builder.migrations(migrations),
-        None => builder,
-    };
-    builder
+    crate::configure_store(sources.builder(installation), schema)
         .storage_connector(storage)
         .open(store, |_| ())
         .await

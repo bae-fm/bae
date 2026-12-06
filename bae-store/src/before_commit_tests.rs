@@ -9,10 +9,7 @@ fn count_run(_: &crate::CommitContext<'_>) -> Result<(), coven::DbError> {
     Ok(())
 }
 
-const PARTS: &[SchemaPart] =
-    &[SchemaPart::new(&["CREATE TABLE IF NOT EXISTS followed_rows (id INTEGER PRIMARY KEY);
-     CREATE TABLE IF NOT EXISTS other_rows (id INTEGER PRIMARY KEY);"])
-    .before_commit(count_run, &["followed_rows"])];
+const PARTS: &[SchemaPart] = &[crate::FOLLOWED_ROWS.before_commit(count_run, &["followed_rows"])];
 
 /// A function runs in a transaction whose statements may write a table it
 /// follows, and in no other.

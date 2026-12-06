@@ -11,8 +11,10 @@
 //! phone's for iOS and Android, the desktop's for every other target.
 
 mod domains;
+mod fingerprints;
 
 use bae_schema_manifest::{members, migration, ManifestError, Migration};
+use fingerprints::Compiled;
 use sqlive_compose::compiler::{compile_crate, CallKind, CompiledCall, Function, Input, Setup};
 use std::path::{Path, PathBuf};
 
@@ -68,6 +70,8 @@ fn environment(name: &str) -> Result<PathBuf, String> {
 /// What a crate's build step compiled.
 struct Checked {
     output: sqlive_compose::compiler::Output,
+    /// The fingerprint pieces to write, by file name.
+    fingerprints: Vec<(String, String)>,
     /// The schema files the compile read, relative to the workspace.
     schema_files: Vec<PathBuf>,
 }
@@ -101,6 +105,7 @@ fn check_crate(
         let migration = migration(&workspace, desktop).map_err(|error| error.to_string())?;
         schema_files.extend(migration.files.iter().cloned());
         let setup = setup_of(&migration);
+        let kept = setup.clone();
         // The compiler tells a missing file from another failure by the error's kind.
         let source_reader = |path: &str| read_text(&crate_dir.join(path));
         let compiled = compile_crate(Input {
@@ -112,8 +117,14 @@ fn check_crate(
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {
-            Ok(compiled) if desktop => desktop_output = Some(compiled),
-            Ok(compiled) => phone_output = Some(compiled),
+            Ok(output) => {
+                let compiled = Compiled { output, migration, setup: kept };
+                if desktop {
+                    desktop_output = Some(compiled);
+                } else {
+                    phone_output = Some(compiled);
+                }
+            }
             Err(errors) => {
                 failures.extend(errors.iter().map(|error| format!("{label} schema: {error}")));
             }
@@ -122,13 +133,15 @@ fn check_crate(
     if !failures.is_empty() {
         return Err(failures.join("\n"));
     }
-    let output =
+    let device =
         shipped(crate_name, bae_desktop_cfg::is_desktop(target_os), desktop_output, phone_output)?;
+    let fingerprints = fingerprints::files(crate_name, &device)?;
+    let output = device.output;
     let foreign = foreign_reads(crate_name, &domains, &output.calls);
     if !foreign.is_empty() {
         return Err(foreign.join("\n"));
     }
-    Ok(Checked { output, schema_files })
+    Ok(Checked { output, fingerprints, schema_files })
 }
 
 /// The output of the device a build targets: the phone's compile for a phone
@@ -163,13 +176,18 @@ fn run() -> Result<(), String> {
         println!("cargo::rerun-if-changed={path}");
         manifests.push(read_file(Path::new(&path)).map_err(|error| error.to_string())?);
     }
-    let Checked { output, schema_files } =
+    let Checked { output, fingerprints, schema_files } =
         check_crate(&crate_name, &target_os, &crate_dir, &root, &manifests)?;
 
     let generated = out_dir.join("sqlive_compose");
     make_folder(&generated)?;
     for (name, text) in &output.files {
         write_file(&generated.join(name), text)?;
+    }
+    let pieces = out_dir.join("fingerprints");
+    make_folder(&pieces)?;
+    for (name, text) in &fingerprints {
+        write_file(&pieces.join(name), text)?;
     }
     let manifest = out_dir.join("fragments.json");
     write_file(&manifest, &output.manifest)?;

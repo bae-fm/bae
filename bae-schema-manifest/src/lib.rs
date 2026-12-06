@@ -13,7 +13,10 @@
 use serde::Deserialize;
 
 mod migration;
-pub use migration::{members, migration, DeclaredFunction, Members, Migration, Reader};
+pub use migration::{
+    members, migration, DeclaredFunction, Members, Migration, MigrationPart, MigrationTestPart,
+    Reader,
+};
 
 /// Why a `schema.toml` produced no Rust.
 #[derive(Debug, PartialEq, Eq)]
@@ -44,6 +47,21 @@ struct CrateFile {
     collations: Vec<Collation>,
     #[serde(default, rename = "part")]
     parts: Vec<Part>,
+    #[serde(default, rename = "test_part")]
+    test_parts: Vec<TestPart>,
+}
+
+/// SQL that a test library runs after the schema, as a `SchemaPart` of tests:
+/// the build gives it the fingerprint of what it leaves, on top of the whole
+/// library's schema.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TestPart {
+    /// The const the part is declared as.
+    #[serde(rename = "static")]
+    static_name: String,
+    /// The SQL files, relative to the crate root, in the order they run.
+    sql: Vec<String>,
 }
 
 /// A SQL function whose body this crate defines.
@@ -146,6 +164,9 @@ pub fn crate_schema(crate_name: &str, text: &str) -> Result<String, ManifestErro
     if !manifest.parts.is_empty() {
         write_parts(&mut out, &file, &manifest)?;
     }
+    for test_part in &manifest.test_parts {
+        write_test_part(&mut out, &file, store, test_part)?;
+    }
     Ok(out)
 }
 
@@ -213,7 +234,7 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
                 format!("include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {sql:?})),"),
             );
         }
-        parts.push_str("])\n");
+        push_line(&mut parts, format!("], {})", fingerprint_text(&part_piece_file(number))));
         for (method, kind, references) in [
             ("functions", "FUNCTIONS", &part.functions),
             ("collations", "COLLATIONS", &part.collations),
@@ -227,7 +248,7 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
                 format!("const PART_{number}_{kind}: &[&bae_store::{item}] = &["),
             );
             for reference in references {
-                let last = reference.rsplit_once("::").map_or(reference.as_str(), |(_, last)| last);
+                let last = last_segment(reference);
                 if desktop.contains(&last) && reference.starts_with("crate::") {
                     lists.push_str("#[cfg(desktop)]\n");
                 }
@@ -261,6 +282,61 @@ fn write_parts(out: &mut String, file: &str, manifest: &CrateFile) -> Result<(),
     out.push_str("pub const SCHEMA_PARTS: &[bae_store::SchemaPart] = &[\n");
     out.push_str(&parts);
     out.push_str("];\n");
+    Ok(())
+}
+
+/// The name of the static that the Rust path `path` names: its last segment,
+/// which the `schema.toml` that declares the static gives as `static`.
+pub(crate) fn last_segment(path: &str) -> &str {
+    path.rsplit_once("::").map_or(path, |(_, last)| last)
+}
+
+/// The file of `OUT_DIR` that holds the fingerprint piece in `file`, which
+/// the crate's `bae_fragments_build::emit()` writes, as an `include_str!`.
+fn fingerprint_text(file: &str) -> String {
+    format!("include_str!(concat!(env!(\"OUT_DIR\"), \"/fingerprints/{file}\"))")
+}
+
+/// The file name, under `OUT_DIR/fingerprints`, of the piece of the part
+/// `number` of a crate.
+pub fn part_piece_file(number: usize) -> String {
+    format!("part_{number}.txt")
+}
+
+/// The file name, under `OUT_DIR/fingerprints`, of the piece of the test part
+/// declared as `static_name`.
+pub fn test_part_piece_file(static_name: &str) -> String {
+    format!("test_{static_name}.txt")
+}
+
+/// The file name, under `OUT_DIR/fingerprints`, of the base: the pieces of
+/// coven's setup and SQLite's builtins.
+pub const BASE_PIECE_FILE: &str = "base.txt";
+
+fn write_test_part(
+    out: &mut String,
+    file: &str,
+    store: &str,
+    part: &TestPart,
+) -> Result<(), ManifestError> {
+    let TestPart { static_name, sql } = part;
+    if sql.is_empty() {
+        return Err(ManifestError(format!(
+            "{file}: [[test_part]] {static_name}: `sql` names no file"
+        )));
+    }
+    out.push_str("#[cfg(any(test, feature = \"test-utils\"))]\n");
+    push_line(
+        out,
+        format!("pub const {static_name}: {store}::SchemaPart = {store}::SchemaPart::new(&["),
+    );
+    for sql in sql {
+        push_line(
+            out,
+            format!("include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {sql:?})),"),
+        );
+    }
+    push_line(out, format!("], {});", fingerprint_text(&test_part_piece_file(static_name))));
     Ok(())
 }
 

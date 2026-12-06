@@ -85,3 +85,9 @@ sql = ["src/release_storage.sql"]
 # Release cover lists' part.
 [[part]]
 sql = ["src/release_cover_lists.sql"]
+
+# A breaking change to the records' schema, as an update of the app brings
+# one: tests raise a library with it.
+[[test_part]]
+static = "WORKS_BY_TITLE"
+sql = ["src/test_fixtures/works_by_title.sql"]

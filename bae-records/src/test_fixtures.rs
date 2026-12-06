@@ -78,10 +78,6 @@ pub async fn stored_image_version(records: &crate::Records, table: &str, id: &st
     }
 }
 
-/// A breaking change to the records' schema, as an update of the app brings
-/// one: an index on a synced table.
-pub const WORKS_BY_TITLE: &str = "CREATE INDEX works_by_title ON works(title)";
-
 /// The album `album_id`, titled `title`, holding `releases` in that order,
 /// none with a track.
 pub async fn album_with_releases(

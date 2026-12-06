@@ -14,3 +14,10 @@ sql = [
 ]
 functions = ["bae_store::FOLD_CASE", "bae_store::NAME_KEY", "bae_store::NAME_LIST_KEY"]
 collations = ["bae_store::DESCENDING"]
+
+# What the tests of the listing's triggers read: which table a release's
+# arrival writes first, and how often the listing's refresh view is asked to
+# refresh each release.
+[[test_part]]
+static = "REFRESH_COUNTS"
+sql = ["src/test_refresh_counts.sql"]

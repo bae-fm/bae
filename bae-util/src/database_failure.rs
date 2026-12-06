@@ -86,9 +86,14 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         E::SyncedTableInBulkWrite { .. }
         | E::SyncedTableBeforeCommit { .. }
         | E::BeforeCommitOrder { .. } => Refused,
-        // bae's build compiled the read against another schema or another
-        // coven: made again, the read brings the same plan.
-        E::CompiledSchemaDiffers(_) | E::UndecodableFootprint(_) => Refused,
+        // The open refuses a library whose schema differs from the one bae's
+        // build compiled for it, and a read that runs on a database whose open
+        // checked none or whose compiled text is no footprint: made again, the
+        // call fails the same way.
+        E::CompiledSchemaDiffers(_)
+        | E::CompiledSchemaUnchecked
+        | E::UnusableFingerprint(_)
+        | E::UndecodableFootprint(_) => Refused,
         E::NoClaim
         | E::ClaimNumberExhausted
         | E::WriteNumberExhausted

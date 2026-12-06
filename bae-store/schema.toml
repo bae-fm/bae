@@ -44,3 +44,13 @@ static = "DESCENDING"
 name = "descending"
 version = 1
 compare = "bae_util::descending_order::compare"
+
+# What the tests of this crate run on, which no library holds: a table the
+# tests' statements read, and tables a before-commit function follows.
+[[test_part]]
+static = "NOTES_TABLE"
+sql = ["src/test_fixtures/notes_table.sql"]
+
+[[test_part]]
+static = "FOLLOWED_ROWS"
+sql = ["src/test_fixtures/followed_rows.sql"]

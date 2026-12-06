@@ -11,9 +11,7 @@ use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::library_rows;
 use bae_records::test_fixtures::storage_listing::*;
 use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf};
-use bae_store::test_fixtures::trigger_order::{
-    count_refreshes, first_insert, run_trigger_first, watch_first_insert, RefreshCount,
-};
+use bae_store::test_fixtures::trigger_order::{first_insert, RefreshCount};
 // The listing's albums, not the root fixtures' of the same names.
 use bae_records::test_fixtures::storage_listing::{ALBUM_A, ALBUM_B};
 use bae_records::test_fixtures::*;
@@ -540,14 +538,8 @@ const PROBE_RELEASE: &str = "6d1f3a2b-4c5e-4f60-8a7b-9c0d1e2f3a02";
 async fn counting_refreshes(
     first: FirstOnArrival,
 ) -> (Store, bae_util::test_files::TestFolder, RefreshCount) {
-    let schema = count_refreshes(
-        watch_first_insert(
-            run_trigger_first(crate::TEST_SCHEMA, first.trigger()),
-            &["album_listing", "release_storage"],
-        ),
-        "release_listing_refresh",
-        "release_id",
-    );
+    let schema =
+        crate::TEST_SCHEMA.trigger_first(first.trigger()).followed_by(crate::REFRESH_COUNTS);
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     RecordsFixture::new()
         .album(PROBE_ALBUM, "Album Title Probe", None, &[])

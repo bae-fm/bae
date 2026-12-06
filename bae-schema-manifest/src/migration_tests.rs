@@ -23,11 +23,16 @@ fn library() -> BTreeMap<PathBuf, String> {
         (
             "bae-a/schema.toml",
             "[[function]]\nstatic = \"D\"\nname = \"bae_d\"\narguments = 2\nversion = 1\n\
-             compute = \"crate::d\"\ndesktop = true\n[[part]]\nsql = [\"a.sql\", \"b.sql\"]\n",
+             compute = \"crate::d\"\ndesktop = true\n[[part]]\nsql = [\"a.sql\", \"b.sql\"]\n\
+             functions = [\"bae_store::S\", \"crate::D\"]\ncollations = [\"bae_store::C\"]\n",
         ),
         ("bae-a/a.sql", "CREATE TABLE a (id TEXT);"),
         ("bae-a/b.sql", "CREATE TABLE b (id TEXT);"),
-        ("bae-b/schema.toml", "[[part]]\nsql = [\"c.sql\"]\n"),
+        (
+            "bae-b/schema.toml",
+            "[[part]]\nsql = [\"c.sql\"]\n[[test_part]]\nstatic = \"T\"\nsql = [\"t.sql\"]\n",
+        ),
+        ("bae-b/t.sql", "CREATE INDEX t ON c(id);"),
         ("bae-b/c.sql", "CREATE TABLE c (id TEXT);"),
     ])
 }
@@ -69,4 +74,41 @@ fn a_crate_outside_the_library_list_is_built_for_every_device() {
     assert!(members.on_phone("bae-store"));
     assert!(members.on_phone("bae-a"));
     assert!(!members.on_phone("bae-b"));
+}
+
+#[test]
+fn each_part_names_its_sql_texts_functions_and_collations_by_their_sql_names() {
+    let files = library();
+    let desktop = migration(&|path| read(&files, path), true).unwrap();
+    let a = &desktop.parts[0];
+    assert_eq!((a.crate_name.as_str(), a.number, a.sql.clone()), ("bae-a", 1, 0..2));
+    assert_eq!(a.functions, ["bae_s", "bae_d"]);
+    assert_eq!(a.collations, ["bae_c"]);
+    assert_eq!(desktop.parts[1].sql, 2..3);
+    // A phone's part leaves out the function its device lacks.
+    let phone = migration(&|path| read(&files, path), false).unwrap();
+    assert_eq!(phone.parts[0].functions, ["bae_s"]);
+    assert_eq!(phone.parts.len(), 1);
+}
+
+#[test]
+fn a_test_part_reads_its_sql_and_is_no_part_of_the_migration() {
+    let files = library();
+    let migration = migration(&|path| read(&files, path), true).unwrap();
+    assert_eq!(migration.sql.len(), 3);
+    let [test] = migration.test_parts.as_slice() else { panic!("one test part") };
+    assert_eq!((test.crate_name.as_str(), test.static_name.as_str()), ("bae-b", "T"));
+    assert_eq!(test.sql, ["CREATE INDEX t ON c(id);"]);
+    assert!(migration.files.contains(&PathBuf::from("bae-b/t.sql")));
+}
+
+#[test]
+fn a_part_naming_an_undeclared_function_is_refused_by_name() {
+    let mut files = library();
+    files.insert(
+        PathBuf::from("bae-b/schema.toml"),
+        "[[part]]\nsql = [\"c.sql\"]\nfunctions = [\"crate::MISSING\"]\n".to_owned(),
+    );
+    let error = migration(&|path| read(&files, path), true).unwrap_err().to_string();
+    assert!(error.contains("MISSING"), "{error}");
 }

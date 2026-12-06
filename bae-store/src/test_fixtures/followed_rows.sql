@@ -1,0 +1,2 @@
+CREATE TABLE followed_rows (id INTEGER PRIMARY KEY);
+CREATE TABLE other_rows (id INTEGER PRIMARY KEY);

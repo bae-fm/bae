@@ -56,3 +56,40 @@ fn the_library_gates_its_desktop_only_crates() {
     .unwrap();
     assert!(rust.contains("bae_records::SCHEMA_PARTS,\n#[cfg(desktop)]\nbae_import::SCHEMA_PARTS,"));
 }
+
+#[test]
+fn a_part_carries_the_fingerprint_its_build_wrote() {
+    let rust =
+        crate_schema("bae-records", "[[part]]\nsql = [\"a.sql\"]\n[[part]]\nsql = [\"b.sql\"]\n")
+            .unwrap();
+    for number in [1, 2] {
+        assert!(
+            rust.contains(&format!(
+                "], include_str!(concat!(env!(\"OUT_DIR\"), \"/fingerprints/part_{number}.txt\")))"
+            )),
+            "{rust}"
+        );
+    }
+}
+
+#[test]
+fn a_test_part_is_a_const_that_only_tests_build() {
+    let rust = crate_schema(
+        "bae-records",
+        "[[test_part]]\nstatic = \"WORKS_BY_TITLE\"\nsql = [\"src/works_by_title.sql\"]\n",
+    )
+    .unwrap();
+    assert!(
+        rust.contains("#[cfg(any(test, feature = \"test-utils\"))]\npub const WORKS_BY_TITLE: bae_store::SchemaPart"),
+        "{rust}"
+    );
+    assert!(rust.contains("\"/fingerprints/test_WORKS_BY_TITLE.txt\""), "{rust}");
+}
+
+#[test]
+fn a_test_part_without_sql_is_refused_by_name() {
+    let error = crate_schema("bae-records", "[[test_part]]\nstatic = \"EMPTY\"\nsql = []\n")
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("EMPTY"), "{error}");
+}

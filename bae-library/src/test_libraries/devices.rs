@@ -300,12 +300,12 @@ impl TestDevice {
         self.library.manager.close().await.expect("close the device's library");
     }
 
-    /// Close the device's library and open its store again with
-    /// `migrations` in place of bae's own, as an update of the app that
-    /// brings a new schema does, then sync again.
-    pub async fn reopen_with(&mut self, migrations: Vec<coven::Migration>) {
+    /// Close the device's library and open its store again on `schema` in
+    /// place of bae's own, as an update of the app that brings a new schema
+    /// does (`Schema::raised_by`), then sync again.
+    pub async fn reopen_with(&mut self, schema: bae_store::Schema) {
         self.close().await;
-        self.open_again(Some(migrations)).await;
+        self.open_again(schema).await;
         self.store().start_sync().await.unwrap();
     }
 
@@ -320,7 +320,7 @@ impl TestDevice {
         let backup = bae_util::test_files::TestFolder::new();
         self.close().await;
         store_dir.copy_files(backup.path());
-        self.open_again(None).await;
+        self.open_again(crate::SCHEMA).await;
         self.store().start_sync().await.unwrap();
         newer(&*self).await;
         self.wait_until("the device has sent the newer writes", || async {
@@ -329,20 +329,18 @@ impl TestDevice {
         .await;
         self.close().await;
         store_dir.restore_files(backup.path());
-        self.open_again(None).await;
+        self.open_again(crate::SCHEMA).await;
     }
 
-    /// Open the device's closed store again with bae's schema, and with
-    /// `migrations` in place of bae's own when there are any, then run its
-    /// library over it.
-    async fn open_again(&mut self, migrations: Option<Vec<coven::Migration>>) {
+    /// Open the device's closed store again on `schema`, then run its library
+    /// over it.
+    async fn open_again(&mut self, schema: bae_store::Schema) {
         let handle = stores::reopen_store(
-            crate::SCHEMA,
+            schema,
             &self.installation,
             &self.sources,
             self.storage.clone(),
             self.store().store_id(),
-            migrations,
         )
         .await;
         self.library = RunningLibrary::new(self.app.clone(), handle, &self.sources).await;

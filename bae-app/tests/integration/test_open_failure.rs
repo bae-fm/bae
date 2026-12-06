@@ -36,6 +36,12 @@ impl Home {
     /// A closed library whose preferences hold a value nothing writes, kept
     /// in storage when `stored`, else on this device only.
     fn damaged_library(&self, stored: bool) -> coven::StoreId {
+        self.library_with(stored, bae_preferences::plant_unknown_replay_gain_mode_for_test)
+    }
+
+    /// A closed library whose file `plant` changed, kept in storage when
+    /// `stored`, else on this device only.
+    fn library_with(&self, stored: bool, plant: fn(&std::path::Path)) -> coven::StoreId {
         let runtime = bae_library::test_libraries::multi_thread_runtime();
         let id = runtime.block_on(async {
             let handle = bae_library::create_library(
@@ -62,7 +68,7 @@ impl Home {
             handle.close().await.unwrap();
             id
         });
-        bae_preferences::plant_unknown_replay_gain_mode_for_test(self.directory.path());
+        plant(self.directory.path());
         id
     }
 
@@ -128,4 +134,33 @@ fn a_library_that_is_not_there_offers_no_reset() {
     let failure = home.open(missing).unwrap_err();
 
     assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
+}
+
+/// A library whose schema has a trigger that bae's build lacks fails to open,
+/// naming the trigger, and a reset from the cloud loads the library again, so
+/// the open offers it.
+#[test]
+fn a_library_with_a_trigger_the_build_lacks_offers_the_reset_naming_it() {
+    let home = Home::new();
+    let id = home.library_with(true, bae_preferences::fail_preferences_writes_for_test);
+
+    let failure = home.open(id).unwrap_err();
+
+    assert!(matches!(failure, OpenFailure::ResetFromCloud(_)), "{failure:?}");
+    let shown = format!("{failure:?}");
+    assert!(shown.contains("trigger fail_preferences_write only in the database"), "{shown}");
+}
+
+/// The same library kept on this device only has nothing to load from, so
+/// the open offers no reset.
+#[test]
+fn a_library_with_a_trigger_the_build_lacks_kept_on_this_device_only_offers_no_reset() {
+    let home = Home::new();
+    let id = home.library_with(false, bae_preferences::fail_preferences_writes_for_test);
+
+    let failure = home.open(id).unwrap_err();
+
+    assert!(matches!(failure, OpenFailure::Failed(_)), "{failure:?}");
+    let shown = format!("{failure:?}");
+    assert!(shown.contains("trigger fail_preferences_write only in the database"), "{shown}");
 }

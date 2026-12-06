@@ -365,14 +365,7 @@ fn a_blocked_slot_shows_as_syncs_failure() {
         manager.records.insert_album(&album).await.unwrap();
         devices.converge_rows(library_rows::every_album).await;
 
-        let mut raised = crate::SCHEMA.migrations();
-        raised.push(coven::Migration::breaking(
-            2,
-            "index works by title",
-            bae_records::test_fixtures::WORKS_BY_TITLE,
-            coven::OldWrites::Drop,
-            crate::SCHEMA.synced_tables(),
-        ));
+        let raised = crate::SCHEMA.raised_by(bae_records::WORKS_BY_TITLE);
         devices.a_mut().reopen_with(raised).await;
         let other = create_test_album();
         devices.a().manager().records.insert_album(&other).await.unwrap();
