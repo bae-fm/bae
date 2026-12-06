@@ -111,7 +111,7 @@ struct LibrarySettingsScreen: View {
         }
     }
 
-    private var hasStorage: Bool { configStore.config.storage != nil }
+    private var hasStorage: Bool { configStore.storage != nil }
 
     /// Why a read failed, each with Retry, and that the library has no
     /// storage.

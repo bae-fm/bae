@@ -269,6 +269,48 @@ final class SilentConfig: ConfigSubscription, @unchecked Sendable {
     override func cancel() async throws { values.cancel() }
 }
 
+/// Saving settings that never change after the ones the service was built
+/// with: a pull waits until the caller cancels it.
+final class SilentSaving: SavingSubscription, @unchecked Sendable {
+    private let values = PullQueue<BridgeSaving>()
+
+    init() {
+        super.init(noHandle: SavingSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> BridgeSaving {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// Recorded storage that never changes after the one the service was built
+/// with: a pull waits until the caller cancels it.
+final class SilentRecordedStorage: RecordedStorageSubscription,
+    @unchecked Sendable
+{
+    private let values = PullQueue<BridgeRecordedStorage>()
+
+    init() {
+        super.init(noHandle: RecordedStorageSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    override func next() async throws -> BridgeRecordedStorage {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
 /// Playback values a test hands the app one at a time.
 final class FakePlaybackValues: PlaybackValuesSubscription,
     @unchecked Sendable

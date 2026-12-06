@@ -80,7 +80,7 @@ struct MacCloudHomeContainer: View {
     /// Mac holds an access key.
     private var key: MacCloudHome.Key? {
         guard case .s3 = location,
-            case .s3AccessKey(let keyId) = configStore.config.storageAccess
+            case .s3AccessKey(let keyId) = configStore.storageAccess
         else { return nil }
         return MacCloudHome.Key(
             id: keyId,

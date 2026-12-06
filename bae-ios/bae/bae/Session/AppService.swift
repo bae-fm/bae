@@ -43,7 +43,11 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         let cast = Cast(handle: appHandle)
         let components = AppServiceComponents(
             playbackStore: playbackStore,
-            configStore: ConfigStore(config: Config(bridge: config)),
+            configStore: ConfigStore(
+                config: Config(bridge: config),
+                saving: seed.saving,
+                recorded: seed.recordedStorage
+            ),
             syncStatusStore: SyncStatusStore(),
             membershipStore: MembershipStore(
                 handle: appHandle,

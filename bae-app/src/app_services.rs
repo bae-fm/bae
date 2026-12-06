@@ -290,6 +290,11 @@ impl AppServices {
         self.inner.manager.subscribe_config()
     }
 
+    delegate_async!(#[doc = "How this device saves as stored now."] manager, save_settings => save_settings() -> Result<bae_preferences::SaveSettings, bae_store::DbError>);
+    delegate_sync!(#[doc = "How this device saves: the first value at once, then one after each change."] manager, subscribe_save_settings => subscribe_save_settings() -> bae_store::live_query::LiveValues<bae_preferences::SaveSettings>);
+    delegate_async!(#[doc = "The storage the library records for this device and person, as stored now."] manager, storage => storage() -> Result<bae_preferences::Storage, bae_store::DbError>);
+    delegate_sync!(#[doc = "The recorded storage: the first value at once, then one after each change."] manager, subscribe_storage => subscribe_storage() -> bae_store::live_query::LiveValues<bae_preferences::Storage>);
+
     /// The save formats in menu order, with the one a save panel shows for
     /// the format `selected` chosen: that format while a row holds it, else
     /// the one the last save used. To select another format, set it on the

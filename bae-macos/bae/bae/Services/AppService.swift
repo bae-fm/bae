@@ -93,7 +93,9 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         appHandle.tellDeviceTimeZone()
         let playbackStore = PlaybackStore()
         let configStore = ConfigStore(
-            config: Config(bridge: config)
+            config: Config(bridge: config),
+            saving: seed.saving,
+            recorded: seed.recordedStorage
         )
         let syncStatusStore = SyncStatusStore()
         let membershipStore = MembershipStore(

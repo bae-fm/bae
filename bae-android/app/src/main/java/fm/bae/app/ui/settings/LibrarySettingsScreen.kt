@@ -60,8 +60,8 @@ internal fun LibrarySettingsScreen(
     DisposableEffect(members) { onDispose(members.subscribe()) }
     LaunchedEffect(members) { members.adminChanges.show(BridgeAdminChangePlace.Library) }
     val line by session.syncStatusStore.line.collectAsState()
-    val config by session.configStore.config.collectAsState()
-    val hasStorage = config.storage != null
+    val recorded by session.configStore.recordedStorage.collectAsState()
+    val hasStorage = recorded.location != null
     val bugs = LocalBugReports.current
     // A phone joins a library and never makes one, so a library without storage is a bug, said in place.
     LaunchedEffect(session, hasStorage) {

@@ -528,7 +528,11 @@ private func testBridgeConfig() -> BridgeConfig {
 /// An empty upload queue, as a freshly opened library's core reports it.
 @MainActor
 private var emptySeed: LibrarySessionSeed {
-    LibrarySessionSeed(uploadsPaused: false)
+    LibrarySessionSeed(
+        uploadsPaused: false,
+        saving: .test,
+        recordedStorage: .test()
+    )
 }
 
 /// A handle-less `AppHandle` that answers the reads the macOS `AppService`
@@ -585,6 +589,14 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func subscribeConfig() -> ConfigSubscription {
         SilentConfig()
+    }
+
+    override func subscribeSaving() -> SavingSubscription {
+        SilentSaving()
+    }
+
+    override func subscribeRecordedStorage() -> RecordedStorageSubscription {
+        SilentRecordedStorage()
     }
 
     override func subscribeSyncStatus() -> SyncStatusSubscription {

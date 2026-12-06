@@ -138,11 +138,11 @@ private fun InviteDialogsShown(
     model: MembersModel,
     dialogs: MembersDialogs,
 ) {
-    val config by session.configStore.config.collectAsState()
+    val recorded by session.configStore.recordedStorage.collectAsState()
     if (dialogs.inviting) {
         InviteDialog(
             session = session,
-            storage = config.storage,
+            storage = recorded.location,
             onCreated = { id ->
                 dialogs.inviting = false
                 dialogs.shownInvite = id
@@ -159,7 +159,7 @@ private fun InviteDialogsShown(
         ?.takeIf { it.key == shownId }
         ?.let { read ->
             val invite = read.value
-            val storage = config.storage
+            val storage = recorded.location
             if (invite == null) {
                 // Once the invite ends, its live query returns no invite, so the screen closes the dialog.
                 LaunchedEffect(read) { dialogs.shownInvite = null }

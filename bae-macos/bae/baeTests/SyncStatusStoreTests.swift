@@ -7,11 +7,11 @@ import Testing
 @Suite("SyncStatusStore")
 struct SyncStatusStoreTests {
     /// A folder renamed at the provider reaches the screen with the next
-    /// config value, with no read of its own.
+    /// recorded-storage value, with no read of its own.
     @MainActor
-    @Test("each config value brings the storage location it carries")
-    func configValuesBringTheStorageLocation() {
-        let config = ConfigStore(config: Config(bridge: bridgeConfig()))
+    @Test("each recorded-storage value brings the storage location it carries")
+    func recordedStorageValuesBringTheStorageLocation() {
+        let config = configStore()
         #expect(config.storage == nil)
         #expect(!config.syncs)
 
@@ -20,7 +20,7 @@ struct SyncStatusStoreTests {
             accountLabel: "name@example.com",
             folderLabel: nil
         )
-        config.applyConfigSnapshot(bridgeConfig(storage: location))
+        config.applyRecordedStorageSnapshot(.test(storage: location))
         #expect(config.storage == location)
         #expect(config.syncs)
 
@@ -32,20 +32,18 @@ struct SyncStatusStoreTests {
                 webUrl: "https://www.dropbox.com/home/Renamed%20Music"
             )
         )
-        config.applyConfigSnapshot(bridgeConfig(storage: renamed))
+        config.applyRecordedStorageSnapshot(.test(storage: renamed))
         #expect(config.storage == renamed)
     }
 
     @MainActor
     @Test("config values cannot overwrite the sync state")
     func configValuesDoNotPublishTheState() {
-        let config = ConfigStore(
-            config: Config(bridge: bridgeConfig())
-        )
+        let config = configStore()
         let sync = SyncStatusStore()
 
         sync.apply(status(.fixtureSynced))
-        config.applyConfigSnapshot(bridgeConfig())
+        config.applyConfigSnapshot(.test())
         #expect(sync.shown?.status == .synced)
 
         sync.apply(status(.fixtureNotSynced))
@@ -200,9 +198,12 @@ struct SyncStatusStoreTests {
         )
     }
 
-    private func bridgeConfig(
-        storage: BridgeStorageLocation? = nil
-    ) -> BridgeConfig {
-        .test(storage: storage)
+    @MainActor
+    private func configStore() -> ConfigStore {
+        ConfigStore(
+            config: Config(bridge: .test()),
+            saving: .test,
+            recorded: .test()
+        )
     }
 }

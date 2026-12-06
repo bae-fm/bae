@@ -5,13 +5,6 @@ import Foundation
 public struct Config: Equatable {
     public let libraryId: String
     public let libraryPath: String
-    /// Where the library is stored, with its account and folder labels, as
-    /// core records it. Nil while no storage is set up.
-    public let storage: BridgeStorageLocation?
-    /// This person's access as the library records it: their provider
-    /// account, or the id of their S3 key, which another of their devices
-    /// may have replaced.
-    public let storageAccess: BridgeMemberAccess?
     public let discogsTokenStatus: BridgeDiscogsTokenStatus
     /// Whether Discogs can be used as a metadata source. Core decides the policy
     /// (a stored key that isn't rejected); the UI reads this, not the status.
@@ -66,23 +59,8 @@ public struct Config: Equatable {
     public let albumHeadDetail: BridgeAlbumHeadDetail
     /// Whether Unpin asks before removing a release's files from this device.
     public let askBeforeUnpinning: Bool
-    /// Configured export presets offered by release and track export.
-    public let savePresets: [BridgeSavePreset]
-    /// The one file name pattern every save names its files by, whatever the
-    /// format, as typed.
-    public let filenamePieces: [BridgeSaveFilenamePiece]
-    /// Why the file name pattern can't make a name, when it can't; saves name
-    /// by the default pattern until it is fixed.
-    public let filenamePatternError: BridgeNamePatternError?
-    /// The folder name pattern a release save names its folder by, as typed.
-    public let folderPieces: [BridgeSaveFolderPiece]
-    /// Why the folder name pattern can't make a name, when it can't.
-    public let folderPatternError: BridgeNamePatternError?
     /// The cover and loudness settings every save format shares.
     public let saveExtras: BridgeSaveExtras
-    /// The preset the last save, of a track or a release, used: the one a
-    /// save starts with.
-    public let lastSavePreset: BridgeSavePreset
     /// Whether playing on a network receiver is available. Core enforces it —
     /// while off it runs no discovery and refuses to start a session — so the
     /// playback bar reads this only to decide whether to show its Play on control.
@@ -96,8 +74,6 @@ public struct Config: Equatable {
     public init(bridge: BridgeConfig) {
         libraryId = bridge.libraryId
         libraryPath = bridge.libraryPath
-        storage = bridge.storage
-        storageAccess = bridge.storageAccess
         discogsTokenStatus = bridge.discogsTokenStatus
         discogsUsable = bridge.discogsUsable
         pauseBetweenSides = bridge.pauseBetweenSides
@@ -115,13 +91,7 @@ public struct Config: Equatable {
         libraryFullWidth = bridge.libraryFullWidth
         albumHeadDetail = bridge.albumHeadDetail
         askBeforeUnpinning = bridge.askBeforeUnpinning
-        savePresets = bridge.savePresets
-        filenamePieces = bridge.filenamePieces
-        filenamePatternError = bridge.filenamePatternError
-        folderPieces = bridge.folderPieces
-        folderPatternError = bridge.folderPatternError
         saveExtras = bridge.saveExtras
-        lastSavePreset = bridge.lastSavePreset
         castEnabled = bridge.castEnabled
         castTranscodeFormat = bridge.castTranscodeFormat
         mcp = bridge.mcp

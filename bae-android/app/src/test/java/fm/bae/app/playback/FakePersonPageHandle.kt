@@ -19,7 +19,7 @@ import uniffi.bae_bridge.SourcePictureKeptSubscription
  * the reads answer with fakes no test delivers to, and the writes fail as
  * [unfaked] calls do, until a test needs them.
  */
-internal abstract class FakePersonPageHandle : PlaylistFakeAppHandle() {
+internal abstract class FakePersonPageHandle : SettingsFakeAppHandle() {
     override fun subscribePersonHead(): PersonHeadSubscription = FakePersonHeadSubscription(FakeDetailRead { null })
 
     override fun subscribePersonPictures(personId: String): PersonPicturesSubscription = FakePersonPicturesSubscription()

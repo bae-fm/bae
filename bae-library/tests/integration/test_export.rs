@@ -303,12 +303,12 @@ async fn a_track_save_records_its_format_as_last_used() {
     );
     let release_id = import_unknown_local(&f, &album_dir).await;
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
-    assert_eq!(f.library.manager().preferences().await.unwrap().last_save_preset, "flac");
+    assert_eq!(f.library.manager().save_settings().await.unwrap().last_save_preset.id, "flac");
 
     let out = f.temp.path().join("saved.mp3");
     f.library.manager().save_track(&tracks[0].id, &out, "mp3").await.expect("track saves");
 
-    assert_eq!(f.library.manager().preferences().await.unwrap().last_save_preset, "mp3");
+    assert_eq!(f.library.manager().save_settings().await.unwrap().last_save_preset.id, "mp3");
 }
 
 /// A save reads the cover for embedding only when asked: with art on the

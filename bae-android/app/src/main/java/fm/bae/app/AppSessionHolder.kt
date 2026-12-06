@@ -984,7 +984,7 @@ object AppSessionHolder {
 
     private fun buildStores(started: SessionStartSubscriptions): OpenLibraryStores =
         OpenLibraryStores(
-            config = ConfigStore(started.config.first),
+            config = ConfigStore(started.config.first, started.recordedStorage.first),
             syncStatus = SyncStatusStore(),
             syncActivity = SyncActivityStore(),
             downloads = DownloadStore(started.downloadCounts.first, started.unmeteredOnly.first),

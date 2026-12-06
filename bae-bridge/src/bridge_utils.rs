@@ -3,10 +3,11 @@ use crate::types::BridgeOutputKind;
 use crate::types::{
     BridgeAlbumHeadDetail, BridgeCastTranscodeFormat, BridgeConfig, BridgeDiscogsTokenStatus,
     BridgeImportDestination, BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgeLoudness,
-    BridgeMcpConfig, BridgeMemberAccess, BridgeNamePatternError, BridgeSaveBitDepth,
-    BridgeSaveCodec, BridgeSaveExtras, BridgeSaveFilenamePiece, BridgeSaveFilenameValue,
-    BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset, BridgeSidePauseCountdown,
-    BridgeSourceAvailability, BridgeStorageLocation, BridgeSubsonicConfig, BridgeSubsonicNetwork,
+    BridgeMcpConfig, BridgeMemberAccess, BridgeNamePatternError, BridgeRecordedStorage,
+    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras, BridgeSaveFilenamePiece,
+    BridgeSaveFilenameValue, BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSavePreset,
+    BridgeSaving, BridgeSidePauseCountdown, BridgeSourceAvailability, BridgeStorageLocation,
+    BridgeSubsonicConfig, BridgeSubsonicNetwork,
 };
 
 mirror_enum! {
@@ -203,6 +204,39 @@ impl BridgeSavePreset {
     }
 }
 
+impl BridgeSaving {
+    /// The settings as the screens show them: the last used preset whole.
+    pub(crate) fn from_core(saving: &bae_preferences::SaveSettings) -> Self {
+        Self {
+            save_presets: saving.presets.iter().map(BridgeSavePreset::from_core).collect(),
+            filename_pieces: saving
+                .filename_pattern
+                .pieces()
+                .iter()
+                .map(BridgeSaveFilenamePiece::from_core)
+                .collect(),
+            filename_pattern_error: BridgeNamePatternError::of(&saving.filename_pattern),
+            folder_pieces: saving
+                .folder_pattern
+                .pieces()
+                .iter()
+                .map(BridgeSaveFolderPiece::from_core)
+                .collect(),
+            folder_pattern_error: BridgeNamePatternError::of(&saving.folder_pattern),
+            last_save_preset: BridgeSavePreset::from_core(&saving.last_save_preset),
+        }
+    }
+}
+
+impl BridgeRecordedStorage {
+    pub(crate) fn from_core(storage: &bae_preferences::Storage) -> Self {
+        Self {
+            location: storage.location.clone().map(BridgeStorageLocation::from_core),
+            access: storage.access.clone().map(BridgeMemberAccess::from_core),
+        }
+    }
+}
+
 impl BridgeConfig {
     pub(crate) fn from_core(config: &bae_preferences::Config) -> Self {
         let discogs_status = config.prefs.discogs_token_status();
@@ -214,13 +248,7 @@ impl BridgeConfig {
             // Read via the derived `discogs_token_status()` above.
             discogs: _,
             replay_gain_mode,
-            save_presets,
-            save_filename_pattern,
-            save_folder_pattern,
             save_extras,
-            // `from_core` reads the whole preset from `config.last_save_preset`
-            // below, which the config query loads by the id in this field.
-            last_save_preset: _,
             pause_between_sides,
             side_pause_countdown,
             max_concurrent_uploads,
@@ -256,8 +284,6 @@ impl BridgeConfig {
         BridgeConfig {
             library_id: config.store_id.to_string(),
             library_path: config.library_path.to_string_lossy().to_string(),
-            storage: config.storage.clone().map(BridgeStorageLocation::from_core),
-            storage_access: config.storage_access.clone().map(BridgeMemberAccess::from_core),
             pause_between_sides: *pause_between_sides,
             loudness: BridgeLoudness::from_core(*replay_gain_mode),
             side_pause_countdown: BridgeSidePauseCountdown::from_core(*side_pause_countdown),
@@ -273,21 +299,7 @@ impl BridgeConfig {
             library_full_width: *library_full_width,
             album_head_detail: BridgeAlbumHeadDetail::from_core(*album_head_detail),
             ask_before_unpinning: *ask_before_unpinning,
-            save_presets: save_presets.iter().map(BridgeSavePreset::from_core).collect(),
-            filename_pieces: save_filename_pattern
-                .pieces()
-                .iter()
-                .map(BridgeSaveFilenamePiece::from_core)
-                .collect(),
-            filename_pattern_error: BridgeNamePatternError::of(save_filename_pattern),
-            folder_pieces: save_folder_pattern
-                .pieces()
-                .iter()
-                .map(BridgeSaveFolderPiece::from_core)
-                .collect(),
-            folder_pattern_error: BridgeNamePatternError::of(save_folder_pattern),
             save_extras: BridgeSaveExtras::from_core(save_extras),
-            last_save_preset: BridgeSavePreset::from_core(&config.last_save_preset),
             cast_enabled: *cast_enabled,
             cast_transcode_format: BridgeCastTranscodeFormat::from_core(*cast_transcode_format),
             mcp: BridgeMcpConfig { enabled: *enabled, port: *port },

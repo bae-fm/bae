@@ -6,12 +6,6 @@ enum BoardConfig {
     static let homeMusic = BridgeConfig(
         libraryId: BoardLibrary.libraries[0].id,
         libraryPath: BoardLibrary.libraries[0].path,
-        storage: .dropbox(
-            location: .appFolder,
-            accountLabel: "name@example.com",
-            folderLabel: nil
-        ),
-        storageAccess: nil,
         pauseBetweenSides: false,
         loudness: .album,
         sidePauseCountdown: .off,
@@ -30,13 +24,7 @@ enum BoardConfig {
         libraryFullWidth: false,
         albumHeadDetail: .less,
         askBeforeUnpinning: true,
-        savePresets: [flac],
-        filenamePieces: [],
-        filenamePatternError: nil,
-        folderPieces: [],
-        folderPatternError: nil,
         saveExtras: BridgeSaveExtras(embedCover: true, coverFile: true, loudnessTags: true),
-        lastSavePreset: flac,
         castEnabled: false,
         castTranscodeFormat: .mp3,
         mcp: BridgeMcpConfig(enabled: false, port: 47777),
@@ -48,6 +36,26 @@ enum BoardConfig {
         ),
         discogsTokenStatus: .notConfigured,
         discogsUsable: false
+    )
+
+    /// How the library saves as the boards show it.
+    static let saving = BridgeSaving(
+        savePresets: [flac],
+        filenamePieces: [],
+        filenamePatternError: nil,
+        folderPieces: [],
+        folderPatternError: nil,
+        lastSavePreset: flac
+    )
+
+    /// The storage the library records as the boards show it.
+    static let recordedStorage = BridgeRecordedStorage(
+        location: .dropbox(
+            location: .appFolder,
+            accountLabel: "name@example.com",
+            folderLabel: nil
+        ),
+        access: nil
     )
 
     private static let flac = BridgeSavePreset(

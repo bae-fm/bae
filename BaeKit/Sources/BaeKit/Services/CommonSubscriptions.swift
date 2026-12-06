@@ -32,6 +32,9 @@ final class CommonSubscriptions {
     private var upNext: ScreenSubscription<UpNextSubscription>?
     private var preview: ScreenSubscription<PreviewSubscription>?
     private var mediaControl: ScreenSubscription<MediaControlSubscription>?
+    private var saving: ScreenSubscription<SavingSubscription>?
+    private var recordedStorage:
+        ScreenSubscription<RecordedStorageSubscription>?
     private var uploadsPaused: ScreenSubscription<UploadsPausedSubscription>?
     private var downloadCounts: ScreenSubscription<DownloadCountsSubscription>?
     private var syncStatus: ScreenSubscription<SyncStatusSubscription>?
@@ -106,6 +109,7 @@ final class CommonSubscriptions {
             onError: onError
         )
         startQueueReads(applying: applying, onError: onError)
+        startSettings(onError: onError)
         uploadsPaused = ScreenSubscription(
             appHandle.subscribeUploadsPaused(),
             onValue: { [outboxStore] paused in
@@ -154,6 +158,27 @@ final class CommonSubscriptions {
                 onError: onError
             )
         #endif
+    }
+
+    /// The settings' other concerns, each a live read of its own: how this
+    /// device saves, and the recorded storage.
+    private func startSettings(
+        onError: @escaping @MainActor @Sendable (any Error) -> Void
+    ) {
+        saving = ScreenSubscription(
+            appHandle.subscribeSaving(),
+            onValue: { [configStore] saving in
+                configStore.applySavingSnapshot(saving)
+            },
+            onError: onError
+        )
+        recordedStorage = ScreenSubscription(
+            appHandle.subscribeRecordedStorage(),
+            onValue: { [configStore] recorded in
+                configStore.applyRecordedStorageSnapshot(recorded)
+            },
+            onError: onError
+        )
     }
 
     /// The fast streams core writes, telling `onError` each failed read of

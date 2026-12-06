@@ -363,6 +363,8 @@ task_types = [
     "bae_bridge::screens::release_gallery::ReleaseGallerySubscription",
     "bae_bridge::screens::SaveChoiceSubscription",
     "bae_bridge::screens::SavePresetSubscription",
+    "bae_bridge::screens::SavingSubscription",
+    "bae_bridge::screens::RecordedStorageSubscription",
     "bae_bridge::screens::ScanningFoldersSubscription",
     "bae_bridge::screens::setup::SetupStatesSubscription",
     "bae_bridge::screens::storage::StorageDownloadQueueSubscription",

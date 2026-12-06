@@ -142,7 +142,7 @@ class PlaybackServiceTest {
             diagnostics = FakeDiagnostics(),
             stores =
                 OpenLibraryStores(
-                    config = ConfigStore(BridgeFixtures.config()),
+                    config = ConfigStore(BridgeFixtures.config(), BridgeFixtures.recordedStorage()),
                     syncStatus = SyncStatusStore(),
                     syncActivity = SyncActivityStore(),
                     downloads = DownloadStore(BridgeFixtures.downloadCounts(), initialUnmeteredOnly = false),

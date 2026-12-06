@@ -169,7 +169,7 @@ private class SyncFixRunner(
             BridgeSyncFix.OpenInBrowser -> {
                 error = null
                 val folder =
-                    when (val location = session.configStore.config.value.storage) {
+                    when (val location = session.configStore.recordedStorage.value.location) {
                         is BridgeStorageLocation.Dropbox -> location.folderLabel
                         is BridgeStorageLocation.OneDrive -> location.folderLabel
                         else -> null
@@ -225,8 +225,8 @@ internal fun SyncScreen(
     val context = LocalContext.current
     val scope = rememberScreenScope()
     val runner = remember(session) { SyncFixRunner(session, actions, context, scope) }
-    val config by session.configStore.config.collectAsState()
-    val location = config.storage
+    val recorded by session.configStore.recordedStorage.collectAsState()
+    val location = recorded.location
 
     // The restore code is made once per visit, whether or not its section is on screen.
     val restoreCode =
@@ -244,7 +244,7 @@ internal fun SyncScreen(
             runner.error?.let { AndroidNotice(it) }
         },
         location = location,
-        access = config.storageAccess,
+        access = recorded.access,
         keyLine = { runner.keyReplacement.line },
         onReplaceKey = runner.keyReplacement::open,
         onDismissKeyLine = runner.keyReplacement::dismissLine,

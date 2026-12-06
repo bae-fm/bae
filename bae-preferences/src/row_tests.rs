@@ -18,6 +18,17 @@ async fn set(db: &Store, edit: impl FnOnce(&mut Preferences) + Send + 'static) {
         .unwrap();
 }
 
+/// Edit how this device saves as a setter does, refusing nothing.
+async fn set_saving(db: &Store, edit: impl FnOnce(&mut SaveSettings) + Send + 'static) {
+    PreferencesRow::new(db.clone())
+        .edit_save_settings(|saving| {
+            edit(saving);
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
 /// The next value `values` delivers, failing the test if none ever comes.
 async fn next(values: &mut coven::LiveQuery<Preferences, bae_store::DbError>) -> Preferences {
     tokio::time::timeout(HANG_GUARD, values.next_inline())
@@ -36,13 +47,22 @@ async fn a_new_library_starts_at_the_defaults() {
     assert_eq!(prefs, Preferences::default());
     assert_eq!(prefs.transfer_limits(), bae_app_dir::default_transfer_limits());
     assert_eq!(prefs.max_concurrent_uploads.get(), bae_app_dir::DEFAULT_CONCURRENT_TRANSFERS);
+}
+
+/// A new library saves as the defaults Appendix C lists: every format named
+/// by track number then title, a release folder by artist then album.
+#[tokio::test]
+async fn a_new_library_saves_at_the_defaults() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let saving = save_settings(&db).await.unwrap();
+    assert_eq!(saving, SaveSettings::default());
     assert_eq!(
-        prefs.save_presets[0].codec,
+        saving.presets[0].codec,
         SaveCodec::Flac { bit_depth: SaveBitDepth::SameAsSource },
         "the default FLAC preset writes the source's depth"
     );
     assert_eq!(
-        prefs.save_filename_pattern.pieces(),
+        saving.filename_pattern.pieces(),
         [
             NamePiece::Value(SaveFilenameValue::TrackNumber),
             NamePiece::Text(" ".to_string()),
@@ -51,7 +71,7 @@ async fn a_new_library_starts_at_the_defaults() {
         "every format starts named by track number, a space, then title"
     );
     assert_eq!(
-        prefs.save_folder_pattern.pieces(),
+        saving.folder_pattern.pieces(),
         [
             NamePiece::Value(SaveFolderValue::Artist),
             NamePiece::Text(" - ".to_string()),
@@ -70,41 +90,7 @@ async fn every_preference_reads_back_as_set() {
     let edited = Preferences {
         discogs: Some(DiscogsValidation::Valid),
         replay_gain_mode: ReplayGainMode::Album,
-        save_presets: vec![
-            SavePreset {
-                id: "wav".to_string(),
-                name: "WAV \"24-bit\" — 設定".to_string(),
-                codec: SaveCodec::Wav { bit_depth: SaveBitDepth::SameAsSource },
-            },
-            SavePreset {
-                id: "sixteen".to_string(),
-                name: "FLAC 16-bit".to_string(),
-                codec: SaveCodec::Flac { bit_depth: SaveBitDepth::Bits16 },
-            },
-        ],
-        save_filename_pattern: NamePattern::new(vec![
-            NamePiece::Value(SaveFilenameValue::Artist),
-            NamePiece::Text("  /  ".to_string()),
-            NamePiece::Value(SaveFilenameValue::Album),
-            NamePiece::Value(SaveFilenameValue::AlbumYear),
-            NamePiece::Value(SaveFilenameValue::ReleaseYear),
-            NamePiece::Value(SaveFilenameValue::DiscNumber),
-            NamePiece::Value(SaveFilenameValue::TrackNumber),
-            NamePiece::Value(SaveFilenameValue::TrackTotal),
-            NamePiece::Text(".\\ \"設定\"".to_string()),
-            NamePiece::Value(SaveFilenameValue::Title),
-        ]),
-        save_folder_pattern: NamePattern::new(vec![
-            NamePiece::Text(" [".to_string()),
-            NamePiece::Value(SaveFolderValue::CatalogNumber),
-            NamePiece::Value(SaveFolderValue::Label),
-            NamePiece::Value(SaveFolderValue::AlbumYear),
-            NamePiece::Value(SaveFolderValue::ReleaseYear),
-            NamePiece::Value(SaveFolderValue::Album),
-            NamePiece::Value(SaveFolderValue::Artist),
-        ]),
         save_extras: SaveExtras { embed_cover: false, cover_file: false, loudness_tags: false },
-        last_save_preset: "sixteen".to_string(),
         pause_between_sides: false,
         side_pause_countdown: SidePauseCountdown::Seconds30,
         max_concurrent_uploads: NonZeroU32::new(7).unwrap(),
@@ -132,6 +118,63 @@ async fn every_preference_reads_back_as_set() {
     let written = edited.clone();
     set(&db, move |prefs| *prefs = written).await;
     assert_eq!(preferences(&db).await.unwrap(), edited);
+}
+
+/// Every save setting set away from its default reads back as set. Spelled
+/// without a struct-update default, so a new one needs its own value here.
+#[tokio::test]
+async fn every_save_setting_reads_back_as_set() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let edited = SaveSettings {
+        presets: vec![
+            SavePreset {
+                id: "wav".to_string(),
+                name: "WAV \"24-bit\" — 設定".to_string(),
+                codec: SaveCodec::Wav { bit_depth: SaveBitDepth::SameAsSource },
+            },
+            SavePreset {
+                id: "sixteen".to_string(),
+                name: "FLAC 16-bit".to_string(),
+                codec: SaveCodec::Flac { bit_depth: SaveBitDepth::Bits16 },
+            },
+        ],
+        filename_pattern: NamePattern::new(vec![
+            NamePiece::Value(SaveFilenameValue::Artist),
+            NamePiece::Text("  /  ".to_string()),
+            NamePiece::Value(SaveFilenameValue::Album),
+            NamePiece::Value(SaveFilenameValue::AlbumYear),
+            NamePiece::Value(SaveFilenameValue::ReleaseYear),
+            NamePiece::Value(SaveFilenameValue::DiscNumber),
+            NamePiece::Value(SaveFilenameValue::TrackNumber),
+            NamePiece::Value(SaveFilenameValue::TrackTotal),
+            NamePiece::Text(".\\ \"設定\"".to_string()),
+            NamePiece::Value(SaveFilenameValue::Title),
+        ]),
+        folder_pattern: NamePattern::new(vec![
+            NamePiece::Text(" [".to_string()),
+            NamePiece::Value(SaveFolderValue::CatalogNumber),
+            NamePiece::Value(SaveFolderValue::Label),
+            NamePiece::Value(SaveFolderValue::AlbumYear),
+            NamePiece::Value(SaveFolderValue::ReleaseYear),
+            NamePiece::Value(SaveFolderValue::Album),
+            NamePiece::Value(SaveFolderValue::Artist),
+        ]),
+        last_save_preset: SavePreset {
+            id: "sixteen".to_string(),
+            name: "FLAC 16-bit".to_string(),
+            codec: SaveCodec::Flac { bit_depth: SaveBitDepth::Bits16 },
+        },
+    };
+    let written = edited.clone();
+    set_saving(&db, move |saving| *saving = written).await;
+    assert_eq!(save_settings(&db).await.unwrap(), edited);
+}
+
+/// A new library records no storage and no access.
+#[tokio::test]
+async fn a_new_library_records_no_storage() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    assert_eq!(storage(&db).await.unwrap(), Storage { location: None, access: None });
 }
 
 /// Each value of each enumerated setting is stored and read back unchanged.
@@ -175,8 +218,8 @@ async fn each_choice_of_each_setting_reads_back() {
         SaveCodec::Aiff { bit_depth: SaveBitDepth::Bits16 },
     ] {
         let stored = codec.clone();
-        set(&db, move |prefs| prefs.save_presets[0].codec = stored).await;
-        assert_eq!(preferences(&db).await.unwrap().save_presets[0].codec, codec);
+        set_saving(&db, move |saving| saving.presets[0].codec = stored).await;
+        assert_eq!(save_settings(&db).await.unwrap().presets[0].codec, codec);
     }
 }
 
@@ -220,64 +263,57 @@ async fn concurrent_edits_keep_both_changes() {
 }
 
 /// The schema refuses what the setters check before writing: a last-used format
-/// that names no preset, a network named nothing, a preset its codec
-/// can't write, and a pattern piece of typed text with nothing in it.
+/// that names no preset, a preset its codec can't write, and a pattern piece
+/// of typed text with nothing in it.
 #[tokio::test]
-async fn the_schema_refuses_preferences_no_setter_writes() {
+async fn the_schema_refuses_save_settings_no_setter_writes() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     for (what, edit) in [
         (
             "a last-used format naming no preset",
-            Box::new(|prefs: &mut Preferences| prefs.last_save_preset = "gone".to_string())
-                as Box<dyn FnOnce(&mut Preferences) + Send>,
+            Box::new(|saving: &mut SaveSettings| saving.last_save_preset.id = "gone".to_string())
+                as Box<dyn FnOnce(&mut SaveSettings) + Send>,
         ),
         (
             "removing the preset the last-used format names",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_presets.retain(|preset| preset.id != "flac")
+            Box::new(|saving: &mut SaveSettings| {
+                saving.presets.retain(|preset| preset.id != "flac")
             }),
         ),
         (
             "two formats of one name",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_presets[1].name = prefs.save_presets[0].name.clone();
-            }),
-        ),
-        (
-            "a Subsonic network that is an interface named nothing",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.subsonic.network = SubsonicNetwork::Interface(String::new());
+            Box::new(|saving: &mut SaveSettings| {
+                saving.presets[1].name = saving.presets[0].name.clone();
             }),
         ),
         (
             "an MP3 bitrate past 320",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 384 };
+            Box::new(|saving: &mut SaveSettings| {
+                saving.presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 384 };
             }),
         ),
         (
             "an MP3 bitrate between two the encoder writes",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 100 };
+            Box::new(|saving: &mut SaveSettings| {
+                saving.presets[1].codec = SaveCodec::Mp3 { bitrate_kbps: 100 };
             }),
         ),
         (
             "an AAC bitrate below 96",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_presets[1].codec = SaveCodec::Aac { bitrate_kbps: 64 };
+            Box::new(|saving: &mut SaveSettings| {
+                saving.presets[1].codec = SaveCodec::Aac { bitrate_kbps: 64 };
             }),
         ),
         (
             "typed text of nothing in the file name pattern",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_filename_pattern =
-                    NamePattern::new(vec![NamePiece::Text(String::new())]);
+            Box::new(|saving: &mut SaveSettings| {
+                saving.filename_pattern = NamePattern::new(vec![NamePiece::Text(String::new())]);
             }),
         ),
         (
             "typed text of nothing in the folder name pattern",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_folder_pattern = NamePattern::new(vec![
+            Box::new(|saving: &mut SaveSettings| {
+                saving.folder_pattern = NamePattern::new(vec![
                     NamePiece::Value(SaveFolderValue::Album),
                     NamePiece::Text(String::new()),
                 ]);
@@ -285,20 +321,38 @@ async fn the_schema_refuses_preferences_no_setter_writes() {
         ),
         (
             "an Opus bitrate above 256",
-            Box::new(|prefs: &mut Preferences| {
-                prefs.save_presets[1].codec = SaveCodec::OpusOgg { bitrate_kbps: 320 };
+            Box::new(|saving: &mut SaveSettings| {
+                saving.presets[1].codec = SaveCodec::OpusOgg { bitrate_kbps: 320 };
             }),
         ),
     ] {
         let refused = PreferencesRow::new(db.clone())
-            .edit(|prefs| {
-                edit(prefs);
+            .edit_save_settings(|saving| {
+                edit(saving);
                 Ok(())
             })
             .await;
         assert!(matches!(refused, Err(PreferencesError::Database(_))), "{what}: {refused:?}");
-        assert_eq!(preferences(&db).await.unwrap(), Preferences::default(), "{what} wrote nothing");
+        assert_eq!(
+            save_settings(&db).await.unwrap(),
+            SaveSettings::default(),
+            "{what} wrote nothing"
+        );
     }
+}
+
+/// The schema refuses a Subsonic network that is an interface named nothing.
+#[tokio::test]
+async fn the_schema_refuses_preferences_no_setter_writes() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let refused = PreferencesRow::new(db.clone())
+        .edit(|prefs| {
+            prefs.subsonic.network = SubsonicNetwork::Interface(String::new());
+            Ok(())
+        })
+        .await;
+    assert!(matches!(refused, Err(PreferencesError::Database(_))), "{refused:?}");
+    assert_eq!(preferences(&db).await.unwrap(), Preferences::default());
 }
 
 /// The Subsonic settings are kept as the person set them, whether or not the
@@ -328,14 +382,14 @@ async fn a_pattern_that_cant_make_a_name_is_stored_as_typed() {
         NamePiece::Value(SaveFilenameValue::Title),
     ]);
     let edited = invalid.clone();
-    set(&db, move |prefs| {
-        prefs.save_filename_pattern = edited;
-        prefs.save_folder_pattern = NamePattern::new(vec![]);
+    set_saving(&db, move |saving| {
+        saving.filename_pattern = edited;
+        saving.folder_pattern = NamePattern::new(vec![]);
     })
     .await;
-    let prefs = preferences(&db).await.unwrap();
-    assert_eq!(prefs.save_filename_pattern, invalid);
-    assert!(prefs.save_folder_pattern.pieces().is_empty());
+    let saving = save_settings(&db).await.unwrap();
+    assert_eq!(saving.filename_pattern, invalid);
+    assert!(saving.folder_pattern.pieces().is_empty());
 }
 
 /// The format editor reads its preset by id. The editor sees each edit to
@@ -353,11 +407,11 @@ async fn a_preset_is_read_by_its_id_until_it_is_deleted() {
     };
     assert_eq!(next_preset().await.map(|preset| preset.name), Some("MP3".to_string()));
 
-    set(&db, |prefs| prefs.save_presets[1].name = "MP3 V0".to_string()).await;
+    set_saving(&db, |saving| saving.presets[1].name = "MP3 V0".to_string()).await;
     assert_eq!(next_preset().await.map(|preset| preset.name), Some("MP3 V0".to_string()));
 
-    set(&db, |prefs| {
-        prefs.save_presets.truncate(1);
+    set_saving(&db, |saving| {
+        saving.presets.truncate(1);
     })
     .await;
     assert_eq!(next_preset().await, None);
@@ -394,8 +448,8 @@ async fn the_save_choice_marks_the_selected_format_or_the_last_used() {
     requests.set("car".to_string()).unwrap();
     assert_eq!(next_choice().await.1, ["flac"], "no row holds the selection: the last used");
 
-    set(&db, |prefs| {
-        prefs
+    set_saving(&db, |saving| {
+        saving
             .add_save_preset(SavePreset {
                 id: "car".to_string(),
                 name: "Car".to_string(),
@@ -408,25 +462,55 @@ async fn the_save_choice_marks_the_selected_format_or_the_last_used() {
     assert_eq!(ids, ["flac", "mp3", "car"]);
     assert_eq!(chosen, ["car"], "the selection is chosen once its row exists");
 
-    set(&db, |prefs| prefs.delete_save_preset("car").unwrap()).await;
+    set_saving(&db, |saving| saving.delete_save_preset("car").unwrap()).await;
     assert_eq!(next_choice().await.1, ["flac"], "a deleted selection shows the last used");
 }
 
-/// `config` returns the full preset that the last save used, found by the id
-/// in the preferences, and returns the new preset when that id changes.
+/// The save settings name the preset the last save used by its id, and
+/// carry the new one when that id changes.
 #[tokio::test]
-async fn the_config_carries_the_last_used_preset() {
+async fn the_save_settings_carry_the_last_used_preset() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let first = config(&db, "/library".into()).await.unwrap();
+    let first = save_settings(&db).await.unwrap();
     assert_eq!(first.last_save_preset.id, "flac");
-    assert_eq!(first.last_save_preset, first.prefs.save_presets[0]);
+    assert_eq!(first.last_save_preset, first.presets[0]);
 
-    set(&db, |prefs| prefs.last_save_preset = "mp3".to_string()).await;
-    let changed = config(&db, "/library".into()).await.unwrap();
-    assert_eq!(changed.last_save_preset.name, "MP3");
+    set_saving(&db, |saving| saving.last_save_preset = saving.presets[1].clone()).await;
+    let changed = save_settings(&db).await.unwrap();
+    let last = &changed.last_save_preset;
+    assert_eq!(last.name, "MP3");
     assert_eq!(
-        changed.last_save_preset.codec,
+        last.codec,
         SaveCodec::Mp3 { bitrate_kbps: 320 },
         "the preset's fields come with it"
     );
+}
+
+/// An edit of the save settings reaches the save settings' live query and
+/// not the preferences', and an edit of the preferences reaches the
+/// preferences' and not the save settings'.
+#[tokio::test]
+async fn each_concern_follows_only_its_own_writes() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let mut preferences_values = subscribe_preferences(&db);
+    let mut saving_values = subscribe_save_settings(&db);
+    assert_eq!(next(&mut preferences_values).await, Preferences::default());
+    let first = tokio::time::timeout(HANG_GUARD, saving_values.next_inline())
+        .await
+        .expect("the live query delivers")
+        .expect("the store is open")
+        .unwrap();
+    assert_eq!(first, SaveSettings::default());
+
+    set_saving(&db, |saving| saving.presets[1].name = "MP3 V0".to_string()).await;
+    set(&db, |prefs| prefs.cast_enabled = true).await;
+
+    let preferences_now = next(&mut preferences_values).await;
+    assert!(preferences_now.cast_enabled, "the save settings' write did not reach the preferences");
+    let saving_now = tokio::time::timeout(HANG_GUARD, saving_values.next_inline())
+        .await
+        .expect("the live query delivers")
+        .expect("the store is open")
+        .unwrap();
+    assert_eq!(saving_now.presets[1].name, "MP3 V0");
 }

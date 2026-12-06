@@ -13,7 +13,13 @@ async fn change_settings(builder: coven::CovenBuilder, store: coven::StoreId) {
         .edit(|preferences| {
             preferences.max_concurrent_uploads = std::num::NonZeroU32::new(5).unwrap();
             preferences.replay_gain_mode = bae_preferences::ReplayGainMode::Album;
-            preferences.save_presets[0].name = "Archive".into();
+            Ok(())
+        })
+        .await
+        .unwrap();
+    bae_preferences::PreferencesRow::new(database.clone())
+        .edit_save_settings(|saving| {
+            saving.presets[0].name = "Archive".into();
             Ok(())
         })
         .await
@@ -22,12 +28,17 @@ async fn change_settings(builder: coven::CovenBuilder, store: coven::StoreId) {
 }
 
 /// The settings `handle`'s copy holds.
-async fn settings(handle: &coven::CovenHandle) -> bae_preferences::Preferences {
+async fn settings(
+    handle: &coven::CovenHandle,
+) -> (bae_preferences::Preferences, bae_preferences::SaveSettings) {
     let database = bae_store::test_devices::store_under(
         handle.clone(),
         std::sync::Arc::new(coven::SystemClock),
     );
-    bae_preferences::preferences(&database).await.unwrap()
+    (
+        bae_preferences::preferences(&database).await.unwrap(),
+        bae_preferences::save_settings(&database).await.unwrap(),
+    )
 }
 
 /// Restoring over this device's copy starts it at a new library's settings,
@@ -61,7 +72,10 @@ async fn a_restore_over_this_devices_copy_starts_at_a_new_librarys_settings() {
     .unwrap();
     assert_ne!(restored.device_id(), replaced.device);
     assert_eq!(restored.transfer_limits(), bae_app_dir::default_transfer_limits());
-    assert_eq!(settings(&restored).await, bae_preferences::Preferences::default());
+    assert_eq!(
+        settings(&restored).await,
+        (bae_preferences::Preferences::default(), bae_preferences::SaveSettings::default())
+    );
     restored.close().await.unwrap();
 }
 
@@ -94,7 +108,10 @@ fn a_reset_starts_at_a_new_librarys_settings() {
         )
         .await
         .unwrap();
-        assert_eq!(settings(&reset).await, bae_preferences::Preferences::default());
+        assert_eq!(
+            settings(&reset).await,
+            (bae_preferences::Preferences::default(), bae_preferences::SaveSettings::default())
+        );
         reset.close().await.unwrap();
     });
 }

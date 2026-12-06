@@ -38,7 +38,7 @@ internal fun openTestLibrary(
         diagnostics = FakeDiagnostics(),
         stores =
             OpenLibraryStores(
-                config = ConfigStore(BridgeFixtures.config()),
+                config = ConfigStore(BridgeFixtures.config(), BridgeFixtures.recordedStorage()),
                 syncStatus = syncStatus,
                 syncActivity = syncActivity,
                 downloads = DownloadStore(BridgeFixtures.downloadCounts(), initialUnmeteredOnly = false),
@@ -69,6 +69,7 @@ internal fun openTestLibrary(
  */
 internal fun testStartSubscriptions(handle: FakeAppHandle): SessionStartSubscriptions {
     handle.config.deliver(BridgeFixtures.config())
+    handle.recordedStorage.deliver(BridgeFixtures.recordedStorage())
     handle.downloadCounts.pulls.deliver(BridgeFixtures.downloadCounts())
     handle.unmeteredOnly.pulls.deliver(false)
     return runBlocking { SessionStartSubscriptions.start(handle) }

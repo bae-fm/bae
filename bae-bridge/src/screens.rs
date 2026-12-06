@@ -370,6 +370,28 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// How this device saves, as the Saving settings and the save panel show
+    /// it.
+    SavingSubscription:
+        LiveValues<bae_preferences::SaveSettings> => crate::types::BridgeSaving,
+    converted by |saving: bae_preferences::SaveSettings| {
+        crate::types::BridgeSaving::from_core(&saving)
+    },
+    built by saving
+}
+
+pulled_read! {
+    /// The storage the library records, as the Storage and Sync settings and
+    /// the invitations show it.
+    RecordedStorageSubscription:
+        LiveValues<bae_preferences::Storage> => crate::types::BridgeRecordedStorage,
+    converted by |storage: bae_preferences::Storage| {
+        crate::types::BridgeRecordedStorage::from_core(&storage)
+    },
+    built by recorded_storage
+}
+
+pulled_read! {
     /// One save preset as the format editor shows it, or none once the
     /// person deletes it.
     SavePresetSubscription:

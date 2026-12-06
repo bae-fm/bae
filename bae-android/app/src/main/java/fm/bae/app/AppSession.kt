@@ -192,6 +192,13 @@ class OpenLibrary internal constructor(
             )
         screenSubscriptions +=
             ScreenSubscription(
+                started.recordedStorage.rest,
+                scope,
+                onValue = stores.config::setRecordedStorage,
+                onError = { error -> messages.show(subscriptionFailed("storage", error)) },
+            )
+        screenSubscriptions +=
+            ScreenSubscription(
                 appHandle.subscribeSyncStatus().let { pulled(it::next, it::cancel) },
                 scope,
                 onValue = { value -> stores.syncStatus.apply(value, runtime.errors) },

@@ -32,7 +32,7 @@ struct FormatsSettingsTab: View {
         .sheet(item: $editingPreset) { editing in
             SavePresetSheet(
                 presetId: editing.id,
-                presets: configStore.config.savePresets,
+                presets: configStore.saving.savePresets,
                 update: replacePreset,
                 onEnded: { editingPreset = nil }
             )
@@ -42,23 +42,23 @@ struct FormatsSettingsTab: View {
     /// The extension, dot included, of the files the next save writes: those
     /// of the format last used, as the save panel starts with it.
     private var nextFileExtension: String {
-        "." + configStore.config.lastSavePreset.codec.fileExtension
+        "." + configStore.saving.lastSavePreset.codec.fileExtension
     }
 
     private var namesSection: some View {
         MacSection {
             MacFileNameField(
                 title: "File name",
-                pieces: configStore.config.filenamePieces,
-                error: configStore.config.filenamePatternError,
+                pieces: configStore.saving.filenamePieces,
+                error: configStore.saving.filenamePatternError,
                 previewSuffix: nextFileExtension,
                 setPieces: outputs.setFilenamePieces,
                 fail: { uiStore.showError($0) }
             )
             MacFileNameField(
                 title: "Folder name",
-                pieces: configStore.config.folderPieces,
-                error: configStore.config.folderPatternError,
+                pieces: configStore.saving.folderPieces,
+                error: configStore.saving.folderPatternError,
                 setPieces: outputs.setFolderPieces,
                 fail: { uiStore.showError($0) }
             )
@@ -112,11 +112,11 @@ struct FormatsSettingsTab: View {
 
     private var formatsSection: some View {
         MacSection {
-            ForEach(configStore.config.savePresets, id: \.id) { preset in
+            ForEach(configStore.saving.savePresets, id: \.id) { preset in
                 PresetRow(
                     preset: preset,
                     canDelete: bridgeSavePresetCanDelete(
-                        presets: configStore.config.savePresets
+                        presets: configStore.saving.savePresets
                     ),
                     edit: { editingPreset = EditingPreset(id: preset.id) },
                     delete: { deletePreset(id: preset.id) }
@@ -149,7 +149,7 @@ struct FormatsSettingsTab: View {
     private func addPreset() {
         set {
             let preset = try outputs.newSavePreset(
-                configStore.config.savePresets
+                configStore.saving.savePresets
             )
             if try await outputs.addSavePreset(preset) == .nameTaken {
                 throw SavePresetNameTaken(name: preset.name)

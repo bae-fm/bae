@@ -47,7 +47,11 @@ final class ShotLibrary {
     var deviceStorage = BoardSettings.storage()
     /// The library's reads; each list or page a scene shows answers here.
     /// The open library's settings.
-    let configStore = ConfigStore(config: Config(bridge: BoardConfig.homeMusic))
+    let configStore = ConfigStore(
+        config: Config(bridge: BoardConfig.homeMusic),
+        saving: BoardConfig.saving,
+        recorded: BoardConfig.recordedStorage
+    )
     /// This iPhone's library setup and removals, which the app's window
     /// gives the open library's screens as it does the welcome's.
     let iPhone = ShotWelcome(libraries: BoardLibrary.libraries)

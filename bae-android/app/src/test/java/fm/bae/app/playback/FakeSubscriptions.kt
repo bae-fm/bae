@@ -15,12 +15,13 @@ import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValues
 import uniffi.bae_bridge.BridgePlaylistList
+import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRefusedInvite
 import uniffi.bae_bridge.BridgeSyncIndicator
 import uniffi.bae_bridge.BridgeSyncStatusSnapshot
+import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.CanCreatePlaylistSubscription
 import uniffi.bae_bridge.CastPickerListsNothingSubscription
-import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
@@ -32,6 +33,7 @@ import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.PlaylistAddTargetsSubscription
 import uniffi.bae_bridge.PlaylistsSubscription
+import uniffi.bae_bridge.RecordedStorageSubscription
 import uniffi.bae_bridge.SyncIndicatorSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.SyncingSubscription
@@ -226,6 +228,25 @@ internal class FakeConfigSubscription : ConfigSubscription(NoHandle) {
     }
 
     override suspend fun next(): BridgeConfig = values.receive()
+
+    override suspend fun cancel() {
+        values.close(BridgeException.Cancelled())
+    }
+
+    override fun close() {
+        values.close(BridgeException.Cancelled())
+    }
+}
+
+/** The recorded storage: a pull waits until a test delivers or the app cancels. */
+internal class FakeRecordedStorageSubscription : RecordedStorageSubscription(NoHandle) {
+    private val values = Channel<BridgeRecordedStorage>(Channel.UNLIMITED)
+
+    fun deliver(recordedStorage: BridgeRecordedStorage) {
+        values.trySend(recordedStorage)
+    }
+
+    override suspend fun next(): BridgeRecordedStorage = values.receive()
 
     override suspend fun cancel() {
         values.close(BridgeException.Cancelled())

@@ -149,7 +149,7 @@ async fn one_filename_pattern_names_every_format() {
     // A new library names files by track number, a space, then title. Both
     // files are tagged track 1; a save numbers them by their place in the
     // release.
-    let default_pattern = manager.preferences().await.unwrap().save_filename_pattern;
+    let default_pattern = manager.save_settings().await.unwrap().filename_pattern;
     assert_eq!(default_pattern, SaveFilenamePattern::default());
     assert_eq!(manager.save_track_suggested_name(&tracks[0].id).await.unwrap(), "01 Track One");
     assert_eq!(
@@ -169,7 +169,7 @@ async fn one_filename_pattern_names_every_format() {
         NamePiece::Value(SaveFilenameValue::Title),
     ]);
     manager.set_save_filename_pattern(pattern.clone()).await.unwrap();
-    assert_eq!(manager.preferences().await.unwrap().save_filename_pattern, pattern);
+    assert_eq!(manager.save_settings().await.unwrap().filename_pattern, pattern);
     assert_eq!(manager.save_track_suggested_name(&tracks[0].id).await.unwrap(), "01 -  Track One");
     assert_eq!(
         saved_names(flac.clone(), pattern.clone()).await,
@@ -187,7 +187,7 @@ async fn one_filename_pattern_names_every_format() {
         NamePiece::Text("/".to_string()),
     ]);
     manager.set_save_filename_pattern(invalid.clone()).await.unwrap();
-    assert_eq!(manager.preferences().await.unwrap().save_filename_pattern, invalid);
+    assert_eq!(manager.save_settings().await.unwrap().filename_pattern, invalid);
     assert!(matches!(
         manager.save_track_suggested_name(&tracks[0].id).await,
         Err(bae_library::LibraryError::FilenamePattern(_))
@@ -214,5 +214,5 @@ async fn one_filename_pattern_names_every_format() {
         .set_save_filename_pattern(NamePattern::new(vec![NamePiece::Text(String::new())]))
         .await
         .expect_err("typed text of nothing is refused");
-    assert_eq!(manager.preferences().await.unwrap().save_filename_pattern, invalid);
+    assert_eq!(manager.save_settings().await.unwrap().filename_pattern, invalid);
 }

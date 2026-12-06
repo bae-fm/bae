@@ -249,68 +249,68 @@ fn a_zero_digit_must_start_ten_decimal_digits() {
     }
 }
 
-/// The preferences a new library starts with, with the default FLAC and MP3
+/// The save settings a new library starts with, with the default FLAC and MP3
 /// formats.
-fn default_preferences() -> crate::Preferences {
-    crate::Preferences::default()
+fn default_settings() -> crate::SaveSettings {
+    crate::SaveSettings::default()
 }
 
 /// Deleting the format last used makes the first format left the last used,
 /// so the next save starts there.
 #[test]
 fn deleting_the_last_used_format_makes_the_first_remaining_the_last_used() {
-    let mut prefs = default_preferences();
-    prefs.last_save_preset = "mp3".to_string();
+    let mut saving = default_settings();
+    saving.last_save_preset = saving.presets[1].clone();
 
-    prefs.delete_save_preset("mp3").unwrap();
+    saving.delete_save_preset("mp3").unwrap();
 
-    assert!(prefs.save_presets.iter().all(|preset| preset.id != "mp3"));
-    assert_eq!(prefs.last_save_preset, "flac");
+    assert!(saving.presets.iter().all(|preset| preset.id != "mp3"));
+    assert_eq!(saving.last_save_preset.id, "flac");
 }
 
 /// Deleting a format that is not the last used leaves the last used alone.
 #[test]
 fn deleting_another_format_keeps_the_last_used() {
-    let mut prefs = default_preferences();
-    prefs.last_save_preset = "flac".to_string();
+    let mut saving = default_settings();
+    saving.last_save_preset = saving.presets[0].clone();
 
-    prefs.delete_save_preset("mp3").unwrap();
+    saving.delete_save_preset("mp3").unwrap();
 
-    assert_eq!(prefs.last_save_preset, "flac");
+    assert_eq!(saving.last_save_preset.id, "flac");
 }
 
-/// The preferences refuse to delete the only format left.
+/// The save settings refuse to delete the only format left.
 #[test]
 fn the_only_format_left_is_never_deleted() {
-    let mut prefs = default_preferences();
-    prefs.delete_save_preset("mp3").unwrap();
+    let mut saving = default_settings();
+    saving.delete_save_preset("mp3").unwrap();
 
-    let err = prefs.delete_save_preset("flac").expect_err("the preferences keep the only format");
+    let err = saving.delete_save_preset("flac").expect_err("the settings keep the only format");
 
     assert!(err.to_string().contains("at least one"), "{err}");
-    assert_eq!(prefs.save_presets.len(), 1);
+    assert_eq!(saving.presets.len(), 1);
 }
 
-/// The preferences refuse to add a format, or rename one, to a name another
+/// The save settings refuse to add a format, or rename one, to a name another
 /// format has, and a format keeps its own name.
 #[test]
 fn adding_or_changing_a_format_refuses_a_name_another_format_has() {
-    let mut prefs = default_preferences();
-    let mut mp3 = prefs.save_presets[1].clone();
+    let mut saving = default_settings();
+    let mut mp3 = saving.presets[1].clone();
 
     mp3.name = "FLAC".to_string();
-    let replaced = prefs.replace_save_preset(mp3.clone());
+    let replaced = saving.replace_save_preset(mp3.clone());
     assert!(
         matches!(&replaced, Err(PreferencesError::NameTaken(name)) if name == "FLAC"),
         "{replaced:?}"
     );
-    let added = prefs.add_save_preset(SavePreset { id: "other".to_string(), ..mp3.clone() });
+    let added = saving.add_save_preset(SavePreset { id: "other".to_string(), ..mp3.clone() });
     assert!(matches!(added, Err(PreferencesError::NameTaken(_))), "{added:?}");
-    let names: Vec<_> = prefs.save_presets.iter().map(|preset| preset.name.as_str()).collect();
+    let names: Vec<_> = saving.presets.iter().map(|preset| preset.name.as_str()).collect();
     assert_eq!(names, ["FLAC", "MP3"], "the refused writes change no format");
 
     mp3.name = "MP3".to_string();
     mp3.codec = SaveCodec::Mp3 { bitrate_kbps: 192 };
-    prefs.replace_save_preset(mp3.clone()).unwrap();
-    assert_eq!(prefs.save_presets[1], mp3, "a format keeps its own name");
+    saving.replace_save_preset(mp3.clone()).unwrap();
+    assert_eq!(saving.presets[1], mp3, "a format keeps its own name");
 }

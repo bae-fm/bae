@@ -39,21 +39,22 @@ impl LibraryManager {
         target_dir: std::path::PathBuf,
         preset_id: &str,
     ) -> Result<(), LibraryError> {
-        let preferences = self.preferences().await?;
-        let preset = super::save::preset_named(&preferences, preset_id)?;
-        let preset_id = preset.id.clone();
+        let saving = self.save_settings().await?;
+        let extras = self.preferences().await?.save_extras;
+        let preset = super::save::preset_named(&saving, preset_id)?;
+        let last_used = preset.clone();
         self.enqueue_output(
             release_id,
             target_dir,
             bae_transfers::OutputKind::Save {
                 preset,
-                filename_pattern: preferences.save_filename_pattern,
-                folder_pattern: preferences.save_folder_pattern,
-                extras: preferences.save_extras,
+                filename_pattern: saving.filename_pattern,
+                folder_pattern: saving.folder_pattern,
+                extras,
             },
         )
         .await?;
-        self.set_last_save_preset(preset_id).await?;
+        self.set_last_save_preset(last_used).await?;
         Ok(())
     }
 

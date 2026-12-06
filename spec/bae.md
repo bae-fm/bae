@@ -7969,6 +7969,28 @@ outside 1 to 65535 (kept as typed), is kept on and doesn't run until nothing
 stands in its way. When the row can't be read, both servers stop and Settings
 shows why, instead of showing them off.
 
+The settings screens read three concerns, each through a live query of its
+own, so that a write to one concern reruns only the query that reads it and
+reaches only the views that show it:
+
+- The preferences read returns the `preferences` row's settings, apart from
+  the last-used format, and the library's id and folder. Every view that reads a
+  setting follows it. A change to a save format, a name pattern or the
+  recorded storage doesn't rerun it.
+- The saving read returns every save format in order, the file and folder name
+  pattern pieces, and the id of the last-used format with that format whole.
+  Settings → Save as follows it, and a save panel starts its Format menu at
+  the last-used format from it. The panel's menu then follows a read of its
+  own, which lists the formats and marks the chosen one.
+- The storage read returns the location recorded on this device, with its
+  account and folder labels, as coven's sync status row holds it, and this
+  person's access as the library records it (their provider account, or the
+  id of their S3 key). Settings → Library, Sync and the invitations follow
+  it, and a write to coven's sync status row reruns it, not the other two.
+
+Each read also has a one-shot form for a caller that needs the value once,
+which reads only the concern it uses.
+
 | Setting | Default | What it decides |
 |---|---|---|
 | `discogs_key` | none | the stored Discogs key's state: unvalidated (checked while offline), valid or rejected; the key is in the keyring |

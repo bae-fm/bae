@@ -25,8 +25,9 @@ pub use import_destination::ImportDestination;
 pub use name_pattern::{NamePattern, NamePatternError, NamePiece};
 pub use presentation::LookupCatalogSetting;
 pub use row::{
-    config, preferences, subscribe_config, subscribe_preferences, subscribe_save_choice,
-    subscribe_save_preset, PreferencesRow, SaveChoiceRow,
+    config, preferences, save_settings, storage, subscribe_config, subscribe_preferences,
+    subscribe_save_choice, subscribe_save_preset, subscribe_save_settings, subscribe_storage,
+    PreferencesRow, SaveChoiceRow,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use row::{fail_preferences_writes_for_test, plant_unknown_replay_gain_mode_for_test};
@@ -279,8 +280,8 @@ impl PreferencesError {
     }
 }
 
-/// This device's settings for the library: its `preferences` row and save
-/// presets (Appendix C), never synced, since a concurrency limit reflects one
+/// This device's settings for the library: its `preferences` row (Appendix C),
+/// never synced, since a concurrency limit reflects one
 /// machine's link and CPU and a server one machine's network.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preferences {
@@ -291,21 +292,8 @@ pub struct Preferences {
     /// How loudness normalization is applied at playback: the Loudness setting.
     /// Defaults to `Album`.
     pub replay_gain_mode: ReplayGainMode,
-    /// Configured export presets offered by release and track export.
-    pub save_presets: Vec<SavePreset>,
-    /// The one file name pattern every save names its files by, whatever the
-    /// format, stored as typed: one that can't make a name is kept, and saves
-    /// are refused until it is fixed.
-    pub save_filename_pattern: SaveFilenamePattern,
-    /// The folder name pattern a release save names its folder by, stored as
-    /// typed like the file name pattern.
-    pub save_folder_pattern: SaveFolderPattern,
     /// The cover and loudness settings every save format shares.
     pub save_extras: SaveExtras,
-    /// Id of the preset the last save, of a track or a release, used; the
-    /// one a save starts with. A required, valid preset id (config validation
-    /// keeps it non-dangling).
-    pub last_save_preset: String,
     /// Whether playback pauses between vinyl/cassette sides and CD discs.
     /// Defaults to `true`: a side break is part of how the release was made,
     /// so bae plays it unless the person turns it off.
@@ -370,11 +358,7 @@ impl Default for Preferences {
         Self {
             discogs: None,
             replay_gain_mode: ReplayGainMode::Album,
-            save_presets: default_save_presets(),
-            save_filename_pattern: SaveFilenamePattern::default(),
-            save_folder_pattern: SaveFolderPattern::default(),
             save_extras: SaveExtras::default(),
-            last_save_preset: "flac".to_string(),
             pause_between_sides: true,
             side_pause_countdown: SidePauseCountdown::Off,
             max_concurrent_uploads: default_transfer_concurrency(),
@@ -393,6 +377,40 @@ impl Default for Preferences {
     }
 }
 
+/// How this device saves: its save presets, the file and folder name patterns
+/// and the preset the last save used. The `preferences` row's other columns
+/// are [`Preferences`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveSettings {
+    /// Configured export presets offered by release and track export.
+    pub presets: Vec<SavePreset>,
+    /// The one file name pattern every save names its files by, whatever the
+    /// format, stored as typed: one that can't make a name is kept, and saves
+    /// are refused until it is fixed.
+    pub filename_pattern: SaveFilenamePattern,
+    /// The folder name pattern a release save names its folder by, stored as
+    /// typed like the file name pattern.
+    pub folder_pattern: SaveFolderPattern,
+    /// The preset the last save, of a track or a release, used: the one a
+    /// save starts with. Always one of `presets`, which the edits keep.
+    pub last_save_preset: SavePreset,
+}
+
+/// The settings a new library starts with, as the schema writes them, for
+/// tests that build settings without a library.
+#[cfg(any(test, feature = "test-utils"))]
+impl Default for SaveSettings {
+    fn default() -> Self {
+        let presets = default_save_presets();
+        Self {
+            last_save_preset: presets[0].clone(),
+            presets,
+            filename_pattern: SaveFilenamePattern::default(),
+            folder_pattern: SaveFolderPattern::default(),
+        }
+    }
+}
+
 /// This device's preferences for an open library, with the library they
 /// belong to and bae's directory for it, as the settings screens read them.
 /// Store names, device identity and storage settings are owned and read by
@@ -402,17 +420,6 @@ pub struct Config {
     pub store_id: coven::StoreId,
     pub library_path: PathBuf,
     pub prefs: Preferences,
-    /// The save preset the last save used, which `prefs` names by id. The
-    /// config query reads it by joining the presets to the preferences row.
-    pub last_save_preset: SavePreset,
-    /// The location recorded on this device, with its account and folder
-    /// labels, as coven's sync status row holds it: none while no storage is
-    /// set up.
-    pub storage: Option<coven::StorageConfig>,
-    /// This person's access as the library records it: their provider
-    /// account, or the id of their S3 key, which another of their devices
-    /// may have replaced. None until storage setup records the creator's.
-    pub storage_access: Option<coven::MemberAccess>,
 }
 
 impl Config {
@@ -420,18 +427,22 @@ impl Config {
     /// tests that build a value without a library.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn with_defaults(store_id: coven::StoreId, library_path: impl Into<PathBuf>) -> Self {
-        let prefs = Preferences::default();
-        // The defaults' last-used format is their first, FLAC.
-        let last_save_preset = prefs.save_presets[0].clone();
-        Self {
-            store_id,
-            library_path: library_path.into(),
-            prefs,
-            last_save_preset,
-            storage: None,
-            storage_access: None,
-        }
+        Self { store_id, library_path: library_path.into(), prefs: Preferences::default() }
     }
+}
+
+/// The storage the library records for this device and person, as the
+/// screens that show it read it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Storage {
+    /// The location recorded on this device, with its account and folder
+    /// labels, as coven's sync status row holds it: none while no storage is
+    /// set up.
+    pub location: Option<coven::StorageConfig>,
+    /// This person's access as the library records it: their provider
+    /// account, or the id of their S3 key, which another of their devices
+    /// may have replaced. None until storage setup records the creator's.
+    pub access: Option<coven::MemberAccess>,
 }
 
 #[cfg(test)]

@@ -32,12 +32,14 @@ class SessionStartSubscriptionsTest {
             }
         val first = BridgeFixtures.downloadCounts(queued = 1u)
         handle.config.deliver(BridgeFixtures.config())
+        handle.recordedStorage.deliver(BridgeFixtures.recordedStorage())
         handle.downloadCounts.pulls.deliver(first)
         handle.unmeteredOnly.pulls.deliver(true)
 
         val started = runBlocking { SessionStartSubscriptions.start(handle) }
 
         assertEquals(BridgeFixtures.config(), started.config.first)
+        assertEquals(BridgeFixtures.recordedStorage(), started.recordedStorage.first)
         assertEquals(first, started.downloadCounts.first)
         assertEquals(true, started.unmeteredOnly.first)
 
@@ -59,6 +61,7 @@ class SessionStartSubscriptionsTest {
         val handle = FakeAppHandle()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "disk I/O error")
         handle.config.deliver(BridgeFixtures.config())
+        handle.recordedStorage.deliver(BridgeFixtures.recordedStorage())
         handle.downloadCounts.pulls.fail(failure)
 
         val thrown =

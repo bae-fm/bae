@@ -381,41 +381,44 @@ mod conversion_roundtrip {
         assert!(!BridgeConfig::from_core(&config).save_extras.cover_file);
     }
 
-    fn defaults() -> bae_preferences::Config {
-        bae_preferences::Config::with_defaults(
-            coven::StoreId("00000000-0000-4000-8000-000000000001".parse().unwrap()),
-            "/library",
-        )
-    }
-
     #[test]
-    fn the_config_carries_the_recorded_storage_location() {
-        let mut config = defaults();
-        assert_eq!(BridgeConfig::from_core(&config).storage, None);
+    fn the_recorded_storage_carries_the_location_and_the_access() {
+        let mut storage = bae_preferences::Storage { location: None, access: None };
+        let bridge = BridgeRecordedStorage::from_core(&storage);
+        assert_eq!(bridge.location, None);
+        assert_eq!(bridge.access, None);
 
-        config.storage = Some(coven::StorageConfig::Dropbox {
+        storage.location = Some(coven::StorageConfig::Dropbox {
             location: coven::DropboxLocation::AppFolder,
             account_label: Some("Account Name".into()),
             folder_label: None,
         });
+        storage.access =
+            Some(coven::MemberAccess::S3AccessKey { access_key_id: "AKIAEXAMPLE".into() });
 
+        let bridge = BridgeRecordedStorage::from_core(&storage);
         assert!(matches!(
-            BridgeConfig::from_core(&config).storage,
+            bridge.location,
             Some(BridgeStorageLocation::Dropbox { account_label: Some(label), .. })
                 if label == "Account Name"
+        ));
+        assert!(matches!(
+            bridge.access,
+            Some(BridgeMemberAccess::S3AccessKey { access_key_id }) if access_key_id == "AKIAEXAMPLE"
         ));
     }
 
     #[test]
-    fn the_config_carries_the_folder_name_pattern_as_typed() {
-        let mut config = defaults();
-        let pattern = bae_preferences::NamePattern::new(vec![
-            bae_preferences::NamePiece::Value(bae_preferences::SaveFolderValue::Label),
-            bae_preferences::NamePiece::Text(" / ".to_string()),
-            bae_preferences::NamePiece::Value(bae_preferences::SaveFolderValue::AlbumYear),
-        ]);
-        config.prefs.save_folder_pattern = pattern;
-        let bridge = BridgeConfig::from_core(&config);
+    fn the_saving_carries_the_folder_name_pattern_as_typed() {
+        let saving = bae_preferences::SaveSettings {
+            folder_pattern: bae_preferences::NamePattern::new(vec![
+                bae_preferences::NamePiece::Value(bae_preferences::SaveFolderValue::Label),
+                bae_preferences::NamePiece::Text(" / ".to_string()),
+                bae_preferences::NamePiece::Value(bae_preferences::SaveFolderValue::AlbumYear),
+            ]),
+            ..bae_preferences::SaveSettings::default()
+        };
+        let bridge = BridgeSaving::from_core(&saving);
         assert_eq!(
             bridge.folder_pieces,
             vec![
@@ -432,9 +435,9 @@ mod conversion_roundtrip {
     }
 
     #[test]
-    fn the_config_carries_the_one_file_name_pattern_and_why_it_cant_make_a_name() {
-        let mut config = defaults();
-        let bridge = BridgeConfig::from_core(&config);
+    fn the_saving_carries_the_one_file_name_pattern_and_why_it_cant_make_a_name() {
+        let mut saving = bae_preferences::SaveSettings::default();
+        let bridge = BridgeSaving::from_core(&saving);
         assert_eq!(
             bridge.filename_pieces,
             vec![
@@ -446,14 +449,24 @@ mod conversion_roundtrip {
         assert_eq!(bridge.filename_pattern_error, None);
         assert_eq!(bridge.folder_pattern_error, None);
 
-        config.prefs.save_filename_pattern = bae_preferences::NamePattern::new(vec![
+        saving.filename_pattern = bae_preferences::NamePattern::new(vec![
             bae_preferences::NamePiece::Text(".x".to_string()),
             bae_preferences::NamePiece::Value(bae_preferences::SaveFilenameValue::Title),
         ]);
-        config.prefs.save_folder_pattern = bae_preferences::NamePattern::new(vec![]);
-        let bridge = BridgeConfig::from_core(&config);
+        saving.folder_pattern = bae_preferences::NamePattern::new(vec![]);
+        let bridge = BridgeSaving::from_core(&saving);
         assert_eq!(bridge.filename_pattern_error, Some(BridgeNamePatternError::StartsWithDot));
         assert_eq!(bridge.folder_pattern_error, Some(BridgeNamePatternError::Empty));
+    }
+
+    #[test]
+    fn the_saving_carries_the_last_used_preset_whole() {
+        let mut saving = bae_preferences::SaveSettings::default();
+        assert_eq!(BridgeSaving::from_core(&saving).last_save_preset.id, "flac");
+        saving.last_save_preset = saving.presets[1].clone();
+        let bridge = BridgeSaving::from_core(&saving);
+        assert_eq!(bridge.last_save_preset.id, "mp3");
+        assert_eq!(bridge.last_save_preset.name, "MP3");
     }
 
     #[test]

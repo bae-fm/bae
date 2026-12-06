@@ -44,6 +44,7 @@ import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgePressingFacts
 import uniffi.bae_bridge.BridgeQueueWait
+import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
@@ -51,14 +52,7 @@ import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeRevealedTrack
-import uniffi.bae_bridge.BridgeSaveBitDepth
-import uniffi.bae_bridge.BridgeSaveCodec
 import uniffi.bae_bridge.BridgeSaveExtras
-import uniffi.bae_bridge.BridgeSaveFilenamePiece
-import uniffi.bae_bridge.BridgeSaveFilenameValue
-import uniffi.bae_bridge.BridgeSaveFolderPiece
-import uniffi.bae_bridge.BridgeSaveFolderValue
-import uniffi.bae_bridge.BridgeSavePreset
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeSearchSectionCounts
 import uniffi.bae_bridge.BridgeSharing
@@ -388,12 +382,16 @@ object BridgeFixtures {
             offersOpen = true,
         )
 
+    fun recordedStorage(): BridgeRecordedStorage =
+        BridgeRecordedStorage(
+            location = BridgeStorageLocation.S3("music", "us-east-1", null, null),
+            access = BridgeMemberAccess.S3AccessKey("AKIA4EXAMPLEOLD"),
+        )
+
     fun config(libraryId: String = "lib-1"): BridgeConfig =
         BridgeConfig(
             libraryId = libraryId,
             libraryPath = "/tmp/lib",
-            storage = BridgeStorageLocation.S3("music", "us-east-1", null, null),
-            storageAccess = BridgeMemberAccess.S3AccessKey("AKIA4EXAMPLEOLD"),
             pauseBetweenSides = false,
             loudness = BridgeLoudness.ALBUM,
             sidePauseCountdown = BridgeSidePauseCountdown.OFF,
@@ -425,39 +423,11 @@ object BridgeFixtures {
             libraryFullWidth = false,
             albumHeadDetail = BridgeAlbumHeadDetail.LESS,
             askBeforeUnpinning = true,
-            savePresets =
-                listOf(
-                    BridgeSavePreset(
-                        id = "flac",
-                        name = "FLAC",
-                        codec = BridgeSaveCodec.Flac(bitDepth = BridgeSaveBitDepth.SAME_AS_SOURCE),
-                    ),
-                ),
-            filenamePieces =
-                listOf(
-                    BridgeSaveFilenamePiece.Value(BridgeSaveFilenameValue.TRACK_NUMBER),
-                    BridgeSaveFilenamePiece.Text(" "),
-                    BridgeSaveFilenamePiece.Value(BridgeSaveFilenameValue.TITLE),
-                ),
-            filenamePatternError = null,
-            folderPieces =
-                listOf(
-                    BridgeSaveFolderPiece.Value(BridgeSaveFolderValue.ARTIST),
-                    BridgeSaveFolderPiece.Text(" - "),
-                    BridgeSaveFolderPiece.Value(BridgeSaveFolderValue.ALBUM),
-                ),
-            folderPatternError = null,
             saveExtras =
                 BridgeSaveExtras(
                     embedCover = true,
                     coverFile = true,
                     loudnessTags = true,
-                ),
-            lastSavePreset =
-                BridgeSavePreset(
-                    id = "flac",
-                    name = "FLAC",
-                    codec = BridgeSaveCodec.Flac(bitDepth = BridgeSaveBitDepth.SAME_AS_SOURCE),
                 ),
             castEnabled = false,
             castTranscodeFormat = BridgeCastTranscodeFormat.MP3,

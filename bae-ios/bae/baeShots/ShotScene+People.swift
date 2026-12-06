@@ -185,9 +185,9 @@ extension ShotScene {
             refusedInvites: refusedInvites,
             adminChanges: changes
         )
-        var config = BoardConfig.homeMusic
-        config.storage = storage
-        shot.configStore.applyConfigSnapshot(config)
+        shot.configStore.applyRecordedStorageSnapshot(
+            BridgeRecordedStorage(location: storage, access: nil)
+        )
         shot.syncStatus.apply(sync)
         return shot
     }

@@ -93,12 +93,13 @@ extension ShotScene {
         typed: S3KeyReplacementSheet.Typed = S3KeyReplacementSheet.Typed()
     ) -> ShotStage {
         let library = ShotLibrary()
-        var config = BoardConfig.homeMusic
-        config.storage = location
+        var access: BridgeMemberAccess?
         if case .s3 = location {
-            config.storageAccess = .s3AccessKey(accessKeyId: keyId)
+            access = .s3AccessKey(accessKeyId: keyId)
         }
-        library.configStore.applyConfigSnapshot(config)
+        library.configStore.applyRecordedStorageSnapshot(
+            BridgeRecordedStorage(location: location, access: access)
+        )
         library.syncStatus.apply(
             BridgeSyncStatusSnapshot(
                 shown: shown,

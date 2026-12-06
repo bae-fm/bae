@@ -114,7 +114,7 @@ struct SyncScreen: View {
 
     /// The id of the S3 access key the library records for the person.
     private var accessKeyId: String? {
-        guard case .s3AccessKey(let keyId) = configStore.config.storageAccess else {
+        guard case .s3AccessKey(let keyId) = configStore.storageAccess else {
             return nil
         }
         return keyId

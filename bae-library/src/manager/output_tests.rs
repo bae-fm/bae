@@ -470,11 +470,11 @@ async fn enqueue_release_save_records_its_format_as_last_used() {
     let manager = test.library.manager();
     let release_id = insert_pinnable_release(&test).await;
     manager.set_outputs_paused(true).await.unwrap();
-    assert_eq!(manager.preferences().await.unwrap().last_save_preset, "flac");
+    assert_eq!(manager.save_settings().await.unwrap().last_save_preset.id, "flac");
 
     manager.enqueue_release_save(&release_id, temp_dir.path().join("out"), "mp3").await.unwrap();
 
-    assert_eq!(manager.preferences().await.unwrap().last_save_preset, "mp3");
+    assert_eq!(manager.save_settings().await.unwrap().last_save_preset.id, "mp3");
 }
 
 /// The export queue as its table holds it now.

@@ -138,6 +138,8 @@ extension PlaybackTimelineSubscription: PulledSubscription {}
 extension CastReceiversSubscription: PulledSubscription {}
 extension CastPickerListsNothingSubscription: PulledSubscription {}
 extension ConfigSubscription: PulledSubscription {}
+extension SavingSubscription: PulledSubscription {}
+extension RecordedStorageSubscription: PulledSubscription {}
 extension SavePresetSubscription: PulledSubscription {}
 extension SaveChoiceSubscription: PulledSubscription {}
 extension QueueStatusSubscription: PulledSubscription {}

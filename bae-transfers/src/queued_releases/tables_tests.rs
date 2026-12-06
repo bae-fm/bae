@@ -317,7 +317,7 @@ async fn an_entry_keeps_its_files_and_size_after_its_release_is_gone() {
 #[tokio::test]
 async fn an_output_keeps_its_target_and_preset() {
     let (db, _tmp) = library_of_releases().await;
-    let preset = bae_preferences::Preferences::default().save_presets.remove(0);
+    let preset = bae_preferences::SaveSettings::default().presets.remove(0);
     let save = ReleaseQueueEntry {
         release_id: RELEASE_A.to_string(),
         created_at: 9,

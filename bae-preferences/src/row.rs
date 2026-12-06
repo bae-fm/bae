@@ -1,17 +1,19 @@
 //! This device's `preferences` row and its save presets: read by what each
-//! setting decides, followed by the settings screens' live query, edited one
-//! write at a time by the setters, and carried into the copy a restore over
-//! this device's copy puts in its place.
+//! setting decides, followed by one live query for each concern the settings
+//! screens show (the preferences, how this device saves, and the recorded
+//! storage), edited one write at a time by the setters, and carried into the
+//! copy a restore over this device's copy puts in its place.
 //!
-//! Its tables are `row.sql`. The fragments here are what a composed read
-//! spreads to read them, beside the storage coven's views record, which the
-//! settings show.
+//! Its tables are `row.sql`. The fragments here are what a read spreads to
+//! read them, beside the storage coven's views record, which the settings
+//! show.
 
 use super::{
     AlbumHeadDetail, CastTranscodeFormat, Config, DiscogsValidation, IdentificationPreferences,
     ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePiece, Preferences,
     PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenameValue,
-    SaveFolderValue, SavePreset, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
+    SaveFolderValue, SavePreset, SaveSettings, SidePauseCountdown, Storage, SubsonicConfig,
+    SubsonicNetwork,
 };
 use bae_store::WriteContext;
 use bae_store::{exactly_one, statement_row, DbError, Store, WriteStatements};
@@ -47,7 +49,7 @@ coven::fragment!(
         subsonic_port: u32
     },
     r#"
-    SELECT stored.discogs_key, stored.replay_gain_mode, stored.last_save_preset,
+    SELECT stored.discogs_key, stored.replay_gain_mode,
         stored.save_embed_cover, stored.save_cover_file, stored.save_loudness_tags,
         stored.pause_between_sides, stored.side_pause_countdown_seconds,
         stored.max_concurrent_uploads, stored.max_concurrent_downloads,
@@ -131,35 +133,41 @@ coven::fragment!(
 "#
 );
 
-// This device's preferences: the `preferences` row, every save preset and the
-// name patterns' pieces, in one row.
+// How this device saves: every save preset, the name patterns' pieces and the
+// preset the last save used.
 coven::fragment!(
-    PreferenceRows,
+    StoredSaveSettings,
     r#"
-    SELECT stored.*, presets.*, patterns.*
-    FROM @crate::row::StoredPreferences AS stored
-    JOIN @crate::row::StoredSavePresets AS presets ON 1
+    SELECT presets.*, patterns.*, last_used.*
+    FROM @crate::row::StoredSavePresets AS presets
     JOIN @crate::row::StoredNamePatterns AS patterns ON 1
+    JOIN @crate::row::SavePresetsAmong(wanted: (
+        SELECT stored.last_save_preset AS id FROM preferences AS stored)) AS last_used ON 1
 "#
 );
 
+// The `preferences` row's settings, the ones every view reads.
 coven::read!(
     writer PreferencesRead,
     r#"
-    SELECT preferences.* FROM @crate::row::PreferenceRows AS preferences
+    SELECT preferences.* FROM @crate::row::StoredPreferences AS preferences
 "#
 );
 
-// What the settings screens show: this device's preferences, the preset the
-// last save used, and the storage coven's views record.
+// How this device saves, which the Saving settings and the save panel show.
 coven::read!(
-    writer SettingsRead,
+    writer SaveSettingsRead,
     r#"
-    SELECT preferences.*, last_saved.*, recorded.*
-    FROM @crate::row::PreferenceRows AS preferences
-    JOIN @crate::row::SavePresetsAmong(wanted: (
-        SELECT held.last_save_preset AS id FROM preferences AS held)) AS last_saved ON 1
-    JOIN @crate::row::RecordedStorage AS recorded ON 1
+    SELECT saving.* FROM @crate::row::StoredSaveSettings AS saving
+"#
+);
+
+// The storage coven's views record, which the Storage settings and what
+// depends on storage show.
+coven::read!(
+    writer StorageRead,
+    r#"
+    SELECT recorded.* FROM @crate::row::RecordedStorage AS recorded
 "#
 );
 
@@ -184,6 +192,8 @@ coven::read!(
     FROM @crate::row::StoredSavePresets AS presets
 "#
 );
+
+coven::write!(SetLastSavePreset(id: &'p str), r#"UPDATE preferences SET last_save_preset = :id"#);
 
 coven::write!(DeleteSavePresets, r#"DELETE FROM save_preset"#);
 
@@ -221,7 +231,6 @@ coven::write!(
     UpdatePreferences(
         discogs_key: Option<&'static str>,
         replay_gain_mode: &'static str,
-        last_save_preset: &'p str,
         save_embed_cover: bool,
         save_cover_file: bool,
         save_loudness_tags: bool,
@@ -251,7 +260,7 @@ coven::write!(
     r#"
     UPDATE preferences
     SET discogs_key = :discogs_key, replay_gain_mode = :replay_gain_mode,
-        last_save_preset = :last_save_preset, save_embed_cover = :save_embed_cover,
+        save_embed_cover = :save_embed_cover,
         save_cover_file = :save_cover_file, save_loudness_tags = :save_loudness_tags,
         pause_between_sides = :pause_between_sides,
         side_pause_countdown_seconds = :side_pause_countdown_seconds,
@@ -275,16 +284,22 @@ pub async fn preferences(store: &Store) -> Result<Preferences, DbError> {
     store.read(|sql| preferences_on(&sql)).await
 }
 
+/// How this device saves.
+pub async fn save_settings(store: &Store) -> Result<SaveSettings, DbError> {
+    store.read(|sql| save_settings_on(&sql)).await
+}
+
+/// The storage the library records for this device and person.
+pub async fn storage(store: &Store) -> Result<Storage, DbError> {
+    store.read(|sql| storage_of(statement_row(&sql, &StorageReadParams {})?.recorded)).await
+}
+
 /// This device's preferences for the library `store` holds, kept in
-/// `library_path`, with the save preset the last save used, as the settings
-/// screens read them.
+/// `library_path`, as the settings screens read them.
 pub async fn config(store: &Store, library_path: PathBuf) -> Result<Config, DbError> {
     let store_id = store.store_id();
-    store
-        .read(move |sql| {
-            config_of(statement_row(&sql, &SettingsReadParams {})?, store_id, library_path)
-        })
-        .await
+    let prefs = preferences(store).await?;
+    Ok(Config { store_id, library_path, prefs })
 }
 
 /// Follow [`config`]: the first value at once, then one after each write
@@ -294,31 +309,12 @@ pub fn subscribe_config(
     library_path: PathBuf,
 ) -> coven::LiveQuery<Config, bae_store::DbError> {
     let store_id = store.store_id();
-    store
-        .subscribe_row(SettingsReadParams {})
-        .process(move |row| config_of(row, store_id, library_path.clone()))
-}
-
-/// The library's config as its settings row holds it.
-fn config_of(
-    row: SettingsReadRow,
-    store_id: coven::StoreId,
-    library_path: PathBuf,
-) -> Result<Config, DbError> {
-    let SettingsReadRow { preferences, last_saved, recorded } = row;
-    let storage_access =
-        coven::MemberAccess::from_columns(recorded.account, recorded.access_key_id)
-            .map_err(|error| DbError::unreadable("this person's access to storage", error))?;
-    let prefs = preferences_of(preferences)?;
-    let last_save_preset = one_save_preset(last_saved)?
-        .ok_or_else(|| invalid("last_save_preset", &prefs.last_save_preset))?;
-    Ok(Config {
-        store_id,
-        library_path,
-        prefs,
-        last_save_preset,
-        storage: recorded.location,
-        storage_access,
+    store.subscribe_row(PreferencesReadParams {}).process(move |row| {
+        Ok(Config {
+            store_id,
+            library_path: library_path.clone(),
+            prefs: preferences_of(row.preferences)?,
+        })
     })
 }
 
@@ -326,6 +322,27 @@ fn config_of(
 /// after each write that changes them.
 pub fn subscribe_preferences(store: &Store) -> coven::LiveQuery<Preferences, bae_store::DbError> {
     store.subscribe_row(PreferencesReadParams {}).process(|row| preferences_of(row.preferences))
+}
+
+/// Follow how this device saves: the first value at once, then one after
+/// each write that changes it.
+pub fn subscribe_save_settings(
+    store: &Store,
+) -> coven::LiveQuery<SaveSettings, bae_store::DbError> {
+    store.subscribe_row(SaveSettingsReadParams {}).process(|row| save_settings_of(row.saving))
+}
+
+/// Follow the recorded storage: the first value at once, then one after each
+/// write that changes it.
+pub fn subscribe_storage(store: &Store) -> coven::LiveQuery<Storage, bae_store::DbError> {
+    store.subscribe_row(StorageReadParams {}).process(|row| storage_of(row.recorded))
+}
+
+/// The recorded storage as [`RecordedStorage`] holds it.
+fn storage_of(recorded: RecordedStorage) -> Result<Storage, DbError> {
+    let access = coven::MemberAccess::from_columns(recorded.account, recorded.access_key_id)
+        .map_err(|error| DbError::unreadable("this person's access to storage", error))?;
+    Ok(Storage { location: recorded.location, access })
 }
 
 /// Follow the save preset `id`: the first value at once, then one after each
@@ -405,19 +422,52 @@ impl PreferencesRow {
             })
             .await?
     }
+
+    /// Edit how this device saves in one write, as [`Self::edit`] edits the
+    /// preferences.
+    pub async fn edit_save_settings(
+        &self,
+        edit: impl FnOnce(&mut SaveSettings) -> Result<(), PreferencesError> + Send + 'static,
+    ) -> Result<(), PreferencesError> {
+        self.store
+            .call(move |sql| {
+                let stored = save_settings_on(sql)?;
+                let mut edited = stored.clone();
+                if let Err(refused) = edit(&mut edited) {
+                    return Ok(Err(refused));
+                }
+                write_save_settings_on(sql, &stored, &edited)?;
+                Ok(Ok(()))
+            })
+            .await?
+    }
 }
 
 fn preferences_on(sql: &impl bae_store::WriterRead) -> Result<Preferences, DbError> {
     preferences_of(statement_row(sql, &PreferencesReadParams {})?.preferences)
 }
 
-/// This device's preferences as [`PreferenceRows`] holds them.
-fn preferences_of(rows: PreferenceRows) -> Result<Preferences, DbError> {
-    let PreferenceRows { stored, presets, patterns } = rows;
-    let save_presets =
+fn save_settings_on(sql: &impl bae_store::WriterRead) -> Result<SaveSettings, DbError> {
+    save_settings_of(statement_row(sql, &SaveSettingsReadParams {})?.saving)
+}
+
+/// How this device saves as [`StoredSaveSettings`] holds it.
+fn save_settings_of(rows: StoredSaveSettings) -> Result<SaveSettings, DbError> {
+    let StoredSaveSettings { presets, patterns, last_used } = rows;
+    let last_save_preset = one_save_preset(last_used)?
+        .ok_or_else(|| invalid("last_save_preset", "a preset that no longer exists"))?;
+    let presets =
         presets.every.save_presets.into_iter().map(save_preset_of).collect::<Result<_, _>>()?;
-    let save_filename_pattern = pattern_of(patterns.filename_tokens)?;
-    let save_folder_pattern = pattern_of(patterns.folder_tokens)?;
+    Ok(SaveSettings {
+        presets,
+        filename_pattern: pattern_of(patterns.filename_tokens)?,
+        folder_pattern: pattern_of(patterns.folder_tokens)?,
+        last_save_preset,
+    })
+}
+
+/// This device's preferences as [`StoredPreferences`] holds them.
+fn preferences_of(stored: StoredPreferences) -> Result<Preferences, DbError> {
     let subsonic_network =
         match (stored.subsonic_network.as_str(), stored.subsonic_network_interface) {
             ("this_machine", None) => SubsonicNetwork::ThisMachine,
@@ -428,10 +478,6 @@ fn preferences_of(rows: PreferenceRows) -> Result<Preferences, DbError> {
     Ok(Preferences {
         discogs: stored.discogs_key,
         replay_gain_mode: stored.replay_gain_mode,
-        save_presets,
-        save_filename_pattern,
-        save_folder_pattern,
-        last_save_preset: stored.last_save_preset,
         save_extras: SaveExtras {
             embed_cover: stored.save_embed_cover,
             cover_file: stored.save_cover_file,
@@ -505,9 +551,7 @@ fn bit_depth_column(bit_depth: SaveBitDepth) -> &'static str {
     }
 }
 
-/// Write what `edited` changed of `stored`: the row's columns, the
-/// presets whole when any of them changed, and the filename pattern whole
-/// when it changed.
+/// Write what `edited` changed of `stored`: the row's columns.
 fn write_preferences_on(
     sql: &WriteContext<'_>,
     stored: &Preferences,
@@ -516,40 +560,9 @@ fn write_preferences_on(
     if edited == stored {
         return Ok(());
     }
-    if edited.save_presets != stored.save_presets {
-        sql.run(&DeleteSavePresetsParams {})?;
-        for (position, preset) in edited.save_presets.iter().enumerate() {
-            let (codec, bit_depth, bitrate_kbps) = match preset.codec {
-                SaveCodec::Flac { bit_depth } => ("flac", Some(bit_depth_column(bit_depth)), None),
-                SaveCodec::Wav { bit_depth } => ("wav", Some(bit_depth_column(bit_depth)), None),
-                SaveCodec::Aiff { bit_depth } => ("aiff", Some(bit_depth_column(bit_depth)), None),
-                SaveCodec::Mp3 { bitrate_kbps } => ("mp3", None, Some(bitrate_kbps)),
-                SaveCodec::Aac { bitrate_kbps } => ("aac", None, Some(bitrate_kbps)),
-                SaveCodec::OpusOgg { bitrate_kbps } => ("opus_ogg", None, Some(bitrate_kbps)),
-            };
-            sql.run(&InsertSavePresetParams {
-                id: &preset.id,
-                position: position as i64,
-                name: &preset.name,
-                codec,
-                bit_depth,
-                bitrate_kbps,
-            })?;
-        }
-    }
-    if edited.save_filename_pattern != stored.save_filename_pattern {
-        write_pattern(sql, &edited.save_filename_pattern)?;
-    }
-    if edited.save_folder_pattern != stored.save_folder_pattern {
-        write_pattern(sql, &edited.save_folder_pattern)?;
-    }
     let Preferences {
         discogs,
         replay_gain_mode,
-        save_presets: _,
-        save_filename_pattern: _,
-        save_folder_pattern: _,
-        last_save_preset,
         save_extras,
         pause_between_sides,
         side_pause_countdown,
@@ -577,7 +590,6 @@ fn write_preferences_on(
             ReplayGainMode::Track => "track",
             ReplayGainMode::Album => "album",
         },
-        last_save_preset,
         save_embed_cover: save_extras.embed_cover,
         save_cover_file: save_extras.cover_file,
         save_loudness_tags: save_extras.loudness_tags,
@@ -622,6 +634,47 @@ fn write_preferences_on(
             SubsonicNetwork::ThisMachine | SubsonicNetwork::Every => None,
         },
     })?;
+    Ok(())
+}
+
+/// Write what `edited` changed of `stored`: the presets whole when any of
+/// them changed, each name pattern whole when it changed, and the last used
+/// preset.
+fn write_save_settings_on(
+    sql: &WriteContext<'_>,
+    stored: &SaveSettings,
+    edited: &SaveSettings,
+) -> rusqlite::Result<()> {
+    if edited.presets != stored.presets {
+        sql.run(&DeleteSavePresetsParams {})?;
+        for (position, preset) in edited.presets.iter().enumerate() {
+            let (codec, bit_depth, bitrate_kbps) = match preset.codec {
+                SaveCodec::Flac { bit_depth } => ("flac", Some(bit_depth_column(bit_depth)), None),
+                SaveCodec::Wav { bit_depth } => ("wav", Some(bit_depth_column(bit_depth)), None),
+                SaveCodec::Aiff { bit_depth } => ("aiff", Some(bit_depth_column(bit_depth)), None),
+                SaveCodec::Mp3 { bitrate_kbps } => ("mp3", None, Some(bitrate_kbps)),
+                SaveCodec::Aac { bitrate_kbps } => ("aac", None, Some(bitrate_kbps)),
+                SaveCodec::OpusOgg { bitrate_kbps } => ("opus_ogg", None, Some(bitrate_kbps)),
+            };
+            sql.run(&InsertSavePresetParams {
+                id: &preset.id,
+                position: position as i64,
+                name: &preset.name,
+                codec,
+                bit_depth,
+                bitrate_kbps,
+            })?;
+        }
+    }
+    if edited.filename_pattern != stored.filename_pattern {
+        write_pattern(sql, &edited.filename_pattern)?;
+    }
+    if edited.folder_pattern != stored.folder_pattern {
+        write_pattern(sql, &edited.folder_pattern)?;
+    }
+    if edited.last_save_preset.id != stored.last_save_preset.id {
+        sql.run(&SetLastSavePresetParams { id: &edited.last_save_preset.id })?;
+    }
     Ok(())
 }
 

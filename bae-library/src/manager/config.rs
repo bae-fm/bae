@@ -45,6 +45,46 @@ impl LibraryManager {
         self.preferences.edit(edit).await
     }
 
+    /// Edit how this device saves in one write, as [`Self::update_preferences`]
+    /// edits the preferences.
+    pub(super) async fn update_save_settings(
+        &self,
+        edit: impl FnOnce(
+                &mut bae_preferences::SaveSettings,
+            ) -> Result<(), bae_preferences::PreferencesError>
+            + Send
+            + 'static,
+    ) -> Result<(), bae_preferences::PreferencesError> {
+        self.preferences.edit_save_settings(edit).await
+    }
+
+    /// How this device saves, as stored now.
+    pub async fn save_settings(&self) -> Result<bae_preferences::SaveSettings, bae_store::DbError> {
+        bae_preferences::save_settings(&self.store).await
+    }
+
+    /// The storage the library records for this device and person, as stored
+    /// now.
+    pub async fn storage(&self) -> Result<bae_preferences::Storage, bae_store::DbError> {
+        bae_preferences::storage(&self.store).await
+    }
+
+    /// How this device saves: the first value at once, then one after each
+    /// write that changes it, until the surface cancels or the library
+    /// closes.
+    pub fn subscribe_save_settings(
+        &self,
+    ) -> bae_store::live_query::LiveValues<bae_preferences::SaveSettings> {
+        self.values_until_closed(bae_preferences::subscribe_save_settings(&self.store))
+    }
+
+    /// The recorded storage: the first value at once, then one after each
+    /// write that changes it, until the surface cancels or the library
+    /// closes.
+    pub fn subscribe_storage(&self) -> bae_store::live_query::LiveValues<bae_preferences::Storage> {
+        self.values_until_closed(bae_preferences::subscribe_storage(&self.store))
+    }
+
     /// This device's preferences for the library, as stored now.
     pub async fn preferences(&self) -> Result<bae_preferences::Preferences, bae_store::DbError> {
         bae_preferences::preferences(&self.store).await
@@ -301,34 +341,34 @@ impl LibraryManager {
     pub async fn save_presets(
         &self,
     ) -> Result<Vec<bae_preferences::SavePreset>, bae_store::DbError> {
-        Ok(self.preferences().await?.save_presets)
+        Ok(self.save_settings().await?.presets)
     }
 
     /// Add `preset` after the other save presets, as
-    /// [`bae_preferences::Preferences::add_save_preset`] allows.
+    /// [`bae_preferences::SaveSettings::add_save_preset`] allows.
     pub async fn add_save_preset(
         &self,
         preset: bae_preferences::SavePreset,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.update_preferences(move |prefs| prefs.add_save_preset(preset)).await
+        self.update_save_settings(move |saving| saving.add_save_preset(preset)).await
     }
 
     /// Replace the save preset with `preset`'s id by `preset`, as
-    /// [`bae_preferences::Preferences::replace_save_preset`] allows.
+    /// [`bae_preferences::SaveSettings::replace_save_preset`] allows.
     pub async fn replace_save_preset(
         &self,
         preset: bae_preferences::SavePreset,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.update_preferences(move |prefs| prefs.replace_save_preset(preset)).await
+        self.update_save_settings(move |saving| saving.replace_save_preset(preset)).await
     }
 
     /// Delete the save preset `id`, as
-    /// [`bae_preferences::Preferences::delete_save_preset`] allows.
+    /// [`bae_preferences::SaveSettings::delete_save_preset`] allows.
     pub async fn delete_save_preset(
         &self,
         id: String,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.update_preferences(move |prefs| prefs.delete_save_preset(&id)).await
+        self.update_save_settings(move |saving| saving.delete_save_preset(&id)).await
     }
 
     /// Set the one file name pattern every save names its files by, whatever
@@ -340,8 +380,8 @@ impl LibraryManager {
         pattern: bae_preferences::SaveFilenamePattern,
     ) -> Result<(), bae_preferences::PreferencesError> {
         Self::refuse_empty_text(&pattern)?;
-        self.update_preferences(move |prefs| {
-            prefs.save_filename_pattern = pattern;
+        self.update_save_settings(move |saving| {
+            saving.filename_pattern = pattern;
             Ok(())
         })
         .await
@@ -354,8 +394,8 @@ impl LibraryManager {
         pattern: bae_preferences::SaveFolderPattern,
     ) -> Result<(), bae_preferences::PreferencesError> {
         Self::refuse_empty_text(&pattern)?;
-        self.update_preferences(move |prefs| {
-            prefs.save_folder_pattern = pattern;
+        self.update_save_settings(move |saving| {
+            saving.folder_pattern = pattern;
             Ok(())
         })
         .await
@@ -408,35 +448,20 @@ impl LibraryManager {
         .await
     }
 
-    /// Record `preset_id` as the format the last save used, which the next
-    /// save starts with.
+    /// Record `preset`, one of the stored presets, as the format the last
+    /// save used, which the next save starts with. The schema refuses a
+    /// preset no stored preset has the id of, so the last-used format is
+    /// never dangling.
     #[cfg(desktop)]
     pub(crate) async fn set_last_save_preset(
         &self,
-        preset_id: String,
+        preset: bae_preferences::SavePreset,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.update_preferences(move |prefs| {
-            Self::validate_last_save_preset(&preset_id, &prefs.save_presets)?;
-            prefs.last_save_preset = preset_id;
+        self.update_save_settings(move |saving| {
+            saving.last_save_preset = preset;
             Ok(())
         })
         .await
-    }
-
-    /// The last-used format must name a preset that exists, so it is never
-    /// dangling.
-    #[cfg(desktop)]
-    fn validate_last_save_preset(
-        preset_id: &str,
-        presets: &[bae_preferences::SavePreset],
-    ) -> Result<(), bae_preferences::PreferencesError> {
-        if presets.iter().any(|preset| preset.id == *preset_id) {
-            Ok(())
-        } else {
-            Err(bae_preferences::PreferencesError::Invalid(format!(
-                "unknown export preset {preset_id}"
-            )))
-        }
     }
 
     /// Set the local MCP server config. Port 0 means "ask the OS for any port",

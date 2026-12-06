@@ -5,6 +5,8 @@ private let logger = Logger.bae("LibrarySessionOpener")
 
 public protocol LibrarySessionHandle: AnyObject, Sendable {
     func getConfig() async throws -> BridgeConfig
+    func getSaving() async throws -> BridgeSaving
+    func getRecordedStorage() async throws -> BridgeRecordedStorage
     func getUploadsPaused() async throws -> Bool
     func closeLibrary(closing: BridgeLibraryClosing?) throws
 }
@@ -13,18 +15,33 @@ extension AppHandle: LibrarySessionHandle {}
 
 public struct LibrarySessionSeed: Sendable {
     public let uploadsPaused: Bool
+    /// How the library saves, which the saving store starts with.
+    public let saving: BridgeSaving
+    /// The storage the library records, which the recorded-storage store
+    /// starts with.
+    public let recordedStorage: BridgeRecordedStorage
 
     public init(
-        uploadsPaused: Bool
+        uploadsPaused: Bool,
+        saving: BridgeSaving,
+        recordedStorage: BridgeRecordedStorage
     ) {
         self.uploadsPaused = uploadsPaused
+        self.saving = saving
+        self.recordedStorage = recordedStorage
     }
 
     static func read(from handle: some LibrarySessionHandle) async throws
         -> Self
     {
         let uploadsPaused = try await handle.getUploadsPaused()
-        return Self(uploadsPaused: uploadsPaused)
+        let saving = try await handle.getSaving()
+        let recordedStorage = try await handle.getRecordedStorage()
+        return Self(
+            uploadsPaused: uploadsPaused,
+            saving: saving,
+            recordedStorage: recordedStorage
+        )
     }
 }
 

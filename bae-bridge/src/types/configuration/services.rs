@@ -4,13 +4,6 @@ use super::super::*;
 pub struct BridgeConfig {
     pub library_id: String,
     pub library_path: String,
-    /// Where the library is stored, with its account and folder labels, as
-    /// coven records it. None while no storage is set up.
-    pub storage: Option<BridgeStorageLocation>,
-    /// This person's access as the library records it: their provider
-    /// account, or the id of their S3 key, which another of their devices
-    /// may have replaced. The Sync page of an S3 library shows the key's id.
-    pub storage_access: Option<BridgeMemberAccess>,
     pub pause_between_sides: bool,
     /// How playback evens out loudness on this device: off, per track or per
     /// album. Per device, a column of this device's `preferences` row; the
@@ -67,24 +60,8 @@ pub struct BridgeConfig {
     /// device. Per device; Settings turns it back on after the dialog's
     /// "Don't show this again" turned it off.
     pub ask_before_unpinning: bool,
-    /// Configured export presets offered by release and track export.
-    pub save_presets: Vec<BridgeSavePreset>,
-    /// The one file name pattern every save names its files by, whatever the
-    /// format, as typed.
-    pub filename_pieces: Vec<BridgeSaveFilenamePiece>,
-    /// Why the file name pattern can't make a name, when it can't; saves are
-    /// refused until it is fixed.
-    pub filename_pattern_error: Option<BridgeNamePatternError>,
-    /// The folder name pattern a release save names its folder by, as typed.
-    pub folder_pieces: Vec<BridgeSaveFolderPiece>,
-    /// Why the folder name pattern can't make a name, when it can't.
-    pub folder_pattern_error: Option<BridgeNamePatternError>,
     /// The cover and loudness settings every save format shares.
     pub save_extras: BridgeSaveExtras,
-    /// The preset that the last track or release save used, which the next
-    /// save starts with. Core reads it by joining the presets to this
-    /// device's preferences row.
-    pub last_save_preset: BridgeSavePreset,
     /// Whether casting to a network receiver is available. Off unless the user
     /// turns it on; while off, core runs no discovery and refuses to start a
     /// session, and the UI hides its Cast control.
@@ -101,6 +78,41 @@ pub struct BridgeConfig {
     /// is_usable`; the UI reads this flag rather than re-deriving it from the
     /// status.
     pub discogs_usable: bool,
+}
+
+/// How this device saves, as the Saving settings and the save panel show it.
+/// One live read of its own, apart from [`BridgeConfig`].
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeSaving {
+    /// Configured export presets offered by release and track export.
+    pub save_presets: Vec<BridgeSavePreset>,
+    /// The one file name pattern every save names its files by, whatever the
+    /// format, as typed.
+    pub filename_pieces: Vec<BridgeSaveFilenamePiece>,
+    /// Why the file name pattern can't make a name, when it can't; saves are
+    /// refused until it is fixed.
+    pub filename_pattern_error: Option<BridgeNamePatternError>,
+    /// The folder name pattern a release save names its folder by, as typed.
+    pub folder_pieces: Vec<BridgeSaveFolderPiece>,
+    /// Why the folder name pattern can't make a name, when it can't.
+    pub folder_pattern_error: Option<BridgeNamePatternError>,
+    /// The preset that the last track or release save used, which the next
+    /// save starts with.
+    pub last_save_preset: BridgeSavePreset,
+}
+
+/// The storage the library records, as the Storage and Sync settings and the
+/// invitations show it. One live read of its own, apart from
+/// [`BridgeConfig`].
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeRecordedStorage {
+    /// Where the library is stored, with its account and folder labels, as
+    /// coven records it. None while no storage is set up.
+    pub location: Option<BridgeStorageLocation>,
+    /// This person's access as the library records it: their provider
+    /// account, or the id of their S3 key, which another of their devices
+    /// may have replaced. The Sync page of an S3 library shows the key's id.
+    pub access: Option<BridgeMemberAccess>,
 }
 
 /// How long a side or disc pause waits before the next side starts on its

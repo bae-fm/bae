@@ -759,8 +759,6 @@ extension PreviewData {
                 bridge: BridgeConfig(
                     libraryId: "lib-preview",
                     libraryPath: "/preview",
-                    storage: storage,
-                    storageAccess: storageAccess,
                     pauseBetweenSides: pauseBetweenSides,
                     loudness: .album,
                     sidePauseCountdown: .off,
@@ -779,15 +777,7 @@ extension PreviewData {
                     libraryFullWidth: libraryFullWidth,
                     albumHeadDetail: albumHeadDetail,
                     askBeforeUnpinning: true,
-                    savePresets: savePresets,
-                    filenamePieces: filenamePieces,
-                    filenamePatternError: filenamePatternError,
-                    folderPieces: folderPieces,
-                    folderPatternError: folderPatternError,
                     saveExtras: PreviewData.saveExtras,
-                    // Core's new library uses the first format, so the
-                    // preview does too unless a fixture passes another.
-                    lastSavePreset: lastSavePreset ?? savePresets[0],
                     castEnabled: castEnabled,
                     castTranscodeFormat: .mp3,
                     mcp: BridgeMcpConfig(enabled: mcpEnabled, port: 47777),
@@ -801,6 +791,20 @@ extension PreviewData {
                     discogsUsable: tokenStatus == .valid
                         || tokenStatus == .unvalidated
                 )
+            ),
+            saving: BridgeSaving(
+                savePresets: savePresets,
+                filenamePieces: filenamePieces,
+                filenamePatternError: filenamePatternError,
+                folderPieces: folderPieces,
+                folderPatternError: folderPatternError,
+                // Core's new library uses the first format, so the
+                // preview does too unless a fixture passes another.
+                lastSavePreset: lastSavePreset ?? savePresets[0]
+            ),
+            recorded: BridgeRecordedStorage(
+                location: storage,
+                access: storageAccess
             )
         )
     }

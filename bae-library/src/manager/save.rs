@@ -12,13 +12,13 @@ use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
 
-/// The save preset of `preferences` that `preset_id` names.
+/// The save preset of `saving` that `preset_id` names.
 pub(super) fn preset_named(
-    preferences: &bae_preferences::Preferences,
+    saving: &bae_preferences::SaveSettings,
     preset_id: &str,
 ) -> Result<bae_preferences::SavePreset, LibraryError> {
-    preferences
-        .save_presets
+    saving
+        .presets
         .iter()
         .find(|preset| preset.id == preset_id)
         .cloned()
@@ -104,7 +104,7 @@ impl LibraryManager {
     /// audio and no cover — only the database — so seeding a save panel never
     /// touches a whole file or the cloud.
     pub async fn save_track_suggested_name(&self, track_id: &str) -> Result<String, LibraryError> {
-        let pattern = self.preferences().await?.save_filename_pattern;
+        let pattern = self.save_settings().await?.filename_pattern;
         let resolved = ResolvedSaveTags::of(self.records.track_tags(track_id).await?);
         let stem = crate::save::render_save_filename(&pattern, &resolved)
             .map_err(LibraryError::FilenamePattern)?;
@@ -129,11 +129,11 @@ impl LibraryManager {
         output_path: &Path,
         preset_id: &str,
     ) -> Result<(), LibraryError> {
-        let preferences = self.preferences().await?;
-        let preset = preset_named(&preferences, preset_id)?;
-        self.set_last_save_preset(preset.id.clone()).await?;
+        let saving = self.save_settings().await?;
+        let preset = preset_named(&saving, preset_id)?;
+        self.set_last_save_preset(preset.clone()).await?;
         let read = self.records.track_for_save(track_id).await?;
-        let extras = preferences.save_extras;
+        let extras = self.preferences().await?.save_extras;
         let cover = self.save_cover_image(&read.track.audio.release_id, extras.embed_cover).await?;
         let plan = Self::save_track_plan(
             read.track,

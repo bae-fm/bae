@@ -246,6 +246,10 @@ private final class FakeHandle: LibrarySessionHandle, @unchecked Sendable {
     var didClose: Bool { closeFlag.isSet }
 
     func getConfig() async throws -> BridgeConfig { config }
+    func getSaving() async throws -> BridgeSaving { .test }
+    func getRecordedStorage() async throws -> BridgeRecordedStorage {
+        .test()
+    }
     func getUploadsPaused() async throws -> Bool {
         try outbox.get()
     }

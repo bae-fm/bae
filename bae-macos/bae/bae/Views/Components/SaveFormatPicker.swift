@@ -41,7 +41,7 @@ final class SaveFormatPicker: NSObject {
     /// The format the panel saves with, as the pop-up draws it.
     var selectedChoice: SaveFormatChoice { choices[chosenIndex] }
 
-    /// Starts with the last used format alone, as config holds it, until the
+    /// Starts with the last used format alone, as the saving read holds it, until the
     /// read answers with every format.
     init(
         configStore: ConfigStore,
@@ -50,7 +50,7 @@ final class SaveFormatPicker: NSObject {
         openFormats: @escaping @MainActor () -> Void,
         onChange: @escaping @MainActor (SaveFormatChoice) -> Void
     ) {
-        let last = configStore.config.lastSavePreset
+        let last = configStore.saving.lastSavePreset
         self.openFormats = openFormats
         self.onChange = onChange
         choices = SaveFormatChoice.choices(presets: [last])
