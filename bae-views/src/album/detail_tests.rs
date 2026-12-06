@@ -4,7 +4,6 @@
 //! one, that the track list reveals the requested track, and that each read
 //! returns no album after the test deletes the album.
 
-use super::*;
 use crate::album_detail::AlbumDetailRequest;
 use bae_records::test_fixtures::live_query::*;
 use bae_records::test_fixtures::*;
