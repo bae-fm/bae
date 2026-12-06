@@ -14,10 +14,9 @@ import Testing
 ///
 /// Spec, §2.1, *How the album grid moves*: "When the person resizes the
 /// window, the grid changes its columns as the width crosses each column's
-/// threshold. [...] the card or detail the grid holds stays at the top of the
-/// view, as far as the content allows, so that a width that crosses back puts
-/// the same card or detail at the top again." The grid holds the slot on top
-/// where it stands on screen, as every change of its rows does.
+/// threshold. [...] the card or detail the grid holds on top stays where it
+/// stands on screen, as far as the content allows, so that a width that
+/// crosses back puts the same card or detail in the same place again."
 @MainActor
 @Suite("MacAlbumGrid across a column change", .serialized)
 struct AlbumGridResizeTests {

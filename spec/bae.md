@@ -529,9 +529,9 @@ album's card where it stands on screen.
 When the person resizes the window, the grid changes its columns as the width
 crosses each column's threshold. Every card moves from where it stands to its
 place in the new columns on the detail's spring, which cards crossing one
-another on the way may show, and the card or detail the grid holds stays at the
-top of the view, as far as the content allows, so that a width that crosses back
-puts the same card or detail at the top again. Cards that enter or leave the
+another on the way may show, and the card or detail the grid holds on top stays
+where it stands on screen, as far as the content allows, so that a width that
+crosses back puts the same card or detail in the same place again. Cards that enter or leave the
 view slide in or out the same way. When the width crosses another threshold
 while the cards still move, they move on from where they stand. The grid lays
 its columns out in the width its scroll bar leaves: when macOS shows scroll bars
