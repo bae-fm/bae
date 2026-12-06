@@ -5,17 +5,27 @@ extension View {
     /// `HeaderCollapse`. Apply directly to the `ScrollView` or `List` being
     /// observed. No-op when no `HeaderCollapse` is in the environment (shots,
     /// contexts without a collapsing header).
-    func reportsHeaderScroll() -> some View {
-        modifier(HeaderScrollReporter())
+    ///
+    /// With `keeping`, the view also stores each offset it reports there, and
+    /// reports the offset already stored as it appears, so that the header
+    /// matches a view that returns to its kept scroll from its first frame.
+    func reportsHeaderScroll(keeping kept: KeptScroll? = nil) -> some View {
+        modifier(HeaderScrollReporter(kept: kept))
     }
 }
 
 private struct HeaderScrollReporter: ViewModifier {
+    let kept: KeptScroll?
     @Environment(HeaderCollapse.self)
     private var headerCollapse: HeaderCollapse?
 
     func body(content: Content) -> some View {
         content
+            .onAppear {
+                if let kept {
+                    headerCollapse?.reportScroll(offset: kept.offset)
+                }
+            }
             .onScrollGeometryChange(for: Double.self) { geometry in
                 // Clamp to the scrollable span: rubber-band overscroll is not
                 // scrolling, and the elastic snap-back at the bottom edge must
@@ -29,6 +39,7 @@ private struct HeaderScrollReporter: ViewModifier {
                     - geometry.containerSize.height
                 return min(max(offset, 0), max(span, 0))
             } action: { _, offset in
+                kept?.offset = offset
                 headerCollapse?.reportScroll(offset: offset)
             }
     }

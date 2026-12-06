@@ -8,9 +8,26 @@ struct BrowseList<Row: Identifiable & Sendable & Equatable, RowView: View>: View
 where Row.ID: Sendable {
     let list: PaginatedList<Row>
     let row: (Int) -> RowView
+    /// The scroll the list keeps while it is out of view, or nil for a list
+    /// that starts at its top each time.
+    let kept: KeptScroll?
+    /// Where the list scrolls: at the kept offset when it first draws.
+    @State
+    private var position: ScrollPosition
     /// The list's height and its shortest row's, which size its window.
     @State
     private var fit = ListScreenFit()
+
+    init(
+        list: PaginatedList<Row>,
+        kept: KeptScroll? = nil,
+        row: @escaping (Int) -> RowView
+    ) {
+        self.list = list
+        self.kept = kept
+        self.row = row
+        _position = State(initialValue: ScrollPosition(y: kept?.offset ?? 0))
+    }
 
     var body: some View {
         // A scroll view of a lazy stack, not a `List`: a macOS `List` insets
@@ -29,9 +46,10 @@ where Row.ID: Sendable {
                 }
             }
         }
+        .scrollPosition($position)
         .measuresScreen(into: $fit)
         // The list sizes its window from the rows the screen fits.
         .sizesWindow(of: list, from: fit)
-        .reportsHeaderScroll()
+        .reportsHeaderScroll(keeping: kept)
     }
 }

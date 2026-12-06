@@ -300,7 +300,10 @@ extension LibraryView {
                 }
                 else {
                     MacBrowseSplit {
-                        BrowseList(list: composerList) { index in
+                        BrowseList(
+                            list: composerList,
+                            kept: session.composersScroll
+                        ) { index in
                             composerRow(at: index, list: composerList)
                         }
                     } detail: {
@@ -338,7 +341,10 @@ extension LibraryView {
                 }
                 else {
                     MacBrowseSplit {
-                        BrowseList(list: artistList) { index in
+                        BrowseList(
+                            list: artistList,
+                            kept: session.artistsScroll
+                        ) { index in
                             artistRow(at: index, list: artistList)
                         }
                     } detail: {
@@ -400,6 +406,10 @@ private struct CollapsedByPage<Heading: View>: View {
     let heading: (Double) -> Heading
 
     var body: some View {
+        // A switch of views changes the progress with the content under the
+        // heading, and the heading follows at once: only the page's own
+        // scroll moves it, 1:1.
         heading(collapse.progress)
+            .transaction(value: collapse.progress) { $0.animation = nil }
     }
 }

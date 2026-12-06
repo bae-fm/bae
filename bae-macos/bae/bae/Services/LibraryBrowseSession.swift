@@ -134,6 +134,10 @@ final class LibraryBrowseSession {
     /// while it is out of view, so that its first frame draws the header as
     /// it left.
     let headerCollapse = HeaderCollapse()
+    /// What the artists list keeps of its scroll while it is out of view.
+    let artistsScroll = KeptScroll()
+    /// What the composers list keeps of its scroll while it is out of view.
+    let composersScroll = KeptScroll()
     /// The composers browser's detail-pane target. Views read it and call the
     /// `select…` methods below to change it — they never assign it directly.
     /// The composer the composers list picked, which the detail pane shows.

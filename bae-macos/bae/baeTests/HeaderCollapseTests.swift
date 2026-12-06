@@ -65,4 +65,40 @@ struct HeaderCollapseTests {
         feed(model, offsets: [0])
         #expect(model.progress == 0)
     }
+
+    @Test("a pane that appears at a kept offset sets the collapse at once")
+    func appearingAtAKeptOffsetSetsTheCollapse() {
+        let model = HeaderCollapse()
+        // The pane left behind reported its top, and the pane that appears
+        // reports the offset it kept.
+        feed(model, offsets: [0])
+        feed(model, offsets: [800])
+        #expect(model.progress == 1)
+        feed(model, offsets: [HeaderCollapse.trackDistance / 4])
+        #expect(model.progress == 0.25)
+    }
+
+    @Test("a pane that appears at its top expands over a collapsed one")
+    func appearingAtTheTopExpands() {
+        let model = HeaderCollapse()
+        feed(model, offsets: [800])
+        let first = KeptScroll()
+        model.reportScroll(offset: first.offset)
+        #expect(model.progress == 0)
+    }
+
+    @Test("a list keeps the offset it reported for when it appears again")
+    func aListKeepsItsOffset() {
+        let artists = KeptScroll()
+        let composers = KeptScroll()
+        artists.offset = 300
+        #expect(composers.offset == 0)
+        let model = HeaderCollapse()
+        model.reportScroll(offset: artists.offset)
+        #expect(model.progress == 1)
+        model.reportScroll(offset: composers.offset)
+        #expect(model.progress == 0)
+        model.reportScroll(offset: artists.offset)
+        #expect(model.progress == 1)
+    }
 }
