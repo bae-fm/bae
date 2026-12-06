@@ -88,6 +88,9 @@
             case historyPlaysBody
             /// A queue lane's body ran.
             case queueSectionBody
+            /// The lightbox's stage was built again, as it is when the
+            /// lightbox's body runs.
+            case lightboxStage
         }
 
         /// The layout passes of the album grid so far, in order.
