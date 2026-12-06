@@ -13,8 +13,8 @@ final class TransferReadoutNSView: NSView {
     /// The gap between the line of text and the bar.
     static let lineGap: CGFloat = 10
 
-    private let bytesField = NSTextField(labelWithString: "")
-    private let rateField = NSTextField(labelWithString: "")
+    private let bytesField: TickingLabel
+    private let rateField: TickingLabel
     private let bar: ProgressTrackNSView
     private var bytesText = ShownText<ShownBytesProgress> { bytes, locale in
         bytes.text(locale: locale)
@@ -77,24 +77,30 @@ final class TransferReadoutNSView: NSView {
 
     init(tint: NSColor) {
         bar = ProgressTrackNSView(progress: 0, accent: tint)
-        super.init(frame: .zero)
         let font = NSFont.monospacedDigitSystemFont(
             ofSize: ThemeText.detail.nsFont.pointSize,
             weight: ThemeText.detail.platformWeight
         )
-        for field in [bytesField, rateField] {
-            field.font = font
-            field.textColor = NSColor(Theme.textSecondary)
-            field.lineBreakMode = .byTruncatingTail
-            field.translatesAutoresizingMaskIntoConstraints = false
-        }
-        rateField.alignment = .right
+        // Each label takes half the line, which its constraints say.
+        bytesField = TickingLabel(
+            font: font,
+            color: NSColor(Theme.textSecondary),
+            alignment: .natural,
+            width: .layout,
+            height: .line
+        )
+        rateField = TickingLabel(
+            font: font,
+            color: NSColor(Theme.textSecondary),
+            alignment: .right,
+            width: .layout,
+            height: .line
+        )
+        super.init(frame: .zero)
         bar.translatesAutoresizingMaskIntoConstraints = false
         addSubview(bytesField)
         addSubview(rateField)
         addSubview(bar)
-        // Each label takes half the line, so new words change no size and
-        // lay nothing out.
         NSLayoutConstraint.activate([
             bytesField.leadingAnchor.constraint(equalTo: leadingAnchor),
             bytesField.topAnchor.constraint(equalTo: topAnchor),

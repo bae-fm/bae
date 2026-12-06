@@ -28,7 +28,7 @@ final class ProgressStripNSView: NSView {
         get { bar.accent }
         set { bar.accent = newValue }
     }
-    private let elapsedField: NSTextField
+    private let elapsedField: TickingLabel
     /// The label's text, which renders again only when its clock changes.
     private var elapsedText = ShownText.clock()
 
@@ -39,11 +39,12 @@ final class ProgressStripNSView: NSView {
             ofSize: ThemeText.fine.macOSSize,
             weight: ThemeText.fine.platformWeight
         )
-        elapsedField = NSTextField(labelWithString: "")
-        elapsedField.font = font
-        elapsedField.textColor = NSColor(Theme.textSecondary)
-        elapsedField.alignment = .right
-        elapsedField.translatesAutoresizingMaskIntoConstraints = false
+        elapsedField = TickingLabel(
+            font: font,
+            color: NSColor(Theme.textSecondary),
+            alignment: .right,
+            width: .widest(DurationClock.widest(countsDown: false))
+        )
         bar.translatesAutoresizingMaskIntoConstraints = false
 
         super.init(frame: .zero)
@@ -60,13 +61,6 @@ final class ProgressStripNSView: NSView {
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
             bar.heightAnchor.constraint(
                 equalToConstant: ProgressTrackNSView.trackHeight
-            ),
-            // Fixed label slot so the bar doesn't resize as digits change.
-            elapsedField.widthAnchor.constraint(equalToConstant: 34),
-            // The text's own height, as the design draws the label, not the
-            // taller box an AppKit label takes.
-            elapsedField.heightAnchor.constraint(
-                equalToConstant: (font.ascender - font.descender).rounded()
             ),
         ])
     }

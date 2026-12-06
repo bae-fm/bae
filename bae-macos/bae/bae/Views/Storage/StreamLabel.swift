@@ -7,18 +7,33 @@ enum StreamLabelKind: CaseIterable {
     case uploadRate, pinRate, exportPercent
 }
 
+extension StreamLabelKind {
+    /// The widest text the stream can show.
+    fileprivate var widestText: String {
+        switch self {
+        case .uploadRate, .pinRate:
+            TransferThroughput.text(bytesPerSecond: 999_900_000)
+        case .exportPercent:
+            (1.0).formatted(.percent)
+        }
+    }
+}
+
 /// A label that reads a fast stream's latest value once per display frame
-/// while the stream is active, with no SwiftUI update. Its width is the
-/// widest text the stream can show, so a changing value never asks SwiftUI
-/// to lay the row out again.
-final class StreamLabelNSView: NSTextField {
+/// while the stream is active, with no SwiftUI update. It is a `TickingLabel`
+/// of the widest text the stream can show, so a changing value never asks
+/// SwiftUI to lay the row out again.
+final class StreamLabelNSView: TickingLabel {
+    private var kind: StreamLabelKind
     private lazy var downloads = FrameFollowing<BridgeDownloadTransferProgress>(
         view: self
     ) { [weak self] progress in self?.showRate(progress?.throughputBps) }
     private lazy var percents = FrameFollowing<UInt8>(view: self) {
         [weak self] percent in
-        self?.stringValue =
-            percent.map { (Double($0) / 100).formatted(.percent) } ?? ""
+        self?
+            .show(
+                percent.map { (Double($0) / 100).formatted(.percent) } ?? ""
+            )
     }
     private lazy var uploads = FrameFollowing<BridgeUploadTransfer>(
         view: self
@@ -27,8 +42,22 @@ final class StreamLabelNSView: NSTextField {
         render: TransferThroughput.text
     )
 
-    init() {
-        super.init(frame: .zero)
+    init(kind: StreamLabelKind) {
+        self.kind = kind
+        let font = NSFont.monospacedDigitSystemFont(
+            ofSize: ThemeText.body.nsFont.pointSize,
+            weight: ThemeText.body.platformWeight
+        )
+        let color = NSColor(Theme.textSecondary)
+        super
+            .init(
+                font: font,
+                color: color,
+                alignment: .left,
+                width: .widest(kind.widestText),
+                height: .line,
+                horizontalInset: StreamLabel.inset
+            )
         // The text sits `StreamLabel.inset` in from each side, where the
         // label's size leaves room for it.
         let inset = InsetTextFieldCell(textCell: "")
@@ -40,11 +69,8 @@ final class StreamLabelNSView: NSTextField {
         drawsBackground = false
         alignment = .left
         lineBreakMode = .byClipping
-        textColor = NSColor(Theme.textSecondary)
-        font = NSFont.monospacedDigitSystemFont(
-            ofSize: ThemeText.body.nsFont.pointSize,
-            weight: ThemeText.body.platformWeight
-        )
+        textColor = color
+        self.font = font
     }
 
     @available(*, unavailable)
@@ -57,6 +83,10 @@ final class StreamLabelNSView: NSTextField {
     override func hitTest(_: NSPoint) -> NSView? { nil }
 
     func follow(_ stream: StreamLabel.Stream) {
+        if stream.kind != kind {
+            kind = stream.kind
+            width = .widest(kind.widestText)
+        }
         stopAllBut(stream)
         switch stream {
         case .uploadRate(let total):
@@ -123,7 +153,7 @@ struct StreamLabel: NSViewRepresentable {
     let stream: Stream
 
     func makeNSView(context _: Context) -> StreamLabelNSView {
-        let view = StreamLabelNSView()
+        let view = StreamLabelNSView(kind: stream.kind)
         view.follow(stream)
         return view
     }
@@ -141,20 +171,8 @@ struct StreamLabel: NSViewRepresentable {
         nsView view: StreamLabelNSView,
         context _: Context
     ) -> CGSize? {
-        let widest =
-            switch stream {
-            case .uploadRate, .pinRate:
-                TransferThroughput.text(bytesPerSecond: 999_900_000)
-            case .exportPercent:
-                (1.0).formatted(.percent)
-            }
-        let font = view.font ?? .systemFont(ofSize: NSFont.systemFontSize)
-        let size = (widest as NSString).size(withAttributes: [.font: font])
-        // The text's own width, as the board's is, plus the inset on each
-        // side, which `InsetCell` leaves.
-        return CGSize(
-            width: size.width + 2 * Self.inset,
-            height: ceil(size.height)
-        )
+        // The widest text's own width, as the board's is, plus the inset on
+        // each side, which the label's cell leaves.
+        view.intrinsicContentSize
     }
 }

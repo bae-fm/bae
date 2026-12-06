@@ -61,16 +61,14 @@ struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
 final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
     UIView
 {
-    private let label = UILabel()
+    private let label = TickingUILabel(width: .layout)
     private var shown: (Value?) -> Shown
     private var text: ShownText<Shown>
     private lazy var following = FrameFollowing<Value>(view: self) {
         [weak self] value in
         guard let self else { return }
         let words = text.text(for: shown(value))
-        if label.text != words {
-            label.text = words
-        }
+        label.show(words)
     }
 
     /// How the label words a value: `text` of what `shown` makes of it.

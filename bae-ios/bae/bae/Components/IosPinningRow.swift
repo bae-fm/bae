@@ -143,7 +143,7 @@ private struct PinningProgress: UIViewRepresentable {
 /// across the track.
 final class PinningProgressView: UIView {
     let track = IosBarTrackView(thickness: 4)
-    private let bytes = UILabel()
+    private let bytes = TickingUILabel(width: .layout)
     private var bytesText = ShownText<ShownBytesProgress> { bytes, locale in
         bytes.text(locale: locale)
     }
@@ -198,13 +198,11 @@ final class PinningProgressView: UIView {
     private func show(_ progress: BridgeDownloadTransferProgress?) {
         guard let progress else {
             track.share = nil
-            bytes.text = nil
+            bytes.show("")
             return
         }
         track.share = progress.fraction
         let words = bytesText.text(for: progress.shownBytes)
-        if bytes.text != words {
-            bytes.text = words
-        }
+        bytes.show(words)
     }
 }

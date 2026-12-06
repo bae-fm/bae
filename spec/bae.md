@@ -6557,6 +6557,13 @@ ends playback with its error, as any failure of the player does (§7.6), and
 the bar then shows no time, as it does when nothing plays: the dropped
 position is never left standing.
 
+A label whose text changes over time while nothing else on screen does keeps
+its width as its text changes: the seek bars' times, the queue panel's
+elapsed time, and a transfer's bytes, speed and percent. The label's width is
+that of the widest text it can show, or the width its row gives it, never the
+width of its current text, and its digits are as wide as each other. A new
+time or speed redraws only the label and lays out nothing around it.
+
 While the person waits on a track to start, or on a seek to land, and one
 of the playing track's reads fetches from storage, an arc turns around the
 play/pause control; on iOS the mini player and the full player turn a spinner

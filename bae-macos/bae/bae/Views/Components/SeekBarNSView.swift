@@ -39,14 +39,14 @@ private struct Followed {
 /// stream once per display frame rather than through SwiftUI observation,
 /// since core sends positions about as often as the display draws frames.
 final class SeekBarNSView: NSView {
-    private let elapsedField: NSTextField
+    private let elapsedField: TickingLabel
     private let slider: SeekSlider
-    private let durationField: NSTextField
+    private let durationField: TickingLabel
     /// Each label's text, which renders again only when its clock changes.
     private var elapsedText = ShownText.clock()
     private var durationText = ShownText.clock()
     /// Whether clicking the leading label switches it between elapsed and
-    /// remaining time, which widens it to fit the minus sign.
+    /// remaining time, which makes room in it for the minus sign.
     private let showsRemainingTimeToggle: Bool
 
     var accent: NSColor {
@@ -133,21 +133,27 @@ final class SeekBarNSView: NSView {
         )
         let color = NSColor(Theme.textSecondary)
 
-        elapsedField = NSTextField(labelWithString: "")
-        elapsedField.font = font
-        elapsedField.textColor = color
-        elapsedField.alignment = .right
-        elapsedField.translatesAutoresizingMaskIntoConstraints = false
+        // The leading label counts down when the bar toggles to the time
+        // left, which adds a minus sign.
+        elapsedField = TickingLabel(
+            font: font,
+            color: color,
+            alignment: .right,
+            width: .widest(
+                DurationClock.widest(countsDown: showsRemainingTimeToggle)
+            )
+        )
 
         slider = SeekSlider(accent: accent)
         slider.setAccessibilityLabel(String(localized: "Position"))
         slider.translatesAutoresizingMaskIntoConstraints = false
 
-        durationField = NSTextField(labelWithString: "")
-        durationField.font = font
-        durationField.textColor = color
-        durationField.alignment = .left
-        durationField.translatesAutoresizingMaskIntoConstraints = false
+        durationField = TickingLabel(
+            font: font,
+            color: color,
+            alignment: .left,
+            width: .widest(DurationClock.widest(countsDown: false))
+        )
 
         super.init(frame: .zero)
 
@@ -175,14 +181,6 @@ final class SeekBarNSView: NSView {
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            elapsedField.widthAnchor.constraint(equalToConstant: 48),
-            durationField.widthAnchor.constraint(equalToConstant: 40),
-            elapsedField.heightAnchor.constraint(
-                equalToConstant: ThemeText.fine.macOSSize
-            ),
-            durationField.heightAnchor.constraint(
-                equalToConstant: ThemeText.fine.macOSSize
-            ),
         ])
     }
 

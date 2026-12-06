@@ -70,8 +70,8 @@ final class IosSeekLineView: UIView {
 
     private let line = IosBarTrackView(thickness: thickness, track: Theme.hairlineStrong)
     private let slider = IosSliderElementView(label: String(localized: "Position"))
-    private let elapsed = UILabel()
-    private let left = UILabel()
+    private let elapsed = TickingUILabel(width: .layout)
+    private let left = TickingUILabel(width: .layout)
     /// Each time's text, which renders again only when its clock changes.
     private var playedText = ShownText.clock()
     private var remainingText = ShownText.clock()
@@ -226,12 +226,8 @@ final class IosSeekLineView: UIView {
     }
 
     private func show(played: String, remaining: String) {
-        if elapsed.text != played {
-            elapsed.text = played
-        }
-        if left.text != remaining {
-            left.text = remaining
-        }
+        elapsed.show(played)
+        left.show(remaining)
     }
 
     /// The time under the finger while it drags.
