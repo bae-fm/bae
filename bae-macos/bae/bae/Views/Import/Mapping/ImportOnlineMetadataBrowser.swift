@@ -23,9 +23,13 @@ struct ImportOnlineMetadataBrowser: View {
         if let candidate = importStore.candidateShown(
             whileSelecting: candidateKey
         ) {
-            CandidateRuntimeReader(candidate: candidate) { shown, read in
+            CandidateRuntimeReader(candidate: candidate) {
+                shown,
+                read,
+                isPrevious in
                 // The previous candidate's pane stays until this one's reads
-                // have answered, and its buttons act on that candidate.
+                // have answered. The store no longer holds that candidate, so
+                // its buttons stay inert.
                 let shownKey = shown.key
                 ImportSearchFlow.buildSearchPane(
                     services: ImportSearchFlow.ImportServices(
@@ -63,6 +67,7 @@ struct ImportOnlineMetadataBrowser: View {
                         )
                     }
                 )
+                .disabled(isPrevious)
             }
             .frame(maxWidth: .infinity)
             .card()

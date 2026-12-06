@@ -23,7 +23,7 @@ struct ReleaseEditorCatalogSearch: View {
 
     var body: some View {
         if let candidate = importStore.reIdentifyCandidates[searchKey] {
-            CandidateRuntimeReader(candidate: candidate) { shown, read in
+            CandidateRuntimeReader(candidate: candidate) { shown, read, _ in
                 ImportSearchFlow.buildSearchPane(
                     services: ImportSearchFlow.ImportServices(
                         importer: importer,

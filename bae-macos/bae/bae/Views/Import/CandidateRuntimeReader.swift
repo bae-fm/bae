@@ -242,10 +242,12 @@ final class HeldValue<Value> {
 /// buttons act on the candidate it shows.
 struct CandidateRuntimeReader<Content: View>: View {
     let candidate: Candidate
-    /// What to draw: the candidate whose values these are, and its values,
-    /// `nil` until the first key's reads have answered.
+    /// What to draw: the candidate whose values these are, its values (`nil`
+    /// before the first key's reads have answered), and whether they are the
+    /// previous candidate's, which the store no longer holds, so nothing the
+    /// pane offers can act on it.
     @ViewBuilder
-    let content: (Candidate, CandidateIdentifyRead?) -> Content
+    let content: (Candidate, CandidateIdentifyRead?, Bool) -> Content
 
     @Environment(\.heldCandidateIdentify)
     private var held
@@ -263,7 +265,7 @@ struct CandidateRuntimeReader<Content: View>: View {
 
     var body: some View {
         if let held {
-            content(candidate, held[key])
+            content(candidate, held[key], false)
         }
         else {
             let pane = drawn.drawn(
@@ -274,7 +276,8 @@ struct CandidateRuntimeReader<Content: View>: View {
             VStack(spacing: 0) {
                 content(
                     pane.value,
-                    follower.shownKey == pane.key ? follower.shown : nil
+                    follower.shownKey == pane.key ? follower.shown : nil,
+                    pane.key != key
                 )
             }
             .task(id: key) {
