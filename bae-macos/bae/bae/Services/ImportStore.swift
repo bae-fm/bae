@@ -129,9 +129,10 @@ class ImportStore {
     /// subscription per key; the key leaves when its read says the folder is
     /// gone.
     var selectedCandidates: OrderedDictionary<Data, Candidate> = [:]
-    /// The key of the candidate the pane draws: the last one `showCandidate`
-    /// showed whole, until the selection moves off every candidate.
-    private(set) var shownCandidateKey: Data?
+    /// The candidate the pane drew before the selection moved, which the pane
+    /// keeps drawing until both reads of the newly selected candidate have
+    /// returned.
+    private(set) var previousCandidate: Candidate?
     /// The selected folder that failed validation, as the pane looking into
     /// it reads it, by key; the key leaves when the selection moves off it or
     /// its read says the folder no longer fails.
@@ -219,8 +220,7 @@ class ImportStore {
         head: BridgeImportCandidateHead,
         draft: BridgeCandidateDraftPane?
     ) {
-        selectedCandidates = selectedCandidates.filter { $0.key == key }
-        shownCandidateKey = key
+        previousCandidate = nil
         var incoming = Candidate(head: head, draft: draft)
         // The pane's own state stays while the pane shows this candidate.
         incoming.pane = selectedCandidates[key]?.pane ?? CandidatePaneState()
@@ -267,13 +267,19 @@ class ImportStore {
     /// both reads of `key` have returned, the one drawn before it.
     func candidateShown(whileSelecting key: Data) -> Candidate? {
         selectedCandidates[key]
-            ?? shownCandidateKey.flatMap { selectedCandidates[$0] }
+            ?? previousCandidate
+    }
+
+    /// Keep drawing the candidate shown for `key` while the selection moves
+    /// to another, which the pane replaces once the other has returned whole.
+    func setAsideCandidate(forKey key: Data) {
+        previousCandidate = selectedCandidates.removeValue(forKey: key)
     }
 
     /// Show no folder candidate: the selection moved off every one.
     func clearShownCandidate() {
         selectedCandidates.removeAll()
-        shownCandidateKey = nil
+        previousCandidate = nil
     }
 
     /// The read one candidate's pick has in flight.

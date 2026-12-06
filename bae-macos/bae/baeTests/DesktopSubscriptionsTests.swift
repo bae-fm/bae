@@ -148,6 +148,7 @@ struct DesktopSubscriptionsTests {
             reads.store.selectedCandidates[first] == nil,
             "the new candidate replaces the old one whole"
         )
+        #expect(reads.store.previousCandidate == nil)
     }
 
     /// After the first values, each read redraws its own part and leaves the

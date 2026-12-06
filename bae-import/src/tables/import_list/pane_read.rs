@@ -97,7 +97,7 @@ coven::fragment!(
     r#"
     SELECT keys.candidate_key AS pane_key, imported.imported_key IS NULL AS drafting,
            CASE WHEN placed.actionable AND link.link_hash IS NOT NULL
-                THEN link.link_records END AS linked_records,
+                THEN claimed.claimed_records END AS linked_records,
            draft.*, flags.*, mapping.*, artist_field.*, provenance.*, link.*, status.*, album.*,
            cover.*, previewed.*
     FROM keys
@@ -124,6 +124,8 @@ coven::fragment!(
         ON imported.imported_key IS NULL AND provenance.provenance_hash = scan.content_hash
     LEFT JOIN @crate::tables::import_state::listed_fragments::ListedLink AS link
         ON imported.imported_key IS NULL AND link.link_hash = scan.content_hash
+    LEFT JOIN @crate::tables::import_state::fragments::ClaimedRecords(keys: (SELECT * FROM keys))
+        AS claimed ON imported.imported_key IS NULL AND claimed.claimed_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::PickedLibraryStatus(
         keys: (SELECT * FROM keys)) AS status ON imported.imported_key IS NULL
         AND status.picked_status_key = keys.candidate_key

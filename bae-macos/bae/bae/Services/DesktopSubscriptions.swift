@@ -103,6 +103,9 @@ final class ImportSelectionObservation {
             readers = nil
             return
         }
+        if case .shown(let previous) = phase {
+            importStore.setAsideCandidate(forKey: previous)
+        }
         phase = .arriving(key: single, head: nil, draft: .waiting)
         let readers =
             readers
