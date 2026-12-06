@@ -13,16 +13,19 @@ final class AlbumGridRowProbes {
     private let card = NSHostingView<AnyView>.intrinsic()
     private let cardWithoutArtists = NSHostingView<AnyView>.intrinsic()
     private let heading = NSHostingView<AnyView>.intrinsic()
-    private var measuredWidth: CGFloat?
+    private var measured = false
 
-    /// Fills in the heights of `heights` for cards `cardWidth` wide.
+    /// Fills in the heights of `heights` once, from cards `cardWidth` wide: a
+    /// card's text and a heading have the same height at every width, so a
+    /// change of the width, such as each step of a window resize, measures
+    /// nothing.
     func measure(
         _ heights: inout AlbumGridRowHeights,
         cardWidth: CGFloat,
         hosted: HostedEnvironment?
     ) {
-        guard cardWidth > 0, measuredWidth != cardWidth else { return }
-        measuredWidth = cardWidth
+        guard cardWidth > 0, !measured else { return }
+        measured = true
         card.rootView = hosted.installed(
             on: AlbumCardPlaceholder(width: cardWidth)
         )
