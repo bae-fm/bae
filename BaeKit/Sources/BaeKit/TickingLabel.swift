@@ -15,6 +15,8 @@
         public enum Width {
             /// The width of the widest text the label can show.
             case widest(String)
+            /// The width in points that the board draws the label in.
+            case points(CGFloat)
             /// A width that the label's constraints give: the label asks for none.
             case layout
         }
@@ -111,6 +113,13 @@
                     height: height
                 )
                 // A stack gives the label its width, never more or less.
+                setContentHuggingPriority(.required, for: .horizontal)
+                setContentCompressionResistancePriority(
+                    .required,
+                    for: .horizontal
+                )
+            case .points(let points):
+                fixedSize = NSSize(width: points, height: height)
                 setContentHuggingPriority(.required, for: .horizontal)
                 setContentCompressionResistancePriority(
                     .required,
