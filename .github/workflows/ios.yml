@@ -169,13 +169,31 @@ jobs:
         SIMCTL_CHILD_BAE_UI_TESTING=1 xcrun simctl launch "$BUILDS_SIMULATOR" "$APP_ID"
         wait "$LAUNCHED" || echo "The tests start without a finished first launch."
         xcrun simctl terminate "$BUILDS_SIMULATOR" "$APP_ID"
+        TESTS_START="$(date '+%Y-%m-%d %H:%M:%S')"
         status=0
         BUILDS_SIMULATOR="$BUILDS_SIMULATOR" ./bae-ios/test.sh || status=$?
+        # The app logs only its own side of a failed step; the simulator's
+        # log also holds what the system did, such as a drag session's
+        # start and end. The next step keeps it.
+        if [ "$status" -ne 0 ]; then
+          xcrun simctl spawn "$BUILDS_SIMULATOR" log show --info --debug \
+            --start "$TESTS_START" > "$RUNNER_TEMP/simulator.log" \
+            || echo "The simulator's log could not be read."
+        fi
         # A test removes its app log as it ends, so a log left on the device
         # is the log of a test that ran out of time, whose end printed none.
         find "$HOME/Library/Developer/CoreSimulator/Devices/$BUILDS_SIMULATOR/data" \
           -name app.log -exec sh -c 'echo "---- app log left at $1 ----"; cat "$1"' sh {} \;
         exit "$status"
+
+    - name: Keep the simulator's log of failed UI tests
+      if: ${{ failure() && steps.build_ios.conclusion == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ios-simulator-log-${{ inputs.edition }}
+        path: ${{ runner.temp }}/simulator.log
+        if-no-files-found: ignore
+        retention-days: 7
 
     - name: Check the app loads only bundled or system libraries
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
