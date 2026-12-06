@@ -30,14 +30,38 @@ private final class FollowedKey {
     var runtime: BridgeCandidateRuntimeSnapshot?
     var cards: BridgeCandidateCards?
     @ObservationIgnored
-    var runtimeSubscription: ScreenSubscription<CandidateRuntimeSubscription>?
+    var runtimeSubscription:
+        ScreenSubscription<PulledValues<BridgeCandidateRuntimeSnapshot>>?
     @ObservationIgnored
-    var cardsSubscription: ScreenSubscription<CandidateCardsSubscription>?
+    var cardsSubscription:
+        ScreenSubscription<PulledValues<BridgeCandidateCards>>?
 
     /// The key's values once both reads have answered.
     var shown: CandidateIdentifyRead? {
         guard let runtime, let cards else { return nil }
         return CandidateIdentifyRead(runtime: runtime, cards: cards)
+    }
+}
+
+/// How a follower opens the two reads of a key: through the importer in the
+/// app, through values a test supplies.
+struct CandidateIdentifyOpening {
+    let runtime:
+        @MainActor (Data) -> PulledValues<BridgeCandidateRuntimeSnapshot>?
+    let cards: @MainActor (Data) -> PulledValues<BridgeCandidateCards>?
+
+    /// The reads `importer` opens; none without one.
+    @MainActor
+    static func through(_ importer: Importer?) -> CandidateIdentifyOpening {
+        CandidateIdentifyOpening(
+            runtime: { key in
+                importer?.subscribeCandidateRuntime(key)
+                    .map { PulledValues($0) }
+            },
+            cards: { key in
+                importer?.subscribeCandidateCards(key).map { PulledValues($0) }
+            }
+        )
     }
 }
 
@@ -54,23 +78,28 @@ final class CandidateIdentifyFollower {
         following?.shown
     }
 
-    /// Follow `key`'s reads through `importer`; ends the previous key's.
+    /// What the followed key's runtime read last delivered, whether or not
+    /// the key is shown yet.
+    var followedRuntime: BridgeCandidateRuntimeSnapshot? {
+        following?.runtime
+    }
+
+    /// Follow `key`'s reads; ends the previous key's.
     func follow(
         key: Data,
-        importer: Importer?,
+        opening: CandidateIdentifyOpening,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         let next = FollowedKey()
         following = next
-        guard let importer else { return }
-        if let source = importer.subscribeCandidateRuntime(key) {
+        if let source = opening.runtime(key) {
             next.runtimeSubscription = ScreenSubscription(
                 source,
                 onValue: { [weak next] in next?.runtime = $0 },
                 onError: onError
             )
         }
-        if let source = importer.subscribeCandidateCards(key) {
+        if let source = opening.cards(key) {
             next.cardsSubscription = ScreenSubscription(
                 source,
                 onValue: { [weak next] in next?.cards = $0 },
@@ -114,7 +143,7 @@ struct CandidateRuntimeReader<Content: View>: View {
             .task(id: key) {
                 follower.follow(
                     key: key,
-                    importer: importer,
+                    opening: .through(importer),
                     onError: { error in uiStore?.showError(error) }
                 )
             }
