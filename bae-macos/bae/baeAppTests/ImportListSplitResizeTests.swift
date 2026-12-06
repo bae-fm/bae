@@ -49,7 +49,11 @@ struct ImportListSplitResizeTests {
                     asked.paneWidth = $0
                 }
             }
-            .frame(width: widest, height: size.height, alignment: .topLeading),
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            ),
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)

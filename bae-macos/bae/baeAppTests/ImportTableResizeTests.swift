@@ -34,7 +34,11 @@ struct ImportTableResizeTests {
                 )
             }
             .environment(\.motionRecorder, recorder)
-            .frame(width: widest, height: size.height, alignment: .topLeading),
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            ),
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
