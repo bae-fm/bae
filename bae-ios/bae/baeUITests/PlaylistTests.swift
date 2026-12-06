@@ -128,7 +128,7 @@ final class PlaylistTests: XCTestCase {
         let second = app.buttons.starting(with: "Second Floor")
         XCTAssertTrue(second.appears(timeout: 30))
         XCTAssertLessThan(first.frame.minY, second.frame.minY)
-        first.dragRow(onto: second, atEdge: 1.2)
+        first.dragRow(onto: second, atEdge: 0.8)
         wait(
             until: { first.frame.minY > second.frame.minY },
             "Harbor Lights moves below Second Floor"
