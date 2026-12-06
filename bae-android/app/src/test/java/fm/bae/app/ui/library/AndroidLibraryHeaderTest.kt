@@ -1,12 +1,16 @@
 package fm.bae.app.ui.library
 
 import android.app.Application
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.height
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.recompositionCount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -125,6 +129,40 @@ class AndroidLibraryHeaderTest {
         compose.onNodeWithText("Libraries").performClick()
         assertTrue(opened)
         assertNull(state.openMenu)
+    }
+
+    @Test
+    fun theCollapseMovesTheHeadingWithoutRecomposingTheHeader() {
+        val collapse = mutableFloatStateOf(0f)
+        // The clock moves only by the frames this test advances, so the layout it reads is the same on every run.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TestTheme {
+                AndroidLibraryHeader(
+                    state = LibraryBrowserState(),
+                    collapse = { collapse.floatValue },
+                    onShuffleLibrary = {},
+                    onLibraries = {},
+                    syncActivity = {},
+                    person = {},
+                )
+            }
+        }
+        compose.mainClock.advanceTimeBy(16)
+        val fullHeight = compose.onNodeWithText("Albums").getUnclippedBoundsInRoot().height
+        val recomposedAtTop = recompositionCount()
+
+        for (step in 1..10) {
+            collapse.floatValue = step / 10f
+            // With the clock held, the first wait hands the write to Compose, the frames compose and lay it out, and
+            // the second wait lets the window finish them before the count is read.
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(32)
+            compose.waitForIdle()
+        }
+
+        assertEquals(recomposedAtTop, recompositionCount())
+        assertTrue(compose.onNodeWithText("Albums").getUnclippedBoundsInRoot().height < fullHeight)
     }
 
     @Test

@@ -10,14 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -26,16 +25,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.lerp
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.offset
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
@@ -108,7 +118,8 @@ private fun rememberHeadingCollapse(
 /**
  * The library home's header: the view's name as the page's heading, whose menu
  * switches views, and the actions at its end, the last of them the [person]'s picture and menu. It shrinks from the
- * full heading at the top of the list into a slim bar by [collapse], 0 to 1.
+ * full heading at the top of the list into a slim bar by [collapse], 0 to 1. The collapse changes on every frame
+ * of a scroll, so it is read in layout and drawing, never in this composable's body.
  */
 @Composable
 internal fun AndroidLibraryHeader(
@@ -119,21 +130,18 @@ internal fun AndroidLibraryHeader(
     syncActivity: @Composable () -> Unit,
     person: @Composable () -> Unit,
 ) {
-    val progress = collapse()
+    val background = MaterialTheme.colorScheme.background
+    val collapsed = MaterialTheme.colorScheme.surface
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, progress))
-                .padding(
-                    start = ThemeSpace.edge,
-                    end = ThemeSpace.inline,
-                    top = lerp(ThemeSpace.related, ThemeSpace.inline, progress),
-                    bottom = lerp(0.dp, ThemeSpace.inline, progress),
-                ),
+                .drawBehind { drawRect(lerp(background, collapsed, collapse())) }
+                .padding(start = ThemeSpace.edge, end = ThemeSpace.inline)
+                .collapsingVerticalPadding(collapse),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LibraryViewHeading(state = state, progress = progress, modifier = Modifier.weight(1f))
+        LibraryViewHeading(state = state, collapse = collapse, modifier = Modifier.weight(1f))
         AndroidIconButton(SymbolIcons.Search, stringResource(R.string.search), onClick = { state.searchOpen = true })
         syncActivity()
         LibraryMoreMenu(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
@@ -141,11 +149,81 @@ internal fun AndroidLibraryHeader(
     }
 }
 
+/** Padding above and below that grows from the full heading's to the slim bar's as [collapse] goes from 0 to 1. */
+private fun Modifier.collapsingVerticalPadding(collapse: () -> Float): Modifier =
+    layout { measurable, constraints ->
+        val progress = collapse()
+        val top = lerp(ThemeSpace.related, ThemeSpace.inline, progress).roundToPx()
+        val bottom = lerp(0.dp, ThemeSpace.inline, progress).roundToPx()
+        val placeable = measurable.measure(constraints.offset(vertical = -(top + bottom)))
+        layout(placeable.width, constraints.constrainHeight(placeable.height + top + bottom)) {
+            placeable.place(0, top)
+        }
+    }
+
+/** A square of [from] at 0 [collapse] and [to] at 1, whose size the layout reads. */
+private fun Modifier.collapsingSize(
+    collapse: () -> Float,
+    from: Dp,
+    to: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val side = lerp(from, to, collapse()).roundToPx()
+        val placeable =
+            measurable.measure(
+                Constraints.fixed(
+                    side.coerceIn(constraints.minWidth, constraints.maxWidth),
+                    side.coerceIn(constraints.minHeight, constraints.maxHeight),
+                ),
+            )
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+/**
+ * The view's name, in the type that goes from the full heading's to the slim bar's with [collapse]. The type is
+ * measured in layout and drawn in drawing, so no frame of the collapse composes.
+ */
+@Composable
+private fun CollapsingTitle(
+    text: String,
+    collapse: () -> Float,
+    modifier: Modifier,
+) {
+    val full = ThemeText.display.style
+    val slim = ThemeText.title.style
+    val contentColor = LocalContentColor.current
+    val measurer = rememberTextMeasurer()
+
+    fun measured(
+        progress: Float,
+        maxWidth: Int,
+    ) = measurer.measure(
+        text = text,
+        style = lerp(full, slim, progress).let { it.copy(color = it.color.takeOrElse { contentColor }) },
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+        constraints = Constraints(maxWidth = maxWidth),
+    )
+    Spacer(
+        modifier =
+            modifier
+                .semantics { this.text = AnnotatedString(text) }
+                .layout { measurable, constraints ->
+                    val result = measured(collapse(), constraints.maxWidth)
+                    val width = result.size.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+                    val height = result.size.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+                    // The drawing below belongs to what this modifier measures, so it is measured and placed.
+                    val placeable = measurable.measure(Constraints.fixed(width, height))
+                    layout(width, height) { placeable.place(0, 0) }
+                }.drawBehind { drawText(measured(collapse(), size.width.roundToInt())) },
+    )
+}
+
 /** The view's name and the chevron that says it opens a menu of the views. */
 @Composable
 private fun LibraryViewHeading(
     state: LibraryBrowserState,
-    progress: Float,
+    collapse: () -> Float,
     modifier: Modifier,
 ) {
     Box(modifier = modifier) {
@@ -161,11 +239,9 @@ private fun LibraryViewHeading(
                     .semantics { heading() },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            CollapsingTitle(
                 text = stringResource(state.mode.label),
-                style = lerp(ThemeText.display.style, ThemeText.title.style, progress),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                collapse = collapse,
                 modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(modifier = Modifier.width(ThemeSpace.compact))
@@ -173,7 +249,7 @@ private fun LibraryViewHeading(
                 imageVector = SymbolIcons.KeyboardArrowDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(lerp(ThemeIcon.medium, ThemeIcon.small, progress)),
+                modifier = Modifier.collapsingSize(collapse, ThemeIcon.medium, ThemeIcon.small),
             )
         }
         AndroidMenu(
