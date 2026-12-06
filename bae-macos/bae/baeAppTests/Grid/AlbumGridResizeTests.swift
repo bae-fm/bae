@@ -76,8 +76,13 @@ struct AlbumGridResizeTests {
             try await Wait.until {
                 (first..<first + columns).allSatisfy { list.row(at: $0) != nil }
             }
+            // The detail's slot comes to its row's width once the column
+            // change's spring rests, which AppKit lays out with no change a
+            // wait can observe.
             if detailOpen {
-                try await Wait.until { self.detailTop != nil }
+                try await Wait.untilLaidOut(hosted.host) {
+                    self.detailTop != nil
+                }
             }
             try await hosted.settle { self.detailTop }
         }
