@@ -119,13 +119,6 @@ final class LibraryHeadingNSView: NSView {
             + Self.bottom(collapse)
     }
 
-    override var intrinsicContentSize: NSSize {
-        NSSize(
-            width: NSView.noIntrinsicMetric,
-            height: height(collapse: collapse)
-        )
-    }
-
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         contentResized()
@@ -184,7 +177,6 @@ final class LibraryHeadingNSView: NSView {
     /// What the heading shows changed its size: the heading lays out again,
     /// and so does its owner, whose layout reads the heading's height.
     private func contentResized() {
-        invalidateIntrinsicContentSize()
         needsLayout = true
         onResize()
     }
