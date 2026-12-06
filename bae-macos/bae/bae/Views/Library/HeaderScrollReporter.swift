@@ -22,9 +22,7 @@ private struct HeaderScrollReporter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                if let kept {
-                    headerCollapse?.reportScroll(offset: kept.offset)
-                }
+                kept?.appeared(heading: headerCollapse)
             }
             .onScrollGeometryChange(for: Double.self) { geometry in
                 // Clamp to the scrollable span: rubber-band overscroll is not
@@ -39,8 +37,12 @@ private struct HeaderScrollReporter: ViewModifier {
                     - geometry.containerSize.height
                 return min(max(offset, 0), max(span, 0))
             } action: { _, offset in
-                kept?.offset = offset
-                headerCollapse?.reportScroll(offset: offset)
+                if let kept {
+                    kept.scrolled(to: offset, heading: headerCollapse)
+                }
+                else {
+                    headerCollapse?.reportScroll(offset: offset)
+                }
             }
     }
 }

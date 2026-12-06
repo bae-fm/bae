@@ -66,39 +66,33 @@ struct HeaderCollapseTests {
         #expect(model.progress == 0)
     }
 
-    @Test("a pane that appears at a kept offset sets the collapse at once")
+    @Test("a list that appears at its kept offset sets the collapse at once")
     func appearingAtAKeptOffsetSetsTheCollapse() {
         let model = HeaderCollapse()
-        // The pane left behind reported its top, and the pane that appears
-        // reports the offset it kept.
-        feed(model, offsets: [0])
-        feed(model, offsets: [800])
+        let artists = KeptScroll()
+        artists.scrolled(to: 300, heading: model)
+        let composers = KeptScroll()
+        composers.scrolled(to: 0, heading: model)
+        #expect(model.progress == 0)
+        artists.appeared(heading: model)
         #expect(model.progress == 1)
-        feed(model, offsets: [HeaderCollapse.trackDistance / 4])
-        #expect(model.progress == 0.25)
     }
 
-    @Test("a pane that appears at its top expands over a collapsed one")
-    func appearingAtTheTopExpands() {
+    @Test("a list opened for the first time expands the heading")
+    func aFirstListExpandsTheHeading() {
         let model = HeaderCollapse()
-        feed(model, offsets: [800])
-        let first = KeptScroll()
-        model.reportScroll(offset: first.offset)
+        model.reportScroll(offset: 800)
+        KeptScroll().appeared(heading: model)
         #expect(model.progress == 0)
     }
 
-    @Test("a list keeps the offset it reported for when it appears again")
-    func aListKeepsItsOffset() {
+    @Test("each list keeps its own offset")
+    func eachListKeepsItsOffset() {
+        let model = HeaderCollapse()
         let artists = KeptScroll()
         let composers = KeptScroll()
-        artists.offset = 300
+        artists.scrolled(to: 300, heading: model)
         #expect(composers.offset == 0)
-        let model = HeaderCollapse()
-        model.reportScroll(offset: artists.offset)
-        #expect(model.progress == 1)
-        model.reportScroll(offset: composers.offset)
-        #expect(model.progress == 0)
-        model.reportScroll(offset: artists.offset)
-        #expect(model.progress == 1)
+        #expect(artists.offset == 300)
     }
 }
