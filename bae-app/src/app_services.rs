@@ -641,13 +641,6 @@ impl AppServices {
     delegate_async!(#[cfg(desktop)] manager, apply_release_edit_catalog => apply_release_edit_catalog(form: bae_import::ReleaseEditForm, link: &bae_identify::PressingLink, steps: &bae_import::CatalogApplySteps) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, clear_release_edit => clear_release_edit(form: bae_import::ReleaseEditForm) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, save_release_edit => save_release_edit(form: bae_import::ReleaseEditForm, gone: bae_library::GonePick, lost: bae_library::LostTrackData) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_head => subscribe_release_edit_head() -> bae_library::LiveReleaseEditPart<Option<bae_import::ReleaseEditHead>>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_album_artists => subscribe_release_edit_album_artists() -> bae_library::LiveReleaseEditPart<Option<bae_import::ArtistField>>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_tracks => subscribe_release_edit_tracks() -> bae_library::LiveReleaseEditPart<Option<Vec<bae_import::TrackTableSide>>>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_files => subscribe_release_edit_files() -> bae_library::LiveReleaseEditPart<Option<Vec<bae_import::MappingFileRow>>>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_images => subscribe_release_edit_images() -> bae_library::LiveReleaseEditPart<Option<Vec<bae_import::ReleaseImage>>>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_filed_album => subscribe_release_edit_filed_album() -> bae_library::LiveReleaseEditPart<Option<bae_import::DraftAlbum>>);
-    delegate_sync!(#[cfg(desktop)] manager, subscribe_release_edit_files_to_read => subscribe_release_edit_files_to_read() -> bae_library::LiveReleaseEditPart<Option<Vec<String>>>);
 
     /// `form` with what the release's audio files and CUE sheets on this
     /// device say about it in place of its values, read as the import reads
@@ -984,6 +977,8 @@ mod playback_reads;
 mod track_lists;
 pub use track_lists::{PickList, PickedTracksError};
 mod queue_reads;
+#[cfg(desktop)]
+mod release_edit_reads;
 #[cfg(desktop)]
 mod release_files_reads;
 mod release_gallery_reads;
