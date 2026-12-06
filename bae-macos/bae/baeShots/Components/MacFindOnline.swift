@@ -126,7 +126,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.no-signals",
-            height: 260,
+            height: 204,
             state: PreviewData.searchStateNoSignals
         ),
         findOnlineScene(
@@ -136,7 +136,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.failure-lines",
-            height: 300,
+            height: 260,
             state: PreviewData.searchState(
                 identifyState: .failed(
                     run: PreviewData.identifyRunNothingFound,
@@ -149,7 +149,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.failure-lines-no-band",
-            height: 240,
+            height: 194,
             state: PreviewData.searchStateFailedWithoutRun
         ),
         findOnlineScene(
@@ -165,7 +165,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.unread",
-            height: 160,
+            height: 108,
             state: ImportSearchState(
                 identifyState: nil,
                 identifiedGroups: [],
@@ -181,40 +181,40 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.collapsed-nothing-found",
-            height: 300,
+            height: 166,
             state: PreviewData.searchStateNotFound,
             openSection: .search
         ),
         findOnlineScene(
             "mac.component.find-online.collapsed-no-signals",
-            height: 300,
+            height: 166,
             state: PreviewData.searchStateNoSignals,
             openSection: .search
         ),
         findOnlineScene(
             "mac.component.find-online.set-aside-closed",
-            height: 400,
+            height: 305,
             state: setAsideState(narrowedOutCount: 3)
         ),
         findOnlineScene(
             "mac.component.find-online.set-aside-shown",
-            height: 400,
+            height: 335,
             state: setAsideState(narrowedOutCount: 1),
             showsNarrowedOut: true
         ),
         findOnlineScene(
             "mac.component.find-online.sole-match-no-tracks",
-            height: 400,
+            height: 303,
             state: PreviewData.searchStateSoleUnchecked
         ),
         findOnlineScene(
             "mac.component.find-online.sole-match-being-read",
-            height: 400,
+            height: 287,
             state: PreviewData.searchStateReadingPick
         ),
         findOnlineScene(
             "mac.component.find-online.search-reading-artwork",
-            height: 300,
+            height: 284,
             state: PreviewData.searchState(
                 identifyState: .notFoundAnywhere(
                     run: PreviewData.identifyRunNothingFound
