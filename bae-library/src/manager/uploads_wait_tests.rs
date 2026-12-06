@@ -64,13 +64,11 @@ async fn upload_queue_until(
     manager: &LibraryManager,
     accept: impl Fn(&UploadQueueRun) -> bool,
 ) -> UploadQueueRun {
-    let mut queues = views(manager).subscribe_storage_queues();
-    let run = crate::followed::query_matching(&mut queues, |queues| {
-        queues.uploads.as_ref().is_some_and(&accept)
-    })
-    .await
-    .uploads
-    .expect("a file is queued");
+    let mut queue = views(manager).subscribe_storage_upload_queue();
+    let run =
+        crate::followed::query_matching(&mut queue, |queue| queue.as_ref().is_some_and(&accept))
+            .await
+            .expect("a file is queued");
     crate::followed::value_matching(&mut views(manager).subscribe_sync_activity(), |activity| {
         activity.uploads.as_ref().is_some_and(|uploads| uploads.wait == run.wait)
     })

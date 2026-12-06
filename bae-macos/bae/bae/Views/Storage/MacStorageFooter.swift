@@ -10,9 +10,11 @@ struct MacStorageFooter: View {
     /// The size of every row the current filter matches; nil, and not shown,
     /// until fetched.
     let totalSize: UInt64?
-    /// The transfer queues holding work; nil, and none shown, until core
-    /// answers.
-    let queues: BridgeStorageQueues?
+    /// Each transfer queue holding work; nil, and not shown, while it holds
+    /// none and until its read answers.
+    let uploadQueue: BridgeUploadQueueRun?
+    let downloadQueue: BridgeReleaseQueueRun?
+    let outputQueue: BridgeReleaseQueueRun?
 
     /// The count and total as one text, as the board draws the count with the
     /// dot and the total. No releases, no total: the preview's empty footer
@@ -38,7 +40,7 @@ struct MacStorageFooter: View {
                 summary
             }
             Spacer()
-            if let uploads = queues?.uploads {
+            if let uploads = uploadQueue {
                 MacQueueRate(
                     queue: .uploads,
                     paused: uploads.wait == .paused(by: .person),
@@ -47,7 +49,7 @@ struct MacStorageFooter: View {
                     StorageUploadRate()
                 }
             }
-            if let downloads = queues?.downloads {
+            if let downloads = downloadQueue {
                 MacQueueRate(
                     queue: .downloads,
                     paused: downloads.wait == .paused,
@@ -58,7 +60,7 @@ struct MacStorageFooter: View {
                     }
                 }
             }
-            if let outputs = queues?.outputs {
+            if let outputs = outputQueue {
                 MacQueueRate(
                     queue: .outputs,
                     paused: outputs.wait == .paused,

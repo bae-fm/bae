@@ -203,12 +203,39 @@ impl LibraryViews {
             .process(|_, found| storage_selection_of(found))
     }
 
-    /// Follow the transfer queues holding work, as the Storage Manager shows
-    /// them.
-    pub fn subscribe_storage_queues(
+    /// Follow the upload queue the Storage Manager shows: present while the
+    /// queue holds a file, with what holds it back.
+    pub fn subscribe_storage_upload_queue(
         &self,
-    ) -> coven::LiveQuery<crate::StorageQueues, bae_store::DbError> {
-        self.store.subscribe_row(StorageQueueWorkParams {}).process(storage_queues_of)
+    ) -> coven::LiveQuery<Option<crate::UploadQueueRun>, bae_store::DbError> {
+        self.store.subscribe_optional(StorageUploadQueueParams {}).process(|row| {
+            row.map(|StorageUploadQueueRow { held }| {
+                Ok(crate::UploadQueueRun { wait: held.wait()? })
+            })
+            .transpose()
+        })
+    }
+
+    /// Follow the download queue (pins and moves to this device) the Storage
+    /// Manager shows: present while the queue holds an entry waiting or
+    /// running, with what holds it back and the release it runs.
+    pub fn subscribe_storage_download_queue(
+        &self,
+    ) -> coven::LiveQuery<Option<crate::ReleaseQueueRun>, bae_store::DbError> {
+        self.store.subscribe_optional(StorageDownloadQueueParams {}).process(|row| {
+            Ok(row.map(|StorageDownloadQueueRow { work }| release_queue_run(work.into_run())))
+        })
+    }
+
+    /// Follow the export and save queue the Storage Manager shows: present
+    /// while the queue holds an entry waiting or running, with what holds it
+    /// back and the release it runs.
+    pub fn subscribe_storage_output_queue(
+        &self,
+    ) -> coven::LiveQuery<Option<crate::ReleaseQueueRun>, bae_store::DbError> {
+        self.store.subscribe_optional(StorageOutputQueueParams {}).process(|row| {
+            Ok(row.map(|StorageOutputQueueRow { work }| release_queue_run(work.into_run())))
+        })
     }
 }
 
@@ -265,18 +292,11 @@ pub fn resolve_storage_selection(
     }
 }
 
-/// The transfer queues holding files waiting or on the move, each with what
-/// holds it back, and for the pin and output queues the release running. A
-/// queue holding only failed entries holds no work.
-fn storage_queues_of(work: StorageQueueWorkRow) -> Result<crate::StorageQueues, DbError> {
-    let uploads =
-        if work.uploading { Some(crate::UploadQueueRun { wait: work.held.wait()? }) } else { None };
-    let run = |(wait, active)| crate::ReleaseQueueRun { wait, active };
-    Ok(crate::StorageQueues {
-        uploads,
-        downloads: work.downloads.into_run().map(run),
-        outputs: work.outputs.into_run().map(run),
-    })
+/// A queue that works through one release at a time, as its read gives it.
+fn release_queue_run(
+    (wait, active): (Option<bae_transfers::QueueWait>, Option<String>),
+) -> crate::ReleaseQueueRun {
+    crate::ReleaseQueueRun { wait, active }
 }
 
 #[cfg(any(test, feature = "test-utils"))]

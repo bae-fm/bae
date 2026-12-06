@@ -12,9 +12,15 @@ public final class StorageManagerStore {
     }
 
     public private(set) var list: StorageList?
-    /// The transfer queues holding work, by core's last answer; `nil` until
-    /// it answers.
-    public private(set) var queues: BridgeStorageQueues?
+    /// The upload queue, by its read's last answer: `nil` while it holds no
+    /// file, and until the read answers.
+    public private(set) var uploadQueue: BridgeUploadQueueRun?
+    /// The download queue, by its read's last answer: `nil` while it holds no
+    /// work, and until the read answers.
+    public private(set) var downloadQueue: BridgeReleaseQueueRun?
+    /// The export and save queue, by its read's last answer: `nil` while it
+    /// holds no work, and until the read answers.
+    public private(set) var outputQueue: BridgeReleaseQueueRun?
     /// Core's last answer for the selection: the row of each selected release
     /// the list holds, wherever in the list it sits, the storage actions
     /// every one of them allows, and whether Cancel is the only action one of
@@ -36,11 +42,17 @@ public final class StorageManagerStore {
     @ObservationIgnored
     private var selectionDeliveries:
         ScreenSubscription<PulledValues<BridgeStorageSelection>>?
-    /// The queues' one live read, opened by the first `update` and kept until
-    /// `cancel`.
+    /// The queues' live reads, one for each queue, opened by the first
+    /// `update` and kept until `cancel`.
     @ObservationIgnored
-    private var queueDeliveries:
-        ScreenSubscription<PulledValues<BridgeStorageQueues>>?
+    private var uploadQueueDeliveries:
+        ScreenSubscription<PulledValues<BridgeUploadQueueRun?>>?
+    @ObservationIgnored
+    private var downloadQueueDeliveries:
+        ScreenSubscription<PulledValues<BridgeReleaseQueueRun?>>?
+    @ObservationIgnored
+    private var outputQueueDeliveries:
+        ScreenSubscription<PulledValues<BridgeReleaseQueueRun?>>?
     /// The sort, filter and search text the list shows, which `idsBetween`
     /// and `allIds` pass to core when they ask about the list's releases.
     @ObservationIgnored
@@ -119,10 +131,20 @@ public final class StorageManagerStore {
     }
 
     private func openQueues() {
-        guard queueDeliveries == nil else { return }
-        queueDeliveries = ScreenSubscription(
-            library.storageQueues(),
-            onValue: { [weak self] queues in self?.queues = queues },
+        guard uploadQueueDeliveries == nil else { return }
+        uploadQueueDeliveries = ScreenSubscription(
+            library.storageUploadQueue(),
+            onValue: { [weak self] queue in self?.uploadQueue = queue },
+            onError: { [weak self] error in self?.onError(error) }
+        )
+        downloadQueueDeliveries = ScreenSubscription(
+            library.storageDownloadQueue(),
+            onValue: { [weak self] queue in self?.downloadQueue = queue },
+            onError: { [weak self] error in self?.onError(error) }
+        )
+        outputQueueDeliveries = ScreenSubscription(
+            library.storageOutputQueue(),
+            onValue: { [weak self] queue in self?.outputQueue = queue },
             onError: { [weak self] error in self?.onError(error) }
         )
     }
@@ -219,7 +241,11 @@ public final class StorageManagerStore {
         selectionDeliveries?.stop()
         selectionDeliveries = nil
         selectionQuery = nil
-        queueDeliveries?.stop()
-        queueDeliveries = nil
+        uploadQueueDeliveries?.stop()
+        uploadQueueDeliveries = nil
+        downloadQueueDeliveries?.stop()
+        downloadQueueDeliveries = nil
+        outputQueueDeliveries?.stop()
+        outputQueueDeliveries = nil
     }
 }

@@ -1,6 +1,6 @@
 //! What the Storage Manager reads beside its windows, counts and positions:
 //! its selection, the releases between two of them, every release it lists,
-//! and the transfer queues holding work.
+//! and each transfer queue holding work.
 
 // The rows of the releases `selected` (a JSON array of ids) that the list
 // under a filter and a search keeps, by release id, each beside what all of
@@ -80,15 +80,35 @@ coven::read!(
 "#
 );
 
-// Whether the upload queue holds a file and what holds that queue back, and
-// what the download queue and the export and save queue are doing.
+// What holds the upload queue back, in a row while the queue holds a file and
+// none otherwise.
 coven::read!(
-    writer StorageQueueWork { uploading: bool },
+    writer StorageUploadQueue,
     r#"
-    SELECT EXISTS (SELECT 1 FROM coven_upload_queue) AS uploading,
-           held.*, downloads.*, outputs.*
+    SELECT held.*
     FROM @bae_records::records::queued_uploads::UploadQueueHeld AS held
-    CROSS JOIN @bae_transfers::queue_counts::DownloadQueueWork AS downloads
-    CROSS JOIN @bae_transfers::queue_counts::OutputQueueWork AS outputs
+    WHERE EXISTS (SELECT 1 FROM coven_upload_queue)
+"#
+);
+
+// What holds the download queue back and the release it runs, in a row while
+// the queue holds an entry waiting or running and none otherwise.
+coven::read!(
+    writer StorageDownloadQueue,
+    r#"
+    SELECT work.*
+    FROM @bae_transfers::queue_counts::DownloadQueueWork AS work
+    WHERE work.download_working
+"#
+);
+
+// What holds the export and save queue back and the release it runs, in a row
+// while the queue holds an entry waiting or running and none otherwise.
+coven::read!(
+    writer StorageOutputQueue,
+    r#"
+    SELECT work.*
+    FROM @bae_transfers::queue_counts::OutputQueueWork AS work
+    WHERE work.output_working
 "#
 );

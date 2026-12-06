@@ -98,11 +98,26 @@ impl AppServices {
         )
     }
 
-    /// The transfer queues holding work, as the Storage Manager shows them.
-    pub fn subscribe_storage_queues(
+    /// The upload queue the Storage Manager shows, while it holds a file.
+    pub fn subscribe_storage_upload_queue(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_views::StorageQueues> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_queues())
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::UploadQueueRun>> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_upload_queue())
+    }
+
+    /// The download queue the Storage Manager shows, while it holds work.
+    pub fn subscribe_storage_download_queue(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_download_queue())
+    }
+
+    /// The export and save queue the Storage Manager shows, while it holds
+    /// work.
+    pub fn subscribe_storage_output_queue(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>> {
+        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_output_queue())
     }
 
     /// The reads of the phones' Releases page under `filter`.

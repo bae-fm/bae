@@ -190,7 +190,9 @@ struct MacStorageWindow<Inspector: View>: View {
                     MacStorageFooter(
                         list: list,
                         totalSize: storageManagerStore.totalSize,
-                        queues: storageManagerStore.queues
+                        uploadQueue: storageManagerStore.uploadQueue,
+                        downloadQueue: storageManagerStore.downloadQueue,
+                        outputQueue: storageManagerStore.outputQueue
                     )
                     .accessibilitySortPriority(-2)
                 }

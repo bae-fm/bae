@@ -691,12 +691,12 @@ async fn a_release_sorts_as_pinning_while_the_download_queue_holds_it() {
 /// runs; a queue holding only a failed entry holds none.
 #[tokio::test]
 async fn the_storage_list_carries_the_queues_holding_work() {
-    use bae_views::{ReleaseQueueRun, StorageQueues, UploadQueueRun};
+    use bae_views::{ReleaseQueueRun, UploadQueueRun};
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     connect_test_cloud(&test).await;
     let pinning = uploaded_release(manager, &temp_dir, "pin", "Album Title", false).await;
-    let idle = StorageQueues { uploads: None, downloads: None, outputs: None };
+    let idle = ListedQueues { uploads: None, downloads: None, outputs: None };
     assert_eq!(listed_queues(manager).await, idle);
 
     manager.store.set_uploads_paused(true).await.unwrap();
@@ -715,7 +715,7 @@ async fn the_storage_list_carries_the_queues_holding_work() {
     });
     assert_eq!(
         listed_queues(manager).await,
-        StorageQueues {
+        ListedQueues {
             uploads: uploads.clone(),
             downloads: Some(ReleaseQueueRun {
                 wait: Some(bae_transfers::QueueWait::Paused),
@@ -733,7 +733,7 @@ async fn the_storage_list_carries_the_queues_holding_work() {
         Some(ReleaseQueueRun { wait: Some(bae_transfers::QueueWait::Paused), active: None });
     assert_eq!(
         listed_queues(manager).await,
-        StorageQueues {
+        ListedQueues {
             uploads: uploads.clone(),
             downloads: Some(ReleaseQueueRun { wait: None, active: Some(pinning.clone()) }),
             outputs: outputs.clone(),
@@ -745,7 +745,7 @@ async fn the_storage_list_carries_the_queues_holding_work() {
         .unwrap());
     assert_eq!(
         listed_queues(manager).await,
-        StorageQueues { uploads, downloads: None, outputs },
+        ListedQueues { uploads, downloads: None, outputs },
         "a failed pin is no work"
     );
 }

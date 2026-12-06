@@ -91,15 +91,13 @@ private final class OpenedReads: @unchecked Sendable {
                 lock.withLock { everyAsks.append((filter, search)) }
                 return rows.map(\.id)
             },
-            storageQueues: {
-                .fixed(
-                    BridgeStorageQueues(
-                        uploads: nil,
-                        downloads: nil,
-                        outputs: nil
-                    )
-                )
-            }
+            storageUploadQueue: {
+                .fixed(BridgeUploadQueueRun(wait: nil))
+            },
+            storageDownloadQueue: {
+                .fixed(BridgeReleaseQueueRun(wait: nil, active: "rel-1"))
+            },
+            storageOutputQueue: { .fixed(nil) }
         )
     }
 }
@@ -136,7 +134,7 @@ struct StorageManagerStoreTests {
     }
 
     @MainActor
-    @Test("the store reads the transfer queues once while the manager is open")
+    @Test("the store reads each transfer queue once while the manager is open")
     func queuesAreReadOnce() async throws {
         let reads = OpenedReads()
         let store = StorageManagerStore(
@@ -145,17 +143,17 @@ struct StorageManagerStoreTests {
         )
 
         store.update(filter: .all, sort: byTitle, search: "")
-        try await Wait.until { store.queues != nil }
+        try await Wait.until {
+            store.uploadQueue != nil && store.downloadQueue != nil
+        }
         store.update(filter: .all, sort: bySize, search: "")
 
+        #expect(store.uploadQueue == BridgeUploadQueueRun(wait: nil))
         #expect(
-            store.queues
-                == BridgeStorageQueues(
-                    uploads: nil,
-                    downloads: nil,
-                    outputs: nil
-                )
+            store.downloadQueue
+                == BridgeReleaseQueueRun(wait: nil, active: "rel-1")
         )
+        #expect(store.outputQueue == nil)
         store.cancel()
     }
 

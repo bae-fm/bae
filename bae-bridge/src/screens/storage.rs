@@ -1,4 +1,4 @@
-//! What the Storage Manager pulls beside its list's view and count: the rows of its selection, and the transfer queues holding work.
+//! What the Storage Manager pulls beside its list's view and count: the rows of its selection, and each transfer queue holding work.
 
 use crate::types::{BridgeError, BridgeStorageRow};
 
@@ -29,16 +29,6 @@ pub struct BridgeStorageSoleRelease {
     pub album_title: String,
 }
 
-/// The transfer queues holding files waiting or on the move, each with
-/// whether it is paused; the download queue (pins and moves-to-this-device) and the
-/// output queue name the release they run. Mirrors `StorageQueues`.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeStorageQueues {
-    pub uploads: Option<BridgeUploadQueueRun>,
-    pub downloads: Option<BridgeReleaseQueueRun>,
-    pub outputs: Option<BridgeReleaseQueueRun>,
-}
-
 /// The upload queue while it holds files. Mirrors `UploadQueueRun`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeUploadQueueRun {
@@ -55,19 +45,15 @@ pub struct BridgeReleaseQueueRun {
     pub active: Option<String>,
 }
 
-impl BridgeStorageQueues {
-    fn from_core(queues: bae_views::StorageQueues) -> Self {
-        let release = |run: bae_views::ReleaseQueueRun| BridgeReleaseQueueRun {
-            wait: run.wait.map(crate::types::BridgeQueueWait::from_core),
-            active: run.active,
-        };
-        Self {
-            uploads: queues.uploads.map(|run| BridgeUploadQueueRun {
-                wait: run.wait.map(crate::types::BridgeUploadQueueWait::from_core),
-            }),
-            downloads: queues.downloads.map(release),
-            outputs: queues.outputs.map(release),
-        }
+impl BridgeUploadQueueRun {
+    fn from_core(run: bae_views::UploadQueueRun) -> Self {
+        Self { wait: run.wait.map(crate::types::BridgeUploadQueueWait::from_core) }
+    }
+}
+
+impl BridgeReleaseQueueRun {
+    fn from_core(run: bae_views::ReleaseQueueRun) -> Self {
+        Self { wait: run.wait.map(crate::types::BridgeQueueWait::from_core), active: run.active }
     }
 }
 
@@ -112,12 +98,33 @@ impl StorageSelectionSubscription {
 }
 
 pulled_read! {
-    /// The transfer queues holding work, as the Storage Manager shows them,
-    /// read live.
-    StorageQueuesSubscription:
-        bae_store::live_query::LiveValues<bae_views::StorageQueues> => BridgeStorageQueues,
-    converted by BridgeStorageQueues::from_core,
-    built by storage_queues
+    /// The upload queue the Storage Manager shows, read live: a value while the
+    /// queue holds a file, none otherwise.
+    StorageUploadQueueSubscription:
+        bae_store::live_query::LiveValues<Option<bae_views::UploadQueueRun>>
+            => Option<BridgeUploadQueueRun>,
+    converted by |run: Option<bae_views::UploadQueueRun>| run.map(BridgeUploadQueueRun::from_core),
+    built by storage_upload_queue
+}
+
+pulled_read! {
+    /// The download queue the Storage Manager shows, read live: a value while
+    /// the queue holds work, none otherwise.
+    StorageDownloadQueueSubscription:
+        bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>>
+            => Option<BridgeReleaseQueueRun>,
+    converted by |run: Option<bae_views::ReleaseQueueRun>| run.map(BridgeReleaseQueueRun::from_core),
+    built by storage_download_queue
+}
+
+pulled_read! {
+    /// The export and save queue the Storage Manager shows, read live: a value
+    /// while the queue holds work, none otherwise.
+    StorageOutputQueueSubscription:
+        bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>>
+            => Option<BridgeReleaseQueueRun>,
+    converted by |run: Option<bae_views::ReleaseQueueRun>| run.map(BridgeReleaseQueueRun::from_core),
+    built by storage_output_queue
 }
 
 /// Which releases the phones' Releases page keeps. Mirrors

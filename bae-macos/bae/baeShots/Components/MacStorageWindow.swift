@@ -70,7 +70,7 @@ extension ShotScene {
             inspectorPresented: inspector,
             downloads: [],
             outputs: [],
-            queues: BridgeStorageQueues(
+            queues: PreviewData.PreviewStorageQueues(
                 uploads: nil,
                 downloads: nil,
                 outputs: nil

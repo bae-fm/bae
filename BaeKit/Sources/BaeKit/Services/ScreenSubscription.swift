@@ -181,7 +181,9 @@ extension CatalogArtistSearchSubscription: PulledSubscription {}
 extension MergePreviewSubscription: PulledSubscription {}
 extension WorkDetailSubscription: PulledSubscription {}
 extension StorageSelectionSubscription: PulledSubscription {}
-extension StorageQueuesSubscription: PulledSubscription {}
+extension StorageUploadQueueSubscription: PulledSubscription {}
+extension StorageDownloadQueueSubscription: PulledSubscription {}
+extension StorageOutputQueueSubscription: PulledSubscription {}
 #if os(macOS)
     extension ImportCountsSubscription: PulledSubscription {}
     extension CandidateRuntimeSubscription: PulledSubscription {}

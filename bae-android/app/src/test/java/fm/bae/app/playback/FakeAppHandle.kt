@@ -108,8 +108,10 @@ import uniffi.bae_bridge.ReleaseGallerySubscription
 import uniffi.bae_bridge.SaveChoiceSubscription
 import uniffi.bae_bridge.SavePresetSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
-import uniffi.bae_bridge.StorageQueuesSubscription
+import uniffi.bae_bridge.StorageDownloadQueueSubscription
+import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
+import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.SyncActivitySubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
@@ -316,7 +318,11 @@ internal open class FakeAppHandle(
         search: String,
     ): List<String> = unfaked("storageIds")
 
-    override fun subscribeStorageQueues(): StorageQueuesSubscription = unfaked("subscribeStorageQueues")
+    override fun subscribeStorageUploadQueue(): StorageUploadQueueSubscription = unfaked("subscribeStorageUploadQueue")
+
+    override fun subscribeStorageDownloadQueue(): StorageDownloadQueueSubscription = unfaked("subscribeStorageDownloadQueue")
+
+    override fun subscribeStorageOutputQueue(): StorageOutputQueueSubscription = unfaked("subscribeStorageOutputQueue")
 
     override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
 

@@ -11,7 +11,7 @@ extension ShotScene {
     static let macStorageFooterScenes: [ShotScene] = [
         storageFooter(
             "mac.component.storage-footer.releases-only",
-            queues: BridgeStorageQueues(
+            queues: PreviewData.PreviewStorageQueues(
                 uploads: nil,
                 downloads: nil,
                 outputs: nil
@@ -19,7 +19,7 @@ extension ShotScene {
         ),
         storageFooter(
             "mac.component.storage-footer.queues-moving",
-            queues: BridgeStorageQueues(
+            queues: PreviewData.PreviewStorageQueues(
                 uploads: BridgeUploadQueueRun(wait: nil),
                 downloads: BridgeReleaseQueueRun(
                     wait: nil,
@@ -30,7 +30,7 @@ extension ShotScene {
         ),
         storageFooter(
             "mac.component.storage-footer.queues-held",
-            queues: BridgeStorageQueues(
+            queues: PreviewData.PreviewStorageQueues(
                 uploads: BridgeUploadQueueRun(wait: .offline),
                 downloads: BridgeReleaseQueueRun(wait: .paused, active: nil),
                 outputs: nil
@@ -44,7 +44,7 @@ extension ShotScene {
     /// uploads at 6.4 MB/s, pins at 3.1 MB/s and exports 42 percent written.
     private static func storageFooter(
         _ id: String,
-        queues: BridgeStorageQueues
+        queues: PreviewData.PreviewStorageQueues
     ) -> ShotScene {
         ShotScene(
             id: id,
@@ -63,7 +63,9 @@ extension ShotScene {
                     totalSize: boardStorageRows.reduce(UInt64(0)) {
                         $0 + $1.release.totalSize
                     },
-                    queues: store.queues
+                    uploadQueue: store.uploadQueue,
+                    downloadQueue: store.downloadQueue,
+                    outputQueue: store.outputQueue
                 )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

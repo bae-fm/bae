@@ -355,10 +355,27 @@ impl AppHandle {
         )
     }
 
-    /// The transfer queues holding work, as the Storage Manager shows them.
-    pub fn subscribe_storage_queues(&self) -> Arc<crate::StorageQueuesSubscription> {
-        crate::screens::storage_queues(
-            self.services.subscribe_storage_queues(),
+    /// The upload queue the Storage Manager shows, while it holds a file.
+    pub fn subscribe_storage_upload_queue(&self) -> Arc<crate::StorageUploadQueueSubscription> {
+        crate::screens::storage_upload_queue(
+            self.services.subscribe_storage_upload_queue(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The download queue the Storage Manager shows, while it holds work.
+    pub fn subscribe_storage_download_queue(&self) -> Arc<crate::StorageDownloadQueueSubscription> {
+        crate::screens::storage_download_queue(
+            self.services.subscribe_storage_download_queue(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The export and save queue the Storage Manager shows, while it holds
+    /// work.
+    pub fn subscribe_storage_output_queue(&self) -> Arc<crate::StorageOutputQueueSubscription> {
+        crate::screens::storage_output_queue(
+            self.services.subscribe_storage_output_queue(),
             self.runtime.clone(),
         )
     }

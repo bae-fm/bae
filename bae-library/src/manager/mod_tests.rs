@@ -254,14 +254,25 @@ impl ReleaseRef {
     }
 }
 
-/// The queues the Storage Manager shows, as one read of them finds them.
-pub(super) async fn listed_queues(manager: &LibraryManager) -> bae_views::StorageQueues {
-    bae_views::LibraryViews::new(manager.store.clone())
-        .subscribe_storage_queues()
-        .next_inline()
-        .await
-        .expect("the queues query answers")
-        .unwrap()
+/// The queues the Storage Manager shows, as each queue's own read finds them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ListedQueues {
+    pub(super) uploads: Option<bae_views::UploadQueueRun>,
+    pub(super) downloads: Option<bae_views::ReleaseQueueRun>,
+    pub(super) outputs: Option<bae_views::ReleaseQueueRun>,
+}
+
+pub(super) async fn listed_queues(manager: &LibraryManager) -> ListedQueues {
+    let views = bae_views::LibraryViews::new(manager.store.clone());
+    let uploads = views.subscribe_storage_upload_queue().next_inline().await;
+    let downloads = views.subscribe_storage_download_queue().next_inline().await;
+    let outputs = views.subscribe_storage_output_queue().next_inline().await;
+    let answer = "the queue's query answers";
+    ListedQueues {
+        uploads: uploads.expect(answer).unwrap(),
+        downloads: downloads.expect(answer).unwrap(),
+        outputs: outputs.expect(answer).unwrap(),
+    }
 }
 
 /// Wait for the upload of the release `release_id`'s cover to leave coven's

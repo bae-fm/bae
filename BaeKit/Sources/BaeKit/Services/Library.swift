@@ -104,8 +104,18 @@ public final class Library: Sendable, Observable {
     public let storageIds:
         @Sendable (_ filter: BridgeStorageFilter, _ search: String)
             async throws -> [String]
-    /// The transfer queues holding work, as the Storage Manager shows them.
-    public let storageQueues: @Sendable () -> PulledValues<BridgeStorageQueues>
+    /// The upload queue the Storage Manager shows: a value while the queue
+    /// holds a file.
+    public let storageUploadQueue:
+        @Sendable () -> PulledValues<BridgeUploadQueueRun?>
+    /// The download queue the Storage Manager shows: a value while the queue
+    /// holds work.
+    public let storageDownloadQueue:
+        @Sendable () -> PulledValues<BridgeReleaseQueueRun?>
+    /// The export and save queue the Storage Manager shows: a value while
+    /// the queue holds work.
+    public let storageOutputQueue:
+        @Sendable () -> PulledValues<BridgeReleaseQueueRun?>
     public let resolveToTrackIds:
         @Sendable (_ ids: [String]) async throws -> [String]
     /// Whether the library page spans the window's full width instead of
@@ -218,9 +228,17 @@ public final class Library: Sendable, Observable {
         storageIds:
             @escaping @Sendable (BridgeStorageFilter, String) async throws
             -> [String] = { _, _ in throw StubError.notImplemented },
-        storageQueues:
-            @escaping @Sendable () -> PulledValues<BridgeStorageQueues> = {
-                fatalError("Library storage queues are not installed")
+        storageUploadQueue:
+            @escaping @Sendable () -> PulledValues<BridgeUploadQueueRun?> = {
+                fatalError("Library storage upload queue is not installed")
+            },
+        storageDownloadQueue:
+            @escaping @Sendable () -> PulledValues<BridgeReleaseQueueRun?> = {
+                fatalError("Library storage download queue is not installed")
+            },
+        storageOutputQueue:
+            @escaping @Sendable () -> PulledValues<BridgeReleaseQueueRun?> = {
+                fatalError("Library storage output queue is not installed")
             },
         resolveToTrackIds:
             @escaping @Sendable ([String]) async throws -> [String] = {
@@ -258,7 +276,9 @@ public final class Library: Sendable, Observable {
         self.storageSelection = storageSelection
         self.storageIdsBetween = storageIdsBetween
         self.storageIds = storageIds
-        self.storageQueues = storageQueues
+        self.storageUploadQueue = storageUploadQueue
+        self.storageDownloadQueue = storageDownloadQueue
+        self.storageOutputQueue = storageOutputQueue
         self.resolveToTrackIds = resolveToTrackIds
         self.setLibraryFullWidth = setLibraryFullWidth
         self.setAlbumHeadDetail = setAlbumHeadDetail
@@ -314,8 +334,14 @@ extension Library {
             },
             storageIdsBetween: Self.storageIdsBetween(handle),
             storageIds: Self.storageIds(handle),
-            storageQueues: {
-                PulledValues(handle.subscribeStorageQueues())
+            storageUploadQueue: {
+                PulledValues(handle.subscribeStorageUploadQueue())
+            },
+            storageDownloadQueue: {
+                PulledValues(handle.subscribeStorageDownloadQueue())
+            },
+            storageOutputQueue: {
+                PulledValues(handle.subscribeStorageOutputQueue())
             },
             resolveToTrackIds: Self.resolveToTrackIds(handle),
             setLibraryFullWidth: {

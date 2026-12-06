@@ -65,12 +65,9 @@ coven::fragment!(
 );
 
 impl DownloadQueueWork {
-    /// While the queue holds work: what holds it back, and the release it
-    /// runs.
-    pub fn into_run(self) -> Option<(Option<QueueWait>, Option<String>)> {
-        self.download_working.then(|| {
-            (QueueWait::of(self.download_paused, self.download_network), self.download_active)
-        })
+    /// What holds the queue back, and the release it runs.
+    pub fn into_run(self) -> (Option<QueueWait>, Option<String>) {
+        (QueueWait::of(self.download_paused, self.download_network), self.download_active)
     }
 }
 
@@ -90,10 +87,9 @@ coven::fragment!(
 );
 
 impl OutputQueueWork {
-    /// While the queue holds work: what holds it back, and the release it
-    /// runs.
-    pub fn into_run(self) -> Option<(Option<QueueWait>, Option<String>)> {
-        self.output_working.then(|| (QueueWait::of(self.output_paused, None), self.output_active))
+    /// What holds the queue back, and the release it runs.
+    pub fn into_run(self) -> (Option<QueueWait>, Option<String>) {
+        (QueueWait::of(self.output_paused, None), self.output_active)
     }
 }
 

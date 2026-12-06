@@ -172,6 +172,14 @@ extension PreviewData {
         let files: [String: BridgeFileUpload]
     }
 
+    /// The transfer queues a fixture holds work in: each queue's value, `nil`
+    /// while it holds none, as each queue's own read answers.
+    struct PreviewStorageQueues {
+        let uploads: BridgeUploadQueueRun?
+        let downloads: BridgeReleaseQueueRun?
+        let outputs: BridgeReleaseQueueRun?
+    }
+
     /// One count of a transfer summary, as core words it.
     static func transferCount(
         _ key: String,
@@ -462,7 +470,7 @@ extension PreviewData {
         uploads: [PreviewReleaseUpload] = defaultUploads,
         selections: [Set<String>: BridgeStorageSelection] = [:],
         loading: Int = 0,
-        queues: BridgeStorageQueues? = nil
+        queues: PreviewStorageQueues? = nil
     ) -> Library {
         let rows = storageRows(rows, uploading: uploads)
         let details = Dictionary(
@@ -498,7 +506,9 @@ extension PreviewData {
                     selections[ids] ?? storageSelection(ids, in: rows)
                 }
             },
-            storageQueues: { .fixed(queues) }
+            storageUploadQueue: { .fixed(queues.uploads) },
+            storageDownloadQueue: { .fixed(queues.downloads) },
+            storageOutputQueue: { .fixed(queues.outputs) }
         )
     }
 
@@ -636,8 +646,8 @@ extension PreviewData {
         downloads: [BridgeDownloadOp],
         outputs: [BridgeOutputOp],
         uploads: [PreviewReleaseUpload]
-    ) -> BridgeStorageQueues {
-        BridgeStorageQueues(
+    ) -> PreviewStorageQueues {
+        PreviewStorageQueues(
             uploads: uploads.isEmpty
                 ? nil : BridgeUploadQueueRun(wait: nil),
             downloads: downloads.isEmpty

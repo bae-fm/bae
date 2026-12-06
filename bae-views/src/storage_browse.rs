@@ -1,5 +1,5 @@
 //! What the Storage Manager shows beside its list's windows, count and
-//! positions: its selection and the transfer queues holding work.
+//! positions: its selection and, apart, each transfer queue holding work.
 
 /// The rows of the selected releases the Storage Manager list holds,
 /// wherever in it they sit, and the storage actions every one of them
@@ -28,17 +28,6 @@ pub struct StorageSelection {
 pub struct StorageSoleRelease {
     pub release_id: String,
     pub album_title: String,
-}
-
-/// The transfer queues holding files waiting or on the move, each with what
-/// holds it back: this device's uploads, its downloads (pins and
-/// moves-to-this-device, which share one queue), and its exports and saves. A queue holding no work, or only failed
-/// entries, is absent.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StorageQueues {
-    pub uploads: Option<UploadQueueRun>,
-    pub downloads: Option<ReleaseQueueRun>,
-    pub outputs: Option<ReleaseQueueRun>,
 }
 
 /// The upload queue while it holds files, and what holds it back.

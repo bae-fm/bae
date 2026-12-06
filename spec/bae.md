@@ -3766,6 +3766,14 @@ the person paused it. The upload queue shows Retrying at the earliest time
 coven gives a file's retry or a provider's cooldown to end. A queue holding
 only failed entries shows nothing.
 
+Each of the three queues is its own live query, apart from the list, its count
+and its selection, and each returns a row only while its queue holds work, so a
+change to one queue reruns only its read. The upload queue read returns what
+holds the queue back. The download queue read (pins and moves to this device)
+and the export and save queue read each return what holds their queue back and
+the release it runs. The footer shows a queue exactly while its read returns a
+row.
+
 ### 4.3 Pinning and the cache
 
 An uploaded release can be pinned to stay on a device; otherwise its files are
