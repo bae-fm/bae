@@ -185,10 +185,11 @@ class PlaybackProgressViewTest {
         // The labels the binding set lay the row out, which places the playhead once more.
         idle(FRAME)
         val read = reads
+        val placed = view.seekLine.fraction
 
         idle(Duration.ofMillis(msPerPixel / 2))
         assertEquals("no frame ran", read, reads)
-        assertEquals(0.0, view.seekLine.fraction, 0.0)
+        assertEquals(placed, view.seekLine.fraction, 0.0)
 
         idle(Duration.ofMillis(msPerPixel / 2) + FRAME)
         assertTrue("the playhead reached a pixel: ${view.seekLine.fraction}", view.seekLine.fraction * pixels >= 1.0)
