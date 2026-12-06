@@ -60,7 +60,7 @@ private struct StoreProgressView: View {
 
     var body: some View {
         PlaybackProgressView(
-            line: store.line(forTrack: "track"),
+            playbackStore: store,
             buffered: buffered,
             showRemainingTime: showRemaining,
             onSeek: onSeek,
@@ -205,6 +205,27 @@ struct PlaybackProgressViewTests {
             #expect(hosted.clocks == ["-1:14", "1:40"])
             clock.advance(by: 0.002)
             #expect(hosted.clocks == ["-1:13", "1:40"])
+        }
+    }
+
+    @Test("a countdown with no length counts the time played")
+    func countdownWithoutALength() async throws {
+        let clock = ManualLineClock()
+        let store = PlaybackStore()
+        store.applyTimeline(
+            timeline(25_000, of: nil, on: clock, moving: true)
+        )
+        try await SnapshotTestSupport.withHostedWindow(
+            StoreProgressView(store: store, showRemaining: true)
+                .environment(\.lineClock, clock),
+            size: NSSize(width: 460, height: 40)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let hosted = try HostedBar(in: host)
+            #expect(hosted.clocks.first == "0:25")
+
+            clock.advance(by: 1)
+            #expect(hosted.clocks.first == "0:26")
         }
     }
 

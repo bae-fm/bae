@@ -12,7 +12,6 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
     private let source: LatestSource<Value>?
     private let share: (Value?) -> Double?
     private let thickness: CGFloat
-    private let isRounded: Bool
     private let name: String?
 
     @Environment(\.accentChoice)
@@ -23,19 +22,17 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
     init(
         source: LatestSource<Value>?,
         thickness: CGFloat,
-        rounded: Bool = true,
         name: String? = nil,
         share: @escaping (Value?) -> Double?
     ) {
         self.name = name
         self.source = source
         self.thickness = thickness
-        self.isRounded = rounded
         self.share = share
     }
 
     func makeUIView(context _: Context) -> IosFollowingBarView<Value> {
-        IosFollowingBarView(thickness: thickness, rounded: isRounded)
+        IosFollowingBarView(thickness: thickness)
     }
 
     func updateUIView(_ view: IosFollowingBarView<Value>, context _: Context) {
@@ -82,8 +79,8 @@ final class IosFollowingBarView<Value: Sendable & Equatable>: UIView {
         track.share = share(value)
     }
 
-    init(thickness: CGFloat, rounded: Bool) {
-        track = IosBarTrackView(thickness: thickness, rounded: rounded)
+    init(thickness: CGFloat) {
+        track = IosBarTrackView(thickness: thickness)
         super.init(frame: .zero)
         addSubview(track)
         isAccessibilityElement = false

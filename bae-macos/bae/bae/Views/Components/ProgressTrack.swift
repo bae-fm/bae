@@ -97,23 +97,20 @@ final class ProgressTrackLayers {
         let width = { (share: Double) in
             max(bounds.width * CGFloat(share), bounds.height)
         }
-        let share: Double
-        switch motion {
-        case nil, .stands(0):
+        guard let motion, motion != .stands(0) else {
             fill.isHidden = true
             return
-        case .stands(let stood): share = stood
-        case .runs(let from, _, _): share = from
         }
         fill.isHidden = false
         fill.frame = CGRect(
             x: 0,
             y: 0,
-            width: width(share),
+            width: width(motion.startShare),
             height: bounds.height
         )
         guard bounds.width > 0,
-            let run = motion?
+            let run =
+                motion
                 .animation(
                     keyPath: "bounds.size.width",
                     atLeast: Double(bounds.height / bounds.width),

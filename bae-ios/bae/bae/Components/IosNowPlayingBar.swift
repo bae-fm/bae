@@ -65,7 +65,7 @@ struct IosNowPlayingBar: View {
     private let track: IosNowPlayingBarTrack
     private let isPlaying: Bool
     private let isWaiting: Bool
-    private let line: PlaybackLine?
+    private let playbackStore: PlaybackStore
     private let onPlayPause: () -> Void
     private let onNext: () -> Void
     private let onOpen: () -> Void
@@ -77,7 +77,7 @@ struct IosNowPlayingBar: View {
         track: IosNowPlayingBarTrack,
         playing: Bool,
         waiting: Bool,
-        line: PlaybackLine?,
+        playbackStore: PlaybackStore,
         onPlayPause: @escaping () -> Void,
         onNext: @escaping () -> Void,
         onOpen: @escaping () -> Void
@@ -85,7 +85,7 @@ struct IosNowPlayingBar: View {
         self.track = track
         self.isPlaying = playing
         self.isWaiting = waiting
-        self.line = line
+        self.playbackStore = playbackStore
         self.onPlayPause = onPlayPause
         self.onNext = onNext
         self.onOpen = onOpen
@@ -130,7 +130,7 @@ struct IosNowPlayingBar: View {
         .padding(ThemeSpace.related)
         .overlay(alignment: .bottom) {
             if case .track = track {
-                IosPlaybackBar(line: line, thickness: Self.lineThickness)
+                PlayedLine(playbackStore: playbackStore, thickness: Self.lineThickness)
                     .frame(height: Self.lineThickness)
                     .accessibilityHidden(true)
             }
@@ -203,5 +203,16 @@ struct IosNowPlayingBar: View {
     private func trackName(title: String, artist: String?) -> Text {
         guard let artist else { return Text(verbatim: title) }
         return Text("Now playing, \(title) by \(artist)")
+    }
+}
+
+/// The bar's line, which reads the track's playback line here so that a new
+/// line re-evaluates it alone.
+private struct PlayedLine: View {
+    let playbackStore: PlaybackStore
+    let thickness: CGFloat
+
+    var body: some View {
+        IosPlaybackBar(line: playbackStore.trackLine, thickness: thickness)
     }
 }

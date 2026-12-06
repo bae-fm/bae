@@ -121,7 +121,7 @@ private struct IosFullPlayerScreen: View {
                 playing: nowPlaying.isPlaying,
                 waiting: nowPlaying.waitsOnStorage,
                 casting: castStore.castingDeviceName != nil,
-                line: playbackStore.line(forTrack: nowPlaying.trackId),
+                playbackStore: playbackStore,
                 volume: castStore.receiverWithoutVolume.map {
                     IosFullPlayerVolume.setOn(receiver: $0)
                 }

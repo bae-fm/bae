@@ -685,44 +685,6 @@ pub fn bridge_clock(ms: Option<i64>) -> Option<BridgeDurationClock> {
     BridgeDurationClock::from_millis(ms)
 }
 
-/// The two clocks a seek bar shows. Mirror of bae-util's `SeekBarClocks`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeSeekBarClocks {
-    /// Pregap countdown before track start; elapsed or remaining afterward,
-    /// per `show_remaining_time`.
-    pub leading: BridgeDurationClock,
-    /// The track's total length; `None` when it is not known.
-    pub trailing: Option<BridgeDurationClock>,
-}
-
-mirror_struct! {
-    BridgeSeekBarClocks = bae_util::duration::SeekBarClocks,
-    from_core: fn,
-    fields: { leading: (BridgeDurationClock), trailing: (opt BridgeDurationClock) },
-}
-
-/// The seek bar's two labels, for a position within a track.
-///
-/// Named apart from the record it returns: uniffi-bindgen-cs would otherwise emit
-/// a C# method whose name is the type's, and Windows has no compiler here.
-///
-/// `show_remaining` is the user's `show_remaining_time` config, which the UI
-/// reads off the config mirror and never stores itself. The pregap countdown
-/// overrides it while `position_ms` is negative. A `duration_ms` of `None` is a
-/// track whose length is unknown: no total, and no end countdown.
-#[uniffi::export]
-pub fn bridge_seek_bar(
-    position_ms: i64,
-    duration_ms: Option<u64>,
-    show_remaining: bool,
-) -> BridgeSeekBarClocks {
-    BridgeSeekBarClocks::from_core(bae_util::duration::SeekBarClocks::new(
-        position_ms,
-        duration_ms,
-        show_remaining,
-    ))
-}
-
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeFile {
     pub id: String,

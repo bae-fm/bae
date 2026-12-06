@@ -65,9 +65,10 @@ class TouchTargetTest {
                         line = line,
                         buffered = null,
                         words =
-                            SeekBarWords(countsDown = false) { shown, positionMs ->
-                                SeekBarState(shown?.share(positionMs) ?: 0.0, null, null, seekable = true)
-                            },
+                            SeekBarWords(
+                                { shown, positionMs -> SeekBarState(shown?.share(positionMs) ?: 0.0, null, null, seekable = true) },
+                                { _, _ -> null },
+                            ),
                         onSeekRatio = { ratios += it },
                         onToggleRemaining = {},
                     )

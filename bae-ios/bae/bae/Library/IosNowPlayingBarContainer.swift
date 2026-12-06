@@ -41,7 +41,7 @@ struct IosNowPlayingBarContainer: View {
             track: track,
             playing: nowPlaying.isPlaying,
             waiting: nowPlaying.waitsOnStorage,
-            line: playbackStore.line(forTrack: nowPlaying.trackId),
+            playbackStore: playbackStore,
             onPlayPause: { playback.playPause(for: playbackStore.nowPlaying) },
             onNext: { playback.nextTrack() },
             onOpen: { screens.openFullPlayer() }

@@ -79,14 +79,18 @@ internal class PlayerStaging(
             line = line,
             buffered = buffered,
             words =
-                SeekBarWords(countsDown = false) { shown, positionMs ->
-                    SeekBarState(
-                        progress = shown?.share(positionMs) ?: 0.0,
-                        leading = clock(positionMs),
-                        trailing = clock(durationMs),
-                        seekable = true,
-                    )
-                },
+                SeekBarWords(
+                    { shown, positionMs ->
+                        SeekBarState(
+                            progress = shown?.share(positionMs) ?: 0.0,
+                            leading = clock(positionMs),
+                            trailing = clock(durationMs),
+                            seekable = true,
+                        )
+                    },
+                    // A shot's line stands.
+                    { _, _ -> null },
+                ),
             onSeekRatio = {},
             onToggleRemaining = {},
             look = look,

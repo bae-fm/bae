@@ -24,7 +24,7 @@ struct IosPlaybackBar: UIViewRepresentable {
     func makeUIView(context _: Context) -> IosBarTrackView {
         let view = IosBarTrackView(thickness: thickness, rounded: false)
         view.isAccessibilityElement = false
-        view.motion = .stands(0)
+        view.share = 0
         return view
     }
 
@@ -34,9 +34,10 @@ struct IosPlaybackBar: UIViewRepresentable {
         // brings the same line keeps the one it has.
         guard line != context.coordinator.line else { return }
         context.coordinator.line = line
-        view.motion =
-            line?.fill(now: clock.now, mediaTime: clock.mediaTime)
-            ?? .stands(0)
+        view.follow(
+            line?.fill(now: clock.now, mediaTime: clock.mediaTime) ?? .stands(0),
+            on: clock
+        )
     }
 
     func makeCoordinator() -> Coordinator {

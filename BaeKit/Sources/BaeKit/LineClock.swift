@@ -80,14 +80,18 @@ public final class LineTicker {
     /// `line`; `nil`, or a line that stands, sets no timer.
     public func schedule(
         _ line: PlaybackLine?,
-        faces: ClockFaces,
+        faces: BridgeClockFaces,
         tick: @escaping @MainActor () -> Void
     ) {
         wake = nil
         guard let line, line.moving else { return }
         let positionMs = line.positionMs(at: clock.now)
         guard
-            let change = line.nextClockChange(after: positionMs, faces: faces)
+            let change = bridgeNextClockChange(
+                positionMs: positionMs,
+                durationMs: line.durationMs,
+                faces: faces
+            )
         else {
             return
         }

@@ -45,8 +45,8 @@ struct QueueNowPlaying {
     let title: String?
     let artist: String?
     let cover: ImageContent?
-    /// The line the playing track follows; `nil` while it is not known.
-    let line: PlaybackLine?
+    /// The store whose track line the card's strip follows.
+    let playbackStore: PlaybackStore
     /// The track the card's track menu acts on; `nil` once the library no
     /// longer holds the track.
     var track: BridgeListedTrack?
@@ -320,10 +320,20 @@ struct QueueTabContent: View {
                     .lineLimit(1)
                     .accessibilitySortPriority(NowPlayingReadingOrder.artist)
             }
-            ProgressStripRepresentable(line: nowPlaying.line)
+            NowPlayingStrip(playbackStore: nowPlaying.playbackStore)
                 .frame(height: 10)
                 .padding(.top, ThemeSpace.compact)
         }
+    }
+}
+
+/// The card's strip, which reads the track's line here so that a new line
+/// re-evaluates the strip alone.
+private struct NowPlayingStrip: View {
+    let playbackStore: PlaybackStore
+
+    var body: some View {
+        ProgressStripRepresentable(line: playbackStore.trackLine)
     }
 }
 

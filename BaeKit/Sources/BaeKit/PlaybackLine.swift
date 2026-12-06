@@ -95,50 +95,6 @@ public struct PlaybackLine: Equatable, Sendable {
             duration: Double(Int64(clamping: durationMs) - reached) / 1000
         )
     }
-
-    /// The position at which a clock of `faces` next reads another second,
-    /// from `positionMs`; `nil` once none of them changes again.
-    public func nextClockChange(
-        after positionMs: Int64,
-        faces: ClockFaces
-    ) -> Int64? {
-        let length = durationMs.map { Int64(clamping: $0) }
-        let nextSecond = (Self.floorSeconds(positionMs) + 1) * 1000
-        // Through the pregap every clock counts up to the start.
-        if positionMs < 0 { return nextSecond }
-        var changes: [Int64] = []
-        if faces.contains(.elapsed), length.map({ nextSecond <= $0 }) ?? true {
-            changes.append(nextSecond)
-        }
-        // The time left floors, so it changes just past each whole second of
-        // what is left.
-        if faces.contains(.remaining), let length {
-            let left = (length - positionMs) / 1000
-            if left > 0 {
-                changes.append(length - left * 1000 + 1)
-            }
-        }
-        return changes.min()
-    }
-
-    private static func floorSeconds(_ ms: Int64) -> Int64 {
-        let seconds = ms / 1000
-        return ms % 1000 < 0 ? seconds - 1 : seconds
-    }
-}
-
-/// Which clocks a view shows of a position.
-public struct ClockFaces: OptionSet, Sendable {
-    public let rawValue: Int
-
-    public init(rawValue: Int) {
-        self.rawValue = rawValue
-    }
-
-    /// The time played.
-    public static let elapsed = ClockFaces(rawValue: 1)
-    /// The time left.
-    public static let remaining = ClockFaces(rawValue: 2)
 }
 
 /// How a bar's fill moves: it stands at a share of the bar, or runs from one
@@ -146,6 +102,14 @@ public struct ClockFaces: OptionSet, Sendable {
 public enum BarFill: Equatable, Sendable {
     case stands(Double)
     case runs(from: Double, begins: CFTimeInterval, duration: CFTimeInterval)
+
+    /// The share the fill stands at, or starts to run from.
+    public var startShare: Double {
+        switch self {
+        case .stands(let share): share
+        case .runs(let from, _, _): from
+        }
+    }
 
     /// The share filled when the compositor's clock reads `time`.
     public func share(at time: CFTimeInterval) -> Double {

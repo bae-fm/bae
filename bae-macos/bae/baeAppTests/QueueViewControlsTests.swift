@@ -86,9 +86,7 @@ struct QueueViewControlsTests {
                                 artist: store.nowPlaying.display?.library?
                                     .artistLine.text,
                                 cover: nil,
-                                line: store.line(
-                                    forTrack: store.nowPlaying.trackId
-                                )
+                                playbackStore: store
                             ) : nil,
                         onShowUpcoming: {
                             await store.showUpcoming(queue: queue)

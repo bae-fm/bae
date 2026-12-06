@@ -197,12 +197,13 @@ final class IosSeekLineView: UIView {
     /// line, and the times' next change.
     private func redraw() {
         if let share = dragging ?? dropped?.share {
-            bar.motion = .stands(share)
+            bar.share = share
         }
         else {
-            bar.motion =
-                line?.fill(now: clock.now, mediaTime: clock.mediaTime)
-                ?? .stands(0)
+            bar.follow(
+                line?.fill(now: clock.now, mediaTime: clock.mediaTime) ?? .stands(0),
+                on: clock
+            )
         }
         showTimes()
         scheduleTick()
@@ -214,7 +215,7 @@ final class IosSeekLineView: UIView {
         let follows = dragging == nil && dropped == nil
         ticker.schedule(
             follows ? line : nil,
-            faces: [.elapsed, .remaining]
+            faces: .elapsedAndRemaining
         ) { [weak self] in
             self?.showTimes()
             self?.scheduleTick()

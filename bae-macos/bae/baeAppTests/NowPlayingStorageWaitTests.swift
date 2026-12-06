@@ -42,7 +42,7 @@ struct NowPlayingStorageWaitTests {
                 repeatMode: .off
             ),
             track: NowPlayingBarFixture.Track(
-                line: PreviewData.trackLine(
+                playbackStore: PreviewData.playbackStore(
                     positionMs: 0,
                     durationMs: 200_000
                 ),

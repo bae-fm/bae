@@ -2,8 +2,6 @@ package fm.bae.app.playback
 
 import uniffi.bae_bridge.BridgeTimelinePoint
 
-private const val SECOND_MS = 1_000L
-
 /**
  * One line of core's timeline: where [trackId] was at [atMs] of the wall clock, and whether it moves on from there
  * at the play rate. A view works out the rest itself, and core sends another line only when playback leaves this one.
@@ -64,34 +62,6 @@ internal data class TimelineLine(
             else -> {
                 val nextPixel = position * widthPx / length + 1
                 (nextPixel * length + widthPx - 1) / widthPx - position
-            }
-        }
-    }
-
-    /**
-     * The position at which the clock after [position] reads another second, counting down the time left when
-     * [countsDown]; null once it changes no more.
-     */
-    fun nextClockChange(
-        position: Long,
-        countsDown: Boolean,
-    ): Long? {
-        val nextSecond = (Math.floorDiv(position, SECOND_MS) + 1) * SECOND_MS
-        val length = durationMs
-        return when {
-            // Through the pregap either clock counts up to the start.
-            position < 0 -> {
-                nextSecond
-            }
-
-            // The time left floors, so it changes just past each whole second of what is left.
-            countsDown && length != null -> {
-                val left = (length - position) / SECOND_MS
-                if (left > 0) length - left * SECOND_MS + 1 else null
-            }
-
-            else -> {
-                nextSecond.takeIf { length == null || it <= length }
             }
         }
     }

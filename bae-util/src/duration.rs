@@ -116,6 +116,45 @@ impl SeekBarClocks {
     }
 }
 
+/// Which clocks a view shows of a playing position.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClockFaces {
+    /// The time played.
+    Elapsed,
+    /// The time left, or the time played while the length is unknown, as
+    /// [`SeekBarClocks`] reads.
+    Remaining,
+    /// The time played and the time left, side by side.
+    ElapsedAndRemaining,
+}
+
+impl ClockFaces {
+    /// The first position after `position_ms` at which one of these clocks
+    /// reads another second, so a view can set one timer for that moment.
+    /// `None` once none of them changes again.
+    pub fn next_change_ms(self, position_ms: i64, duration_ms: Option<u64>) -> Option<i64> {
+        let next_second = (position_ms.div_euclid(1_000) + 1) * 1_000;
+        // Through the pregap every clock counts up to the start.
+        if position_ms < 0 {
+            return Some(next_second);
+        }
+        let Some(duration_ms) = duration_ms else {
+            return Some(next_second);
+        };
+        let length_ms = i64::try_from(duration_ms).expect("a track's length fits in i64 ms");
+        let elapsed = (next_second <= length_ms).then_some(next_second);
+        // The time left floors, so it changes just past each whole second of
+        // what is left.
+        let seconds_left = (length_ms - position_ms) / 1_000;
+        let remaining = (seconds_left > 0).then(|| length_ms - seconds_left * 1_000 + 1);
+        match self {
+            Self::Elapsed => elapsed,
+            Self::Remaining => remaining,
+            Self::ElapsedAndRemaining => elapsed.into_iter().chain(remaining).min(),
+        }
+    }
+}
+
 /// A duration named in words — "39 min", "3 hr", "3 hr, 42 min" — the form an
 /// album's total playing time takes.
 ///

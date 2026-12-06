@@ -21,19 +21,47 @@ final class IosBarTrackView: UIProgressView {
     private static var movingKey: String { "moving" }
     private static var runKey: String { "run" }
 
-    /// How the fill stands or runs along the track: nil moves the fill across
-    /// it.
-    var motion: BarFill? {
-        didSet {
-            guard motion != oldValue else { return }
-            layOutFill()
+    /// What the fill does: moves across the track, stands at a share of it,
+    /// or follows a playback line's fill on the clock that fill is on.
+    private enum Drawn {
+        case across
+        case stands(Double)
+        case follows(BarFill, any LineClock)
+
+        var fill: BarFill? {
+            switch self {
+            case .across: nil
+            case .stands(let share): .stands(share)
+            case .follows(let fill, _): fill
+            }
         }
     }
 
+    private var drawn = Drawn.across
+
     /// The fill's share of the track now: nil moves the fill across it.
     var share: Double? {
-        get { motion?.share(at: CACurrentMediaTime()) }
-        set { motion = newValue.map { .stands($0) } }
+        get {
+            switch drawn {
+            case .across: nil
+            case .stands(let share): share
+            case .follows(let fill, let clock): fill.share(at: clock.mediaTime)
+            }
+        }
+        set { draw(newValue.map { .stands($0) } ?? .across) }
+    }
+
+    /// Stand or run as `fill` says, on `clock`.
+    func follow(_ fill: BarFill, on clock: any LineClock) {
+        draw(.follows(fill, clock))
+    }
+
+    private func draw(_ next: Drawn) {
+        let changed = next.fill != drawn.fill
+        drawn = next
+        if changed {
+            layOutFill()
+        }
     }
 
     /// The track's own box: UIKit frames a progress view taller than the
@@ -107,20 +135,14 @@ final class IosBarTrackView: UIProgressView {
         fill.backgroundColor = accent.resolvedColor(with: traitCollection).cgColor
     }
 
-    /// Fill the track as its motion says, or move a fill across it while it
-    /// has none.
+    /// Fill the track as `drawn` says.
     private func layOutFill() {
         let width = bounds.width
         let height = bounds.height
         fill.removeAnimation(forKey: Self.runKey)
-        if let motion {
+        if let motion = drawn.fill {
             fill.removeAnimation(forKey: Self.movingKey)
-            let share =
-                switch motion {
-                case .stands(let stood): stood
-                case .runs(let from, _, _): from
-                }
-            fill.frame = CGRect(x: 0, y: 0, width: width * share, height: height)
+            fill.frame = CGRect(x: 0, y: 0, width: width * motion.startShare, height: height)
             if let run = motion.animation(
                 keyPath: "bounds.size.width",
                 value: { width * CGFloat($0) }

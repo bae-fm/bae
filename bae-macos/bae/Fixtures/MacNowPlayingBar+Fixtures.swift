@@ -50,12 +50,12 @@ struct NowPlayingBarPreview: View {
             secondaryLine: artistNames,
             cover: cover.map { .libraryImage($0) },
             isPlaying: isPlaying,
-            line: hasPosition
-                ? PreviewData.trackLine(
+            playbackStore: hasPosition
+                ? PreviewData.playbackStore(
                     positionMs: Int64(progress * 303_000),
                     durationMs: 303_000
                 )
-                : nil,
+                : PlaybackStore(),
             buffered: hasPosition ? PreviewData.trackBuffered(held) : nil,
             waitsOnStorage: waitsOnStorage,
             showRemainingTime: false,

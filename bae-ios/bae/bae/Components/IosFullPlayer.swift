@@ -36,7 +36,7 @@ struct IosFullPlayer: View {
     private let isPlaying: Bool
     private let isWaiting: Bool
     private let isCasting: Bool
-    private let line: PlaybackLine?
+    private let playbackStore: PlaybackStore
     private let volume: IosFullPlayerVolume
     private let repeatMode: BridgeRepeatMode
     private let actions: IosFullPlayerActions
@@ -47,7 +47,7 @@ struct IosFullPlayer: View {
         playing: Bool,
         waiting: Bool,
         casting: Bool,
-        line: PlaybackLine?,
+        playbackStore: PlaybackStore,
         volume: IosFullPlayerVolume,
         repeatMode: BridgeRepeatMode,
         actions: IosFullPlayerActions
@@ -57,7 +57,7 @@ struct IosFullPlayer: View {
         self.isPlaying = playing
         self.isWaiting = waiting
         self.isCasting = casting
-        self.line = line
+        self.playbackStore = playbackStore
         self.volume = volume
         self.repeatMode = repeatMode
         self.actions = actions
@@ -94,7 +94,7 @@ struct IosFullPlayer: View {
                     }
                 }
                 .padding(.top, ThemeSpace.page)
-                IosSeekLine(line: line, onSeek: actions.seek)
+                PlayerSeekLine(playbackStore: playbackStore, onSeek: actions.seek)
                     .padding(.top, ThemeSpace.section)
                 transport
                     .padding(.top, ThemeSpace.section)
@@ -294,5 +294,16 @@ private struct IosVolumeLine: View {
             // A later drag keeps its own level.
             if dragged == ended { dragged = nil }
         }
+    }
+}
+
+/// The player's seek line, which reads the track's playback line here so that
+/// a new line re-evaluates it alone.
+private struct PlayerSeekLine: View {
+    let playbackStore: PlaybackStore
+    let onSeek: (Double) -> Void
+
+    var body: some View {
+        IosSeekLine(line: playbackStore.trackLine, onSeek: onSeek)
     }
 }

@@ -68,8 +68,9 @@ public class PlaybackStore {
     @MainActor
     private var upcomingScreen: (height: CGFloat, rowHeight: CGFloat)?
 
-    /// The line the playing track follows, as core's latest timeline says it.
-    private var trackLine: PlaybackLine?
+    /// The line the playing track follows, as core's latest timeline says
+    /// it: `nil` until the track reports a position, and once nothing plays.
+    public private(set) var trackLine: PlaybackLine?
     /// The line the preview clip follows, as core's latest timeline says it.
     public private(set) var previewLine: PlaybackLine?
 
@@ -92,15 +93,6 @@ public class PlaybackStore {
         trackBuffered: LatestStream<BridgeTrackBuffered> = .trackBuffered()
     ) {
         self.trackBuffered = trackBuffered
-    }
-
-    /// The line `trackId` follows, for the bars drawing it; `nil` while no
-    /// track plays and until core's timeline names this one.
-    public func line(forTrack trackId: String?) -> PlaybackLine? {
-        guard let trackId, trackLine?.subject == .track(trackId) else {
-            return nil
-        }
-        return trackLine
     }
 
     /// Take the lines core's latest timeline says.

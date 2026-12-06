@@ -5,6 +5,28 @@ import Foundation
 
 @MainActor
 extension PreviewData {
+    /// A store whose track stands at `positionMs` of `durationMs`.
+    static func playbackStore(
+        positionMs: Int64,
+        durationMs: UInt64
+    ) -> PlaybackStore {
+        let store = PlaybackStore()
+        store.applyTimeline(
+            BridgePlaybackTimeline(
+                library: BridgeTimelinePoint(
+                    trackId: "preview-track",
+                    positionMs: positionMs,
+                    durationMs: durationMs,
+                    moving: false,
+                    atMs: 0,
+                    seeks: 0
+                ),
+                preview: nil
+            )
+        )
+        return store
+    }
+
     /// A seek bar's track standing at `positionMs` of `durationMs`.
     static func trackLine(
         positionMs: Int64,

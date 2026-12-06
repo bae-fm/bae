@@ -34,18 +34,25 @@ extension ShotScene {
         playing: Bool = true,
         waiting: Bool = false
     ) -> IosNowPlayingBar {
-        IosNowPlayingBar(
+        let playbackStore = PlaybackStore()
+        playbackStore.applyTimeline(
+            BridgePlaybackTimeline(
+                library: BridgeTimelinePoint(
+                    trackId: "board",
+                    positionMs: 102_000,
+                    durationMs: 303_000,
+                    moving: false,
+                    atMs: 0,
+                    seeks: 0
+                ),
+                preview: nil
+            )
+        )
+        return IosNowPlayingBar(
             track: track,
             playing: playing,
             waiting: waiting,
-            line: PlaybackLine(
-                subject: .track("board"),
-                positionMs: 102_000,
-                durationMs: 303_000,
-                moving: false,
-                at: Date(timeIntervalSince1970: 0),
-                seeks: 0
-            ),
+            playbackStore: playbackStore,
             onPlayPause: {},
             onNext: {},
             onOpen: {}

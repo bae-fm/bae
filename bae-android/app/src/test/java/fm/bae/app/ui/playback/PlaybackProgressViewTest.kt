@@ -179,7 +179,7 @@ class PlaybackProgressViewTest {
         }
         view.follow(
             line(0, moving = true),
-            words = SeekBarWords(countsDown = false) { _, _ -> SeekBarState(0.0, null, null, seekable = true) },
+            words = SeekBarWords({ _, _ -> SeekBarState(0.0, null, null, seekable = true) }, ::nextSecond),
         )
         val read = reads
 
@@ -327,7 +327,7 @@ class PlaybackProgressViewTest {
     private fun PlaybackProgressView.follow(
         line: TimelineLine?,
         buffered: LatestSource<BridgeTrackBuffered>? = null,
-        words: SeekBarWords = SeekBarWords(countsDown = false, ::labels),
+        words: SeekBarWords = SeekBarWords(::labels, ::nextSecond),
         onSeekRatio: (Double) -> Unit = {},
     ) = bind(line, buffered, words, onSeekRatio, onToggleRemaining = {})
 
@@ -366,6 +366,12 @@ class PlaybackProgressViewTest {
         line?.let {
             SeekBarState(it.share(positionMs), clock(positionMs), null, seekable = it.durationMs != null)
         } ?: SeekBarState(0.0, null, null, seekable = false)
+
+    /** The whole second after [positionMs], where the labels' elapsed clock changes. */
+    private fun nextSecond(
+        line: TimelineLine,
+        positionMs: Long,
+    ): Long = (positionMs / 1_000 + 1) * 1_000
 
     /** A line of the track at [positionMs] now. */
     private fun line(

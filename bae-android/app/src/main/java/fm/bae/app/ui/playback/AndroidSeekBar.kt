@@ -29,8 +29,10 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.fastvalues.FrameFollowing
 import fm.bae.fastvalues.LatestSource
+import uniffi.bae_bridge.BridgeClockFaces
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
+import uniffi.bae_bridge.bridgeNextClockChange
 import uniffi.bae_bridge.bridgeSeekBar
 
 /** The space between a time label and the bar. */
@@ -50,17 +52,26 @@ internal data class SeekBarState(
     val seekable: Boolean,
 )
 
-/** What the bar's labels read of a position. */
+/** What the bar's labels read of a position, and when they next read something else. */
 internal class SeekBarWords(
-    /** Whether the leading clock counts down the time left. */
-    val countsDown: Boolean,
     private val read: (line: TimelineLine?, positionMs: Long) -> SeekBarState,
+    /** The first position of the line after the given one at which the labels change; null once they change no more. */
+    val nextChange: (line: TimelineLine, positionMs: Long) -> Long?,
 ) {
     /** The bar's state at [positionMs] of [line], which is null when nothing is playing. */
     operator fun invoke(
         line: TimelineLine?,
         positionMs: Long,
     ): SeekBarState = read(line, positionMs)
+}
+
+/** The words of the seek row, whose leading clock counts down the time left when [showRemaining]. */
+private fun seekBarWords(showRemaining: Boolean): SeekBarWords {
+    val faces = if (showRemaining) BridgeClockFaces.REMAINING else BridgeClockFaces.ELAPSED
+    return SeekBarWords(
+        { line, positionMs -> seekBarState(line, positionMs, showRemaining) },
+        { line, positionMs -> bridgeNextClockChange(positionMs, line.durationMs?.toULong(), faces) },
+    )
 }
 
 /** The bar's state for [positionMs] of [line], with no clocks when nothing is playing. */
@@ -97,10 +108,10 @@ fun AndroidSeekBarContainer(
     val nowPlaying by player.nowPlaying.collectAsState()
     val line by player.line.collectAsState()
     AndroidSeekBar(
-        line = line?.takeIf { it.trackId == nowPlaying?.trackId },
+        line = line,
         // The large line shows no held parts, so it follows none.
         buffered = if (look == SeekLineLook.BAR) nowPlaying?.let { player.trackBuffered.source(it.trackId) } else null,
-        words = SeekBarWords(showRemaining) { shown, positionMs -> seekBarState(shown, positionMs, showRemaining) },
+        words = seekBarWords(showRemaining),
         // Core seeks, and starts a line at the seek's target once it accepts it.
         onSeekRatio = { ratio -> session.appHandle.seekByRatio(ratio) },
         // The config subscription re-renders the bar.
@@ -197,7 +208,7 @@ internal class PlaybackProgressView(
         FrameFollowing<BridgeTrackBuffered>(this) { seekLine.showHeld(it?.ranges.orEmpty()) }
 
     /** What the labels read of a position. [bind] sets it. */
-    private var words = SeekBarWords(countsDown = false) { _, _ -> SeekBarState(0.0, null, null, seekable = false) }
+    private var words = SeekBarWords({ _, _ -> SeekBarState(0.0, null, null, seekable = false) }, { _, _ -> null })
 
     /** The line the bar moves along; null while nothing plays. */
     private var line: TimelineLine? = null
@@ -338,7 +349,7 @@ internal class PlaybackProgressView(
         handler.removeCallbacks(nextSecond)
         val line = movingLine() ?: return
         val now = wallNow()
-        val change = line.nextClockChange(line.positionAt(now), words.countsDown) ?: return
+        val change = words.nextChange(line, line.positionAt(now)) ?: return
         val wait = (line.momentOf(change) - now).coerceAtLeast(0L)
         handler.postAtTime(nextSecond, SystemClock.uptimeMillis() + wait)
     }

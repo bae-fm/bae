@@ -176,3 +176,31 @@ fn nothing_to_name_has_no_units() {
     assert_eq!(DurationUnits::from_millis(0), None);
     assert_eq!(DurationUnits::from_millis(20_000), Some(DurationUnits::MinutesOnly { minutes: 0 }),);
 }
+
+/// Each position, the clocks shown there and the position at which one of them
+/// next reads another second.
+#[test]
+fn the_next_change_is_where_a_shown_second_changes() {
+    use ClockFaces::{Elapsed, ElapsedAndRemaining, Remaining};
+    for (position, duration, faces, change) in [
+        (45_000, Some(180_000), Elapsed, Some(46_000)),
+        (45_400, Some(180_000), Elapsed, Some(46_000)),
+        // The time left floors, so it changes just past a whole second.
+        (45_000, Some(180_000), Remaining, Some(45_001)),
+        (45_400, Some(180_000), Remaining, Some(46_001)),
+        // A view with both clocks takes the first change.
+        (45_000, Some(180_500), ElapsedAndRemaining, Some(45_501)),
+        // The pregap counts up to the start.
+        (-1_250, Some(180_000), Remaining, Some(-1_000)),
+        // Without a length the time played shows, whatever was asked for.
+        (25_400, None, Remaining, Some(26_000)),
+        // Nothing changes at the end.
+        (180_000, Some(180_000), ElapsedAndRemaining, None),
+    ] {
+        assert_eq!(
+            faces.next_change_ms(position, duration),
+            change,
+            "{position} of {duration:?}, {faces:?}"
+        );
+    }
+}

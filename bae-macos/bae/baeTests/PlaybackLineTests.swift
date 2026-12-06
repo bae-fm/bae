@@ -51,67 +51,6 @@ struct PlaybackLineTests {
         )
     }
 
-    /// A position, the clocks shown there and the position at which they
-    /// next read another second.
-    struct ClockCase: CustomTestStringConvertible {
-        let positionMs: Int64
-        let durationMs: UInt64
-        let faces: ClockFaces
-        let change: Int64?
-
-        init(
-            _ positionMs: Int64,
-            of durationMs: UInt64,
-            _ faces: ClockFaces,
-            changesAt change: Int64?
-        ) {
-            self.positionMs = positionMs
-            self.durationMs = durationMs
-            self.faces = faces
-            self.change = change
-        }
-
-        var testDescription: String {
-            "\(positionMs) of \(durationMs), faces \(faces.rawValue)"
-        }
-    }
-
-    @Test(
-        "the clocks change as each second they show does",
-        arguments: [
-            ClockCase(45_000, of: 180_000, .elapsed, changesAt: 46_000),
-            ClockCase(45_400, of: 180_000, .elapsed, changesAt: 46_000),
-            // The time left floors, so it changes just past a whole second.
-            ClockCase(45_000, of: 180_000, .remaining, changesAt: 45_001),
-            ClockCase(45_400, of: 180_000, .remaining, changesAt: 46_001),
-            // A view with both clocks takes the first change.
-            ClockCase(
-                45_000,
-                of: 180_500,
-                [.elapsed, .remaining],
-                changesAt: 45_501
-            ),
-            // The pregap counts up to the start.
-            ClockCase(-1_250, of: 180_000, .remaining, changesAt: -1_000),
-            // Nothing changes at the end.
-            ClockCase(
-                180_000,
-                of: 180_000,
-                [.elapsed, .remaining],
-                changesAt: nil
-            ),
-        ]
-    )
-    func nextChange(_ clocks: ClockCase) {
-        #expect(
-            line(clocks.positionMs, of: clocks.durationMs)
-                .nextClockChange(
-                    after: clocks.positionMs,
-                    faces: clocks.faces
-                ) == clocks.change
-        )
-    }
-
     @Test("a drop holds until a line counts its seek")
     func drop() throws {
         let first = try #require(

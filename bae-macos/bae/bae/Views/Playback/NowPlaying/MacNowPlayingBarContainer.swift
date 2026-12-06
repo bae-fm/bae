@@ -6,9 +6,9 @@ private let logger = Logger.bae("MacNowPlayingBarContainer")
 
 /// Reads the stores for `MacNowPlayingBar`, so the bar re-evaluates when what it
 /// shows changes: a playback value (core sends one only when it changed), the
-/// queue's shuffle, the queue panel, or the bar's settings. Positions never
-/// re-evaluate it: it hands the seek bar the playing track's position
-/// stream, which the bar's `SeekBarNSView` reads each display frame.
+/// queue's shuffle, the queue panel, or the bar's settings. A new playback
+/// line never re-evaluates it: it hands the bar the store, whose line only the
+/// seek bar's view reads.
 struct MacNowPlayingBarContainer: View {
     @Environment(Playback.self)
     var playback
@@ -42,7 +42,7 @@ struct MacNowPlayingBarContainer: View {
                 ? np.secondaryLine : library?.artistLine.text,
             cover: cover,
             isPlaying: np.isPlaying,
-            line: playbackStore.line(forTrack: np.trackId),
+            playbackStore: playbackStore,
             buffered: playbackStore.trackBuffered(forTrack: np.trackId),
             waitsOnStorage: np.waitsOnStorage,
             showRemainingTime: configStore.config.showRemainingTime,

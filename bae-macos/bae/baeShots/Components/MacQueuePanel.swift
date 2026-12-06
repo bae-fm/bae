@@ -198,7 +198,7 @@ extension ShotScene {
             artist: "Mara Quill",
             cover: playing.covered
                 ? .libraryImage(cover("Low Tide Hours")) : nil,
-            line: PreviewData.trackLine(
+            playbackStore: PreviewData.playbackStore(
                 positionMs: 102_000,
                 durationMs: 291_000
             )
