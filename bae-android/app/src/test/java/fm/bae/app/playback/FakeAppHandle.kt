@@ -82,8 +82,6 @@ import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
 import uniffi.bae_bridge.BridgeWorkSummary
-import uniffi.bae_bridge.CastPickerListsNothingSubscription
-import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
@@ -94,7 +92,6 @@ import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
-import uniffi.bae_bridge.MediaControlSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
@@ -102,15 +99,12 @@ import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
-import uniffi.bae_bridge.PreviewSubscription
-import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.RatingSystemsSubscription
 import uniffi.bae_bridge.ReleaseDetailSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
 import uniffi.bae_bridge.ReleaseGallerySubscription
 import uniffi.bae_bridge.SaveChoiceSubscription
 import uniffi.bae_bridge.SavePresetSubscription
-import uniffi.bae_bridge.SessionUpNextSubscription
 import uniffi.bae_bridge.StorageDownloadQueueSubscription
 import uniffi.bae_bridge.StorageOutputQueueSubscription
 import uniffi.bae_bridge.StorageSelectionSubscription
@@ -118,8 +112,6 @@ import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
-import uniffi.bae_bridge.UpNextSubscription
-import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge.WorkDetailSubscription
 
 /** A bridge call a test fake doesn't fake: fail naming it. */
@@ -205,7 +197,7 @@ internal open class FakeAppHandle(
     override fun feedMoveToThisDeviceTransfers(): BridgeMoveToThisDeviceFeeds =
         BridgeMoveToThisDeviceFeeds.Streams(FakeKeyedValueStream(), FakeKeyedValueStream())
 
-    override fun subscribeUploadsPaused(): UploadsPausedSubscription = FakeUploadsPausedSubscription()
+    override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
 
     /** Whether files wait for unmetered networks, as the handle answers it and a test delivers it. */
     val unmeteredOnly = FakeUnmeteredOnlySubscription()
@@ -220,19 +212,19 @@ internal open class FakeAppHandle(
 
     override fun feedActivityBars(): KeyedValueStream = FakeKeyedValueStream()
 
-    override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription()
+    override fun subscribeCastPickerListsNothing() = FakeCastPickerListsNothingSubscription()
 
-    override fun subscribeCastReceivers(): CastReceiversSubscription = FakeCastReceiversSubscription()
+    override fun subscribeCastReceivers() = FakeCastReceiversSubscription()
 
-    override fun subscribeQueueStatus(): QueueStatusSubscription = FakeQueueStatusSubscription()
+    override fun subscribeQueueStatus() = FakeQueueStatusSubscription()
 
-    override fun subscribeMediaControl(): MediaControlSubscription = FakeMediaControlSubscription()
+    override fun subscribeMediaControl() = FakeMediaControlSubscription()
 
-    override fun subscribePreview(): PreviewSubscription = FakePreviewSubscription()
+    override fun subscribePreview() = FakePreviewSubscription()
 
-    override fun subscribeUpNext(): UpNextSubscription = FakeUpNextSubscription()
+    override fun subscribeUpNext() = FakeUpNextSubscription()
 
-    override fun subscribeSessionUpNext(limit: UInt): SessionUpNextSubscription = FakeSessionUpNextSubscription()
+    override fun subscribeSessionUpNext(limit: UInt) = FakeSessionUpNextSubscription()
 
     /** The playback values the handle answers, which a test delivers to. */
     val playbackValues = FakePlaybackValuesSubscription()
