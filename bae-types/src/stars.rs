@@ -1,13 +1,28 @@
 //! The stars a person rates an album or a track with.
 
-/// One to five stars.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// One to five stars. A document writes them as the number, 1 to 5.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "i64", into = "i64")]
 pub enum Stars {
     One = 1,
     Two = 2,
     Three = 3,
     Four = 4,
     Five = 5,
+}
+
+impl From<Stars> for i64 {
+    fn from(stars: Stars) -> Self {
+        stars as i64
+    }
+}
+
+impl TryFrom<i64> for Stars {
+    type Error = String;
+
+    fn try_from(value: i64) -> Result<Self, Self::Error> {
+        Self::from_stored(value).ok_or_else(|| format!("{value} is not a number of stars"))
+    }
 }
 
 impl Stars {

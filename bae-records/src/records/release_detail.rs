@@ -86,14 +86,14 @@ impl ReleaseDetail {
 }
 
 // One release's tracks in playing order, grouped by side or disc, each with
-// the stars `stars` gives it: a row for each release.
+// the rating it shows (see `TrackGroups`): a row for each release.
 coven::fragment!(
     ReleaseTrackList
-    with stars(track_id TEXT, stars INTEGER) {},
+    with given(track_id TEXT, shown TEXT) {},
     r#"
     SELECT rel.id AS track_list_release_id,
            @crate::records::track_group_fragments::TrackGroups(
-               parent: rel, stars: (SELECT * FROM stars)) AS groups
+               parent: rel, given: (SELECT * FROM given)) AS groups
     FROM releases AS rel
 "#
 );

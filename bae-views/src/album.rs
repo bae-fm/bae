@@ -51,13 +51,8 @@ impl LibraryViews {
         self.store.subscribe(statement).process(|rows| {
             Ok(crate::ListRows::AlbumTracks(
                 rows.into_iter()
-                    .map(|row| {
-                        bae_members::profiles::ListedTrack::of_row(
-                            row.shown_track,
-                            row.systems.track_system()?,
-                        )
-                    })
-                    .collect::<Result<_, _>>()?,
+                    .map(|row| bae_members::profiles::ListedTrack::of_row(row.shown_track))
+                    .collect(),
             ))
         })
     }
@@ -84,13 +79,7 @@ impl LibraryViews {
         self.store
             .read(move |sql| statement_optional(&sql, &statement))
             .process(|row| {
-                row.map(|row| {
-                    bae_members::profiles::ListedTrack::of_row(
-                        row.shown_track,
-                        row.systems.track_system()?,
-                    )
-                })
-                .transpose()
+                Ok(row.map(|row| bae_members::profiles::ListedTrack::of_row(row.shown_track)))
             })
             .await
     }
@@ -260,11 +249,11 @@ fn album_rows(rows: Vec<DbAlbumAppearance>) -> crate::ListRows {
 coven::read!(
     writer ReleaseTrack(release: String, track: String),
     r#"
-    SELECT shown_track.*, systems.*
+    SELECT shown_track.*
     FROM @bae_records::records::spread_fragments::TrackRow AS track
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS shown_track
+    JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS shown_track
       ON shown_track.listed_track_id = track.track_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE track.track_id = :track AND track.release_id = :release
 "#
 );
@@ -295,13 +284,13 @@ pub struct AlbumCounts {
 coven::read!(
     writer AlbumTrackPage(album: String, offset: i64, limit: i64),
     r#"
-    SELECT shown_track.*, systems.*
+    SELECT shown_track.*
     FROM @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
     CROSS JOIN @bae_records::records::spread_fragments::TrackRow AS track
             ON track.release_id = chosen.primary_release_id
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS shown_track
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS shown_track
             ON shown_track.listed_track_id = track.track_id
-    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE chosen.primary_of_album_id = :album
     ORDER BY track.position
     LIMIT :limit OFFSET :offset

@@ -66,6 +66,18 @@ coven::fragment!(
 "#
 );
 
+/// A track's rating as its row shows it, as SQL writes it into the row's
+/// document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum TrackRating {
+    /// *None*: the row shows no rating.
+    Hidden,
+    /// *Stars*: the stars this person gave the track.
+    Stars(Option<bae_types::stars::Stars>),
+    /// *Heart*: whether this person hearted the track.
+    Heart(bool),
+}
+
 /// A track as a list shows it, as [`ListedTracks`] writes it: what every
 /// list that shows tracks hands the apps, whichever list it is.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
@@ -79,18 +91,20 @@ pub struct ListedTrackDocument {
     /// The track's album and the version of its own release's cover.
     pub release: ShownReleaseDocument,
     pub duration_ms: u64,
-    /// The stars the person using this device gave the track, as stored.
-    pub my_stars: Option<i64>,
+    /// The rating the row shows, which the library's rating system for
+    /// tracks decides.
+    pub rating: TrackRating,
 }
 
 // Each track as a list shows it, as one JSON object ([`ListedTrackDocument`])
 // beside its id as `listed_track_id`: its ids, title, shown credits, release
-// ([`ShownRelease`]), length and the stars `stars` gives it. Every read of a
+// ([`ShownRelease`]), length and the rating `given` gives it, as the JSON of a
+// [`TrackRating`]. Every read of a
 // list of tracks joins it, so each list hands the apps the same fields. Like
 // [`DisplayedTrack`], it reads `tracks` alone, so that SQLite flattens it where
 // a read puts it on the right of a LEFT JOIN.
 coven::fragment!(
-    ListedTracks with stars(track_id TEXT, stars INTEGER) {
+    ListedTracks with given(track_id TEXT, shown TEXT) {
         listed: json<ListedTrackDocument>
     },
     r#"
@@ -100,7 +114,8 @@ coven::fragment!(
                'artist_line', json(@crate::records::credit_fragments::TrackCredits(parent: track)),
                'release', json(@crate::records::track_display::ShownRelease(parent: track)),
                'duration_ms', track.duration_ms,
-               'my_stars', (SELECT seen.stars FROM stars AS seen WHERE seen.track_id = track.id))
+               'rating', json((SELECT seen.shown FROM given AS seen
+                               WHERE seen.track_id = track.id)))
                AS listed
     FROM tracks AS track
 "#
@@ -123,15 +138,15 @@ coven::fragment!(
 
 impl ListedTrackDocument {
     /// The track's id, what playback displays of it, its length and the
-    /// stars this person gave it, as stored.
-    pub fn into_parts(self) -> (String, TrackDisplay, u64, Option<i64>) {
+    /// rating its row shows.
+    pub fn into_parts(self) -> (String, TrackDisplay, u64, TrackRating) {
         let display = TrackDisplay::of(
             self.title,
             self.artist_line.into_line(),
             self.release_id,
             self.release,
         );
-        (self.track_id, display, self.duration_ms, self.my_stars)
+        (self.track_id, display, self.duration_ms, self.rating)
     }
 }
 

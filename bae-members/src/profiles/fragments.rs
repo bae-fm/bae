@@ -23,15 +23,21 @@ coven::fragment!(
 "#
 );
 
-// The stars the person using this device gave each track they rated: the
-// `stars` relation of a read that shows them their own.
+// The rating each track's row shows the person using this device, as the JSON of
+// a `TrackRating` (`bae_track_rating_shown`): the stars they gave the track,
+// under the library's rating system for tracks. The `given` relation of a
+// read of track rows.
 coven::fragment!(
-    OwnTrackStars { track_id: Option<String> },
+    OwnTrackRatings { track_id: String, shown: String },
     r#"
-    SELECT rated.track_id, rated.stars
-    FROM ratings AS rated
-    WHERE rated.profile_id = (SELECT own.member FROM coven_members AS own WHERE own.is_self)
-      AND rated.track_id IS NOT NULL
+    SELECT track.track_id,
+           bae_track_rating_shown(
+               (SELECT systems.tracks FROM rating_systems AS systems WHERE systems.id = 'library'),
+               (SELECT rated.stars FROM ratings AS rated
+                WHERE rated.profile_id = (SELECT own.member FROM coven_members AS own
+                                          WHERE own.is_self)
+                  AND rated.track_id = track.track_id)) AS shown
+    FROM @bae_records::records::spread_fragments::TrackRow AS track
 "#
 );
 

@@ -7,11 +7,20 @@ arguments = 1
 version = 1
 compute = "crate::profiles::rating_systems::fewest_stars_shown"
 
-# Profiles' part: its reads name the key lists of names order by and the fewest
-# stars a rating system shows.
+# The SQL function that gives the rating a track's row shows.
+
+[[function]]
+static = "TRACK_RATING_SHOWN"
+name = "bae_track_rating_shown"
+arguments = 2
+version = 1
+compute = "crate::profiles::rating_systems::track_rating_shown"
+
+# Profiles' part: its reads name the key lists of names order by, the fewest
+# stars a rating system shows and the rating a track's row shows.
 [[part]]
 sql = ["src/profiles.sql"]
-functions = ["crate::FEWEST_STARS_SHOWN", "bae_store::NAME_KEY"]
+functions = ["crate::FEWEST_STARS_SHOWN", "crate::TRACK_RATING_SHOWN", "bae_store::NAME_KEY"]
 synced = { tables = "crate::synced::synced_tables", namespaces = "crate::synced::namespaces" }
 first_write = "crate::profiles::write_first_settings"
 joining_write = "crate::profiles::joining::write_profile"

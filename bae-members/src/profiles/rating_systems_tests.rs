@@ -52,3 +52,48 @@ async fn an_admin_sets_each_rating_system_on_its_own() {
         RatingSystems { albums: RatingSystem::Heart, tracks: RatingSystem::Hidden }
     );
 }
+
+/// Under *Stars* a track's row shows its stars, none for an unrated track.
+#[test]
+fn stars_show_a_tracks_stars() {
+    use super::track_rating_shown_under as shown;
+    use crate::profiles::TrackRating;
+    use bae_types::stars::Stars;
+    assert_eq!(
+        shown(RatingSystem::Stars, Some(Stars::Four)),
+        TrackRating::Stars(Some(Stars::Four))
+    );
+    assert_eq!(shown(RatingSystem::Stars, None), TrackRating::Stars(None));
+}
+
+/// Under *Heart* a track's row shows a heart on three stars or more.
+#[test]
+fn heart_shows_a_heart_from_three_stars() {
+    use super::track_rating_shown_under as shown;
+    use crate::profiles::TrackRating;
+    use bae_types::stars::Stars;
+    assert_eq!(shown(RatingSystem::Heart, Some(Stars::Two)), TrackRating::Heart(false));
+    assert_eq!(shown(RatingSystem::Heart, Some(Stars::Three)), TrackRating::Heart(true));
+    assert_eq!(shown(RatingSystem::Heart, None), TrackRating::Heart(false));
+}
+
+/// Under *None* a track's row shows nothing, rated or not.
+#[test]
+fn none_shows_nothing() {
+    use super::track_rating_shown_under as shown;
+    use crate::profiles::TrackRating;
+    use bae_types::stars::Stars;
+    assert_eq!(shown(RatingSystem::Hidden, Some(Stars::Five)), TrackRating::Hidden);
+    assert_eq!(shown(RatingSystem::Hidden, None), TrackRating::Hidden);
+}
+
+/// The document the SQL function writes for the rating a row shows reads back
+/// as that rating.
+#[test]
+fn a_shown_rating_reads_back_from_its_document() {
+    use super::track_rating_shown_under as shown;
+    use bae_types::stars::Stars;
+    let rating = shown(RatingSystem::Stars, Some(Stars::Two));
+    let written = serde_json::to_string(&rating).unwrap();
+    assert_eq!(serde_json::from_str::<crate::profiles::TrackRating>(&written).unwrap(), rating);
+}

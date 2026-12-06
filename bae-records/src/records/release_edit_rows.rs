@@ -39,7 +39,7 @@ coven::fragment!(
             WHERE NOT shown.empty_side) AS editor_tracks
     FROM @crate::records::release_detail::ReleaseDetail AS detail
     JOIN @crate::records::release_detail::ReleaseTrackList(
-        stars: @crate::records::track_group_fragments::NoTrackStars) AS track_list
+        given: @crate::records::track_group_fragments::NoTrackRatings) AS track_list
       ON track_list.track_list_release_id = detail.detail_release_id
     JOIN @crate::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = detail.album_id

@@ -48,24 +48,22 @@ coven::read!(
 
 // The tracks, by side, of the release the page of the album `album` shows (the
 // one that holds the track `track`, else `chosen`, else the primary release;
-// `track` and `chosen` name nothing when empty), with the stars this device's
-// person gave them, beside the album's compilation flag and how the library
-// shows ratings of tracks; no row for an album the library does not hold or
+// `track` and `chosen` name nothing when empty), each with the rating it shows,
+// beside the album's compilation flag; no row for an album the library does not hold or
 // that has no releases.
 coven::read!(
     writer AlbumTrackListOf(album: String, chosen: String, track: String),
     r#"
-    SELECT list.*, facts.*, systems.*
+    SELECT list.*, facts.*
     FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
         album: :album, chosen: :chosen, track: :track) AS shown
     JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
       ON ordered.ordered_index = shown.shown_release_index
     JOIN @bae_records::records::release_detail::ReleaseTrackList(
-        stars: @bae_members::profiles::fragments::OwnTrackStars) AS list
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS list
       ON list.track_list_release_id = ordered.ordered_id
     JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = :album
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 
@@ -86,20 +84,18 @@ coven::read!(
 "#
 );
 
-// The tracks, by side, of the release `release`, with the stars this device's
-// person gave them, beside its album's compilation flag and how the library
-// shows ratings of tracks; no row for a release the library does not hold.
+// The tracks, by side, of the release `release`, each with the rating it shows,
+// beside its album's compilation flag; no row for a release the library does not hold.
 coven::read!(
     writer ReleaseTrackListOf(release: String),
     r#"
-    SELECT list.*, facts.*, systems.*
+    SELECT list.*, facts.*
     FROM @bae_records::records::release_detail::ReleaseTrackList(
-        stars: @bae_members::profiles::fragments::OwnTrackStars) AS list
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS list
     JOIN @bae_records::records::fragments::ReleaseAlbum AS filed
       ON filed.release_id = list.track_list_release_id
     JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = filed.album_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE list.track_list_release_id = :release
 "#
 );
@@ -189,7 +185,6 @@ fn choices_of(rows: Vec<AlbumReleaseChoicesOfRow>) -> Result<Option<AlbumRelease
 pub struct AlbumTrackListRows {
     groups: Vec<bae_records::DbTrackGroup>,
     is_compilation: bool,
-    rating_system: bae_members::profiles::RatingSystem,
     requested_track_id: Option<String>,
 }
 
@@ -199,13 +194,11 @@ impl AlbumTrackListRows {
     fn of(
         list: bae_records::records::release_detail::ReleaseTrackList,
         facts: bae_records::records::release_detail::ReleaseAlbumFacts,
-        systems: bae_members::profiles::rating_systems::LibraryRatingSystems,
         requested_track_id: Option<String>,
     ) -> Result<Self, DbError> {
         Ok(AlbumTrackListRows {
             groups: list.track_groups()?,
             is_compilation: facts.is_compilation(),
-            rating_system: systems.track_system()?,
             requested_track_id,
         })
     }
@@ -215,8 +208,7 @@ fn track_list_of(
     row: Option<AlbumTrackListOfRow>,
     requested_track_id: Option<String>,
 ) -> Result<Option<AlbumTrackListRows>, DbError> {
-    row.map(|row| AlbumTrackListRows::of(row.list, row.facts, row.systems, requested_track_id))
-        .transpose()
+    row.map(|row| AlbumTrackListRows::of(row.list, row.facts, requested_track_id)).transpose()
 }
 
 impl AlbumTrackListRows {
@@ -226,13 +218,7 @@ impl AlbumTrackListRows {
         let track_groups: Vec<crate::album_detail::TrackGroup> = self
             .groups
             .into_iter()
-            .map(|group| {
-                crate::album_detail::TrackGroup::from_raw(
-                    group,
-                    self.is_compilation,
-                    self.rating_system,
-                )
-            })
+            .map(|group| crate::album_detail::TrackGroup::from_raw(group, self.is_compilation))
             .collect();
         let revealed_track = self
             .requested_track_id
@@ -295,8 +281,7 @@ impl LibraryViews {
         self.store
             .read(move |sql| statement_optional(&sql, &statement))
             .process(|row| {
-                row.map(|row| AlbumTrackListRows::of(row.list, row.facts, row.systems, None))
-                    .transpose()
+                row.map(|row| AlbumTrackListRows::of(row.list, row.facts, None)).transpose()
             })
             .await
             .map(resolve_album_track_list)

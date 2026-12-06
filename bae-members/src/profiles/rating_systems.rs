@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::collections::Stars;
+use crate::profiles::TrackRating;
 use bae_store::WriteStatements;
 
 /// How the library shows the ratings of albums, or of tracks. Each person's
@@ -168,16 +169,37 @@ pub(crate) fn fewest_stars_shown(
 
 /// Whether *Heart* shows a rating of `stars` as a heart: three stars or
 /// more.
-pub fn is_heart(stars: Stars) -> bool {
+fn is_heart(stars: Stars) -> bool {
     stars as i64 >= MIN_HEART_STARS as i64
 }
 
-impl LibraryRatingSystems {
-    /// How the library shows its tracks' ratings.
-    pub fn track_system(&self) -> Result<RatingSystem, DbError> {
-        Ok(self.systems()?.tracks)
+/// How `system` shows the `stars` this person gave a track.
+fn track_rating_shown_under(system: RatingSystem, stars: Option<Stars>) -> TrackRating {
+    match system {
+        RatingSystem::Hidden => TrackRating::Hidden,
+        RatingSystem::Stars => TrackRating::Stars(stars),
+        RatingSystem::Heart => TrackRating::Heart(stars.is_some_and(is_heart)),
     }
+}
 
+/// `bae_track_rating_shown(system, stars)`: the rating a track's row shows,
+/// as the JSON of a [`TrackRating`], for the stored rating system `system` of
+/// tracks and the stored `stars` this person gave the track, NULL when they
+/// gave none.
+pub(crate) fn track_rating_shown(
+    arguments: &bae_store::SqlArguments<'_>,
+) -> rusqlite::Result<rusqlite::types::Value> {
+    use rusqlite::types::Value;
+    let refuse = |refusal: String| rusqlite::Error::UserFunctionError(refusal.into());
+    let system: RatingSystem = arguments.get::<String>(0)?.parse().map_err(refuse)?;
+    let stars =
+        arguments.get::<Option<i64>>(1)?.map(Stars::try_from).transpose().map_err(refuse)?;
+    let shown = serde_json::to_string(&track_rating_shown_under(system, stars))
+        .map_err(|error| rusqlite::Error::UserFunctionError(error.into()))?;
+    Ok(Value::Text(shown))
+}
+
+impl LibraryRatingSystems {
     fn systems(&self) -> Result<RatingSystems, DbError> {
         let system = |stored: &str| {
             stored.parse().map_err(|refusal| DbError::unreadable("a rating system", refusal))

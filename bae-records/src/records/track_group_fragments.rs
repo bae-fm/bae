@@ -1,12 +1,13 @@
 //! A release's tracks as its detail groups them, with how long they play and
 //! whether any performs a work.
 
-// No person's stars: the `stars` relation of a read that shows none.
+// No ratings: the `given` relation of a read that shows none, which gives
+// each track the rating a row of *None* shows.
 coven::fragment!(
-    NoTrackStars { track_id: Option<String>, stars: Option<i64> },
+    NoTrackRatings { track_id: String, shown: String },
     r#"
-    SELECT NULL AS track_id, NULL AS stars
-    WHERE 0
+    SELECT track.id AS track_id, json_quote('Hidden') AS shown
+    FROM tracks AS track
 "#
 );
 
@@ -14,10 +15,10 @@ coven::fragment!(
 // tracks on one side is one group), as a JSON array of groups: each group
 // with its tracks' lengths added up, whether the release has more than one
 // group, where its second column starts, and its tracks with their credits,
-// works and the stars `stars` gives each.
+// works and the rating `given` gives each.
 coven::fragment!(
     TrackGroups on releases
-    with stars(track_id TEXT, stars INTEGER) { track_groups: String },
+    with given(track_id TEXT, shown TEXT) { track_groups: String },
     r#"
     WITH own_mediums AS (
         SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
@@ -41,8 +42,8 @@ coven::fragment!(
                 FROM track_works AS performed
                 JOIN works AS work ON work.id = performed.work_id
                 WHERE performed.track_id = track.id) AS works,
-               (SELECT seen.stars FROM stars AS seen WHERE seen.track_id = track.id)
-                   AS my_stars
+               (SELECT seen.shown FROM given AS seen WHERE seen.track_id = track.id)
+                   AS rating
         FROM tracks AS track
         JOIN @crate::records::place_fragments::TrackPlaces(
             mediums: (SELECT * FROM own_mediums),
@@ -63,7 +64,7 @@ coven::fragment!(
                json_group_array(json_object(
                    'id', id, 'title', title, 'duration_ms', duration_ms, 'number', number,
                    'own_credits', json(own_credits), 'shown_credits', json(shown_credits),
-                   'works', json(works), 'my_stars', my_stars) ORDER BY position) AS tracks
+                   'works', json(works), 'rating', json(rating)) ORDER BY position) AS tracks
         FROM island
         GROUP BY side_kind, side_ordinal, island)
     SELECT json_group_array(json_object(

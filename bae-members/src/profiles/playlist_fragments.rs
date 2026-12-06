@@ -3,7 +3,7 @@
 //! device can make a playlist.
 
 use crate::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary, COVER_GRID};
-use crate::profiles::{stored_uuid, ListedTrack, MemberRef, RatingSystem, Sharing};
+use crate::profiles::{stored_uuid, ListedTrack, MemberRef, Sharing};
 use bae_records::cover_ref;
 use bae_store::DbError;
 use bae_types::count_label::CountLabel;
@@ -82,7 +82,7 @@ coven::fragment!(
           WHERE entry.playlist_id = :playlist
           WINDOW entries AS (ORDER BY entry.position)) AS listed
     JOIN @bae_records::records::track_display::ListedTracks(
-        stars: @crate::profiles::fragments::OwnTrackStars) AS listed_track
+        given: @crate::profiles::fragments::OwnTrackRatings) AS listed_track
       ON listed_track.listed_track_id = listed.track_id
 "#
 );
@@ -183,12 +183,11 @@ impl ListedPlaylist {
 }
 
 impl PagedEntries {
-    /// The entry as the playlist's page lists it, its track's rating shown
-    /// under `system`, the library's rating system for tracks.
-    pub fn into_row(self, system: RatingSystem) -> Result<PlaylistEntryRow, DbError> {
+    /// The entry as the playlist's page lists it.
+    pub fn into_row(self) -> Result<PlaylistEntryRow, DbError> {
         Ok(PlaylistEntryRow {
             position_id: stored_uuid("a playlist entry's id", &self.position_id)?,
-            track: ListedTrack::of(self.listed_track.into_document(), system)?,
+            track: ListedTrack::of(self.listed_track.into_document()),
             number: self.number,
             can_move_up: self.can_move_up,
             can_move_down: self.can_move_down,

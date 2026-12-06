@@ -63,7 +63,7 @@ struct TrackJson {
     own_credits: Vec<CreditJson>,
     shown_credits: Vec<CreditJson>,
     works: Vec<WorkJson>,
-    my_stars: Option<i64>,
+    rating: super::track_display::TrackRating,
 }
 
 #[derive(serde::Deserialize)]
@@ -118,14 +118,7 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
                                 composer_names: work.composer_names,
                             })
                             .collect(),
-                        my_stars: track
-                            .my_stars
-                            .map(|stars| {
-                                bae_types::stars::Stars::from_stored(stars).ok_or_else(|| {
-                                    unreadable(format!("{stars} is not a number of stars"))
-                                })
-                            })
-                            .transpose()?,
+                        rating: track.rating,
                         id: track.id,
                         title: track.title,
                         duration_ms: track.duration_ms,

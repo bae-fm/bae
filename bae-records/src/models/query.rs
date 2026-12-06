@@ -233,8 +233,7 @@ pub struct DbTrackGroup {
     pub second_column_start: Option<u32>,
 }
 
-/// A track with its credits, works and the stars this device's person gave
-/// it.
+/// A track with its credits, works and the rating its row shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackWithPeople {
     pub id: String,
@@ -249,8 +248,8 @@ pub struct DbTrackWithPeople {
     pub shown_people: Vec<crate::credits::LibraryCredit>,
     /// The works the track performs, in the order it performs them.
     pub works: Vec<DbPerformedWork>,
-    /// The stars this device's person gave the track, if any.
-    pub my_stars: Option<bae_types::stars::Stars>,
+    /// The rating the track's row shows.
+    pub rating: crate::records::track_display::TrackRating,
 }
 
 /// A work a track performs, as a release's detail names it.

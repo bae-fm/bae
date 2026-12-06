@@ -285,14 +285,11 @@ fn work_detail_rows_of(
             }
         }
     }
-    let system = found.systems.track_system()?;
     let tracks = page
         .into_iter()
         .filter_map(|row| row.performed)
-        .map(|performed| {
-            bae_members::profiles::ListedTrack::of_row(performed.performed_track, system)
-        })
-        .collect::<Result<Vec<_>, DbError>>()?;
+        .map(|performed| bae_members::profiles::ListedTrack::of_row(performed.performed_track))
+        .collect::<Vec<_>>();
     Ok(Some(DbWorkDetail {
         work,
         child_work_count,
@@ -388,7 +385,8 @@ coven::fragment!(
     FROM @bae_records::records::browse_fragments::WorkPerformances AS shown
     JOIN @bae_records::records::browse_fragments::TrackWorkLink AS link
       ON link.link_id = shown.link_id
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS performed_track
+    JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS performed_track
       ON performed_track.listed_track_id = link.track_id
 "#
 );
@@ -400,14 +398,13 @@ coven::fragment!(
 coven::read!(
     writer WorkPage(work: String) { tracks: i64 },
     r#"
-    SELECT work.*, cover.*, performed.*, systems.*,
+    SELECT work.*, cover.*, performed.*,
            COUNT(performed.performed_work_id) OVER () AS tracks
     FROM @bae_records::records::browse_fragments::WorkSummary AS work
     LEFT JOIN @bae_records::records::files::CoverVersion AS cover
            ON cover.id = work.representative_release_id
     LEFT JOIN @crate::composer::WorkPerformedTrack AS performed
            ON performed.performed_work_id = work.work_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE work.work_id = :work
     ORDER BY performed.page_place
 "#

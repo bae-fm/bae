@@ -27,7 +27,7 @@ pub struct TrackDetail {
     pub position: TrackPosition,
     /// The works the track performs, in the order it performs them.
     pub works: Vec<TrackWork>,
-    /// How the track's row shows this person's rating of it under the
+    /// The rating the track's row shows: this person's rating of it under the
     /// library's rating system for tracks.
     pub rating: TrackRating,
 }
@@ -82,17 +82,13 @@ pub fn revealed_track(groups: &[TrackGroup], requested: &str) -> Option<Revealed
 impl TrackGroup {
     /// The group `raw` holds, whose tracks show an artist each when the
     /// album is a compilation.
-    pub(crate) fn from_raw(
-        raw: bae_records::DbTrackGroup,
-        is_compilation: bool,
-        rating_system: bae_members::profiles::RatingSystem,
-    ) -> Self {
+    pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
         TrackGroup {
             side: raw.side,
             tracks: raw
                 .tracks
                 .into_iter()
-                .map(|track| TrackDetail::from_raw(track, is_compilation, rating_system))
+                .map(|track| TrackDetail::from_raw(track, is_compilation))
                 .collect(),
             total_duration_ms: raw.total_duration_ms,
             shows_time: raw.shows_time,
@@ -106,11 +102,7 @@ impl TrackDetail {
     /// artist, because the album header names no single one; on a
     /// single-artist album the row would only repeat the header, so it shows
     /// none.
-    fn from_raw(
-        raw: bae_records::DbTrackWithPeople,
-        is_compilation: bool,
-        rating_system: bae_members::profiles::RatingSystem,
-    ) -> Self {
+    fn from_raw(raw: bae_records::DbTrackWithPeople, is_compilation: bool) -> Self {
         let artist_line = bae_records::credits::library_line(&raw.shown_people);
         TrackDetail {
             display_artist: is_compilation.then(|| artist_line.clone()),
@@ -126,7 +118,7 @@ impl TrackDetail {
                     composer_names: work.composer_names,
                 })
                 .collect(),
-            rating: TrackRating::of(rating_system, raw.my_stars),
+            rating: raw.rating,
             id: raw.id,
             title: raw.title,
             duration_ms: raw.duration_ms,

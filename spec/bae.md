@@ -4400,6 +4400,12 @@ it, which clears it: with *Stars* again it is unrated. Changing the system write
 rating, so a rating nobody touched shows as it was when the system changes
 back. *None* hides ratings and keeps them. Sorting by rating under *Heart*
 puts the hearted first and orders nothing by the stars it hides.
+A read's SQL applies the system: the library's rating system for tracks is an
+input to the SQL of each row that shows a track, and the row outputs the rating
+it shows (its stars or none under *Stars*, whether it has a heart under
+*Heart*, nothing under *None*), so no Rust or app code works the shown rating
+out from the stars. A view that needs the system itself, such as to draw an
+empty rating control the person can set, reads what that control shows.
 
 **Library languages.** A library has several languages, set by an admin and
 visible to everyone, as the rating systems are. A new library has English. An
@@ -7540,8 +7546,9 @@ Core gives every list that shows tracks (a playlist's entries, the queue's
 entries, History's plays, search's tracks, a work's recordings and a composer's
 track credits) one record of the track: its id, its release's id and its
 album's id, its title, its credit line (§2.3), its album's title, the cover of
-its release, its length (§2.2) and this person's rating of it under the
-library's rating system for tracks (§5.3). Each list adds only its own fields:
+its release, its length (§2.2) and the rating the row shows, which is this
+person's rating of it under the library's rating system for tracks (§5.3)
+worked out in the row's SQL. Each list adds only its own fields:
 a playlist entry's position id, number and whether it moves up or down; a queue
 entry's id; a History play's id, start, day, whether it opens its day and whose
 it is; a composer's track credit's role and artist. Each list reads its own

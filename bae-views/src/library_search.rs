@@ -138,10 +138,7 @@ fn search_results(rows: Vec<LibrarySearchRow>) -> Result<DbLibrarySearchResults,
         }
         if let Some(hit) = row.track {
             counts.tracks = list_count(hit.listed)?;
-            results.tracks.push(bae_members::profiles::ListedTrack::of_row(
-                hit.found_track,
-                row.systems.track_system()?,
-            )?);
+            results.tracks.push(bae_members::profiles::ListedTrack::of_row(hit.found_track));
         }
         if let Some(hit) = row.artist {
             counts.artists = list_count(hit.listed)?;
@@ -188,7 +185,8 @@ coven::fragment!(
           FROM @crate::library_search::TracksFoundByTitle(pattern: :pattern) AS found
           ORDER BY found.title_sort_key, found.track_id
           LIMIT :limit) AS picked
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS found_track
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS found_track
             ON found_track.listed_track_id = picked.track_id
 "#
 );
@@ -284,9 +282,8 @@ coven::read!(
             OR EXISTS (SELECT 1
                        FROM @crate::library_search::WorksFoundByTitle(
                                 pattern: :pattern) AS matched)) AS found,
-           album.*, track.*, artist.*, composer.*, work.*, systems.*
+           album.*, track.*, artist.*, composer.*, work.*
     FROM json_each(:places) AS slot
-    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     LEFT JOIN @crate::album::search_albums::FoundAlbums(pattern: :pattern, limit: :limit) AS album
            ON album.place = slot.value
     LEFT JOIN @crate::library_search::FoundTracks(pattern: :pattern, limit: :limit) AS track

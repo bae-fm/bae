@@ -680,10 +680,10 @@ coven::fragment!(
            now.failure_device_state, now.failure_receiver_id, now.failure_receiver_name,
            now.failure_receiver_kind, now.failure_receiver_model, now.failure_receiver_address,
            now.failure_receiver_takes_volume,
-           systems.*, shown.*
+           shown.*
     FROM playback_now AS now
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
-    LEFT JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS shown
+    LEFT JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS shown
            ON shown.listed_track_id = now.track_id
 "#
 );
@@ -867,11 +867,7 @@ fn now_playing_values(row: PlayingNowRows) -> Result<NowPlayingValues, DbError> 
     let state = row.state()?;
     let remote = row.remote()?;
     let failure = row.failure()?;
-    let system = row.systems.track_system()?;
-    let track = row
-        .shown
-        .map(|shown| bae_members::profiles::ListedTrack::of_row(shown, system))
-        .transpose()?;
+    let track = row.shown.map(bae_members::profiles::ListedTrack::of_row);
     let display = NowPlayingDisplay::of(track);
     let state = state.map_tracks(
         |track| NowPlayingTrack { track, display: display.clone() },

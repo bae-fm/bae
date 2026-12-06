@@ -23,7 +23,7 @@ pub mod library_languages;
 pub use library_languages::{LibraryLanguageError, LibraryLanguageName};
 pub mod rating_systems;
 pub use rating_systems::{
-    is_heart, RatedItems, RatingSystem, RatingSystemError, RatingSystems, RatingSystemsSettings,
+    RatedItems, RatingSystem, RatingSystemError, RatingSystems, RatingSystemsSettings,
 };
 
 struct ProfilesInner {

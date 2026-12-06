@@ -64,13 +64,13 @@ pub struct HistoryCount {
 coven::read!(
     writer HistoryWindow(from_at: String, from_id: String, limit: i64) { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
            listed_track.*
     FROM @bae_members::profiles::fragments::ListedPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS listed_track
             ON listed_track.listed_track_id = play.track_id
     CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
-    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE (play.started_at, play.id) <= (:from_at, :from_id)
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
@@ -81,13 +81,13 @@ coven::read!(
 coven::read!(
     writer HistoryTop(limit: i64) { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
            listed_track.*
     FROM @bae_members::profiles::fragments::ListedPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS listed_track
             ON listed_track.listed_track_id = play.track_id
     CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
-    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
 "#
@@ -98,13 +98,13 @@ coven::read!(
     writer MemberHistoryWindow(member: coven::MemberId, from_at: String, from_id: String, limit: i64)
         { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
            listed_track.*
     FROM @bae_members::profiles::fragments::ListedMemberPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS listed_track
             ON listed_track.listed_track_id = play.track_id
     CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
-    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE play.profile_id = :member
       AND (play.started_at, play.id) <= (:from_at, :from_id)
     ORDER BY play.started_at DESC, play.id DESC
@@ -117,13 +117,13 @@ coven::read!(
     writer MemberHistoryTop(member: coven::MemberId, limit: i64)
         { opens_day: bool },
     r#"
-    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*, systems.*,
+    SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
            listed_track.*
     FROM @bae_members::profiles::fragments::ListedMemberPlay AS play
-    CROSS JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS listed_track
+    CROSS JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS listed_track
             ON listed_track.listed_track_id = play.track_id
     CROSS JOIN @bae_members::profiles::fragments::ProfileRow AS member ON member.id = play.profile_id
-    CROSS JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE play.profile_id = :member
     ORDER BY play.started_at DESC, play.id DESC
     LIMIT :limit
@@ -305,19 +305,18 @@ struct PlayColumns {
     opens_day: bool,
 }
 
-/// A row of either window as read: the play, its track, the person who
-/// played it and how the library shows track ratings.
+/// A row of either window as read: the play, its track and the person who
+/// played it.
 #[derive(Clone, PartialEq)]
 struct ListedPlay {
     play: PlayColumns,
     listed_track: bae_records::records::track_display::ListedTracks,
     member: ProfileRow,
-    systems: bae_members::profiles::rating_systems::LibraryRatingSystems,
 }
 
 /// A window's row as History lists it, with its key.
 fn listed_play(
-    ListedPlay { play, listed_track, member, systems }: ListedPlay,
+    ListedPlay { play, listed_track, member }: ListedPlay,
 ) -> Result<Keyed<HistoryRow>, DbError> {
     let id = uuid::Uuid::parse_str(&play.id)
         .map_err(|error| DbError::unreadable(format!("the id of play {}", play.id), error))?;
@@ -328,7 +327,7 @@ fn listed_play(
             .map_err(|error| DbError::unreadable(format!("the day of play {}", play.id), error))?;
     let row = HistoryRow {
         id,
-        track: bae_members::profiles::ListedTrack::of_row(listed_track, systems.track_system()?)?,
+        track: bae_members::profiles::ListedTrack::of_row(listed_track),
         started_at,
         played_on,
         opens_day: play.opens_day,
@@ -357,7 +356,6 @@ fn history_window_read(
                 },
                 listed_track: row.listed_track,
                 member: row.member,
-                systems: row.systems,
             })
         };
     }

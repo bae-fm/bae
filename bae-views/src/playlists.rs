@@ -55,15 +55,13 @@ coven::read!(
 "#
 );
 
-// The entries of the playlist `playlist`, one row each in its order, beside the
-// library's rating systems. The read reads no playlist row: a playlist the
+// The entries of the playlist `playlist`, one row each in its order. The read reads no playlist row: a playlist the
 // library lacks has no entries.
 coven::read!(
     writer PlaylistPageEntries(playlist: Option<String>),
     r#"
-    SELECT paged.*, systems.*
+    SELECT paged.*
     FROM @bae_members::profiles::playlist_fragments::PagedEntries(playlist: :playlist) AS paged
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     ORDER BY paged.number
 "#
 );
@@ -233,7 +231,7 @@ impl LibraryViews {
                     .map(|_| {
                         let rows = rows
                             .into_iter()
-                            .map(|row| row.paged.into_row(row.systems.track_system()?))
+                            .map(|row| row.paged.into_row())
                             .collect::<Result<_, DbError>>()?;
                         Ok(PlaylistEntries { rows })
                     })

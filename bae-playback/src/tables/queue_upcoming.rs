@@ -39,12 +39,11 @@ coven::fragment!(
 coven::read!(
     writer WindowTopOrdered(limit: i64),
     r#"
-    SELECT lane.ordered, lane.entry, systems.*,
-           queued_track.*
+    SELECT lane.ordered, lane.entry, queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.ordered > (SELECT queue.ordered_cursor FROM playback_queue AS queue)
     ORDER BY lane.ordered
     LIMIT :limit
@@ -54,12 +53,11 @@ coven::read!(
 coven::read!(
     writer WindowFromOrdered(from: i64, limit: i64),
     r#"
-    SELECT lane.ordered, lane.entry, systems.*,
-           queued_track.*
+    SELECT lane.ordered, lane.entry, queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.ordered > (SELECT queue.ordered_cursor FROM playback_queue AS queue)
       AND lane.ordered >= :from
     ORDER BY lane.ordered
@@ -70,12 +68,11 @@ coven::read!(
 coven::read!(
     writer WindowTopShuffled(limit: i64),
     r#"
-    SELECT lane.shuffled, lane.entry, systems.*,
-           queued_track.*
+    SELECT lane.shuffled, lane.entry, queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.shuffled > (SELECT queue.shuffled_cursor FROM playback_queue AS queue)
     ORDER BY lane.shuffled
     LIMIT :limit
@@ -85,12 +82,11 @@ coven::read!(
 coven::read!(
     writer WindowFromShuffled(from: i64, limit: i64),
     r#"
-    SELECT lane.shuffled, lane.entry, systems.*,
-           queued_track.*
+    SELECT lane.shuffled, lane.entry, queued_track.*
     FROM playback_context AS lane
-    JOIN @bae_records::records::track_display::ListedTracks(stars: @bae_members::profiles::fragments::OwnTrackStars) AS queued_track
+    JOIN @bae_records::records::track_display::ListedTracks(
+        given: @bae_members::profiles::fragments::OwnTrackRatings) AS queued_track
       ON queued_track.listed_track_id = lane.track_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
     WHERE lane.shuffled > (SELECT queue.shuffled_cursor FROM playback_queue AS queue)
       AND lane.shuffled >= :from
     ORDER BY lane.shuffled
@@ -215,26 +211,17 @@ fn place_of(key: &OrderKey) -> Result<i64, DbError> {
 
 /// The upcoming row at `place`, entry `entry` of the context lane, as the
 /// queue rows show it, with its key.
-fn keyed_item(place: i64, entry: i64, track: UpcomingTrack) -> Result<Keyed<QueueItem>, DbError> {
-    let item = queue_item(
-        QueueEntryId::Context(entry).to_string(),
-        track.listed,
-        track.systems.track_system()?,
-    )?;
-    Ok((item, key_of(place)))
-}
-
-/// The track of an upcoming row as its window's read returns it, with how the
-/// library shows track ratings.
-#[derive(Clone, PartialEq)]
-struct UpcomingTrack {
-    listed: bae_records::records::track_display::ListedTracks,
-    systems: bae_members::profiles::rating_systems::LibraryRatingSystems,
+fn keyed_item(
+    place: i64,
+    entry: i64,
+    track: bae_records::records::track_display::ListedTracks,
+) -> Keyed<QueueItem> {
+    (queue_item(QueueEntryId::Context(entry).to_string(), track), key_of(place))
 }
 
 /// A row of the upcoming list as its window's read returns it: its place in
 /// the order read, its entry of the context lane, and its track.
-type UpcomingRow = (i64, i64, UpcomingTrack);
+type UpcomingRow = (i64, i64, bae_records::records::track_display::ListedTracks);
 
 /// The read of `window`'s rows of the upcoming list in the `shuffled` order.
 fn upcoming_window_read(
@@ -245,13 +232,7 @@ fn upcoming_window_read(
     let from = window.from.as_ref().map(place_of).transpose()?;
     macro_rules! rows {
         ($statement:expr, $column:ident) => {
-            coven::ReadAs::new($statement, |row| {
-                (
-                    row.$column,
-                    row.entry,
-                    UpcomingTrack { listed: row.queued_track, systems: row.systems },
-                )
-            })
+            coven::ReadAs::new($statement, |row| (row.$column, row.entry, row.queued_track))
         };
     }
     Ok(match (shuffled, from) {
@@ -268,10 +249,8 @@ fn upcoming_window_of(
     window: &ListWindow,
     rows: Vec<UpcomingRow>,
 ) -> Result<WindowRead<QueueItem>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(place, entry, track)| keyed_item(place, entry, track))
-        .collect::<Result<_, DbError>>()?;
+    let rows =
+        rows.into_iter().map(|(place, entry, track)| keyed_item(place, entry, track)).collect();
     Ok(WindowRead { window: window.clone(), rows })
 }
 
