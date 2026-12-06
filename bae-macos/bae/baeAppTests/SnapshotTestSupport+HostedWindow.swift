@@ -132,8 +132,13 @@ extension SnapshotTestSupport {
         guard let text = String(bytes: trace, encoding: .utf8) else {
             return "leaks printed \(trace.count) bytes that are not UTF-8"
         }
-        // The tree's top lines name the closest holders.
-        return String(text.prefix(6000))
+        // The tree's top lines name the closest holders. A line that ends a
+        // path in a library's global data is a word leaks' scan took for a
+        // pointer, and hundreds of them would push the other paths out.
+        return text.split(separator: "\n")
+            .filter { !$0.contains(" Region ") }
+            .prefix(150)
+            .joined(separator: "\n")
     }
 
     /// Each sheet the app lists: its type, whether it is visible, and
