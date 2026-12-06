@@ -21,6 +21,12 @@ struct QueueDragObservationTests {
         height: 5 * pitch
     )
 
+    /// Whether an observation told its reader; the observation calls back
+    /// from the thread that made the change, the main one here.
+    private final class Told: @unchecked Sendable {
+        var value = false
+    }
+
     /// Everything the manual and context lanes' bodies read of a drag.
     private static func readLanes(_ coordinator: QueueDragCoordinator) {
         for lane in [BridgeQueueLane.manual, .context] {
@@ -40,14 +46,14 @@ struct QueueDragObservationTests {
         _ coordinator: QueueDragCoordinator,
         to location: CGPoint
     ) -> Bool {
-        var told = false
+        let told = Told()
         withObservationTracking {
             readLanes(coordinator)
         } onChange: {
-            told = true
+            told.value = true
         }
         coordinator.update(location: location)
-        return told
+        return told.value
     }
 
     private func dragging() -> (QueueDragCoordinator, CGPoint) {
@@ -97,16 +103,16 @@ struct QueueDragObservationTests {
     @Test("a move into another slot tells no reader of the drag's lane only")
     func tabReadsAreNotToldOfTheSlot() {
         let (coordinator, grab) = dragging()
-        var told = false
+        let told = Told()
         withObservationTracking {
             _ = coordinator.isDragSource(.manual)
             _ = coordinator.isDragSource(.context)
         } onChange: {
-            told = true
+            told.value = true
         }
         coordinator.update(
             location: CGPoint(x: grab.x, y: grab.y + 2 * Self.pitch)
         )
-        #expect(!told, "the queue tab's body would run for the drop gap")
+        #expect(!told.value, "the queue tab's body would run for the drop gap")
     }
 }
