@@ -84,7 +84,7 @@ struct PlaylistEntryListResizeTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .playlistListBody)
-            HostedResize.narrow(window, steps: 30, stride: 5)
+            try await HostedResize.narrow(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .playlistListBody) - before
             #expect(

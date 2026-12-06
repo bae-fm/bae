@@ -48,7 +48,7 @@ struct ListResizeTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .browseListBody)
-            HostedResize.shorten(window, steps: 30, stride: 5)
+            try await HostedResize.shorten(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .browseListBody) - before
             #expect(
@@ -110,7 +110,7 @@ struct ListResizeTests {
             try await Wait.until { history.list?.count != nil }
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .historyPlaysBody)
-            HostedResize.shorten(window, steps: 30, stride: 5)
+            try await HostedResize.shorten(window, steps: 30, stride: 5)
             try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .historyPlaysBody) - before
             #expect(

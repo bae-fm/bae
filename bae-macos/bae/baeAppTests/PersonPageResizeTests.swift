@@ -68,7 +68,7 @@ struct PersonPageResizeTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .personPageBody)
-            HostedResize.narrow(window, steps: Self.steps, stride: 1)
+            try await HostedResize.narrow(window, steps: Self.steps, stride: 1)
             try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .personPageBody) - before
             #expect(
@@ -96,7 +96,7 @@ struct PersonPageResizeTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .personSeeAllBody)
-            HostedResize.narrow(window, steps: Self.steps, stride: 1)
+            try await HostedResize.narrow(window, steps: Self.steps, stride: 1)
             try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .personSeeAllBody) - before
             #expect(

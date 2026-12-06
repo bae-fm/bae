@@ -72,7 +72,7 @@ struct ReorderDragStepTests {
             .coordinateSpace(name: "queuePane")
             .environment(\.motionRecorder, recorder),
             size: Self.size
-        ) { _, host in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
             // Grab the second row at a point of the pane's space, as the
             // gesture does: only the distance the pointer moves from here
@@ -85,11 +85,6 @@ struct ReorderDragStepTests {
                 location: grab
             )
             try await SnapshotTestSupport.settle(host)
-            let floating = try #require(
-                host.firstDescendant(ofType: FloatingRowNSView.self)
-            )
-            let copy = try #require(floating.subviews.first)
-            expectNoClipping(above: floating)
             let before = recorder.count(of: .queueSectionBody)
             // Twenty points down keep the row over its own slot, so the drop
             // gap stays where it is.
@@ -97,8 +92,8 @@ struct ReorderDragStepTests {
                 coordinator.update(
                     location: CGPoint(x: grab.x, y: grab.y + CGFloat(step))
                 )
+                try await HostedResize.rest(window)
             }
-            try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .queueSectionBody) - before
             #expect(
                 reruns == 0,
@@ -106,6 +101,11 @@ struct ReorderDragStepTests {
             )
             // The copy moved with the pointer, in AppKit: it started at the
             // grabbed row's top, the second slot's.
+            let floating = try #require(
+                host.firstDescendant(ofType: FloatingRowNSView.self)
+            )
+            let copy = try #require(floating.subviews.first)
+            expectNoClipping(above: floating)
             #expect(
                 abs(
                     copy.frame.minY
@@ -139,32 +139,33 @@ struct ReorderDragStepTests {
             // drag begins, and the row stays over its own place, so the
             // drop gap stays where it is.
             let grab = MacTrackRow.listedHeight * 1.5
+            let atRest = recorder.count(of: .playlistListBody)
             try HostedInput.pressed(at: point(grab, in: host), in: window)
             try HostedInput.dragged(to: point(grab + 10, in: host), in: window)
-            let floating = try #require(
-                host.firstDescendant(ofType: FloatingRowNSView.self)
-            )
             // The gesture's change reaches the list in a later turn.
-            try await Wait.until("the floating copy to appear") {
-                !floating.subviews.isEmpty
+            try await Wait.until("the list to take the drag") {
+                recorder.count(of: .playlistListBody) > atRest
             }
             try await SnapshotTestSupport.settle(host)
-            let copy = try #require(floating.subviews.first)
-            expectNoClipping(above: floating)
             let before = recorder.count(of: .playlistListBody)
             for step in 1...Self.steps {
                 try HostedInput.dragged(
                     to: point(grab + 10 + CGFloat(step), in: host),
                     in: window
                 )
+                try await HostedResize.rest(window)
             }
-            try await SnapshotTestSupport.settle(host)
             let reruns = recorder.count(of: .playlistListBody) - before
             #expect(
                 reruns == 0,
                 "the list's body ran \(reruns) times for \(Self.steps) steps"
             )
             // The copy is 30 points below where it started, the second row.
+            let floating = try #require(
+                host.firstDescendant(ofType: FloatingRowNSView.self)
+            )
+            let copy = try #require(floating.subviews.first)
+            expectNoClipping(above: floating)
             #expect(
                 abs(
                     copy.frame.minY

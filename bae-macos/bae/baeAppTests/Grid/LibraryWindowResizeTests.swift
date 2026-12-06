@@ -106,7 +106,7 @@ struct LibraryWindowResizeTests {
             // title bar reports the search field after its layout, which
             // SwiftUI delivers once the steps' layout passes are over: the
             // count is read after the window has come to rest.
-            HostedResize.narrow(run.window, steps: 30, stride: 1)
+            try await HostedResize.narrow(run.window, steps: 30, stride: 1)
             try await SnapshotTestSupport.settle(view)
             let roots = recorder.count(of: .windowRoots) - before
             #expect(
