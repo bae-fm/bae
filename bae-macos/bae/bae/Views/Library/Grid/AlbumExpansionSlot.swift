@@ -2,9 +2,9 @@ import BaeKit
 import SwiftUI
 
 /// The open album's detail in the grid, drawn across its own row, whose
-/// width the grid lays the slot's view out at, and only as far down as the
-/// row has opened, so that the detail opens with its row on the detail's
-/// spring.
+/// width and full height the grid lays the slot's view out at. The slot's
+/// layer shows it only as far down as the row has opened, so that the detail
+/// opens with its row on the detail's spring.
 struct AlbumExpansionSlot<ExpansionContent: View>: View {
     let albumId: String
     let expansionContent: (String) -> ExpansionContent
@@ -24,6 +24,18 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     /// that stands in this row has not yet read the album it changed to.
     @State
     private var showing: String?
+    @Environment(\.self)
+    private var environment
+
+    /// The panel's fill and border in this environment, which the slot's
+    /// layer draws.
+    private var paint: PanelFramePaint {
+        PanelFramePaint(
+            fill: Theme.surfaceElevated.resolve(in: environment)
+                .resolve(in: environment).cgColor,
+            border: Theme.hairline.resolve(in: environment).cgColor
+        )
+    }
 
     /// The height, once the detail has what it shows and has laid out: a
     /// detail built again can say it has its content before its first layout.
@@ -32,10 +44,10 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
     }
 
     var body: some View {
-        // The slot's area is the row as far as it has opened. The detail
-        // stands at the top of it at its own height, which can exceed the
-        // area: a hosting view centres content that overflows its frame, so
-        // the detail is an overlay of a view that fills exactly the area.
+        // The slot's area is the row at the height it ends at. The detail
+        // stands at the top of it at its own height: a hosting view centres
+        // content that overflows its frame, so the detail is an overlay of a
+        // view that fills exactly the area.
         Color.clear
             .overlay(alignment: .topLeading) {
                 expansionContent(albumId)
@@ -59,10 +71,11 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
                     }
                     .opacity(reading ? 0 : 1)
             }
-            // The content shows only as far down as the row has opened; the
-            // grid draws the panel's shadow beside the slot
+            // The slot's layer shows the content only as far down as the row
+            // has opened, and draws the panel's fill and border; the grid
+            // draws the panel's shadow beside the slot
             // (`AlbumGridShadowView`).
-            .clipped()
+            .preference(key: PanelFramePaintKey.self, value: paint)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("album-detail")
     }

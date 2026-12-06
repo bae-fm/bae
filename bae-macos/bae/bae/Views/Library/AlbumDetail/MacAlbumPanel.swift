@@ -54,6 +54,10 @@ struct MacAlbumPanel: View {
     /// Draw the help tag of Not on this device, which a shot cannot get from
     /// the system.
     var showsUnplayableHelp = false
+    /// Whether the panel draws its own rounded fill and border. The album
+    /// grid's slot draws them instead, at the slot's frame on every frame of
+    /// the detail's opening and closing.
+    var drawsFrame = true
 
     /// The heart the person chose for the album, until its write returns.
     @State
@@ -124,14 +128,18 @@ struct MacAlbumPanel: View {
             }
         }
         .padding(ThemeSpace.page)
-        .background(
-            Theme.surfaceElevated,
-            in: RoundedRectangle(cornerRadius: ThemeRadius.panel)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: ThemeRadius.panel)
-                .strokeBorder(Theme.hairline, lineWidth: 1)
-        )
+        .background {
+            if drawsFrame {
+                RoundedRectangle(cornerRadius: ThemeRadius.panel)
+                    .fill(Theme.surfaceElevated)
+            }
+        }
+        .overlay {
+            if drawsFrame {
+                RoundedRectangle(cornerRadius: ThemeRadius.panel)
+                    .strokeBorder(Theme.hairline, lineWidth: 1)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             MacCloseButton(onClose: onClose)
                 .padding(ThemeSpace.edge)

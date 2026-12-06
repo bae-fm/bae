@@ -604,6 +604,9 @@ builds the views the motion moves, so a slow first frame skips no part of the
 spring. From then on the grid draws the motion on every frame the display shows.
 Every frame draws each card in view at the size and place that frame's layout
 gives it, never blank. Every frame draws the open detail only inside its row.
+On every frame of a detail's opening and closing, the panel shows as the board
+draws it, a rounded rectangle with its border and shadow, at the height the
+motion gives it.
 
 **The person's menu.** Screen readers name the control *Your menu*. The
 control identifies the person by their picture or initials (§5.4), or

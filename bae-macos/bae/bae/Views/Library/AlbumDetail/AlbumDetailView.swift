@@ -161,7 +161,8 @@ struct AlbumDetailView: View {
                         await setHearted(.track(id: trackId), hearted)
                     },
                     playlists: trackPlaylistChoices,
-                    picking: trackPicking
+                    picking: trackPicking,
+                    drawsFrame: false
                 )
             }
             else {

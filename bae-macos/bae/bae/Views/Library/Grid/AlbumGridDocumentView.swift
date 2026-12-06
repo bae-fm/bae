@@ -275,13 +275,17 @@ final class AlbumGridDocumentView: NSView {
                 if redraw {
                     view.rootView = root(
                         input.slot(slot.cell),
-                        metrics: metrics
+                        metrics: metrics,
+                        in: slot.cell.isDetail ? view : nil
                     )
                 }
             }
             else {
-                view = AlbumGridSlotView(
-                    root: root(input.slot(slot.cell), metrics: metrics)
+                view = AlbumGridSlotView(root: AnyView(EmptyView()))
+                view.rootView = root(
+                    input.slot(slot.cell),
+                    metrics: metrics,
+                    in: slot.cell.isDetail ? view : nil
                 )
                 view.clipsContent = slot.cell.isDetail
                 slots[slot.id] = view
@@ -293,6 +297,7 @@ final class AlbumGridDocumentView: NSView {
                 shift: shift
             )
             view.contentWidth = slot.cell.spansRow ? to.width : nil
+            view.fullHeight = slot.cell.isDetail ? to.height : nil
             if let motion {
                 let moved = motion.frame(of: slot.id, at: to, reached: reached)
                 view.frame = moved.frame
@@ -323,10 +328,17 @@ final class AlbumGridDocumentView: NSView {
 
     /// `view` in the grid's environment, its cards decoding their covers at
     /// the side `metrics` gives them, which the root keeps while a resize
-    /// changes the slot's frame.
-    private func root(_ view: AnyView, metrics: AlbumGridMetrics) -> AnyView {
-        hosted.installed(
-            on: view.environment(\.albumCoverDecodeSide, metrics.coverSide)
+    /// changes the slot's frame. A detail's slot also takes the colours its
+    /// panel reports.
+    private func root(
+        _ view: AnyView,
+        metrics: AlbumGridMetrics,
+        in detail: AlbumGridSlotView?
+    ) -> AnyView {
+        let cards = view.environment(\.albumCoverDecodeSide, metrics.coverSide)
+        return hosted.installed(
+            on: detail.map { AnyView($0.reportingPaint(of: AnyView(cards))) }
+                ?? AnyView(cards)
         )
     }
 }
