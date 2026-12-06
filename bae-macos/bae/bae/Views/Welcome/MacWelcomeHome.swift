@@ -40,6 +40,10 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     private var setup
     @Environment(LibraryRemovals.self)
     private var removals
+    #if DEBUG
+        @Environment(\.motionRecorder)
+        private var motionRecorder
+    #endif
 
     /// Libraries on this Mac and the restore codes saved for others, read on
     /// appear.
@@ -84,18 +88,17 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     }
 
     var body: some View {
-        // Scrolls only when the content outgrows the window; the min-height
-        // keeps it centered otherwise.
-        GeometryReader { geometry in
-            ScrollView {
-                content
-                    .frame(
-                        maxWidth: .infinity,
-                        minHeight: geometry.size.height
-                    )
+        // Scrolls only when the content outgrows the window; the room as
+        // tall as the scroll view keeps it centered otherwise. The scroll
+        // view's own layout gives that height, so a resize runs no body.
+        ScrollView {
+            ZStack {
+                Color.clear.containerRelativeFrame(.vertical)
+                counted(content)
+                    .frame(maxWidth: .infinity)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .task { await listings.load(from: setup) }
         .onDisappear { listingRetry?.cancel() }
         .presentsAlerts(of: asker)
@@ -174,6 +177,14 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             discoveredLibraries.contains(where: { $0.id == libraryId })
         else { return nil }
         return loadError
+    }
+
+    /// `view`, noting for a test that the screen's content was built.
+    private func counted<Built: View>(_ view: Built) -> Built {
+        #if DEBUG
+            motionRecorder?.did(.welcomeContent)
+        #endif
+        return view
     }
 
     private var content: some View {

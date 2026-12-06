@@ -8,6 +8,15 @@ enum ResizeSteps {
     /// The steps of one drag.
     static let count = 30
 
+    /// A recorder for the views of a hosted window to count their work on,
+    /// which records no window.
+    static func recorder() throws -> MotionRecorder {
+        try MotionRecorder(
+            folder: FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        )
+    }
+
     /// Drags the window's bottom right corner in and up, `count` steps of ten
     /// points across and four points down.
     static func shrink(_ window: NSWindow) {

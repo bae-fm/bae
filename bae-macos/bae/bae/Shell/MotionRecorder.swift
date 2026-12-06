@@ -91,6 +91,11 @@
             /// The lightbox's stage was built again, as it is when the
             /// lightbox's body runs.
             case lightboxStage
+            /// The welcome screen's content was built again, as it is when
+            /// the screen's body runs.
+            case welcomeContent
+            /// The bulk selection pane's card was built again.
+            case bulkCard
         }
 
         /// The layout passes of the album grid so far, in order.

@@ -1,0 +1,49 @@
+import AppKit
+import SwiftUI
+import Testing
+
+@testable import bae
+
+/// The person drags the welcome window's edge. The scroll view gives the
+/// content its room in its own layout, so no step of the drag builds the
+/// screen's content again.
+@MainActor
+@Suite("A live resize of the welcome window")
+struct MacWelcomeResizeTests {
+    private static let size = NSSize(width: 690, height: 600)
+
+    @Test("Resizing the window builds the welcome content no more often")
+    func resizeBuildsNoContent() async throws {
+        let recorder = try ResizeSteps.recorder()
+        let view = MacWelcomeHome(
+            loadError: nil,
+            canDeleteActiveLibrary: true,
+            onOpenLibrary: { _ in },
+            onFinishReplacement: { _, _ in },
+            onResetFromCloud: { _ in },
+            onRetry: { _ in },
+            unreadableInstallation: nil,
+            onDiscardInstallation: { _ in },
+            onCreate: {},
+            restoreCodes: { _, _ in EmptyView() },
+            onScanCode: {},
+            onEnterCode: {}
+        )
+        .environment(LibrarySetup.stub())
+        .environment(PreviewData.welcomeRemovals())
+        .environment(\.motionRecorder, recorder)
+        try await SnapshotTestSupport.withHostedWindow(
+            view,
+            size: Self.size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let before = recorder.count(of: .welcomeContent)
+            ResizeSteps.shrink(window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(
+                recorder.count(of: .welcomeContent) == before,
+                "the content was built \(recorder.count(of: .welcomeContent) - before) times in \(ResizeSteps.count) steps"
+            )
+        }
+    }
+}
