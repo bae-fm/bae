@@ -37,7 +37,7 @@ final class PlaylistReorderDrag {
         if lifted == nil {
             guard let span = rowSpans[entry.positionId] else {
                 logger.error(
-                    "the dragged row \(entry.positionId, privacy: .public) has no place: the drag does not begin"
+                    "the dragged row \(entry.positionId) has no place: the drag does not begin"
                 )
                 return
             }
