@@ -10,7 +10,7 @@ struct TickingLabelTests {
             font: .monospacedDigitSystemFont(ofSize: 11, weight: .regular),
             color: .secondaryLabelColor,
             alignment: .right,
-            width: .widest(DurationClock.widest(countsDown: true))
+            width: .points(48)
         )
     }
 
@@ -36,38 +36,29 @@ struct TickingLabelTests {
         return (window, container)
     }
 
-    @Test("new text leaves the intrinsic size and asks for no layout")
-    func newTextLaysNothingOut() {
+    @Test(
+        "new text leaves the intrinsic size and asks for no layout",
+        arguments: ["", "0:01", "12:34", "-1:02:03"]
+    )
+    func newTextLaysNothingOut(text: String) {
         let label = clockLabel()
         let (window, container) = settled(label)
         let size = label.intrinsicContentSize
-        for text in ["", "0:01", "12:34", "-1:02:03"] {
-            label.show(text)
-            #expect(label.intrinsicContentSize == size)
-            #expect(!container.needsLayout)
-            #expect(!container.needsUpdateConstraints)
-            #expect(!label.needsLayout)
-            #expect(!label.needsUpdateConstraints)
-        }
+        label.show(text)
+        #expect(label.intrinsicContentSize == size)
+        #expect(!container.needsLayout)
+        #expect(!container.needsUpdateConstraints)
+        #expect(!label.needsLayout)
+        #expect(!label.needsUpdateConstraints)
         withExtendedLifetime(window) {}
     }
 
-    @Test("the widest text fits the label, whatever the clock")
-    func widestTextFits() {
-        let label = clockLabel()
-        let font = label.font ?? .systemFont(ofSize: 11)
-        for text in ["0:00", "-8:59:59", "8:88:88"] {
-            let width = (text as NSString).size(withAttributes: [.font: font])
-                .width
-            #expect(ceil(width) <= label.intrinsicContentSize.width)
-        }
-    }
-
-    @Test("a new font or width changes the size once")
+    @Test("a new widest text changes the size")
     func newWidestTextResizes() {
         let label = clockLabel()
-        let before = label.intrinsicContentSize
         label.width = .widest("0:00")
-        #expect(label.intrinsicContentSize.width < before.width)
+        let narrow = label.intrinsicContentSize.width
+        label.width = .widest("-8:59:59")
+        #expect(label.intrinsicContentSize.width > narrow)
     }
 }

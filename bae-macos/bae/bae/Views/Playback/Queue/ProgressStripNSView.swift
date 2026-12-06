@@ -43,7 +43,7 @@ final class ProgressStripNSView: NSView {
             font: font,
             color: NSColor(Theme.textSecondary),
             alignment: .right,
-            width: .widest(DurationClock.widest(countsDown: false))
+            width: .points(34)
         )
         bar.translatesAutoresizingMaskIntoConstraints = false
 

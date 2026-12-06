@@ -133,15 +133,13 @@ final class SeekBarNSView: NSView {
         )
         let color = NSColor(Theme.textSecondary)
 
-        // The leading label counts down when the bar toggles to the time
-        // left, which adds a minus sign.
+        // The widths are the board's: the leading label has room for a minus
+        // sign.
         elapsedField = TickingLabel(
             font: font,
             color: color,
             alignment: .right,
-            width: .widest(
-                DurationClock.widest(countsDown: showsRemainingTimeToggle)
-            )
+            width: .points(48)
         )
 
         slider = SeekSlider(accent: accent)
@@ -152,7 +150,7 @@ final class SeekBarNSView: NSView {
             font: font,
             color: color,
             alignment: .left,
-            width: .widest(DurationClock.widest(countsDown: false))
+            width: .points(40)
         )
 
         super.init(frame: .zero)
