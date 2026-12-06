@@ -1218,6 +1218,23 @@ runs or has failed, its status shows under Play. A phone has no Details button
 and no Details screen: under the last track the page shows the release's
 details (*Details* below). A track's row has no work line.
 
+The album page runs four live queries, each its own: the head, the release
+choices, the shown release and the track list. The head returns the album's
+title, year, credits, cover and rating as the page shows them, and its own
+query reruns when the person rates the album. The release choices return each of
+the album's releases by id and name in the album's order, the place of the
+shown release among them, whether the shown release can become the primary
+release and whether the album has more than one release. The shown release is
+the release that holds the track the page opened at, else the release the
+person chose, else the primary release, and the choices query reruns when the
+person picks another release. The shown release's own query returns its
+storage state and actions, playability, transfer lines, gallery, files, facts
+and credits, with none of its tracks. The track list returns the shown
+release's tracks by side, in playing order, with the stars this person gave
+each track, and names the track the page opened at when the shown release holds
+it; the page opens at that track. A person's rating of a track reruns only the
+track list.
+
 **Details** shows the release's facts and credits: on macOS in a sheet that
 opens from the Details button, and on Android and iOS at the end of the album
 page, under its last track. On a phone the release lines come first, then the

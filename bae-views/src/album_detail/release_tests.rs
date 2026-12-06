@@ -16,14 +16,8 @@ fn detail_of(
     let mut raw = detail_raw();
     raw.release.pressing.typed.year = release_year;
     edit(&mut raw);
-    let ctx = ReleaseResolveCtx { cover: None, is_compilation: false, album_year };
-    ReleaseDetail::from_raw(
-        raw,
-        download,
-        no_storage_actions(),
-        &ctx,
-        bae_members::profiles::RatingSystem::Stars,
-    )
+    let ctx = ReleaseResolveCtx { cover: None, album_year };
+    ReleaseDetail::from_raw(raw, download, no_storage_actions(), &ctx)
 }
 
 /// The rows of a release with no tracks, files, cover or transfers.
@@ -31,7 +25,6 @@ fn detail_raw() -> bae_records::DbReleaseDetail {
     bae_records::DbReleaseDetail {
         release: bae_records::DbRelease::new_test("album-id", "release-id"),
         total_duration_ms: 0,
-        track_groups: Vec::new(),
         credits: Vec::new(),
         files: bae_records::DbReleaseFiles {
             files: Vec::new(),
@@ -173,14 +166,8 @@ fn gallery_of(cover_source: Option<&str>, has_cover: bool) -> ReleaseDetail {
         version: "v1".to_string(),
         image_type: bae_records::LibraryImageType::Cover,
     });
-    let ctx = ReleaseResolveCtx { cover, is_compilation: false, album_year: None };
-    ReleaseDetail::from_raw(
-        raw,
-        None,
-        no_storage_actions(),
-        &ctx,
-        bae_members::profiles::RatingSystem::Stars,
-    )
+    let ctx = ReleaseResolveCtx { cover, album_year: None };
+    ReleaseDetail::from_raw(raw, None, no_storage_actions(), &ctx)
 }
 
 /// A cover that keeps a picture of its own is a slot beside the release's

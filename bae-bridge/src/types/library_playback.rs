@@ -464,8 +464,6 @@ pub struct BridgeRelease {
     /// Whether an upload or a transfer is under way, which offers only
     /// cancelling.
     pub transitioning: bool,
-    pub tracks: Vec<BridgeTrack>,
-    pub track_groups: Vec<BridgeTrackGroup>,
     /// Who did what on the release and its tracks, in every role, by role and
     /// artist.
     pub credits: Vec<crate::types::BridgeCreditRow>,

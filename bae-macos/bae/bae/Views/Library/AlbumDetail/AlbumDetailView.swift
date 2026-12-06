@@ -53,14 +53,23 @@ struct AlbumDetailView: View {
     private var exportError: DisplayError?
     @State
     private var exportTask: Task<Void, Never>?
-    /// The view keeps one album detail reader and asks it to show `albumId`
-    /// and the release chosen on its page whenever either changes.
+    /// The view keeps one reader of the album page's four reads and asks it
+    /// to show `albumId` and the release chosen on its page whenever either
+    /// changes.
     @State
-    private var detailReader:
-        KeyedDetailReader<BridgeAlbumDetail, BridgeAlbumDetailRequest>?
-    /// What the read last returned for the album shown, or why it failed.
-    @State
-    private var albumRead = LibraryProjectionState<AlbumDetail>()
+    private var pageReader: AlbumPageReader?
+
+    /// What the reads last returned for the album shown, or why one failed.
+    private var albumRead: LibraryProjectionState<AlbumDetail> {
+        guard let state = pageReader?.state else {
+            return LibraryProjectionState()
+        }
+        return LibraryProjectionState(
+            value: state.value.map(AlbumDetail.init(page:)),
+            delivered: state.delivered,
+            error: state.error
+        )
+    }
 
     var body: some View {
         Group {
@@ -107,10 +116,10 @@ struct AlbumDetailView: View {
                         queue.addToQueue([trackId])
                     },
                     onAddNextAlbum: {
-                        queue.addNext(selectedDetail.tracks.map(\.id))
+                        queue.addNext(detail.tracks.map(\.id))
                     },
                     onAddAlbumToQueue: {
-                        queue.addToQueue(selectedDetail.tracks.map(\.id))
+                        queue.addToQueue(detail.tracks.map(\.id))
                     },
                     onEdit: {
                         presentReleaseEditor(release: selectedDetail)
@@ -172,7 +181,7 @@ struct AlbumDetailView: View {
         }
         .onDisappear {
             uiStore.pickedTracks.clear()
-            detailReader?.close()
+            pageReader?.close()
             uiStore.dismissAllModals()
             exportTask?.cancel()
             storageTask?.cancel()
@@ -224,39 +233,18 @@ struct AlbumDetailView: View {
         )
     }
 
-    /// Point the view's one read at `albumRequest`. When the request names
+    /// Point the view's reads at `albumRequest`. When the request names
     /// another album or another release of the same album, the view keeps
     /// drawing the last value until the new one arrives, so that the page
     /// changes what it shows in place. A read of another album that fails
     /// shows its failure in place of the last album.
     private func showAlbum() {
-        let request = albumRequest
-        let reader =
-            detailReader
-            ?? KeyedDetailReader(
-                open: library.albumDetail,
-                onValue: { _, value in
-                    albumRead = LibraryProjectionState(
-                        value: value.map(AlbumDetail.init(bridge:)),
-                        delivered: true
-                    )
-                },
-                onError: { request, error in
-                    let shown = albumRead.value.flatMap {
-                        $0.album.id == request.albumId ? $0 : nil
-                    }
-                    albumRead = LibraryProjectionState(
-                        value: shown,
-                        delivered: shown != nil && albumRead.delivered,
-                        error: DisplayError(error)
-                    )
-                }
-            )
-        detailReader = reader
-        reader.show(request)
+        let reader = pageReader ?? AlbumPageReader(library: library)
+        pageReader = reader
+        reader.show(albumRequest)
     }
 
-    /// What shows before the album detail subscription delivers its first
+    /// What shows before the album page's reads deliver their first
     /// value: nothing, since a local read lands at once, or why it failed,
     /// with Retry.
     @ViewBuilder
@@ -266,7 +254,7 @@ struct AlbumDetailView: View {
                 error: error,
                 look: .centered,
                 action: error.retryAction {
-                    detailReader?.retry()
+                    pageReader?.retry()
                 }
             )
         }

@@ -135,29 +135,27 @@ async fn the_seeded_draft_for_a_cue_folder_matches_its_commit_layout() {
     assert_eq!(release.pressing.typed.year, None, "the tags state no year");
     assert!(release.pressing.facts.media.is_empty(), "and no medium");
 
-    let album_detail = bae_views::LibraryViews::new(f.library.store().clone())
-        .find_album_detail(&album_id)
+    let album_credits = bae_views::LibraryViews::new(f.library.store().clone())
+        .find_db_album_credits(&album_id)
         .await
         .unwrap()
-        .expect("album detail");
-    let committed_album_person_assignments: Vec<PersonAssignment> = album_detail
-        .artists
+        .expect("album credits");
+    let committed_album_person_assignments: Vec<PersonAssignment> = album_credits
         .iter()
         .map(|artist| file_tag_artist_assignment(&artist.artist.name))
         .collect();
-    assert!(album_detail.artists.iter().all(|artist| artist.artist.sort_name.is_none()));
+    assert!(album_credits.iter().all(|artist| artist.artist.sort_name.is_none()));
     assert_eq!(
         draft.album_person_assignments,
         bae_import::Credited::plain_list(committed_album_person_assignments)
     );
 
-    let release_detail = bae_views::LibraryViews::new(f.library.store().clone())
-        .find_db_release_detail(&release_id)
+    let track_groups = bae_views::LibraryViews::new(f.library.store().clone())
+        .find_db_release_track_groups(&release_id)
         .await
         .unwrap()
-        .expect("release detail");
-    let committed_tracks: Vec<(String, TrackPersonAssignments)> = release_detail
-        .track_groups
+        .expect("release track groups");
+    let committed_tracks: Vec<(String, TrackPersonAssignments)> = track_groups
         .iter()
         .flat_map(|group| &group.tracks)
         .map(|track| {

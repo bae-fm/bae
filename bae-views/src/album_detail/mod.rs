@@ -12,8 +12,7 @@
 //!
 //! A list row and a detail view need different projections of one entity, so albums
 //! and releases each have two types: a slim `AlbumSummary` / `ReleaseSummary` that
-//! renders a row, and a fat `AlbumDetail` / `ReleaseDetail` that adds tracks, files,
-//! and gallery. The detail *embeds* its summary rather than duplicating its fields,
+//! renders a row, and a fat `ReleaseDetail` that adds files and gallery. The detail *embeds* its summary rather than duplicating its fields,
 //! so a consumer holding a detail can treat it as a superset — and a UI reducer can
 //! intern the summary half and the detail half from one event payload.
 //!
@@ -58,7 +57,7 @@ pub use playability::ReleasePlayability;
 pub use release::*;
 pub use search::*;
 pub use storage::*;
-pub use track::{TrackDetail, TrackGroup, TrackListItem, TrackRating, TrackWork};
+pub use track::{TrackDetail, TrackGroup, TrackRating, TrackWork};
 
 /// What a release is called where a list of an album's releases names it.
 /// Each surface words it in the reader's language.

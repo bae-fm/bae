@@ -157,7 +157,7 @@
             album: AlbumFixture,
             id: String,
             fixture: ReleaseFixture,
-        ) -> BridgeRelease {
+        ) -> (release: BridgeRelease, groups: [BridgeTrackGroup]) {
             let (tracks, groups) = makeTrackLayout(
                 album: album,
                 fixture: fixture
@@ -170,7 +170,7 @@
                 packaging: nil,
                 discogsDetails: []
             )
-            return BridgeRelease(
+            let release = BridgeRelease(
                 id: id,
                 albumId: album.id,
                 name: fixture.name.map { .named(name: $0) }
@@ -192,8 +192,6 @@
                 storageActions: [],
                 upload: nil,
                 transitioning: false,
-                tracks: tracks,
-                trackGroups: groups,
                 credits: [],
                 sourceAudio: nil,
                 otherFiles: [],
@@ -217,6 +215,7 @@
                 totalSize: 0,
                 cover: nil,
             )
+            return (release, groups)
         }
 
         /// Where core starts a group's second column: after half its tracks,
@@ -229,17 +228,17 @@
             album: AlbumFixture,
             primary: ReleaseFixture,
             additional: [ReleaseFixture] = [],
-        ) -> BridgeAlbumDetail {
+        ) -> PreviewAlbum {
             let fixtures = [primary] + additional
             let releaseIds = fixtures.indices.map { index in
                 fixtures.count == 1
                     ? "rel-\(album.id)" : "rel-\(album.id)-\(index)"
             }
-            let releases = zip(releaseIds, fixtures)
+            let made = zip(releaseIds, fixtures)
                 .map { id, fixture in
                     makeRelease(album: album, id: id, fixture: fixture)
                 }
-            return BridgeAlbumDetail(
+            return PreviewAlbum(
                 album: BridgeAlbum(
                     id: album.id,
                     title: album.title,
@@ -253,14 +252,9 @@
                     primaryReleaseId: releaseIds[0],
                     cover: nil,
                 ),
-                releases: releases,
-                shownRelease: releases[0],
-                shownReleaseIndex: 0,
-                shownReleaseCanBecomePrimary: false,
-                showsReleaseChoices: releases.count > 1,
-                rating: .stars(mine: nil, raters: nil),
-                shownTrackList: [],
-                revealedTrackItem: nil,
+                releases: made.map(\.release),
+                releaseTrackGroups: made.map(\.groups),
+                rating: .stars(mine: nil, raters: nil)
             )
         }
 
@@ -281,7 +275,7 @@
                 ("Weather Report Card", 276), ("Old Dog", 177),
                 ("Night Ferry", 276), ("Slow Morning", 622),
             ]
-        ) -> BridgeAlbumDetail {
+        ) -> PreviewAlbum {
             var detail = makeDetail(
                 album: AlbumFixture(
                     id: "board-0",
@@ -303,8 +297,7 @@
                     )
                 )
             )
-            var release = detail.releases[0]
-            release.tracks = zip(release.tracks, tracks)
+            let timed = zip(detail.tracks, tracks)
                 .map { track, entry in
                     var track = track
                     track.durationMs = entry.1 * 1000
@@ -313,19 +306,18 @@
                     )
                     return track
                 }
-            release.trackGroups = [
+            detail.trackGroups = [
                 BridgeTrackGroup(
                     side: .flat,
-                    tracks: release.tracks,
-                    totalDuration: groupDuration(release.tracks),
+                    tracks: timed,
+                    totalDuration: groupDuration(timed),
                     showsTime: false,
-                    secondColumnStart: secondColumnStart(release.tracks)
+                    secondColumnStart: secondColumnStart(timed)
                 )
             ]
-            release.totalDuration = groupDuration(release.tracks)
-            release.sourceAudio = boardSourceAudio
-            detail.releases = [release]
-            return detail.showing(chosenReleaseId: nil)
+            detail.shownRelease.totalDuration = groupDuration(timed)
+            detail.shownRelease.sourceAudio = boardSourceAudio
+            return detail
         }
 
         /// The audio the board's album reads: "FLAC · 44.1 kHz · 16-bit ·
@@ -347,7 +339,7 @@
             album: AlbumFixture,
             tracks: [String],
             media: [BridgeMediaCount],
-        ) -> BridgeAlbumDetail {
+        ) -> PreviewAlbum {
             makeDetail(
                 album: album,
                 primary: ReleaseFixture(
@@ -362,7 +354,7 @@
             first: [String],
             second: [String],
             media: [BridgeMediaCount],
-        ) -> BridgeAlbumDetail {
+        ) -> PreviewAlbum {
             makeDetail(
                 album: album,
                 primary: ReleaseFixture(
@@ -393,7 +385,7 @@
         /// `albums` is `albumDetailList.map(\.album)` and `albumDetails` is keyed by
         /// `album.id`, so the grid summaries and the seeded `releaseDetails` always
         /// agree on release ids.
-        static let albumDetailList: [BridgeAlbumDetail] = [
+        static let albumDetailList: [PreviewAlbum] = [
             makeDetail(
                 album: .init(
                     id: "a-01",
@@ -748,18 +740,97 @@
         ]
     }
 
-    extension BridgeAlbumDetail {
+    /// A shot album as its page's four reads return it together: the album,
+    /// its releases, each release's tracks by side, and the release the page
+    /// shows.
+    struct PreviewAlbum {
+        var album: BridgeAlbum
+        /// The album's releases in album order, the primary release first.
+        var releases: [BridgeRelease]
+        /// Each release's tracks by side, in the order of `releases`.
+        var releaseTrackGroups: [[BridgeTrackGroup]]
+        var rating: BridgeAlbumRating
+        /// The place in `releases` of the release the page shows.
+        var shownReleaseIndex = 0
+
+        init(
+            album: BridgeAlbum,
+            releases: [BridgeRelease],
+            releaseTrackGroups: [[BridgeTrackGroup]],
+            rating: BridgeAlbumRating
+        ) {
+            self.album = album
+            self.releases = releases
+            self.releaseTrackGroups = releaseTrackGroups
+            self.rating = rating
+        }
+
+        /// The release the page shows.
+        var shownRelease: BridgeRelease {
+            get { releases[shownReleaseIndex] }
+            set { releases[shownReleaseIndex] = newValue }
+        }
+
+        /// The shown release's tracks by side.
+        var trackGroups: [BridgeTrackGroup] {
+            get { releaseTrackGroups[shownReleaseIndex] }
+            set { releaseTrackGroups[shownReleaseIndex] = newValue }
+        }
+
+        /// The shown release's tracks in playing order.
+        var tracks: [BridgeTrack] {
+            trackGroups.flatMap(\.tracks)
+        }
+
         /// Returns this album with the release that core shows when a request
         /// chooses `chosenReleaseId`. Core shows the chosen release if the
         /// album holds it, otherwise the primary release, which a fixture
         /// lists first.
-        func showing(chosenReleaseId: String?) -> BridgeAlbumDetail {
-            var detail = self
-            let index = releases.firstIndex { $0.id == chosenReleaseId } ?? 0
-            detail.shownRelease = releases[index]
-            detail.shownReleaseIndex = UInt32(index)
-            detail.shownReleaseCanBecomePrimary = index > 0
-            return detail
+        func showing(chosenReleaseId: String?) -> PreviewAlbum {
+            var album = self
+            album.shownReleaseIndex =
+                releases.firstIndex { $0.id == chosenReleaseId } ?? 0
+            return album
+        }
+
+        /// What the head read returns.
+        var head: BridgeAlbumHead {
+            BridgeAlbumHead(album: album, rating: rating)
+        }
+
+        /// What the release choices read returns.
+        var choices: BridgeAlbumReleaseChoices {
+            BridgeAlbumReleaseChoices(
+                releases: releases.map {
+                    BridgeReleaseChoice(id: $0.id, name: $0.name)
+                },
+                shownReleaseIndex: UInt32(shownReleaseIndex),
+                shownReleaseCanBecomePrimary: shownReleaseIndex > 0,
+                showsReleaseChoices: releases.count > 1
+            )
+        }
+
+        /// What the track list read returns.
+        var trackList: BridgeAlbumTrackList {
+            BridgeAlbumTrackList(
+                trackGroups: trackGroups,
+                revealedTrackId: nil
+            )
+        }
+
+        /// What the four reads return together.
+        var page: AlbumPageValue {
+            AlbumPageValue(
+                head: head,
+                choices: choices,
+                release: shownRelease,
+                trackList: trackList
+            )
+        }
+
+        /// The page as the Mac page draws it.
+        var detail: AlbumDetail {
+            AlbumDetail(page: page)
         }
     }
 

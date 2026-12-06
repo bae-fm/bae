@@ -8,10 +8,10 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeDurationUnits
 import uniffi.bae_bridge.BridgeEditionLabel
@@ -23,6 +23,7 @@ import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseArea
+import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeStars
@@ -48,13 +49,13 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
     @Test
     fun androidComponentAlbumHeaderHeartSystem() =
         component("android.component.album-header.heart-system") {
-            Header(harborDetail.copy(rating = BridgeAlbumRating.Heart(hearted = true, hearters = listOf(BridgeHearter.You))))
+            Header(harborDetail.withRating(BridgeAlbumRating.Heart(hearted = true, hearters = listOf(BridgeHearter.You))))
         }
 
     @Test
     fun androidComponentAlbumHeaderNoneSystem() =
         component("android.component.album-header.none-system") {
-            Header(harborDetail.copy(rating = BridgeAlbumRating.Hidden))
+            Header(harborDetail.withRating(BridgeAlbumRating.Hidden))
         }
 
     @Test
@@ -62,7 +63,7 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
         component("android.component.album-header.not-on-this-device") {
             Header(
                 harborDetail.copy(
-                    shownRelease =
+                    release =
                         harborRelease.copy(
                             playability = BridgeReleasePlayability.OnOtherDevice(BridgeOtherDevice.Active("Ana’s Mac")),
                             offersPlayback = false,
@@ -84,10 +85,13 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
             val detail = twoReleases(release)
             Header(
                 detail.copy(
-                    album =
-                        detail.album.copy(
-                            title = "Low Tide Hours and Other Songs from the Harbor",
-                            artistLine = creditLineNamed("Mara Quill and the Saltmarsh Brass Ensemble"),
+                    head =
+                        detail.head.copy(
+                            album =
+                                detail.album.copy(
+                                    title = "Low Tide Hours and Other Songs from the Harbor",
+                                    artistLine = creditLineNamed("Mara Quill and the Saltmarsh Brass Ensemble"),
+                                ),
                         ),
                 ),
             ) { PlayButton() }
@@ -98,16 +102,25 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
 private fun PlayButton() = AndroidButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.play)) }
 
 /** [release] shown first of the album's two releases. */
-private fun twoReleases(release: BridgeRelease): BridgeAlbumDetail =
+private fun twoReleases(release: BridgeRelease): AlbumPage =
     harborDetail.copy(
-        releases = listOf(release, harborRelease.copy(id = "rel-other", name = BridgeReleaseName.Named("LP"))),
-        shownRelease = release,
-        showsReleaseChoices = true,
+        choices =
+            harborDetail.choices.copy(
+                releases =
+                    listOf(
+                        BridgeReleaseChoice(id = release.id, name = release.name),
+                        BridgeReleaseChoice(id = "rel-other", name = BridgeReleaseName.Named("LP")),
+                    ),
+                showsReleaseChoices = true,
+            ),
+        release = release,
     )
+
+private fun AlbumPage.withRating(rating: BridgeAlbumRating): AlbumPage = copy(head = head.copy(rating = rating))
 
 @Composable
 private fun Header(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     actions: @Composable () -> Unit = {},
 ) = Covers {
     AndroidAlbumHeader(
@@ -143,7 +156,7 @@ internal val harborRelease: BridgeRelease =
         )
     }
 
-internal val harborDetail: BridgeAlbumDetail =
+internal val harborDetail: AlbumPage =
     PreviewData.albumDetail(
         PreviewData.album(title = "Low Tide Hours", year = 1992, artistNames = "Mara Quill"),
         releases = listOf(harborRelease),

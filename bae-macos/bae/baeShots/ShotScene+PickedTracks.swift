@@ -22,7 +22,7 @@ extension ShotScene {
                 openAlbum: true
             )
             let images = coverGalleryImages()
-            let tracks = PreviewData.boardAlbumDetail().releases[0].tracks
+            let tracks = PreviewData.boardAlbumDetail().tracks
                 .map(Track.init(from:))
             let picked = [1, 3, 4].map { tracks[$0].id }
             var didPick = false

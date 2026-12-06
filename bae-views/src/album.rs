@@ -19,6 +19,7 @@ pub(crate) use listing::{
 pub(crate) use order::AlbumOrder;
 
 pub(crate) mod card;
+pub(crate) mod detail;
 mod key_reads;
 mod listing;
 mod numbered_reads;
@@ -29,6 +30,7 @@ mod place;
 mod position_reads;
 mod top_reads;
 mod window_reads;
+pub use detail::{resolve_album_track_list, AlbumTrackListRows};
 pub use place::{AlbumCard, AlbumPlace};
 pub mod search_albums;
 
@@ -240,53 +242,6 @@ impl LibraryViews {
     pub async fn get_album_count(&self) -> Result<u64, DbError> {
         self.store.read(|sql| Ok(album_counts_on(&sql, false)?.albums)).await
     }
-
-    /// The album's detail as its view shows it, showing its primary release.
-    /// `None` for an unknown album, or one with no releases.
-    pub async fn find_album_detail(
-        &self,
-        album_id: &str,
-    ) -> Result<Option<crate::album_detail::AlbumDetail>, DbError> {
-        let album_id = album_id.to_string();
-        Ok(self
-            .store
-            .read(move |sql| {
-                album_detail_of(sql.reads(&album_detail_read(&album_id, None, None))?, None)
-            })
-            .process(AlbumDetailRows::process)
-            .await?
-            .map(resolve_album_detail))
-    }
-
-    /// Follow the album `initial` names, or none, showing the release it
-    /// chose. The detail view moves to another album or release through the
-    /// request handle, not another query.
-    pub fn subscribe_album_detail(
-        &self,
-        initial: Option<crate::album_detail::AlbumDetailRequest>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::album_detail::AlbumDetailRequest>,
-        AlbumDetailProjection,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, |request| {
-                Ok(coven::Maybe::new(request.clone(), |request| {
-                    album_detail_read(
-                        &request.album_id,
-                        request.chosen_release_id.as_deref(),
-                        request.track_id.as_deref(),
-                    )
-                }))
-            })
-            .process(|_, reads| {
-                let rows = reads
-                    .map(|(request, reads)| album_detail_of(reads, request.track_id))
-                    .transpose()?;
-                let detail = rows.map(AlbumDetailRows::process).transpose()?.flatten();
-                Ok(AlbumDetailProjection { detail })
-            })
-    }
 }
 
 /// One delivery of an album grid window as the grid shows it.
@@ -301,64 +256,6 @@ fn album_rows(rows: Vec<DbAlbumAppearance>) -> crate::ListRows {
     )
 }
 
-/// One delivery of the album detail as the detail view shows it.
-pub fn resolve_album_detail_projection(
-    projection: AlbumDetailProjection,
-) -> Option<crate::album_detail::AlbumDetail> {
-    projection.detail.map(resolve_album_detail)
-}
-
-/// Resolve a raw `DbAlbumDetail` into the display-ready `AlbumDetail`: joins artist names, formats labels,
-/// groups tracks by side, and builds galleries.
-fn resolve_album_detail(raw: DbAlbumDetail) -> crate::album_detail::AlbumDetail {
-    let artist_line = bae_records::credits::linked_library_line(&raw.artists);
-    let primary_release_id = raw.primary_release_id;
-
-    let cover = bae_records::cover_ref(&primary_release_id, raw.primary_cover_version);
-    let mut releases: Vec<crate::album_detail::ReleaseDetail> =
-        Vec::with_capacity(raw.releases.len());
-    for ReleaseDetailRead { detail, download, actions, tracks_rating_system } in raw.releases {
-        let ctx = crate::album_detail::ReleaseResolveCtx {
-            cover: bae_records::cover_ref(
-                &detail.release.id,
-                detail.cover.as_ref().map(|cover| cover.version.clone()),
-            ),
-            is_compilation: raw.album.is_compilation,
-            album_year: raw.album.year,
-        };
-        releases.push(crate::album_detail::ReleaseDetail::from_raw(
-            detail,
-            download,
-            actions,
-            &ctx,
-            tracks_rating_system,
-        ));
-    }
-
-    // One read returned the releases and the shown release's place among
-    // them, so the place always names one of them.
-    let shown_release = releases[raw.shown_release_index as usize].clone();
-    let (shown_track_list, revealed_track_item) = crate::album_detail::TrackListItem::list_of(
-        &shown_release.track_groups,
-        raw.requested_track_id.as_deref(),
-    );
-    crate::album_detail::AlbumDetail {
-        album: raw.album,
-        artists: raw.artists,
-        artist_line,
-        releases,
-        shown_release,
-        shown_release_index: raw.shown_release_index,
-        shown_release_can_become_primary: raw.shown_release_can_become_primary,
-        shows_release_choices: raw.shows_release_choices,
-        primary_release_id,
-        cover,
-        rating: crate::album_detail::AlbumRating::of(raw.album_rating_system, raw.ratings),
-        shown_track_list,
-        revealed_track_item,
-    }
-}
-
 // The track `track` of the release `release`, as playback shows a track.
 coven::read!(
     writer ReleaseTrack(release: String, track: String),
@@ -371,105 +268,6 @@ coven::read!(
     WHERE track.track_id = :track AND track.release_id = :release
 "#
 );
-
-// The album `album` above its releases: its row, its credits and whether it
-// has releases to choose among, and the library's rating system for albums with
-// the ratings it shows, with the release its page shows (the one that holds the
-// track `track`, else `chosen`, else the primary release; `track` and `chosen`
-// name nothing when empty); no row for an album the library does not hold or
-// that has no releases.
-coven::read!(
-    writer AlbumDetailHead(album: String, chosen: String, track: String),
-    r#"
-    SELECT album.*, detailed.*, ratings.*, shown.*
-    FROM @bae_records::records::fragments::AlbumRow AS album
-    JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
-      ON detailed.detailed_album_id = :album
-    JOIN @bae_members::profiles::fragments::AlbumRatingsShown(album: :album) AS ratings ON 1
-    JOIN @bae_records::records::release_detail::ShownReleaseOfAlbum(
-        album: :album, chosen: :chosen, track: :track) AS shown ON 1
-    WHERE album.row_album_id = :album
-"#
-);
-
-/// What [`AlbumDetailHead`] and the album's releases read of the album
-/// `album_id`, in one snapshot, for a page that chose the release
-/// `chosen_release_id` and opens at the track `track_id`.
-fn album_detail_read(
-    album_id: &str,
-    chosen_release_id: Option<&str>,
-    track_id: Option<&str>,
-) -> coven::Both<AlbumDetailHeadParams, crate::release::ViewedAlbumReleasesParams> {
-    coven::Both(
-        AlbumDetailHeadParams {
-            album: album_id.to_string(),
-            chosen: chosen_release_id.unwrap_or_default().to_string(),
-            track: track_id.unwrap_or_default().to_string(),
-        },
-        album_releases_read(album_id),
-    )
-}
-
-/// The album's rows as [`album_detail_read`] returned them, for a request that
-/// named `track_id`.
-fn album_detail_of(
-    (head, releases): (Vec<AlbumDetailHeadRow>, Vec<crate::release::ViewedAlbumReleasesRow>),
-    track_id: Option<String>,
-) -> Result<AlbumDetailRows, DbError> {
-    Ok(AlbumDetailRows {
-        head: bae_store::at_most_one::<AlbumDetailHeadParams, _>(head)?,
-        releases: album_releases_of(releases),
-        track_id,
-    })
-}
-
-#[derive(Clone, PartialEq)]
-struct AlbumDetailRows {
-    head: Option<AlbumDetailHeadRow>,
-    releases: Vec<ReleaseDetailRows>,
-    track_id: Option<String>,
-}
-
-impl AlbumDetailRows {
-    /// The album's detail, showing the release the read chose; `None` for an
-    /// unknown album, or one with no releases.
-    fn process(self) -> Result<Option<DbAlbumDetail>, DbError> {
-        let releases: Vec<ReleaseDetailRead> =
-            self.releases.into_iter().map(ReleaseDetailRows::process).collect::<Result<_, _>>()?;
-        // The releases come in the album's order, whose first is the primary
-        // release.
-        let Some(primary) = releases.first() else {
-            return Ok(None);
-        };
-        let primary_release_id = primary.detail.release.id.clone();
-        let primary_cover_version =
-            primary.detail.cover.as_ref().map(|cover| cover.version.clone());
-        let Some(head) = self.head else {
-            return Err(DbError::unreadable(
-                format!("the album of release {primary_release_id}"),
-                None::<String>,
-            ));
-        };
-        let place = head.shown.index();
-        let shown_release_index = u32::try_from(place)
-            .map_err(|_error| DbError::unreadable("a release's place", place))?;
-        let (album_rating_system, ratings) = head.ratings.into_ratings()?;
-        let shows_release_choices = head.detailed.has_release_choices();
-        Ok(Some(DbAlbumDetail {
-            album: head.album.into_album()?,
-            artists: head.detailed.into_credits()?,
-            shown_release_index,
-            shown_release_can_become_primary: shown_release_index > 0,
-            shows_release_choices,
-            releases,
-            primary_release_id,
-            primary_cover_version,
-            ratings,
-            album_rating_system,
-            requested_track_id: self.track_id,
-        }))
-    }
-}
 
 /// How many rows the album grid has, and whether the library has a track to shuffle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -489,11 +287,6 @@ pub struct AlbumCounts {
     /// do, and the grid grouped by artist names the cards that do in the
     /// sections' read.
     pub every_card_shows_artist_line: bool,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct AlbumDetailProjection {
-    pub detail: Option<DbAlbumDetail>,
 }
 
 // A page of the album `album`'s tracks: those of its primary release at the

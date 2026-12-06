@@ -135,7 +135,7 @@ extension ShotScene {
     /// `detail`'s page, opened from Albums, its fourth track playing, with
     /// the boards' playlists for a track's Add to playlist….
     static func albumPage(
-        _ detail: BridgeAlbumDetail,
+        _ detail: BoardAlbumDetail,
         in shot: ShotLibrary = ShotLibrary(),
         deleteFailure: BridgeError? = nil,
         details: BridgeReleaseDetails = BoardDetails.releaseDetails(),
@@ -143,10 +143,26 @@ extension ShotScene {
         sheet: AnyView? = nil,
         readsAddTargets: Bool = false
     ) -> ShotStage {
-        let album = shot.awaited(
+        let head = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) { (albumId: String) in
+                albumId == detail.album.id ? detail.head : nil
+            }
+        )
+        let choices = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (request: BridgeAlbumDetailRequest) in
-                request.albumId == detail.album.id ? detail : nil
+                request.albumId == detail.album.id ? detail.choices : nil
+            }
+        )
+        let trackList = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (request: BridgeAlbumDetailRequest) in
+                request.albumId == detail.album.id ? detail.trackList : nil
+            }
+        )
+        let release = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) { (id: String) in
+                detail.releases.first { $0.id == id }
             }
         )
         let canCreate = shot.awaited(PulledValues.fixed(true))
@@ -157,7 +173,10 @@ extension ShotScene {
             ? shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
             : PulledValues.fixed(BoardPlaylists.playlists)
         shot.library = Library(
-            albumDetail: { album },
+            albumHead: { head },
+            albumReleaseChoices: { choices },
+            albumTrackList: { trackList },
+            releaseDetail: { release },
             playlistAddTargets: { targets },
             canCreatePlaylist: { canCreate },
             albumWrites: AlbumWrites(
@@ -205,7 +224,7 @@ extension ShotScene {
     }
 }
 
-extension BridgeAlbumDetail {
+extension BoardAlbumDetail {
     /// The album with `change` made to the release its page shows.
     fileprivate func changingRelease(_ change: (inout BridgeRelease) -> Void) -> Self {
         var detail = self

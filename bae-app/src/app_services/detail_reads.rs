@@ -6,14 +6,29 @@ use super::*;
 use crate::live_reads;
 use bae_library::LiveDetail;
 use bae_views::album_detail::{
-    AlbumDetail, AlbumDetailRequest, ReleaseDetail, ReleaseDetails, TrackCredits, WorkDetail,
+    AlbumDetailRequest, AlbumHead, AlbumReleaseChoices, AlbumTrackList, ReleaseDetail,
+    ReleaseDetails, TrackCredits, WorkDetail,
 };
 
 impl AppServices {
-    /// The detail view's album as it changes; see
-    /// [`live_reads::subscribe_album_detail`].
-    pub fn subscribe_album_detail(&self) -> LiveDetail<AlbumDetail, AlbumDetailRequest> {
-        live_reads::subscribe_album_detail(&self.inner.manager, &self.inner.views)
+    /// The album page's head as it changes; see
+    /// [`live_reads::subscribe_album_head`].
+    pub fn subscribe_album_head(&self) -> LiveDetail<AlbumHead> {
+        live_reads::subscribe_album_head(&self.inner.manager, &self.inner.views)
+    }
+
+    /// The album page's release choices as they change; see
+    /// [`live_reads::subscribe_album_release_choices`].
+    pub fn subscribe_album_release_choices(
+        &self,
+    ) -> LiveDetail<AlbumReleaseChoices, AlbumDetailRequest> {
+        live_reads::subscribe_album_release_choices(&self.inner.manager, &self.inner.views)
+    }
+
+    /// The album page's track list as it changes; see
+    /// [`live_reads::subscribe_album_track_list`].
+    pub fn subscribe_album_track_list(&self) -> LiveDetail<AlbumTrackList, AlbumDetailRequest> {
+        live_reads::subscribe_album_track_list(&self.inner.manager, &self.inner.views)
     }
 
     /// The detail view's release as it changes; see

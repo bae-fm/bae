@@ -348,21 +348,21 @@ async fn album_detail_releases_carry_their_own_pin_state() {
         pressings.push((release.id, pin));
     }
 
-    let detail =
-        views(manager).find_album_detail(&album.id).await.unwrap().expect("the album surfaces");
-    let pinned: std::collections::HashMap<_, _> = detail
-        .releases
-        .iter()
-        .map(|release| {
-            (
-                release.summary.id.clone(),
-                matches!(
-                    release.summary.storage_state,
-                    bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true }
-                ),
-            )
-        })
-        .collect();
+    let mut pinned = std::collections::HashMap::new();
+    for (release_id, _) in &pressings {
+        let release = views(manager)
+            .find_release_detail(release_id)
+            .await
+            .unwrap()
+            .expect("the release surfaces");
+        pinned.insert(
+            release.summary.id.clone(),
+            matches!(
+                release.summary.storage_state,
+                bae_views::album_detail::ReleaseStorageState::InStorage { pinned: true }
+            ),
+        );
+    }
 
     assert_eq!(pinned.len(), pressings.len());
     for (release_id, pin) in pressings {

@@ -19,7 +19,7 @@ use super::*;
 coven::fragment!(
     EditorRelease(release: String, unedited: String) { editor_tracks: String },
     r#"
-    SELECT detail.*, facts.*, album.*,
+    SELECT detail.*, track_list.*, facts.*, album.*,
            (SELECT json_group_array(json_object(
                        'row_id', shown.row_id, 'side_kind', shown.side_kind,
                        'side_ordinal', shown.side_ordinal, 'place_number', shown.place_number,
@@ -37,8 +37,10 @@ coven::fragment!(
                                 held.track_number, held.stated_length_ms, held.position
                          FROM tracks AS held WHERE held.release_id = :release)) AS shown
             WHERE NOT shown.empty_side) AS editor_tracks
-    FROM @crate::records::release_detail::ReleaseDetail(
-        stars: @crate::records::track_group_fragments::NoTrackStars) AS detail
+    FROM @crate::records::release_detail::ReleaseDetail AS detail
+    JOIN @crate::records::release_detail::ReleaseTrackList(
+        stars: @crate::records::track_group_fragments::NoTrackStars) AS track_list
+      ON track_list.track_list_release_id = detail.detail_release_id
     JOIN @crate::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = detail.album_id
     JOIN @crate::records::fragments::LibraryAlbum AS album ON album.album_id = detail.album_id
@@ -171,6 +173,8 @@ coven::fragment!(
 /// its album, the album's credits, and its tracks' audio in release order.
 pub struct EditorReleaseFacts {
     pub detail: DbReleaseDetail,
+    /// The release's tracks in playing order, a group for each side.
+    pub track_groups: Vec<DbTrackGroup>,
     pub album: DbAlbum,
     pub album_people: Vec<crate::credits::LibraryCredit>,
     pub tracks: Vec<DbReleaseEditTrack>,
@@ -184,6 +188,7 @@ impl EditorRelease {
         let created_at = self.facts.created_at()?;
         let (album_id, title, credits) = self.album.into_parts()?;
         let detail = self.detail.decoded()?;
+        let track_groups = self.track_list.track_groups()?;
         const DOCUMENT: &str = "a release editor's tracks";
         let tracks = serde_json::from_str::<Vec<StoredEditorTrack>>(&self.editor_tracks)
             .map_err(|error| DbError::unreadable_json(DOCUMENT, &self.editor_tracks, error))?
@@ -192,6 +197,7 @@ impl EditorRelease {
             .collect::<Result<_, _>>()?;
         Ok(EditorReleaseFacts {
             detail,
+            track_groups,
             album: DbAlbum { id: album_id, title, year, is_compilation, created_at },
             album_people: super::read::credits_from_json(&credits)?,
             tracks,

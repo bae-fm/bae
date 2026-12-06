@@ -51,35 +51,6 @@ pub struct AlbumSortCriterion {
     pub direction: SortDirection,
 }
 
-/// Raw album-detail aggregate, which the album views resolve into the
-/// display-ready `crate::album_detail::AlbumDetail`.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbAlbumDetail {
-    pub album: DbAlbum,
-    pub artists: Vec<bae_records::credits::LibraryCredit>,
-    /// The album's releases in album order.
-    pub releases: Vec<ReleaseDetailRead>,
-    /// The place in `releases` of the release the page shows: the one that
-    /// holds the track its request named, else the one its request chose while
-    /// the album holds it, else the primary release.
-    pub shown_release_index: u32,
-    /// Whether the shown release is not the primary release, so the person
-    /// can make it the primary one.
-    pub shown_release_can_become_primary: bool,
-    /// Whether the album has more than one release.
-    pub shows_release_choices: bool,
-    /// The album's lowest-ordered release.
-    pub primary_release_id: String,
-    /// The version of that release's cover; `None` when it has none.
-    pub primary_cover_version: Option<String>,
-    /// The ratings visible under the album's rating system.
-    pub ratings: bae_members::collections::AlbumRatings,
-    /// How the library shows the ratings of albums.
-    pub album_rating_system: bae_members::profiles::RatingSystem,
-    /// The track the page's request opened it at.
-    pub requested_track_id: Option<String>,
-}
-
 /// One row of the album grid: an album, listed once when the grid is flat and
 /// under each artist its credits show when grouped by artist.
 #[derive(Debug, Clone, PartialEq)]
@@ -254,9 +225,7 @@ pub struct ArtistSortCriterion {
 }
 
 /// A release detail plus the album context needed to project it: the album's
-/// artists (the per-track artist fallback), this release's index among the
-/// album's releases, and whether the album is a compilation (which decides each
-/// track's display artist).
+/// year.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseDetailContext {
     pub detail: DbReleaseDetail,
@@ -264,12 +233,8 @@ pub struct ReleaseDetailContext {
     pub download: Option<bae_transfers::DownloadEntry>,
     /// The storage actions the release offers, as SQL decided them.
     pub actions: crate::DbStorageActions,
-    pub is_compilation: bool,
     /// The album's year, which the release's year is compared with.
     pub album_year: Option<i32>,
-    /// How the library shows the ratings of tracks, which each track row
-    /// draws its rating by.
-    pub tracks_rating_system: bae_members::profiles::RatingSystem,
 }
 
 /// Raw per-release slim aggregate for summary views (storage rows, release
@@ -430,5 +395,4 @@ pub struct ReleaseDetailRead {
     pub detail: DbReleaseDetail,
     pub download: Option<bae_transfers::DownloadEntry>,
     pub actions: crate::DbStorageActions,
-    pub tracks_rating_system: bae_members::profiles::RatingSystem,
 }

@@ -120,8 +120,6 @@ impl BridgeRelease {
             labels,
             facts,
             total_duration_ms,
-            tracks,
-            track_groups,
             credits,
             // The Storage sheet reads the files in the order it sorts by
             // (`subscribe_release_files`), not the detail's.
@@ -181,8 +179,6 @@ impl BridgeRelease {
             transitioning,
             total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
                 .map(crate::types::BridgeDurationUnits::from_core),
-            tracks: tracks.into_iter().map(BridgeTrack::from_core).collect(),
-            track_groups: track_groups.into_iter().map(BridgeTrackGroup::from_core).collect(),
             credits: credits.into_iter().map(crate::types::BridgeCreditRow::from_core).collect(),
             has_other_files,
             other_files: other_files.into_iter().map(BridgeFile::from_core).collect(),
@@ -337,76 +333,45 @@ impl BridgeReleaseSummary {
     }
 }
 
-impl BridgeAlbumDetail {
-    pub(crate) fn from_core(detail: bae_views::album_detail::AlbumDetail) -> Self {
-        let bae_views::album_detail::AlbumDetail {
-            album,
-            // The credits' names arrive, linked, as the `artist_line`.
-            artists: _,
-            artist_line,
-            releases,
-            shown_release,
-            shown_release_index,
-            shown_release_can_become_primary,
-            shows_release_choices,
-            primary_release_id,
-            cover,
-            rating,
-            shown_track_list,
-            revealed_track_item,
-        } = detail;
-        let release_ids: Vec<String> = releases.iter().map(|r| r.summary.id.clone()).collect();
-        let bae_records::DbAlbum {
-            id,
-            title,
-            year,
-            is_compilation,
-            // created_at isn't surfaced; the primary release comes from the
-            // detail-level field below.
-            created_at: _,
-        } = album;
-        // Reassemble the album's slim summary from the detail's DbAlbum plus the
-        // detail-level artist_line/primary_release_id/cover, then reuse
-        // BridgeAlbum::from_core so the BridgeAlbum projection lives in one place.
-        let album = BridgeAlbum::from_core(bae_views::album_detail::AlbumSummary {
-            id,
-            title,
-            year,
-            is_compilation,
-            artist_line,
-            release_ids,
-            primary_release_id,
-            cover,
-        });
-        BridgeAlbumDetail {
-            album,
-            releases: releases.into_iter().map(BridgeRelease::from_core).collect(),
-            shown_release: BridgeRelease::from_core(shown_release),
-            shown_release_index,
-            shown_release_can_become_primary,
-            shows_release_choices,
+impl BridgeAlbumHead {
+    pub(crate) fn from_core(head: bae_views::album_detail::AlbumHead) -> Self {
+        let bae_views::album_detail::AlbumHead { album, rating } = head;
+        BridgeAlbumHead {
+            album: BridgeAlbum::from_core(album),
             rating: crate::types::BridgeAlbumRating::from_core(rating),
-            shown_track_list: shown_track_list
+        }
+    }
+}
+
+impl BridgeAlbumReleaseChoices {
+    pub(crate) fn from_core(choices: bae_views::album_detail::AlbumReleaseChoices) -> Self {
+        let bae_views::album_detail::AlbumReleaseChoices {
+            releases,
+            shown_release_index,
+            shown_release_can_become_primary,
+            shows_release_choices,
+        } = choices;
+        BridgeAlbumReleaseChoices {
+            releases: releases
                 .into_iter()
-                .map(|item| match item {
-                    bae_views::album_detail::TrackListItem::Side(side) => {
-                        crate::types::BridgeTrackListItem::Side {
-                            side: crate::types::BridgeTrackSide::from_core(side),
-                        }
-                    }
-                    bae_views::album_detail::TrackListItem::Track(track) => {
-                        crate::types::BridgeTrackListItem::Track {
-                            track: BridgeTrack::from_core(track),
-                        }
-                    }
-                    bae_views::album_detail::TrackListItem::SideTime(time) => {
-                        crate::types::BridgeTrackListItem::SideTime {
-                            time: crate::types::BridgeDurationUnits::from_core(time),
-                        }
-                    }
+                .map(|release| crate::types::BridgeReleaseChoice {
+                    id: release.id,
+                    name: crate::types::BridgeReleaseName::from_core(release.name),
                 })
                 .collect(),
-            revealed_track_item,
+            shown_release_index,
+            shown_release_can_become_primary,
+            shows_release_choices,
+        }
+    }
+}
+
+impl BridgeAlbumTrackList {
+    pub(crate) fn from_core(list: bae_views::album_detail::AlbumTrackList) -> Self {
+        let bae_views::album_detail::AlbumTrackList { track_groups, revealed_track_id } = list;
+        BridgeAlbumTrackList {
+            track_groups: track_groups.into_iter().map(BridgeTrackGroup::from_core).collect(),
+            revealed_track_id,
         }
     }
 }

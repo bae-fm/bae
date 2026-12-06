@@ -207,11 +207,10 @@ extension ShotScene {
 
     /// The board's open album, "Low Tide Hours", with the cover its tile
     /// and its page draw.
-    static func boardAlbumDetail() -> BridgeAlbumDetail {
+    static func boardAlbumDetail() -> PreviewAlbum {
         var detail = PreviewData.boardAlbumDetail()
         let image = cover("Low Tide Hours")
         detail.album.cover = image
-        detail.releases[0].cover = image
         detail.shownRelease.cover = image
         return detail
     }
@@ -337,8 +336,8 @@ extension ShotScene {
         openAlbum: Bool = false,
         detailAnswered: AlbumDetailAnswered? = nil,
         readDelay: Duration? = nil,
-        detail: BridgeAlbumDetail = boardAlbumDetail(),
-        otherDetails: [BridgeAlbumDetail] = [],
+        detail: PreviewAlbum = boardAlbumDetail(),
+        otherDetails: [PreviewAlbum] = [],
         releaseFiles: [BridgeFile] = PreviewData.previewReleaseFiles,
         playlists: [BridgePlaylistSummary] = [],
         playlistHeads: [String: BridgePlaylistHead] = [:],
@@ -352,6 +351,7 @@ extension ShotScene {
         personSources: PersonSources = PersonSources()
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
+        let shown = [detail] + otherDetails
         let library = Library(
             albumList: boardAlbumList(albums, sections: sections),
             albumPlaceReads: boardAlbumPlaces(albums, sections, readDelay),
@@ -372,13 +372,9 @@ extension ShotScene {
                     })
                 )
             },
-            albumDetail: {
-                boardAlbumDetailRead(
-                    [detail] + otherDetails,
-                    answered: detailAnswered,
-                    delay: readDelay
-                )
-            },
+            albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
+            albumReleaseChoices: boardAlbumChoices(readDelay, shown),
+            albumTrackList: boardAlbumTrackList(readDelay, shown),
             releaseDetail: {
                 .fixed(answers: UnansweredCount()) { id in
                     detail.releases.first { $0.id == id }
@@ -425,31 +421,92 @@ extension ShotScene {
         )
     }
 
-    /// The detail read of each album of `details`, and of no other album.
-    nonisolated private static func boardAlbumDetailRead(
-        _ details: [BridgeAlbumDetail],
-        answered: AlbumDetailAnswered?,
-        delay: Duration? = nil
-    ) -> KeyedDetailQuery<BridgeAlbumDetail, BridgeAlbumDetailRequest> {
-        let query = KeyedDetailQuery<
-            BridgeAlbumDetail, BridgeAlbumDetailRequest
-        >
-        .fixed(answers: UnansweredCount()) { request in
-            guard
-                let detail = details.first(where: {
-                    $0.album.id == request.albumId
-                })
-            else {
-                return nil
-            }
-            if let answered {
-                Task { @MainActor in answered.answered = true }
-            }
-            return detail.showing(chosenReleaseId: request.chosenReleaseId)
+    /// The album head's read over `details`, which learns from `answered`
+    /// when it has answered an album.
+    @MainActor
+    private static func boardAlbumHead(
+        _ delay: Duration?,
+        _ details: [PreviewAlbum],
+        _ answered: AlbumDetailAnswered?
+    ) -> @Sendable () -> DetailQuery<BridgeAlbumHead> {
+        {
+            boardRead(
+                delay: delay,
+                .fixed(answers: UnansweredCount()) { albumId in
+                    guard
+                        let album = details.first(where: {
+                            $0.album.id == albumId
+                        })
+                    else { return nil }
+                    if let answered {
+                        Task { @MainActor in answered.answered = true }
+                    }
+                    return album.head
+                }
+            )
         }
+    }
+
+    /// The release choices' read over `details`.
+    @MainActor
+    private static func boardAlbumChoices(
+        _ delay: Duration?,
+        _ details: [PreviewAlbum]
+    )
+        -> @Sendable () -> KeyedDetailQuery<
+            BridgeAlbumReleaseChoices, BridgeAlbumDetailRequest
+        >
+    {
+        {
+            boardRead(
+                delay: delay,
+                .fixed(answers: UnansweredCount()) { request in
+                    boardAlbum(request, in: details)?.choices
+                }
+            )
+        }
+    }
+
+    /// The track list's read over `details`.
+    @MainActor
+    private static func boardAlbumTrackList(
+        _ delay: Duration?,
+        _ details: [PreviewAlbum]
+    )
+        -> @Sendable () -> KeyedDetailQuery<
+            BridgeAlbumTrackList, BridgeAlbumDetailRequest
+        >
+    {
+        {
+            boardRead(
+                delay: delay,
+                .fixed(answers: UnansweredCount()) { request in
+                    boardAlbum(request, in: details)?.trackList
+                }
+            )
+        }
+    }
+
+    /// The album of `details` that `request` names, showing the release the
+    /// request chooses; `nil` for an album of no detail.
+    nonisolated private static func boardAlbum(
+        _ request: BridgeAlbumDetailRequest,
+        in details: [PreviewAlbum]
+    ) -> PreviewAlbum? {
+        details.first(where: { $0.album.id == request.albumId })?
+            .showing(chosenReleaseId: request.chosenReleaseId)
+    }
+
+    /// `query`, answering `delay` after it is asked when a delay is given, as
+    /// core answers some time after it is asked.
+    nonisolated private static func boardRead<
+        Value: Sendable,
+        Id: Hashable & Sendable
+    >(
+        delay: Duration?,
+        _ query: KeyedDetailQuery<Value, Id>
+    ) -> KeyedDetailQuery<Value, Id> {
         guard let delay else { return query }
-        // A read that core answers some time after it is asked, as the real
-        // one does.
         return KeyedDetailQuery(
             setId: query.setId,
             values: PulledValues(

@@ -532,9 +532,9 @@ class LibraryBrowseTreeTest {
                 PreviewData.release(
                     id = "rel-1",
                     albumId = "album-1",
-                    trackGroups = listOf(PreviewData.trackGroup(listOf(PreviewData.track("trk-a"), PreviewData.track("trk-b")))),
                 )
-            val tree = tree(FakeAppHandle(releaseDetails = mapOf("rel-1" to release)))
+            val tracks = listOf(PreviewData.track("trk-a"), PreviewData.track("trk-b"))
+            val tree = tree(FakeAppHandle(releaseDetails = mapOf("rel-1" to release), releaseTracks = mapOf("rel-1" to tracks)))
 
             assertEquals(
                 BrowseId.Track("rel-1", "trk-b").mediaId,

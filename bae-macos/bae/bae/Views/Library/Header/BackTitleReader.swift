@@ -43,22 +43,14 @@ final class BackTitleReader {
             reader.show(workId)
             stop = { reader.close() }
         case .album(let albumId):
-            let reader = KeyedDetailReader<
-                BridgeAlbumDetail, BridgeAlbumDetailRequest
-            >(
-                open: library.albumDetail,
-                onValue: { [weak self] _, album in
-                    self?.title = album?.album.title
+            let reader = DetailReader<BridgeAlbumHead>(
+                open: library.albumHead,
+                onValue: { [weak self] _, head in
+                    self?.title = head?.album.title
                 },
                 onError: { _, error in onError(error) }
             )
-            reader.show(
-                BridgeAlbumDetailRequest(
-                    albumId: albumId,
-                    chosenReleaseId: nil,
-                    trackId: nil
-                )
-            )
+            reader.show(albumId)
             stop = { reader.close() }
         }
     }

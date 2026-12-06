@@ -28,25 +28,25 @@ extension ShotScene {
             width: 580,
             height: 230
         ) {
-            columns(release: sideOfTracks(count: 9, secondColumnStart: 5))
+            columns(groups: sideOfTracks(count: 9, secondColumnStart: 5))
         },
         component(
             "mac.component.track-columns.eight-tracks",
             width: 580,
             height: 320
         ) {
-            columns(release: sideOfTracks(count: 8, secondColumnStart: nil))
+            columns(groups: sideOfTracks(count: 8, secondColumnStart: nil))
         },
     ]
 
-    /// The two columns of `twoColumnRelease(side:)`.
+    /// The two columns of `twoColumnGroups(side:)`.
     private static func columns(side: BridgeTrackSide) -> some View {
-        columns(release: twoColumnRelease(side: side))
+        columns(groups: twoColumnGroups(side: side))
     }
 
-    private static func columns(release: ReleaseDetail) -> some View {
+    private static func columns(groups: [TrackGroup]) -> some View {
         MacTrackColumns(
-            release: release,
+            groups: groups,
             isCompilation: false,
             currentTrackId: nil,
             isPlaying: false,
@@ -63,11 +63,9 @@ extension ShotScene {
         .environment(AlbumDetailsReads())
     }
 
-    /// The release `MacTrackColumns` lists: two tracks on `side`, one in
+    /// The tracks `MacTrackColumns` lists: two tracks on `side`, one in
     /// each column.
-    private static func twoColumnRelease(side: BridgeTrackSide) -> ReleaseDetail
-    {
-        var release = PreviewData.boardAlbumDetail().releases[0]
+    private static func twoColumnGroups(side: BridgeTrackSide) -> [TrackGroup] {
         let tracks = [
             browseTrack(
                 "t1",
@@ -84,17 +82,17 @@ extension ShotScene {
                 seconds: 3
             ),
         ]
-        release.tracks = tracks
-        release.trackGroups = [
-            BridgeTrackGroup(
-                side: side,
-                tracks: tracks,
-                totalDuration: nil,
-                showsTime: false,
-                secondColumnStart: 1
+        return [
+            TrackGroup(
+                from: BridgeTrackGroup(
+                    side: side,
+                    tracks: tracks,
+                    totalDuration: nil,
+                    showsTime: false,
+                    secondColumnStart: 1
+                )
             )
         ]
-        return ReleaseDetail(bridge: release)
     }
 
     /// One flat side of `count` tracks, split into a second column from
@@ -102,13 +100,12 @@ extension ShotScene {
     private static func sideOfTracks(
         count: Int,
         secondColumnStart: UInt32?
-    ) -> ReleaseDetail {
+    ) -> [TrackGroup] {
         let titles = [
             "Harbor Lights", "The Long Way Home", "Second Floor",
             "Low Tide Hours", "Tin Roof", "Margins", "Weather Report Card",
             "Old Dog", "Night Ferry",
         ]
-        var release = PreviewData.boardAlbumDetail().releases[0]
         let tracks = (0..<count)
             .map { index in
                 browseTrack(
@@ -119,16 +116,16 @@ extension ShotScene {
                     seconds: 32
                 )
             }
-        release.tracks = tracks
-        release.trackGroups = [
-            BridgeTrackGroup(
-                side: .flat,
-                tracks: tracks,
-                totalDuration: nil,
-                showsTime: false,
-                secondColumnStart: secondColumnStart
+        return [
+            TrackGroup(
+                from: BridgeTrackGroup(
+                    side: .flat,
+                    tracks: tracks,
+                    totalDuration: nil,
+                    showsTime: false,
+                    secondColumnStart: secondColumnStart
+                )
             )
         ]
-        return ReleaseDetail(bridge: release)
     }
 }

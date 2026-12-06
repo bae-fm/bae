@@ -8,7 +8,7 @@ import SwiftUI
 /// release's images, and a release only another device holds names the device
 /// in a sheet. A page opened at a track scrolls to it.
 struct AlbumPage: View {
-    let detail: BridgeAlbumDetail
+    let detail: AlbumPageValue
     /// The person's rating as the page shows it: a heart they chose shows
     /// before its write returns.
     let rating: BridgeAlbumRating
@@ -27,21 +27,23 @@ struct AlbumPage: View {
     private var showsWhere = false
 
     var body: some View {
-        let shown = detail.shownRelease
+        let shown = detail.release
         let release = ReleaseDetail(bridge: shown)
+        let album = detail.head.album
+        let choices = detail.choices
         ScrollViewReader { scroll in
             LazyVStack(alignment: .leading, spacing: 0) {
                 IosAlbumHeader(
-                    title: detail.album.title,
-                    artist: detail.album.artistLine.text,
-                    year: detail.album.year.map { PressingText.year($0) },
+                    title: album.title,
+                    artist: album.artistLine.text,
+                    year: album.year.map { PressingText.year($0) },
                     rating: rating,
                     cover: shown.cover.map(ImageContent.libraryImage),
-                    releases: detail.showsReleaseChoices
+                    releases: choices.showsReleaseChoices
                         ? IosAlbumReleaseChoice(
-                            names: detail.releases.map(\.name.text),
-                            shown: Int(detail.shownReleaseIndex),
-                            pick: { onPickRelease(detail.releases[$0].id) }
+                            names: choices.releases.map(\.name.text),
+                            shown: Int(choices.shownReleaseIndex),
+                            pick: { onPickRelease(choices.releases[$0].id) }
                         ) : nil,
                     onCover: shown.cover == nil ? nil : { showsGallery = true },
                     unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
@@ -53,7 +55,10 @@ struct AlbumPage: View {
                 if shown.showsTransferLines {
                     ReleaseTransferLines(release: shown)
                 }
-                ForEach(Array(release.trackGroups.enumerated()), id: \.offset) { _, group in
+                ForEach(Array(detail.trackList.trackGroups.enumerated()), id: \.offset) {
+                    _,
+                    bridgeGroup in
+                    let group = TrackGroup(from: bridgeGroup)
                     let heading = group.side.headingText
                     if !heading.isEmpty {
                         IosListHeading(Text(verbatim: heading))
@@ -61,7 +66,7 @@ struct AlbumPage: View {
                     ForEach(group.tracks) { track in
                         AlbumTrackRow(
                             track: track,
-                            albumId: detail.album.id,
+                            albumId: album.id,
                             releaseId: shown.id,
                             opener: opener
                         )

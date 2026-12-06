@@ -9,7 +9,7 @@ import SwiftUI
 
 extension PreviewData {
     /// The shot albums by id.
-    static let albumDetails: [String: BridgeAlbumDetail] = Dictionary(
+    static let albumDetails: [String: PreviewAlbum] = Dictionary(
         uniqueKeysWithValues: albumDetailList.map { ($0.album.id, $0) }
     )
 
@@ -17,10 +17,10 @@ extension PreviewData {
     /// the fixture id is unseeded.
     @MainActor
     static func albumDetail(albumId: String) -> AlbumDetail {
-        guard let bridge = albumDetails[albumId] else {
+        guard let album = albumDetails[albumId] else {
             fatalError("no preview album for id: \(albumId)")
         }
-        return AlbumDetail(bridge: bridge)
+        return album.detail
     }
 
     /// The primary release's fat detail for a seeded shot album — tracks,
@@ -113,8 +113,6 @@ extension PreviewData {
             storageActions: storageActions,
             upload: nil,
             transitioning: false,
-            tracks: [],
-            trackGroups: [],
             credits: [],
             sourceAudio: .uniform(
                 descriptor: BridgeSourceAudioDescriptor(
@@ -155,10 +153,23 @@ extension PreviewData {
     /// album of that id, so `AlbumDetailView` runs its real read.
     static func albumDetailLibrary() -> Library {
         Library(
-            albumDetail: {
+            albumHead: {
+                .fixed(answers: UnansweredCount()) { albumId in
+                    albumDetails[albumId]?.head
+                }
+            },
+            albumReleaseChoices: {
                 .fixed(answers: UnansweredCount()) { request in
                     albumDetails[request.albumId]?
                         .showing(chosenReleaseId: request.chosenReleaseId)
+                        .choices
+                }
+            },
+            albumTrackList: {
+                .fixed(answers: UnansweredCount()) { request in
+                    albumDetails[request.albumId]?
+                        .showing(chosenReleaseId: request.chosenReleaseId)
+                        .trackList
                 }
             },
             releaseDetail: {

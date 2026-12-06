@@ -522,8 +522,14 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
     assert_eq!(views.get_album_count().await.unwrap(), 1);
 
     // Album detail carries the release.
-    let detail = views.find_album_detail(&album_id).await.unwrap().expect("album surfaces");
-    let detail_ids: Vec<_> = detail.releases.iter().map(|r| r.summary.id.clone()).collect();
+    let detail = views
+        .find_album_release_choices(&bae_views::album_detail::AlbumDetailRequest::album(
+            album_id.clone(),
+        ))
+        .await
+        .unwrap()
+        .expect("album surfaces");
+    let detail_ids: Vec<_> = detail.releases.iter().map(|r| r.id.clone()).collect();
     assert_eq!(detail_ids, vec![release.id.clone()]);
 
     // The release-level resolver returns it.

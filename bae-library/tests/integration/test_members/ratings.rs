@@ -3,28 +3,27 @@ use bae_members::collections::{RatingTarget, Stars};
 use bae_members::profiles::{RatedItems, RatingSystem};
 use bae_views::album_detail::{AlbumRating, Hearter, Rater};
 
-/// The album's next detail that `wanted` accepts, failing when none comes.
-async fn detail_matching(
+/// The album head's next value that `wanted` accepts, failing when none comes.
+async fn head_matching(
     values: &mut coven::ReconfigurableLiveQuery<
-        Option<bae_views::album_detail::AlbumDetailRequest>,
-        bae_views::AlbumDetailProjection,
+        Option<String>,
+        Option<bae_views::album_detail::AlbumHead>,
         bae_store::DbError,
     >,
-    wanted: impl Fn(&bae_views::album_detail::AlbumDetail) -> bool,
-) -> bae_views::album_detail::AlbumDetail {
+    wanted: impl Fn(&bae_views::album_detail::AlbumHead) -> bool,
+) -> bae_views::album_detail::AlbumHead {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let event = values.next_inline().await.expect("the album detail's read stays open");
-            let projection = event.result.expect("the album detail reads");
-            if let Some(detail) = bae_views::album::resolve_album_detail_projection(projection) {
-                if wanted(&detail) {
-                    return detail;
+            let event = values.next_inline().await.expect("the album head's read stays open");
+            if let Some(head) = event.result.expect("the album head reads") {
+                if wanted(&head) {
+                    return head;
                 }
             }
         }
     })
     .await
-    .expect("the album detail never showed the value waited for")
+    .expect("the album head never showed the value waited for")
 }
 
 /// Rowan rates an album on his own device and Robin's page names him; an
@@ -65,10 +64,8 @@ fn a_removed_person_s_rating_still_names_them() {
 
         // Rowan's device rates the album once it has the album.
         let mut rowans = bae_views::LibraryViews::new(rowan_library.store().clone())
-            .subscribe_album_detail(Some(bae_views::album_detail::AlbumDetailRequest::album(
-                album.clone(),
-            )));
-        detail_matching(&mut rowans, |detail| !detail.releases.is_empty()).await;
+            .subscribe_album_head(Some(album.clone()));
+        head_matching(&mut rowans, |_| true).await;
         rowan_library
             .profiles()
             .set_rating(RatingTarget::Album(album.clone()), Some(Stars::Two))
@@ -83,11 +80,9 @@ fn a_removed_person_s_rating_still_names_them() {
             .await
             .unwrap();
         let mut robins = bae_views::LibraryViews::new(owner.store().clone())
-            .subscribe_album_detail(Some(bae_views::album_detail::AlbumDetailRequest::album(
-                album.clone(),
-            )));
-        let both = detail_matching(&mut robins, |detail| {
-            matches!(&detail.rating, AlbumRating::Stars { raters: Some(raters), .. } if raters.len() == 2)
+            .subscribe_album_head(Some(album.clone()));
+        let both = head_matching(&mut robins, |head| {
+            matches!(&head.rating, AlbumRating::Stars { raters: Some(raters), .. } if raters.len() == 2)
         })
         .await;
         assert_eq!(
@@ -102,18 +97,16 @@ fn a_removed_person_s_rating_still_names_them() {
         );
 
         owner.profiles().set_rating_system(RatedItems::Albums, RatingSystem::Heart).await.unwrap();
-        let hearts = detail_matching(&mut robins, |detail| {
-            matches!(detail.rating, AlbumRating::Heart { .. })
-        })
-        .await;
+        let hearts =
+            head_matching(&mut robins, |head| matches!(head.rating, AlbumRating::Heart { .. }))
+                .await;
         assert_eq!(
             hearts.rating,
             AlbumRating::Heart { hearted: true, hearters: Some(vec![Hearter::You]) }
         );
 
         // Rowan's device must receive both changes while it can still sync.
-        detail_matching(&mut rowans, |detail| matches!(detail.rating, AlbumRating::Heart { .. }))
-            .await;
+        head_matching(&mut rowans, |head| matches!(head.rating, AlbumRating::Heart { .. })).await;
         owner.profiles().set_rating_system(RatedItems::Albums, RatingSystem::Stars).await.unwrap();
         let rowans_stars = AlbumRating::Stars {
             mine: Some(Stars::Two),
@@ -122,7 +115,7 @@ fn a_removed_person_s_rating_still_names_them() {
                 Rater::Member { name: "Robin".to_string(), stars: Stars::Four },
             ]),
         };
-        detail_matching(&mut rowans, |detail| detail.rating == rowans_stars).await;
+        head_matching(&mut rowans, |head| head.rating == rowans_stars).await;
 
         // An admin removes Rowan. His rating stays, under his name.
         let mut changes = owner
@@ -139,7 +132,7 @@ fn a_removed_person_s_rating_still_names_them() {
         })
         .await;
         let after = bae_views::LibraryViews::new(owner.store().clone())
-            .find_album_detail(&album)
+            .find_album_head(&album)
             .await
             .unwrap()
             .expect("the album is still there");
@@ -160,7 +153,7 @@ fn a_removed_person_s_rating_still_names_them() {
         bae_library::followed::query_matching(&mut view, |view| view.own.is_none()).await;
         let rowans_views = bae_views::LibraryViews::new(rowan_library.store().clone());
         let removed = rowans_views
-            .find_album_detail(&album)
+            .find_album_head(&album)
             .await
             .unwrap()
             .expect("the album is still on the removed device");
@@ -170,7 +163,7 @@ fn a_removed_person_s_rating_still_names_them() {
             .set_rating(RatingTarget::Album(album.clone()), Some(Stars::Five))
             .await
             .unwrap();
-        let rerated = rowans_views.find_album_detail(&album).await.unwrap().unwrap();
+        let rerated = rowans_views.find_album_head(&album).await.unwrap().unwrap();
         assert!(matches!(rerated.rating, AlbumRating::Stars { mine: Some(Stars::Five), .. }));
         rowan_library.manager().close().await.unwrap();
         owner.manager().close().await.unwrap();

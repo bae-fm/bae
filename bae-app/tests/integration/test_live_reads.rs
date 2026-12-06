@@ -143,8 +143,8 @@ async fn album_detail_delivers_while_sync_shaped_load_runs() {
         }
     }));
 
-    let values = bae_app::live_reads::subscribe_album_detail(manager.manager(), &views(&manager));
-    values.set(Some(bae_views::album_detail::AlbumDetailRequest::album(album.id.clone()))).unwrap();
+    let values = bae_app::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
+    values.set(Some(album.id.clone())).unwrap();
     let delivered = tokio::time::timeout(HANG_GUARD, async {
         loop {
             match values.next().await {
@@ -183,8 +183,8 @@ async fn album_detail_moves_between_albums_on_one_subscription() {
         insert_release(manager.records(), &test_release(&album.id)).await;
         albums.push(album);
     }
-    let values = bae_app::live_reads::subscribe_album_detail(manager.manager(), &views(&manager));
-    let next_for = |id: Option<bae_views::album_detail::AlbumDetailRequest>| {
+    let values = bae_app::live_reads::subscribe_album_head(manager.manager(), &views(&manager));
+    let next_for = |id: Option<String>| {
         let values = &values;
         async move {
             loop {
@@ -199,12 +199,12 @@ async fn album_detail_moves_between_albums_on_one_subscription() {
         }
     };
 
-    let request = Some(bae_views::album_detail::AlbumDetailRequest::album(albums[0].id.clone()));
+    let request = Some(albums[0].id.clone());
     values.set(request.clone()).unwrap();
     let first = next_for(request).await;
     assert_eq!(first.value.expect("present").album.title, "Album One");
 
-    let request = Some(bae_views::album_detail::AlbumDetailRequest::album(albums[1].id.clone()));
+    let request = Some(albums[1].id.clone());
     values.set(request.clone()).unwrap();
     let second = next_for(request).await;
     assert_eq!(second.value.expect("present").album.title, "Album Two");
@@ -365,10 +365,10 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     );
 }
 
-/// A release queued to be moved to this device reaches the album detail, the release
-/// detail and the Storage Manager, each read from its download queue entry:
-/// while it waits the release shows it and offers no storage action, and a
-/// cancel takes it out of all three.
+/// A release queued to be moved to this device reaches the release detail and
+/// the Storage Manager, each read from its download queue entry: while it
+/// waits the release shows it and offers no storage action, and a cancel takes
+/// it out of both.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_move_to_this_device_entry_reaches_the_reads() {
     let (manager, storage, dir) = open_library().await;
@@ -383,12 +383,8 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     .await;
     manager.manager().upload_release(&release_id).await.unwrap();
     manager.manager().drain_uploads_expecting_work().await.unwrap();
-    let album_id =
-        manager.records().find_release_by_id(&release_id).await.unwrap().unwrap().album_id;
 
     let views = views(&manager);
-    let album_detail = bae_app::live_reads::subscribe_album_detail(manager.manager(), &views);
-    album_detail.set(Some(bae_views::album_detail::AlbumDetailRequest::album(album_id))).unwrap();
     let release_detail = bae_app::live_reads::subscribe_release_detail(manager.manager(), &views);
     release_detail.set(Some(release_id.clone())).unwrap();
     let storage_browse = crate::storage_list::storage_top(
@@ -399,17 +395,6 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         50,
     );
     let waiting = Some(bae_views::album_detail::MoveToThisDeviceStatus::Queued);
-    let album_shows = |status: Option<bae_views::album_detail::MoveToThisDeviceStatus>| {
-        move |snapshot: &bae_library::DetailSnapshot<
-            bae_views::album_detail::AlbumDetail,
-            bae_views::album_detail::AlbumDetailRequest,
-        >| {
-            snapshot.value.as_ref().is_some_and(|detail| {
-                detail.releases[0].move_to_this_device == status
-                    && detail.releases[0].summary.transitioning == status.is_some()
-            })
-        }
-    };
     let release_shows = |status: Option<bae_views::album_detail::MoveToThisDeviceStatus>| {
         move |snapshot: &bae_library::DetailSnapshot<bae_views::album_detail::ReleaseDetail>| {
             snapshot.value.as_ref().is_some_and(|detail| {
@@ -424,8 +409,6 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         }
     };
 
-    until("the album shows no move-to-this-device", || album_detail.next(), album_shows(None))
-        .await;
     until(
         "the release shows no move-to-this-device",
         || release_detail.next(),
@@ -443,12 +426,6 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         .await
         .unwrap();
     until(
-        "the album shows the move-to-this-device",
-        || album_detail.next(),
-        album_shows(waiting.clone()),
-    )
-    .await;
-    until(
         "the release shows the move-to-this-device",
         || release_detail.next(),
         release_shows(waiting.clone()),
@@ -464,7 +441,6 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     .await;
 
     manager.manager().cancel_release_transition(&release_id).await.unwrap();
-    until("the album's move-to-this-device ends", || album_detail.next(), album_shows(None)).await;
     until("the release's move-to-this-device ends", || release_detail.next(), release_shows(None))
         .await;
     until("the row rests again", || storage_browse.next(), row_shows(StorageRowStatus::InStorage))

@@ -5,7 +5,8 @@ import SwiftUI
 /// two column slots (core says where a side splits across both), so every row
 /// gets one column's width and ends its duration at the same x.
 struct MacTrackColumns: View {
-    let release: ReleaseDetail
+    /// The shown release's tracks by side, in playing order.
+    let groups: [TrackGroup]
     let isCompilation: Bool
     let currentTrackId: String?
     let isPlaying: Bool
@@ -33,8 +34,6 @@ struct MacTrackColumns: View {
     private var positionWidth: CGFloat = 0
 
     var body: some View {
-        let groups = release.trackGroups
-
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(groups.enumerated()), id: \.offset) {
                 groupIndex,
@@ -76,7 +75,7 @@ struct MacTrackColumns: View {
             // wide as the widest.
             ZStack {
                 ForEach(
-                    Set(release.tracks.map(\.positionText)).sorted(),
+                    Set(groups.flatMap(\.tracks).map(\.positionText)).sorted(),
                     id: \.self
                 ) { text in
                     MacTrackLead.number(text)

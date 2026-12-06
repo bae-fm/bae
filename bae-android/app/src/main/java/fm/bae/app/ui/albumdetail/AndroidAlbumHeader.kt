@@ -50,7 +50,6 @@ import fm.bae.app.ui.components.Heart
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.Stars
 import fm.bae.app.yearText
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeReleasePlayability
@@ -77,7 +76,7 @@ private val HEART_MARK_DROP = STARS_MARK_DROP + 2.dp
  */
 @Composable
 internal fun AndroidAlbumHeader(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     cover: BridgeImageRef?,
     galleryItemCount: UInt,
     onShowGallery: () -> Unit,
@@ -139,7 +138,7 @@ internal fun AndroidPageHead(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Byline(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     shownRating: () -> BridgeAlbumRating,
     onSelectRelease: (String) -> Unit,
 ) {
@@ -158,7 +157,7 @@ private fun Byline(
 /** The shown release's name as an outlined button with a down arrow, which opens the menu of the album's releases. */
 @Composable
 private fun ReleaseMenu(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     onSelect: (String) -> Unit,
 ) {
     val context = LocalContext.current

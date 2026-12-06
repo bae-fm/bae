@@ -4,8 +4,8 @@ import SwiftUI
 /// The expanded album-detail card; `AlbumDetailView` owns the state and
 /// supplies every callback.
 struct MacAlbumPanel: View {
-    /// The album and its releases as its detail read returned them; the
-    /// release picker names each release from here.
+    /// The album page as its four reads returned it; the release picker
+    /// names each release from here.
     let detail: AlbumDetail
     let onBrowseImages: () -> Void
     /// Show the release with this id, which the person picked in the release
@@ -105,7 +105,7 @@ struct MacAlbumPanel: View {
                         }
                     }
                     MacTrackColumns(
-                        release: selectedRelease,
+                        groups: detail.trackGroups,
                         isCompilation: album.isCompilation,
                         currentTrackId: currentTrackId,
                         isPlaying: isPlaying,

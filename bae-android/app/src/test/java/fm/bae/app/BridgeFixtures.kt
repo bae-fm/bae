@@ -1,11 +1,14 @@
 package fm.bae.app
 
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.albumdetail.AlbumPage
 import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumDetail
+import uniffi.bae_bridge.BridgeAlbumHead
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumRating
+import uniffi.bae_bridge.BridgeAlbumReleaseChoices
 import uniffi.bae_bridge.BridgeAlbumSearchResult
+import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeBrowseTrack
 import uniffi.bae_bridge.BridgeCacheLimit
@@ -42,6 +45,7 @@ import uniffi.bae_bridge.BridgePlaylistSummary
 import uniffi.bae_bridge.BridgePressingFacts
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeRelease
+import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseStorageState
@@ -97,7 +101,6 @@ object BridgeFixtures {
     fun release(
         id: String,
         albumId: String,
-        trackGroups: List<BridgeTrackGroup> = emptyList(),
         sourceAudio: BridgeSourceAudioSummary? = null,
         galleryItems: List<BridgeGalleryItem> = emptyList(),
     ): BridgeRelease =
@@ -120,8 +123,6 @@ object BridgeFixtures {
             storageActions = emptyList(),
             upload = null,
             transitioning = false,
-            tracks = trackGroups.flatMap { it.tracks },
-            trackGroups = trackGroups,
             credits = emptyList(),
             sourceAudio = sourceAudio,
             otherFiles = emptyList(),
@@ -142,21 +143,23 @@ object BridgeFixtures {
             cover = null,
         )
 
-    fun albumDetail(
+    internal fun albumDetail(
         album: BridgeAlbum,
         releases: List<BridgeRelease> = listOf(release(id = album.primaryReleaseId, albumId = album.id)),
-        revealedTrackItem: UInt? = null,
-    ): BridgeAlbumDetail =
-        BridgeAlbumDetail(
-            album = album,
-            releases = releases,
-            shownRelease = releases.first(),
-            shownReleaseIndex = 0u,
-            shownReleaseCanBecomePrimary = false,
-            showsReleaseChoices = releases.size > 1,
-            rating = BridgeAlbumRating.Stars(mine = null, raters = null),
-            shownTrackList = PreviewData.trackList(releases.first()),
-            revealedTrackItem = revealedTrackItem,
+        trackGroups: List<BridgeTrackGroup> = emptyList(),
+        revealedTrackId: String? = null,
+    ): AlbumPage =
+        AlbumPage(
+            head = BridgeAlbumHead(album = album, rating = BridgeAlbumRating.Stars(mine = null, raters = null)),
+            choices =
+                BridgeAlbumReleaseChoices(
+                    releases = releases.map { BridgeReleaseChoice(id = it.id, name = it.name) },
+                    shownReleaseIndex = 0u,
+                    shownReleaseCanBecomePrimary = false,
+                    showsReleaseChoices = releases.size > 1,
+                ),
+            release = releases.first(),
+            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedTrackId = revealedTrackId),
         )
 
     fun albumSearchResult(

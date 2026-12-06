@@ -21,19 +21,52 @@ import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
+import uniffi.bae_bridge.BridgeDurationUnits
 import uniffi.bae_bridge.BridgeTrack
-import uniffi.bae_bridge.BridgeTrackListItem
+import uniffi.bae_bridge.BridgeTrackGroup
+import uniffi.bae_bridge.BridgeTrackSide
+
+/** One item of the one-column track list: a side's heading, a track, or a side's play time. */
+internal sealed interface TrackListItem {
+    data class Side(
+        val side: BridgeTrackSide,
+    ) : TrackListItem
+
+    data class Track(
+        val track: BridgeTrack,
+    ) : TrackListItem
+
+    data class SideTime(
+        val time: BridgeDurationUnits,
+    ) : TrackListItem
+
+    /** Whether this item is the track [trackId]. */
+    fun isTrack(trackId: String): Boolean = this is Track && track.id == trackId
+}
+
+/**
+ * The items of the track list of [groups], each side's heading when it has one, then its tracks, then its play time
+ * when its group shows one.
+ */
+internal fun trackListItems(groups: List<BridgeTrackGroup>): List<TrackListItem> =
+    groups.flatMap { group ->
+        buildList {
+            if (group.side !is BridgeTrackSide.Flat) add(TrackListItem.Side(group.side))
+            group.tracks.forEach { add(TrackListItem.Track(it)) }
+            group.totalDuration?.takeIf { group.showsTime }?.let { add(TrackListItem.SideTime(it)) }
+        }
+    }
 
 /** The key of the item at [index]: a track's id, so its row keeps its place, and the index for the rest. */
-private fun BridgeTrackListItem.key(index: Int): String =
+private fun TrackListItem.key(index: Int): String =
     when (this) {
-        is BridgeTrackListItem.Track -> track.id
+        is TrackListItem.Track -> track.id
         else -> "item:$index"
     }
 
-/** The release's track list as core gives its [items]: each side's heading, its rows and its play time. */
+/** The release's track list as its [items]: each side's heading, its rows and its play time. */
 internal fun LazyListScope.albumTrackGroups(
-    items: List<BridgeTrackListItem>,
+    items: List<TrackListItem>,
     positionColumnWidth: Dp,
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
@@ -42,29 +75,29 @@ internal fun LazyListScope.albumTrackGroups(
     itemsIndexed(items, key = { index, item -> item.key(index) }) { _, item ->
         // The album page's column: the list pads no sides, so the details below the tracks can span the screen.
         Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) {
-            TrackListItem(item, positionColumnWidth, playback, callbacks, context)
+            TrackListItemRow(item, positionColumnWidth, playback, callbacks, context)
         }
     }
 }
 
 @Composable
-private fun TrackListItem(
-    item: BridgeTrackListItem,
+private fun TrackListItemRow(
+    item: TrackListItem,
     positionColumnWidth: Dp,
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
 ) {
     when (item) {
-        is BridgeTrackListItem.Side -> {
+        is TrackListItem.Side -> {
             AndroidEyebrow(text = item.side.headingText(context))
         }
 
-        is BridgeTrackListItem.Track -> {
+        is TrackListItem.Track -> {
             AlbumTrackRow(item.track, positionColumnWidth, playback, callbacks, context)
         }
 
-        is BridgeTrackListItem.SideTime -> {
+        is TrackListItem.SideTime -> {
             Text(
                 text = context.durationUnitsText(item.time),
                 style = ThemeText.detail.style,

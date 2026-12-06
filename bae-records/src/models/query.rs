@@ -7,8 +7,6 @@ pub struct DbReleaseDetail {
     pub release: DbRelease,
     /// The release's tracks added up: how long they play.
     pub total_duration_ms: u64,
-    /// The release's tracks in playing order, a group for each side.
-    pub track_groups: Vec<DbTrackGroup>,
     /// The release's credits in every role, in the order its detail lists
     /// them: the release's own, then each track's in playing order, a
     /// track's own before the non-writing credits of the works it performs.

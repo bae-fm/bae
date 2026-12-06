@@ -7,7 +7,7 @@ import Testing
 @Suite("The album head's release lines")
 struct MacAlbumHeaderLinesTests {
     private var release: ReleaseDetail {
-        AlbumDetail(bridge: PreviewData.boardAlbumDetail()).shownRelease
+        PreviewData.boardAlbumDetail().detail.shownRelease
     }
 
     @Test("Less shows no release line")

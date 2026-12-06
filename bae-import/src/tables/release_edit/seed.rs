@@ -9,6 +9,7 @@ use bae_records::records::release_edit_rows::EditorReleaseFacts;
 /// artists, and its tracks' audio in release order.
 pub struct ReleaseEditContext {
     pub detail: bae_records::DbReleaseDetail,
+    pub track_groups: Vec<bae_records::DbTrackGroup>,
     pub album_title: String,
     pub album_year: Option<i32>,
     pub album_people: Vec<bae_records::credits::LibraryCredit>,
@@ -17,8 +18,15 @@ pub struct ReleaseEditContext {
 
 impl From<EditorReleaseFacts> for ReleaseEditContext {
     fn from(facts: EditorReleaseFacts) -> Self {
-        let EditorReleaseFacts { detail, album, album_people, tracks } = facts;
-        Self { detail, album_title: album.title, album_year: album.year, album_people, tracks }
+        let EditorReleaseFacts { detail, track_groups, album, album_people, tracks } = facts;
+        Self {
+            detail,
+            track_groups,
+            album_title: album.title,
+            album_year: album.year,
+            album_people,
+            tracks,
+        }
     }
 }
 
@@ -30,7 +38,8 @@ impl From<EditorReleaseFacts> for ReleaseEditContext {
 pub(crate) fn release_edit_seed(
     context: ReleaseEditContext,
 ) -> Result<ReleaseEditSeed, ReleaseEditLoadError> {
-    let ReleaseEditContext { detail, album_title, album_year, album_people, tracks } = context;
+    let ReleaseEditContext { detail, track_groups, album_title, album_year, album_people, tracks } =
+        context;
     #[expect(
         clippy::read_group,
         reason = "kept finding: collects the sheet place of each track's sheet file into a map by file"
@@ -52,8 +61,7 @@ pub(crate) fn release_edit_seed(
             .collect(),
         album_year: album_year.map(|year| year.to_string()).unwrap_or_default(),
         pressing: crate::RawPressingEdit::from_pressing(&release.pressing),
-        tracks: detail
-            .track_groups
+        tracks: track_groups
             .iter()
             .flat_map(|group| &group.tracks)
             .map(|entry| {

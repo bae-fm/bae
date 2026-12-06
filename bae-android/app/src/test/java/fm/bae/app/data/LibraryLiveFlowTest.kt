@@ -40,17 +40,18 @@ class LibraryLiveFlowTest {
                         },
                 )
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val store = LibraryQueryStores(Library(handle), scope).album
+            val store = LibraryQueryStores(Library(handle), scope).albumChoices
 
             store.activate(request("album-1"))
             store.activate(request("album-2"))
             assertEquals(
-                "album-2",
+                "rel-album-2",
                 store.state.value.answer
-                    ?.album
+                    ?.releases
+                    ?.first()
                     ?.id,
             )
-            val first = handle.albumDetailSubscriptions.single().read
+            val first = handle.albumChoicesSubscriptions.single().read
             assertEquals(listOf(request("album-1"), request("album-2")), first.requestedIds)
 
             store.deactivate(request("album-1"))
@@ -59,13 +60,14 @@ class LibraryLiveFlowTest {
             assertTrue("the pane's read ends when the pane goes", first.cancelled)
 
             store.activate(request("album-3"))
-            assertEquals(2, handle.albumDetailSubscriptions.size)
-            val second = handle.albumDetailSubscriptions.last().read
+            assertEquals(2, handle.albumChoicesSubscriptions.size)
+            val second = handle.albumChoicesSubscriptions.last().read
             assertEquals(listOf(request("album-3")), second.requestedIds)
             assertEquals(
-                "album-3",
+                "rel-album-3",
                 store.state.value.answer
-                    ?.album
+                    ?.releases
+                    ?.first()
                     ?.id,
             )
             scope.cancel()
@@ -78,18 +80,27 @@ class LibraryLiveFlowTest {
             val handle =
                 FakeAppHandle(albumDetails = mapOf("album-1" to BridgeFixtures.albumDetail(BridgeFixtures.album("album-1"))))
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val store = LibraryQueryStores(Library(handle), scope).album
+            val store = LibraryQueryStores(Library(handle), scope).albumChoices
             store.activate(request("album-1"))
             val shown = mutableListOf<String?>()
-            val watching = scope.launch { store.state.collect { shown += it.answer?.album?.id } }
+            val watching =
+                scope.launch {
+                    store.state.collect {
+                        shown +=
+                            it.answer
+                                ?.releases
+                                ?.first()
+                                ?.id
+                    }
+                }
 
             store.activate(request("album-1", chosenReleaseId = "rel-2"))
             watching.cancel()
-            assertEquals("the page never empties between releases", listOf("album-1"), shown.distinct())
+            assertEquals("the page never empties between releases", listOf("rel-album-1"), shown.distinct())
             store.deactivate(request("album-1"))
             assertTrue(
                 "the album's read ends whichever release it shows",
-                handle.albumDetailSubscriptions
+                handle.albumChoicesSubscriptions
                     .single()
                     .read.cancelled,
             )
@@ -103,9 +114,9 @@ class LibraryLiveFlowTest {
             val handle =
                 FakeAppHandle(albumDetails = mapOf("album-1" to BridgeFixtures.albumDetail(BridgeFixtures.album("album-1"))))
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-            val store = LibraryQueryStores(Library(handle), scope).album
+            val store = LibraryQueryStores(Library(handle), scope).albumChoices
             store.activate(request("album-1"))
-            val read = handle.albumDetailSubscriptions.single().read
+            val read = handle.albumChoicesSubscriptions.single().read
             val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
 
             read.fail(failure)
@@ -113,9 +124,10 @@ class LibraryLiveFlowTest {
 
             read.setId(request("album-1"))
             assertEquals(
-                "album-1",
+                "rel-album-1",
                 store.state.value.answer
-                    ?.album
+                    ?.releases
+                    ?.first()
                     ?.id,
             )
             scope.cancel()

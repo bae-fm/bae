@@ -2,7 +2,7 @@ import Foundation
 
 /// Fat per-release projection for the album detail view. Composes a
 /// [`ReleaseSummary`] (the slim fields) with the per-release data only the
-/// detail view needs — tracks, files, gallery — all built from the one
+/// detail view needs — files, gallery — all built from the one
 /// `BridgeRelease` a detail read returned.
 public struct ReleaseDetail: Identifiable, Sendable {
     public let summary: ReleaseSummary
@@ -22,8 +22,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// disagree on; nil when nothing read the files.
     public var sourceAudio: BridgeSourceAudioSummary?
     public var totalDuration: BridgeDurationUnits?
-    public var tracks: [Track]
-    public var trackGroups: [TrackGroup]
     /// Who did what on the release and its tracks, by role and artist, as
     /// core groups them.
     public var credits: [BridgeCreditRow]
@@ -70,8 +68,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
         totalDuration = bridge.totalDuration
         downloadStatus = bridge.downloadStatus
         moveToThisDevice = bridge.moveToThisDevice
-        tracks = bridge.tracks.map(Track.init(from:))
-        trackGroups = bridge.trackGroups.map(TrackGroup.init(from:))
         credits = bridge.credits
         imageFiles = bridge.imageFiles
         galleryItems = bridge.galleryItems

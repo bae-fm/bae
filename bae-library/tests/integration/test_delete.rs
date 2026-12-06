@@ -43,7 +43,7 @@ async fn test_delete_album_integration() {
     library.manager().delete_album(&album.id).await.unwrap();
 
     let album_result =
-        bae_views::LibraryViews::new(db.clone()).find_album_detail(&album.id).await.unwrap();
+        bae_views::LibraryViews::new(db.clone()).find_album_head(&album.id).await.unwrap();
     assert!(album_result.is_none());
 
     let releases = library.records().get_releases_for_album(&album.id).await.unwrap();
@@ -111,7 +111,7 @@ async fn test_delete_last_release_deletes_album() {
     library.manager().delete_release(&release.id).await.unwrap();
 
     let album_result =
-        bae_views::LibraryViews::new(db.clone()).find_album_detail(&album.id).await.unwrap();
+        bae_views::LibraryViews::new(db.clone()).find_album_head(&album.id).await.unwrap();
     assert!(album_result.is_none());
     assert!(library.manager().get_album_by_id(&album.id).await.unwrap().is_none());
 
@@ -122,10 +122,11 @@ async fn test_delete_last_release_deletes_album() {
 /// The album's primary release, as its detail names it.
 async fn primary_release_of(db: &bae_store::Store, album_id: &str) -> String {
     bae_views::LibraryViews::new(db.clone())
-        .find_album_detail(album_id)
+        .find_album_head(album_id)
         .await
         .unwrap()
-        .expect("an album with a release has a detail")
+        .expect("an album with a release has a head")
+        .album
         .primary_release_id
 }
 

@@ -4,23 +4,41 @@
 
 use super::*;
 
-/// Follow the album and the chosen release that the view last requested. The
-/// live query returns the album's rows, with each release's pin marker,
-/// download-queue entry and storage transition, and whether the library
-/// syncs. `resolve_album_detail_projection` resolves the rows against that
-/// state. When the view shows another album or release, the view sends a new
-/// request to the same live query.
-pub fn subscribe_album_detail(
+/// The head of the album page as it changes, read for the album the
+/// subscription is set to; another album is a new id on the same read.
+pub fn subscribe_album_head(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<bae_views::album_detail::AlbumHead> {
+    detail_read(library, library_views.subscribe_album_head(None), |head| head)
+}
+
+/// The release choices of the album page as they change, read for the
+/// request the subscription is set to: the album, the release the person
+/// chose and the track the page opens at.
+pub fn subscribe_album_release_choices(
     library: &LibraryManager,
     library_views: &LibraryViews,
 ) -> bae_library::LiveDetail<
-    bae_views::album_detail::AlbumDetail,
+    bae_views::album_detail::AlbumReleaseChoices,
+    bae_views::album_detail::AlbumDetailRequest,
+> {
+    detail_read(library, library_views.subscribe_album_release_choices(None), |choices| choices)
+}
+
+/// The track list of the album page as it changes, read for the request the
+/// subscription is set to.
+pub fn subscribe_album_track_list(
+    library: &LibraryManager,
+    library_views: &LibraryViews,
+) -> bae_library::LiveDetail<
+    bae_views::album_detail::AlbumTrackList,
     bae_views::album_detail::AlbumDetailRequest,
 > {
     detail_read(
         library,
-        library_views.subscribe_album_detail(None),
-        bae_views::album::resolve_album_detail_projection,
+        library_views.subscribe_album_track_list(None),
+        bae_views::album::resolve_album_track_list,
     )
 }
 
@@ -28,7 +46,7 @@ pub fn subscribe_album_detail(
 /// subscription is set to: its rows, with its pin marker, download-queue
 /// entry and storage transition, and whether the library syncs —
 /// the state it is resolved against. Another release is a new id on the
-/// same read.
+/// same read. The release's tracks are the album page's track list.
 #[expect(
     clippy::read_filter,
     reason = "kept finding: the release detail's gallery leaves the cover's own file out of the release's image files"

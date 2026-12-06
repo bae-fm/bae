@@ -16,7 +16,6 @@ import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
-import uniffi.bae_bridge.BridgeAlbumDetail
 
 /** What the album page shows while it has no album to draw. */
 internal sealed interface AlbumDetailPlaceholder {
@@ -33,7 +32,7 @@ internal sealed interface AlbumDetailPlaceholder {
 
 /** The placeholder for [query] while it holds no album, given its failure as [loadError]. */
 internal fun albumDetailPlaceholder(
-    query: LiveQueryState<BridgeAlbumDetail?>,
+    query: LiveQueryState<AlbumPage?>,
     loadError: DisplayError?,
 ): AlbumDetailPlaceholder =
     when {

@@ -36,7 +36,6 @@ import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
 import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
@@ -81,10 +80,14 @@ internal fun AlbumDetailScreen(
     backLabel: String,
     detailsOpens: DetailsOpens,
 ) {
-    val query by session.libraryQueries.album.state
-        .collectAsState()
+    val queries = session.libraryQueries
+    val head by queries.albumHead.state.collectAsState()
+    val choices by queries.albumChoices.state.collectAsState()
+    val release by queries.albumRelease.state.collectAsState()
+    val trackList by queries.albumTrackList.state.collectAsState()
+    val query = albumPageState(albumId, head, choices, release, trackList)
     val heart = rememberAlbumHeart(session, albumId)
-    // The album query is one shared slot that still holds the previous album
+    // The album's head is one shared slot that still holds the previous album
     // right after navigation, so ignore any value for another album.
     val detail = query.answer?.takeIf { it.album.id == albumId }
     var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
@@ -98,7 +101,9 @@ internal fun AlbumDetailScreen(
     val unpin = rememberReleaseUnpin(session)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
     var rating by remember(albumId, stars != null) { mutableStateOf(false) }
-    ActivateAlbumQuery(session, albumId, selectedReleaseId, requestedTrackId)
+    val shownReleaseId =
+        (choices as? LiveQueryState.Answered)?.value?.let { it.releases.getOrNull(it.shownReleaseIndex.toInt())?.id }
+    ActivateAlbumQueries(session, albumId, selectedReleaseId, requestedTrackId, shownReleaseId)
 
     val loadError = (query as? LiveQueryState.Failed)?.error?.let(LocalContext.current::displayError)
     val selectRelease: (String) -> Unit = {
@@ -140,7 +145,7 @@ internal fun AlbumDetailScreen(
 @Composable
 private fun loadedAlbum(
     session: OpenLibrary,
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     heart: AlbumHeartChoice,
     track: TrackActions,
     selectRelease: (String) -> Unit,
@@ -161,7 +166,7 @@ private fun ColumnScope.AlbumPageBody(
 ) {
     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         if (loaded == null) {
-            AlbumDetailPlaceholderBox(placeholder = placeholder, onRetry = session.libraryQueries.album::retry)
+            AlbumDetailPlaceholderBox(placeholder = placeholder, onRetry = session.libraryQueries::retryAlbumPage)
         } else {
             AlbumLoaded(session, loaded, details, detailsOpens)
         }
@@ -169,7 +174,7 @@ private fun ColumnScope.AlbumPageBody(
 }
 
 private class LoadedAlbum(
-    val detail: BridgeAlbumDetail,
+    val detail: AlbumPage,
     val callbacks: AlbumDetailCallbacks,
     val shownRating: State<BridgeAlbumRating>,
 )
@@ -232,21 +237,36 @@ private fun releaseDetails(
 }
 
 /**
- * The page activates the album query again with each release the person picks, and deactivates
- * it when the page closes or shows another album.
+ * The page activates its head for the album, its release choices and track list again with each
+ * release the person picks, and the release read for the release the choices show; it deactivates
+ * them when the page closes or shows another album.
  */
 @Composable
-private fun ActivateAlbumQuery(
+private fun ActivateAlbumQueries(
     session: OpenLibrary,
     albumId: String,
     selectedReleaseId: String?,
     requestedTrackId: String?,
+    shownReleaseId: String?,
 ) {
+    val queries = session.libraryQueries
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
-    LaunchedEffect(request, session) { session.libraryQueries.album.activate(request) }
+    LaunchedEffect(albumId, session) { queries.albumHead.activate(albumId) }
+    LaunchedEffect(request, session) {
+        queries.albumChoices.activate(request)
+        queries.albumTrackList.activate(request)
+    }
+    if (shownReleaseId != null) {
+        LaunchedEffect(shownReleaseId, session) { queries.albumRelease.activate(shownReleaseId) }
+        DisposableEffect(shownReleaseId, session) { onDispose { queries.albumRelease.deactivate(shownReleaseId) } }
+    }
     DisposableEffect(albumId, session) {
-        onDispose { session.libraryQueries.album.deactivate(request) }
+        onDispose {
+            queries.albumHead.deactivate(albumId)
+            queries.albumChoices.deactivate(request)
+            queries.albumTrackList.deactivate(request)
+        }
     }
 }
 
@@ -334,7 +354,7 @@ private fun buildAlbumDetailCallbacks(
  */
 @Composable
 internal fun AlbumDetailPage(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     cover: BridgeImageRef?,
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
@@ -366,7 +386,9 @@ internal fun AlbumDetailPage(
         )
     }
 
-    val positionColumnWidth = rememberPositionColumnWidth(shown.tracks.map { it.positionText })
+    val trackItems = remember(detail.trackGroups) { trackListItems(detail.trackGroups) }
+    val positionColumnWidth =
+        rememberPositionColumnWidth(detail.trackGroups.flatMap { group -> group.tracks.map { it.positionText } })
     val leadingBlocks =
         albumLeadingBlocks(
             detail = detail,
@@ -377,14 +399,14 @@ internal fun AlbumDetailPage(
             onShowGallery = { showGallery = true },
             onShowWhere = { showWhere = true },
         )
-    // The page's blocks, then core's track list: a revealed track's index is among the list's items.
-    val revealed = detail.revealedTrackItem
+    // The page's blocks, then the track list: a revealed track's index is among the list's items.
+    val revealed = detail.trackList.revealedTrackId?.let { id -> trackItems.indexOfFirst { it.isTrack(id) } }
     LaunchedEffect(shown.id, revealed) {
-        if (revealed != null) state.scrollToItem(leadingBlocks.size + revealed.toInt())
+        if (revealed != null && revealed >= 0) state.scrollToItem(leadingBlocks.size + revealed)
     }
     AndroidAlbumDetailContent(state) {
         leadingBlocks.forEach { block(it) }
-        albumTrackGroups(detail.shownTrackList, positionColumnWidth, playback, callbacks, context)
+        albumTrackGroups(trackItems, positionColumnWidth, playback, callbacks, context)
         item(key = "details") { ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens, wording) }
     }
 }

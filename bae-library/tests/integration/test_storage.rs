@@ -187,7 +187,7 @@ async fn test_local_delete_preserves_files() {
     assert!(tracks_after.is_empty(), "Tracks should be deleted from database");
 
     let album_after = bae_views::LibraryViews::new(db.clone())
-        .find_album_detail(&album_id)
+        .find_album_head(&album_id)
         .await
         .expect("get album after delete");
     assert!(album_after.is_none(), "Album should no longer be shown (was last release)");
@@ -342,11 +342,14 @@ async fn run_import_with_cover_test() {
         .await
         .expect("Failed to get album_id");
     let album = bae_views::LibraryViews::new(db.clone())
-        .find_album_detail(&album_id)
+        .find_album_head(&album_id)
         .await
         .expect("Failed to get album")
         .expect("Album should exist");
-    assert_eq!(album.primary_release_id, release_id, "an album's first release is its primary",);
+    assert_eq!(
+        album.album.primary_release_id, release_id,
+        "an album's first release is its primary",
+    );
 
     info!("Import with cover selection test passed");
 }

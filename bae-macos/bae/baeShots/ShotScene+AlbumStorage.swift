@@ -98,7 +98,7 @@ extension ShotScene {
     }
 
     private static func albumStorageDetail(_ stage: AlbumStorageStage)
-        -> BridgeAlbumDetail
+        -> PreviewAlbum
     {
         var detail = boardAlbumDetail()
         var release = detail.shownRelease
@@ -115,7 +115,6 @@ extension ShotScene {
         }
         release.fileCount = Int64(albumStorageFiles.count)
         release.totalSize = albumStorageFiles.reduce(0) { $0 + $1.fileSize }
-        detail.releases = [release]
         detail.shownRelease = release
         return detail
     }

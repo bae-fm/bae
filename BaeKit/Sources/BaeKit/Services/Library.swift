@@ -53,10 +53,18 @@ public final class Library: Sendable, Observable {
     /// One live library search, pointed at each new query in place.
     public let librarySearch: @Sendable () -> LibrarySearch
     /// Open a detail view's live read, pointed at each item it shows in place.
-    /// The album page's read names the album and the release chosen on it.
-    public let albumDetail:
+    /// The album page runs four: the album's head, named by an album id,
+    /// the choices among its releases and its track list, each named by the
+    /// album, the release chosen on its page and the track it opens at, and
+    /// the shown release, which `releaseDetail` reads.
+    public let albumHead: @Sendable () -> DetailQuery<BridgeAlbumHead>
+    public let albumReleaseChoices:
         @Sendable () -> KeyedDetailQuery<
-            BridgeAlbumDetail, BridgeAlbumDetailRequest
+            BridgeAlbumReleaseChoices, BridgeAlbumDetailRequest
+        >
+    public let albumTrackList:
+        @Sendable () -> KeyedDetailQuery<
+            BridgeAlbumTrackList, BridgeAlbumDetailRequest
         >
     public let releaseDetail: @Sendable () -> DetailQuery<BridgeRelease>
     /// A release's pictures grouped by source, which the gallery reads.
@@ -182,11 +190,20 @@ public final class Library: Sendable, Observable {
         librarySearch: @escaping @Sendable () -> LibrarySearch = {
             fatalError("Library search is not installed")
         },
-        albumDetail:
+        albumHead: @escaping @Sendable () -> DetailQuery<BridgeAlbumHead> = {
+            fatalError("Library album head is not installed")
+        },
+        albumReleaseChoices:
             @escaping @Sendable () -> KeyedDetailQuery<
-                BridgeAlbumDetail, BridgeAlbumDetailRequest
+                BridgeAlbumReleaseChoices, BridgeAlbumDetailRequest
             > = {
-                fatalError("Library album detail is not installed")
+                fatalError("Library album release choices are not installed")
+            },
+        albumTrackList:
+            @escaping @Sendable () -> KeyedDetailQuery<
+                BridgeAlbumTrackList, BridgeAlbumDetailRequest
+            > = {
+                fatalError("Library album track list is not installed")
             },
         releaseDetail: @escaping @Sendable () -> DetailQuery<BridgeRelease> = {
             fatalError("Library release detail is not installed")
@@ -285,7 +302,9 @@ public final class Library: Sendable, Observable {
         self.composerList = composerList
         self.artistList = artistList
         self.librarySearch = librarySearch
-        self.albumDetail = albumDetail
+        self.albumHead = albumHead
+        self.albumReleaseChoices = albumReleaseChoices
+        self.albumTrackList = albumTrackList
         self.releaseDetail = releaseDetail
         self.releaseGallery = releaseGallery
         self.workDetail = workDetail
@@ -335,7 +354,13 @@ extension Library {
             librarySearch: {
                 LibrarySearch(handle.subscribeLibrarySearch())
             },
-            albumDetail: Self.albumDetail(handle),
+            albumHead: { DetailQuery(handle.subscribeAlbumHead()) },
+            albumReleaseChoices: {
+                KeyedDetailQuery(handle.subscribeAlbumReleaseChoices())
+            },
+            albumTrackList: {
+                KeyedDetailQuery(handle.subscribeAlbumTrackList())
+            },
             releaseDetail: { DetailQuery(handle.subscribeReleaseDetail()) },
             releaseGallery: {
                 KeyedDetailQuery(handle.subscribeReleaseGallery())
@@ -487,18 +512,6 @@ extension Library {
         _ handle: any AppHandleProtocol
     ) -> @Sendable () -> PulledValues<BridgePlaylistList> {
         { PulledValues(handle.subscribePlaylists()) }
-    }
-
-    /// The album page's read through `handle`, which the page sets to the
-    /// album and the release chosen on it.
-    private static func albumDetail(
-        _ handle: any AppHandleProtocol
-    )
-        -> @Sendable () -> KeyedDetailQuery<
-            BridgeAlbumDetail, BridgeAlbumDetailRequest
-        >
-    {
-        { KeyedDetailQuery(handle.subscribeAlbumDetail()) }
     }
 
     /// The album list read through `handle`, under each sort and grouping
@@ -691,9 +704,32 @@ extension Library {
     }
 }
 
+extension KeyedDetailQuery where Id == String, Value == BridgeAlbumHead {
+    init(_ subscription: AlbumHeadSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
 extension KeyedDetailQuery
-where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumDetail {
-    init(_ subscription: AlbumDetailSubscription) {
+where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumReleaseChoices {
+    init(_ subscription: AlbumReleaseChoicesSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                KeyedDetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
+    }
+}
+
+extension KeyedDetailQuery
+where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumTrackList {
+    init(_ subscription: AlbumTrackListSubscription) {
         self.init(
             setId: { try subscription.setId(id: $0) },
             values: PulledValues(subscription) {

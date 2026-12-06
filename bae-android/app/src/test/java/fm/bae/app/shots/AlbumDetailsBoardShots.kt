@@ -48,7 +48,7 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
     fun androidAlbumTrackCredits() =
         shot("android.album.track-credits") {
             val detail = boardAlbum()
-            val track = detail.shownRelease.tracks[3]
+            val track = detail.trackGroups.flatMap { it.tracks }[3]
             val credits =
                 BridgeTrackCredits(
                     trackId = track.id,

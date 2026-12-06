@@ -1,12 +1,11 @@
 //! Resolved album types.
 //!
-//! Only `AlbumSummary`'s projection is pure enough to own its constructor here.
-//! `AlbumDetail`'s needs covers and whether storage is set up, so the album
-//! view resolves it (`crate`).
+//! The album page's three reads' values ([`AlbumHead`], [`AlbumReleaseChoices`]
+//! and [`AlbumTrackList`]) and the album's summary and rating.
 
 use super::*;
 use crate::DbAlbumAppearance;
-use bae_records::{DbAlbum, DbAlbumSummary};
+use bae_records::DbAlbumSummary;
 
 /// What the album page reads: the album, the release the person chose on
 /// its page, and the track the person opened the page at.
@@ -30,23 +29,23 @@ impl AlbumDetailRequest {
     }
 }
 
-/// An album with its releases, each carrying tracks, files, and gallery.
-#[derive(Debug, Clone)]
-pub struct AlbumDetail {
-    pub album: DbAlbum,
-    /// The album's credits in list order, each the artist it shows after
-    /// merges.
-    pub artists: Vec<bae_records::credits::LibraryCredit>,
-    /// The album's credit line: each credit's printed name, then the join its
-    /// source prints after it (the plain join where it states none).
-    pub artist_line: bae_types::credits::CreditLine,
-    /// The album's releases in album order: the primary release first.
-    pub releases: Vec<ReleaseDetail>,
-    /// The release the page shows: the one that holds the track its request
-    /// named while the album holds it, else the one its request chose while the
-    /// album holds it, else the primary release.
-    pub shown_release: ReleaseDetail,
-    /// The shown release's place in `releases`.
+/// What the album page's head shows: the album, with its credit line linked
+/// and its cover, and how the page shows its ratings.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlbumHead {
+    pub album: AlbumSummary,
+    /// How the page shows the album's ratings, and who gave them.
+    pub rating: AlbumRating,
+}
+
+/// What the album page's release picker shows: the album's releases in album
+/// order (the primary release first), and which of them the page shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlbumReleaseChoices {
+    pub releases: Vec<ReleaseChoice>,
+    /// The shown release's place in `releases`: the release that holds the
+    /// track the request named while the album holds it, else the one the
+    /// request chose while the album holds it, else the primary release.
     pub shown_release_index: u32,
     /// Whether the shown release is not the primary release, so the page
     /// offers to make it the primary one.
@@ -54,22 +53,24 @@ pub struct AlbumDetail {
     /// Whether the album has more than one release, so its page offers a
     /// choice between them.
     pub shows_release_choices: bool,
-    /// The album's lowest-ordered release: the one whose cover it shows and
-    /// that plays by default.
-    pub primary_release_id: String,
-    /// The album's cover — its primary release's — or `None` when there is no cover
-    /// row. The version moves when the bytes do, so subscribers receive a changed
-    /// field and the UI re-renders.
-    pub cover: Option<ImageRef>,
-    /// How the page shows the album's ratings, and who gave them.
-    pub rating: AlbumRating,
-    /// The items of the shown release's track list, which the apps that list
-    /// the tracks in one column draw.
-    pub shown_track_list: Vec<TrackListItem>,
-    /// The index among `shown_track_list` of the track the request named,
-    /// or `None` when the request named no track or the shown release does
-    /// not hold it: the page opens at its top.
-    pub revealed_track_item: Option<u32>,
+}
+
+/// One release as the release picker lists it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReleaseChoice {
+    pub id: String,
+    /// What the picker calls the release.
+    pub name: ReleaseName,
+}
+
+/// The shown release's tracks as the album page draws them.
+#[derive(Debug, Clone)]
+pub struct AlbumTrackList {
+    /// The tracks by side, in playing order.
+    pub track_groups: Vec<TrackGroup>,
+    /// The track the request named, when the shown release holds it: the page
+    /// opens at it.
+    pub revealed_track_id: Option<String>,
 }
 
 /// An album's ratings as its page shows them under the library's rating
@@ -157,8 +158,8 @@ impl AlbumRating {
     }
 }
 
-/// The slim projection a list view renders. Composed into [`AlbumDetail`] for
-/// detail views.
+/// The slim projection a list view renders. The album page's [`AlbumHead`]
+/// carries one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AlbumSummary {
     pub id: String,

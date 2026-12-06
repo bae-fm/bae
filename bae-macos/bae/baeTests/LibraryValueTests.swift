@@ -32,29 +32,35 @@ private func makeBridgeReleaseSummary(
     )
 }
 
-/// An album detail as core reads one: never without a release, its primary
-/// release first, showing the release at `shownReleaseIndex`.
-func makeBridgeAlbumDetail(
+/// An album page as its four reads return it: never without a release, its
+/// primary release first, showing the release at `shownReleaseIndex`.
+func makeAlbumPage(
     albumId: String = "album-1",
     title: String = "Album Title",
     releases: [BridgeRelease] = [makeBridgeRelease()],
-    shownReleaseIndex: Int = 0
-) -> BridgeAlbumDetail {
-    BridgeAlbumDetail(
-        album: makeBridgeAlbum(
-            id: albumId,
-            title: title,
-            releaseIds: releases.map(\.id),
-            primaryReleaseId: releases[0].id
+    shownReleaseIndex: Int = 0,
+    rating: BridgeAlbumRating = .stars(mine: nil, raters: nil)
+) -> AlbumPageValue {
+    AlbumPageValue(
+        head: BridgeAlbumHead(
+            album: makeBridgeAlbum(
+                id: albumId,
+                title: title,
+                releaseIds: releases.map(\.id),
+                primaryReleaseId: releases[0].id
+            ),
+            rating: rating
         ),
-        releases: releases,
-        shownRelease: releases[shownReleaseIndex],
-        shownReleaseIndex: UInt32(shownReleaseIndex),
-        shownReleaseCanBecomePrimary: shownReleaseIndex > 0,
-        showsReleaseChoices: releases.count > 1,
-        rating: .stars(mine: nil, raters: nil),
-        shownTrackList: [],
-        revealedTrackItem: nil,
+        choices: BridgeAlbumReleaseChoices(
+            releases: releases.map {
+                BridgeReleaseChoice(id: $0.id, name: $0.name)
+            },
+            shownReleaseIndex: UInt32(shownReleaseIndex),
+            shownReleaseCanBecomePrimary: shownReleaseIndex > 0,
+            showsReleaseChoices: releases.count > 1
+        ),
+        release: releases[shownReleaseIndex],
+        trackList: BridgeAlbumTrackList(trackGroups: [], revealedTrackId: nil)
     )
 }
 
@@ -205,10 +211,7 @@ struct ReleaseDetailTests {
             mine: .four,
             raters: [.you, .member(name: "Rowan", stars: .two)]
         )
-        var bridge = makeBridgeAlbumDetail()
-        bridge.rating = rating
-
-        let detail = AlbumDetail(bridge: bridge)
+        let detail = AlbumDetail(page: makeAlbumPage(rating: rating))
 
         #expect(detail.rating == rating)
     }
@@ -217,7 +220,7 @@ struct ReleaseDetailTests {
     @Test("an album detail holds each release in album order and the one shown")
     func albumDetailHoldsItsReleases() {
         let detail = AlbumDetail(
-            bridge: makeBridgeAlbumDetail(
+            page: makeAlbumPage(
                 releases: [
                     makeBridgeRelease(id: "r-1"),
                     makeBridgeRelease(id: "r-2", displayName: "Release Two"),
@@ -421,8 +424,8 @@ struct DetailReaderTests {
         "retry reads again on a fresh read and rejects the failed one's value"
     )
     func retryRejectsOldRead() async throws {
-        let feed = DetailFeed<BridgeAlbumDetail>()
-        let sink = DetailSink<BridgeAlbumDetail>()
+        let feed = DetailFeed<BridgeAlbumHead>()
+        let sink = DetailSink<BridgeAlbumHead>()
         let reader = sink.reader { feed.query() }
 
         reader.show("album-1")
@@ -435,13 +438,13 @@ struct DetailReaderTests {
         feed.emit(
             read: 1,
             id: "album-1",
-            value: makeBridgeAlbumDetail(title: "Replacement Title")
+            value: makeAlbumPage(title: "Replacement Title").head
         )
         try await Wait.until { !sink.values.isEmpty }
         feed.emit(
             read: 0,
             id: "album-1",
-            value: makeBridgeAlbumDetail(title: "Old Title")
+            value: makeAlbumPage(title: "Old Title").head
         )
         // Read 0 was cancelled above and its loop has ended, so nothing will
         // ever take this value: the check below is final, not early.

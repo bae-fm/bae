@@ -5,8 +5,10 @@ import fm.bae.screensubscription.map
 import fm.bae.screensubscription.pulled
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAlbumAppearance
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
+import uniffi.bae_bridge.BridgeAlbumHead
+import uniffi.bae_bridge.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSummary
 import uniffi.bae_bridge.BridgeCatalogSearchState
@@ -35,6 +37,7 @@ import uniffi.bae_bridge.BridgePhoneReleaseRow
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistList
+import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
@@ -127,10 +130,40 @@ class Library(
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it
-     * shows. The album page's read takes the album and the release the person chose on the page.
+     * shows. The album page runs four: the album's head, which takes the album; its release choices
+     * and its track list, which take the album, the release the person chose on the page and the
+     * track it opens at; and the shown release, which takes the release the choices show.
      */
-    internal fun albumDetail(): DetailRead<BridgeAlbumDetailRequest, BridgeAlbumDetail> =
-        handle.subscribeAlbumDetail().let { read ->
+    internal fun albumHead(): DetailRead<String, BridgeAlbumHead> =
+        handle.subscribeAlbumHead().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun albumReleaseChoices(): DetailRead<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices> =
+        handle.subscribeAlbumReleaseChoices().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    internal fun albumTrackList(): DetailRead<BridgeAlbumDetailRequest, BridgeAlbumTrackList> =
+        handle.subscribeAlbumTrackList().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    /** The shown release's detail, read for the release the album page's choices show. */
+    internal fun releaseDetail(): DetailRead<String, BridgeRelease> =
+        handle.subscribeReleaseDetail().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },

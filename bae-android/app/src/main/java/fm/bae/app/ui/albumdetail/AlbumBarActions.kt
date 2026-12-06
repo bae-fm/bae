@@ -16,7 +16,6 @@ import fm.bae.app.ui.rememberScreenScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
@@ -86,7 +85,7 @@ internal fun playMenuActions(
 @Composable
 internal fun AlbumBarActions(
     session: OpenLibrary,
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     callbacks: AlbumDetailCallbacks,
     deletion: PageDeletion<BridgeAlbum>,
     unpin: ReleaseUnpin,

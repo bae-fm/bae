@@ -81,7 +81,10 @@ async fn release_metadata_edit_preserves_records_and_audio() {
         .unwrap();
 
     let bae_import::tables::ReleaseEditContext {
-        detail: stored_after, tracks: audio_after, ..
+        detail: stored_after,
+        track_groups: groups_after,
+        tracks: audio_after,
+        ..
     } = tables
         .find_release_edit_context(&release.id)
         .await
@@ -110,10 +113,10 @@ async fn release_metadata_edit_preserves_records_and_audio() {
         },
         "the edit of typed values keeps what the pressing is"
     );
-    assert_eq!(stored_after.track_groups[0].tracks[0].title, "Edited Track");
+    assert_eq!(groups_after[0].tracks[0].title, "Edited Track");
     // The track's place is not in the edit: it stays where the import put it.
     assert_eq!(
-        stored_after.track_groups[0].tracks[0].position,
+        groups_after[0].tracks[0].position,
         bae_types::mediums::TrackPosition::Flat { number: track.track_number.get() }
     );
     assert_eq!(

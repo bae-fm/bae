@@ -20,7 +20,7 @@ struct AlbumMenuActions {
 /// that storage action and no unpin runs (`unpinning`); Set as primary
 /// release while the release can become the primary; then Delete album….
 struct AlbumOptionsMenu: View {
-    let detail: BridgeAlbumDetail
+    let detail: AlbumPageValue
     /// The person's rating as the page shows it.
     let rating: BridgeAlbumRating
     let unpinning: Bool
@@ -32,13 +32,13 @@ struct AlbumOptionsMenu: View {
     private var queue
 
     var body: some View {
-        let shown = detail.shownRelease
+        let shown = detail.release
         IosMoreMenu(label: Text("Album options")) {
             if shown.offersPlayback {
                 Section {
                     Button("Shuffle") { playback.playRelease(shown.id, nil, true) }
-                    Button("Play next") { queue.addNext(shown.tracks.map(\.id)) }
-                    Button("Add to queue") { queue.addToQueue(shown.tracks.map(\.id)) }
+                    Button("Play next") { queue.addNext(detail.tracks.map(\.id)) }
+                    Button("Add to queue") { queue.addToQueue(detail.tracks.map(\.id)) }
                 }
             }
             Section {
@@ -49,7 +49,7 @@ struct AlbumOptionsMenu: View {
                 if shown.storageActions.contains(.unpin), !unpinning {
                     Button("Unpin", action: actions.unpin)
                 }
-                if detail.shownReleaseCanBecomePrimary {
+                if detail.choices.shownReleaseCanBecomePrimary {
                     Button("Set as primary release", action: actions.setPrimary)
                 }
             } header: {

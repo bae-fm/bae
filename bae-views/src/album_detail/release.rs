@@ -6,13 +6,10 @@ use crate::DbReleaseSummary;
 use bae_records::DbReleaseDetail;
 
 /// What release detail reads beside the release's rows: its cover and its
-/// album's year and compilation flag.
+/// album's year.
 #[derive(Debug, Clone)]
 pub(crate) struct ReleaseResolveCtx {
     pub(crate) cover: Option<ImageRef>,
-    /// Whether the owning album is a compilation. Decides `TrackDetail::display_artist`
-    /// — the one album-level fact the per-track artist decision needs.
-    pub(crate) is_compilation: bool,
     /// The owning album's year, which [`ReleaseDetail::distinct_year`] is read against.
     pub(crate) album_year: Option<i32>,
 }
@@ -134,8 +131,6 @@ pub struct ReleaseDetail {
     pub facts: bae_types::pressing::PressingFacts,
     /// Summed across all tracks, in milliseconds. The UI formats it.
     pub total_duration_ms: u64,
-    pub tracks: Vec<TrackDetail>,
-    pub track_groups: Vec<TrackGroup>,
     /// Who did what on the release and its tracks, every role: see
     /// [`CreditRow`].
     pub credits: Vec<CreditRow>,
@@ -189,19 +184,10 @@ impl ReleaseDetail {
         download: Option<bae_transfers::DownloadEntry>,
         actions: crate::DbStorageActions,
         ctx: &ReleaseResolveCtx,
-        tracks_rating_system: bae_members::profiles::RatingSystem,
     ) -> ReleaseDetail {
         let release = raw.release;
 
         let credits: Vec<CreditRow> = raw.credits.into_iter().map(CreditRow::from_raw).collect();
-        let track_groups: Vec<TrackGroup> = raw
-            .track_groups
-            .into_iter()
-            .map(|group| TrackGroup::from_raw(group, ctx.is_compilation, tracks_rating_system))
-            .collect();
-        let tracks: Vec<TrackDetail> =
-            track_groups.iter().flat_map(|group| group.tracks.iter().cloned()).collect();
-
         let remote = raw.remote;
         let playability = ReleasePlayability::of(raw.elsewhere);
         let files: Vec<FileDetail> =
@@ -316,8 +302,6 @@ impl ReleaseDetail {
             labels: release.pressing.typed.labels,
             facts: release.pressing.facts,
             total_duration_ms,
-            tracks,
-            track_groups,
             credits,
             files,
             other_files,

@@ -143,7 +143,7 @@ enum BoardAlbum {
     private static func albumDetail(
         media: BridgeFactTerm,
         groups: [BridgeTrackGroup]
-    ) -> BridgeAlbumDetail {
+    ) -> BoardAlbumDetail {
         let album = BoardLibrary.bridgeAlbum("Low Tide Hours", "Mara Quill", 1992, cover: true)
         let release = BridgeRelease(
             id: album.primaryReleaseId,
@@ -170,8 +170,6 @@ enum BoardAlbum {
             storageActions: [],
             upload: nil,
             transitioning: false,
-            tracks: groups.flatMap(\.tracks),
-            trackGroups: groups,
             credits: [],
             sourceAudio: nil,
             otherFiles: [],
@@ -191,7 +189,7 @@ enum BoardAlbum {
             totalSize: 300_000_000,
             cover: album.cover
         )
-        return BridgeAlbumDetail(
+        return BoardAlbumDetail(
             album: album,
             releases: [release],
             shownRelease: release,
@@ -199,8 +197,40 @@ enum BoardAlbum {
             shownReleaseCanBecomePrimary: false,
             showsReleaseChoices: false,
             rating: .stars(mine: nil, raters: nil),
-            shownTrackList: [],
-            revealedTrackItem: nil
+            trackGroups: groups
         )
+    }
+}
+
+/// A board album as its page's four reads return it together: the album, its
+/// releases, the release the page shows and that release's tracks by side.
+struct BoardAlbumDetail {
+    var album: BridgeAlbum
+    var releases: [BridgeRelease]
+    var shownRelease: BridgeRelease
+    var shownReleaseIndex: UInt32
+    var shownReleaseCanBecomePrimary: Bool
+    var showsReleaseChoices: Bool
+    var rating: BridgeAlbumRating
+    var trackGroups: [BridgeTrackGroup]
+
+    /// What the head read returns.
+    var head: BridgeAlbumHead {
+        BridgeAlbumHead(album: album, rating: rating)
+    }
+
+    /// What the release choices read returns.
+    var choices: BridgeAlbumReleaseChoices {
+        BridgeAlbumReleaseChoices(
+            releases: releases.map { BridgeReleaseChoice(id: $0.id, name: $0.name) },
+            shownReleaseIndex: shownReleaseIndex,
+            shownReleaseCanBecomePrimary: shownReleaseCanBecomePrimary,
+            showsReleaseChoices: showsReleaseChoices
+        )
+    }
+
+    /// What the track list read returns.
+    var trackList: BridgeAlbumTrackList {
+        BridgeAlbumTrackList(trackGroups: trackGroups, revealedTrackId: nil)
     }
 }

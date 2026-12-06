@@ -58,8 +58,6 @@ func makeBridgeRelease(
         storageActions: storageActions,
         upload: nil,
         transitioning: transitioning,
-        tracks: [],
-        trackGroups: [],
         credits: credits,
         sourceAudio: nil,
         otherFiles: [],

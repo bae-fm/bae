@@ -77,7 +77,7 @@ async fn test_delete_release_with_single_release_empties_album() {
 
     manager.library.manager().delete_release(&release.id).await.unwrap();
 
-    let album_result = views(manager.library.manager()).find_album_detail(&album.id).await.unwrap();
+    let album_result = views(manager.library.manager()).find_album_head(&album.id).await.unwrap();
     assert!(album_result.is_none());
     let releases = album_releases(manager.library.manager(), &album.id).await;
     assert!(releases.is_empty());
@@ -282,10 +282,11 @@ fn devices_setting_different_primaries_converge_on_one() {
 
 async fn primary_of(db: &bae_store::Store, album_id: &str) -> String {
     bae_views::LibraryViews::new(db.clone())
-        .find_album_detail(album_id)
+        .find_album_head(album_id)
         .await
         .unwrap()
         .expect("the album holds releases")
+        .album
         .primary_release_id
 }
 
@@ -408,19 +409,20 @@ async fn album_detail_cover_is_versioned_and_moves_on_overwrite() {
     let (manager, _temp_dir, album, release) = manager_with_release().await;
 
     // No cover row yet: the detail carries no cover reference.
-    let detail = views(manager.library.manager())
-        .find_album_detail(&album.id)
+    let head = views(manager.library.manager())
+        .find_album_head(&album.id)
         .await
         .unwrap()
-        .expect("detail present for known album");
-    assert!(detail.cover.is_none());
+        .expect("head present for known album");
+    assert!(head.album.cover.is_none());
 
     store_test_cover(manager.library.manager(), &release.id, b"cover").await;
     let before = views(manager.library.manager())
-        .find_album_detail(&album.id)
+        .find_album_head(&album.id)
         .await
         .unwrap()
         .unwrap()
+        .album
         .cover
         .expect("cover reference present once the row exists");
     assert_eq!(before.id, release.id);
@@ -428,10 +430,11 @@ async fn album_detail_cover_is_versioned_and_moves_on_overwrite() {
     // Replace the cover (what change_cover does): new bytes.
     store_test_cover(manager.library.manager(), &release.id, b"replacement cover").await;
     let after = views(manager.library.manager())
-        .find_album_detail(&album.id)
+        .find_album_head(&album.id)
         .await
         .unwrap()
         .unwrap()
+        .album
         .cover
         .expect("cover reference present after overwrite");
 
@@ -441,18 +444,18 @@ async fn album_detail_cover_is_versioned_and_moves_on_overwrite() {
 }
 
 #[tokio::test]
-async fn find_album_detail_returns_none_when_releases_vanish() {
+async fn find_album_head_returns_none_when_releases_vanish() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let album = create_test_album();
     manager.records.insert_album(&album).await.unwrap();
 
-    let detail = views(manager)
-        .find_album_detail(&album.id)
+    let head = views(manager)
+        .find_album_head(&album.id)
         .await
         .expect("empty album aggregate must resolve without an error");
 
-    assert!(detail.is_none());
+    assert!(head.is_none());
 }
 
 #[tokio::test]
@@ -476,7 +479,6 @@ async fn find_release_detail_returns_some_for_known_id() {
     assert_eq!(detail.summary.album_id, album.id);
     // Only release in album, no year/media/release_name → the first release.
     assert_eq!(detail.name, bae_views::album_detail::ReleaseName::Numbered(1));
-    assert!(detail.tracks.is_empty());
     assert!(detail.files.is_empty());
 }
 
@@ -531,7 +533,6 @@ async fn release_source_audio_summary_uses_every_file_without_track_formats() {
         .await
         .unwrap()
         .expect("detail present");
-    assert!(detail.tracks.is_empty());
     assert_eq!(
         detail.source_audio,
         Some(bae_records::source_audio::SourceAudioSummary::Mixed {
@@ -561,16 +562,16 @@ async fn find_release_detail_surfaces_seeded_tracks() {
     manager.library.manager().records.insert_track(&t1).await.unwrap();
     manager.library.manager().records.insert_track(&t2).await.unwrap();
 
-    let detail = views(manager.library.manager())
-        .find_release_detail(&release.id)
+    let list = views(manager.library.manager())
+        .find_release_track_list(&release.id)
         .await
         .unwrap()
-        .expect("detail present");
-    assert_eq!(detail.tracks.len(), 2);
-    let opening =
-        detail.tracks.iter().find(|t| t.title == "Opening").expect("opening track surfaced");
+        .expect("tracks present");
+    let tracks: Vec<_> = list.track_groups.iter().flat_map(|group| &group.tracks).collect();
+    assert_eq!(tracks.len(), 2);
+    let opening = tracks.iter().find(|t| t.title == "Opening").expect("opening track surfaced");
     assert_eq!(opening.position_text, "1");
-    assert!(detail.tracks.iter().any(|t| t.title == "Closing"), "closing track surfaced");
+    assert!(tracks.iter().any(|t| t.title == "Closing"), "closing track surfaced");
 }
 
 /// A compilation's rows each carry their own artist (the header names none); a
@@ -607,9 +608,12 @@ async fn display_artist_is_set_only_for_a_compilation() {
         manager.records.insert_track(&track).await.unwrap();
         manager.records.insert_track_person(&track_person).await.unwrap();
 
-        let detail =
-            views(manager).find_release_detail(&release.id).await.unwrap().expect("detail present");
-        detail.tracks[0].display_artist.as_ref().map(|line| line.plain_text())
+        let list = views(manager)
+            .find_release_track_list(&release.id)
+            .await
+            .unwrap()
+            .expect("tracks present");
+        list.track_groups[0].tracks[0].display_artist.as_ref().map(|line| line.plain_text())
     }
 
     assert_eq!(

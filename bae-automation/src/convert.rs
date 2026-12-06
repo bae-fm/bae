@@ -589,7 +589,15 @@ mirror_enum! {
 
 impl AutomationRelease {
     /// Drops core's `source_audio`, which the candidate view reports.
-    pub(crate) fn from_core(release: ReleaseDetail) -> Self {
+    pub(crate) fn from_core(
+        release: ReleaseDetail,
+        track_groups: Vec<bae_views::album_detail::TrackGroup>,
+    ) -> Self {
+        let tracks: Vec<AutomationTrackDetail> = track_groups
+            .iter()
+            .flat_map(|group| group.tracks.iter().cloned())
+            .map(AutomationTrackDetail::from_core)
+            .collect();
         Self {
             summary: AutomationReleaseSummary::from_core(release.summary),
             name: AutomationReleaseName::from_core(release.name),
@@ -597,12 +605,8 @@ impl AutomationRelease {
             labels: release.labels,
             facts: release.facts,
             total_duration_ms: release.total_duration_ms,
-            tracks: release.tracks.into_iter().map(AutomationTrackDetail::from_core).collect(),
-            track_groups: release
-                .track_groups
-                .into_iter()
-                .map(AutomationTrackGroup::from_core)
-                .collect(),
+            tracks,
+            track_groups: track_groups.into_iter().map(AutomationTrackGroup::from_core).collect(),
             files: release.files.into_iter().map(AutomationFileDetail::from_core).collect(),
             image_files: release
                 .image_files

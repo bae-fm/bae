@@ -19,8 +19,13 @@ async fn release_detail_orders_track_artists_and_keeps_tracks_without_artists() 
         .unwrap()
         .expect("release detail");
 
+    let track_groups = crate::LibraryViews::new(db.clone())
+        .find_db_release_track_groups(RELEASE_A)
+        .await
+        .unwrap()
+        .expect("release tracks");
     let tracks: Vec<&bae_records::DbTrackWithPeople> =
-        detail.track_groups.iter().flat_map(|group| &group.tracks).collect();
+        track_groups.iter().flat_map(|group| &group.tracks).collect();
     let track_ids: Vec<&str> = tracks.iter().map(|track| track.id.as_str()).collect();
     assert_eq!(track_ids, vec![TRACK_A, TRACK_B]);
 
@@ -95,13 +100,18 @@ async fn a_releases_number_is_its_place_in_its_album() {
     let check = |expected: Vec<(&'static str, i64)>| {
         let views = views.clone();
         async move {
-            let album =
-                views.find_album_detail(ALBUM_A).await.unwrap().expect("the album has releases");
+            let album = views
+                .find_album_release_choices(&crate::album_detail::AlbumDetailRequest::album(
+                    ALBUM_A.to_string(),
+                ))
+                .await
+                .unwrap()
+                .expect("the album has releases");
             for (release_id, number) in &expected {
                 let on_album_page = album
                     .releases
                     .iter()
-                    .find(|release| release.summary.id == *release_id)
+                    .find(|release| release.id == *release_id)
                     .expect("the album page lists the release");
                 assert_eq!(numbers(&on_album_page.name), *number, "{release_id} on the album");
                 let on_release_page = views
@@ -312,11 +322,11 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let detail =
-        crate::LibraryViews::new(db.clone()).find_release_detail(release).await.unwrap().unwrap();
+    let views = crate::LibraryViews::new(db.clone());
+    let detail = views.find_release_detail(release).await.unwrap().unwrap();
+    let track_groups = views.find_release_track_list(release).await.unwrap().unwrap().track_groups;
 
-    let groups: Vec<(TrackSide, Vec<&str>, u64)> = detail
-        .track_groups
+    let groups: Vec<(TrackSide, Vec<&str>, u64)> = track_groups
         .iter()
         .map(|group| {
             (
@@ -336,9 +346,9 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
             (lettered("C"), vec!["C1"], 500_000),
         ]
     );
-    assert!(detail.track_groups.iter().all(|group| group.shows_time));
+    assert!(track_groups.iter().all(|group| group.shows_time));
     assert!(
-        detail.track_groups.iter().all(|group| group.second_column_start.is_none()),
+        track_groups.iter().all(|group| group.second_column_start.is_none()),
         "a group of eight tracks or fewer is one column"
     );
     assert_eq!(detail.total_duration_ms, 1_500_000);
@@ -463,19 +473,18 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let detail = crate::LibraryViews::new(db.clone())
-        .find_release_detail(ONE_GROUP_RELEASE)
-        .await
-        .unwrap()
-        .unwrap();
+    let views = crate::LibraryViews::new(db.clone());
+    let detail = views.find_release_detail(ONE_GROUP_RELEASE).await.unwrap().unwrap();
+    let track_groups =
+        views.find_release_track_list(ONE_GROUP_RELEASE).await.unwrap().unwrap().track_groups;
 
-    assert_eq!(detail.track_groups.len(), 1);
+    assert_eq!(track_groups.len(), 1);
     assert_eq!(
-        detail.track_groups[0].side,
+        track_groups[0].side,
         bae_types::mediums::TrackSide::Flat,
         "a one-disc release heads no disc"
     );
-    assert!(!detail.track_groups[0].shows_time);
+    assert!(!track_groups[0].shows_time);
     let rows: Vec<(CreditedAs, Vec<&str>, Vec<String>)> = detail
         .credits
         .iter()
@@ -517,28 +526,35 @@ async fn a_long_group_splits_its_tracks_across_two_columns() {
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let detail = crate::LibraryViews::new(db.clone())
-        .find_release_detail(LONG_RELEASE)
+    let track_groups = crate::LibraryViews::new(db.clone())
+        .find_release_track_list(LONG_RELEASE)
         .await
         .unwrap()
-        .unwrap();
+        .unwrap()
+        .track_groups;
 
-    assert_eq!(detail.track_groups.len(), 1);
+    assert_eq!(track_groups.len(), 1);
     assert_eq!(
-        detail.track_groups[0].second_column_start,
+        track_groups[0].second_column_start,
         Some(5),
         "a side of nine tracks puts five of them in the first column"
     );
 }
 
-/// The detail finds the person's stars on each of a release's tracks through
+/// The track list finds the person's stars on each of a release's tracks through
 /// the ratings' key, without scanning their ratings.
 #[tokio::test]
-async fn the_detail_finds_a_tracks_stars_by_the_ratings_key() {
+async fn the_track_list_finds_a_tracks_stars_by_the_ratings_key() {
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    let plan =
-        query_plan(&db, crate::release::ViewedReleaseDetailParams { release: RELEASE_A.into() })
-            .await;
+    let plan = query_plan(
+        &db,
+        crate::album::detail::AlbumTrackListOfParams {
+            album: ALBUM_A.into(),
+            chosen: String::new(),
+            track: String::new(),
+        },
+    )
+    .await;
     assert!(
         plan.iter().any(|step| step.starts_with("SEARCH rated USING")
             && step.contains("profile_id=? AND track_id=?")),

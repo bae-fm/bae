@@ -4,7 +4,6 @@ import fm.bae.app.DisplayError
 import fm.bae.app.data.LiveQueryState
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 
@@ -16,7 +15,7 @@ import uniffi.bae_bridge.BridgeException
 class AlbumDetailPlaceholderTest {
     @Test
     fun anAnsweredReadWithNoAlbumIsNotInTheLibrary() {
-        val query = LiveQueryState.Answered<BridgeAlbumDetail?>(null)
+        val query = LiveQueryState.Answered<AlbumPage?>(null)
 
         assertEquals(AlbumDetailPlaceholder.NotInLibrary, albumDetailPlaceholder(query, loadError = null))
     }

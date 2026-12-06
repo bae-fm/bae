@@ -78,26 +78,31 @@ extension ShotScene {
         release.totalDuration = .minutesOnly(minutes: 52)
         release.cover = covered ? cover("Low Tide Hours") : nil
         release.playability = playability
-        let tracks = [
-            browseTrack(
-                "a1",
-                "Harbor Lights",
-                position: "1",
-                minutes: 4,
-                seconds: 32
-            )
-        ]
-        release.tracks = tracks
-        release.trackGroups = [
+        return release
+    }
+
+    /// The tracks of a panel release, by side, each rated `rating`: one
+    /// track.
+    private static func panelTrackGroups(
+        rating: BridgeTrackRating
+    ) -> [BridgeTrackGroup] {
+        var track = browseTrack(
+            "a1",
+            "Harbor Lights",
+            position: "1",
+            minutes: 4,
+            seconds: 32
+        )
+        track.rating = rating
+        return [
             BridgeTrackGroup(
                 side: .flat,
-                tracks: tracks,
+                tracks: [track],
                 totalDuration: nil,
                 showsTime: false,
                 secondColumnStart: nil
             )
         ]
-        return release
     }
 
     /// "Low Tide Hours" with one release per name in `releases`, the one at
@@ -118,7 +123,7 @@ extension ShotScene {
             case .stars: .stars(mine: nil)
             case .heart: .heart(hearted: false)
             }
-        var releases = names.enumerated()
+        let releases = names.enumerated()
             .map { index, name in
                 panelRelease(
                     id: "rel-\(index)",
@@ -128,26 +133,15 @@ extension ShotScene {
                     playability: playability
                 )
             }
-        for index in releases.indices {
-            for track in releases[index].tracks.indices {
-                releases[index].tracks[track].rating = tracksRating
-            }
-            for group in releases[index].trackGroups.indices {
-                for track in releases[index].trackGroups[group].tracks.indices {
-                    releases[index].trackGroups[group].tracks[track].rating =
-                        tracksRating
-                }
-            }
-        }
         detail.album.releaseIds = releases.map(\.id)
         detail.album.year = year
         detail.album.cover = covered ? cover("Low Tide Hours") : nil
         detail.releases = releases
+        detail.releaseTrackGroups = releases.map { _ in
+            panelTrackGroups(rating: tracksRating)
+        }
         detail.rating = rating
-        detail.showsReleaseChoices = releases.count > 1
-        return AlbumDetail(
-            bridge: detail.showing(chosenReleaseId: "rel-\(shown)")
-        )
+        return detail.showing(chosenReleaseId: "rel-\(shown)").detail
     }
 
     private static func albumPanel(

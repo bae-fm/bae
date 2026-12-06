@@ -228,14 +228,20 @@ struct PrintedLines {
 async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
     let manager = &library.manager;
     let album = views(manager.library.manager())
-        .find_album_detail(&library.album.id)
+        .find_album_head(&library.album.id)
         .await
         .unwrap()
         .expect("the album");
+    let track_list = views(manager.library.manager())
+        .find_release_track_list(&library.release.id)
+        .await
+        .unwrap()
+        .expect("the release's tracks");
     let row = |id: &str| {
-        album.releases[0]
-            .tracks
+        track_list
+            .track_groups
             .iter()
+            .flat_map(|group| &group.tracks)
             .find(|track| track.id == id)
             .expect("the track's row")
             .artist_line
@@ -263,7 +269,7 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
         line.name_values().map(str::to_string).collect::<Vec<_>>()
     };
     PrintedLines {
-        album_page: album.artist_line.plain_text(),
+        album_page: album.album.artist_line.plain_text(),
         featured_row: row(&library.featured.id),
         plain_row: row(&library.plain.id),
         queued_featured,

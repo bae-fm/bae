@@ -30,10 +30,16 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.AlbumDetailSubscription
-import uniffi.bae_bridge.BridgeAlbumDetail
+import uniffi.bae_bridge.AlbumHeadSubscription
+import uniffi.bae_bridge.AlbumReleaseChoicesSubscription
+import uniffi.bae_bridge.AlbumTrackListSubscription
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
-import uniffi.bae_bridge.BridgeAlbumDetailSnapshot
+import uniffi.bae_bridge.BridgeAlbumHead
+import uniffi.bae_bridge.BridgeAlbumHeadSnapshot
+import uniffi.bae_bridge.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge.BridgeAlbumReleaseChoicesSnapshot
+import uniffi.bae_bridge.BridgeAlbumTrackList
+import uniffi.bae_bridge.BridgeAlbumTrackListSnapshot
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
@@ -193,12 +199,37 @@ internal class FakeDetailRead<Id, Value>(
     }
 }
 
-internal class FakeAlbumDetailSubscription(
-    val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumDetail>,
-) : AlbumDetailSubscription(NoHandle) {
+internal class FakeAlbumHeadSubscription(
+    val read: FakeDetailRead<String, BridgeAlbumHead>,
+) : AlbumHeadSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeAlbumHeadSnapshot = read.next().let { (id, value) -> BridgeAlbumHeadSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeAlbumReleaseChoicesSubscription(
+    val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
+) : AlbumReleaseChoicesSubscription(NoHandle) {
     override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
 
-    override suspend fun next(): BridgeAlbumDetailSnapshot = read.next().let { (id, value) -> BridgeAlbumDetailSnapshot(id, value) }
+    override suspend fun next(): BridgeAlbumReleaseChoicesSnapshot =
+        read.next().let { (id, value) -> BridgeAlbumReleaseChoicesSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeAlbumTrackListSubscription(
+    val read: FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumTrackList>,
+) : AlbumTrackListSubscription(NoHandle) {
+    override fun setId(id: BridgeAlbumDetailRequest) = read.setId(id)
+
+    override suspend fun next(): BridgeAlbumTrackListSnapshot = read.next().let { (id, value) -> BridgeAlbumTrackListSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

@@ -136,7 +136,7 @@ async fn the_statements_place_tracks_by_one_rule() {
         })
         .await
         .unwrap();
-    let groups = rows.decoded().unwrap().detail.track_groups;
+    let groups = rows.decoded().unwrap().track_groups;
 
     let statement =
         crate::records::track::TrackNumbersOfReleaseParams { release: release.to_string() };
@@ -272,13 +272,10 @@ async fn the_detail_letters_the_sides_of_exactly_the_sided_carriers() {
         .write(&crate::test_fixtures::test_records(&db))
         .await;
 
-    let detail = editor_detail_of(&db, release).await;
+    let track_groups = editor_track_groups_of(&db, release).await;
 
-    let lettered: Vec<bool> = detail
-        .track_groups
-        .iter()
-        .map(|group| matches!(group.side, TrackSide::Sided { .. }))
-        .collect();
+    let lettered: Vec<bool> =
+        track_groups.iter().map(|group| matches!(group.side, TrackSide::Sided { .. })).collect();
     let sided: Vec<bool> = Medium::ALL.iter().map(|medium| medium.is_sided()).collect();
     assert_eq!(lettered, sided);
 }
@@ -322,6 +319,20 @@ async fn the_detail_shows_exactly_the_images_a_cover_can_be_made_from() {
 /// names, or `None` when the release plays here.
 async fn elsewhere_of(store: &bae_store::Store, release: &'static str) -> Option<OtherDevice> {
     editor_detail_of(store, release).await.elsewhere
+}
+
+/// `release`'s tracks by side as its editor reads them from `store`.
+async fn editor_track_groups_of(
+    store: &bae_store::Store,
+    release: &'static str,
+) -> Vec<DbTrackGroup> {
+    store
+        .read(move |sql| Ok(editor_release_on(&sql, release)?.expect("the release")))
+        .await
+        .unwrap()
+        .decoded()
+        .unwrap()
+        .track_groups
 }
 
 /// `release`'s detail as its editor reads it from `store`.

@@ -40,7 +40,7 @@ async fn test_delete_album_deletes_all_releases() {
 
     manager.delete_album(&album.id).await.unwrap();
 
-    let album_result = views(manager).find_album_detail(&album.id).await.unwrap();
+    let album_result = views(manager).find_album_head(&album.id).await.unwrap();
     assert!(album_result.is_none());
     assert!(manager.get_album_by_id(&album.id).await.unwrap().is_none(), "the album row goes");
     let releases = album_releases(manager, &album.id).await;
@@ -114,11 +114,11 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
     };
     let before = browse.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(listed(&before).len(), 2);
-    let mut detail = views(manager).subscribe_album_detail(Some(
+    let mut detail = views(manager).subscribe_album_release_choices(Some(
         bae_views::album_detail::AlbumDetailRequest::album(album_id.clone()),
     ));
     let shown = detail.next_inline().await.expect("the query stays open").result.unwrap();
-    assert_eq!(shown.detail.expect("the album shows").releases.len(), 2);
+    assert_eq!(shown.expect("the album shows").releases.len(), 2);
 
     manager.delete_album(&album_id).await.unwrap();
 
@@ -136,7 +136,7 @@ async fn delete_album_deletes_its_releases_and_what_they_own() {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let value = detail.next_inline().await.expect("the query stays open").result.unwrap();
-            if value.detail.is_none() {
+            if value.is_none() {
                 return;
             }
         }

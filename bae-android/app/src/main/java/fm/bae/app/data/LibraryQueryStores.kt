@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
+import uniffi.bae_bridge.BridgeAlbumHead
+import uniffi.bae_bridge.BridgeAlbumReleaseChoices
+import uniffi.bae_bridge.BridgeAlbumTrackList
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge.BridgePersonEditText
@@ -18,6 +20,7 @@ import uniffi.bae_bridge.BridgePersonEditTextRequest
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistHead
+import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
@@ -235,14 +238,28 @@ internal class LibraryQueryStores(
     library: Library,
     scope: CoroutineScope,
 ) {
+    /** The album page's head, which the page opens for the album it shows. */
+    val albumHead = DetailQueryStore<String, BridgeAlbumHead>(scope, library::albumHead)
+
     /**
-     * The album page's read. When the page moves to another release of the same album, this store
-     * keeps the last album detail until the new release's detail arrives.
+     * The album page's release choices. When the page moves to another release of the same album,
+     * this store keeps the last choices until the new release's arrive.
      */
-    val album =
-        DetailQueryStore<BridgeAlbumDetailRequest, BridgeAlbumDetail>(scope, library::albumDetail) { a, b ->
-            a.albumId == b.albumId
-        }
+    val albumChoices =
+        DetailQueryStore<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>(
+            scope,
+            library::albumReleaseChoices,
+        ) { a, b -> a.albumId == b.albumId }
+
+    /** The album page's track list, kept as [albumChoices] is while the page moves to another release. */
+    val albumTrackList =
+        DetailQueryStore<BridgeAlbumDetailRequest, BridgeAlbumTrackList>(
+            scope,
+            library::albumTrackList,
+        ) { a, b -> a.albumId == b.albumId }
+
+    /** The shown release's detail, read for the release the album page's choices show. */
+    val albumRelease = DetailQueryStore<String, BridgeRelease>(scope, library::releaseDetail)
 
     /** The Details page's read, for the release the album page shows. */
     val releaseDetails = DetailQueryStore<String, BridgeReleaseDetails>(scope, library::releaseDetails)
@@ -283,8 +300,19 @@ internal class LibraryQueryStores(
         playlistEntries.retry()
     }
 
+    /** Read the album page again on fresh reads, after one failed. */
+    fun retryAlbumPage() {
+        albumHead.retry()
+        albumChoices.retry()
+        albumRelease.retry()
+        albumTrackList.retry()
+    }
+
     fun cancel() {
-        album.cancel()
+        albumHead.cancel()
+        albumChoices.cancel()
+        albumTrackList.cancel()
+        albumRelease.cancel()
         releaseDetails.cancel()
         trackCredits.cancel()
         person.cancel()

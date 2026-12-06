@@ -24,6 +24,10 @@ struct AlbumPageContainer: View {
     /// The release the page shows; nil shows the primary.
     @State
     private var chosenReleaseId: String?
+    /// The page's four reads, which show the album and the chosen release in
+    /// place.
+    @State
+    private var reader: AlbumPageReader?
 
     init(albumId: String, back: Text, focus: AlbumTrackFocus? = nil) {
         self.albumId = albumId
@@ -32,27 +36,48 @@ struct AlbumPageContainer: View {
         _chosenReleaseId = State(initialValue: focus?.releaseId)
     }
 
+    private var request: BridgeAlbumDetailRequest {
+        BridgeAlbumDetailRequest(
+            albumId: albumId,
+            chosenReleaseId: chosenReleaseId,
+            trackId: nil
+        )
+    }
+
+    /// What the reads have answered, or why one failed.
+    private var state: DetailReadState<AlbumPageValue> {
+        guard let read = reader?.state else { return .reading }
+        if let value = read.value { return .read(value) }
+        if let error = read.error { return .failed(error) }
+        return read.delivered ? .missing : .reading
+    }
+
     var body: some View {
-        DetailReadContainer(
-            id: BridgeAlbumDetailRequest(
-                albumId: albumId,
-                chosenReleaseId: chosenReleaseId,
-                trackId: nil
-            ),
-            open: library.albumDetail
-        ) { state, retry in
+        // A view that is always there carries the reads: SwiftUI runs no task
+        // on the empty view a page draws while it reads.
+        ZStack(alignment: .top) {
+            Color.clear.frame(height: 0)
             TrackMenuHost { opener in
                 AlbumScreen(
                     albumId: albumId,
                     back: back,
                     state: state,
-                    retry: retry,
+                    retry: { reader?.retry() },
                     focus: focus,
                     opener: opener,
                     onPickRelease: { chosenReleaseId = $0 }
                 )
             }
         }
+        .onAppear { show() }
+        .onChange(of: request) { show() }
+        .onDisappear { reader?.close() }
+    }
+
+    private func show() {
+        let reader = reader ?? AlbumPageReader(library: library)
+        self.reader = reader
+        reader.show(request)
     }
 }
 
@@ -64,7 +89,7 @@ struct AlbumPageContainer: View {
 private struct AlbumScreen: View {
     let albumId: String
     let back: Text
-    let state: DetailReadState<BridgeAlbumDetail>
+    let state: DetailReadState<AlbumPageValue>
     let retry: () -> Void
     let focus: AlbumTrackFocus?
     let opener: TrackMenuOpener
@@ -100,7 +125,7 @@ private struct AlbumScreen: View {
             if case .read(let detail) = state {
                 AlbumOptionsMenu(
                     detail: detail,
-                    rating: shownRating(detail.rating),
+                    rating: shownRating(detail.head.rating),
                     unpinning: unpinning,
                     actions: menuActions(detail)
                 )
@@ -131,7 +156,7 @@ private struct AlbumScreen: View {
                 }
                 AlbumPage(
                     detail: detail,
-                    rating: shownRating(detail.rating),
+                    rating: shownRating(detail.head.rating),
                     onPickRelease: onPickRelease,
                     focus: focus?.trackId,
                     opener: opener
@@ -180,10 +205,10 @@ private struct AlbumScreen: View {
         return .heart(hearted: chosen, hearters: hearters)
     }
 
-    private func menuActions(_ detail: BridgeAlbumDetail) -> AlbumMenuActions {
+    private func menuActions(_ detail: AlbumPageValue) -> AlbumMenuActions {
         let library = library
         let downloads = downloads
-        let releaseId = detail.shownRelease.id
+        let releaseId = detail.release.id
         let target = BridgeRatingTarget.album(id: albumId)
         return AlbumMenuActions(
             rate: { stars in

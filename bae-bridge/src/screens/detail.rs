@@ -95,8 +95,16 @@ pub(crate) trait DetailValue {
     type Core;
 }
 
-impl DetailValue for crate::types::BridgeAlbumDetail {
-    type Core = bae_views::album_detail::AlbumDetail;
+impl DetailValue for crate::types::BridgeAlbumHead {
+    type Core = bae_views::album_detail::AlbumHead;
+}
+
+impl DetailValue for crate::types::BridgeAlbumReleaseChoices {
+    type Core = bae_views::album_detail::AlbumReleaseChoices;
+}
+
+impl DetailValue for crate::types::BridgeAlbumTrackList {
+    type Core = bae_views::album_detail::AlbumTrackList;
 }
 
 impl DetailValue for crate::types::BridgeRelease {
@@ -187,10 +195,25 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    object: AlbumDetailSubscription,
-    built by album_detail,
-    snapshot: BridgeAlbumDetailSnapshot,
-    value: crate::types::BridgeAlbumDetail,
+    object: AlbumHeadSubscription,
+    built by album_head,
+    snapshot: BridgeAlbumHeadSnapshot,
+    value: crate::types::BridgeAlbumHead,
+}
+
+detail_subscription! {
+    object: AlbumReleaseChoicesSubscription,
+    built by album_release_choices,
+    snapshot: BridgeAlbumReleaseChoicesSnapshot,
+    value: crate::types::BridgeAlbumReleaseChoices,
+    id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
+}
+
+detail_subscription! {
+    object: AlbumTrackListSubscription,
+    built by album_track_list,
+    snapshot: BridgeAlbumTrackListSnapshot,
+    value: crate::types::BridgeAlbumTrackList,
     id: crate::types::BridgeAlbumDetailRequest = bae_views::album_detail::AlbumDetailRequest,
 }
 

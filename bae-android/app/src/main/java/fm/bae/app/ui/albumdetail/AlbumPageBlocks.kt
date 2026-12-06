@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidButton
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeRelease
@@ -15,7 +14,7 @@ import uniffi.bae_bridge.BridgeRelease
 /** The blocks above the track list: the header and the transfer lines, each when it applies. */
 @Composable
 internal fun albumLeadingBlocks(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     cover: BridgeImageRef?,
     callbacks: AlbumDetailCallbacks,
     releaseDownloadControl: @Composable (BridgeRelease) -> Unit,

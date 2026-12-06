@@ -1,27 +1,24 @@
-//! A release as its detail reads it: its tracks by side with their credits
-//! and works, its credits by role, its files with the lists among them, its
+//! A release as its detail reads it: its credits by role, its files with the lists among them, its
 //! records, the other device its audio is on, and whether it is pinned,
 //! stored, or queued to upload. [`ReleaseDetail`] is the one statement of it,
-//! which every read of a release's detail spreads.
+//! which every read of a release's detail spreads, and [`ReleaseTrackList`],
+//! its tracks by side with their credits and works.
 
 use super::read::*;
 use super::*;
 
 // One release's detail, a row for each release: its row's columns, then its
-// labels, barcodes, media, Discogs details, tracks in groups (each with the
-// stars `stars` gives it), credits, files, records, storage row, cover and
-// number in its album.
+// labels, barcodes, media, Discogs details, total length, credits, files,
+// records, storage row, cover and number in its album. Its tracks are
+// [`ReleaseTrackList`]'s.
 coven::fragment!(
-    ReleaseDetail
-    with stars(track_id TEXT, stars INTEGER) {
+    ReleaseDetail {
         release_number: Option<i64>
     },
     r#"
     SELECT rel.id AS detail_release_id, rel.album_order, held.*,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
                AS total_duration,
-           @crate::records::track_group_fragments::TrackGroups(
-               parent: rel, stars: (SELECT * FROM stars)) AS groups,
            @crate::records::credit_fragments::ReleaseCredits(
                parent: rel, pages: (SELECT NULL, NULL, NULL WHERE 0)) AS credits,
            @crate::records::file_fragments::ReleaseFiles(
@@ -74,7 +71,6 @@ impl ReleaseDetail {
         Ok(DbReleaseDetail {
             total_duration_ms: u64::try_from(total)
                 .map_err(|_error| DbError::unreadable("a release's total length", total))?,
-            track_groups: super::release_tracks::track_groups_of_json(&self.groups.track_groups)?,
             credits: super::release_credits::credit_rows_of_json(&self.credits.credit_rows)?,
             files: release_files_of_json(&self.file_lists.release_files)?,
             has_records: self.described.records_kind().is_some(),
@@ -86,6 +82,79 @@ impl ReleaseDetail {
             cover,
             release_number: number,
             release,
+        })
+    }
+}
+
+// One release's tracks in playing order, grouped by side or disc, each with
+// the stars `stars` gives it: a row for each release.
+coven::fragment!(
+    ReleaseTrackList
+    with stars(track_id TEXT, stars INTEGER) {},
+    r#"
+    SELECT rel.id AS track_list_release_id,
+           @crate::records::track_group_fragments::TrackGroups(
+               parent: rel, stars: (SELECT * FROM stars)) AS groups
+    FROM releases AS rel
+"#
+);
+
+impl ReleaseTrackList {
+    /// The release's tracks by side, in playing order.
+    pub fn track_groups(&self) -> Result<Vec<DbTrackGroup>, DbError> {
+        super::release_tracks::track_groups_of_json(&self.groups.track_groups)
+    }
+}
+
+// A release as the album's release picker lists it: the name the person gave
+// it, its year, its media and its number in its album, which name it where it
+// has no name.
+coven::fragment!(
+    ReleaseChoice {
+        release_name: Option<String>,
+        year: Option<i64>,
+        release_number: Option<i64>,
+    },
+    r#"
+    SELECT rel.id AS choice_release_id, rel.release_name, rel.year,
+           media.*,
+           (SELECT numbered.number FROM release_number_in_album AS numbered
+            WHERE numbered.release_id = rel.id) AS release_number
+    FROM releases AS rel
+    JOIN @crate::records::fragments::MediaOfRelease AS media ON media.media_release_id = rel.id
+"#
+);
+
+/// A release as the release picker lists it, as its row reads.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DbReleaseChoice {
+    pub id: String,
+    pub release_name: Option<String>,
+    pub year: Option<i32>,
+    pub media: Vec<bae_types::pressing::MediaCount>,
+    /// The release's place among its album's releases, counted from 1 by
+    /// album order, then id.
+    pub release_number: i64,
+}
+
+impl ReleaseChoice {
+    /// The release the row lists.
+    pub fn decoded(self) -> Result<DbReleaseChoice, DbError> {
+        let year = self
+            .year
+            .map(|year| {
+                i32::try_from(year).map_err(|_error| DbError::unreadable("a release's year", year))
+            })
+            .transpose()?;
+        let release_number = self.release_number.ok_or_else(|| {
+            DbError::unreadable("a release's number in its album", &self.choice_release_id)
+        })?;
+        Ok(DbReleaseChoice {
+            media: self.media.counts()?,
+            id: self.choice_release_id,
+            release_name: self.release_name,
+            year,
+            release_number,
         })
     }
 }

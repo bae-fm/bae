@@ -786,11 +786,15 @@ async fn a_release_names_the_works_each_track_performs_in_order() {
         .write(&test_records(&db))
         .await;
 
-    let detail =
-        crate::LibraryViews::new(db.clone()).find_release_detail(RELEASE_A).await.unwrap().unwrap();
+    let list = crate::LibraryViews::new(db.clone())
+        .find_album_track_list(&crate::album_detail::AlbumDetailRequest::album(ALBUM_A.to_string()))
+        .await
+        .unwrap()
+        .unwrap();
+    let tracks: Vec<_> = list.track_groups.iter().flat_map(|group| &group.tracks).collect();
 
     assert_eq!(
-        detail.tracks[0].works,
+        tracks[0].works,
         [
             crate::album_detail::TrackWork {
                 work_id: WORK_A.to_string(),
@@ -804,7 +808,7 @@ async fn a_release_names_the_works_each_track_performs_in_order() {
             },
         ]
     );
-    assert!(detail.tracks[1].works.is_empty());
+    assert!(tracks[1].works.is_empty());
 }
 
 /// A release's detail reports no catalog records until the test writes one,
@@ -856,21 +860,28 @@ async fn an_album_no_one_rated_shows_no_ratings() {
         .write(&test_records(&db))
         .await;
 
-    let detail =
-        crate::LibraryViews::new(db.clone()).find_album_detail(ALBUM_A).await.unwrap().unwrap();
+    let views = crate::LibraryViews::new(db.clone());
+    let head = views.find_album_head(ALBUM_A).await.unwrap().unwrap();
+    let list = views
+        .find_album_track_list(&crate::album_detail::AlbumDetailRequest::album(ALBUM_A.to_string()))
+        .await
+        .unwrap()
+        .unwrap();
 
-    assert!(!detail.releases[0].has_other_files);
-    assert_eq!(detail.rating, crate::album_detail::AlbumRating::Stars { mine: None, raters: None });
-    assert_eq!(detail.releases[0].tracks[0].rating, crate::album_detail::TrackRating::Stars(None));
+    assert_eq!(head.rating, crate::album_detail::AlbumRating::Stars { mine: None, raters: None });
+    assert_eq!(
+        list.track_groups[0].tracks[0].rating,
+        crate::album_detail::TrackRating::Stars(None)
+    );
 
     use bae_members::profiles::{RatedItems, RatingSystem};
     bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test())
         .set_rating_system(RatedItems::Albums, RatingSystem::Heart)
         .await
         .unwrap();
-    let detail = crate::LibraryViews::new(db).find_album_detail(ALBUM_A).await.unwrap().unwrap();
+    let head = crate::LibraryViews::new(db).find_album_head(ALBUM_A).await.unwrap().unwrap();
     assert_eq!(
-        detail.rating,
+        head.rating,
         crate::album_detail::AlbumRating::Heart { hearted: false, hearters: None }
     );
 }
@@ -888,9 +899,10 @@ async fn the_album_detail_artist_line_names_each_artist_it_credits() {
         .write(&test_records(&db))
         .await;
 
-    let detail = crate::LibraryViews::new(db).find_album_detail(ALBUM_A).await.unwrap().unwrap();
+    let head = crate::LibraryViews::new(db).find_album_head(ALBUM_A).await.unwrap().unwrap();
 
-    let linked: Vec<(&str, Option<&str>)> = detail
+    let linked: Vec<(&str, Option<&str>)> = head
+        .album
         .artist_line
         .names()
         .iter()

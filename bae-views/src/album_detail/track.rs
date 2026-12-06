@@ -59,46 +59,6 @@ pub struct TrackGroup {
     pub second_column_start: Option<u32>,
 }
 
-/// One item of a release's track list, which every app that lists a release's
-/// tracks in one column draws: a side's heading, a track, or a side's play time.
-#[derive(Debug, Clone)]
-pub enum TrackListItem {
-    /// The heading of a side or disc, before its tracks. A flat group has none.
-    Side(TrackSide),
-    Track(TrackDetail),
-    /// The play time of the side before it, when its group shows one.
-    SideTime(bae_util::duration::DurationUnits),
-}
-
-impl TrackListItem {
-    /// The items of the track list of `groups`, and the index among them of
-    /// the track `requested` when the list has it. Each group lists its heading
-    /// when its side has one, then its tracks, then its play time when it
-    /// shows one.
-    pub fn list_of(groups: &[TrackGroup], requested: Option<&str>) -> (Vec<Self>, Option<u32>) {
-        let mut items = Vec::new();
-        let mut revealed = None;
-        for group in groups {
-            if !matches!(group.side, TrackSide::Flat) {
-                items.push(Self::Side(group.side.clone()));
-            }
-            for track in &group.tracks {
-                if requested == Some(track.id.as_str()) {
-                    revealed = Some(
-                        u32::try_from(items.len()).expect("a release lists fewer than 2^32 items"),
-                    );
-                }
-                items.push(Self::Track(track.clone()));
-            }
-            let time = bae_util::duration::DurationUnits::from_millis(group.total_duration_ms);
-            if let Some(time) = time.filter(|_| group.shows_time) {
-                items.push(Self::SideTime(time));
-            }
-        }
-        (items, revealed)
-    }
-}
-
 impl TrackGroup {
     /// The group `raw` holds, whose tracks show an artist each when the
     /// album is a compilation.

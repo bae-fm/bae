@@ -83,23 +83,15 @@ pub(crate) fn resolve_release_detail(
     release_id: &str,
     context: ReleaseDetailContext,
 ) -> ReleaseDetail {
-    let ReleaseDetailContext {
-        detail,
-        download,
-        actions,
-        is_compilation,
-        album_year,
-        tracks_rating_system,
-    } = context;
+    let ReleaseDetailContext { detail, download, actions, album_year } = context;
     let ctx = ReleaseResolveCtx {
         cover: bae_records::cover_ref(
             release_id,
             detail.cover.as_ref().map(|cover| cover.version.clone()),
         ),
-        is_compilation,
         album_year,
     };
-    ReleaseDetail::from_raw(detail, download, actions, &ctx, tracks_rating_system)
+    ReleaseDetail::from_raw(detail, download, actions, &ctx)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -107,23 +99,20 @@ pub struct ReleaseDetailProjection {
     pub context: Option<ReleaseDetailContext>,
 }
 
-// A release as its detail view reads it: records' detail of it, with the
-// stars this device's person gave its tracks, beside its album's compilation
-// flag and year, its entry in the download queue, the storage actions it offers
-// and how the library shows ratings.
+// A release as its detail view reads it: records' detail of it beside its
+// album's compilation flag and year, its entry in the download queue and the
+// storage actions it offers. Its tracks are a read of their own.
 coven::fragment!(
     ViewedRelease,
     r#"
-    SELECT release.*, album.*, download.*, actions.*, systems.*
-    FROM @bae_records::records::release_detail::ReleaseDetail(
-        stars: @bae_members::profiles::fragments::OwnTrackStars) AS release
+    SELECT release.*, album.*, download.*, actions.*
+    FROM @bae_records::records::release_detail::ReleaseDetail AS release
     JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS album
       ON album.album_id = release.album_id
     LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS download
            ON download.release_id = release.detail_release_id
     JOIN @crate::storage_actions::ReleaseStorageActions AS actions
       ON actions.actions_release_id = release.detail_release_id
-    JOIN @bae_members::profiles::rating_systems::LibraryRatingSystems AS systems ON 1
 "#
 );
 
@@ -138,20 +127,6 @@ coven::read!(
 "#
 );
 
-// [`ViewedRelease`] of each release of the album `album`, in the album's
-// order.
-coven::read!(
-    writer ViewedAlbumReleases(album: String),
-    r#"
-    SELECT viewed.*
-    FROM @crate::release::ViewedRelease AS viewed
-    JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
-      ON ordered.ordered_id = viewed.detail_release_id
-    WHERE viewed.album_id = :album
-    ORDER BY ordered.ordered_index
-"#
-);
-
 /// The release's detail rows beside its album's compilation flag and year;
 /// `None` when the release doesn't exist.
 pub(crate) fn find_release_detail_context_on(
@@ -162,17 +137,6 @@ pub(crate) fn find_release_detail_context_on(
     Ok(statement_optional(sql, &statement)?.map(|row| ReleaseDetailRows(row.viewed)))
 }
 
-/// The read of the detail rows of each release of the album `album_id`, in
-/// the album's order, in one statement.
-pub(crate) fn album_releases_read(album_id: &str) -> ViewedAlbumReleasesParams {
-    ViewedAlbumReleasesParams { album: album_id.to_owned() }
-}
-
-/// The detail rows of the releases [`album_releases_read`] returned.
-pub(crate) fn album_releases_of(rows: Vec<ViewedAlbumReleasesRow>) -> Vec<ReleaseDetailRows> {
-    rows.into_iter().map(|row| ReleaseDetailRows(row.viewed)).collect()
-}
-
 /// One release's [`ViewedRelease`] row.
 #[derive(Clone, PartialEq)]
 pub(crate) struct ReleaseDetailRows(pub(crate) ViewedRelease);
@@ -180,29 +144,19 @@ pub(crate) struct ReleaseDetailRows(pub(crate) ViewedRelease);
 impl ReleaseDetailRows {
     /// The rows read into the release's values.
     pub(crate) fn process(self) -> Result<ReleaseDetailRead, DbError> {
-        let ViewedRelease { release, download, actions, systems, .. } = self.0;
+        let ViewedRelease { release, download, actions, .. } = self.0;
         Ok(ReleaseDetailRead {
             detail: release.decoded()?,
             download: download.as_ref().map(|queued| queued.entry()).transpose()?,
             actions: actions.actions(),
-            tracks_rating_system: systems.track_system()?,
         })
     }
 
     /// The rows read into the release's detail context.
     pub(crate) fn process_context(self) -> Result<ReleaseDetailContext, DbError> {
-        let is_compilation = self.0.album.is_compilation();
         let album_year = self.0.album.year()?;
-        let ReleaseDetailRead { detail, download, actions, tracks_rating_system } =
-            self.process()?;
-        Ok(ReleaseDetailContext {
-            detail,
-            download,
-            actions,
-            is_compilation,
-            album_year,
-            tracks_rating_system,
-        })
+        let ReleaseDetailRead { detail, download, actions } = self.process()?;
+        Ok(ReleaseDetailContext { detail, download, actions, album_year })
     }
 }
 

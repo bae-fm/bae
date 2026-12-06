@@ -272,8 +272,8 @@ async fn test_pin_remote_fetches_into_pinned_cache() {
     );
 }
 
-/// The release and album detail views show a release pinned once its files
-/// are, and unpinned again once they aren't, each from its own live read.
+/// The release detail view shows a release pinned once its files are, and
+/// unpinned again once they aren't.
 #[tokio::test]
 async fn the_detail_views_follow_a_releases_pin() {
     bae_util::test_logs::install();
@@ -287,35 +287,17 @@ async fn the_detail_views_follow_a_releases_pin() {
         &[("a.flac", b"follow-bytes")],
     )
     .await;
-    let album_id = mgr
-        .manager()
-        .get_release_by_id(&release_id)
-        .await
-        .unwrap()
-        .expect("the library holds the release")
-        .album_id;
     let views = bae_views::LibraryViews::new(mgr.store().clone());
     let release = bae_app::live_reads::subscribe_release_detail(mgr.manager(), &views);
     release.set(Some(release_id.clone())).unwrap();
-    let album = bae_app::live_reads::subscribe_album_detail(mgr.manager(), &views);
-    album.set(Some(bae_views::album_detail::AlbumDetailRequest::album(album_id))).unwrap();
     let shown = |pinned: bool| {
-        let (release, album) = (&release, &album);
+        let release = &release;
         async move {
             tokio::time::timeout(HANG_GUARD, async {
                 loop {
                     let value = release.next().await.expect("the release detail resolves");
                     if value.value.is_some_and(|detail| {
                         detail.summary.storage_state == ReleaseStorageState::InStorage { pinned }
-                    }) {
-                        break;
-                    }
-                }
-                loop {
-                    let value = album.next().await.expect("the album detail resolves");
-                    if value.value.is_some_and(|detail| {
-                        detail.releases[0].summary.storage_state
-                            == ReleaseStorageState::InStorage { pinned }
                     }) {
                         break;
                     }

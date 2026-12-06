@@ -81,7 +81,7 @@ extension ShotScene {
             detail: detail
         )
         let images = coverGalleryImages()
-        let rated = AlbumDetail(bridge: detail)
+        let rated = detail.detail
         return ShotStage(
             ZStack(alignment: .topLeading) {
                 ShotScenes.libraryWindow(
@@ -104,7 +104,7 @@ extension ShotScene {
     /// under `system`.
     private static func boardAlbum(
         ratedUnder system: BridgeRatingSystem
-    ) -> BridgeAlbumDetail {
+    ) -> PreviewAlbum {
         switch system {
         case .stars:
             ratedBoardAlbum()
@@ -145,15 +145,15 @@ extension ShotScene {
             MacMenuInPlace(
                 {
                     TrackMenu(
-                        trackId: album.shownRelease.tracks[0].id,
-                        targets: [album.shownRelease.tracks[0].id],
+                        trackId: album.tracks[0].id,
+                        targets: [album.tracks[0].id],
                         picking: nil,
                         onPlay: {},
                         onAddNext: { _ in },
                         onAddToQueue: { _ in },
                         onExportTrack: { _ in },
                         onShowCredits: {},
-                        rating: album.shownRelease.tracks[0].rating,
+                        rating: album.tracks[0].rating,
                         onRate: { _ in },
                         onSetHearted: { _ in },
                         playlists: playlistChoices
@@ -229,25 +229,22 @@ extension ShotScene {
         ),
         trackRating: BridgeTrackRating = .stars(mine: nil),
         trackStars stars: [Int: BridgeStars] = [0: .five, 3: .four, 6: .three]
-    ) -> BridgeAlbumDetail {
+    ) -> PreviewAlbum {
         var detail = boardAlbumDetail()
         detail.rating = albumRating
-        var release = detail.releases[0]
-        for index in release.tracks.indices {
-            release.tracks[index].rating = trackRating
-        }
-        for (index, value) in stars {
-            release.tracks[index].rating = rated(trackRating, value)
-        }
-        release.trackGroups = release.trackGroups.map { group in
+        var position = 0
+        detail.trackGroups = detail.trackGroups.map { group in
             var group = group
             group.tracks = group.tracks.map { track in
-                release.tracks.first { $0.id == track.id } ?? track
+                var track = track
+                track.rating =
+                    stars[position].map { rated(trackRating, $0) }
+                    ?? trackRating
+                position += 1
+                return track
             }
             return group
         }
-        detail.releases = [release]
-        detail.shownRelease = release
         return detail
     }
 

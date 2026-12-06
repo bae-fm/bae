@@ -1,5 +1,5 @@
-//! The album page's read: what it asks for, and the album with the release it
-//! shows.
+//! The album page's reads: what they ask for, and the album's head, release
+//! choices and track list.
 
 /// What the album page reads: the album, the release the person chose on its
 /// page, and the track the person opened the page at.
@@ -29,16 +29,22 @@ impl From<bae_views::album_detail::AlbumDetailRequest> for BridgeAlbumDetailRequ
     }
 }
 
+/// What the album page's head shows: the album and how its ratings show.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeAlbumDetail {
+pub struct BridgeAlbumHead {
     pub album: super::BridgeAlbum,
+    /// Who rated the album, and whether this person can.
+    pub rating: super::BridgeAlbumRating,
+}
+
+/// What the album page's release picker shows.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeAlbumReleaseChoices {
     /// The album's releases in album order, the primary release first.
-    pub releases: Vec<super::BridgeRelease>,
-    /// The release the page shows: the one its request chose while the album
-    /// holds it, else the primary release.
-    pub shown_release: super::BridgeRelease,
+    pub releases: Vec<BridgeReleaseChoice>,
     /// The shown release's place in `releases`, which the release picker
-    /// marks.
+    /// marks: the release that holds the requested track, else the one the
+    /// request chose while the album holds it, else the primary release.
     pub shown_release_index: u32,
     /// Whether the shown release is not the primary release, so the page
     /// offers Set as primary release.
@@ -46,29 +52,21 @@ pub struct BridgeAlbumDetail {
     /// Whether the album has more than one release, so its page offers a
     /// choice between them.
     pub shows_release_choices: bool,
-    /// Who rated the album, and whether this person can.
-    pub rating: super::BridgeAlbumRating,
-    /// The items of the shown release's track list, which the Android app
-    /// draws in one column.
-    pub shown_track_list: Vec<BridgeTrackListItem>,
-    /// The index among `shown_track_list` of the track the request named, or
-    /// `None` when the request named none or the shown release does not hold
-    /// it: the page opens at its top.
-    pub revealed_track_item: Option<u32>,
 }
 
-/// One item of a release's track list.
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeTrackListItem {
-    /// The heading of a side or disc, before its tracks.
-    Side {
-        side: super::BridgeTrackSide,
-    },
-    Track {
-        track: super::BridgeTrack,
-    },
-    /// The play time of the side before it.
-    SideTime {
-        time: super::BridgeDurationUnits,
-    },
+/// One release as the release picker lists it.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeReleaseChoice {
+    pub id: String,
+    pub name: super::BridgeReleaseName,
+}
+
+/// The shown release's tracks as the album page draws them.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeAlbumTrackList {
+    /// The tracks by side, in playing order.
+    pub track_groups: Vec<super::BridgeTrackGroup>,
+    /// The track the request named, when the shown release holds it: the page
+    /// opens at it; `None` opens the page at its top.
+    pub revealed_track_id: Option<String>,
 }

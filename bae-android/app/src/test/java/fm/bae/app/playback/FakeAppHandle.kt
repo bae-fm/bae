@@ -1,21 +1,23 @@
 package fm.bae.app.playback
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.ui.albumdetail.AlbumPage
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.AddDeviceStatusSubscription
 import uniffi.bae_bridge.AdminChangesSubscription
 import uniffi.bae_bridge.AirPlayCodePromptCallback
-import uniffi.bae_bridge.AlbumDetailSubscription
+import uniffi.bae_bridge.AlbumHeadSubscription
 import uniffi.bae_bridge.AlbumPlaceSubscription
+import uniffi.bae_bridge.AlbumReleaseChoicesSubscription
 import uniffi.bae_bridge.AlbumSectionsSubscription
 import uniffi.bae_bridge.AlbumSelectionSubscription
+import uniffi.bae_bridge.AlbumTrackListSubscription
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeAccessKeyOutcome
 import uniffi.bae_bridge.BridgeAddDevice
 import uniffi.bae_bridge.BridgeAddDeviceRequest
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAlbum
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumHeadDetail
 import uniffi.bae_bridge.BridgeAlbumSearchResult
 import uniffi.bae_bridge.BridgeBrowseTrack
@@ -78,6 +80,7 @@ import uniffi.bae_bridge.BridgeStorageSort
 import uniffi.bae_bridge.BridgeStoreKeyState
 import uniffi.bae_bridge.BridgeSyncRetryOutcome
 import uniffi.bae_bridge.BridgeTopPlayable
+import uniffi.bae_bridge.BridgeTrack
 import uniffi.bae_bridge.BridgeTrackList
 import uniffi.bae_bridge.BridgeUploadReleasesOutcome
 import uniffi.bae_bridge.BridgeWorkChild
@@ -124,11 +127,12 @@ internal fun unfaked(method: String): Nothing = throw AssertionError("the test r
  */
 internal open class FakeAppHandle(
     val albumList: FakeAlbumList = FakeAlbumList(),
-    private val albumDetails: Map<String, BridgeAlbumDetail> = emptyMap(),
+    private val albumDetails: Map<String, AlbumPage> = emptyMap(),
     private val composerDetailRows: Map<String, List<BridgeComposerDetailRow>> = emptyMap(),
     private val workChildren: Map<String, List<BridgeWorkChild>> = emptyMap(),
     private val albumTracks: Map<String, List<BridgeBrowseTrack>> = emptyMap(),
     private val releaseDetails: Map<String, BridgeRelease> = emptyMap(),
+    private val releaseTracks: Map<String, List<BridgeTrack>> = emptyMap(),
     private val searchResults: (query: String) -> BridgeSearchResults = { BridgeFixtures.searchResults() },
     private val searchTopPlayable: (query: String) -> BridgeTopPlayable? = { null },
     private val initialSearchError: (query: String) -> uniffi.bae_bridge.BridgeException? = { null },
@@ -142,7 +146,7 @@ internal open class FakeAppHandle(
 
     val playReleaseCalls = mutableListOf<Triple<String, String?, Boolean>>()
     val playTracksCalls = mutableListOf<Pair<List<String>, UInt>>()
-    val albumDetailSubscriptions = mutableListOf<FakeAlbumDetailSubscription>()
+    val albumChoicesSubscriptions = mutableListOf<FakeAlbumReleaseChoicesSubscription>()
     val searchSubscriptions = mutableListOf<FakeLibrarySearchSubscription>()
 
     override fun pause() {
@@ -336,8 +340,14 @@ internal open class FakeAppHandle(
 
     override fun subscribeReleaseGallery(): ReleaseGallerySubscription = unfaked("subscribeReleaseGallery")
 
-    override fun subscribeAlbumDetail(): AlbumDetailSubscription =
-        FakeAlbumDetailSubscription(FakeDetailRead { albumDetails[it.albumId] }).also(albumDetailSubscriptions::add)
+    override fun subscribeAlbumHead(): AlbumHeadSubscription = FakeAlbumHeadSubscription(FakeDetailRead { albumDetails[it]?.head })
+
+    override fun subscribeAlbumReleaseChoices(): AlbumReleaseChoicesSubscription =
+        FakeAlbumReleaseChoicesSubscription(FakeDetailRead { albumDetails[it.albumId]?.choices })
+            .also(albumChoicesSubscriptions::add)
+
+    override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
+        FakeAlbumTrackListSubscription(FakeDetailRead { albumDetails[it.albumId]?.trackList })
 
     override fun subscribeWorkDetail(): WorkDetailSubscription = FakeWorkDetailSubscription(FakeDetailRead { null })
 
@@ -400,7 +410,7 @@ internal open class FakeAppHandle(
         trackId: String,
     ): BridgeBrowseTrack? =
         releaseDetails[releaseId]?.let { release ->
-            release.tracks.singleOrNull { it.id == trackId }?.let {
+            releaseTracks[releaseId]?.singleOrNull { it.id == trackId }?.let {
                 BridgeBrowseTrack(it.id, it.title, it.durationMs, release.id, it.artistLine, release.cover)
             }
         }

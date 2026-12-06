@@ -26,15 +26,16 @@ class AlbumRevealedTrackTest {
 
     private val album = BridgeFixtures.album(id = "alb-1")
 
-    private fun showPage(revealed: UInt?) {
+    private fun showPage(revealed: String?) {
         val tracks = (1..60).map { PreviewData.track("trk-$it", "Track number $it", it) }
-        val release =
-            BridgeFixtures.release(
-                id = album.primaryReleaseId,
-                albumId = album.id,
+        val release = BridgeFixtures.release(id = album.primaryReleaseId, albumId = album.id)
+        val detail =
+            BridgeFixtures.albumDetail(
+                album,
+                listOf(release),
                 trackGroups = listOf(PreviewData.trackGroup(tracks)),
+                revealedTrackId = revealed,
             )
-        val detail = BridgeFixtures.albumDetail(album, listOf(release), revealedTrackItem = revealed)
         compose.setContent {
             TestTheme {
                 Covers {
@@ -56,7 +57,7 @@ class AlbumRevealedTrackTest {
 
     @Test
     fun aRevealedTrackIsScrolledIntoView() {
-        showPage(49u)
+        showPage("trk-50")
 
         compose.onNodeWithText("Track number 50").assertIsDisplayed()
     }

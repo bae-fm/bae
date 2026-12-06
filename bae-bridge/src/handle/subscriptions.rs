@@ -302,9 +302,26 @@ impl AppHandle {
         )
     }
 
-    /// The album detail view's read, showing nothing until `set_id`.
-    pub fn subscribe_album_detail(&self) -> Arc<crate::AlbumDetailSubscription> {
-        crate::screens::album_detail(self.services.subscribe_album_detail(), self.runtime.clone())
+    /// The album page head's read, showing nothing until `set_id`.
+    pub fn subscribe_album_head(&self) -> Arc<crate::AlbumHeadSubscription> {
+        crate::screens::album_head(self.services.subscribe_album_head(), self.runtime.clone())
+    }
+
+    /// The album page's release choices read, showing nothing until
+    /// `set_id`.
+    pub fn subscribe_album_release_choices(&self) -> Arc<crate::AlbumReleaseChoicesSubscription> {
+        crate::screens::album_release_choices(
+            self.services.subscribe_album_release_choices(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// The album page's track list read, showing nothing until `set_id`.
+    pub fn subscribe_album_track_list(&self) -> Arc<crate::AlbumTrackListSubscription> {
+        crate::screens::album_track_list(
+            self.services.subscribe_album_track_list(),
+            self.runtime.clone(),
+        )
     }
 
     /// The release detail view's read, showing nothing until `set_id`.

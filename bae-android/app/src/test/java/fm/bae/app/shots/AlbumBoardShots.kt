@@ -24,6 +24,7 @@ import fm.bae.app.ui.albumdetail.AlbumDetailPage
 import fm.bae.app.ui.albumdetail.AlbumMenuActions
 import fm.bae.app.ui.albumdetail.AlbumMenuItems
 import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
+import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
@@ -39,7 +40,6 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.library.AndroidDetailScreen
 import org.junit.Test
-import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAudioFormat
 import uniffi.bae_bridge.BridgeCatalog
@@ -166,7 +166,7 @@ internal fun boardFile(
 internal fun boardAlbum(
     rating: BridgeAlbumRating = BridgeAlbumRating.Stars(mine = null, raters = null),
     trackCount: Int = 10,
-): BridgeAlbumDetail {
+): AlbumPage {
     val tracks =
         listOf(
             "Harbor Lights" to 272,
@@ -192,23 +192,23 @@ internal fun boardAlbum(
             id = "rel-alb-1",
             albumId = album.id,
             cover = PreviewData.imageRef(album.title),
-            tracks = tracks,
-            trackGroups = listOf(PreviewData.trackGroup(tracks)),
         )
-    return PreviewData.albumDetail(album, listOf(release)).copy(rating = rating)
+    return PreviewData.albumDetail(album, listOf(release), listOf(PreviewData.trackGroup(tracks))).let {
+        it.copy(head = it.head.copy(rating = rating))
+    }
 }
 
 private val unavailableDevice = BridgeOtherDevice.Active("Ana’s Mac")
 
 /** The album the boards draw as held by Ana's Mac only: ten tracks, none of which this device can play. */
-private val onAnotherDevice: BridgeAlbumDetail =
+private val onAnotherDevice: AlbumPage =
     boardAlbum().let { detail ->
         val release =
             detail.shownRelease.copy(
                 playability = BridgeReleasePlayability.OnOtherDevice(unavailableDevice),
                 offersPlayback = false,
             )
-        detail.copy(releases = listOf(release), shownRelease = release)
+        detail.copy(release = release)
     }
 
 /** The track playing in the bar behind the album page, 1:28 into 4:51. */
@@ -239,7 +239,7 @@ private fun UnavailableAlbumPage() {
 internal val playingLowTideHours =
     boardAlbum().let { detail ->
         val release = detail.shownRelease
-        val track = release.tracks.single { it.title == detail.album.title }
+        val track = detail.trackGroups.flatMap { it.tracks }.single { it.title == detail.album.title }
         PlayerStaging(
             elapsedSeconds = 102,
             held = listOf(BridgeTrackSpan(0.0, 0.6)),
@@ -279,7 +279,7 @@ private val boardMenu =
 
 @Composable
 private fun AlbumPageWithMenu(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     rating: AlbumRatingAction?,
 ) {
     val menu =
@@ -301,7 +301,7 @@ private fun AlbumPageWithMenu(
 /** The album page as the boards draw it: its detail screen, with [bar]'s track playing in its bar. */
 @Composable
 internal fun AlbumPage(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
 ) {
     ScreenScene { AlbumPageContent(detail, playingLowTideHours, playback) { AlbumOptionsMenu(boardMenu) } }
@@ -313,7 +313,7 @@ internal val noDetailsOpens = DetailsOpens(person = {}, work = {}, catalog = {})
 /** The album page scrolled to the release's [details] under its last track, as the credits boards draw it. */
 @Composable
 internal fun AlbumPageAtDetails(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     details: BridgeReleaseDetails,
 ) {
     val state = rememberLazyListState()
@@ -325,7 +325,7 @@ internal fun AlbumPageAtDetails(
 
 @Composable
 private fun AlbumPageContent(
-    detail: BridgeAlbumDetail,
+    detail: AlbumPage,
     bar: PlayerStaging,
     playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
     details: BridgeReleaseDetails? = null,

@@ -830,8 +830,6 @@ extension PreviewData {
             storageActions: row.release.storageActions,
             upload: row.release.upload,
             transitioning: row.release.transitioning,
-            tracks: [],
-            trackGroups: [],
             credits: [],
             sourceAudio: .uniform(
                 descriptor: BridgeSourceAudioDescriptor(

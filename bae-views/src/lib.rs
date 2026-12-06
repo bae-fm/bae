@@ -75,7 +75,7 @@ pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
 pub use storage_browse::{ReleaseQueueRun, StorageSelection, StorageSoleRelease, UploadQueueRun};
 pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
 
-pub use album::{AlbumCounts, AlbumDetailProjection};
+pub use album::AlbumCounts;
 pub use artist_search::{ArtistSearchRequest, DbArtistSearchRow};
 pub use composer::WorkDetailProjection;
 pub use library_search::{resolve_library_search_projection, LibrarySearchProjection};
@@ -87,7 +87,6 @@ pub use release::ReleaseDetailProjection;
 pub use storage::StorageCounts;
 
 use composer::work_summary;
-use release::{album_releases_of, album_releases_read, ReleaseDetailRows};
 
 use bae_records::records::query::*;
 use bae_records::*;

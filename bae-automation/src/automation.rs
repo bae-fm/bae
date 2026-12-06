@@ -288,11 +288,18 @@ impl Automation {
         &self,
         release_id: String,
     ) -> Result<AutomationRelease, AutomationError> {
-        self.services
-            .find_release_detail(&release_id)
+        let detail = self.services.find_release_detail(&release_id).await?.ok_or_else(|| {
+            AutomationError::not_found(format!("release '{release_id}' not found"))
+        })?;
+        let track_groups = self
+            .services
+            .find_release_track_list(&release_id)
             .await?
-            .map(AutomationRelease::from_core)
-            .ok_or_else(|| AutomationError::not_found(format!("release '{release_id}' not found")))
+            .map(|list| list.track_groups)
+            .ok_or_else(|| {
+                AutomationError::not_found(format!("release '{release_id}' not found"))
+            })?;
+        Ok(AutomationRelease::from_core(detail, track_groups))
     }
 
     /// Enqueue a release to export its files verbatim to `target_dir`. Returns
