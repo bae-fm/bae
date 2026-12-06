@@ -9,11 +9,11 @@
 //! for the key's current files, else nothing. The state's rows and the cards'
 //! rows are the rows of that owner.
 
-use super::signal_rows::{StoredPaneSignals, StoredSignals};
+use super::signal_rows::StoredPaneSignals;
 use super::verdict_rows::{outcome_of, verdict_row_of_state};
 use super::*;
 use crate::candidate_runtime::{CandidateRuntimeView, ShownIdentifyState, ShownState};
-use bae_identify::{IdentifyStateView, PublishedRun};
+use bae_identify::{IdentifyStateView, NoCards};
 
 // Which owner each key of `keys` shows the identify state of: `queued` for
 // the wait, `run` with the run's number, `stored` with the content hash its
@@ -73,8 +73,7 @@ coven::fragment!(
         FROM shown
         WHERE shown.shown IN ('run', 'stored')
     )
-    SELECT keys.candidate_key AS state_key, shown.shown, standing.*, state.*, lines.*,
-        facts.*
+    SELECT keys.candidate_key AS state_key, shown.shown, standing.*, state.*, facts.*
     FROM keys
     JOIN shown ON shown.shown_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::Standing(keys: (SELECT * FROM keys))
@@ -82,9 +81,6 @@ coven::fragment!(
     LEFT JOIN @crate::tables::import_state::state_fragments::CurrentState(
         owner: (SELECT * FROM owners),
         cell_cards_of: (SELECT NULL AS content_hash, NULL AS identify_run WHERE 0)) AS state ON state.owner_row =
-            COALESCE(shown.shown_content_hash, 'run ' || shown.shown_run)
-    LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(
-        owner: (SELECT * FROM owners)) AS lines ON lines.owner_row =
             COALESCE(shown.shown_content_hash, 'run ' || shown.shown_run)
     LEFT JOIN @crate::tables::import_state::card_fragments::VerdictFacts(
         owner: (SELECT * FROM owners)) AS facts ON facts.facts_row =
@@ -119,29 +115,24 @@ coven::read!(
 "#
 );
 
-/// The state a run shows: what it published, built from its rows.
-fn run_state_of(
+/// The state the owner's rows hold, its ledger without its cells' cards, and
+/// the sample rate its signals say rules out a CD.
+fn state_of(
     key: &CandidateKey,
     row: &IdentifyStateRows,
-) -> Result<(IdentifyStateView, Option<u32>), DbError> {
+) -> Result<(IdentifyStateView<NoCards>, Option<u32>), DbError> {
     let missing =
-        |what: &str| DbError::unreadable(format!("the {what} of {key}'s run"), None::<String>);
+        |what: &str| DbError::unreadable(format!("the {what} of {key}'s state"), None::<String>);
     let state = row.state.as_ref().ok_or_else(|| missing("stored rows"))?;
     let verdict = verdict_row_of_state(state)?.ok_or_else(|| missing("verdict row"))?;
     let matches = super::match_record::match_rows_of(&state.owner_row, &state.candidate_matches)?;
-    let (outcome, _) = outcome_of(verdict, matches)?;
-    let signals = StoredPaneSignals::of(state.signals.as_ref())
-        .map(|pane| {
-            let lines = row.lines.as_ref().map(|lines| lines.signals_text_pool.clone());
-            StoredSignals::of(pane, super::required(lines, "the signals' text lines")?).signals()
-        })
-        .transpose()?;
-    let published = PublishedRun {
-        outcome,
-        signals,
-        cards: super::cards_read::verdict_facts_of(row.facts.as_ref())?,
-    };
-    Ok((published.view(), published.rate_ruling_out_cd()))
+    let (outcome, _) = outcome_of::<NoCards>(verdict, matches)?;
+    let not_cd_rate = StoredPaneSignals::of(state.signals.as_ref())
+        .map(StoredPaneSignals::signals)
+        .transpose()?
+        .and_then(|signals| signals.origin.not_cd_rate);
+    let facts = super::cards_read::verdict_facts_of(row.facts.as_ref())?;
+    Ok((IdentifyStateView::of(outcome, facts), not_cd_rate))
 }
 
 /// The view of the identify state and what runs for the key that one row of
@@ -151,21 +142,8 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
     let key = row.state_key.clone();
     let identify_state = match row.shown.as_str() {
         "queued" => ShownIdentifyState::Queued,
-        "run" => {
-            let (view, not_cd_rate) = run_state_of(&key, &row)?;
-            ShownIdentifyState::State(ShownState { view, not_cd_rate })
-        }
-        "stored" => {
-            let state = row.state.clone().ok_or_else(|| {
-                DbError::unreadable(format!("the stored rows of {key}'s verdict"), None::<String>)
-            })?;
-            let current = super::current_state_of(state)?;
-            let not_cd_rate =
-                current.signals.as_ref().and_then(|signals| signals.origin.not_cd_rate);
-            let cards = super::cards_read::verdict_facts_of(row.facts.as_ref())?;
-            let view = super::stored_verdict_view(Some(&current), cards).ok_or_else(|| {
-                DbError::unreadable(format!("the stored verdict of {key}"), None::<String>)
-            })?;
+        "run" | "stored" => {
+            let (view, not_cd_rate) = state_of(&key, &row)?;
             ShownIdentifyState::State(ShownState { view, not_cd_rate })
         }
         "idle" => ShownIdentifyState::State(ShownState::idle()),

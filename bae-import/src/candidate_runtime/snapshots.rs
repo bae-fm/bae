@@ -199,7 +199,7 @@ pub enum ShownIdentifyState {
 /// An identify state a pane draws, without its cards.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShownState {
-    pub view: bae_identify::IdentifyStateView,
+    pub view: bae_identify::IdentifyStateView<bae_identify::view::NoCards>,
     /// The sample rate the state's signals say rules out a CD.
     pub not_cd_rate: Option<u32>,
 }

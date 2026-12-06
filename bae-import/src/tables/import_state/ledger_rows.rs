@@ -19,7 +19,8 @@ use super::verdict_rows::{Owner, VerdictId};
 use super::*;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
 use bae_catalogs::search::MetadataResult;
-use bae_identify::release_group::{group_results, unranked};
+use bae_identify::release_group::{group_results, unranked, ReleaseGroup};
+use bae_identify::view::{CellCards, NoCards};
 use bae_identify::{
     BarcodeStepView, CatalogCandidateView, CatalogStepView, DiscIdRow, DiscIdStepView,
     IdentifyRunView, IsrcStepView, LookupView, NotAskedReason, ProviderCell, SearchStepView,
@@ -49,9 +50,9 @@ fn unsettled(owner: impl std::fmt::Display, what: &str) -> ! {
 
 /// How each clue of `ledger` stands, as step columns. `running`: the ledger
 /// is a run's in flight, whose clues may not have settled.
-pub(super) fn step_columns<'a>(
+pub(super) fn step_columns<'a, C: CellCards>(
     owner: Owner<'_>,
-    ledger: Option<&'a IdentifyRunView>,
+    ledger: Option<&'a IdentifyRunView<C>>,
     running: bool,
 ) -> StepColumns<'a> {
     let Some(ledger) = ledger else {
@@ -417,7 +418,7 @@ fn store_lookup(
         // A queued cell or one under way names the run asking it.
         asked_by: asked_by.filter(|_| matches!(answer, "queued" | "looking_up")),
     })?;
-    let releases = lookup.releases().expect("a ledger a verdict writes holds its cells' cards");
+    let releases = lookup.releases();
     if releases.is_empty() {
         return Ok(());
     }
@@ -560,7 +561,10 @@ impl StoredLedger {
 impl StoredLedger {
     /// The ledger these rows record, its cells laying out the releases they
     /// found, `None` for a verdict that recorded none.
-    pub(super) fn ledger(self, content_hash: &str) -> Result<Option<IdentifyRunView>, DbError> {
+    pub(super) fn ledger<C: StoredCells>(
+        self,
+        content_hash: &str,
+    ) -> Result<Option<IdentifyRunView<C>>, DbError> {
         let Self {
             disc_id,
             barcode,
@@ -620,7 +624,7 @@ impl StoredLedger {
             }
             return Ok(None);
         };
-        let lookup = |stored: StoredLookup| lookup_of(stored);
+        let lookup = |stored: StoredLookup| lookup_of::<C>(stored);
         let one_lookup = |row: StoredRow, what: &str| {
             let mut cells = row.cells.into_iter();
             match (cells.next(), cells.next()) {
@@ -827,9 +831,34 @@ impl StoredLedger {
     }
 }
 
+/// The cards a ledger cell carries, built from the column that stores them.
+pub(super) trait StoredCells: CellCards {
+    /// The cards of a cell that found releases; `cards` is `None` where the
+    /// read left the column out.
+    fn from_stored(cards: Option<Vec<StoredCard>>) -> Result<Self, DbError>;
+}
+
+impl StoredCells for NoCards {
+    fn from_stored(_cards: Option<Vec<StoredCard>>) -> Result<Self, DbError> {
+        Ok(NoCards)
+    }
+}
+
+impl StoredCells for Vec<ReleaseGroup> {
+    fn from_stored(cards: Option<Vec<StoredCard>>) -> Result<Self, DbError> {
+        let cards = cards.ok_or_else(|| {
+            DbError::unreadable(
+                "the cards of a ledger cell, which the read left out",
+                None::<String>,
+            )
+        })?;
+        groups_from(cards)
+    }
+}
+
 /// One stored lookup as its cell: why nobody was asked, how it failed, or
 /// the releases it found laid out as the run laid them out.
-fn lookup_of(stored: StoredLookup) -> Result<LookupView, DbError> {
+fn lookup_of<C: StoredCells>(stored: StoredLookup) -> Result<LookupView<C>, DbError> {
     let StoredLookup { catalog: _, answer, reason, failure, status, count, cards } = stored;
     match answer.as_str() {
         "queued" => Ok(LookupView::Queued),
@@ -852,7 +881,7 @@ fn lookup_of(stored: StoredLookup) -> Result<LookupView, DbError> {
             })?,
         }),
         "no_match" => Ok(LookupView::NoMatch),
-        "answered" => Ok(LookupView::Found { count, groups: cards.map(groups_from).transpose()? }),
+        "answered" => Ok(LookupView::Found { count, groups: C::from_stored(cards)? }),
         other => Err(DbError::unreadable("a stored lookup answer", other)),
     }
 }

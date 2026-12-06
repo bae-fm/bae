@@ -1,7 +1,7 @@
 use super::*;
 
 fn found() -> LookupView {
-    LookupView::Found { count: 1, groups: Some(Vec::new()) }
+    LookupView::Found { count: 1, groups: Vec::new() }
 }
 
 /// A chip is off where the value is left out, found where a lookup found
@@ -11,9 +11,9 @@ fn a_chip_looks_by_what_its_lookups_did() {
     let no_match = LookupView::NoMatch;
     assert_eq!(ChipState::of(false, &[&no_match]).look, ChipLook::On);
     assert_eq!(ChipState::of(false, &[&no_match, &found()]).look, ChipLook::Found);
-    let none_found = LookupView::Found { count: 0, groups: Some(Vec::new()) };
+    let none_found: LookupView = LookupView::Found { count: 0, groups: Vec::new() };
     assert_eq!(ChipState::of(false, &[&none_found]).look, ChipLook::On);
-    let left_out = LookupView::NotAsked { reason: NotAskedReason::LeftOut };
+    let left_out: LookupView = LookupView::NotAsked { reason: NotAskedReason::LeftOut };
     assert_eq!(ChipState::of(false, &[&left_out]).look, ChipLook::Off);
 }
 

@@ -439,7 +439,7 @@ fn a_settled_state_carries_the_ledger_its_last_frame_showed() {
     // The cell shows the record as the run last read it, its document
     // wanting, as the offered row does.
     assert_eq!(offered[0].document_failure, Some(LookupFailure::Network));
-    assert_eq!(cells(&after[1])[0].releases(), Some(offered.iter().collect::<Vec<_>>()));
+    assert_eq!(cells(&after[1])[0].releases(), offered.iter().collect::<Vec<_>>());
 }
 
 /// A folder with nothing to look up records no ledger.
@@ -531,7 +531,6 @@ fn a_found_lookup_names_its_releases() {
     };
     let count = *count;
     assert_eq!(count, 2);
-    let groups = groups.as_ref().expect("a run's cell holds its cards");
     assert_eq!(groups.len(), 1);
     assert_eq!(groups[0].pressings().count(), 2);
 }
@@ -548,7 +547,7 @@ fn recorded_ledger() -> IdentifyRunView {
                 disc_id: "disc-1".to_string(),
                 lookup: LookupView::Found {
                     count: 1,
-                    groups: Some(group_results(
+                    groups: (group_results(
                         unranked(vec![MetadataResult::for_test(MB, "mb-1", Some("g"))]),
                         None,
                     )),
@@ -566,7 +565,7 @@ fn recorded_ledger() -> IdentifyRunView {
                         source: DG,
                         lookup: LookupView::Found {
                             count: 1,
-                            groups: Some(group_results(
+                            groups: (group_results(
                                 unranked(vec![MetadataResult::for_test(DG, "dg-1", Some("g"))]),
                                 None,
                             )),
@@ -615,7 +614,7 @@ fn a_resumed_verdict_shows_the_ledger_its_run_recorded() {
 /// A verdict with no recorded ledger resumes without one.
 #[test]
 fn a_verdict_with_no_recorded_ledger_resumes_without_one() {
-    let verdict = TerminalVerdict::Failed {
+    let verdict: TerminalVerdict = TerminalVerdict::Failed {
         failures: vec![IdentifyFailure::DiscId(LookupFailure::Network)],
         findings: Findings::default(),
         track_count: 9,

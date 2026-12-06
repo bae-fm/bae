@@ -60,7 +60,7 @@ pub(crate) fn sample_ledger() -> IdentifyRunView {
                 disc_id: "disc-1".to_string(),
                 lookup: LookupView::Found {
                     count: 1,
-                    groups: Some(bae_identify::release_group::group_results(
+                    groups: (bae_identify::release_group::group_results(
                         bae_identify::release_group::unranked(vec![sample_match()]),
                         None,
                     )),

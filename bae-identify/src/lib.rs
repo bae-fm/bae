@@ -46,9 +46,9 @@ pub use state::{
 };
 pub use verdict::{IdentifyFailure, TerminalVerdict};
 pub use view::{
-    BarcodeStepView, CatalogCandidateView, CatalogStepView, ChipLook, ChipState, ChipTrailing,
-    DiscIdRow, DiscIdStepView, FailureLines, FoundDecision, IdentifierKind, IdentifyRunView,
-    IdentifyStateView, IsrcStepView, JudgedFindings, LookupStep, LookupView, MatchCards,
-    MissingSearch, ProviderCell, PublishedRun, RowAgreements, RunOutcome, SearchStepView,
-    SignalValueRow, VerdictCards,
+    BarcodeStepView, CatalogCandidateView, CatalogStepView, CellCards, ChipLook, ChipState,
+    ChipTrailing, DiscIdRow, DiscIdStepView, FailureLines, FoundDecision, IdentifierKind,
+    IdentifyRunView, IdentifyStateView, IsrcStepView, JudgedFindings, LookupStep, LookupView,
+    MatchCards, MissingSearch, NoCards, ProviderCell, PublishedRun, RowAgreements, RunOutcome,
+    SearchStepView, SignalValueRow, VerdictCards,
 };

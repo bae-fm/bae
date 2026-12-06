@@ -21,9 +21,23 @@ use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::MetadataResult;
 use bae_catalogs::LookupFailure;
 
+/// The cards a ledger cell that found releases carries: the album cards the
+/// releases fold into ([`Vec<ReleaseGroup>`], what the verdict write and the
+/// agreement check read), or [`NoCards`] for a ledger read for a screen, whose
+/// cells say how many pressings they found and no more.
+pub trait CellCards: Clone + std::fmt::Debug + PartialEq {}
+
+impl CellCards for Vec<ReleaseGroup> {}
+impl CellCards for NoCards {}
+
+/// The cards of a ledger cell that a read left out. A cell with these says how
+/// many pressings it found and holds no release.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NoCards;
+
 /// One provider's lookup of one value: a cell of the ledger.
 #[derive(Debug, Clone, PartialEq)]
-pub enum LookupView {
+pub enum LookupView<C: CellCards = Vec<ReleaseGroup>> {
     /// Not asked yet: the codes are still being read off the artwork.
     Queued,
     NotAsked {
@@ -34,9 +48,8 @@ pub enum LookupView {
     /// into.
     Found {
         count: u32,
-        /// The cards themselves; `None` where the read that built the view
-        /// left them out, which says nothing of whether the cell has any.
-        groups: Option<Vec<ReleaseGroup>>,
+        /// The cards themselves, or [`NoCards`] where the read left them out.
+        groups: C,
     },
     NoMatch,
     Failed {
@@ -45,26 +58,26 @@ pub enum LookupView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ProviderCell {
+pub struct ProviderCell<C: CellCards = Vec<ReleaseGroup>> {
     pub source: LookupCatalog,
-    pub lookup: LookupView,
+    pub lookup: LookupView<C>,
 }
 
 /// One value extraction found, as a row of the ledger.
 #[derive(Debug, Clone, PartialEq)]
-pub struct SignalValueRow {
+pub struct SignalValueRow<C: CellCards = Vec<ReleaseGroup>> {
     pub value: String,
     /// Whether the person left the value out: a barcode they unchecked, a
     /// catalog number they struck out.
     pub excluded: bool,
     /// One per provider in the run, in the run's provider order.
-    pub cells: Vec<ProviderCell>,
+    pub cells: Vec<ProviderCell<C>>,
 }
 
 /// The disc IDs, read off the LOGs and CUEs and each looked up on
 /// [`LookupCatalog::DISC_ID`] alone, so each has one lookup and no cells.
 #[derive(Debug, Clone, PartialEq)]
-pub enum DiscIdStepView {
+pub enum DiscIdStepView<C: CellCards = Vec<ReleaseGroup>> {
     /// Extraction has not reported yet.
     Reading,
     /// No LOG or CUE to read one off.
@@ -72,27 +85,27 @@ pub enum DiscIdStepView {
     /// The CUE lays out audio at a sample rate no CD has, so it was not read.
     NotCdAudio,
     /// One row per disc ID, in the order they were read.
-    Read { discs: Vec<DiscIdRow> },
+    Read { discs: Vec<DiscIdRow<C>> },
 }
 
 /// One disc ID and its lookup.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DiscIdRow {
+pub struct DiscIdRow<C: CellCards = Vec<ReleaseGroup>> {
     pub disc_id: String,
-    pub lookup: LookupView,
+    pub lookup: LookupView<C>,
 }
 
 /// The barcodes, read off the artwork and the CUE sheets, each asked of every
 /// provider.
 #[derive(Debug, Clone, PartialEq)]
-pub enum BarcodeStepView {
+pub enum BarcodeStepView<C: CellCards = Vec<ReleaseGroup>> {
     /// No barcode source at all.
     Absent,
     /// There was a source and it held no code.
     NoCodes,
     /// One row per code, in the order first seen. While `scanning`, more rows
     /// may come and every cell is queued.
-    Rows { scanning: bool, rows: Vec<SignalValueRow> },
+    Rows { scanning: bool, rows: Vec<SignalValueRow<C>> },
 }
 
 /// A catalog number the folder's text offers that is not in effect: neither
@@ -106,7 +119,7 @@ pub struct CatalogCandidateView {
 /// The catalog numbers: the ones in effect, each searched on every catalog,
 /// and the rest offered.
 #[derive(Debug, Clone, PartialEq)]
-pub enum CatalogStepView {
+pub enum CatalogStepView<C: CellCards = Vec<ReleaseGroup>> {
     /// Extraction found no catalog number to offer, none is in effect, and
     /// extraction is not still looking.
     NoneFound,
@@ -117,7 +130,7 @@ pub enum CatalogStepView {
         /// the ones a found release carries that the folder states, in the
         /// order found — each with its search; then the numbers the person
         /// struck out, left out and asked of nobody.
-        rows: Vec<SignalValueRow>,
+        rows: Vec<SignalValueRow<C>>,
         /// The numbers the text offers that are none of those.
         candidates: Vec<CatalogCandidateView>,
         /// How many `candidates` there are.
@@ -128,7 +141,7 @@ pub enum CatalogStepView {
 /// The ISRCs the audio's tags carry, looked up together on
 /// [`LookupCatalog::ISRC`] alone, so the step has one lookup and no cells.
 #[derive(Debug, Clone, PartialEq)]
-pub enum IsrcStepView {
+pub enum IsrcStepView<C: CellCards = Vec<ReleaseGroup>> {
     /// Extraction has not reported yet.
     Reading,
     /// No audio file's tags carry one.
@@ -141,14 +154,14 @@ pub enum IsrcStepView {
         more_count: u32,
         /// Every code, each once, in the files' order.
         isrcs: Vec<String>,
-        lookup: LookupView,
+        lookup: LookupView<C>,
     },
 }
 
 /// The title search, asked of every provider when the identifiers name
 /// nothing.
 #[derive(Debug, Clone, PartialEq)]
-pub enum SearchStepView {
+pub enum SearchStepView<C: CellCards = Vec<ReleaseGroup>> {
     /// No search goes out: the identifiers answered, or the draft has no
     /// title to search by.
     NotNeeded,
@@ -158,24 +171,24 @@ pub enum SearchStepView {
         album: String,
         /// Blank where the draft names no album artist.
         artist: String,
-        cells: Vec<ProviderCell>,
+        cells: Vec<ProviderCell<C>>,
     },
 }
 
 /// The run as a ledger: the three identifiers, the ISRCs and the title
 /// search.
 #[derive(Debug, Clone, PartialEq)]
-pub struct IdentifyRunView {
+pub struct IdentifyRunView<C: CellCards = Vec<ReleaseGroup>> {
     /// The providers the run asks, in cell order.
     pub providers: Vec<LookupCatalog>,
-    pub disc_id: DiscIdStepView,
-    pub barcode: BarcodeStepView,
-    pub catalog: CatalogStepView,
-    pub isrc: IsrcStepView,
-    pub search: SearchStepView,
+    pub disc_id: DiscIdStepView<C>,
+    pub barcode: BarcodeStepView<C>,
+    pub catalog: CatalogStepView<C>,
+    pub isrc: IsrcStepView<C>,
+    pub search: SearchStepView<C>,
 }
 
-impl IdentifyRunView {
+impl<C: CellCards> IdentifyRunView<C> {
     /// Whether the artwork is still being read, so more barcodes or catalog
     /// numbers may come.
     pub fn reading_artwork(&self) -> bool {
@@ -194,12 +207,12 @@ impl IdentifyRunView {
 /// `narrowed_out_count` is how many rows the agreement check set aside across
 /// every card, which a surface's "more" disclosure counts.
 #[derive(Debug, Clone, PartialEq)]
-pub enum IdentifyStateView {
+pub enum IdentifyStateView<C: CellCards = Vec<ReleaseGroup>> {
     Idle,
 
     /// Lookups in flight, with what the answers so far combine to.
     Triangulating {
-        run: IdentifyRunView,
+        run: IdentifyRunView<C>,
         groups: Vec<ReleaseGroup>,
         agreements: Vec<(String, RowAgreements)>,
         narrowed_out_count: u32,
@@ -207,7 +220,7 @@ pub enum IdentifyStateView {
 
     /// The matches, one card per release group.
     Found {
-        run: Option<IdentifyRunView>,
+        run: Option<IdentifyRunView<C>>,
         groups: Vec<ReleaseGroup>,
         track_count: u32,
         /// Each row's badges, keyed by release id.
@@ -222,13 +235,13 @@ pub enum IdentifyStateView {
     },
 
     NotFoundAnywhere {
-        run: Option<IdentifyRunView>,
+        run: Option<IdentifyRunView<C>>,
     },
 
     /// Nothing was looked up, so a surface offers manual search.
     ManualOnly {
         track_count: u32,
-        run: Option<IdentifyRunView>,
+        run: Option<IdentifyRunView<C>>,
     },
 
     /// bae broke on its own side and the run ended there, with why.
@@ -238,7 +251,7 @@ pub enum IdentifyStateView {
 
     /// A lookup failed, with whatever the lookups that answered combine to.
     Failed {
-        run: Option<IdentifyRunView>,
+        run: Option<IdentifyRunView<C>>,
         /// The failures no cell of `run` shows, for a surface to say in lines
         /// of their own: those of the lookups the ledger has no cell for — an
         /// offered row's pressing, the fetches applying the release the run

@@ -529,7 +529,7 @@ async fn a_found_verdict_names_what_holds_its_pick_back() {
                 disc_id: "disc-1".to_string(),
                 lookup: bae_identify::LookupView::Found {
                     count: 1,
-                    groups: Some(bae_identify::release_group::group_results(
+                    groups: (bae_identify::release_group::group_results(
                         bae_identify::release_group::unranked(vec![longer.clone()]),
                         None,
                     )),

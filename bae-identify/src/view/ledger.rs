@@ -305,29 +305,23 @@ impl LookupView {
         let groups = group_results(crate::release_group::unranked(results.clone()), None);
         LookupView::Found {
             count: groups.iter().map(|group| group.pressings().count() as u32).sum(),
-            groups: Some(groups),
+            groups,
         }
     }
 
     /// The releases a cell that found some lists, card by card and row by
     /// row: the order [`Self::answered`] lays them out in, which it lays out
-    /// again as they stand. Empty for any other cell; `None` for a cell that
-    /// found releases whose cards the read that built the view left out, which
-    /// says nothing of what it found.
-    pub fn releases(&self) -> Option<Vec<&MetadataResult>> {
-        let groups = match self {
-            LookupView::Found { groups: Some(groups), .. } => groups,
-            LookupView::Found { groups: None, .. } => return None,
-            _ => return Some(Vec::new()),
+    /// again as they stand. Empty for any other cell.
+    pub fn releases(&self) -> Vec<&MetadataResult> {
+        let LookupView::Found { groups, .. } = self else {
+            return Vec::new();
         };
-        Some(
-            groups
-                .iter()
-                .flat_map(|group| &group.sections)
-                .flat_map(|section| section.pressings.iter().chain(&section.narrowed_out))
-                .flat_map(|pressing| &pressing.releases)
-                .collect(),
-        )
+        groups
+            .iter()
+            .flat_map(|group| &group.sections)
+            .flat_map(|section| section.pressings.iter().chain(&section.narrowed_out))
+            .flat_map(|pressing| &pressing.releases)
+            .collect()
     }
 }
 
@@ -339,13 +333,7 @@ impl IdentifyRunView {
         let DiscIdStepView::Read { discs } = &self.disc_id else {
             return HashSet::new();
         };
-        discs
-            .iter()
-            .flat_map(|disc| {
-                disc.lookup.releases().expect("a ledger the agreement reads holds its cells' cards")
-            })
-            .map(MetadataResult::release)
-            .collect()
+        discs.iter().flat_map(|disc| disc.lookup.releases()).map(MetadataResult::release).collect()
     }
 
     /// Every lookup's cell, clue by clue, row by row and cell by cell.
@@ -411,7 +399,6 @@ impl IdentifyRunView {
         for lookup in self.lookups_mut() {
             let releases: Vec<MetadataResult> = lookup
                 .releases()
-                .expect("a ledger a run re-reads holds its cells' cards")
                 .into_iter()
                 .map(|release| {
                     (*reads

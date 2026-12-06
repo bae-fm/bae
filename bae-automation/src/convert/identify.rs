@@ -20,7 +20,7 @@ mirror_enum! {
         Queued,
         NotAsked { reason: (AutomationNotAskedReason) },
         LookingUp,
-        Found { count, groups: (opt each AutomationReleaseGroup) },
+        Found { count, groups: (each AutomationReleaseGroup) },
         NoMatch,
         Failed { failure: (AutomationLookupFailure) },
     },

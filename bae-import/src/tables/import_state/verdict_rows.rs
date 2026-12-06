@@ -11,7 +11,9 @@
 //! the releases its answers so far combine to, then the answer it reached.
 //! Its table is `verdict_rows.sql`, which every device's library holds.
 
-use super::ledger_rows::{delete_ledger, step_columns, store_ledger, MatchPositions, StoredLedger};
+use super::ledger_rows::{
+    delete_ledger, step_columns, store_ledger, MatchPositions, StoredCells, StoredLedger,
+};
 use super::match_rows::{store_match, Listing, MatchOwner, StoredMatches, Written};
 use super::verdict_failure_rows::{failures_of, store_failures};
 use super::verdict_layout::{verdict_text_on, VerdictLayout};
@@ -19,8 +21,8 @@ use super::*;
 use bae_catalogs::search::MetadataResult;
 use bae_catalogs::InternalFailure;
 use bae_identify::{
-    Declined, Findings, FolderCheck, IdentifyFailure, IdentifyRunView, LookupView, MediumConflict,
-    NamedNote, RunOutcome, TerminalVerdict,
+    Declined, Findings, FolderCheck, IdentifyFailure, IdentifyRunView, MediumConflict, NamedNote,
+    RunOutcome, TerminalVerdict,
 };
 use bae_store::WriteStatements as _;
 
@@ -427,10 +429,11 @@ fn store_matches<'a>(
             (result, Written::NarrowedOut(layout.placed(matches.len() + index)))
         }))
         .collect();
-    for listed in
-        outcome.ledger().into_iter().flat_map(IdentifyRunView::lookups).flat_map(|lookup| {
-            lookup.releases().expect("a ledger a verdict writes holds its cells' cards")
-        })
+    for listed in outcome
+        .ledger()
+        .into_iter()
+        .flat_map(IdentifyRunView::lookups)
+        .flat_map(|lookup| lookup.releases())
     {
         let held = written.iter().any(|(result, _)| {
             result.source == listed.source && result.release_id == listed.release_id
@@ -502,10 +505,10 @@ pub(super) fn identification_of(
 /// Rebuild how a verdict row's owner stands — a run in flight, or the
 /// verdict a run reached — from its row, the matches and the ledger; and
 /// whether the person kept their own draft over it.
-pub(super) fn outcome_of(
+pub(super) fn outcome_of<C: StoredCells>(
     row: VerdictRow,
     found: StoredMatches,
-) -> Result<(RunOutcome, bool), DbError> {
+) -> Result<(RunOutcome<C>, bool), DbError> {
     let VerdictRow {
         content_hash,
         kind,
@@ -533,7 +536,7 @@ pub(super) fn outcome_of(
             stray,
         ));
     }
-    let ledger = ledger.ledger(&content_hash)?;
+    let ledger = ledger.ledger::<C>(&content_hash)?;
     let count_of = || {
         track_count
             .ok_or_else(|| {

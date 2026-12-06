@@ -3,8 +3,8 @@
 //! whose chips found releases.
 
 use super::{
-    BarcodeStepView, CatalogStepView, DiscIdRow, DiscIdStepView, IdentifyRunView, IsrcStepView,
-    LookupView, ProviderCell, SearchStepView, SignalValueRow,
+    BarcodeStepView, CatalogStepView, CellCards, DiscIdRow, DiscIdStepView, IdentifyRunView,
+    IsrcStepView, LookupView, ProviderCell, SearchStepView, SignalValueRow,
 };
 use crate::NotAskedReason;
 use bae_catalogs::LookupFailure;
@@ -53,8 +53,8 @@ impl ChipState {
     /// reason, found where a lookup found releases, on otherwise. Its
     /// trailing words are the first failure, else a lookup still out; a value
     /// left out is asked of nobody, so it has none.
-    pub fn of(left_out: bool, lookups: &[&LookupView]) -> Self {
-        let left_out_lookup = |lookup: &&LookupView| {
+    pub fn of<C: CellCards>(left_out: bool, lookups: &[&LookupView<C>]) -> Self {
+        let left_out_lookup = |lookup: &&LookupView<C>| {
             matches!(lookup, LookupView::NotAsked { reason: NotAskedReason::LeftOut })
         };
         if left_out || lookups.iter().any(left_out_lookup) {
@@ -82,25 +82,25 @@ impl ChipState {
     }
 
     /// The chip of lookups that are one cell per provider.
-    pub fn of_cells(left_out: bool, cells: &[ProviderCell]) -> Self {
-        let lookups: Vec<&LookupView> = cells.iter().map(|cell| &cell.lookup).collect();
+    pub fn of_cells<C: CellCards>(left_out: bool, cells: &[ProviderCell<C>]) -> Self {
+        let lookups: Vec<&LookupView<C>> = cells.iter().map(|cell| &cell.lookup).collect();
         Self::of(left_out, &lookups)
     }
 }
 
-impl DiscIdRow {
+impl<C: CellCards> DiscIdRow<C> {
     pub fn chip(&self) -> ChipState {
         ChipState::of(false, &[&self.lookup])
     }
 }
 
-impl SignalValueRow {
+impl<C: CellCards> SignalValueRow<C> {
     pub fn chip(&self) -> ChipState {
         ChipState::of_cells(self.excluded, &self.cells)
     }
 }
 
-impl IsrcStepView {
+impl<C: CellCards> IsrcStepView<C> {
     /// The ISRC chip; `None` while the codes are being read or the tags carry
     /// none.
     pub fn chip(&self) -> Option<ChipState> {
@@ -111,7 +111,7 @@ impl IsrcStepView {
     }
 }
 
-impl SearchStepView {
+impl<C: CellCards> SearchStepView<C> {
     /// The title search's chip; `None` while no search has gone out.
     pub fn chip(&self) -> Option<ChipState> {
         match self {
@@ -121,7 +121,7 @@ impl SearchStepView {
     }
 }
 
-impl IdentifyRunView {
+impl<C: CellCards> IdentifyRunView<C> {
     /// The kinds whose chips found releases, in the band's order: they head
     /// the pressing table's columns.
     pub fn found_kinds(&self) -> Vec<IdentifierKind> {

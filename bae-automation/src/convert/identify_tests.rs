@@ -95,7 +95,7 @@ fn disc_id_ledger(found: &[bae_catalogs::search::MetadataResult]) -> bae_identif
                 disc_id: "disc-1".to_string(),
                 lookup: LookupView::Found {
                     count: found.len() as u32,
-                    groups: Some(group_results(unranked(found.to_vec()), None)),
+                    groups: group_results(unranked(found.to_vec()), None),
                 },
             }],
         },

@@ -1,4 +1,5 @@
 use super::super::*;
+use bae_identify::CellCards;
 
 impl BridgeMetadataResult {
     pub(crate) fn from_core(r: bae_catalogs::search::MetadataResult) -> Self {
@@ -125,8 +126,8 @@ mirror_enum! {
 
 impl BridgeLookupState {
     /// A cell's state, which shows how many pressings the lookup named and
-    /// none of their cards.
-    fn from_core(view: bae_identify::LookupView) -> Self {
+    /// none of their cards, whichever the view carries.
+    fn from_core<C: CellCards>(view: bae_identify::LookupView<C>) -> Self {
         use bae_identify::LookupView;
         match view {
             LookupView::Queued => Self::Queued,
@@ -168,7 +169,7 @@ mirror_enum! {
 }
 
 impl BridgeDiscIdRow {
-    fn from_core(row: bae_identify::DiscIdRow) -> Self {
+    fn from_core<C: CellCards>(row: bae_identify::DiscIdRow<C>) -> Self {
         let chip = BridgeChipState::from_core(row.chip());
         let bae_identify::DiscIdRow { disc_id, lookup } = row;
         Self { disc_id, lookup: BridgeLookupState::from_core(lookup), chip }
@@ -176,7 +177,7 @@ impl BridgeDiscIdRow {
 }
 
 impl BridgeSignalValueRow {
-    fn from_core(row: bae_identify::SignalValueRow) -> Self {
+    fn from_core<C: CellCards>(row: bae_identify::SignalValueRow<C>) -> Self {
         let chip = BridgeChipState::from_core(row.chip());
         let bae_identify::SignalValueRow { value, excluded, cells: _ } = row;
         Self { value, excluded, chip }
@@ -186,7 +187,7 @@ impl BridgeSignalValueRow {
 impl BridgeDiscIdStep {
     /// Not a copy: an unread sheet crosses with the rate of the audio it was
     /// run over, which is what says why it was not read.
-    fn from_core(step: bae_identify::DiscIdStepView, rate: Option<u32>) -> Self {
+    fn from_core<C: CellCards>(step: bae_identify::DiscIdStepView<C>, rate: Option<u32>) -> Self {
         use bae_identify::DiscIdStepView;
         match step {
             DiscIdStepView::Reading => Self::Reading,
@@ -202,7 +203,7 @@ impl BridgeDiscIdStep {
 impl BridgeBarcodeStep {
     /// Not a copy: `scanning` crosses once for the run, as
     /// `BridgeIdentifyRun::reading_artwork`.
-    fn from_core(step: bae_identify::BarcodeStepView) -> Self {
+    fn from_core<C: CellCards>(step: bae_identify::BarcodeStepView<C>) -> Self {
         use bae_identify::BarcodeStepView;
         match step {
             BarcodeStepView::Absent => Self::Absent,
@@ -223,7 +224,7 @@ mirror_struct! {
 impl BridgeCatalogStep {
     /// Not a copy: `scanning` crosses once for the run, as
     /// `BridgeIdentifyRun::reading_artwork`.
-    fn from_core(step: bae_identify::CatalogStepView) -> Self {
+    fn from_core<C: CellCards>(step: bae_identify::CatalogStepView<C>) -> Self {
         use bae_identify::CatalogStepView;
         match step {
             CatalogStepView::NoneFound => Self::NoneFound,
@@ -242,7 +243,7 @@ impl BridgeCatalogStep {
 }
 
 impl BridgeSearchStep {
-    fn from_core(step: bae_identify::SearchStepView) -> Self {
+    fn from_core<C: CellCards>(step: bae_identify::SearchStepView<C>) -> Self {
         use bae_identify::SearchStepView;
         let chip = step.chip().map(BridgeChipState::from_core);
         match step {
@@ -258,7 +259,7 @@ impl BridgeSearchStep {
 }
 
 impl BridgeIsrcStep {
-    fn from_core(step: bae_identify::IsrcStepView) -> Self {
+    fn from_core<C: CellCards>(step: bae_identify::IsrcStepView<C>) -> Self {
         use bae_identify::IsrcStepView;
         let chip = step.chip().map(BridgeChipState::from_core);
         match step {
@@ -278,7 +279,7 @@ impl BridgeIsrcStep {
 impl BridgeIdentifyRun {
     /// The ledger, with the rate of the audio the run was over for its
     /// disc-ID step.
-    fn from_core(run: bae_identify::IdentifyRunView, rate: Option<u32>) -> Self {
+    fn from_core<C: CellCards>(run: bae_identify::IdentifyRunView<C>, rate: Option<u32>) -> Self {
         let reading_artwork = run.reading_artwork();
         let found_kinds =
             run.found_kinds().into_iter().map(BridgeIdentifierKind::from_core).collect();
@@ -485,7 +486,10 @@ impl BridgeAgreements {
 /// Mirror [`bae_identify::IdentifyStateView`] into the uniffi enum, a field
 /// copy per variant with the rate of the state's audio on its run.
 impl BridgeIdentifyState {
-    pub(crate) fn from_view(view: bae_identify::IdentifyStateView, rate: Option<u32>) -> Self {
+    pub(crate) fn from_view<C: CellCards>(
+        view: bae_identify::IdentifyStateView<C>,
+        rate: Option<u32>,
+    ) -> Self {
         use bae_identify::IdentifyStateView;
         match view {
             IdentifyStateView::Idle => BridgeIdentifyState::Idle,

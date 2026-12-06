@@ -4,20 +4,21 @@
 //! hold it, and every surface draws a run in flight from them, beside the
 //! text it judges its rows against.
 
-use super::{run_view, IdentifyRunView, IdentifyStateView, VerdictCards};
+use super::{run_view, CellCards, IdentifyRunView, IdentifyStateView, VerdictCards};
 use crate::combine::{combine_results, Findings, LookupAnswers};
+use crate::release_group::ReleaseGroup;
 use crate::signals::Signals;
 use crate::state::{IdentifyState, PressingLookup};
 use crate::TerminalVerdict;
 
 /// How a run stands, as its rows hold it.
 #[derive(Debug, Clone, PartialEq)]
-pub enum RunOutcome {
+pub enum RunOutcome<C: CellCards = Vec<ReleaseGroup>> {
     /// Lookups in flight.
     Running {
         /// The ledger as it stands, each release in its cells as the
         /// answers so far return it, which is the copy `findings` holds.
-        ledger: IdentifyRunView,
+        ledger: IdentifyRunView<C>,
         /// What the answers so far combine to, the way the settle combines
         /// them.
         findings: Findings,
@@ -25,7 +26,7 @@ pub enum RunOutcome {
         track_count: u32,
     },
     /// The answer the run reached.
-    Answered(TerminalVerdict),
+    Answered(TerminalVerdict<C>),
 }
 
 impl RunOutcome {
@@ -56,14 +57,16 @@ impl RunOutcome {
             )),
         }
     }
+}
 
+impl<C: CellCards> RunOutcome<C> {
     /// Whether the run has reached its answer.
     pub fn is_answered(&self) -> bool {
         matches!(self, Self::Answered(_))
     }
 
     /// The ledger the run shows: as it stands, or as it recorded it.
-    pub fn ledger(&self) -> Option<&IdentifyRunView> {
+    pub fn ledger(&self) -> Option<&IdentifyRunView<C>> {
         match self {
             Self::Running { ledger, .. } => Some(ledger),
             Self::Answered(verdict) => verdict.ledger(),
@@ -74,27 +77,27 @@ impl RunOutcome {
 /// What a run published: how it stands, the signals it last read (none
 /// before extraction has reported), and the cards its rows stored.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PublishedRun {
-    pub outcome: RunOutcome,
+pub struct PublishedRun<C: CellCards = Vec<ReleaseGroup>> {
+    pub outcome: RunOutcome<C>,
     pub signals: Option<Signals>,
     pub cards: VerdictCards,
 }
 
-impl PublishedRun {
+impl<C: CellCards> PublishedRun<C> {
     /// The sample rate that rules a CD out, read off the run's signals.
     pub fn rate_ruling_out_cd(&self) -> Option<u32> {
         self.signals.as_ref().and_then(|signals| signals.origin.not_cd_rate)
     }
 
     /// The run as every surface draws it.
-    pub fn view(&self) -> IdentifyStateView {
+    pub fn view(&self) -> IdentifyStateView<C> {
         IdentifyStateView::of(self.outcome.clone(), self.cards.clone())
     }
 }
 
-impl IdentifyStateView {
+impl<C: CellCards> IdentifyStateView<C> {
     /// `outcome` as a surface renders it, its cards as its rows stored them.
-    pub fn of(outcome: RunOutcome, cards: VerdictCards) -> Self {
+    pub fn of(outcome: RunOutcome<C>, cards: VerdictCards) -> Self {
         match outcome {
             RunOutcome::Running { ledger, findings: _, track_count: _ } => {
                 IdentifyStateView::Triangulating {

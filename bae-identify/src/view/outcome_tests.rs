@@ -11,7 +11,7 @@ const DG: LookupCatalog = LookupCatalog::Discogs;
 /// that.
 #[test]
 fn a_found_view_states_what_its_cards_stored_without_judging_its_findings() {
-    let verdict = TerminalVerdict::Found {
+    let verdict: TerminalVerdict = TerminalVerdict::Found {
         findings: Findings {
             matches: vec![MetadataResult {
                 source_tracks: Some(bae_catalogs::search::SourceTracks::Listed { count: 13 }),

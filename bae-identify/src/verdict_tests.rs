@@ -416,7 +416,7 @@ fn a_later_failure_keeps_the_findings_and_joins_earlier_failures() {
 /// A stored failure names every release its findings hold.
 #[test]
 fn a_failure_names_the_releases_its_findings_hold() {
-    let verdict = TerminalVerdict::Failed {
+    let verdict: TerminalVerdict = TerminalVerdict::Failed {
         failures: vec![IdentifyFailure::DiscId(bae_catalogs::LookupFailure::Network)],
         findings: one_disc_id_match(),
         track_count: 11,

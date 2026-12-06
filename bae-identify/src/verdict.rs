@@ -36,7 +36,8 @@
 
 use super::combine::{Findings, NarrowedOut};
 use super::state::IdentifyState;
-use super::view::IdentifyRunView;
+use super::view::{CellCards, IdentifyRunView};
+use crate::release_group::ReleaseGroup;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
 use bae_catalogs::{InternalFailure, LookupFailure};
 
@@ -80,19 +81,19 @@ pub enum IdentifyFailure {
 /// extraction handed nothing to lay out, and for a verdict whose stored row
 /// records none.
 #[derive(Debug, Clone, PartialEq)]
-pub enum TerminalVerdict {
+pub enum TerminalVerdict<C: CellCards = Vec<ReleaseGroup>> {
     /// One or more results — what `combine` produced, and what the sidebar and
     /// the auto-import check both work from directly.
-    Found { findings: Findings, track_count: u32, ledger: Option<IdentifyRunView> },
+    Found { findings: Findings, track_count: u32, ledger: Option<IdentifyRunView<C>> },
     /// Both signals ran and settled on zero results. Distinct from a transport
     /// failure — nothing about this candidate's row goes unwritten; "we looked
     /// everywhere and there is nothing" is itself the answer.
-    NotFoundAnywhere { ledger: Option<IdentifyRunView> },
+    NotFoundAnywhere { ledger: Option<IdentifyRunView<C>> },
     /// Nothing to look up at all: no disc-ID artifact and no barcode source.
     /// Distinct from `NotFoundAnywhere` — there, signals ran and matched
     /// nothing; here, none ran, so a reader offers manual search rather than
     /// claiming a lookup that never happened.
-    ManualOnly { track_count: u32, ledger: Option<IdentifyRunView> },
+    ManualOnly { track_count: u32, ledger: Option<IdentifyRunView<C>> },
     /// At least one lookup failed, so what the others found must not be
     /// classified as a complete answer. `findings` is what they found — empty
     /// when nothing that answered returned anything.
@@ -100,14 +101,14 @@ pub enum TerminalVerdict {
         failures: Vec<IdentifyFailure>,
         findings: Findings,
         track_count: u32,
-        ledger: Option<IdentifyRunView>,
+        ledger: Option<IdentifyRunView<C>>,
     },
     /// bae broke on its own side and the run ended there: nothing it found
     /// stands, and no ledger was recorded.
     Error { failure: InternalFailure },
 }
 
-impl TerminalVerdict {
+impl<C: CellCards> TerminalVerdict<C> {
     /// The result a release a person chose stores: that release, matched by no
     /// signal and no run.
     pub fn of_pick(result: MetadataResult, track_count: u32) -> Self {
@@ -197,7 +198,7 @@ impl TryFrom<IdentifyState> for TerminalVerdict {
     }
 }
 
-impl TerminalVerdict {
+impl<C: CellCards> TerminalVerdict<C> {
     /// Every release this verdict names — what a resumer checks live library
     /// status for before standing the state back up. The narrowed-out
     /// releases are named too: a surface offers them beside the matches, so
@@ -210,7 +211,7 @@ impl TerminalVerdict {
     /// The ledger the run showed, as it recorded it. `None` for a run
     /// extraction handed nothing to lay out, and for a verdict whose stored
     /// row records none.
-    pub fn ledger(&self) -> Option<&IdentifyRunView> {
+    pub fn ledger(&self) -> Option<&IdentifyRunView<C>> {
         match self {
             Self::Found { ledger, .. }
             | Self::NotFoundAnywhere { ledger }
