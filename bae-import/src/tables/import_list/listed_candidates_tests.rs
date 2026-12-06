@@ -73,6 +73,37 @@ fn two_album_verdict(first: &str, second: &str) -> bae_identify::TerminalVerdict
     bae_identify::TerminalVerdict::Found { findings, track_count, ledger }
 }
 
+/// `verdict` with its first release's cover at `url`.
+fn with_cover(
+    mut verdict: bae_identify::TerminalVerdict,
+    url: &str,
+) -> bae_identify::TerminalVerdict {
+    let bae_identify::TerminalVerdict::Found { findings, .. } = &mut verdict else {
+        unreachable!("a found verdict");
+    };
+    findings.matches[0].cover_art = Some(bae_catalogs::remote_image::RemoteCover {
+        image: bae_catalogs::remote_image::RemoteImageSet::original(url.to_string()),
+        label: bae_catalogs::remote_image::CoverLabel::Lead { release_group: false },
+        source: bae_catalogs::catalog::Catalog::MusicBrainz,
+        standing: bae_catalogs::remote_image::CoverStanding::Stated,
+    });
+    verdict
+}
+
+/// The cover url of each card of a listed folder's stored verdict.
+fn stored_covers(listed: &ListedCandidate) -> Vec<String> {
+    let ListedCandidate::Folder(folder) = listed else {
+        panic!("a folder was listed");
+    };
+    let IdentifyStateView::Found { groups, .. } = &folder.resumed_identify_state else {
+        return Vec::new();
+    };
+    groups
+        .iter()
+        .filter_map(|group| group.cover_art.as_ref().map(|cover| cover.image.url.clone()))
+        .collect()
+}
+
 /// The ids of the cards of a listed folder's stored verdict, with the release
 /// each card's rows lead with.
 fn stored_cards(listed: &ListedCandidate) -> Vec<Vec<String>> {
@@ -95,8 +126,18 @@ async fn each_candidate_reads_the_cards_of_its_own_verdict() {
     let lib = Library::new().await;
     lib.run(lib.scan("Two") + lib.scan("One") + lib.scan("None")).await;
     let (two, one, none) = (lib.candidate("Two"), lib.candidate("One"), lib.candidate("None"));
-    store_verdict(&lib.db, &two, two_album_verdict("two-a", "two-b")).await;
-    store_verdict(&lib.db, &one, verdict("one-a", None)).await;
+    store_verdict(
+        &lib.db,
+        &two,
+        with_cover(two_album_verdict("two-a", "two-b"), "https://example.invalid/two.jpg"),
+    )
+    .await;
+    store_verdict(
+        &lib.db,
+        &one,
+        with_cover(verdict("one-a", None), "https://example.invalid/one.jpg"),
+    )
+    .await;
 
     let listed = lib.tables().load_listed_candidates().await.unwrap();
 
@@ -111,4 +152,10 @@ async fn each_candidate_reads_the_cards_of_its_own_verdict() {
     leads.sort();
     assert_eq!(leads, ["two-a", "two-b"]);
     assert_eq!(cards(&two).len(), 2, "its two albums are two cards");
+    let covers = |candidate: &FolderCandidate| {
+        let found = listed.iter().find(|listed| listed_key(listed).0 == candidate.key());
+        stored_covers(found.expect("the candidate is listed"))
+    };
+    assert_eq!(covers(&one), ["https://example.invalid/one.jpg"]);
+    assert_eq!(covers(&two), ["https://example.invalid/two.jpg"]);
 }

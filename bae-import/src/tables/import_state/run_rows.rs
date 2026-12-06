@@ -188,16 +188,13 @@ pub(crate) fn runtimes_of(
     super::runs_by_key(rows, |(runtime, _)| runtime.runtime_key.clone())
         .into_iter()
         .map(|(_, run)| {
-            let mut runtime = None;
-            let mut cards = Vec::new();
-            for (row, card) in run {
-                cards.extend(card);
-                runtime.get_or_insert(row);
-            }
-            runtime_of(
-                runtime.expect("a run of rows holds a row"),
-                super::key_verdicts_of(cards)?.run,
-            )
+            let (runtime, cards) = super::first_with_cards(
+                run.into_iter(),
+                |(_, card): &mut (RuntimeRows, Option<super::card_fragments::KeyOwnerCards>)| {
+                    card.take()
+                },
+            );
+            runtime_of(runtime.0, super::key_verdicts_of(cards)?.run)
         })
         .collect()
 }

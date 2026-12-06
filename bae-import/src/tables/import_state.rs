@@ -85,7 +85,7 @@ mod verdict_layout;
 mod verdict_rows;
 
 pub(super) use candidate_rows::{CandidateRows, OneCandidate};
-pub(crate) use cards_read::{key_verdicts_of, runs_by_key, KeyVerdicts};
+pub(crate) use cards_read::{first_with_cards, key_verdicts_of, runs_by_key, KeyVerdicts};
 pub(super) use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
 };

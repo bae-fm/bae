@@ -377,13 +377,10 @@ fn folder_of(
 /// The listed candidate that the rows of one key of the list's read hold,
 /// which repeat the candidate's columns beside each card row of its verdicts.
 fn listed_of(rows: Vec<ListedCandidateRows>) -> Result<ListedCandidate, crate::ImportError> {
-    let mut owner_cards = Vec::new();
-    let mut first = None;
-    for mut row in rows {
-        owner_cards.extend(row.owner_cards.take());
-        first.get_or_insert(row);
-    }
-    let row = first.expect("a run of rows holds a row");
+    let (row, owner_cards) =
+        import_state::first_with_cards(rows, |row: &mut ListedCandidateRows| {
+            row.owner_cards.take()
+        });
     let key = row.listed_candidate_key;
     if row.listed_item == "invalid" {
         let document = row.invalid_row.ok_or_else(|| {

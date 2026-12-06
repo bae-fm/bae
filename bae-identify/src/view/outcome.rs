@@ -77,20 +77,20 @@ impl<C: CellCards> RunOutcome<C> {
 /// What a run published: how it stands, the signals it last read (none
 /// before extraction has reported), and the cards its rows stored.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PublishedRun<C: CellCards = Vec<ReleaseGroup>> {
-    pub outcome: RunOutcome<C>,
+pub struct PublishedRun {
+    pub outcome: RunOutcome,
     pub signals: Option<Signals>,
     pub cards: VerdictCards,
 }
 
-impl<C: CellCards> PublishedRun<C> {
+impl PublishedRun {
     /// The sample rate that rules a CD out, read off the run's signals.
     pub fn rate_ruling_out_cd(&self) -> Option<u32> {
         self.signals.as_ref().and_then(|signals| signals.origin.not_cd_rate)
     }
 
     /// The run as every surface draws it.
-    pub fn view(&self) -> IdentifyStateView<C> {
+    pub fn view(&self) -> IdentifyStateView {
         IdentifyStateView::of(self.outcome.clone(), self.cards.clone())
     }
 }

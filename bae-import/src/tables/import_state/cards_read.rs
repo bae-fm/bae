@@ -234,6 +234,21 @@ pub(crate) fn key_verdicts_of(
     Ok(KeyVerdicts { stored: verdict(stored)?, run: verdict(run)? })
 }
 
+/// The first of `rows`, which one key's rows repeat, and the card rows each
+/// holds, gathered.
+pub(crate) fn first_with_cards<Row>(
+    rows: impl IntoIterator<Item = Row>,
+    mut take_cards: impl FnMut(&mut Row) -> Option<super::card_fragments::KeyOwnerCards>,
+) -> (Row, Vec<super::card_fragments::KeyOwnerCards>) {
+    let mut first = None;
+    let mut cards = Vec::new();
+    for mut row in rows {
+        cards.extend(take_cards(&mut row));
+        first.get_or_insert(row);
+    }
+    (first.expect("a run of rows holds a row"), cards)
+}
+
 /// `rows` in runs of consecutive rows with the same `key`.
 pub(crate) fn runs_by_key<Key: PartialEq, Row>(
     rows: Vec<Row>,

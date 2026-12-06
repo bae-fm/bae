@@ -102,7 +102,7 @@ coven::fragment!(
                     )) AS card_labels, (
                     SELECT rc.record
                         FROM records AS rc
-                    WHERE rc.ord = c.cover_ord
+                    WHERE rc.list = c.list AND rc.ord = c.cover_ord
                     ) AS card_cover, json(c.sources) AS card_sources, json(c.headings) AS card_headings,
                     c.year_min AS card_year_min, c.year_max AS card_year_max,
                     r.section AS section_number, r.kind AS row_kind, r.row_order AS row_order,
