@@ -267,30 +267,6 @@ coven::fragment!(
     JOIN import_candidate_pane_failure AS failure ON failure.content_hash = scan.content_hash
 "#);
 
-// The records each scanned candidate of `keys` claims for its draft, as a JSON
-// array; empty while the candidate has no current state.
-coven::fragment!(
-    ClaimedRecords with keys(candidate_key BLOB) {
-        claimed_key: crate::CandidateKey,
-        claimed_records: Option<String>
-    },
-    r#"
-    SELECT scan.candidate_key AS claimed_key, (
-            SELECT CASE WHEN owner.owner_key IS NOT NULL THEN (
-            SELECT json_group_array(json_object('catalog', claimed.catalog, 'kind',
-                claimed.kind, 'key', claimed.key, 'album', claimed.album) ORDER BY
-                claimed.position)
-            FROM import_candidate_claimed_record AS claimed
-                WHERE claimed.content_hash = scan.content_hash
-        ) ELSE '[]' END
-    ) AS claimed_records
-    FROM keys
-    JOIN @crate::tables::folder_scans::row_fragments::ScanContent AS scan
-        ON scan.candidate_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::current_owner::CurrentOwner(keys: (SELECT * FROM keys)) AS owner
-        ON owner.owner_key = scan.candidate_key
-"#);
-
 coven::fragment!(
     CoverChoice with keys(candidate_key BLOB) {
         cover_choice_key: crate::CandidateKey,
