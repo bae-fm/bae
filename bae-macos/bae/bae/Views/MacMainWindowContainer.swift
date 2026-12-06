@@ -91,12 +91,13 @@ struct MacMainWindowContainer: View {
                 }
             )
         }
-        for (index, builder) in uiStore.modalStack.enumerated() {
+        for (index, modal) in uiStore.modalStack.enumerated() {
             layers.append(
                 MacLayer(id: "modal \(index)") {
                     MacModal(
                         onDismiss: { uiStore.dismissModal() },
-                        sizedContent: builder
+                        size: modal.size,
+                        content: modal.content
                     )
                 }
             )

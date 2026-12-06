@@ -208,33 +208,33 @@ struct ReleaseEditorView: View {
         let uiStore = uiStore
         let session = session
         let lightboxLoad = coverLightboxLoad
-        uiStore.presentSizedModal { host in
-            CoverGalleryFrame(host: host) {
-                CoverSheetView(
-                    owner: .release(
-                        id: session.releaseId,
-                        open: releaseEditor.releaseGallery
-                    ),
-                    opensOn: focus,
-                    lightboxLoad: lightboxLoad,
-                    onFindRelease: {
-                        uiStore.dismissModal()
-                        openSearch(.search)
-                    },
-                    refreshCovers: {
-                        try await releaseEditor.refreshReleaseCovers(
-                            session.releaseId
-                        )
-                    },
-                    onSelect: { selection in
-                        try await releaseEditor.changeCover(
-                            session.releaseId,
-                            selection
-                        )
-                    },
-                    onDone: { uiStore.dismissModal() }
-                )
-            }
+        uiStore.presentSizedModal(
+            size: CoverGalleryFrame.modalSize(in:)
+        ) {
+            CoverSheetView(
+                owner: .release(
+                    id: session.releaseId,
+                    open: releaseEditor.releaseGallery
+                ),
+                opensOn: focus,
+                lightboxLoad: lightboxLoad,
+                onFindRelease: {
+                    uiStore.dismissModal()
+                    openSearch(.search)
+                },
+                refreshCovers: {
+                    try await releaseEditor.refreshReleaseCovers(
+                        session.releaseId
+                    )
+                },
+                onSelect: { selection in
+                    try await releaseEditor.changeCover(
+                        session.releaseId,
+                        selection
+                    )
+                },
+                onDone: { uiStore.dismissModal() }
+            )
         }
     }
 

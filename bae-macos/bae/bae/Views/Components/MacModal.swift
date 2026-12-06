@@ -2,34 +2,38 @@ import BaeKit
 import SwiftUI
 
 /// A scrim over the window with the content in the sheet face. A sheet that
-/// sizes itself to the window takes the window's size from `sizedContent`.
+/// sizes itself to the window gives `size`, its size for each window size: the
+/// modal's layout asks it at each size the window takes, so a resize of the
+/// window reaches no view of the sheet.
 struct MacModal<Content: View>: View {
     let onDismiss: () -> Void
-    private let content: (CGSize) -> Content
+    private let size: (@Sendable (CGSize) -> CGSize)?
+    private let content: () -> Content
     @FocusState
     private var focused: Bool
 
     init(
         onDismiss: @escaping () -> Void,
-        @ViewBuilder sizedContent: @escaping (CGSize) -> Content
-    ) {
-        self.onDismiss = onDismiss
-        content = sizedContent
-    }
-
-    init(
-        onDismiss: @escaping () -> Void,
+        size: (@Sendable (CGSize) -> CGSize)? = nil,
         @ViewBuilder content: @escaping () -> Content
     ) {
-        self.init(onDismiss: onDismiss) { _ in content() }
+        self.onDismiss = onDismiss
+        self.size = size
+        self.content = content
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                MacScrim()
-                    .onTapGesture { onDismiss() }
-                content(geometry.size)
+        ZStack {
+            MacScrim()
+                .onTapGesture { onDismiss() }
+            CenteredSheet(size: size) {
+                content()
+                    // A sheet that sizes itself fills the size its layout
+                    // gives it.
+                    .frame(
+                        maxWidth: size == nil ? nil : .infinity,
+                        maxHeight: size == nil ? nil : .infinity
+                    )
                     .sheetFace()
                     .focusable()
                     .focusEffectDisabled()
@@ -40,7 +44,39 @@ struct MacModal<Content: View>: View {
                     }
                     .onAppear { focused = true }
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Puts its one view at the middle of the space it has. A view that sizes
+/// itself to the window gets `size` of that space; any other gets the whole
+/// space as its proposal. It reads the window's size in the layout pass, where
+/// no view's body runs again.
+private struct CenteredSheet: Layout {
+    let size: (@Sendable (CGSize) -> CGSize)?
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let offered = size?(bounds.size) ?? bounds.size
+        for subview in subviews {
+            subview.place(
+                at: CGPoint(x: bounds.midX, y: bounds.midY),
+                anchor: .center,
+                proposal: ProposedViewSize(offered)
+            )
         }
     }
 }

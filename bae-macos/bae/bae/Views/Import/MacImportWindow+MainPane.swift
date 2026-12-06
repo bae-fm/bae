@@ -226,28 +226,28 @@ extension MacImportWindow {
         // because SwiftUI builds the modal's view again each time the window
         // updates.
         let lightboxLoad = LightboxImageLoad()
-        uiStore.presentSizedModal { host in
-            CoverGalleryFrame(host: host) {
-                CoverSheetView(
-                    owner: .candidate(
-                        key: key,
-                        open: { importer.coverGallery() }
-                    ),
-                    selectedCover: candidate.cover?.selection,
-                    lightboxLoad: lightboxLoad,
-                    onFindRelease: {
-                        uiStore.dismissModal()
-                        movePane(.findOnline, for: candidate)
-                    },
-                    refreshCovers: {
-                        try await releaseEditor.refreshCandidateCovers(key)
-                    },
-                    onSelect: { selection in
-                        try await importer.setCandidateCover(key, selection)
-                    },
-                    onDone: { uiStore.dismissModal() },
-                )
-            }
+        uiStore.presentSizedModal(
+            size: CoverGalleryFrame.modalSize(in:)
+        ) {
+            CoverSheetView(
+                owner: .candidate(
+                    key: key,
+                    open: { importer.coverGallery() }
+                ),
+                selectedCover: candidate.cover?.selection,
+                lightboxLoad: lightboxLoad,
+                onFindRelease: {
+                    uiStore.dismissModal()
+                    movePane(.findOnline, for: candidate)
+                },
+                refreshCovers: {
+                    try await releaseEditor.refreshCandidateCovers(key)
+                },
+                onSelect: { selection in
+                    try await importer.setCandidateCover(key, selection)
+                },
+                onDone: { uiStore.dismissModal() },
+            )
         }
     }
 

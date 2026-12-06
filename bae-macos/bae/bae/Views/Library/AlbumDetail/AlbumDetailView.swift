@@ -301,11 +301,12 @@ extension AlbumDetailView {
         Task {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
-                uiStore.presentSizedModal { host in
+                uiStore.presentSizedModal(
+                    size: ReleaseEditorSheet.modalSize(in:)
+                ) {
                     ReleaseEditorSheet(
                         releaseId: releaseId,
                         displayName: displayName,
-                        host: host,
                         opened: opened,
                         commands: releaseEditor.editCommands(),
                         onSaved: { albumId in

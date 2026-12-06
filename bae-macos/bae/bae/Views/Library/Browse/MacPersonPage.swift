@@ -188,7 +188,7 @@ struct MacPersonPage: View {
     /// Open the editor over the window.
     private func edit() {
         let personId = personId
-        uiStore.presentSizedModal { _ in
+        uiStore.presentModal {
             MacPersonEditor(
                 personId: personId,
                 onClose: { uiStore.dismissModal() }

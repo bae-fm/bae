@@ -5,8 +5,6 @@ import SwiftUI
 /// detail's Edit… item.
 struct ReleaseEditorSheet: View {
     let displayName: String
-    /// The size of the window the modal opens over.
-    let host: CGSize
     let onClose: @MainActor @Sendable () -> Void
     /// The save landed; receives the album the release is on after it.
     let onSaved: @MainActor @Sendable (String) -> Void
@@ -19,7 +17,6 @@ struct ReleaseEditorSheet: View {
     init(
         releaseId: String,
         displayName: String,
-        host: CGSize,
         opened: OpenedReleaseEdit,
         commands: ReleaseEditCommands,
         onSaved: @escaping @MainActor @Sendable (String) -> Void,
@@ -32,7 +29,6 @@ struct ReleaseEditorSheet: View {
                 commands: commands
             ),
             displayName: displayName,
-            host: host,
             onSaved: onSaved,
             onClose: onClose
         )
@@ -43,19 +39,16 @@ struct ReleaseEditorSheet: View {
     init(
         session: ReleaseMetadataEditSession,
         displayName: String,
-        host: CGSize,
         onSaved: @escaping @MainActor @Sendable (String) -> Void,
         onClose: @escaping @MainActor @Sendable () -> Void
     ) {
         self.displayName = displayName
-        self.host = host
         self.onClose = onClose
         self.onSaved = onSaved
         _session = State(initialValue: session)
     }
 
     var body: some View {
-        let size = Self.modalSize(in: host)
         VStack(spacing: 0) {
             header
             ScrollView {
@@ -69,7 +62,6 @@ struct ReleaseEditorSheet: View {
                 .padding(ThemeSpace.section)
             }
         }
-        .frame(width: size.width, height: size.height)
         // When someone deletes the release while its editor is open, the
         // sheet closes.
         .onChange(of: session.releaseGone) { _, gone in

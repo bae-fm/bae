@@ -45,22 +45,22 @@ extension ShotScene {
             : boardReleaseGallery(remotes: [], linked: false)
         let images = coverGalleryImages(of: "Low Tide Hours")
         let lightboxLoad = LightboxImageLoad()
-        uiStore.presentSizedModal { host in
-            CoverGalleryFrame(host: host) {
-                CoverSheetView(
-                    owner: .release(
-                        id: "rel-board-0",
-                        open: {
-                            .fixedGallery(gallery)
-                        }
-                    ),
-                    lightboxLoad: lightboxLoad,
-                    onFindRelease: {},
-                    refreshCovers: {},
-                    onSelect: { _ in },
-                    onDone: {}
-                )
-            }
+        uiStore.presentSizedModal(
+            size: CoverGalleryFrame.modalSize(in:)
+        ) {
+            CoverSheetView(
+                owner: .release(
+                    id: "rel-board-0",
+                    open: {
+                        .fixedGallery(gallery)
+                    }
+                ),
+                lightboxLoad: lightboxLoad,
+                onFindRelease: {},
+                refreshCovers: {},
+                onSelect: { _ in },
+                onDone: {}
+            )
             .environment(images)
         }
         return ShotStage(

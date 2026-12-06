@@ -405,11 +405,12 @@ extension ShotScene {
         session: ReleaseMetadataEditSession,
         stage: AlbumEditorStage
     ) {
-        uiStore.presentSizedModal { host in
+        uiStore.presentSizedModal(
+            size: ReleaseEditorSheet.modalSize(in:)
+        ) {
             let editor = ReleaseEditorSheet(
                 session: session,
                 displayName: "Northbound",
-                host: host,
                 onSaved: { _ in },
                 onClose: {}
             )
@@ -445,19 +446,19 @@ extension ShotScene {
             files: ["cover.jpg", "back.jpg"],
             releaseId: editedReleaseId
         )
-        uiStore.presentSizedModal { host in
-            CoverGalleryFrame(host: host) {
-                MacCoverGallery(
-                    content: GalleryContent(gallery.shown(focus: nil)),
-                    onFocus: { _ in },
-                    selectedCover: nil,
-                    lightboxLoad: LightboxImageLoad(),
-                    onRetry: {},
-                    onFindRelease: {},
-                    onSelect: { _ in },
-                    onDone: {}
-                )
-            }
+        uiStore.presentSizedModal(
+            size: CoverGalleryFrame.modalSize(in:)
+        ) {
+            MacCoverGallery(
+                content: GalleryContent(gallery.shown(focus: nil)),
+                onFocus: { _ in },
+                selectedCover: nil,
+                lightboxLoad: LightboxImageLoad(),
+                onRetry: {},
+                onFindRelease: {},
+                onSelect: { _ in },
+                onDone: {}
+            )
             .environment(images)
         }
     }

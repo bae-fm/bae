@@ -137,11 +137,12 @@ struct MacPersonEditor: View {
     /// Opens the pictures sheet over the editor.
     private func browse(_ name: String) {
         let personId = personId
-        uiStore.presentSizedModal { window in
+        uiStore.presentSizedModal(
+            size: MacPictureGallery.modalSize(in:)
+        ) {
             MacPictureGallery(
                 personId: personId,
                 personName: name,
-                window: window,
                 onClose: { uiStore.dismissModal() }
             )
             .background(Theme.surfaceElevated)

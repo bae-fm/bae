@@ -772,6 +772,31 @@ extension ShotScene {
         }
     }
 
+    /// Open the pictures sheet over the page of `person`.
+    private static func presentPictures(
+        _ shot: PicturesShot,
+        over person: BoardPerson,
+        in uiStore: UiStore
+    ) {
+        let name = person.name
+        let kept = keptPicturesRows(
+            person,
+            PersonModal.pictures(shot).keptPictures
+        )
+        uiStore.presentSizedModal(
+            size: MacPictureGallery.modalSize(in:)
+        ) {
+            MacPictureGallery(
+                personId: name,
+                personName: name,
+                pick: shot.pick(among: kept),
+                added: shot.added,
+                onClose: {}
+            )
+            .background(Theme.surfaceElevated)
+        }
+    }
+
     /// Open `modal` over the page of `person`, as the page's menu opens it.
     private static func present(
         _ modal: PersonModal,
@@ -781,7 +806,7 @@ extension ShotScene {
         let name = person.name
         switch modal {
         case .editor(let shot):
-            uiStore.presentSizedModal { _ in
+            uiStore.presentModal {
                 OverWindow.menu(
                     bioMenu(shot),
                     at: CGPoint(x: 668, y: 604),
@@ -803,22 +828,7 @@ extension ShotScene {
                 )
             }
         case .pictures(let shot):
-            uiStore.presentSizedModal { window in
-                MacPictureGallery(
-                    personId: name,
-                    personName: name,
-                    window: window,
-                    pick: shot.pick(
-                        among: keptPicturesRows(
-                            person,
-                            modal.keptPictures
-                        )
-                    ),
-                    added: shot.added,
-                    onClose: {}
-                )
-                .background(Theme.surfaceElevated)
-            }
+            presentPictures(shot, over: person, in: uiStore)
         case .merge:
             uiStore.presentModal {
                 MacPersonMerge(

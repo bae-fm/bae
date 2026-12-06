@@ -185,7 +185,7 @@ class UiStore: @unchecked Sendable {
     /// The open modals, the first presented at the bottom. The window draws
     /// each modal over the one before it, which stays open beneath: the
     /// release editor's Change cover opens over the editor.
-    private(set) var modalStack: [(CGSize) -> AnyView] = []
+    private(set) var modalStack: [PresentedModal] = []
     /// The document open in the viewer. It has a layer of its own, over the
     /// modal: a document opened from the release editor's modal leaves the
     /// editor open beneath it.
@@ -420,15 +420,22 @@ class UiStore: @unchecked Sendable {
 
     /// Open a modal over the ones already open.
     func presentModal(@ViewBuilder content: @escaping () -> some View) {
-        modalStack.append { _ in AnyView(content()) }
+        modalStack.append(
+            PresentedModal(size: nil) { AnyView(content()) }
+        )
     }
 
     /// Open a modal over the ones already open, for a sheet that sizes itself
-    /// to the window: `content` gets the window's size.
+    /// to the window: `size` gives the sheet's size for the window's, which
+    /// the modal's own layout asks at each size the window takes, so a resize
+    /// reaches no view of the sheet.
     func presentSizedModal(
-        @ViewBuilder content: @escaping (CGSize) -> some View
+        size: @escaping @Sendable (CGSize) -> CGSize,
+        @ViewBuilder content: @escaping () -> some View
     ) {
-        modalStack.append { AnyView(content($0)) }
+        modalStack.append(
+            PresentedModal(size: size) { AnyView(content()) }
+        )
     }
 
     func presentDocument(name: String, text: String) {
@@ -500,6 +507,13 @@ class UiStore: @unchecked Sendable {
 struct OpenDocument: Equatable {
     let name: String
     let text: String
+}
+
+/// A modal on the stack: its content, and for a sheet that sizes itself to the
+/// window, the size it takes for each window size.
+struct PresentedModal {
+    let size: (@Sendable (CGSize) -> CGSize)?
+    let content: () -> AnyView
 }
 
 // MARK: - Library pages

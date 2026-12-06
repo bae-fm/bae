@@ -1,0 +1,47 @@
+import AppKit
+
+/// A live resize of a hosted window, which the tests of fast values count the
+/// SwiftUI work of: the window server gives one size at a time, and each is
+/// laid out and drawn before the next.
+@MainActor
+enum ResizeSteps {
+    /// The steps of one drag.
+    static let count = 30
+
+    /// Drags the window's bottom right corner in and up, `count` steps of ten
+    /// points across and four points down.
+    static func shrink(_ window: NSWindow) {
+        let start = window.frame
+        for step in 1...count {
+            window.setFrame(
+                CGRect(
+                    x: start.minX,
+                    y: start.minY + CGFloat(4 * step),
+                    width: start.width - CGFloat(10 * step),
+                    height: start.height - CGFloat(4 * step)
+                ),
+                display: true
+            )
+            window.contentView?.layoutSubtreeIfNeeded()
+        }
+    }
+}
+
+/// A count that a test's view builder or body bumps, read after the drag.
+@MainActor
+final class WorkCount {
+    private(set) var value = 0
+
+    /// Counts one run of the builder or body that returns `view`.
+    func counting<Counted>(_ view: Counted) -> Counted {
+        value += 1
+        return view
+    }
+}
+
+/// The size a view took, which a test's view reports from its own geometry
+/// without a SwiftUI update.
+@MainActor
+final class SizeSink {
+    var size: CGSize = .zero
+}
