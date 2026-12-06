@@ -381,6 +381,33 @@ async fn ledger_cell_cards_read_back_as_the_rules_made_them() {
     assert_eq!(groups.len(), 2);
 }
 
+/// The identify state a key's pane reads says how many pressings a cell
+/// found, and carries none of the cell's cards: no screen draws them.
+#[tokio::test]
+async fn the_identify_state_read_leaves_out_the_cells_cards() {
+    use bae_identify::IdentifyStateView;
+    let (db, _hash, _tmp) = stored_verdict(&paired_cell_verdict()).await;
+    let key = crate::CandidateKey::folder(&host_root("/music/Some Album"));
+    let mut query = crate::tables::ImportTables::new(db.clone()).subscribe_candidate_runtime(&key);
+
+    let view = query.next_inline().await.unwrap().unwrap();
+
+    let crate::ShownIdentifyState::State(shown) = view.identify_state else {
+        panic!("a stored verdict is shown as a state");
+    };
+    let IdentifyStateView::Found { run: Some(ledger), .. } = shown.view else {
+        panic!("the stored verdict is a found one with its ledger: {:?}", shown.view);
+    };
+    let BarcodeStepView::Rows { rows, .. } = &ledger.barcode else {
+        panic!("the barcode step read rows");
+    };
+    let LookupView::Found { count, groups } = &rows[0].cells[0].lookup else {
+        panic!("the lookup found releases");
+    };
+    assert_eq!(*count, 2, "the state still says how many pressings the cell found");
+    assert!(groups.is_empty(), "and carries none of its cards");
+}
+
 /// A stored ledger whose ISRC step says it read codes but holds none is
 /// damaged data: the read fails and says so, and never hands a surface a
 /// step with no code to show.
