@@ -66,25 +66,26 @@ impl ImportCandidateHead {
         let failure = failure
             .map(|failure| import_state::failure_of(failure.failure_error, &failure.failed_at))
             .transpose()?;
-        let import_status = match import_status.as_deref() {
-            None => None,
-            Some("importing") => Some(CandidateImportStatus::Importing {
-                step: entry.runtime.import.ok_or_else(|| broken("imports at no step"))?,
-            }),
-            Some("complete") => Some(CandidateImportStatus::Complete {
-                release: imported.clone().ok_or_else(|| broken("completes no import"))?,
-            }),
-            Some("blocked") => Some(CandidateImportStatus::Blocked {
-                reason: entry.block.clone().ok_or_else(|| broken("is blocked for no reason"))?,
-            }),
-            Some("error") => Some(CandidateImportStatus::Error {
+        // The statement names a status only from the columns that carry its
+        // value, so each is present in the row that names it.
+        let import_status = import_status.map(|status| match status.as_str() {
+            "importing" => CandidateImportStatus::Importing {
+                step: entry.runtime.import.expect("an importing row carries its step"),
+            },
+            "complete" => CandidateImportStatus::Complete {
+                release: imported.clone().expect("a complete row carries its release"),
+            },
+            "blocked" => CandidateImportStatus::Blocked {
+                reason: entry.block.clone().expect("a blocked row carries its block"),
+            },
+            "error" => CandidateImportStatus::Error {
                 failure: failure
                     .as_ref()
                     .map(|failure| failure.reason.clone())
-                    .ok_or_else(|| broken("fails with no failure"))?,
-            }),
-            Some(other) => return Err(DbError::unreadable("the import status", other).into()),
-        };
+                    .expect("an error row carries its failure"),
+            },
+            other => unreachable!("the statement names no import status {other}"),
+        });
         let placement = match listed.basis.placement.tab() {
             TriageTab::Pending => CandidatePanePlacement::Pending {
                 folder_check: import_state::folder_check_of(
@@ -189,20 +190,7 @@ impl DraftRows {
                     .provenance()
                 })
                 .transpose()?,
-            release_link: row
-                .link
-                .map(|stored| {
-                    import_state::StoredReleaseLink::new(
-                        stored.link_key.to_string(),
-                        stored.link_kind,
-                        stored.link_source,
-                        stored.link_release_id,
-                        stored.link_partners,
-                        stored.link_albums,
-                    )
-                    .link()
-                })
-                .transpose()?,
+            release_link: row.link.map(|stored| stored.into_stored().0.link()).transpose()?,
             records: row
                 .linked_records
                 .as_deref()
@@ -392,8 +380,9 @@ impl ImportTables {
             .await
     }
 
-    /// One candidate as the pane reads it, once, with the values the pane no
-    /// longer reads that tests check.
+    /// One candidate as the pane reads it, once: its head and draft, with the
+    /// verdict's resumed state and the file evidence of the listed candidate
+    /// and the lookup choices, which tests check.
     #[cfg(any(test, feature = "test-utils"))]
     pub(crate) async fn load_import_candidate(
         &self,

@@ -19,22 +19,34 @@ final class ImportSelectionObservation {
         () -> KeyedDetailQuery<BridgeCandidateDraftPane, Data>
     private let importStore: ImportStore
     private let uiStore: UiStore
-    private var headReader: KeyedDetailReader<BridgeImportCandidateHead, Data>?
-    private var draftReader: KeyedDetailReader<BridgeCandidateDraftPane, Data>?
-    /// The key the store shows a whole candidate for, once both reads of it
-    /// have returned.
-    private var shown: Data?
-    /// The first values of the candidate selected now, while a read of it has
-    /// yet to return.
-    private var arriving = FirstValues()
+    private var readers: Readers?
+    private var phase = Phase.nothing
 
-    /// The first value each read returned for the key selected now.
-    private struct FirstValues {
-        var head: BridgeImportCandidateHead?
-        var draft: BridgeCandidateDraftPane?
-        /// Whether the draft read has returned, which a candidate with no
-        /// draft answers with no value.
-        var draftReturned = false
+    /// The two readers of the candidate selected now, which show the same key
+    /// together.
+    private struct Readers {
+        let head: KeyedDetailReader<BridgeImportCandidateHead, Data>
+        let draft: KeyedDetailReader<BridgeCandidateDraftPane, Data>
+    }
+
+    /// What a read of the selected key has returned: nothing yet, or its first
+    /// value, which a candidate with no draft answers with no value.
+    private enum Arrival<Value> {
+        case waiting
+        case returned(Value?)
+    }
+
+    /// Where the selected candidate stands in reaching the store.
+    private enum Phase {
+        case nothing
+        /// The key's reads have returned in part.
+        case arriving(
+            key: Data,
+            head: BridgeImportCandidateHead?,
+            draft: Arrival<BridgeCandidateDraftPane>
+        )
+        /// The store shows the key's whole candidate.
+        case shown(key: Data)
     }
 
     init(
@@ -82,47 +94,38 @@ final class ImportSelectionObservation {
 
     /// Read `single`, the one selected candidate, or nothing.
     func selectionChanged(single: Data?) {
-        guard single != headReader?.id else { return }
-        shown = nil
-        arriving = FirstValues()
+        guard single != readers?.head.id else { return }
         guard let single else {
-            importStore.selectedCandidates.removeAll()
-            headReader?.close()
-            draftReader?.close()
-            headReader = nil
-            draftReader = nil
+            phase = .nothing
+            importStore.clearShownCandidate()
+            readers?.head.close()
+            readers?.draft.close()
+            readers = nil
             return
         }
-        let head = headReader ?? makeHeadReader()
-        let draft = draftReader ?? makeDraftReader()
-        headReader = head
-        draftReader = draft
-        head.show(single)
-        draft.show(single)
+        phase = .arriving(key: single, head: nil, draft: .waiting)
+        let readers =
+            readers
+            ?? Readers(
+                head: makeReader(open: openHead) { [weak self] key, head in
+                    self?.deliver(head: head, key: key)
+                },
+                draft: makeReader(open: openDraft) { [weak self] key, draft in
+                    self?.deliver(draft: draft, key: key)
+                }
+            )
+        self.readers = readers
+        readers.head.show(single)
+        readers.draft.show(single)
     }
 
-    private func makeHeadReader() -> KeyedDetailReader<
-        BridgeImportCandidateHead, Data
-    > {
+    private func makeReader<Value: Sendable>(
+        open: @escaping () -> KeyedDetailQuery<Value, Data>,
+        onValue: @escaping @MainActor (Data, Value?) -> Void
+    ) -> KeyedDetailReader<Value, Data> {
         KeyedDetailReader(
-            open: openHead,
-            onValue: { [weak self] key, head in
-                self?.deliver(head: head, key: key)
-            },
-            onError: { [weak self] _, error in
-                self?.uiStore.showError(error)
-            }
-        )
-    }
-
-    private func makeDraftReader() -> KeyedDetailReader<
-        BridgeCandidateDraftPane, Data
-    > {
-        KeyedDetailReader(
-            open: openDraft,
-            onValue: { [weak self] key, draft in
-                self?.deliver(draft: draft, key: key)
-            },
+            open: open,
+            onValue: onValue,
             onError: { [weak self] _, error in
                 self?.uiStore.showError(error)
             }
@@ -137,33 +140,43 @@ final class ImportSelectionObservation {
             importStore.cancelMetadataApplication(forKey: key)
             return
         }
-        if shown == key {
+        switch phase {
+        case .shown(key):
             importStore.applyCandidateHead(key: key, head: head)
-        }
-        else {
-            arriving.head = head
-            showIfWhole(key: key)
+        case .arriving(key, _, let draft):
+            showIfWhole(key: key, head: head, draft: draft)
+        case .arriving, .shown, .nothing:
+            break
         }
     }
 
     private func deliver(draft: BridgeCandidateDraftPane?, key: Data) {
-        if shown == key {
+        switch phase {
+        case .shown(key):
             importStore.applyCandidateDraft(key: key, draft: draft)
-        }
-        else {
-            arriving.draft = draft
-            arriving.draftReturned = true
-            showIfWhole(key: key)
+        case .arriving(key, let head, _):
+            phase = .arriving(key: key, head: head, draft: .returned(draft))
+            if let head {
+                showIfWhole(key: key, head: head, draft: .returned(draft))
+            }
+        case .arriving, .shown, .nothing:
+            break
         }
     }
 
     /// Hand the store the candidate once both reads have returned a value
-    /// for it.
-    private func showIfWhole(key: Data) {
-        guard let head = arriving.head, arriving.draftReturned else { return }
-        importStore.showCandidate(key: key, head: head, draft: arriving.draft)
-        shown = key
-        arriving = FirstValues()
+    /// for it; until then keep the first values that have come.
+    private func showIfWhole(
+        key: Data,
+        head: BridgeImportCandidateHead,
+        draft: Arrival<BridgeCandidateDraftPane>
+    ) {
+        guard case .returned(let draft) = draft else {
+            phase = .arriving(key: key, head: head, draft: .waiting)
+            return
+        }
+        importStore.showCandidate(key: key, head: head, draft: draft)
+        phase = .shown(key: key)
     }
 }
 

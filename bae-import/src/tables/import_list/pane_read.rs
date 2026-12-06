@@ -8,17 +8,15 @@
 // What the pane's head decides of each candidate of `keys` from its verdict,
 // its draft and its placement, one row for each key the list lists as a
 // candidate: the check against the folder that the pane states beside Import
-// unless a person or the tags wrote a valid draft (`stated_check`, the found
-// release's, which the stored verdict decides), where the placement states it
-// (`placed_check`, only in Pending, and not after a failed import), and whether
-// the pane opens on Find online: while identification runs for the candidate,
+// unless a person or the tags wrote a valid draft (the found release's, which
+// the stored verdict decides), where the placement states it (`placed_check`,
+// only in Pending, and not after a failed import), and whether the pane opens on Find online: while identification runs for the candidate,
 // or while its stored verdict waits on the person, which it does when nothing
 // drafted the candidate from anywhere or when the release it picked failed the
 // check.
 coven::fragment!(
     PaneStated with keys(candidate_key BLOB) {
         stated_key: crate::CandidateKey,
-        stated_check: Option<String>,
         stated_medium_conflict: Option<String>,
         placed_check: Option<String>,
         finds_online: bool
@@ -43,7 +41,7 @@ coven::fragment!(
             keys: (SELECT * FROM keys)) AS origin ON origin.origin_key = keys.candidate_key
         LEFT JOIN @crate::tables::import_state::fragments::Standing(
             keys: (SELECT * FROM keys)) AS standing ON standing.standing_key = keys.candidate_key)
-    SELECT stated_key, check_kind AS stated_check, medium_conflict AS stated_medium_conflict,
+    SELECT stated_key, medium_conflict AS stated_medium_conflict,
            CASE WHEN tab = 'pending' AND NOT import_failed THEN check_kind END AS placed_check,
            identifying OR (verdict_stored AND (NOT answered OR check_kind IS NOT NULL))
                AS finds_online
@@ -104,7 +102,7 @@ coven::fragment!(
     },
     r#"
     SELECT keys.candidate_key AS pane_key, imported.imported_key IS NULL AS drafting,
-           CASE WHEN placed.actionable AND link.link_key IS NOT NULL
+           CASE WHEN placed.actionable AND link.link_hash IS NOT NULL
                 THEN claimed.claimed_records END AS linked_records,
            draft.*, flags.*, mapping.*, artist_field.*, provenance.*, link.*, status.*, album.*,
            cover.*, previewed.*
@@ -128,11 +126,10 @@ coven::fragment!(
     LEFT JOIN @crate::tables::import_list::fragments::ArtistField(keys: (SELECT * FROM keys))
         AS artist_field ON imported.imported_key IS NULL
         AND artist_field.artist_field_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::fragments::DraftProvenance(keys: (SELECT * FROM keys))
-        AS provenance ON imported.imported_key IS NULL
-        AND provenance.provenance_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::fragments::DraftLink(keys: (SELECT * FROM keys))
-        AS link ON imported.imported_key IS NULL AND link.link_key = keys.candidate_key
+    LEFT JOIN @crate::tables::import_state::listed_fragments::ListedProvenance AS provenance
+        ON imported.imported_key IS NULL AND provenance.provenance_hash = scan.content_hash
+    LEFT JOIN @crate::tables::import_state::listed_fragments::ListedLink AS link
+        ON imported.imported_key IS NULL AND link.link_hash = scan.content_hash
     LEFT JOIN @crate::tables::import_state::fragments::ClaimedRecords(keys: (SELECT * FROM keys))
         AS claimed ON imported.imported_key IS NULL AND claimed.claimed_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::fragments::PickedLibraryStatus(
