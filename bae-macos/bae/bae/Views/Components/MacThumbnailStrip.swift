@@ -57,7 +57,7 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                 scrollProxy.scrollTo(current, anchor: .center)
             }
             .background(
-                BoundsReader { _ in
+                BoundsReader {
                     scrollProxy.scrollTo(current, anchor: .center)
                 }
             )

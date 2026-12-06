@@ -110,7 +110,8 @@ private struct SheepCanvas: NSViewRepresentable {
 final class SheepNSView: NSView {
     override var isFlipped: Bool { true }
 
-    private let started = CACurrentMediaTime()
+    /// When the view appeared, on `CACurrentMediaTime`'s clock.
+    let started = CACurrentMediaTime()
     private var now = CACurrentMediaTime()
     private var link: CADisplayLink?
     private lazy var ticker = FrameTicker { [weak self] time in

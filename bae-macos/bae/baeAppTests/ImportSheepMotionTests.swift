@@ -15,21 +15,22 @@ struct ImportSheepMotionTests {
         let recorder = try ResizeSteps.recorder()
         let view = ImportSheep(size: 140)
             .environment(\.motionRecorder, recorder)
-            // The sheep holds still, so no display link draws between steps.
-            .environment(\.clockNow, Date(timeIntervalSinceReferenceDate: 0))
             .padding(20)
         try await SnapshotTestSupport.withHostedWindow(
             view,
             size: NSSize(width: 340, height: 340)
         ) { _, host in
-            try await SnapshotTestSupport.settle(host)
+            // Nothing waits on the playing sheep: the steps below run in one
+            // turn of the main thread, where no display link frame can come
+            // between them.
+            host.layoutSubtreeIfNeeded()
             let sheep = try #require(Self.sheep(in: host))
             let inputs = recorder.count(of: .sheepInput)
             let drawn = sheep.drawn
             // The loop's first seconds: each frame sets the time the display
             // link would read, and draws.
             for step in 1...30 {
-                sheep.show(at: Double(step) * 0.2)
+                sheep.show(at: sheep.started + Double(step) * 0.2)
                 sheep.displayIfNeeded()
             }
             #expect(
