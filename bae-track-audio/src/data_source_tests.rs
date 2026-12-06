@@ -130,7 +130,7 @@ async fn preload_fetch_yields_while_the_playing_track_is_fetching() {
     assert!(!arbiter.is_foreground(preload));
 
     // The playing track has a fetch in flight.
-    arbiter.begin_foreground_fetch();
+    let fetching = arbiter.begin_foreground_fetch();
 
     // A preload waiting for the foreground to idle must not proceed yet.
     let waiting = arbiter.clone();
@@ -139,11 +139,55 @@ async fn preload_fetch_yields_while_the_playing_track_is_fetching() {
     assert!(!waiter.is_finished(), "a preload must wait while the playing track is fetching");
 
     // Once the playing track's fetch finishes, the preload proceeds.
-    arbiter.end_foreground_fetch();
+    drop(fetching);
     timeout(HANG_GUARD, waiter)
         .await
         .expect("a preload must unblock once the playing track goes idle")
         .expect("waiter task");
+}
+
+/// A fill whose buffer is cancelled drops the fetch it has in flight. Dropped,
+/// the playing track's fetch no longer counts, so the next preload's fetch runs:
+/// counted for good, it would hold every later preload's bytes back, and the
+/// track that preload became would play nothing.
+#[tokio::test]
+async fn a_cancelled_playing_fill_leaves_no_preload_waiting_on_it() {
+    let arbiter = FetchArbiter::new();
+    let playing = create_sparse_buffer(WINDOW);
+    arbiter.set_foreground(vec![playing.id()], "track-playing");
+
+    // The playing track's fetch is in flight and never returns.
+    let (entered_tx, mut entered) = tokio_mpsc::unbounded_channel();
+    let gate = arbiter.clone();
+    let fill = bae_util::test_spawn::task(playing.clone().fill_on_demand(move |_, _| {
+        let gate = gate.clone();
+        let entered = entered_tx.clone();
+        async move {
+            gate.run_gated(true, async move {
+                entered.send(()).expect("the test waits for the fetch");
+                std::future::pending::<Result<Vec<u8>, TrackReadError>>().await
+            })
+            .await
+        }
+    }));
+    assert!(playing.new_reader().seek(0));
+    entered.recv().await.expect("the playing track fetches");
+    playing.cancel();
+    fill.await.expect("fill task").expect("a cancelled fill reports nothing");
+
+    let preload = create_sparse_buffer(WINDOW);
+    let gate = arbiter.clone();
+    bae_util::test_spawn::task(preload.clone().fill_on_demand(move |_, len| {
+        let gate = gate.clone();
+        async move {
+            gate.run_gated(false, async move { Ok::<_, TrackReadError>(vec![7; len as usize]) })
+                .await
+        }
+    }));
+    let bytes = timeout(HANG_GUARD, drain_async(preload.clone()))
+        .await
+        .expect("the preload's fetch must run once the cancelled fetch is gone");
+    assert_eq!(bytes.len() as u64, WINDOW);
 }
 
 /// Spawn the production `fill_on_demand` loop over an in-memory

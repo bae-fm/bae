@@ -98,14 +98,10 @@ impl FetchArbiter {
         self.fetches.read(buffer_id)
     }
 
-    fn begin_foreground_fetch(&self) {
+    /// Count one foreground fetch until the returned value drops.
+    fn begin_foreground_fetch(&self) -> ForegroundFetch<'_> {
         self.foreground_inflight.fetch_add(1, Ordering::AcqRel);
-    }
-
-    fn end_foreground_fetch(&self) {
-        if self.foreground_inflight.fetch_sub(1, Ordering::AcqRel) == 1 {
-            self.idle.notify_waiters();
-        }
+        ForegroundFetch { inflight: &self.foreground_inflight, idle: &self.idle }
     }
 
     /// Wait until no foreground fetch is in flight. Arms the wake before reading
@@ -125,17 +121,31 @@ impl FetchArbiter {
     /// immediately, tracked so preloads yield to it; a preload fetch waits until
     /// no foreground fetch is in flight, then runs. `foreground` is the caller's
     /// `is_foreground(buffer_id)`, taken once so the caller can reuse it (a log
-    /// label). Keeping the begin/end accounting here means it can't drift between
-    /// the fill and the prefetch.
+    /// label). The fetch counts while this future holds its
+    /// [`ForegroundFetch`], so a fill that stops and drops the future
+    /// unfinished stops the count too.
     async fn run_gated<F: std::future::Future>(&self, foreground: bool, fut: F) -> F::Output {
         if foreground {
-            self.begin_foreground_fetch();
-            let out = fut.await;
-            self.end_foreground_fetch();
-            out
+            let _fetching = self.begin_foreground_fetch();
+            fut.await
         } else {
             self.await_foreground_idle().await;
             fut.await
+        }
+    }
+}
+
+/// One foreground fetch in flight. Dropping it, when the fetch ends or its
+/// future is dropped unfinished, takes it out of the count.
+struct ForegroundFetch<'a> {
+    inflight: &'a AtomicU64,
+    idle: &'a Notify,
+}
+
+impl Drop for ForegroundFetch<'_> {
+    fn drop(&mut self) {
+        if self.inflight.fetch_sub(1, Ordering::AcqRel) == 1 {
+            self.idle.notify_waiters();
         }
     }
 }
