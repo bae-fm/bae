@@ -6,7 +6,9 @@
 //!
 //! The schema is every crate's SQL in migration order, on top of coven's
 //! readable objects, as a library's migration makes it. A crate that a
-//! phone's library holds is checked against the phone's schema too.
+//! phone's library holds is checked against the phone's schema too. The crate
+//! ships the compiled reads of the schema of the device its build targets: the
+//! phone's for iOS and Android, the desktop's for every other target.
 
 mod domains;
 
@@ -73,9 +75,11 @@ struct Checked {
 /// Compile the crate `crate_name`, whose folder is `crate_dir` in the
 /// workspace `root`, against the library's schema for each kind of device the
 /// crate is built for, and refuse a call that reads another domain's table.
+/// The output is that of the device the build for `target_os` targets.
 /// `manifests` are the fragments of the crates it depends on.
 fn check_crate(
     crate_name: &str,
+    target_os: &str,
     crate_dir: &Path,
     root: &Path,
     manifests: &[String],
@@ -86,7 +90,8 @@ fn check_crate(
     let domains = domains::Domains::from_policy(&policy_text)?;
     let members = members(&workspace).map_err(|error| error.to_string())?;
 
-    let mut output = None;
+    let mut desktop_output = None;
+    let mut phone_output = None;
     let mut schema_files: Vec<PathBuf> = Vec::new();
     let mut failures = Vec::new();
     for desktop in [true, false] {
@@ -107,8 +112,8 @@ fn check_crate(
         });
         let label = if desktop { "desktop" } else { "phone" };
         match compiled {
-            Ok(compiled) if output.is_none() => output = Some(compiled),
-            Ok(_) => {}
+            Ok(compiled) if desktop => desktop_output = Some(compiled),
+            Ok(compiled) => phone_output = Some(compiled),
             Err(errors) => {
                 failures.extend(errors.iter().map(|error| format!("{label} schema: {error}")));
             }
@@ -117,7 +122,8 @@ fn check_crate(
     if !failures.is_empty() {
         return Err(failures.join("\n"));
     }
-    let output = output.ok_or("the crate compiled for no schema")?;
+    let output = shipped(bae_desktop_cfg::is_desktop(target_os), desktop_output, phone_output)
+        .ok_or("the crate compiled for no schema")?;
     let foreign = foreign_reads(crate_name, &domains, &output.calls);
     if !foreign.is_empty() {
         return Err(foreign.join("\n"));
@@ -125,7 +131,21 @@ fn check_crate(
     Ok(Checked { output, schema_files })
 }
 
+/// The output of the device a build targets: the phone's compile for a phone
+/// target, the desktop's for every other. A crate that no phone holds has no
+/// phone compile, and ships the desktop's whatever the target.
+fn shipped<T>(desktop_target: bool, desktop: Option<T>, phone: Option<T>) -> Option<T> {
+    if desktop_target {
+        desktop
+    } else {
+        phone.or(desktop)
+    }
+}
+
 fn run() -> Result<(), String> {
+    println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS")
+        .map_err(|_| "cargo sets CARGO_CFG_TARGET_OS for a build script".to_owned())?;
     let crate_name = std::env::var("CARGO_PKG_NAME").map_err(|error| error.to_string())?;
     let crate_dir = environment("CARGO_MANIFEST_DIR")?;
     let out_dir = environment("OUT_DIR")?;
@@ -136,7 +156,8 @@ fn run() -> Result<(), String> {
         println!("cargo::rerun-if-changed={path}");
         manifests.push(read_file(Path::new(&path)).map_err(|error| error.to_string())?);
     }
-    let Checked { output, schema_files } = check_crate(&crate_name, &crate_dir, &root, &manifests)?;
+    let Checked { output, schema_files } =
+        check_crate(&crate_name, &target_os, &crate_dir, &root, &manifests)?;
 
     let generated = out_dir.join("sqlive_compose");
     make_folder(&generated)?;

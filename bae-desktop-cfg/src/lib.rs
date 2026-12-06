@@ -19,7 +19,15 @@ pub fn emit() {
     println!("cargo::rustc-check-cfg=cfg(desktop)");
     let target_os = std::env::var("CARGO_CFG_TARGET_OS")
         .expect("cargo sets CARGO_CFG_TARGET_OS for a build script");
-    if target_os != "ios" && target_os != "android" {
+    if is_desktop(&target_os) {
         println!("cargo::rustc-cfg=desktop");
     }
+}
+
+/// Whether a build for `target_os` (cargo's `CARGO_CFG_TARGET_OS`) is a
+/// desktop build: every target that is not iOS or Android. [`emit`] sets the
+/// `desktop` cfg by this test, and a build step that needs the same answer
+/// asks it here.
+pub fn is_desktop(target_os: &str) -> bool {
+    target_os != "ios" && target_os != "android"
 }

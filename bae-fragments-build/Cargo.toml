@@ -11,6 +11,8 @@ name = "bae_fragments_build"
 path = "src/lib.rs"
 
 [dependencies]
+# The rule that says which targets are phones.
+bae-desktop-cfg = { workspace = true }
 # The schema the fragments are checked against, as data.
 bae-schema-manifest = { workspace = true }
 # What the compiler must know of coven, which needs no coven runtime.
