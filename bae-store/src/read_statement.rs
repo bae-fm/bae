@@ -14,7 +14,7 @@ use sqlive_reads::Writer;
 /// on one when its call marks it `writer`. Only bae-store's contexts are
 /// ones, and each runs only generated reads.
 pub trait WriterRead: sealed::Context {
-    /// Every row `statement` returns, run with the scope plan bae's build
+    /// Every row `statement` returns, run with the footprint bae's build
     /// compiled for it.
     fn rows_of<Q: Read<Handle = Writer>>(&self, statement: &Q) -> rusqlite::Result<Vec<Q::Row>>;
 }
@@ -43,7 +43,7 @@ macro_rules! writer_reads {
 
 writer_reads!(ReadContext, WriteContext, BulkContext, CommitContext, JoiningContext, MemberContext);
 
-/// Every row `statement` returns on `sql`, run with the scope plan bae's build
+/// Every row `statement` returns on `sql`, run with the footprint bae's build
 /// compiled for it, so a live query's first run builds none. It fails with
 /// SQLite's own error, which a caller that answers coven and one that answers
 /// the store both take.

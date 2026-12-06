@@ -88,7 +88,7 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         | E::BeforeCommitOrder { .. } => Refused,
         // bae's build compiled the read against another schema or another
         // coven: made again, the read brings the same plan.
-        E::CompiledSchemaDiffers(_) | E::UndecodablePlan(_) => Refused,
+        E::CompiledSchemaDiffers(_) | E::UndecodableFootprint(_) => Refused,
         E::NoClaim
         | E::ClaimNumberExhausted
         | E::WriteNumberExhausted

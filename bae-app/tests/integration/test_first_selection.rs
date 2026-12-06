@@ -1,6 +1,6 @@
 //! How long the import pane takes to show its first value in a fresh
 //! library, then the first candidate the person selects, then a second one:
-//! the read of each, and the statements, steps and scope plans it ran. The
+//! the read of each, and the statements, steps and footprints it ran. The
 //! library holds 10,000 albums of 10 tracks and one watched folder of 1,000
 //! identified candidates. Run explicitly in Debug:
 //!
@@ -9,7 +9,7 @@
 //!
 //! `scripts/perf.sh run first-selection` runs it in the release profile.
 //! It prints the time of the first value and of each selection, and their
-//! statements, steps and scope plans, as costs.
+//! statements, steps and footprints, as costs.
 
 use bae_import::CandidateKey;
 use bae_library::{
@@ -130,13 +130,13 @@ fn report(metric: &str, elapsed: Duration, counts: &coven::WorkCounts) {
     report(metric, elapsed.as_secs_f64() * 1_000.0, "ms");
     report(&format!("{metric}.app_read_statements"), counts.app_read_statements as f64, "count");
     report(&format!("{metric}.app_read_steps"), counts.app_read_steps as f64, "count");
-    report(&format!("{metric}.scope_plans_built"), counts.scope_plans_built as f64, "count");
-    report(&format!("{metric}.scope_plan_sources"), counts.scope_plan_size.sources as f64, "count");
-    report(&format!("{metric}.scope_plan_cores"), counts.scope_plan_size.cores as f64, "count");
-    report(&format!("{metric}.scope_plan_edges"), counts.scope_plan_size.edges as f64, "count");
+    report(&format!("{metric}.footprints_built"), counts.footprints_built as f64, "count");
+    report(&format!("{metric}.footprint_sources"), counts.footprint_size.sources as f64, "count");
+    report(&format!("{metric}.footprint_cores"), counts.footprint_size.cores as f64, "count");
+    report(&format!("{metric}.footprint_edges"), counts.footprint_size.edges as f64, "count");
     report(
-        &format!("{metric}.scope_plan_time"),
-        counts.scope_plan_time.as_secs_f64() * 1_000.0,
+        &format!("{metric}.footprint_time"),
+        counts.footprint_time.as_secs_f64() * 1_000.0,
         "ms",
     );
 }
