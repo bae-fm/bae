@@ -98,6 +98,7 @@ import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
+import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
@@ -181,23 +182,22 @@ internal open class FakeAppHandle(
 
     override fun subscribeSyncStatus(): SyncStatusSubscription = syncStatus
 
-    /** The sync indicator the handle answers, which a test delivers to. */
+    /** The sync reads the handle answers, which a test delivers to. */
     val syncIndicator = FakeSyncIndicatorSubscription()
+    val syncing = FakeSyncingSubscription()
+    val uploadingLine = FakeUploadingLineSubscription()
+    val pinningLine = FakePinningLineSubscription()
 
     override fun subscribeSyncIndicator(): SyncIndicatorSubscription = syncIndicator
 
-    val syncing = FakeSyncingSubscription()
-
     override fun subscribeSyncing(): SyncingSubscription = syncing
-
-    /** The Uploading line the handle answers, which a test delivers to. */
-    val uploadingLine = FakeUploadingLineSubscription()
 
     override fun subscribeUploadingLine(): UploadingLineSubscription = uploadingLine
 
-    val pinningLine = FakePinningLineSubscription()
-
     override fun subscribePinningLine(): PinningLineSubscription = pinningLine
+
+    /** A phone makes nothing local, so it never reads the Moving to this device line. */
+    override fun subscribeMovingToThisDeviceLine(): MovingToThisDeviceLineSubscription = unfaked("subscribeMovingToThisDeviceLine")
 
     /** The download counts the handle answers, which a test delivers to. */
     val downloadCounts = FakeDownloadCountsSubscription()
