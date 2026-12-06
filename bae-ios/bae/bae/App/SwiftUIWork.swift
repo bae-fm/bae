@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import OSLog
 
 /// Work that SwiftUI does for a screen, which a UI test counts to learn that
 /// a scroll or a drag reached no SwiftUI view. A view's body calls `did`
