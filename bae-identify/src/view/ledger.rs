@@ -305,15 +305,16 @@ impl LookupView {
         let groups = group_results(crate::release_group::unranked(results.clone()), None);
         LookupView::Found {
             count: groups.iter().map(|group| group.pressings().count() as u32).sum(),
-            groups,
+            groups: Some(groups),
         }
     }
 
     /// The releases a cell that found some lists, card by card and row by
     /// row: the order [`Self::answered`] lays them out in, which it lays out
-    /// again as they stand. None for any other cell.
+    /// again as they stand. Empty for any other cell, and for a cell whose
+    /// cards the read that built the view left out.
     pub fn releases(&self) -> Vec<&MetadataResult> {
-        let LookupView::Found { groups, .. } = self else {
+        let LookupView::Found { groups: Some(groups), .. } = self else {
             return Vec::new();
         };
         groups

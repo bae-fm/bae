@@ -529,7 +529,8 @@ struct StoredLookup {
     status: Option<i64>,
     /// How many pressing rows the releases are.
     count: u32,
-    cards: Vec<StoredCard>,
+    /// `None` where the read leaves the cell's cards out.
+    cards: Option<Vec<StoredCard>>,
 }
 
 impl StoredLedger {
@@ -851,7 +852,7 @@ fn lookup_of(stored: StoredLookup) -> Result<LookupView, DbError> {
             })?,
         }),
         "no_match" => Ok(LookupView::NoMatch),
-        "answered" => Ok(LookupView::Found { count, groups: groups_from(cards)? }),
+        "answered" => Ok(LookupView::Found { count, groups: cards.map(groups_from).transpose()? }),
         other => Err(DbError::unreadable("a stored lookup answer", other)),
     }
 }

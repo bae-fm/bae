@@ -34,7 +34,9 @@ pub enum LookupView {
     /// into.
     Found {
         count: u32,
-        groups: Vec<ReleaseGroup>,
+        /// The cards themselves; `None` where the read that built the view
+        /// left them out, which says nothing of whether the cell has any.
+        groups: Option<Vec<ReleaseGroup>>,
     },
     NoMatch,
     Failed {

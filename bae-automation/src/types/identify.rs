@@ -25,7 +25,8 @@ pub enum AutomationLookupState {
     LookingUp,
     Found {
         count: u32,
-        groups: Vec<AutomationReleaseGroup>,
+        /// `None` where the read left the cards out.
+        groups: Option<Vec<AutomationReleaseGroup>>,
     },
     NoMatch,
     Failed {

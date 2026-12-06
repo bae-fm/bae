@@ -378,7 +378,7 @@ async fn ledger_cell_cards_read_back_as_the_rules_made_them() {
         panic!("the lookup found releases");
     };
     assert_eq!(*count, 2, "the paired releases are one row and the other release is one");
-    assert_eq!(groups.len(), 2);
+    assert_eq!(groups.as_ref().expect("the cell's cards read back").len(), 2);
 }
 
 /// The identify state a key's pane reads says how many pressings a cell
@@ -405,7 +405,7 @@ async fn the_identify_state_read_leaves_out_the_cells_cards() {
         panic!("the lookup found releases");
     };
     assert_eq!(*count, 2, "the state still says how many pressings the cell found");
-    assert!(groups.is_empty(), "and carries none of its cards");
+    assert!(groups.is_none(), "and says nothing of its cards");
 }
 
 /// A stored ledger whose ISRC step says it read codes but holds none is

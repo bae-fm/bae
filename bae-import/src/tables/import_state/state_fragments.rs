@@ -173,7 +173,7 @@ coven::fragment!(
                                     WHERE l.verdict_id = lookup.verdict_id AND l.step =
                                         lookup.step AND l.position = lookup.position AND l.cell
                                         = lookup.cell
-                                )) AS cards) ELSE '[]' END)) ORDER BY lookup.cell)
+                                )) AS cards) END)) ORDER BY lookup.cell)
                     FROM import_candidate_lookup AS lookup
                     WHERE lookup.verdict_id = ledger_row.verdict_id AND lookup.step =
                         ledger_row.step AND lookup.position = ledger_row.position
