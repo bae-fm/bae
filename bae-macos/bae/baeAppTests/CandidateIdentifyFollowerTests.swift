@@ -1,6 +1,7 @@
 import BaeKit
 import Foundation
 import Testing
+import os
 
 @testable import bae
 
@@ -8,6 +9,12 @@ import Testing
 private final class Feed<Value: Sendable>: @unchecked Sendable {
     private let continuation: AsyncStream<Value>.Continuation
     private var iterator: AsyncStream<Value>.Iterator
+    private let started = OSAllocatedUnfairLock(initialState: 0)
+
+    /// How many reads the follower has started: one when it subscribes, and
+    /// one more each time it has handled a value and asks for the next, so
+    /// `n + 1` says it handled `n` values.
+    var startedReads: Int { started.withLock { $0 } }
 
     init() {
         let (stream, continuation) = AsyncStream.makeStream(of: Value.self)
@@ -21,6 +28,7 @@ private final class Feed<Value: Sendable>: @unchecked Sendable {
 
     var values: PulledValues<Value> {
         PulledValues(read: { [self] in
+            started.withLock { $0 += 1 }
             guard let value = await iterator.next() else {
                 throw CancellationError()
             }
@@ -96,7 +104,7 @@ struct CandidateIdentifyFollowerTests {
         )
         a.runtime.send(runtime(.idle))
         try await Wait.until("the runtime to reach the follower") {
-            follower.followedRuntime != nil
+            a.runtime.startedReads >= 2
         }
         #expect(follower.shown == nil)
 
@@ -124,11 +132,15 @@ struct CandidateIdentifyFollowerTests {
         follower.follow(key: keyB, opening: opening(feeds), onError: { _ in })
         b.runtime.send(runtime(.manualOnly(trackCount: 7, run: nil)))
         try await Wait.until("the new key's runtime to reach the follower") {
-            follower.followedRuntime != nil
+            b.runtime.startedReads >= 2
         }
         #expect(
             follower.shown != nil && trackCount(follower.shown) == nil,
             "the first key keeps showing while the new key's cards are out"
+        )
+        #expect(
+            follower.shownKey == keyA,
+            "and the values shown are still the first key's"
         )
 
         b.cards.send(cards())
@@ -136,6 +148,7 @@ struct CandidateIdentifyFollowerTests {
         try await Wait.until("the new key to show") {
             trackCount(follower.shown) == 7
         }
+        #expect(follower.shownKey == keyB)
 
         b.runtime.send(runtime(.manualOnly(trackCount: 8, run: nil)))
         try await Wait.until("the new key's runtime to redraw alone") {

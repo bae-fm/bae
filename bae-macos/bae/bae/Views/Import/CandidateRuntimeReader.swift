@@ -63,6 +63,11 @@ private final class FollowedKey {
     var searchSources: BridgeSearchSources?
     var searchCards: BridgeSearchCards?
     var subscriptions: [any Sendable] = []
+    let key: Data
+
+    init(key: Data) {
+        self.key = key
+    }
 }
 
 /// How a follower opens the five reads of a key: through the importer in the
@@ -112,9 +117,8 @@ final class CandidateIdentifyFollower {
     /// have delivered, until then the previous key's.
     private(set) var shown: CandidateIdentifyRead?
 
-    /// What the followed key's runtime read last delivered, whether or not
-    /// the key is shown yet.
-    private(set) var followedRuntime: BridgeCandidateRuntimeSnapshot?
+    /// The key `shown` is of; `nil` until a key has shown.
+    private(set) var shownKey: Data?
 
     @ObservationIgnored
     private var following: FollowedKey?
@@ -125,15 +129,12 @@ final class CandidateIdentifyFollower {
         opening: CandidateIdentifyOpening,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
-        let next = FollowedKey()
+        let next = FollowedKey(key: key)
         following = next
-        followedRuntime = nil
         if let source = opening.runtime(key) {
             next.subscriptions.append(
                 subscribe(source, to: next, onError: onError) {
-                    [weak self] key, value in
-                    key.runtime = value
-                    self?.followedRuntime = value
+                    $0.runtime = $1
                 }
             )
         }
@@ -189,6 +190,7 @@ final class CandidateIdentifyFollower {
             let head = key.searchHead, let sources = key.searchSources,
             let searchCards = key.searchCards
         else { return }
+        shownKey = key.key
         shown = CandidateIdentifyRead(
             runtime: runtime,
             cards: cards,
@@ -211,8 +213,10 @@ final class CandidateIdentifyFollower {
 /// which only a native bar reads.
 struct CandidateRuntimeReader<Content: View>: View {
     let key: Data
+    /// What to draw: the key whose values these are, which is the previous
+    /// key's until the new key has shown, and its values.
     @ViewBuilder
-    let content: (CandidateIdentifyRead?) -> Content
+    let content: (Data, CandidateIdentifyRead?) -> Content
 
     @Environment(\.heldCandidateIdentify)
     private var held
@@ -226,11 +230,11 @@ struct CandidateRuntimeReader<Content: View>: View {
 
     var body: some View {
         if let held {
-            content(held[key])
+            content(key, held[key])
         }
         else {
             VStack(spacing: 0) {
-                content(follower.shown)
+                content(follower.shownKey ?? key, follower.shown)
             }
             .task(id: key) {
                 follower.follow(
