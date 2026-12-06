@@ -48,7 +48,8 @@ use std::path::{Path, PathBuf};
 pub(crate) use self::cover_choice::cover_choice_of;
 pub(super) use self::cover_choice::{cover_refusal, CoverVersionColumns};
 pub(super) use self::invalid::{
-    invalid_detail_of, invalid_detail_read, InvalidColumns, StoredImage, StoredReason,
+    invalid_head_of, skipped_files_of, skipped_images_of, InvalidColumns, InvalidScanParams,
+    SkippedImagesParams, SkippedOtherFilesParams, StoredImage, StoredReason,
 };
 pub(crate) use self::read::CandidateRow;
 pub(super) use self::read::{load_item_by_key, RowSources};

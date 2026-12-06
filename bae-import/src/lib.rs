@@ -331,8 +331,8 @@ pub use list::{
 };
 #[cfg(desktop)]
 pub use mapping::{
-    mapping_tracks, FileAudition, InvalidCandidateDetail, MappingFile, MappingFileRow,
-    MappingImage, MappingRole, MappingTable,
+    mapping_tracks, FileAudition, MappingFile, MappingFileRow, MappingImage, MappingRole,
+    MappingTable,
 };
 #[cfg(desktop)]
 pub use preparations::{

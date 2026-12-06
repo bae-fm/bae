@@ -180,8 +180,13 @@ impl DetailValue for crate::types::BridgeLeftOutAudio {
 }
 
 #[cfg(desktop)]
-impl DetailValue for crate::types::BridgeInvalidCandidateDetail {
-    type Core = bae_import::InvalidCandidateDetail;
+impl DetailValue for crate::types::BridgeInvalidCandidate {
+    type Core = bae_import::triage::InvalidRow;
+}
+
+#[cfg(desktop)]
+impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
+    type Core = Vec<bae_import::MappingFile>;
 }
 
 // Gated on the target, as the export queue its transfers include is.
@@ -212,11 +217,32 @@ detail_subscription! {
 
 detail_subscription! {
     #[cfg(desktop)]
-    object: InvalidCandidateSubscription,
-    built by invalid_candidate,
-    snapshot: BridgeInvalidCandidateSnapshot,
-    value: crate::types::BridgeInvalidCandidateDetail,
+    object: InvalidCandidateHeadSubscription,
+    built by invalid_candidate_head,
+    snapshot: BridgeInvalidCandidateHeadSnapshot,
+    value: crate::types::BridgeInvalidCandidate,
     id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveInvalidCandidateHead,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: InvalidCandidateImagesSubscription,
+    built by invalid_candidate_images,
+    snapshot: BridgeInvalidCandidateImagesSnapshot,
+    value: crate::types::BridgeCandidateImages,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveImportCandidateImages,
+}
+
+detail_subscription! {
+    #[cfg(desktop)]
+    object: InvalidCandidateFilesSubscription,
+    built by invalid_candidate_files,
+    snapshot: BridgeInvalidCandidateFilesSnapshot,
+    value: crate::types::BridgeInvalidCandidateFiles,
+    id: Vec<u8> = bae_import::CandidateKey,
+    read: bae_app::live_reads::LiveInvalidCandidateFiles,
 }
 
 detail_subscription! {

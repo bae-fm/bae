@@ -210,7 +210,7 @@ fn filed_album_of(rows: Vec<PaneFiledAlbumRow>) -> Result<Option<DraftAlbum>, cr
 }
 
 macro_rules! key_params {
-    ($($params:ident),+) => {$(
+    ($($params:ty),+) => {$(
         impl From<&Option<crate::CandidateKey>> for $params {
             fn from(key: &Option<crate::CandidateKey>) -> Self {
                 Self { key: key.clone() }
@@ -220,6 +220,9 @@ macro_rules! key_params {
 }
 
 key_params!(
+    folder_scans::InvalidScanParams,
+    folder_scans::SkippedImagesParams,
+    folder_scans::SkippedOtherFilesParams,
     PaneHeadParams,
     PaneSummaryParams,
     PaneAlbumArtistsParams,
@@ -328,27 +331,41 @@ impl ImportTables {
         })
     }
 
-    /// The folder that failed validation at the key the read is set to, as
-    /// the pane that shows its details reads it, live; `None` for no key, or
-    /// a key naming no such folder, which clears a selection. Each statement
-    /// in `invalid_detail_read` keeps only rows whose folder the scan stored
-    /// as invalid, so the read returns no rows for a key of any other kind.
-    pub(crate) fn subscribe_invalid_candidate(
+    /// The head of the folder that failed validation at the key the read is
+    /// set to, live: the folder's row, which the pane of a broken folder
+    /// opens on. `None` for no key, or a key naming no folder the scan stored
+    /// as invalid, which clears a selection.
+    pub(crate) fn subscribe_invalid_candidate_head(
         &self,
         initial: Option<crate::CandidateKey>,
-    ) -> coven::ReconfigurableLiveQuery<
-        Option<crate::CandidateKey>,
-        Option<crate::InvalidCandidateDetail>,
-        bae_store::DbError,
-    > {
-        self.store
-            .subscribe_reconfigurable(initial, |key| {
-                Ok(coven::Maybe::new(key.clone(), folder_scans::invalid_detail_read))
-            })
-            .process(|_, reads| match reads {
-                Some((key, reads)) => folder_scans::invalid_detail_of(&key, reads),
-                None => Ok(None),
-            })
+    ) -> CandidatePartRead<Option<crate::triage::InvalidRow>> {
+        follow_candidate::<folder_scans::InvalidScanParams, _>(&self.store, initial, |rows| {
+            Ok(folder_scans::invalid_head_of(rows)?)
+        })
+    }
+
+    /// The image files of the folder that failed validation at the key the
+    /// read is set to, live; `None` where it has none, or the key names no
+    /// such folder.
+    pub(crate) fn subscribe_invalid_candidate_images(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> CandidatePartRead<Option<Vec<MappingImage>>> {
+        follow_candidate::<folder_scans::SkippedImagesParams, _>(&self.store, initial, |rows| {
+            Ok(folder_scans::skipped_images_of(rows)?)
+        })
+    }
+
+    /// Every other file of the folder that failed validation at the key the
+    /// read is set to, live, each with the preview player's mark; `None`
+    /// where it has none, or the key names no such folder.
+    pub(crate) fn subscribe_invalid_candidate_files(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> CandidatePartRead<Option<Vec<crate::MappingFile>>> {
+        follow_candidate::<folder_scans::SkippedOtherFilesParams, _>(&self.store, initial, |rows| {
+            Ok(folder_scans::skipped_files_of(rows)?)
+        })
     }
 
     /// The pane's reads of one candidate, once: its head and the parts of its

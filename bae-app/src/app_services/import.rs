@@ -316,6 +316,18 @@ import_candidate_parts! {
     /// The audio an import of the import pane's candidate's draft leaves out.
     subscribe_import_candidate_left_out
         => LiveImportCandidateLeftOut, subscribe_candidate_left_out;
+    /// The head of the folder that failed validation the import pane looks
+    /// into.
+    subscribe_invalid_candidate_head
+        => LiveInvalidCandidateHead, subscribe_invalid_candidate_head;
+    /// The images of the folder that failed validation the import pane looks
+    /// into.
+    subscribe_invalid_candidate_images
+        => LiveImportCandidateImages, subscribe_invalid_candidate_images;
+    /// The files besides its images of the folder that failed validation the
+    /// import pane looks into.
+    subscribe_invalid_candidate_files
+        => LiveInvalidCandidateFiles, subscribe_invalid_candidate_files;
 }
 
 #[cfg(desktop)]

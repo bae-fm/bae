@@ -177,17 +177,6 @@ pub fn mapping_tracks(table: &MappingTable) -> Vec<RawTrackEdit> {
         .collect()
 }
 
-/// A folder that failed validation, as the pane looking into it reads it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct InvalidCandidateDetail {
-    pub candidate: crate::triage::InvalidRow,
-    /// The images that decode, in name order, as the gallery shows them.
-    pub images: Vec<MappingImage>,
-    /// Every other file, in name order, each with what it is — the damaged
-    /// audio among them is why the folder failed.
-    pub files: Vec<MappingFile>,
-}
-
 #[cfg(test)]
 #[path = "mapping_tests.rs"]
 pub(crate) mod tests;

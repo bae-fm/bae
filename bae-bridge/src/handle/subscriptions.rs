@@ -497,10 +497,31 @@ impl AppHandle {
         )
     }
 
-    /// An invalid import folder's detail, showing nothing until `set_id`.
-    pub fn subscribe_invalid_candidate(&self) -> Arc<crate::InvalidCandidateSubscription> {
-        crate::screens::invalid_candidate(
-            self.services.subscribe_invalid_candidate(),
+    /// An invalid import folder's head, showing nothing until `set_id`.
+    pub fn subscribe_invalid_candidate_head(&self) -> Arc<crate::InvalidCandidateHeadSubscription> {
+        crate::screens::invalid_candidate_head(
+            self.services.subscribe_invalid_candidate_head(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// An invalid import folder's images, showing nothing until `set_id`.
+    pub fn subscribe_invalid_candidate_images(
+        &self,
+    ) -> Arc<crate::InvalidCandidateImagesSubscription> {
+        crate::screens::invalid_candidate_images(
+            self.services.subscribe_invalid_candidate_images(),
+            self.runtime.clone(),
+        )
+    }
+
+    /// An invalid import folder's files besides its images, showing nothing
+    /// until `set_id`.
+    pub fn subscribe_invalid_candidate_files(
+        &self,
+    ) -> Arc<crate::InvalidCandidateFilesSubscription> {
+        crate::screens::invalid_candidate_files(
+            self.services.subscribe_invalid_candidate_files(),
             self.runtime.clone(),
         )
     }

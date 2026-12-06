@@ -408,18 +408,44 @@ impl ImportServiceHandle {
         self.services.tables.subscribe_import_candidate_left_out(initial)
     }
 
-    /// The live read of the folder that failed validation the request names;
-    /// `None` for no key or a key naming no such folder. Setting a new key
-    /// points the same query at another folder.
-    pub fn subscribe_invalid_candidate(
+    /// The live read of the head of the folder that failed validation the
+    /// request names; `None` for no key or a key naming no such folder.
+    /// Setting a new key points the same query at another folder.
+    pub fn subscribe_invalid_candidate_head(
         &self,
         initial: Option<crate::CandidateKey>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<crate::CandidateKey>,
-        Option<crate::InvalidCandidateDetail>,
-        bae_store::DbError,
+        Option<crate::triage::InvalidRow>,
+        crate::ImportError,
     > {
-        self.services.tables.subscribe_invalid_candidate(initial)
+        self.services.tables.subscribe_invalid_candidate_head(initial)
+    }
+
+    /// The live read of the image files of the folder that failed validation
+    /// the request names.
+    pub fn subscribe_invalid_candidate_images(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<Vec<crate::MappingImage>>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_invalid_candidate_images(initial)
+    }
+
+    /// The live read of every other file of the folder that failed validation
+    /// the request names, each with the preview player's mark.
+    pub fn subscribe_invalid_candidate_files(
+        &self,
+        initial: Option<crate::CandidateKey>,
+    ) -> coven::ReconfigurableLiveQuery<
+        Option<crate::CandidateKey>,
+        Option<Vec<crate::MappingFile>>,
+        crate::ImportError,
+    > {
+        self.services.tables.subscribe_invalid_candidate_files(initial)
     }
 
     /// The live read of the images the lightbox of a candidate's folder

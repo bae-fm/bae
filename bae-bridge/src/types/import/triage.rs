@@ -151,16 +151,12 @@ pub struct BridgeInvalidCandidate {
     pub cover: Option<BridgeCoverImageSource>,
 }
 
-/// A folder that failed validation, as the pane looking into it reads it.
-/// Mirrors `bae_import::InvalidCandidateDetail`.
+/// Every file of a folder that failed validation that is no image, in the
+/// folder's order, each with what it is; the damaged audio among them is why
+/// the folder failed.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeInvalidCandidateDetail {
-    pub candidate: BridgeInvalidCandidate,
-    /// The images that decode, as the gallery shows them.
-    pub images: Vec<BridgeMappingImage>,
-    /// Every other file, each with what it is; the damaged audio among them
-    /// is why the folder failed.
+pub struct BridgeInvalidCandidateFiles {
     pub files: Vec<BridgeMappingFile>,
 }
 

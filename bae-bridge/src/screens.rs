@@ -129,6 +129,18 @@ live_query_read!(
 
 #[cfg(desktop)]
 live_query_read!(
+    bae_app::live_reads::LiveInvalidCandidateHead
+        => bae_library::DetailSnapshot<bae_import::triage::InvalidRow, bae_import::CandidateKey>
+);
+
+#[cfg(desktop)]
+live_query_read!(
+    bae_app::live_reads::LiveInvalidCandidateFiles
+        => bae_library::DetailSnapshot<Vec<bae_import::MappingFile>, bae_import::CandidateKey>
+);
+
+#[cfg(desktop)]
+live_query_read!(
     bae_app::live_reads::LiveImportCandidateFiledAlbum
         => bae_library::DetailSnapshot<bae_import::DraftAlbum, bae_import::CandidateKey>
 );

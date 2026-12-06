@@ -1,6 +1,6 @@
 //! The detail views' live reads on [`AppServices`]: one read per view, whose
 //! id the view changes on the same live query when it shows another album,
-//! release, artist, composer, work, or folder that failed import validation.
+//! release, artist, composer or work.
 
 use super::*;
 use crate::live_reads;
@@ -88,18 +88,5 @@ impl AppServices {
     /// [`live_reads::subscribe_playlist_entries`].
     pub fn subscribe_playlist_entries(&self) -> LiveDetail<bae_views::playlists::PlaylistEntries> {
         live_reads::subscribe_playlist_entries(&self.inner.manager, &self.inner.views)
-    }
-
-    /// The folder that failed validation the import pane looks into, as it
-    /// changes; another folder is a new key on the same read.
-    #[cfg(desktop)]
-    pub fn subscribe_invalid_candidate(
-        &self,
-    ) -> LiveDetail<bae_import::InvalidCandidateDetail, bae_import::CandidateKey> {
-        live_reads::detail_read(
-            &self.inner.manager,
-            self.inner.import.subscribe_invalid_candidate(None),
-            |detail| detail,
-        )
     }
 }

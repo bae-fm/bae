@@ -8,7 +8,7 @@ use crate::folder_scanner::{FileVersion, InvalidReason, ProposedRole, SkippedTag
 use crate::mapping::file_name;
 use crate::triage::InvalidRow;
 use crate::CandidateKey;
-use crate::{InvalidCandidateDetail, MappingFile, MappingImage, MappingRole};
+use crate::{MappingFile, MappingImage, MappingRole};
 
 /// An image as [`super::fragments::LeadingImage`] gives it: its path, its
 /// size and its modification time.
@@ -174,9 +174,10 @@ impl InvalidColumns {
     }
 }
 
-// The scan row of the folder that failed validation stored at `key`.
+// The scan row of the folder that failed validation stored at `key`; no row
+// for no key, or a key of any other folder.
 coven::read!(
-    writer InvalidScan(key: CandidateKey),
+    writer InvalidScan(key: Option<CandidateKey>),
     r#"
     SELECT listed.*
     FROM @crate::tables::folder_scans::listed_fragments::ListedScan AS listed
@@ -192,19 +193,20 @@ pub(crate) fn load_invalid_row(
     sql: &impl bae_store::WriterRead,
     key: &CandidateKey,
 ) -> Result<Option<InvalidRow>, DbError> {
-    let request = InvalidScanParams { key: key.clone() };
-    invalid_row_of(key, bae_store::statement_optional(sql, &request)?)
+    let request = InvalidScanParams { key: Some(key.clone()) };
+    bae_store::statement_optional(sql, &request)?.map(invalid_row_of).transpose()
 }
 
-/// The folder that failed validation stored at `key`, from its scan row.
-fn invalid_row_of(
-    key: &CandidateKey,
-    row: Option<InvalidScanRow>,
-) -> Result<Option<InvalidRow>, DbError> {
-    let Some(row) = row else {
-        return Ok(None);
-    };
+/// The head of the pane of the folder that failed validation, from the rows
+/// of its read; `None` when the read names no such folder.
+pub(crate) fn invalid_head_of(rows: Vec<InvalidScanRow>) -> Result<Option<InvalidRow>, DbError> {
+    bae_store::at_most_one::<InvalidScanParams, _>(rows)?.map(invalid_row_of).transpose()
+}
+
+/// The folder that failed validation, from its scan row.
+fn invalid_row_of(row: InvalidScanRow) -> Result<InvalidRow, DbError> {
     let scan = row.listed;
+    let key = CandidateKey::from(scan.listed_key);
     // The statement keeps the rows that store a reason.
     let reason = scan.listed_invalid_reason.ok_or_else(|| {
         DbError::unreadable(format!("the reason folder {key} failed validation"), None::<String>)
@@ -223,14 +225,34 @@ fn invalid_row_of(
         tags,
         cover,
     )?;
-    columns.row(key.clone(), scan.listed_name, path_column::decode(scan.listed_root)?).map(Some)
+    columns.row(key, scan.listed_name, path_column::decode(scan.listed_root)?)
 }
 
-// The files of the folder that failed validation stored at `key`, in name
-// order, each with whether the preview player holds the whole of it, which is
-// the stretch an audio file of this pane plays.
+// The image files of the folder that failed validation stored at `key`, in
+// the folder's order; no row for no key, or a key of any other folder.
 coven::read!(
-    writer SkippedPaneFiles(key: CandidateKey) {
+    writer SkippedImages(key: Option<CandidateKey>) {
+        relative_path: String,
+        absolute_path: Vec<u8>,
+        size: i64,
+        modified_at_ns: i64
+    },
+    r#"
+    SELECT f.relative_path, f.absolute_path, f.size, f.modified_at_ns
+    FROM scan_candidate AS c
+    JOIN scan_skipped_file AS f
+        ON f.watched_folder_path = c.watched_folder_path AND f.candidate_path = c.path
+    WHERE c.path = :key AND c.kind = 'invalid' AND f.role = 'artwork'
+    ORDER BY f.position
+"#
+);
+
+// Every file of the folder that failed validation stored at `key` that is no
+// image, in the folder's order, each with whether the preview player holds
+// the whole of it, which is the stretch an audio file of this pane plays; no
+// row for no key, or a key of any other folder.
+coven::read!(
+    writer SkippedOtherFiles(key: Option<CandidateKey>) {
         relative_path: String,
         absolute_path: Vec<u8>,
         size: i64,
@@ -252,66 +274,62 @@ coven::read!(
         ON previewed.previewed_path = f.absolute_path
        AND previewed.previewed_start_sample = 0
        AND previewed.previewed_end_sample IS NULL
-    WHERE c.path = :key AND c.kind = 'invalid'
+    WHERE c.path = :key AND c.kind = 'invalid' AND f.role <> 'artwork'
     ORDER BY f.position
 "#
 );
 
-/// The reads of the folder that failed validation stored at `key`, as the
-/// pane looking into it reads it: its scan row and its files. Each statement
-/// reads by the key the request names; `None` when no folder that failed
-/// validation is stored there.
-pub(crate) fn invalid_detail_read(
-    key: &CandidateKey,
-) -> coven::Both<InvalidScanParams, SkippedPaneFilesParams> {
-    coven::Both(InvalidScanParams { key: key.clone() }, SkippedPaneFilesParams { key: key.clone() })
+/// The images of the folder that failed validation, from the rows of its
+/// read, as the gallery shows them; `None` where the folder has none.
+pub(crate) fn skipped_images_of(
+    rows: Vec<SkippedImagesRow>,
+) -> Result<Option<Vec<MappingImage>>, DbError> {
+    let images = rows
+        .into_iter()
+        .map(|image| {
+            Ok(MappingImage {
+                name: file_name(&image.relative_path).to_string(),
+                file_id: image.relative_path,
+                file: FileVersion {
+                    path: path_column::decode(image.absolute_path)?,
+                    size: to_u64(image.size, "a skipped image's size")?,
+                    modified_at_ns: image.modified_at_ns,
+                },
+            })
+        })
+        .collect::<Result<Vec<_>, DbError>>()?;
+    Ok((!images.is_empty()).then_some(images))
 }
 
-/// The folder that failed validation stored at `key` as its reads return
-/// it: its row, the images that decode, and every other file, each in name
-/// order.
-pub(crate) fn invalid_detail_of(
-    key: &CandidateKey,
-    (scan, files): (Vec<InvalidScanRow>, Vec<SkippedPaneFilesRow>),
-) -> Result<Option<InvalidCandidateDetail>, DbError> {
-    let row = bae_store::at_most_one::<InvalidScanParams, _>(scan)?;
-    let Some(candidate) = invalid_row_of(key, row)? else {
-        return Ok(None);
-    };
-    let mut images = Vec::new();
-    let mut listed = Vec::new();
-    for file in files {
-        let path = path_column::decode(file.absolute_path)?;
-        if file.role == "artwork" {
-            images.push(MappingImage {
-                name: file_name(&file.relative_path).to_string(),
-                file_id: file.relative_path,
-                file: FileVersion {
-                    path,
-                    size: to_u64(file.size, "a skipped image's size")?,
-                    modified_at_ns: file.modified_at_ns,
-                },
-            });
-            continue;
-        }
-        let role = mapping_role(proposed_role_of(
-            &file.role,
-            file.audio_damage.as_deref(),
-            file.audio_bits,
-            file.document_kind.as_deref(),
-        )?);
-        listed.push(MappingFile {
-            file_id: file.relative_path.clone(),
-            name: file.relative_path,
-            size: to_u64(file.size, "a skipped file's size")?,
-            audition: (role == MappingRole::Audio).then(|| crate::FileAudition {
-                target: bae_track_audio::PreviewTarget::whole_file(path),
-                previewing: file.previewing,
-            }),
-            role,
-        });
-    }
-    Ok(Some(InvalidCandidateDetail { candidate, images, files: listed }))
+/// Every other file of the folder that failed validation, from the rows of
+/// its read, each with what it is (the damaged audio among them is why the
+/// folder failed); `None` where the folder has none.
+pub(crate) fn skipped_files_of(
+    rows: Vec<SkippedOtherFilesRow>,
+) -> Result<Option<Vec<MappingFile>>, DbError> {
+    let files = rows
+        .into_iter()
+        .map(|file| {
+            let path = path_column::decode(file.absolute_path)?;
+            let role = mapping_role(proposed_role_of(
+                &file.role,
+                file.audio_damage.as_deref(),
+                file.audio_bits,
+                file.document_kind.as_deref(),
+            )?);
+            Ok(MappingFile {
+                file_id: file.relative_path.clone(),
+                name: file.relative_path,
+                size: to_u64(file.size, "a skipped file's size")?,
+                audition: (role == MappingRole::Audio).then(|| crate::FileAudition {
+                    target: bae_track_audio::PreviewTarget::whole_file(path),
+                    previewing: file.previewing,
+                }),
+                role,
+            })
+        })
+        .collect::<Result<Vec<_>, DbError>>()?;
+    Ok((!files.is_empty()).then_some(files))
 }
 
 /// What the pane lists a skipped file as. bae never imports a skipped folder,

@@ -21,6 +21,13 @@ pub use import_candidate::LiveImportCandidate;
 #[cfg(desktop)]
 pub type LiveImportCandidatePart<Value> =
     bae_library::LiveDetail<Value, bae_import::CandidateKey, bae_import::ImportError>;
+/// The head of a folder that failed validation, read live by key.
+#[cfg(desktop)]
+pub type LiveInvalidCandidateHead = LiveImportCandidatePart<bae_import::triage::InvalidRow>;
+/// The files of a folder that failed validation that are no images, read live
+/// by key.
+#[cfg(desktop)]
+pub type LiveInvalidCandidateFiles = LiveImportCandidatePart<Vec<bae_import::MappingFile>>;
 /// The summary of a candidate's draft, read live by key.
 #[cfg(desktop)]
 pub type LiveImportCandidateSummary = LiveImportCandidatePart<bae_import::CandidateDraftSummary>;

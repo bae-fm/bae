@@ -683,17 +683,25 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
     assert_eq!(listed, std::slice::from_ref(&row));
     assert_eq!(list.selection.count, 1, "the list selects the folder like any row");
 
-    let mut detail = tables.subscribe_invalid_candidate(Some(key.clone()));
-    let read = detail
+    let head = tables
+        .subscribe_invalid_candidate_head(Some(key.clone()))
         .next_inline()
         .await
         .expect("the query stays open")
         .result
         .unwrap()
         .expect("the key names a folder that failed validation");
-    assert_eq!(read.candidate, row);
+    assert_eq!(head, row);
+    let images = tables
+        .subscribe_invalid_candidate_images(Some(key.clone()))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap()
+        .expect("the folder holds images");
     assert_eq!(
-        read.images
+        images
             .iter()
             .map(|image| (image.file_id.as_str(), image.name.as_str(), &image.file))
             .collect::<Vec<_>>(),
@@ -702,8 +710,16 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
             ("front.jpg", "front.jpg", &version("front.jpg", 4)),
         ]
     );
+    let files = tables
+        .subscribe_invalid_candidate_files(Some(key.clone()))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap()
+        .expect("the folder holds files besides its images");
     assert_eq!(
-        read.files
+        files
             .iter()
             .map(|file| (file.file_id.as_str(), file.role, file.audition.is_some()))
             .collect::<Vec<_>>(),
@@ -728,7 +744,7 @@ async fn a_skipped_folder_is_listed_and_read_as_what_its_scan_read() {
 }
 
 /// The pane that shows a folder that failed validation reads nothing for a
-/// folder that passed it: the read's statements match only a folder the scan
+/// folder that passed it: the reads' statements match only a folder the scan
 /// stored as invalid.
 #[tokio::test]
 async fn the_skipped_pane_reads_nothing_for_a_valid_folder() {
@@ -736,14 +752,30 @@ async fn the_skipped_pane_reads_nothing_for_a_valid_folder() {
     let tables = crate::tables::ImportTables::new(db.clone());
     let valid = scanned(&db, &root, "Passed").await;
 
-    let read = tables
-        .subscribe_invalid_candidate(Some(valid.key()))
+    let head = tables
+        .subscribe_invalid_candidate_head(Some(valid.key()))
         .next_inline()
         .await
         .expect("the query stays open")
         .result
         .unwrap();
-    assert!(read.is_none(), "{read:?}");
+    let images = tables
+        .subscribe_invalid_candidate_images(Some(valid.key()))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    let files = tables
+        .subscribe_invalid_candidate_files(Some(valid.key()))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    assert!(head.is_none(), "{head:?}");
+    assert!(images.is_none(), "{images:?}");
+    assert!(files.is_none(), "{files:?}");
 }
 
 /// A stored draft that cannot be drawn over its folder's audio fails the

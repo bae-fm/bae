@@ -2031,6 +2031,18 @@ as they come:
 - Left-out audio: one row per file, in folder order, for each audio file that no
   track of the draft reads.
 
+A broken folder's pane reads three live queries, each its own and each set to
+the selected key: its head, its images and its other files. Each returns
+nothing for a key that names no folder the scan stored as broken. The head
+returns one row, the folder's row under Skipped. The images read returns one
+row for each image file of the folder, in the folder's order. The files read
+returns one row for each file that is no image, in the folder's order, each
+with what the file is, whether it is damaged and why, and, as a column of its
+own, whether the second player holds the whole of it. The pane draws a newly
+selected broken folder by the same rule as a Found candidate: once all three
+reads have returned a value for its key, keeping the previous folder until
+then, and after that each part redraws on its own read's values.
+
 Each statement binds only the selected key and finds the candidate's scan row,
 and the content hash the scan stored, by that key, never by a value another
 statement returned. Each statement is a fragment over a relation of candidate
@@ -3242,7 +3254,9 @@ stops that player. An audio file that a broken folder's pane lists shows the
 same on its own button. The track table's read reads which audio the second
 player holds from `playback_now` (§9.4) and marks that row in a column of its
 own, so the app compares nothing, and starting or stopping a preview reruns
-only that read. In a Found folder's pane, the table also
+only that read. A broken folder's files read marks the file the player holds
+in the same way, and a preview reruns that read and neither the folder's head
+nor its images. In a Found folder's pane, the table also
 counts the tracks nobody has named yet, and the action row states that count
 beside Import without blocking it: importing titles each of them after its
 file.

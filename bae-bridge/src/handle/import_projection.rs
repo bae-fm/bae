@@ -128,14 +128,9 @@ impl crate::types::BridgeInvalidCandidate {
     }
 }
 
-impl crate::types::BridgeInvalidCandidateDetail {
-    pub(crate) fn from_core(detail: bae_import::InvalidCandidateDetail) -> Self {
-        let bae_import::InvalidCandidateDetail { candidate, images, files } = detail;
-        Self {
-            candidate: crate::types::BridgeInvalidCandidate::from_core(candidate),
-            images: images.into_iter().map(crate::types::BridgeMappingImage::from_core).collect(),
-            files: files.into_iter().map(crate::types::BridgeMappingFile::from_core).collect(),
-        }
+impl crate::types::BridgeInvalidCandidateFiles {
+    pub(crate) fn from_core(files: Vec<bae_import::MappingFile>) -> Self {
+        Self { files: files.into_iter().map(crate::types::BridgeMappingFile::from_core).collect() }
     }
 }
 
