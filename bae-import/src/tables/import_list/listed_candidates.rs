@@ -16,15 +16,15 @@ use bae_records::source_audio::SourceAudioSummary;
 use bae_records::{LibraryCheck, LibraryStatus};
 
 // Each candidate of `keys`: what automation shows of its scan, grouping,
-// standing, imported release, files, current state, file evidence and verdict
-// cards, its runtime, the library statuses of its stored verdict and of its
-// run in flight, and its draft with its tracks and failure unless this
-// device imported a release from it.
+// standing, imported release, files, current state, file evidence, its
+// runtime, the library statuses of its stored verdict and of its run in
+// flight, and its draft with its tracks and failure unless this device
+// imported a release from it.
 coven::fragment!(
     ListedFolderRows with keys(candidate_key BLOB) { folder_key: crate::CandidateKey },
     r#"
     SELECT keys.candidate_key AS folder_key, scan.*, grouping.*, audio.*, standing.*,
-           imported.*, state.*, evidence.*, cards.*, runtime.*, stored_statuses.*,
+           imported.*, state.*, evidence.*, runtime.*, stored_statuses.*,
            run_statuses.*, draft.*, failure.*, tracks.*
     FROM keys
     LEFT JOIN @crate::tables::folder_scans::fragments::ScanItems(keys: (SELECT * FROM keys))
@@ -49,11 +49,6 @@ coven::fragment!(
         AS state ON state.owner_row = owner.content_hash
     LEFT JOIN @crate::tables::import_state::fragments::FileEvidence(keys: (SELECT * FROM keys))
         AS evidence ON evidence.file_evidence_key = keys.candidate_key
-    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCards(
-        owner: (SELECT owner.content_hash, owner.identify_run
-            FROM @crate::tables::import_state::current_owner::CurrentOwner(
-                keys: (SELECT * FROM keys)) AS owner))
-        AS cards ON cards.owner_row = owner.content_hash
     LEFT JOIN @crate::tables::import_state::run_rows::RuntimeRows(keys: (SELECT * FROM keys))
         AS runtime ON runtime.runtime_key = keys.candidate_key
     LEFT JOIN @crate::tables::import_state::card_fragments::VerdictLibraryStatuses(
@@ -100,7 +95,9 @@ coven::fragment!(
 
 // Each placement of `keys` that the list lists as a candidate or as a folder
 // that failed validation: the candidate's rows, or the folder's `ListedRow`
-// document.
+// document. A candidate has one row for each pressing row of the cards of its
+// stored verdict and of its run in flight, each row holding the candidate's
+// own columns.
 coven::fragment!(
     ListedCandidateRows with keys(candidate_key BLOB) {
         listed_candidate_key: crate::CandidateKey,
@@ -114,7 +111,7 @@ coven::fragment!(
            CASE WHEN p.item = 'invalid'
                THEN @crate::tables::import_list::row_fragments::ListedRow(parent: p) END
                AS invalid_row,
-           folder.*
+           folder.*, owner_cards.*
     FROM keys
     JOIN import_list_placement AS p
         ON p.key = keys.candidate_key AND p.item IN ('candidate', 'invalid')
@@ -122,6 +119,10 @@ coven::fragment!(
         SELECT folded.key AS candidate_key FROM import_list_placement AS folded
         JOIN keys ON keys.candidate_key = folded.key
         WHERE folded.item = 'candidate')) AS folder ON folder.folder_key = p.key
+    LEFT JOIN @crate::tables::import_state::card_fragments::KeyOwnerCards(keys: (
+        SELECT folded.key AS candidate_key FROM import_list_placement AS folded
+        JOIN keys ON keys.candidate_key = folded.key
+        WHERE folded.item = 'candidate')) AS owner_cards ON owner_cards.cards_key = p.key
 "#);
 
 coven::read!(
@@ -131,7 +132,8 @@ coven::read!(
     FROM @crate::tables::import_list::listed_candidates::ListedCandidateRows(keys: (
         SELECT p.key AS candidate_key FROM import_list_placement AS p
         WHERE p.item IN ('candidate', 'invalid'))) AS listed
-    ORDER BY listed.listed_candidate_key
+    ORDER BY listed.listed_candidate_key, listed.owner_kind, listed.card_order,
+        listed.section_number, listed.row_kind = 'narrowed_out', listed.row_order
 "#
 );
 
@@ -141,6 +143,8 @@ coven::read!(
     SELECT listed.*
     FROM @crate::tables::import_list::listed_candidates::ListedCandidateRows(
         keys: (SELECT :key AS candidate_key)) AS listed
+    ORDER BY listed.owner_kind, listed.card_order, listed.section_number,
+        listed.row_kind = 'narrowed_out', listed.row_order
 "#
 );
 
@@ -276,8 +280,12 @@ fn draft_tracks_of(json: String) -> Result<Vec<crate::RawTrackEdit>, DbError> {
     stored.into_iter().map(|track| Ok(track.track()?.edit.as_edit())).collect()
 }
 
-/// The folder of one row of the list's read.
-fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError> {
+/// The folder of one row of the list's read, with the verdicts and cards that
+/// the rows of its candidate hold.
+fn folder_of(
+    rows: ListedFolderRows,
+    verdicts: import_state::KeyVerdicts,
+) -> Result<ListedFolder, crate::ImportError> {
     let key = rows.folder_key;
     let unreadable =
         |what: &str| DbError::unreadable(format!("{what} of listed {key}"), None::<String>);
@@ -290,8 +298,8 @@ fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError>
     )?
     .ok_or_else(|| unreadable("the scan_candidate rows"))?;
     let audio = rows.audio.ok_or_else(|| unreadable("the files"))?;
-    let (current, cards) = import_state::current_state_and_cards_of(rows.state, rows.cards)?;
-    let stored_verdict = import_state::stored_verdict_view(current.as_ref(), cards);
+    let current = rows.state.map(import_state::current_state_of).transpose()?;
+    let stored_verdict = import_state::stored_verdict_view(current.as_ref(), verdicts.stored);
     let (release_link, signals) = match current {
         Some(state) => (state.release_link, state.signals),
         None => (None, None),
@@ -337,8 +345,11 @@ fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError>
         edit: crate::RawReleaseEdit { tracks, ..draft.release_edit() },
         failure: CandidateImportStatus::shown_failure(importing, failure),
     });
-    let runtime =
-        rows.runtime.map(runtime_of).transpose()?.and_then(|(key, stored)| compose(&key, &stored));
+    let runtime = rows
+        .runtime
+        .map(|runtime| runtime_of(runtime, verdicts.run))
+        .transpose()?
+        .and_then(|(key, stored)| compose(&key, &stored));
     Ok(ListedFolder {
         candidate: entry.candidate,
         skipped: entry.skipped,
@@ -363,8 +374,16 @@ fn folder_of(rows: ListedFolderRows) -> Result<ListedFolder, crate::ImportError>
     })
 }
 
-/// The listed candidate of one row of the list's read.
-fn listed_of(row: ListedCandidateRows) -> Result<ListedCandidate, crate::ImportError> {
+/// The listed candidate that the rows of one key of the list's read hold,
+/// which repeat the candidate's columns beside each card row of its verdicts.
+fn listed_of(rows: Vec<ListedCandidateRows>) -> Result<ListedCandidate, crate::ImportError> {
+    let mut owner_cards = Vec::new();
+    let mut first = None;
+    for mut row in rows {
+        owner_cards.extend(row.owner_cards.take());
+        first.get_or_insert(row);
+    }
+    let row = first.expect("a run of rows holds a row");
     let key = row.listed_candidate_key;
     if row.listed_item == "invalid" {
         let document = row.invalid_row.ok_or_else(|| {
@@ -380,7 +399,8 @@ fn listed_of(row: ListedCandidateRows) -> Result<ListedCandidate, crate::ImportE
     let folder = row
         .folder
         .ok_or_else(|| DbError::unreadable(format!("the rows of listed {key}"), None::<String>))?;
-    Ok(ListedCandidate::Folder(Box::new(folder_of(folder)?)))
+    let verdicts = import_state::key_verdicts_of(owner_cards)?;
+    Ok(ListedCandidate::Folder(Box::new(folder_of(folder, verdicts)?)))
 }
 
 impl ImportTables {
@@ -391,7 +411,14 @@ impl ImportTables {
     ) -> Result<Vec<ListedCandidate>, crate::ImportError> {
         self.store
             .read(|sql| Ok(statement_rows(&sql, &ListedCandidatesParams {})?))
-            .process(|rows| rows.into_iter().map(|row| listed_of(row.listed)).collect())
+            .process(|rows| {
+                import_state::runs_by_key(rows.into_iter().map(|row| row.listed).collect(), |row| {
+                    row.listed_candidate_key.clone()
+                })
+                .into_iter()
+                .map(|(_, rows)| listed_of(rows))
+                .collect()
+            })
             .await
     }
 
@@ -403,8 +430,11 @@ impl ImportTables {
     ) -> Result<Option<ListedCandidate>, crate::ImportError> {
         let key = key.clone();
         self.store
-            .read(move |sql| statement_optional(&sql, &ListedCandidateOfParams { key }))
-            .process(|row| row.map(|row| listed_of(row.listed)).transpose())
+            .read(move |sql| Ok(statement_rows(&sql, &ListedCandidateOfParams { key })?))
+            .process(|rows| {
+                let rows: Vec<_> = rows.into_iter().map(|row| row.listed).collect();
+                (!rows.is_empty()).then(|| listed_of(rows)).transpose()
+            })
             .await
     }
 }

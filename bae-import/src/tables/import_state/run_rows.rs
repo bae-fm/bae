@@ -23,7 +23,7 @@ use crate::CandidateFiles;
 use crate::IdentifyRunId;
 use bae_catalogs::source_release::SourceRelease;
 use bae_identify::signals::Signals;
-use bae_identify::{IdentifyState, PublishedRun, RunOutcome};
+use bae_identify::{IdentifyState, PublishedRun, RunOutcome, VerdictCards};
 use bae_store::WriteStatements as _;
 
 // The run in flight each key of `keys` shows: the one its standing names,
@@ -64,7 +64,7 @@ coven::fragment!(
         WHERE chosen.identify_run IS NOT NULL
     )
     SELECT chosen.candidate_key AS runtime_key, chosen.identify_run AS runtime_run,
-        standing.*, state.*, lines.*, cards.*
+        standing.*, state.*, lines.*
     FROM chosen
     LEFT JOIN @crate::tables::import_state::fragments::Standing(
         keys: (SELECT * FROM keys)) AS standing ON standing.standing_key = chosen.candidate_key
@@ -72,16 +72,21 @@ coven::fragment!(
         owner: (SELECT * FROM owners), cell_cards_of: (SELECT * FROM owners)) AS state ON state.owner_row = 'run ' || chosen.identify_run
     LEFT JOIN @crate::tables::import_state::state_fragments::SignalTextPool(
         owner: (SELECT * FROM owners)) AS lines ON lines.owner_row = 'run ' || chosen.identify_run
-    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCards(
-        owner: (SELECT * FROM owners)) AS cards ON cards.owner_row = 'run ' || chosen.identify_run
 "#);
 
+// The run each key shows, with the cards it published: one row for each
+// pressing row of its cards.
 coven::read!(
     writer RuntimeOf(key: crate::CandidateKey),
     r#"
-    SELECT runtime.*
+    SELECT runtime.*, cards.*
     FROM @crate::tables::import_state::run_rows::RuntimeRows(
         keys: (SELECT :key AS candidate_key)) AS runtime
+    LEFT JOIN @crate::tables::import_state::card_fragments::KeyOwnerCards(
+        keys: (SELECT :key AS candidate_key)) AS cards
+        ON cards.cards_key = runtime.runtime_key AND cards.owner_kind = 'run'
+    ORDER BY cards.card_order, cards.section_number, cards.row_kind = 'narrowed_out',
+        cards.row_order
 "#
 );
 
@@ -89,13 +94,20 @@ coven::read!(
 coven::read!(
     writer EveryRuntime,
     r#"
-    SELECT runtime.*
-    FROM @crate::tables::import_state::run_rows::RuntimeRows(keys: (
+    WITH keys AS (
         SELECT standing.candidate_key AS candidate_key FROM import_candidate_standing AS standing
         UNION SELECT run.candidate_key FROM import_identify_run AS run
             JOIN import_candidate_verdict AS verdict ON verdict.identify_run = run.identify_run
-        UNION SELECT typed.candidate_key FROM import_candidate_search AS typed)) AS runtime
-    ORDER BY runtime.runtime_key
+        UNION SELECT typed.candidate_key FROM import_candidate_search AS typed
+    )
+    SELECT runtime.*, cards.*
+    FROM @crate::tables::import_state::run_rows::RuntimeRows(keys: (SELECT * FROM keys))
+        AS runtime
+    LEFT JOIN @crate::tables::import_state::card_fragments::KeyOwnerCards(
+        keys: (SELECT * FROM keys)) AS cards
+        ON cards.cards_key = runtime.runtime_key AND cards.owner_kind = 'run'
+    ORDER BY runtime.runtime_key, cards.card_order, cards.section_number,
+        cards.row_kind = 'narrowed_out', cards.row_order
 "#
 );
 
@@ -115,10 +127,24 @@ coven::read!(
 "#
 );
 
-/// What the run a runtime read chose last published, under the key it is of.
-fn published_of(
+/// What a key's row of a runtime read holds, as the runtime shows it: where the
+/// key stands and what the run it names last published, with that run's
+/// `cards`.
+pub(crate) fn runtime_of(
+    runtime: RuntimeRows,
+    cards: VerdictCards,
+) -> Result<(CandidateKey, StoredRuntime), DbError> {
+    let key = runtime.runtime_key.clone();
+    let standing = super::standing_of(runtime.standing.clone(), &key)?;
+    Ok((key.clone(), StoredRuntime { standing, run: run_of(&key, runtime, cards)? }))
+}
+
+/// What the run a runtime read chose last published, under the key it is of,
+/// with its `cards`.
+fn run_of(
     key: &CandidateKey,
     row: RuntimeRows,
+    cards: VerdictCards,
 ) -> Result<Option<(IdentifyRunId, PublishedRun)>, DbError> {
     let Some(run) = row.runtime_run else {
         return Ok(None);
@@ -126,24 +152,12 @@ fn published_of(
     let state = row.state.ok_or_else(|| {
         DbError::unreadable(format!("the stored rows of {key}'s run {run}"), None::<String>)
     })?;
-    let cards_row = row.cards.ok_or_else(|| {
-        DbError::unreadable(format!("the cards row of {key}'s run {run}"), None::<String>)
-    })?;
     let owner = format!("run {run}");
     let verdict = super::verdict_rows::verdict_row_of_state(&state)?.ok_or_else(|| {
         DbError::unreadable(format!("the verdict row of {key}'s run {run}"), None::<String>)
     })?;
     let matches = super::match_record::match_rows_of(&owner, &state.candidate_matches)?;
     let (outcome, _) = outcome_of(verdict, matches)?;
-    // A run in flight shows its cards, and an answer only when it holds
-    // findings.
-    let cards = match &outcome {
-        RunOutcome::Running { .. } => true,
-        RunOutcome::Answered(verdict) => verdict.findings().is_some(),
-    }
-    .then(|| super::verdict_cards_of_column(cards_row.verdict_cards.as_deref()))
-    .transpose()?
-    .unwrap_or_default();
     let signals = StoredPaneSignals::of(state.signals.as_ref())
         .map(|pane| {
             let lines = row.lines.map(|lines| lines.signals_text_pool);
@@ -154,17 +168,38 @@ fn published_of(
     Ok(Some((IdentifyRunId::of_number(number), PublishedRun { outcome, signals, cards })))
 }
 
-/// What one row of a runtime read holds, as the runtime shows it: where its key
-/// stands, what the run it names last published, and its typed search.
-pub(crate) fn runtime_of(row: RuntimeRows) -> Result<(CandidateKey, StoredRuntime), DbError> {
-    let key = row.runtime_key.clone();
-    let standing = super::standing_of(row.standing.clone(), &key)?;
-    Ok((key.clone(), StoredRuntime { standing, run: published_of(&key, row)? }))
+/// The runtime of the one key the rows of a [`RuntimeOf`] read hold.
+fn runtime_in(rows: Vec<RuntimeOfRow>) -> Result<StoredRuntime, DbError> {
+    let mut runtimes = runtimes_of(rows.into_iter().map(|row| (row.runtime, row.cards)).collect())?;
+    match (runtimes.pop(), runtimes.is_empty()) {
+        (Some((_, runtime)), true) => Ok(runtime),
+        (held, _) => Err(DbError::unreadable(
+            "the keys of a read of one key's runtime",
+            held.map_or(0, |_| runtimes.len() + 1),
+        )),
+    }
 }
 
-/// The runtime of the one key the row of a [`RuntimeOf`] read holds.
-fn runtime_in(row: RuntimeOfRow) -> Result<StoredRuntime, DbError> {
-    runtime_of(row.runtime).map(|(_, runtime)| runtime)
+/// The runtime of each key whose rows `rows` hold, in key order, each key's
+/// rows being one after another.
+pub(crate) fn runtimes_of(
+    rows: Vec<(RuntimeRows, Option<super::card_fragments::KeyOwnerCards>)>,
+) -> Result<Vec<(CandidateKey, StoredRuntime)>, DbError> {
+    super::runs_by_key(rows, |(runtime, _)| runtime.runtime_key.clone())
+        .into_iter()
+        .map(|(_, run)| {
+            let mut runtime = None;
+            let mut cards = Vec::new();
+            for (row, card) in run {
+                cards.extend(card);
+                runtime.get_or_insert(row);
+            }
+            runtime_of(
+                runtime.expect("a run of rows holds a row"),
+                super::key_verdicts_of(cards)?.run,
+            )
+        })
+        .collect()
 }
 
 coven::write!(
@@ -295,7 +330,7 @@ impl ImportTables {
         &self,
         key: &CandidateKey,
     ) -> Result<StoredRuntime, DbError> {
-        runtime_in(self.store.read_row(RuntimeOfParams { key: key.clone() }).await?)
+        runtime_in(self.store.read_rows(RuntimeOfParams { key: key.clone() }).await?)
     }
 
     /// Every key something is running for, as [`Self::load_candidate_runtime`]
@@ -304,12 +339,8 @@ impl ImportTables {
     pub(crate) async fn load_candidate_runtimes(
         &self,
     ) -> Result<Vec<(CandidateKey, StoredRuntime)>, DbError> {
-        self.store
-            .read_rows(EveryRuntimeParams {})
-            .await?
-            .into_iter()
-            .map(|row| runtime_of(row.runtime))
-            .collect()
+        let rows = self.store.read_rows(EveryRuntimeParams {}).await?;
+        runtimes_of(rows.into_iter().map(|row| (row.runtime, row.cards)).collect())
     }
 
     /// The signals `run` of `key` last read, as its rows hold them; `None`
@@ -369,7 +400,7 @@ impl ImportTables {
     ) -> coven::LiveQuery<Option<crate::CandidateRuntimeSnapshot>, bae_store::DbError> {
         let key = key.clone();
         self.store.subscribe(RuntimeOfParams { key: key.clone() }).process(move |rows| {
-            let stored = runtime_in(bae_store::exactly_one::<RuntimeOfParams, _>(rows)?)?;
+            let stored = runtime_in(rows)?;
             Ok(crate::candidate_runtime::compose(&key, &stored))
         })
     }

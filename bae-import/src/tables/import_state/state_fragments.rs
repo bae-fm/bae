@@ -130,7 +130,7 @@ coven::fragment!(
                             WHERE wanted.content_hash IS verdict.content_hash
                                 AND wanted.identify_run IS verdict.identify_run
                         ) THEN (SELECT cards.cards FROM @crate::tables::import_state::cards_fragment::Cards(members: (
-                                    SELECT found.ordinal AS ord, found.card, found.pressing,
+                                    SELECT card_list.list AS list, found.ordinal AS ord, found.card, found.pressing,
                                         found.record_order, found.section, found.row_order,
                                         'answered' AS kind, matched.source, matched.release_id,
                                         0 AS a_disc_id, 0 AS a_barcode, 0 AS a_catalog, 0 AS
@@ -148,6 +148,10 @@ coven::fragment!(
                                         release_link.release_id = matched.release_id
                                     )) AS chosen, 0 AS pick_being_read
                                 FROM import_candidate_lookup_release AS found
+                                JOIN import_candidate_card_list AS card_list ON
+                                    card_list.verdict_id = found.verdict_id AND card_list.step =
+                                    found.step AND card_list.position = found.position AND
+                                    card_list.cell = found.cell
                                 JOIN import_candidate_match AS matched ON matched.verdict_id =
                                     found.verdict_id AND matched.position = found.match_position
                                     WHERE found.verdict_id =(
@@ -157,8 +161,12 @@ coven::fragment!(
                                 ) AND found.step = lookup.step AND found.position =
                                     lookup.position AND found.cell = lookup.cell
                             ), records: (
-                                    SELECT found.ordinal AS ord, json(@crate::tables::import_state::match_record::MatchRecord(parent: matched)) AS record
+                                    SELECT card_list.list AS list, found.ordinal AS ord, json(@crate::tables::import_state::match_record::MatchRecord(parent: matched)) AS record
                                 FROM import_candidate_lookup_release AS found
+                                JOIN import_candidate_card_list AS card_list ON
+                                    card_list.verdict_id = found.verdict_id AND card_list.step =
+                                    found.step AND card_list.position = found.position AND
+                                    card_list.cell = found.cell
                                 JOIN import_candidate_match AS matched ON matched.verdict_id =
                                     found.verdict_id AND matched.position = found.match_position
                                     WHERE found.verdict_id =(
@@ -167,13 +175,7 @@ coven::fragment!(
                                     WHERE of_verdict.verdict_id = lookup.verdict_id
                                 ) AND found.step = lookup.step AND found.position =
                                     lookup.position AND found.cell = lookup.cell
-                            ), card_list: (
-                                    SELECT l.list
-                                    FROM import_candidate_card_list AS l
-                                    WHERE l.verdict_id = lookup.verdict_id AND l.step =
-                                        lookup.step AND l.position = lookup.position AND l.cell
-                                        = lookup.cell
-                                )) AS cards) END)) ORDER BY lookup.cell)
+                            )) AS cards) END)) ORDER BY lookup.cell)
                     FROM import_candidate_lookup AS lookup
                     WHERE lookup.verdict_id = ledger_row.verdict_id AND lookup.step =
                         ledger_row.step AND lookup.position = ledger_row.position

@@ -1,21 +1,21 @@
-//! The cards of one list of releases, as the verdict's cards, the typed search
+//! The cards of lists of releases, as the verdict's cards, the typed search
 //! and the ledger's cells show them. Each statement that spreads a fragment
-//! hands it the list's releases, their records and the list's id.
+//! hands it the releases of each list, their records and the list's id.
 //!
-//! [`CardRows`] lays the list out as one row for each pressing row, in the
-//! order the pane draws them. [`Cards`] wraps those rows as one nested JSON
+//! [`CardRows`] lays each list out as one row for each pressing row, in the
+//! order the pane draws them, the lists one after another. [`Cards`] wraps those rows as one nested JSON
 //! document, for the reads that carry the cards inside a value of their own.
 
 coven::fragment!(
     CardRows with
-        members(ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
+        members(list INTEGER, ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
             section INTEGER, row_order INTEGER, kind TEXT, source TEXT, release_id TEXT,
             a_disc_id INTEGER, a_barcode INTEGER, a_catalog INTEGER, a_label INTEGER,
             a_year INTEGER, a_country INTEGER, a_title INTEGER, a_person INTEGER,
             named_note TEXT, chosen INTEGER, pick_being_read INTEGER),
-        records(ord INTEGER, record TEXT),
-        card_list(list INTEGER)
+        records(list INTEGER, ord INTEGER, record TEXT)
     {
+        card_list: i64,
         card_number: i64,
         card_order: i64,
         card_id: String,
@@ -34,7 +34,7 @@ coven::fragment!(
     },
     r#"
     WITH pressings AS (
-                        SELECT r.card, r.pressing, r.kind, MIN(r.section) AS section,
+                        SELECT r.list, r.card, r.pressing, r.kind, MIN(r.section) AS section,
                             MIN(r.row_order) AS row_order, MAX(r.chosen) AS chosen,
                             MAX(r.pick_being_read) AS pick_being_read,
                             json_group_array(json(rc.record) ORDER BY r.record_order) AS
@@ -48,30 +48,30 @@ coven::fragment!(
                         MAX(r.a_label), 'year', MAX(r.a_year), 'country', MAX(r.a_country),
                         'title', MAX(r.a_title), 'artist', MAX(r.a_person)) AS agreed
                     FROM members AS r
-                        JOIN records AS rc ON rc.ord = r.ord
-                    GROUP BY r.card, r.pressing, r.kind
+                        JOIN records AS rc ON rc.list = r.list AND rc.ord = r.ord
+                    GROUP BY r.list, r.card, r.pressing, r.kind
                     ), notes AS (
-                    SELECT g.card, g.pressing, g.kind, json_group_array(json_object('note',
+                    SELECT g.list, g.card, g.pressing, g.kind, json_group_array(json_object('note',
                         g.note, 'catalogs', json(CASE WHEN g.noted > 1 THEN g.catalogs ELSE
                         '[]' END)) ORDER BY g.first) AS notes
                         FROM (
-                        SELECT h.*, COUNT(*) OVER (PARTITION BY h.card, h.pressing, h.kind)
+                        SELECT h.*, COUNT(*) OVER (PARTITION BY h.list, h.card, h.pressing, h.kind)
                             AS noted
                             FROM (
-                            SELECT d.card, d.pressing, d.kind, d.named_note AS note,
+                            SELECT d.list, d.card, d.pressing, d.kind, d.named_note AS note,
                                 MIN(d.first) AS first, json_group_array(d.source ORDER BY
                                 bae_catalog_rank(d.source)) AS catalogs
                                 FROM (
-                                SELECT DISTINCT r.card, r.pressing, r.kind, r.named_note,
-                                    r.source, MIN(r.record_order) OVER (PARTITION BY r.card,
+                                SELECT DISTINCT r.list, r.card, r.pressing, r.kind, r.named_note,
+                                    r.source, MIN(r.record_order) OVER (PARTITION BY r.list, r.card,
                                     r.pressing, r.kind, r.named_note) AS first
                                 FROM members AS r
                                 WHERE r.named_note IS NOT NULL
                             ) AS d
-                            GROUP BY d.card, d.pressing, d.kind, d.named_note
+                            GROUP BY d.list, d.card, d.pressing, d.kind, d.named_note
                         ) AS h
                     ) AS g
-                    GROUP BY g.card, g.pressing, g.kind
+                    GROUP BY g.list, g.card, g.pressing, g.kind
                     ), rowj AS (
                         SELECT p.*, json_object('records', json(p.records), 'in_library',
                             p.in_library, 'agreed', json(p.agreed), 'chosen', p.chosen,
@@ -81,24 +81,24 @@ coven::fragment!(
                             'ordinal', t.ordinal, 'value', t.value, 'catalogs',
                             json(t.catalogs)) ORDER BY t.line, t.ordinal)
                         FROM import_candidate_row_statement AS t
-                            WHERE t.list =(SELECT card_list.list FROM card_list) AND t.listing = p.kind AND t.pressing = p.pressing
+                            WHERE t.list = p.list AND t.listing = p.kind AND t.pressing = p.pressing
                     ))) AS row
                     FROM pressings AS p
-                    LEFT JOIN notes AS n ON n.card = p.card AND n.pressing = p.pressing AND
-                        n.kind = p.kind
+                    LEFT JOIN notes AS n ON n.list = p.list AND n.card = p.card AND
+                        n.pressing = p.pressing AND n.kind = p.kind
                     )
-    SELECT c.card AS card_number, c.card_order AS card_order, c.id AS card_id, json((
+    SELECT c.list AS card_list, c.card AS card_number, c.card_order AS card_order, c.id AS card_id, json((
                     SELECT json_group_array(t.text ORDER BY t.ordinal)
                     FROM import_candidate_card_text AS t
-                        WHERE t.list =(SELECT card_list.list FROM card_list) AND t.card = c.card AND t.kind = 'title'
+                        WHERE t.list = c.list AND t.card = c.card AND t.kind = 'title'
                     )) AS card_titles, json((
                     SELECT json_group_array(t.text ORDER BY t.ordinal)
                     FROM import_candidate_card_text AS t
-                        WHERE t.list =(SELECT card_list.list FROM card_list) AND t.card = c.card AND t.kind = 'artist'
+                        WHERE t.list = c.list AND t.card = c.card AND t.kind = 'artist'
                     )) AS card_artists, json((
                     SELECT json_group_array(t.text ORDER BY t.ordinal)
                     FROM import_candidate_card_text AS t
-                        WHERE t.list =(SELECT card_list.list FROM card_list) AND t.card = c.card AND t.kind = 'label'
+                        WHERE t.list = c.list AND t.card = c.card AND t.kind = 'label'
                     )) AS card_labels, (
                     SELECT rc.record
                         FROM records AS rc
@@ -110,21 +110,20 @@ coven::fragment!(
     FROM (
                     SELECT t.*
                     FROM import_candidate_card AS t
-                        WHERE t.list =(SELECT card_list.list FROM card_list)
+                        WHERE t.list IN (SELECT DISTINCT members.list FROM members)
                 ) AS c
-    JOIN rowj AS r ON r.card = c.card
-    ORDER BY c.card_order, r.section, r.kind = 'narrowed_out', r.row_order
+    JOIN rowj AS r ON r.list = c.list AND r.card = c.card
+    ORDER BY c.list, c.card_order, r.section, r.kind = 'narrowed_out', r.row_order
 "#);
 
 coven::fragment!(
     Cards with
-        members(ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
+        members(list INTEGER, ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
             section INTEGER, row_order INTEGER, kind TEXT, source TEXT, release_id TEXT,
             a_disc_id INTEGER, a_barcode INTEGER, a_catalog INTEGER, a_label INTEGER,
             a_year INTEGER, a_country INTEGER, a_title INTEGER, a_person INTEGER,
             named_note TEXT, chosen INTEGER, pick_being_read INTEGER),
-        records(ord INTEGER, record TEXT),
-        card_list(list INTEGER)
+        records(list INTEGER, ord INTEGER, record TEXT)
     {
         cards: Option<String>
     },
@@ -132,8 +131,7 @@ coven::fragment!(
     WITH laid AS (
         SELECT rows.*
         FROM @crate::tables::import_state::cards_fragment::CardRows(
-            members: (SELECT * FROM members), records: (SELECT * FROM records),
-            card_list: (SELECT * FROM card_list)) AS rows
+            members: (SELECT * FROM members), records: (SELECT * FROM records)) AS rows
     ), sections AS (
         SELECT laid.card_number, laid.section_number, json_object('pressings',
             json(json_group_array(json(laid.pressing_row) ORDER BY laid.row_order) FILTER

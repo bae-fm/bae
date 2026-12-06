@@ -70,6 +70,53 @@ async fn report(
     }
 }
 
+/// A listed candidate that holds a stored verdict and a run in flight reads
+/// the cards of each apart: the statement returns one row for each pressing row
+/// of both, in owner order.
+#[tokio::test]
+async fn a_listed_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart() {
+    let (tables, key, files, _tmp) = scanned().await;
+    let key = &key;
+    assert!(tables
+        .store_verdict(&NewImportCandidateVerdict {
+            content_hash: files.content_hash.clone(),
+            file_edit_revision: files.file_edit_revision,
+            candidate_key: key.clone(),
+            verdict: crate::tables::import_list::tests::verdict("stored-release", None),
+            signals: extracted_signals(),
+            pick: None,
+            releases: Vec::new(),
+        })
+        .await
+        .unwrap());
+    admit(&tables, key, &files, Admission::Requested).await;
+    report(&tables, key, &files, run(1), barcode_half_answered()).await;
+
+    let Some(crate::ListedCandidate::Folder(folder)) =
+        tables.load_listed_candidate(key).await.unwrap()
+    else {
+        panic!("the candidate is listed");
+    };
+
+    let leads = |groups: &[bae_identify::release_group::ReleaseGroup]| -> Vec<String> {
+        groups
+            .iter()
+            .flat_map(|group| group.pressings().map(|row| row.lead().release_id.clone()))
+            .collect()
+    };
+    let bae_identify::IdentifyStateView::Found { groups, .. } = &folder.resumed_identify_state
+    else {
+        panic!("the stored verdict is a found one");
+    };
+    assert_eq!(leads(groups), ["stored-release"]);
+    let Some(crate::IdentificationInFlight::Run(published)) =
+        folder.runtime.as_ref().and_then(crate::CandidateRuntimeSnapshot::identification_in_flight)
+    else {
+        panic!("the run is in flight");
+    };
+    assert_eq!(leads(&published.cards.cards.groups), ["mb-release"]);
+}
+
 /// A folder candidate's run has its row only while the standing names it:
 /// the write that moves the standing off the run deletes it, and a publish
 /// after that stores nothing.

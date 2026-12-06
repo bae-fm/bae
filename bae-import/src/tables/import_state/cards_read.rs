@@ -8,9 +8,10 @@
 //! one catalog, its rows by year, its cover and the catalogs it names. The
 //! statement also reads, for each row, whether the library holds the row's
 //! lead release as a pressing. The
-//! statement returns the cards as nested JSON, each record the release itself
-//! as [`match_record_sql`] holds it, and [`groups_from`] reads that JSON into
-//! the cards.
+//! statement returns one row for each pressing row, each record the release
+//! itself as [`match_record_sql`] holds it, and [`match_cards_of`] groups the
+//! rows into the cards. A ledger cell carries its cards inside its own value,
+//! as nested JSON that [`groups_from`] reads.
 
 use super::match_record::StoredRecord;
 use super::*;
@@ -23,28 +24,6 @@ use bae_identify::release_group::{
 use bae_identify::{Agreements, RowAgreements, VerdictCards};
 use bae_types::pressing::{MediaCount, ReleaseArea};
 use std::str::FromStr;
-
-/// The cards the JSON document `json` holds, which a pane's read selects;
-/// none for a candidate whose verdict holds no findings.
-pub(crate) fn verdict_cards_of_column(json: Option<&str>) -> Result<VerdictCards, DbError> {
-    json.map_or_else(|| Ok(VerdictCards::default()), verdict_cards_of)
-}
-
-/// What [`verdict_cards_sql`] answers.
-#[derive(serde::Deserialize)]
-pub(super) struct StoredVerdictCards {
-    cards: Vec<StoredCard>,
-    narrowed_out_count: u32,
-    /// Whether the offered rows are several pressings of one album.
-    offers_shared_album: bool,
-    /// What a found verdict decides. The statement returns NULL for every
-    /// other kind of verdict, whose decision row declines nothing and picks
-    /// nothing.
-    decision: Option<StoredDecision>,
-    /// The failures no cell of the ledger shows, as
-    /// [`super::verdict_failure_rows::failure_lines_sql`] answers them.
-    failure_lines: Option<super::verdict_failure_rows::StoredFailureLines>,
-}
 
 /// What a found verdict's write stored as its decision: the release it picks,
 /// or why it picks none, with the medium conflict the reason may name.
@@ -67,38 +46,6 @@ impl StoredDecision {
             }
             (lead, declined) => Err(DbError::unreadable("a verdict's decision", (lead, declined))),
         }
-    }
-}
-
-/// The cards of a verdict that [`verdict_cards_sql`] answered, with each
-/// row's agreements and notes.
-pub(super) fn verdict_cards_of(json: &str) -> Result<VerdictCards, DbError> {
-    serde_json::from_str::<StoredVerdictCards>(json)
-        .map_err(|error| DbError::unreadable_json("a verdict's stored cards", json, error))?
-        .cards()
-}
-
-impl StoredVerdictCards {
-    /// The cards these stored cards hold, with each row's agreements and
-    /// notes.
-    pub(super) fn cards(self) -> Result<VerdictCards, DbError> {
-        let StoredVerdictCards {
-            cards,
-            narrowed_out_count,
-            offers_shared_album,
-            decision,
-            failure_lines,
-        } = self;
-        let agreements = agreements_of(&cards)?;
-        Ok(VerdictCards {
-            cards: bae_identify::MatchCards { groups: groups_from(cards)?, agreements },
-            narrowed_out_count,
-            offers_shared_album,
-            decision: decision.map(StoredDecision::decision).transpose()?,
-            failure_lines: failure_lines
-                .map(super::verdict_failure_rows::failure_lines_of)
-                .transpose()?,
-        })
     }
 }
 
@@ -204,10 +151,11 @@ pub(crate) fn match_cards_of(
     Ok(bae_identify::MatchCards { groups: groups_from(cards)?, agreements })
 }
 
-/// What a verdict states beside its cards, as cards that list none: the state
-/// of a key shows its cards through [`candidate_cards_of`] instead.
-pub(crate) fn verdict_facts_of(
+/// What a verdict states beside its cards: its `facts`, and the cards the
+/// card rows `rows` of its owner list.
+pub(crate) fn verdict_cards_of(
     facts: Option<&super::card_fragments::VerdictFacts>,
+    rows: impl IntoIterator<Item = super::cards_fragment::CardRows>,
 ) -> Result<VerdictCards, DbError> {
     let Some(facts) = facts else {
         return Ok(VerdictCards::default());
@@ -235,7 +183,7 @@ pub(crate) fn verdict_facts_of(
         })
         .transpose()?;
     Ok(VerdictCards {
-        cards: bae_identify::MatchCards::default(),
+        cards: match_cards_of(rows)?,
         narrowed_out_count: u32::try_from(facts.narrowed_out_count).map_err(|error| {
             DbError::unreadable("a verdict's narrowed-out count", error.to_string())
         })?,
@@ -245,20 +193,61 @@ pub(crate) fn verdict_facts_of(
     })
 }
 
-/// The state and cards that a read of [`super::state_fragments::CurrentState`]
-/// and [`super::card_fragments::VerdictCards`] returned, as the types the pane
-/// and the runtime show them in.
-pub(crate) fn current_state_and_cards_of(
-    state: Option<super::state_fragments::CurrentState>,
-    cards: Option<super::card_fragments::VerdictCards>,
-) -> Result<
-    (Option<super::DbImportCandidateState<bae_identify::signals::PaneSignals>>, VerdictCards),
-    DbError,
-> {
-    Ok((
-        state.map(super::current_state_of).transpose()?,
-        verdict_cards_of_column(cards.and_then(|cards| cards.verdict_cards).as_deref())?,
-    ))
+/// What a verdict states beside its cards, as cards that list none: the state
+/// of a key shows its cards through [`candidate_cards_of`] instead.
+pub(crate) fn verdict_facts_of(
+    facts: Option<&super::card_fragments::VerdictFacts>,
+) -> Result<VerdictCards, DbError> {
+    verdict_cards_of(facts, std::iter::empty())
+}
+
+/// The verdicts of one key that the rows of a [`super::card_fragments::KeyOwnerCards`]
+/// read return: the one stored for its current files and the run it shows,
+/// each with its cards; a verdict the rows hold none of has none.
+#[derive(Debug, Default)]
+pub(crate) struct KeyVerdicts {
+    pub(crate) stored: VerdictCards,
+    pub(crate) run: VerdictCards,
+}
+
+/// The verdicts that the rows of one key hold, which the read orders by owner
+/// kind, so that the rows of one owner follow one another.
+pub(crate) fn key_verdicts_of(
+    rows: impl IntoIterator<Item = super::card_fragments::KeyOwnerCards>,
+) -> Result<KeyVerdicts, DbError> {
+    let mut stored = Vec::new();
+    let mut run = Vec::new();
+    for row in rows {
+        match row.owner_kind.as_str() {
+            "stored" => stored.push(row),
+            "run" => run.push(row),
+            other => return Err(DbError::unreadable("the kind of a verdict's owner", other)),
+        }
+    }
+    let verdict = |rows: Vec<super::card_fragments::KeyOwnerCards>| {
+        let facts = rows.first().map(|row| row.facts.clone());
+        verdict_cards_of(
+            facts.as_ref(),
+            rows.into_iter().filter_map(|row| row.cards).map(|cards| cards.rows),
+        )
+    };
+    Ok(KeyVerdicts { stored: verdict(stored)?, run: verdict(run)? })
+}
+
+/// `rows` in runs of consecutive rows with the same `key`.
+pub(crate) fn runs_by_key<Key: PartialEq, Row>(
+    rows: Vec<Row>,
+    key: impl Fn(&Row) -> Key,
+) -> Vec<(Key, Vec<Row>)> {
+    let mut runs: Vec<(Key, Vec<Row>)> = Vec::new();
+    for row in rows {
+        let row_key = key(&row);
+        match runs.last_mut() {
+            Some((last, run)) if *last == row_key => run.push(row),
+            _ => runs.push((row_key, vec![row])),
+        }
+    }
+    runs
 }
 
 /// One card as [`cards_sql`] answers it.

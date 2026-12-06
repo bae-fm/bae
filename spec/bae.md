@@ -2049,7 +2049,12 @@ and the content hash the scan stored, by that key, never by a value another
 statement returned. Each statement is a fragment over a relation of candidate
 keys, which the pane reads at its one key. Automation's candidate answers read
 the candidates with a statement of their own over every candidate they answer,
-which spreads only the fragments whose values they return. Each domain writes
+which spreads only the fragments whose values they return. Its rows are one for
+each pressing row of the cards of the candidate's stored verdict and of the run
+in flight for it (one row, with no card, for a candidate with neither), ordered
+by candidate key, then verdict, card, section and row, each repeating the
+candidate's values; Rust groups the consecutive rows of a candidate into its two
+sets of cards. Each domain writes
 the fragment that reads its own rows, and no read names a table another domain
 owns.
 Every other read of a candidate's current state, its verdict's cards and its

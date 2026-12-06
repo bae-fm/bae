@@ -100,7 +100,8 @@ coven::read!(
     SELECT rows.*
     FROM @crate::tables::import_state::cards_fragment::CardRows(
         members: (
-            SELECT ROW_NUMBER() OVER (ORDER BY part.position, found.position) - 1 AS ord,
+            SELECT card_list.list AS list,
+                ROW_NUMBER() OVER (ORDER BY part.position, found.position) - 1 AS ord,
                 found.card, found.pressing, found.record_order, found.section, found.row_order,
                 'returned' AS kind, found.source, found.release_id, 0 AS a_disc_id,
                 0 AS a_barcode, 0 AS a_catalog, 0 AS a_label, 0 AS a_year, 0 AS a_country,
@@ -113,23 +114,20 @@ coven::read!(
                         AND release_link.release_id = found.release_id
                 ) AS chosen, 0 AS pick_being_read
             FROM typed
+            JOIN import_candidate_card_list AS card_list ON card_list.search_run = typed.search_run
             JOIN import_candidate_match AS found ON found.search_run = typed.search_run
             JOIN import_candidate_search_source AS part ON part.search_run = found.search_run
                 AND part.catalog = found.source
         ),
         records: (
-            SELECT ROW_NUMBER() OVER (ORDER BY part.position, found.position) - 1 AS ord,
+            SELECT card_list.list AS list, ROW_NUMBER() OVER (ORDER BY part.position, found.position) - 1 AS ord,
                 json(@crate::tables::import_state::match_record::MatchRecord(parent: found))
                     AS record
             FROM typed
+            JOIN import_candidate_card_list AS card_list ON card_list.search_run = typed.search_run
             JOIN import_candidate_match AS found ON found.search_run = typed.search_run
             JOIN import_candidate_search_source AS part ON part.search_run = found.search_run
                 AND part.catalog = found.source
-        ),
-        card_list: (
-            SELECT l.list
-            FROM typed
-            JOIN import_candidate_card_list AS l ON l.search_run = typed.search_run
         )) AS rows
 "#
 );

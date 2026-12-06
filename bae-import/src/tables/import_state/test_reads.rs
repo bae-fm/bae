@@ -4,14 +4,20 @@
 #[cfg(test)]
 use crate::CandidateKey;
 
-// The cards of the verdict stored under `:content_hash`.
+// The facts and cards of the verdict stored under `:content_hash`, one row for
+// each pressing row of its cards.
 #[cfg(test)]
 coven::read!(
     writer VerdictCardsOf(content_hash: String),
     r#"
-    SELECT cards.*
-    FROM @crate::tables::import_state::card_fragments::VerdictCards(
+    SELECT facts.*, cards.*
+    FROM @crate::tables::import_state::card_fragments::VerdictFacts(
+        owner: (SELECT :content_hash AS content_hash, NULL AS identify_run)) AS facts
+    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCardRows(
         owner: (SELECT :content_hash AS content_hash, NULL AS identify_run)) AS cards
+        ON cards.card_owner_row = facts.facts_row
+    ORDER BY cards.card_order, cards.section_number, cards.row_kind = 'narrowed_out',
+        cards.row_order
 "#
 );
 
@@ -22,11 +28,15 @@ impl crate::tables::ImportTables {
         &self,
         content_hash: &str,
     ) -> Result<bae_identify::VerdictCards, bae_store::DbError> {
-        let row = self
+        let rows = self
             .store
-            .read_row(VerdictCardsOfParams { content_hash: content_hash.to_string() })
+            .read_rows(VerdictCardsOfParams { content_hash: content_hash.to_string() })
             .await?;
-        super::verdict_cards_of_column(row.cards.verdict_cards.as_deref())
+        let facts = rows.first().map(|row| row.facts.clone());
+        super::cards_read::verdict_cards_of(
+            facts.as_ref(),
+            rows.into_iter().filter_map(|row| row.cards).map(|cards| cards.rows),
+        )
     }
 }
 

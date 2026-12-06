@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::tables::import_list::tests::*;
+use bae_identify::IdentifyStateView;
 
 const PATHS: [&str; 4] = ["Imported", "Invalid", "Pending", "Skipped"];
 
@@ -54,4 +55,60 @@ async fn one_release_reads_with_one_statement() {
         assert_eq!(counter.take().app_read_statements, 1, "{path}");
         assert_eq!(listed.as_ref().map(listed_key), Some((lib.key(path), path != "Invalid")));
     }
+}
+
+/// A found verdict of two albums, whose release ids are `first` and `second`.
+fn two_album_verdict(first: &str, second: &str) -> bae_identify::TerminalVerdict {
+    let bae_identify::TerminalVerdict::Found { mut findings, track_count, ledger } =
+        verdict(first, None)
+    else {
+        unreachable!("verdict builds a found verdict");
+    };
+    let mut other = findings.matches[0].clone();
+    other.release_id = second.to_string();
+    other.title = "Other Album".to_string();
+    other.source_group_id = Some("group-2".to_string());
+    findings.matches.push(other);
+    findings.pressings = vec![0, 1];
+    bae_identify::TerminalVerdict::Found { findings, track_count, ledger }
+}
+
+/// The ids of the cards of a listed folder's stored verdict, with the release
+/// each card's rows lead with.
+fn stored_cards(listed: &ListedCandidate) -> Vec<Vec<String>> {
+    let ListedCandidate::Folder(folder) = listed else {
+        panic!("a folder was listed");
+    };
+    let IdentifyStateView::Found { groups, .. } = &folder.resumed_identify_state else {
+        return Vec::new();
+    };
+    groups
+        .iter()
+        .map(|group| group.pressings().map(|row| row.lead().release_id.clone()).collect())
+        .collect()
+}
+
+/// Each candidate's stored verdict comes back with the cards its own rows hold,
+/// though the statement repeats a candidate's columns on each of its card rows.
+#[tokio::test]
+async fn each_candidate_reads_the_cards_of_its_own_verdict() {
+    let lib = Library::new().await;
+    lib.run(lib.scan("Two") + lib.scan("One") + lib.scan("None")).await;
+    let (two, one, none) = (lib.candidate("Two"), lib.candidate("One"), lib.candidate("None"));
+    store_verdict(&lib.db, &two, two_album_verdict("two-a", "two-b")).await;
+    store_verdict(&lib.db, &one, verdict("one-a", None)).await;
+
+    let listed = lib.tables().load_listed_candidates().await.unwrap();
+
+    let cards = |candidate: &FolderCandidate| {
+        let found = listed.iter().find(|listed| listed_key(listed).0 == candidate.key());
+        stored_cards(found.expect("the candidate is listed"))
+    };
+    assert_eq!(listed.len(), 3);
+    assert_eq!(cards(&one), [["one-a"]]);
+    assert_eq!(cards(&none), Vec::<Vec<String>>::new());
+    let mut leads: Vec<String> = cards(&two).into_iter().flatten().collect();
+    leads.sort();
+    assert_eq!(leads, ["two-a", "two-b"]);
+    assert_eq!(cards(&two).len(), 2, "its two albums are two cards");
 }

@@ -2,8 +2,9 @@
 //!
 //! A verdict's facts are one row for each owner ([`VerdictFacts`]); its cards
 //! are one row for each pressing row ([`VerdictCardRows`], laid out by
-//! [`CardRows`](super::cards_fragment::CardRows)); [`VerdictCards`] wraps both
-//! as one JSON document for the reads that carry a verdict whole.
+//! [`CardRows`](super::cards_fragment::CardRows)). [`KeyOwnerCards`] returns
+//! both for the owners of keys, one row for each card row of each owner, for
+//! the reads that carry a verdict whole.
 
 // The verdict each owner shows the cards of, which is a running, found or
 // failed verdict.
@@ -38,7 +39,7 @@ coven::fragment!(
         pick_being_read: bool
     },
     r#"
-    SELECT found.position AS ord, found.card, found.pressing,
+    SELECT card_list.list AS list, found.position AS ord, found.card, found.pressing,
         found.record_order, found.section, found.row_order,
         found.listing AS kind, found.source, found.release_id,
         found.agrees_disc_id AS a_disc_id, found.agrees_barcode AS
@@ -85,6 +86,8 @@ coven::fragment!(
     ) AND found.release_id IS verdict.unattended_pick) AS
         pick_being_read
     FROM verdicts AS verdict
+    JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
+        AND card_list.step IS NULL
     JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         AND found.listing IN ('offered', 'narrowed_out')
 "#);
@@ -93,29 +96,24 @@ coven::fragment!(
 coven::fragment!(
     VerdictRecords with verdicts(verdict_id INTEGER) { record: String },
     r#"
-    SELECT found.position AS ord,
+    SELECT card_list.list AS list, found.position AS ord,
         json(@crate::tables::import_state::match_record::MatchRecord(parent: found)) AS record
     FROM verdicts AS verdict
+    JOIN import_candidate_card_list AS card_list ON card_list.verdict_id = verdict.verdict_id
+        AND card_list.step IS NULL
     JOIN import_candidate_match AS found ON found.verdict_id = verdict.verdict_id
         AND found.listing IN ('offered', 'narrowed_out')
 "#);
 
-// The id of the card list the verdicts of `verdicts` lay their cards out in.
-coven::fragment!(
-    VerdictCardList with verdicts(verdict_id INTEGER),
-    r#"
-    SELECT l.list
-    FROM verdicts AS verdict
-    JOIN import_candidate_card_list AS l ON l.verdict_id = verdict.verdict_id AND l.step IS NULL
-"#);
-
 // The cards of each owner's verdict, one row for each pressing row, in the
-// order the pane draws them. Run for one owner: each statement that spreads it
-// names the owner's key.
+// order the pane draws them, the owners one after another, each row naming its
+// owner's row.
 coven::fragment!(
-    VerdictCardRows with owner(content_hash TEXT, identify_run INTEGER),
+    VerdictCardRows with owner(content_hash TEXT, identify_run INTEGER) {
+        card_owner_row: String
+    },
     r#"
-    SELECT rows.*
+    SELECT of_list.owner_row AS card_owner_row, rows.*
     FROM @crate::tables::import_state::cards_fragment::CardRows(
         members: (SELECT * FROM @crate::tables::import_state::card_fragments::VerdictMembers(
             verdicts: (SELECT of_verdict.verdict_id, of_verdict.unattended_pick,
@@ -126,11 +124,10 @@ coven::fragment!(
         records: (SELECT * FROM @crate::tables::import_state::card_fragments::VerdictRecords(
             verdicts: (SELECT of_verdict.verdict_id
                 FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
-                    owner: (SELECT * FROM owner)) AS of_verdict))),
-        card_list: (SELECT * FROM @crate::tables::import_state::card_fragments::VerdictCardList(
-            verdicts: (SELECT of_verdict.verdict_id
-                FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
                     owner: (SELECT * FROM owner)) AS of_verdict)))) AS rows
+    JOIN import_candidate_card_list AS card_list ON card_list.list = rows.card_list
+    JOIN @crate::tables::import_state::card_fragments::OwnerVerdict(
+        owner: (SELECT * FROM owner)) AS of_list ON of_list.verdict_id = card_list.verdict_id
 "#);
 
 // Whether the offered rows of each owner are several pressings of one album:
@@ -268,48 +265,38 @@ coven::fragment!(
             offered.source_group_id FROM offered)) AS shared ON shared.offer_row = of_verdict.owner_row
 "#);
 
-// Each owner's verdict as one JSON document: its facts and its cards laid out
-// by [`VerdictCardRows`]' layout, for the reads that carry a verdict whole.
+// The verdict of each owner of the keys of `keys`: the owner the key's current
+// state is stored under (`stored`) and the run the key shows (`run`), each with
+// its facts and one row for each pressing row of its cards, in the order the
+// pane draws them; one row, with no card, for an owner whose verdict lists
+// none. No row for an owner with no running, found or failed verdict.
 coven::fragment!(
-    VerdictCards with owner(content_hash TEXT, identify_run INTEGER) {
-        owner_row: String,
-        verdict_cards: Option<String>
+    KeyOwnerCards with keys(candidate_key BLOB) {
+        cards_key: crate::CandidateKey,
+        owner_kind: String
     },
     r#"
-    SELECT COALESCE(owner.content_hash, 'run ' || owner.identify_run) AS owner_row,
-        CASE WHEN facts.facts_row IS NOT NULL THEN json_object('cards', json((
-            SELECT cards.cards
-            FROM @crate::tables::import_state::cards_fragment::Cards(
-                members: (SELECT * FROM @crate::tables::import_state::card_fragments::VerdictMembers(
-                    verdicts: (SELECT of_verdict.verdict_id, of_verdict.unattended_pick,
-                        of_verdict.verdict_content_hash AS content_hash,
-                        of_verdict.verdict_identify_run AS identify_run
-                        FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
-                            owner: (SELECT owner.content_hash AS content_hash,
-                                owner.identify_run AS identify_run)) AS of_verdict))),
-                records: (SELECT * FROM @crate::tables::import_state::card_fragments::VerdictRecords(
-                    verdicts: (SELECT of_verdict.verdict_id
-                        FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
-                            owner: (SELECT owner.content_hash AS content_hash,
-                                owner.identify_run AS identify_run)) AS of_verdict))),
-                card_list: (SELECT * FROM @crate::tables::import_state::card_fragments::VerdictCardList(
-                    verdicts: (SELECT of_verdict.verdict_id
-                        FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
-                            owner: (SELECT owner.content_hash AS content_hash,
-                                owner.identify_run AS identify_run)) AS of_verdict))))
-                AS cards)),
-            'decision', json(CASE WHEN facts.decision_present THEN json_object(
-                'unattended_pick', facts.decision_unattended_pick, 'declined',
-                facts.decision_declined, 'medium_conflict', facts.decision_medium_conflict)
-                END),
-            'failure_lines', json(facts.failure_lines),
-            'narrowed_out_count', facts.narrowed_out_count,
-            'offers_shared_album', json(CASE WHEN facts.offers_shared_album THEN 'true'
-                ELSE 'false' END)) END AS verdict_cards
-    FROM owner
-    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictFacts(
-        owner: (SELECT * FROM owner)) AS facts ON facts.facts_row =
-            COALESCE(owner.content_hash, 'run ' || owner.identify_run)
+    WITH owners AS (
+        SELECT stored.owner_key AS candidate_key, 'stored' AS owner_kind,
+            stored.content_hash AS content_hash, stored.identify_run AS identify_run
+        FROM @crate::tables::import_state::current_owner::CurrentOwner(
+            keys: (SELECT * FROM keys)) AS stored
+        UNION ALL
+        SELECT chosen.chosen_key, 'run', NULL, chosen.identify_run
+        FROM @crate::tables::import_state::run_rows::ChosenRun(keys: (SELECT * FROM keys))
+            AS chosen
+        WHERE chosen.identify_run IS NOT NULL
+    ), distinct_owners AS (
+        SELECT DISTINCT owners.content_hash, owners.identify_run FROM owners
+    )
+    SELECT owners.candidate_key AS cards_key, owners.owner_kind, facts.*, cards.*
+    FROM owners
+    JOIN @crate::tables::import_state::card_fragments::VerdictFacts(
+        owner: (SELECT * FROM distinct_owners)) AS facts
+        ON facts.facts_row = COALESCE(owners.content_hash, 'run ' || owners.identify_run)
+    LEFT JOIN @crate::tables::import_state::card_fragments::VerdictCardRows(
+        owner: (SELECT * FROM distinct_owners)) AS cards
+        ON cards.card_owner_row = facts.facts_row
 "#);
 
 // The library statuses of the releases each owner's verdict offers or sets

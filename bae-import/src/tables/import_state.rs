@@ -85,7 +85,7 @@ mod verdict_layout;
 mod verdict_rows;
 
 pub(super) use candidate_rows::{CandidateRows, OneCandidate};
-pub(crate) use cards_read::{current_state_and_cards_of, verdict_cards_of_column};
+pub(crate) use cards_read::{key_verdicts_of, runs_by_key, KeyVerdicts};
 pub(super) use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
 };
@@ -112,7 +112,7 @@ pub(crate) use preparation_rows::{
     RunVerdictSaved,
 };
 pub(super) use release_link_rows::StoredReleaseLink;
-use rows::current_state_of;
+pub(crate) use rows::current_state_of;
 pub(super) use rows::stored_verdict_view;
 pub use rows::DbImportCandidateState;
 pub(super) use seed_rows::{ensure_candidate_state, forget_at_or_below, restart_state_on};
