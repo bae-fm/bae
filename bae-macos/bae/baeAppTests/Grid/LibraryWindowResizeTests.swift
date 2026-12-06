@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import Testing
 
 @testable import bae
@@ -95,24 +96,55 @@ struct LibraryWindowResizeTests {
         }
     }
 
-    @Test("Resizing the window gives its hosting views no new roots")
-    func resizeGivesNoNewRoots() async throws {
+    @Test(
+        "Resizing under an open search dropdown gives the window no new roots"
+    )
+    func resizeUnderSearchGivesNoNewRoots() async throws {
         try await GridWindow.open(.landscape) { run in
             let view = try #require(run.window.contentView)
             try await SnapshotTestSupport.settle(view)
+            // The window reads where the search field is only while the
+            // dropdown shows. Open it with results that found nothing: the
+            // title bar closes it when results arrive with an empty field,
+            // so it opens once that has happened.
+            let uiStore = run.target.uiStore
+            uiStore.searchResults = Self.nothingFound
+            defer {
+                uiStore.showSearchPopover = false
+                uiStore.searchResults = nil
+            }
+            try await SnapshotTestSupport.settle(view)
+            uiStore.showSearchPopover = true
+            try await SnapshotTestSupport.settle(view)
             let recorder = run.recorder
             let before = recorder.count(of: .windowRoots)
-            // Thirty steps of a point stay inside one column count. The
-            // title bar reports the search field after its layout, which
-            // SwiftUI delivers once the steps' layout passes are over: the
-            // count is read after the window has come to rest.
+            // Thirty steps of a point stay inside one column count.
             try await HostedResize.narrow(run.window, steps: 30, stride: 1)
-            try await SnapshotTestSupport.settle(view)
             let roots = recorder.count(of: .windowRoots) - before
+            #expect(uiStore.showSearchPopover)
             #expect(
                 roots == 0,
                 "the window gave its hosting views new roots \(roots) times for 30 steps"
             )
         }
     }
+
+    private static let nothingFound = SearchResults(
+        bridge: BridgeSearchResults(
+            albums: [],
+            artists: [],
+            tracks: [],
+            composers: [],
+            works: [],
+            found: false,
+            sectionCounts: BridgeSearchSectionCounts(
+                albums: 0,
+                artists: 0,
+                tracks: 0,
+                composers: 0,
+                works: 0
+            )
+        ),
+        query: "zzz"
+    )
 }
