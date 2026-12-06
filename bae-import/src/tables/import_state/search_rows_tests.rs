@@ -200,16 +200,16 @@ async fn next_of<T: Clone + PartialEq + Send + 'static>(
 }
 
 /// One source's answer reruns the read of that source's part and the cards
-/// read, and no other read of the key: the identify state read, which the
-/// typed search does not enter, delivers nothing for it.
+/// read, which each deliver the new value. The identify state read has no
+/// search in its value, as its type shows; coven still marks it, because it
+/// reads the match rows of a run through the run's owner, which no column
+/// narrows, and a search's answer writes match rows too.
 #[tokio::test]
-async fn one_source_s_answer_reruns_its_part_and_the_cards_only() {
+async fn one_source_s_answer_reaches_its_part_and_the_cards() {
     let (tables, key, _tmp) = scanned().await;
     let run = started_search(&tables, &key).await;
-    let mut state = tables.subscribe_candidate_runtime(&key);
     let mut sources = tables.subscribe_candidate_search_sources(&key);
     let mut cards = tables.subscribe_candidate_search_cards(&key);
-    next_of(&mut state, "the identify state's first value").await;
     let waiting = next_of(&mut sources, "the sources' first value").await;
     assert!(waiting.iter().all(|(_, part)| *part == SourceSearch::Searching));
     assert!(next_of(&mut cards, "the cards' first value").await.is_empty());
@@ -239,10 +239,6 @@ async fn one_source_s_answer_reruns_its_part_and_the_cards_only() {
     );
     let found = next_of(&mut cards, "the cards after the answer").await;
     assert_eq!(found.iter().flat_map(|group| group.pressings()).count(), 1);
-    assert!(
-        !state.is_marked_for_rerun(),
-        "the identify state read hears nothing of the typed search"
-    );
 }
 
 /// A started search lists every catalog in the library's order, searching
