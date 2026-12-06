@@ -56,21 +56,15 @@ extension LibraryModeScrollTests {
         case unreadable
     }
 
-    private static let busy = BridgeError.Diagnostic(
+    private nonisolated static let busy = BridgeError.Diagnostic(
         category: .databaseBusy,
         detail: "The library file is busy."
     )
 
-    private static func albumQueries(_ read: AlbumsRead)
-        -> BridgeListQueries<BridgeAlbumAppearance>
-    {
-        let albums = HostedAlbumGrid.albums.map {
-            BridgeAlbumAppearance(
-                album: $0,
-                primaryReleaseUnplayable: false,
-                displayArtistLine: $0.artistLine
-            )
-        }
+    private nonisolated static func albumQueries(
+        _ read: AlbumsRead,
+        albums: [BridgeAlbumAppearance]
+    ) -> BridgeListQueries<BridgeAlbumAppearance> {
         switch read {
         case .listed, .empty:
             return .fixed(
@@ -88,12 +82,13 @@ extension LibraryModeScrollTests {
         }
     }
 
-    private static func composerQueries(_ read: ComposersRead)
-        -> BridgeListQueries<BridgeComposerSummary>
-    {
+    private nonisolated static func composerQueries(
+        _ read: ComposersRead,
+        composers: [BridgeComposerSummary]
+    ) -> BridgeListQueries<BridgeComposerSummary> {
         switch read {
         case .listed:
-            .fixed(composers(), answers: UnansweredCount())
+            .fixed(composers, answers: UnansweredCount())
         case .empty:
             .fixed([], answers: UnansweredCount())
         case .unreadable:
@@ -106,10 +101,22 @@ extension LibraryModeScrollTests {
         albums albumsRead: AlbumsRead = .listed
     ) -> Library {
         let artists = Self.artists()
+        let composers = Self.composers()
+        let albums = HostedAlbumGrid.albums.map {
+            BridgeAlbumAppearance(
+                album: $0,
+                primaryReleaseUnplayable: false,
+                displayArtistLine: $0.artistLine
+            )
+        }
         return Library(
-            albumList: { _, _ in albumQueries(albumsRead) },
+            albumList: { _, _ in
+                albumQueries(albumsRead, albums: albums)
+            },
             albumPlaceReads: { _, _, _, _ in .fixed(nil) },
-            composerList: { _ in composerQueries(composersRead) },
+            composerList: { _ in
+                composerQueries(composersRead, composers: composers)
+            },
             artistList: { _ in
                 .fixed(artists, answers: UnansweredCount())
             },
