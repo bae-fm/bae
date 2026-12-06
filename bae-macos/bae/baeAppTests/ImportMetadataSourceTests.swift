@@ -473,7 +473,7 @@ struct ImportMetadataCardLayoutTests {
                     onEdit: nil,
                     onDropImage: { _ in }
                 ),
-                sourceAudio: { candidate.files.sourceAudio },
+                sourceAudio: { candidate.draft.summary?.sourceAudio },
                 album: { nil },
                 albumActions: DraftAlbumActions(
                     pick: { _ in },
@@ -613,7 +613,7 @@ extension ImportMetadataCardLayoutTests {
     @Test("source audio summary has no disclosure control")
     func sourceAudioSummaryHasNoDisclosureControl() async throws {
         let sourceAudio = try #require(
-            PreviewData.mappingCandidate.files.sourceAudio
+            PreviewData.mappingCandidate.draft.summary?.sourceAudio
         )
         let size = NSSize(width: 240, height: 40)
         try await AppHostedWindow.with(

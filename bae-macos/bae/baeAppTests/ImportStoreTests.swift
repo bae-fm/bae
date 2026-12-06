@@ -176,7 +176,7 @@ struct ImportStoreCandidateDetailTests {
         #expect(merged.metadataPresentation == .findOnline)
         // Scan fields come from the incoming read.
         #expect(merged.displayName == "A-renamed")
-        #expect(merged.files.files.isEmpty)
+        #expect(merged.fileMetadataIdentity == "empty-audio-files")
     }
 
     /// A stored pick that asks nothing moves a pane nobody moved from Find

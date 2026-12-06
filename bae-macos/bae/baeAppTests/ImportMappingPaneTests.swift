@@ -415,7 +415,8 @@ extension ImportMappingPaneTests {
         // answered with.
         #expect(
             store.selectedCandidates[MappingFixtures.candidateKey]?
-                .draft?
+                .draft
+                .summary?
                 .metadataDraft
                 .pressing.year == MappingFixtures.albumEdit.pressing.year
         )
