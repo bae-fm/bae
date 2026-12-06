@@ -122,8 +122,8 @@ fn check_crate(
     if !failures.is_empty() {
         return Err(failures.join("\n"));
     }
-    let output = shipped(bae_desktop_cfg::is_desktop(target_os), desktop_output, phone_output)
-        .ok_or("the crate compiled for no schema")?;
+    let output =
+        shipped(crate_name, bae_desktop_cfg::is_desktop(target_os), desktop_output, phone_output)?;
     let foreign = foreign_reads(crate_name, &domains, &output.calls);
     if !foreign.is_empty() {
         return Err(foreign.join("\n"));
@@ -133,12 +133,19 @@ fn check_crate(
 
 /// The output of the device a build targets: the phone's compile for a phone
 /// target, the desktop's for every other. A crate that no phone holds has no
-/// phone compile, and ships the desktop's whatever the target.
-fn shipped<T>(desktop_target: bool, desktop: Option<T>, phone: Option<T>) -> Option<T> {
+/// phone compile, so a build of it for a phone target fails.
+fn shipped<T>(
+    crate_name: &str,
+    desktop_target: bool,
+    desktop: Option<T>,
+    phone: Option<T>,
+) -> Result<T, String> {
     if desktop_target {
-        desktop
+        desktop.ok_or_else(|| format!("{crate_name} compiled for no desktop schema"))
     } else {
-        phone.or(desktop)
+        phone.ok_or_else(|| {
+            format!("{crate_name} is built for a phone target, but no phone's library holds it")
+        })
     }
 }
 
