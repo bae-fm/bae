@@ -17,6 +17,8 @@ where Row.ID: Sendable {
     /// The list's height and its shortest row's, which size its window.
     @State
     private var fit = ListScreenFit()
+    @Environment(\.motionRecorder)
+    private var motionRecorder
 
     init(
         list: PaginatedList<Row>,
@@ -30,10 +32,13 @@ where Row.ID: Sendable {
     }
 
     var body: some View {
+        #if DEBUG
+            motionRecorder?.did(.browseListBody)
+        #endif
         // A scroll view of a lazy stack, not a `List`: a macOS `List` insets
         // each row by about 8 points at the sides and 4 above and below, and
         // draws dividers, none of which the boards draw.
-        ScrollView {
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(index)
@@ -42,14 +47,13 @@ where Row.ID: Sendable {
                         ) {
                             await list.holdPage(containing: index)
                         }
-                        .measuresRow(into: $fit)
+                        .measuresRow(into: fit, of: list)
                 }
             }
             .collapsesLibraryHeading(keeping: kept)
         }
         .scrollPosition($position)
-        .measuresScreen(into: $fit)
         // The list sizes its window from the rows the screen fits.
-        .sizesWindow(of: list, from: fit)
+        .measuresScreen(into: fit, of: list)
     }
 }

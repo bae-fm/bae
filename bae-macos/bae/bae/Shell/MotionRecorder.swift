@@ -82,6 +82,10 @@
             case personSeeAllBody
             /// A playlist's list of entries ran its body.
             case playlistListBody
+            /// A browse list's body ran.
+            case browseListBody
+            /// The body of History's list of plays ran.
+            case historyPlaysBody
         }
 
         /// The layout passes of the album grid so far, in order.

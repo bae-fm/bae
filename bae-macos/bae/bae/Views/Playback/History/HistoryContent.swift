@@ -145,14 +145,19 @@ private struct HistoryPlays: View {
 
     @State
     private var fit = ListScreenFit()
+    @Environment(\.motionRecorder)
+    private var motionRecorder
     @Environment(\.currentMoment)
     private var currentMoment
 
     var body: some View {
+        #if DEBUG
+            motionRecorder?.did(.historyPlaysBody)
+        #endif
         // Read once, so every day heading words Today and Yesterday against
         // the same moment.
         let now = currentMoment
-        ScrollView {
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(at: index, now: now)
@@ -161,7 +166,7 @@ private struct HistoryPlays: View {
                         ) {
                             await list.holdPage(containing: index)
                         }
-                        .measuresRow(into: $fit)
+                        .measuresRow(into: fit, of: list)
                 }
             }
             // The margin holds the plays' times, which hang left of the
@@ -174,8 +179,7 @@ private struct HistoryPlays: View {
             .padding(.bottom, ThemeSpace.section)
         }
         .scrollIndicators(.never)
-        .measuresScreen(into: $fit)
-        .sizesWindow(of: list, from: fit)
+        .measuresScreen(into: fit, of: list)
         .clearsPicksWhenShown()
     }
 
