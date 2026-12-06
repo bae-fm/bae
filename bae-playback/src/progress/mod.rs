@@ -48,22 +48,6 @@ pub struct PreviewPosition {
     pub seeks: u64,
 }
 
-/// The one playback presentation an operating-system media surface should
-/// show. Core resolves library versus preview ownership so platform adapters
-/// never race two independent players onto one system slot. Where in the
-/// track it is comes from [`PlaybackPositions`]: a surface shows the
-/// position whose track or clip it presents.
-#[derive(Debug, Clone, PartialEq)]
-pub enum MediaControlPlayback {
-    /// The library playback, whose state is [`PlaybackValues::state`].
-    Library,
-    Preview {
-        target: bae_track_audio::PreviewTarget,
-        duration_ms: u64,
-        is_playing: bool,
-    },
-}
-
 /// What playback is doing, apart from where it is in what it plays: these
 /// change when playback does something, while [`PlaybackPositions`] move
 /// as audio plays. `Track` and `Named` are what the state holds of its
@@ -326,23 +310,6 @@ impl<Track, Named> PlaybackValues<Track, Named> {
             is_muted,
             remote,
             preview,
-        }
-    }
-
-    /// What the operating-system media surface shows of these values.
-    pub fn media_control(&self) -> MediaControlPlayback {
-        match &self.preview {
-            PreviewState::Playing { target, duration_ms } => MediaControlPlayback::Preview {
-                target: target.clone(),
-                duration_ms: *duration_ms,
-                is_playing: true,
-            },
-            PreviewState::Paused { target, duration_ms } => MediaControlPlayback::Preview {
-                target: target.clone(),
-                duration_ms: *duration_ms,
-                is_playing: false,
-            },
-            PreviewState::Idle => MediaControlPlayback::Library,
         }
     }
 }

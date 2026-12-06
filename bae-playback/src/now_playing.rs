@@ -45,12 +45,17 @@ pub struct NowPlayingTrack<Track = PlayingTrack> {
 }
 
 /// What playback surfaces show, read from the device's `playback_now` row:
-/// the service's values with the current display of the track the row
-/// names, the queue's repeat mode, and why playback last failed.
+/// the service's values with the current display of the track the row names,
+/// and why playback last failed. The queue's repeat mode is part of the queue
+/// status, and the preview player's state is its own read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NowPlayingValues {
-    pub playback: crate::PlaybackValues<NowPlayingTrack, NowPlayingTrack<String>>,
-    pub repeat_mode: crate::RepeatMode,
+    pub state: crate::PlaybackState<NowPlayingTrack, NowPlayingTrack<String>>,
+    pub volume: f32,
+    pub is_muted: bool,
+    /// Where playback is going: this device's own output, a remote renderer,
+    /// or back here after the link to a renderer was lost.
+    pub remote: crate::RemotePlayback,
     /// Why playback last failed; `None` once playback plays again or the
     /// person dismisses the failure notice.
     pub failure: Option<crate::PlaybackErrorReason>,

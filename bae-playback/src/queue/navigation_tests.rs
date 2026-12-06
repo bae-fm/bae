@@ -20,7 +20,7 @@ async fn test_context_repeat_shuffled_loops_a_reshuffled_order() {
 
     assert_eq!(sorted(first_pass.clone()), sorted(second_pass.clone()));
     assert_ne!(first_pass, second_pass, "each pass is shuffled anew");
-    assert!(!f.value().await.has_previous, "the new pass starts at its first track");
+    assert!(!f.value().await.status.has_previous, "the new pass starts at its first track");
 }
 
 /// A sequential lane under `Context` repeat wraps to its first row in the

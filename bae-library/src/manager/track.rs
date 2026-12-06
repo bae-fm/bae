@@ -13,11 +13,18 @@ impl LibraryManager {
         )
     }
 
-    /// Follow the queue as its screens show it.
-    pub fn subscribe_queue_value(
+    /// Follow the queue's status as its screens show it.
+    pub fn subscribe_queue_status(
         &self,
-    ) -> coven::LiveQuery<bae_playback::ResolvedQueueSnapshot, bae_store::DbError> {
-        bae_playback::tables::subscribe_queue_value(&self.store)
+    ) -> coven::LiveQuery<bae_playback::QueueStatus, bae_store::DbError> {
+        bae_playback::tables::subscribe_queue_status(&self.store)
+    }
+
+    /// Follow Up Next as its screens show it.
+    pub fn subscribe_up_next(
+        &self,
+    ) -> coven::LiveQuery<Vec<bae_playback::QueueItem>, bae_store::DbError> {
+        bae_playback::tables::subscribe_up_next(&self.store)
     }
 
     /// Follow the tracks after the playing one as a system media session
@@ -118,6 +125,13 @@ impl LibraryManager {
         &self,
     ) -> coven::LiveQuery<bae_playback::NowPlayingValues, bae_store::DbError> {
         bae_playback::tables::subscribe_now_playing(&self.store)
+    }
+
+    /// Follow what the preview player holds.
+    pub fn subscribe_preview(
+        &self,
+    ) -> coven::LiveQuery<bae_playback::PreviewState, bae_store::DbError> {
+        bae_playback::tables::subscribe_preview(&self.store)
     }
 }
 

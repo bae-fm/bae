@@ -1,6 +1,5 @@
 use super::{
     BridgeCastReceiver, BridgeCountdown, BridgeCreditLine, BridgeImageRef, BridgeListedTrack,
-    BridgeRepeatMode,
 };
 
 /// One local file range to audition, by sample bounds only: an import
@@ -255,19 +254,6 @@ pub struct BridgePreviewPosition {
     pub seeks: u64,
 }
 
-/// What the operating-system media surface shows. Mirrors
-/// `bae_playback::MediaControlPlayback`.
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeMediaControlPlayback {
-    /// The library playback, whose state is [`BridgePlaybackValues::state`].
-    Library,
-    Preview {
-        target: BridgePreviewTarget,
-        duration_ms: u64,
-        is_playing: bool,
-    },
-}
-
 /// Where playback is going, for the cast surfaces: this device's own output,
 /// a remote renderer, or back here after the link to a renderer was lost,
 /// with why (untranslated, for a details disclosure). The UI words the ended
@@ -291,17 +277,15 @@ mirror_enum! {
 }
 
 /// What playback is doing, apart from where it is in what it plays; sent
-/// only when it changes. Mirrors `bae_playback::NowPlayingValues`, with
-/// the media controls' presentation resolved from it.
+/// only when it changes. Mirrors `bae_playback::NowPlayingValues`. The queue's
+/// repeat mode is part of the queue status, and what the preview player holds
+/// is its own read.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgePlaybackValues {
     pub state: BridgePlaybackValueState,
     pub volume: f32,
     pub is_muted: bool,
-    pub repeat_mode: BridgeRepeatMode,
     pub remote: BridgeRemotePlayback,
-    pub preview: BridgePreviewState,
-    pub media_control: BridgeMediaControlPlayback,
     /// Why playback last failed, which the failure notice shows; `None` once
     /// playback plays again or the person dismisses the notice
     /// (`dismiss_playback_failure`).
@@ -457,7 +441,7 @@ impl BridgeTrackPosition {
 
 mirror_enum! {
     BridgePreviewState = bae_playback::PreviewState,
-    from_core: fn,
+    from_core: pub(crate) fn,
     variants: {
         Idle,
         Playing { target: (BridgePreviewTarget), duration_ms },
@@ -467,30 +451,13 @@ mirror_enum! {
 
 impl BridgePlaybackValues {
     pub(crate) fn from_core(value: bae_playback::NowPlayingValues) -> Self {
-        let bae_playback::NowPlayingValues { playback, repeat_mode, failure } = value;
-        let media_control = BridgeMediaControlPlayback::from_core(playback.media_control());
+        let bae_playback::NowPlayingValues { state, volume, is_muted, remote, failure } = value;
         Self {
-            state: BridgePlaybackValueState::from_core(playback.state),
-            volume: playback.volume,
-            is_muted: playback.is_muted,
-            repeat_mode: BridgeRepeatMode::from_core(repeat_mode),
-            remote: BridgeRemotePlayback::from_core(playback.remote),
-            preview: BridgePreviewState::from_core(playback.preview),
-            media_control,
+            state: BridgePlaybackValueState::from_core(state),
+            volume,
+            is_muted,
+            remote: BridgeRemotePlayback::from_core(remote),
             failure: failure.map(super::BridgePlaybackErrorReason::from_core),
         }
     }
-}
-
-mirror_enum! {
-    BridgeMediaControlPlayback = bae_playback::MediaControlPlayback,
-    from_core: fn,
-    variants: {
-        Library,
-        Preview {
-            target: (BridgePreviewTarget),
-            duration_ms,
-            is_playing,
-        },
-    },
 }

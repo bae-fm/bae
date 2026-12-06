@@ -20,7 +20,6 @@ import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueSnapshot
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -84,7 +83,7 @@ class QueueUpcomingWindowTest {
             shadowOf(Looper.getMainLooper()).idle()
 
             player.onQueueValue(
-                BridgeQueueSnapshot(
+                queueSnapshot(
                     manual = emptyList(),
                     context = null,
                     shuffled = false,
@@ -198,7 +197,7 @@ class QueueUpcomingWindowTest {
     }
 
     private fun queueValue(shuffled: Boolean) =
-        BridgeQueueSnapshot(
+        queueSnapshot(
             manual = emptyList(),
             context = context(),
             shuffled = shuffled,

@@ -249,10 +249,7 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
     let mut events = handle.subscribe_all();
     let mut positions = handle.subscribe_positions();
     positions.positions();
-    assert_eq!(
-        crate::tables::now_playing(&db).await.unwrap().playback.state,
-        crate::PlaybackState::Stopped
-    );
+    assert_eq!(crate::tables::now_playing(&db).await.unwrap().state, crate::PlaybackState::Stopped);
 
     progress_tx
         .send(PlaybackProgress::StateChanged {
@@ -264,7 +261,7 @@ async fn a_position_tick_moves_only_the_positions_and_a_state_change_moves_no_po
     next_event(&mut events).await;
     assert!(
         matches!(
-            crate::tables::now_playing(&db).await.unwrap().playback.state,
+            crate::tables::now_playing(&db).await.unwrap().state,
             crate::PlaybackState::Playing {
                 track: crate::NowPlayingTrack { display: crate::NowPlayingDisplay::Removed, .. }
             }

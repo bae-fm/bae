@@ -233,11 +233,12 @@ extension ShotScene {
     ) -> ShotStage {
         let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
         let store = shot.playbackStore
-        store.applyQueueSnapshot(
-            BridgeQueueSnapshot(
-                manual: upNext,
+        store.applyUpNext(upNext)
+        store.applyQueueStatus(
+            BridgeQueueStatus(
                 context: BridgePlaybackContext(kind: .release, sourceTitle: nil),
                 shuffled: false,
+                repeatMode: .off,
                 hasNext: true,
                 hasPrevious: false,
                 upNextCount: UInt32(upNext.count),

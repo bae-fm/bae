@@ -4,8 +4,8 @@ import os.log
 
 private let logger = Logger.bae("PlaybackStore")
 
-/// Mirror of core's playback state, written by the playback and queue
-/// subscriptions. Views read it and act through `appHandle`. Where the
+/// Mirror of core's playback state, written by the playback, queue status and
+/// Up Next subscriptions. Views read it and act through `appHandle`. Where the
 /// playing track is moves too often for it: the native views drawing that
 /// read `trackPositions` each display frame.
 ///
@@ -22,18 +22,39 @@ public class PlaybackStore {
     /// hidden while core's values keep naming it.
     private var dismissedSidePausePromptId: String?
 
+    /// The volume and mute, as core's latest playback value says them; `nil`
+    /// until the first one.
+    private var level: (volume: Float, isMuted: Bool)?
+    /// The repeat mode, as core's latest queue status says it; `nil` until
+    /// the first one.
+    private var repeatMode: BridgeRepeatMode?
     /// The volume, mute and repeat mode; `nil` until core's first playback
-    /// value says them.
-    public var settings: PlaybackSettings?
+    /// value and first queue status have said them.
+    public var settings: PlaybackSettings? {
+        get {
+            guard let level, let repeatMode else {
+                return nil
+            }
+            return PlaybackSettings(
+                volume: level.volume,
+                isMuted: level.isMuted,
+                repeatMode: repeatMode
+            )
+        }
+        set {
+            level = newValue.map { ($0.volume, $0.isMuted) }
+            repeatMode = newValue?.repeatMode
+        }
+    }
     /// Why playback last failed, which the failure alert shows; `nil` once
     /// playback plays again or the person dismisses the alert.
     public internal(set) var failure: BridgePlaybackErrorReason?
     /// The manual lane ("Up next") — explicitly enqueued tracks, drained first.
     public var manualQueue: [BridgeQueueEntry] = []
-    /// How many entries Up Next holds, as core's queue value counts them.
+    /// How many entries Up Next holds, as core's queue status counts them.
     public private(set) var upNextCount: UInt32 = 0
     /// Whether nothing is to play after the playing track, as core's queue
-    /// value says.
+    /// status says.
     public private(set) var queueIsEmpty = true
     /// What's playing from, or `nil`. Its tracks are the `upcoming` list.
     public var queueContext: QueuePlaybackContext?
@@ -123,6 +144,11 @@ public class PlaybackStore {
         }
     }
 
+    /// Take the volume and mute core's latest playback value says.
+    public func applyLevel(volume: Float, isMuted: Bool) {
+        level = (volume, isMuted)
+    }
+
     /// A read of playback's values failed with `error`.
     public func failValuesRead(_ error: any Error) {
         valuesReadFailure = DisplayError(error)
@@ -139,18 +165,24 @@ public class PlaybackStore {
 }
 
 extension PlaybackStore {
-    /// Take core's queue value. A value without a context ends the upcoming
-    /// list: there is no tail to read.
+    /// Take core's queue status. A status without a context ends the
+    /// upcoming list: there is no tail to read.
     @MainActor
-    public func applyQueueSnapshot(_ snapshot: BridgeQueueSnapshot) {
-        manualQueue = snapshot.manual
-        upNextCount = snapshot.upNextCount
-        queueIsEmpty = snapshot.isEmpty
-        queueContext = snapshot.context.map(QueuePlaybackContext.init(bridge:))
-        shuffled = snapshot.shuffled
+    public func applyQueueStatus(_ status: BridgeQueueStatus) {
+        upNextCount = status.upNextCount
+        queueIsEmpty = status.isEmpty
+        queueContext = status.context.map(QueuePlaybackContext.init(bridge:))
+        shuffled = status.shuffled
+        repeatMode = status.repeatMode
         if queueContext == nil {
             closeUpcoming()
         }
+    }
+
+    /// Take core's Up Next entries.
+    @MainActor
+    public func applyUpNext(_ entries: [BridgeQueueEntry]) {
+        manualQueue = entries
     }
 
     /// The length of the context's tail, from the upcoming list's count; 0

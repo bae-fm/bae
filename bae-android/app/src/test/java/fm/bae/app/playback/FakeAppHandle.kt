@@ -102,7 +102,7 @@ import uniffi.bae_bridge.MovingToThisDeviceLineSubscription
 import uniffi.bae_bridge.OpenInviteSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
 import uniffi.bae_bridge.PlaybackValuesSubscription
-import uniffi.bae_bridge.QueueSubscription
+import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.RatingSystemsSubscription
 import uniffi.bae_bridge.ReleaseDetailSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
@@ -117,6 +117,7 @@ import uniffi.bae_bridge.StorageUploadQueueSubscription
 import uniffi.bae_bridge.SyncStatusSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
+import uniffi.bae_bridge.UpNextSubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
 import uniffi.bae_bridge.WorkDetailSubscription
 
@@ -222,7 +223,9 @@ internal open class FakeAppHandle(
 
     override fun subscribeCastReceivers(): CastReceiversSubscription = FakeCastReceiversSubscription()
 
-    override fun subscribeQueue(): QueueSubscription = FakeQueueSubscription()
+    override fun subscribeQueueStatus(): QueueStatusSubscription = FakeQueueStatusSubscription()
+
+    override fun subscribeUpNext(): UpNextSubscription = FakeUpNextSubscription()
 
     override fun subscribeSessionUpNext(limit: UInt): SessionUpNextSubscription = FakeSessionUpNextSubscription()
 

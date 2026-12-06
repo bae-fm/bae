@@ -14,9 +14,14 @@ impl AppHandle {
     // Queue
     // =========================================================================
 
-    /// The queue as its screens show it, now and after each change.
-    pub fn subscribe_queue(&self) -> std::sync::Arc<crate::QueueSubscription> {
-        crate::screens::queue(self.services.subscribe_queue_values(), self.runtime.clone())
+    /// The queue's status as its screens show it, now and after each change.
+    pub fn subscribe_queue_status(&self) -> std::sync::Arc<crate::QueueStatusSubscription> {
+        crate::screens::queue_status(self.services.subscribe_queue_status(), self.runtime.clone())
+    }
+
+    /// Up Next as its screens show it, now and after each change.
+    pub fn subscribe_up_next(&self) -> std::sync::Arc<crate::UpNextSubscription> {
+        crate::screens::up_next(self.services.subscribe_up_next(), self.runtime.clone())
     }
 
     /// The tracks the system media session lists after the playing one: the
@@ -39,6 +44,11 @@ impl AppHandle {
             self.services.subscribe_playback_values(),
             self.runtime.clone(),
         )
+    }
+
+    /// What the preview player holds, now and after each change.
+    pub fn subscribe_preview(&self) -> std::sync::Arc<crate::PreviewSubscription> {
+        crate::screens::preview(self.services.subscribe_preview(), self.runtime.clone())
     }
 
     /// Where playback is, for a surface that moves the position on itself:

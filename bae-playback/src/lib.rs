@@ -81,13 +81,14 @@ pub use now_playing::{
     NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlayingTrack, TrackDisplay,
 };
 pub use progress::{
-    MediaControlPlayback, PlaybackChange, PlaybackPosition, PlaybackPositions,
-    PlaybackPositionsWatch, PlaybackProgress, PlaybackProgressFeed, PlaybackTimeline,
-    PlaybackValues, PreviewPosition, PreviewState, PreviewTimelinePoint, RemotePlayback,
-    TimelinePoint, POSITION_REPORT_INTERVAL_MS,
+    PlaybackChange, PlaybackPosition, PlaybackPositions, PlaybackPositionsWatch, PlaybackProgress,
+    PlaybackProgressFeed, PlaybackTimeline, PlaybackValues, PreviewPosition, PreviewState,
+    PreviewTimelinePoint, RemotePlayback, TimelinePoint, POSITION_REPORT_INTERVAL_MS,
 };
 pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueLane};
-pub use queue_values::{QueueItem, ResolvedContext, ResolvedQueueSnapshot};
+#[cfg(any(test, feature = "test-utils"))]
+pub use queue_values::ResolvedQueueSnapshot;
+pub use queue_values::{QueueItem, QueueStatus, ResolvedContext};
 pub use repeat_mode::RepeatMode;
 pub use replay_gain::{loudness_gain_db, loudness_gain_linear, ReplayGainModeCell, TrackLoudness};
 pub use service::{

@@ -48,7 +48,7 @@ async fn now_playing_is_read_in_one_statement() {
     let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) };
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
     let log = db.record_statements_for_test().await.unwrap();
-    assert!(matches!(now(&db).await.playback.state, PlaybackState::Playing { .. }));
+    assert!(matches!(now(&db).await.state, PlaybackState::Playing { .. }));
     let statements = log.take();
     assert_eq!(
         statements.len(),
@@ -88,7 +88,7 @@ async fn each_change_reads_back_as_written() {
         PlaybackState::Stopped,
     ] {
         row.apply(&PlaybackChange::State(state.clone())).await.unwrap();
-        let read = now(&db).await.playback.state;
+        let read = now(&db).await.state;
         if read != PlaybackState::Stopped {
             assert_eq!(shown_title(&read).as_deref(), Some("Track Title 0"), "{state:?}");
         }
@@ -116,7 +116,7 @@ async fn each_change_reads_back_as_written() {
         RemotePlayback::Local,
     ] {
         row.apply(&PlaybackChange::Remote(remote.clone())).await.unwrap();
-        assert_eq!(now(&db).await.playback.remote, remote);
+        assert_eq!(now(&db).await.remote, remote);
     }
 
     let target = PreviewTarget::sample_range("/music/clip.flac".into(), 44_100, Some(88_200));
@@ -129,13 +129,13 @@ async fn each_change_reads_back_as_written() {
         PreviewState::Idle,
     ] {
         row.apply(&PlaybackChange::Preview(preview.clone())).await.unwrap();
-        assert_eq!(now(&db).await.playback.preview, preview);
+        assert_eq!(preview_now(&db).await.unwrap(), preview);
     }
 
     row.apply(&PlaybackChange::Volume(0.25)).await.unwrap();
     row.apply(&PlaybackChange::Muted(true)).await.unwrap();
     let read = now(&db).await;
-    assert_eq!((read.playback.volume, read.playback.is_muted), (0.25, true));
+    assert_eq!((read.volume, read.is_muted), (0.25, true));
 
     for reason in [
         PlaybackErrorReason::SyncDisconnected,
@@ -246,16 +246,16 @@ async fn a_deleted_playing_track_shows_as_removed_at_once() {
     };
     row.apply(&PlaybackChange::State(playing.clone())).await.unwrap();
     let mut values = subscribe_now_playing(&db);
-    let first = next_value(&mut values).await.playback.state;
+    let first = next_value(&mut values).await.state;
     assert_eq!(shown_title(&first).as_deref(), Some("Track Title 0"));
 
     delete_release_of(&db, &tracks[0]).await;
-    let removed = next_value(&mut values).await.playback.state;
+    let removed = next_value(&mut values).await.state;
     assert_eq!(shown_title(&removed), None, "the next value shows the track removed");
     assert_eq!(removed.map_tracks(|shown| shown.track, |shown| shown.track), playing);
 
     row.apply(&PlaybackChange::State(PlaybackState::Stopped)).await.unwrap();
-    assert_eq!(next_value(&mut values).await.playback.state, PlaybackState::Stopped);
+    assert_eq!(next_value(&mut values).await.state, PlaybackState::Stopped);
 }
 
 /// While playback loads the next track, before it prepares the track, the
@@ -271,7 +271,7 @@ async fn a_track_change_shows_the_next_track_before_it_is_prepared() {
     .await
     .unwrap();
     let mut values = subscribe_now_playing(&db);
-    let first = next_value(&mut values).await.playback.state;
+    let first = next_value(&mut values).await.state;
     assert_eq!(shown_title(&first).as_deref(), Some("Track Title 0"));
 
     row.apply(&PlaybackChange::State(PlaybackState::Loading {
@@ -280,7 +280,7 @@ async fn a_track_change_shows_the_next_track_before_it_is_prepared() {
     }))
     .await
     .unwrap();
-    let loading = next_value(&mut values).await.playback.state;
+    let loading = next_value(&mut values).await.state;
     assert!(
         matches!(&loading, PlaybackState::Loading { track: LoadingTrack::Unprepared(track), .. }
             if track.track == tracks[1]),
@@ -311,17 +311,17 @@ async fn the_row_holds_a_loads_wait_on_storage_while_it_lasts() {
     };
 
     row.apply(&loading(false)).await.unwrap();
-    assert_eq!(waits(now(&db).await.playback.state), Some(false));
+    assert_eq!(waits(now(&db).await.state), Some(false));
     row.apply(&loading(true)).await.unwrap();
-    assert_eq!(waits(now(&db).await.playback.state), Some(true), "the wait started");
+    assert_eq!(waits(now(&db).await.state), Some(true), "the wait started");
     row.apply(&loading(false)).await.unwrap();
-    assert_eq!(waits(now(&db).await.playback.state), Some(false), "the wait ended");
+    assert_eq!(waits(now(&db).await.state), Some(false), "the wait ended");
 
     row.apply(&loading(true)).await.unwrap();
     row.apply(&PlaybackChange::State(PlaybackState::Playing { track: track.clone() }))
         .await
         .unwrap();
-    assert_eq!(waits(now(&db).await.playback.state), None, "a playing track waits on nothing");
+    assert_eq!(waits(now(&db).await.state), None, "a playing track waits on nothing");
     let column = db.read_row(NowWaitsOnStorageParams {}).await.unwrap().waits_on_storage;
     assert_eq!(column, None, "playing clears the wait");
 }

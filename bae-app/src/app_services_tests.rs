@@ -89,8 +89,8 @@ async fn playing_app_services_asking(
     (services, track_ids, temp_dir)
 }
 
-async fn queue_value_with_context(services: &AppServices) -> bae_playback::ResolvedQueueSnapshot {
-    let values = services.subscribe_queue_values();
+async fn queue_status_with_context(services: &AppServices) -> bae_playback::QueueStatus {
+    let values = services.subscribe_queue_status();
     loop {
         let value = tokio::time::timeout(HANG_GUARD, values.next())
             .await
@@ -110,7 +110,7 @@ async fn queue_value_with_context(services: &AppServices) -> bae_playback::Resol
 #[tokio::test]
 async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_count() {
     let (services, track_ids, _temp_dir) = playing_app_services(12).await;
-    queue_value_with_context(&services).await;
+    queue_status_with_context(&services).await;
     let top = |limit| bae_store::ListWindow::top(limit);
     let window = services.subscribe_upcoming_window(false, top(3));
     let ids = |value: &bae_views::ListWindowValue| match &value.rows {

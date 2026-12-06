@@ -317,21 +317,63 @@ final class FakePlaybackTimeline: PlaybackTimelineSubscription,
     override func cancel() async throws { timelines.cancel() }
 }
 
-/// Queue values a test hands the app one at a time.
-final class FakeQueue: QueueSubscription, @unchecked Sendable {
-    private let values = PullQueue<BridgeQueueSnapshot>()
+/// Queue statuses a test hands the app one at a time.
+final class FakeQueueStatus: QueueStatusSubscription, @unchecked Sendable {
+    private let values = PullQueue<BridgeQueueStatus>()
 
     init() {
-        super.init(noHandle: QueueSubscription.NoHandle())
+        super.init(noHandle: QueueStatusSubscription.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         super.init(unsafeFromHandle: handle)
     }
 
-    func deliver(_ value: BridgeQueueSnapshot) { values.deliver(value) }
+    func deliver(_ value: BridgeQueueStatus) { values.deliver(value) }
 
-    override func next() async throws -> BridgeQueueSnapshot {
+    override func next() async throws -> BridgeQueueStatus {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// Up Next lists a test hands the app one at a time.
+final class FakeUpNext: UpNextSubscription, @unchecked Sendable {
+    private let values = PullQueue<[BridgeQueueEntry]>()
+
+    init() {
+        super.init(noHandle: UpNextSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    func deliver(_ value: [BridgeQueueEntry]) { values.deliver(value) }
+
+    override func next() async throws -> [BridgeQueueEntry] {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
+/// Preview states a test hands the app one at a time.
+final class FakePreview: PreviewSubscription, @unchecked Sendable {
+    private let values = PullQueue<BridgePreviewState>()
+
+    init() {
+        super.init(noHandle: PreviewSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    func deliver(_ value: BridgePreviewState) { values.deliver(value) }
+
+    override func next() async throws -> BridgePreviewState {
         try await values.next()
     }
 

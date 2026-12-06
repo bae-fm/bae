@@ -23,7 +23,7 @@ async fn set_shuffle_permutes_and_unpermutes_the_context_lane_in_place() {
         fixture.playback_handle.set_shuffle(true).await.expect("set_shuffle succeeds");
         let shuffled = fixture.playback_handle.queue_value().await.expect("queue value");
         assert!(
-            shuffled.shuffled && shuffled.context.is_some(),
+            shuffled.status.shuffled && shuffled.status.context.is_some(),
             "SetShuffle(true) puts the lane in shuffled order"
         );
 
@@ -31,8 +31,11 @@ async fn set_shuffle_permutes_and_unpermutes_the_context_lane_in_place() {
         // after the current one, in release order.
         fixture.playback_handle.set_shuffle(false).await.expect("set_shuffle succeeds");
         let sequential = fixture.playback_handle.queue_value().await.expect("queue value");
-        sequential.context.as_ref().expect("still a playing context");
-        assert!(!sequential.shuffled, "SetShuffle(false) puts the lane back in sequential order");
+        sequential.status.context.as_ref().expect("still a playing context");
+        assert!(
+            !sequential.status.shuffled,
+            "SetShuffle(false) puts the lane back in sequential order"
+        );
         let upcoming: Vec<String> = fixture
             .playback_handle
             .queue_upcoming()
@@ -132,12 +135,12 @@ async fn play_library_shuffled_plays_a_shuffled_library_context() {
             .await
             .expect("a library track starts playing");
         let proj = fixture.playback_handle.queue_value().await.expect("queue value");
-        let ctx = proj.context.as_ref().expect("a library context");
+        let ctx = proj.status.context.as_ref().expect("a library context");
         assert!(
             matches!(ctx.source, bae_playback::ContextSource::Library),
             "PlayLibraryShuffled plays from the whole library"
         );
-        assert!(proj.shuffled, "the library context is shuffled");
+        assert!(proj.status.shuffled, "the library context is shuffled");
     })
     .await;
 }
@@ -159,9 +162,9 @@ async fn play_tracks_shuffled_leaves_shuffle_on() {
 
         assert_eq!(played, bae_playback::PlayOutcome::PlayingWithoutTracks(vec![missing]));
         let value = fixture.playback_handle.queue_value().await.expect("queue value");
-        assert!(value.shuffled);
+        assert!(value.status.shuffled);
         assert_eq!(
-            value.context.expect("a list context").source,
+            value.status.context.expect("a list context").source,
             bae_playback::ContextSource::Tracks
         );
     })

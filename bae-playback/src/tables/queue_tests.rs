@@ -121,7 +121,7 @@ async fn deleting_the_playing_track_keeps_the_lane_s_place() {
     delete_release_of(&db, &tracks[1]).await;
 
     assert_eq!(upcoming(&db).await, vec![tracks[2].clone()]);
-    assert!(queue_value(&db).await.unwrap().has_previous);
+    assert!(queue_value(&db).await.unwrap().status.has_previous);
     let back = PlaybackQueueTables::new(db.clone()).step_back(None).await.unwrap();
     assert_eq!(back.map(|entry| entry.track_id), Some(tracks[0].clone()));
 }
@@ -160,11 +160,11 @@ async fn shuffle_off_writes_nothing_to_the_lane() {
 async fn the_lane_s_last_track_deleted_clears_the_context() {
     let (db, _tmp, tracks) = single_track_releases_db(1).await;
     play_tracks(&db, &tracks, 0).await;
-    assert!(queue_value(&db).await.unwrap().context.is_some());
+    assert!(queue_value(&db).await.unwrap().status.context.is_some());
 
     delete_release_of(&db, &tracks[0]).await;
 
-    assert!(queue_value(&db).await.unwrap().context.is_none());
+    assert!(queue_value(&db).await.unwrap().status.context.is_none());
     assert_eq!(context_head(&db).await, (None, None, Some(false), None));
 }
 
@@ -186,7 +186,7 @@ async fn a_play_of_releases_stores_its_kind_and_a_lone_release_its_id() {
 
     fill(vec![RELEASE_A.to_string(), RELEASE_A.to_string()]).await;
     assert_eq!(context_head(&db).await, (Some("releases".to_string()), None, Some(false), Some(1)));
-    let context = queue_value(&db).await.unwrap().context.unwrap();
+    let context = queue_value(&db).await.unwrap().status.context.unwrap();
     assert_eq!(context.source, crate::ContextSource::Releases);
     assert_eq!(context.source_title, None);
 
@@ -195,7 +195,7 @@ async fn a_play_of_releases_stores_its_kind_and_a_lone_release_its_id() {
         context_head(&db).await,
         (Some("release".to_string()), Some(RELEASE_A.to_string()), Some(false), Some(1))
     );
-    let context = queue_value(&db).await.unwrap().context.unwrap();
+    let context = queue_value(&db).await.unwrap().status.context.unwrap();
     assert_eq!(context.source, crate::ContextSource::Release(RELEASE_A.to_string()));
     assert_eq!(context.source_title.as_deref(), Some("Album Title A"));
 }
@@ -317,7 +317,7 @@ async fn opening_keeps_the_queue_only_to_resume_it() {
     settle_playback_queue(&db, true).await.unwrap();
     assert_eq!(upcoming(&db).await, vec![tracks[1].clone()], "kept to resume");
     let resumed = now_playing(&db).await.unwrap();
-    assert_eq!(resumed.playback.state, crate::PlaybackState::Stopped);
+    assert_eq!(resumed.state, crate::PlaybackState::Stopped);
     assert_eq!(resumed.failure, None);
     assert_eq!(
         playback_level(&db).await.unwrap(),
@@ -327,14 +327,14 @@ async fn opening_keeps_the_queue_only_to_resume_it() {
 
     settle_playback_queue(&db, false).await.unwrap();
     assert_eq!(playback_level(&db).await.unwrap(), (crate::Volume::new(1.0).unwrap(), false));
-    assert!(queue_value(&db).await.unwrap().context.is_none(), "restore off empties it");
+    assert!(queue_value(&db).await.unwrap().status.context.is_none(), "restore off empties it");
     assert!(load_playback_state(&db).await.unwrap().is_none());
     assert_eq!(playback_start(&db).await.unwrap().repeat, crate::RepeatMode::Off);
 
     play(&db, ReleaseStart::First).await;
     settle_playback_queue(&db, true).await.unwrap();
     assert!(
-        queue_value(&db).await.unwrap().context.is_none(),
+        queue_value(&db).await.unwrap().status.context.is_none(),
         "with no resume row there is nothing to resume"
     );
 }
@@ -417,7 +417,7 @@ async fn the_track_displays_are_planned_on_the_tracks_key() {
     let reads: [PlanOf; 4] = [
         plan_steps::<super::track_display::OneTrackDisplayParams>,
         plan_steps::<super::now::PlayingNowParams>,
-        plan_steps::<super::queue_reads::QueueValueParams>,
+        plan_steps::<super::queue_reads::UpNextItemsParams>,
         plan_steps::<super::queue_reads::SessionUpNextItemsParams>,
     ];
     for read in reads {
@@ -711,7 +711,7 @@ mod playback_queue_bench {
         bae_writes(&db, "no live queries").await;
 
         // The queue screens open, each following the queue as it changes.
-        let mut value = subscribe_queue_value(&db);
+        let mut value = subscribe_queue_status(&db);
         let mut upcoming = subscribe_upcoming_window(&db, false, bae_store::ListWindow::top(100));
         value.next_inline().await.unwrap().unwrap();
         upcoming.next_inline().await.unwrap();

@@ -47,20 +47,20 @@ private func queueEntry(_ entryId: String) -> BridgeQueueEntry {
     )
 }
 
-private func contextSnapshot(
-    manual: [String] = [],
+private func contextStatus(
+    upNextCount: Int = 0,
     shuffled: Bool = false
-) -> BridgeQueueSnapshot {
-    BridgeQueueSnapshot(
-        manual: manual.map(queueEntry),
+) -> BridgeQueueStatus {
+    BridgeQueueStatus(
         context: BridgePlaybackContext(
             kind: .library,
             sourceTitle: nil
         ),
         shuffled: shuffled,
+        repeatMode: .off,
         hasNext: true,
         hasPrevious: false,
-        upNextCount: UInt32(manual.count),
+        upNextCount: UInt32(upNextCount),
         isEmpty: false
     )
 }
@@ -102,7 +102,7 @@ struct PlaybackStoreUpcomingListTests {
         let opened = OpenedLists()
         let queue = opened.queue()
         let store = PlaybackStore()
-        store.applyQueueSnapshot(contextSnapshot())
+        store.applyQueueStatus(contextStatus())
         let list = Task { @MainActor in await store.showUpcoming(queue: queue) }
         try await Wait.until { opened.openedOrders.count == 1 }
         opened.latest.show((0..<300).map { queueEntry("e\($0)") })
@@ -129,7 +129,7 @@ struct PlaybackStoreUpcomingListTests {
         let opened = OpenedLists()
         let queue = opened.queue()
         let store = PlaybackStore()
-        store.applyQueueSnapshot(contextSnapshot())
+        store.applyQueueStatus(contextStatus())
         let first = Task { @MainActor in await store.showUpcoming(queue: queue)
         }
         try await Wait.until { opened.openedOrders.count == 1 }
@@ -137,7 +137,7 @@ struct PlaybackStoreUpcomingListTests {
         await first.value
         let before = try #require(store.upcomingEpoch)
 
-        store.applyQueueSnapshot(contextSnapshot(shuffled: true))
+        store.applyQueueStatus(contextStatus(shuffled: true))
         #expect(
             store.upcomingEpoch == before,
             "the first list stays until the new one answers"
@@ -159,7 +159,7 @@ struct PlaybackStoreUpcomingListTests {
         let opened = OpenedLists()
         let queue = opened.queue()
         let store = PlaybackStore()
-        store.applyQueueSnapshot(contextSnapshot())
+        store.applyQueueStatus(contextStatus())
         let first = Task { @MainActor in await store.showUpcoming(queue: queue)
         }
         try await Wait.until { opened.openedOrders.count == 1 }
@@ -167,11 +167,11 @@ struct PlaybackStoreUpcomingListTests {
         await first.value
         #expect(store.upcomingEpoch != nil)
 
-        store.applyQueueSnapshot(
-            BridgeQueueSnapshot(
-                manual: [],
+        store.applyQueueStatus(
+            BridgeQueueStatus(
                 context: nil,
                 shuffled: false,
+                repeatMode: .off,
                 hasNext: false,
                 hasPrevious: false,
                 upNextCount: 0,
@@ -180,7 +180,7 @@ struct PlaybackStoreUpcomingListTests {
         )
         #expect(store.upcomingEpoch == nil)
 
-        store.applyQueueSnapshot(contextSnapshot())
+        store.applyQueueStatus(contextStatus())
         let second = Task { @MainActor in await store.showUpcoming(queue: queue)
         }
         try await Wait.until { opened.openedOrders.count == 2 }
@@ -194,11 +194,11 @@ struct PlaybackStoreUpcomingListTests {
     @Test("shuffle is core's mode, shown with no context too")
     func shuffleIsCoresMode() {
         let store = PlaybackStore()
-        store.applyQueueSnapshot(
-            BridgeQueueSnapshot(
-                manual: [],
+        store.applyQueueStatus(
+            BridgeQueueStatus(
                 context: nil,
                 shuffled: true,
+                repeatMode: .off,
                 hasNext: false,
                 hasPrevious: false,
                 upNextCount: 0,
@@ -210,13 +210,43 @@ struct PlaybackStoreUpcomingListTests {
     }
 
     @MainActor
-    @Test("Up Next is the queue value's rows")
-    func upNextIsTheValuesRows() {
+    @Test("Up Next is the Up Next read's rows")
+    func upNextIsTheReadsRows() {
         let store = PlaybackStore()
-        store.applyQueueSnapshot(contextSnapshot(manual: ["a"]))
+        store.applyUpNext(["a"].map(queueEntry))
         #expect(store.manualQueue.map(\.entryId) == ["a"])
-        store.applyQueueSnapshot(contextSnapshot(manual: ["a", "b"]))
+        store.applyUpNext(["a", "b"].map(queueEntry))
         #expect(store.manualQueue.map(\.entryId) == ["a", "b"])
+    }
+
+    @MainActor
+    @Test(
+        "the repeat mode is the queue status's, and the volume the playback value's"
+    )
+    func settingsJoinTheStatusAndTheLevel() {
+        let store = PlaybackStore()
+        #expect(store.settings == nil)
+        store.applyLevel(volume: 0.4, isMuted: true)
+        #expect(store.settings == nil)
+        store.applyQueueStatus(
+            BridgeQueueStatus(
+                context: nil,
+                shuffled: false,
+                repeatMode: .context,
+                hasNext: false,
+                hasPrevious: false,
+                upNextCount: 0,
+                isEmpty: true
+            )
+        )
+        #expect(
+            store.settings
+                == PlaybackSettings(
+                    volume: 0.4,
+                    isMuted: true,
+                    repeatMode: .context
+                )
+        )
     }
 }
 
@@ -236,7 +266,7 @@ struct PlaybackStoreUpcomingFailureTests {
                 ) : PreviewQueueList()
         })
         let store = PlaybackStore()
-        store.applyQueueSnapshot(contextSnapshot())
+        store.applyQueueStatus(contextStatus())
         await store.showUpcoming(queue: queue)
         #expect(store.upcomingFailure?.detail == "database is locked")
 
@@ -255,7 +285,7 @@ struct PlaybackStoreUpcomingFailureTests {
         let opened = OpenedLists()
         let queue = opened.queue()
         let store = PlaybackStore()
-        store.applyQueueSnapshot(contextSnapshot())
+        store.applyQueueStatus(contextStatus())
         let first = Task { @MainActor in await store.showUpcoming(queue: queue)
         }
         try await Wait.until { opened.openedOrders.count == 1 }
@@ -271,7 +301,7 @@ struct PlaybackStoreUpcomingFailureTests {
             store.upcomingFailure?.detail == "database is locked"
         }
 
-        store.applyQueueSnapshot(contextSnapshot(shuffled: true))
+        store.applyQueueStatus(contextStatus(shuffled: true))
         let second = Task { @MainActor in await store.showUpcoming(queue: queue)
         }
         try await Wait.until { opened.openedOrders.count == 2 }

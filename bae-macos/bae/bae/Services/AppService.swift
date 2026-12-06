@@ -233,12 +233,10 @@ final class AppService: BaeKit.AppService, @unchecked Sendable {
         uiStore.showError(error)
     }
 
-    /// Playback values arrive as often as the volume slider moves; the
-    /// preview's state is written, and its readers redrawn, only when it
-    /// changes.
-    override func applyPlatformPlaybackValues(_ values: BridgePlaybackValues) {
-        guard importStore.previewState != values.preview else { return }
-        importStore.previewState = values.preview
+    /// The preview player's state, for the import views that show it.
+    override func applyPlatformPreview(_ preview: BridgePreviewState) {
+        guard importStore.previewState != preview else { return }
+        importStore.previewState = preview
     }
 
     /// Wire the live `AppHandle` into the stores: start the common and desktop

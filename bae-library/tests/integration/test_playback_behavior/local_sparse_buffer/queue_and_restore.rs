@@ -266,7 +266,7 @@ async fn restore_off_starts_with_nothing_in_playback_and_forgets_the_session() {
 
         let queue = handle.queue_value().await.expect("queue value");
         assert!(
-            queue.manual.is_empty() && queue.context.is_none(),
+            queue.manual.is_empty() && queue.status.context.is_none(),
             "restore-off starts with an empty queue"
         );
         assert!(
@@ -528,14 +528,14 @@ async fn set_shuffle_rearranges_the_context_lane_over_sparse_buffer() {
         playback.playback_handle.set_shuffle(true).await.expect("set_shuffle succeeds");
         let shuffled = playback.playback_handle.queue_value().await.expect("queue value");
         assert!(
-            shuffled.shuffled && shuffled.context.is_some(),
+            shuffled.status.shuffled && shuffled.status.context.is_some(),
             "SetShuffle(true) puts the lane in shuffled order"
         );
 
         playback.playback_handle.set_shuffle(false).await.expect("set_shuffle succeeds");
         let sequential = playback.playback_handle.queue_value().await.expect("queue value");
         assert!(
-            !sequential.shuffled && sequential.context.is_some(),
+            !sequential.status.shuffled && sequential.status.context.is_some(),
             "SetShuffle(false) puts the lane back in sequential order"
         );
 

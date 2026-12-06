@@ -25,8 +25,10 @@ pub use now::lose_playback_level_for_test;
 pub use now::now_playing;
 #[cfg(any(test, feature = "test-utils"))]
 pub use now::playback_level;
-pub use now::subscribe_now_playing;
+#[cfg(any(test, feature = "test-utils"))]
+pub use now::preview_now;
 pub use now::{dismiss_playback_failure, PlaybackNowRow};
+pub use now::{subscribe_now_playing, subscribe_preview};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue::fail_queue_writes_for_test;
 #[cfg(any(test, feature = "test-utils"))]
@@ -37,7 +39,7 @@ pub use queue::{settle_playback_queue, ManualPlace, PlaybackQueueTables};
 pub use queue_fill::{ContextFill, ContextFilled, LeftOut, ReleaseStart, TracksStart};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue_reads::queue_value;
-pub use queue_reads::{subscribe_queue_value, subscribe_session_up_next};
+pub use queue_reads::{subscribe_queue_status, subscribe_session_up_next, subscribe_up_next};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue_upcoming::queue_upcoming;
 pub use queue_upcoming::{

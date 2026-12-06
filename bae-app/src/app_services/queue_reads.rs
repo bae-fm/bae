@@ -1,17 +1,26 @@
-//! The playback queue's live reads on [`AppServices`]: the queue value and
-//! the list of tracks after the playing one, both read from the queue
+//! The playback queue's live reads on [`AppServices`]: the queue status, Up
+//! Next and the list of tracks after the playing one, each read from the queue
 //! tables.
 
 use super::*;
 
 impl AppServices {
-    /// The queue as its screens show it: the first value at once, then one
-    /// after each write that changes it.
-    pub fn subscribe_queue_values(
+    /// The queue's status as its screens show it: the first value at once,
+    /// then one after each write that changes it.
+    pub fn subscribe_queue_status(
         &self,
-    ) -> bae_store::live_query::LiveValues<bae_playback::ResolvedQueueSnapshot> {
+    ) -> bae_store::live_query::LiveValues<bae_playback::QueueStatus> {
         let manager = &self.inner.manager;
-        manager.values_until_closed(manager.subscribe_queue_value())
+        manager.values_until_closed(manager.subscribe_queue_status())
+    }
+
+    /// Up Next as its screens show it: the first value at once, then one
+    /// after each write that changes it.
+    pub fn subscribe_up_next(
+        &self,
+    ) -> bae_store::live_query::LiveValues<Vec<bae_playback::QueueItem>> {
+        let manager = &self.inner.manager;
+        manager.values_until_closed(manager.subscribe_up_next())
     }
 
     /// Returns the tracks a system media session lists after the playing one:

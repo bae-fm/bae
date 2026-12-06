@@ -222,7 +222,8 @@ class OpenLibrary internal constructor(
                 onValue = stores.cast::setListsNothing,
                 onError = { error -> subscriptionFailed("whether the cast picker lists nothing", error) },
             )
-        screenSubscriptions += queue(scope)
+        screenSubscriptions += queueStatus(scope)
+        screenSubscriptions += upNext(scope)
         screenSubscriptions += sessionUpNext(scope)
     }
 
@@ -285,15 +286,24 @@ class OpenLibrary internal constructor(
             )
     }
 
-    /** The queue as the player and its screens show it. */
-    private fun queue(scope: CoroutineScope) =
+    /** The queue's status as the player and its screens show it: its context, shuffle, repeat and transport flags. */
+    private fun queueStatus(scope: CoroutineScope) =
         ScreenSubscription(
-            appHandle.subscribeQueue().let { pulled(it::next, it::cancel) },
+            appHandle.subscribeQueueStatus().let { pulled(it::next, it::cancel) },
             scope,
-            onValue = { value ->
-                playback.onQueueValue(value)
+            onValue = playback::onQueueStatus,
+            onError = { error ->
+                subscriptionFailed("queue status", error)?.let(playback.readFailures::failQueueStatus)
             },
-            onError = { error -> subscriptionFailed("queue", error)?.let(playback.readFailures::failQueue) },
+        )
+
+    /** Up Next as the player and its screens show it. */
+    private fun upNext(scope: CoroutineScope) =
+        ScreenSubscription(
+            appHandle.subscribeUpNext().let { pulled(it::next, it::cancel) },
+            scope,
+            onValue = playback::onUpNext,
+            onError = { error -> subscriptionFailed("up next", error)?.let(playback.readFailures::failUpNext) },
         )
 
     /** The tracks the system media session lists after the current one, which one query returns. */

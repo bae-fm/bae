@@ -140,7 +140,9 @@ extension CastPickerListsNothingSubscription: PulledSubscription {}
 extension ConfigSubscription: PulledSubscription {}
 extension SavePresetSubscription: PulledSubscription {}
 extension SaveChoiceSubscription: PulledSubscription {}
-extension QueueSubscription: PulledSubscription {}
+extension QueueStatusSubscription: PulledSubscription {}
+extension UpNextSubscription: PulledSubscription {}
+extension PreviewSubscription: PulledSubscription {}
 extension DownloadCountsSubscription: PulledSubscription {}
 extension UploadsPausedSubscription: PulledSubscription {}
 extension SyncStatusSubscription: PulledSubscription {}

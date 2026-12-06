@@ -12,13 +12,17 @@ final class PlaybackValueHandler {
     }
 
     func apply(_ values: BridgePlaybackValues) {
-        playbackStore.settings = PlaybackSettings(values)
+        playbackStore.applyLevel(volume: values.volume, isMuted: values.isMuted)
         playbackStore.failure = values.failure
         castStore.applyStatus(values.remote)
         playbackStore.apply(values.state)
     }
 
-    func applyQueueSnapshot(_ snapshot: BridgeQueueSnapshot) {
-        playbackStore.applyQueueSnapshot(snapshot)
+    func applyQueueStatus(_ status: BridgeQueueStatus) {
+        playbackStore.applyQueueStatus(status)
+    }
+
+    func applyUpNext(_ entries: [BridgeQueueEntry]) {
+        playbackStore.applyUpNext(entries)
     }
 }

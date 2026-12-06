@@ -337,13 +337,15 @@ mirror_enum! {
     variants: { Manual, Context },
 }
 
+/// What the queue's screens show of its state apart from the Up Next rows,
+/// which are their own read. Mirrors `bae_playback::QueueStatus`.
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeQueueSnapshot {
-    pub manual: Vec<BridgeQueueEntry>,
+pub struct BridgeQueueStatus {
     pub context: Option<BridgePlaybackContext>,
     /// Whether shuffle is on, which holds with no context too: the next play
     /// starts shuffled.
     pub shuffled: bool,
+    pub repeat_mode: BridgeRepeatMode,
     pub has_next: bool,
     pub has_previous: bool,
     /// How many entries Up Next holds.

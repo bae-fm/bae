@@ -288,31 +288,43 @@ open class AppService: @unchecked Sendable, Observable {
     public func startCommonSubscriptions() {
         membershipStore.start()
         commonSubscriptions.start(
-            applyPlayback: { [weak self] values in
-                guard let self else { return }
-                playbackValues.apply(values)
-                mediaControlService.applyValues(
-                    values,
-                    images: imageStore
-                )
-                applyPlatformPlaybackValues(values)
-            },
-            applyTimeline: { [weak self] timeline in
-                self?.mediaControlService.applyTimeline(timeline)
-            },
-            applyQueue: { [weak self] snapshot in
-                self?.playbackValues.applyQueueSnapshot(snapshot)
-                self?.mediaControlService
-                    .updateCommandAvailability(
-                        hasNext: snapshot.hasNext,
-                        hasPrevious: snapshot.hasPrevious
+            applying: PlaybackApplies(
+                values: { [weak self] values in
+                    guard let self else { return }
+                    playbackValues.apply(values)
+                    mediaControlService.applyValues(
+                        values,
+                        images: imageStore
                     )
-            },
+                },
+                timeline: { [weak self] timeline in
+                    self?.mediaControlService.applyTimeline(timeline)
+                },
+                queueStatus: { [weak self] status in
+                    self?.playbackValues.applyQueueStatus(status)
+                    self?.mediaControlService
+                        .updateCommandAvailability(
+                            hasNext: status.hasNext,
+                            hasPrevious: status.hasPrevious
+                        )
+                },
+                upNext: { [weak self] entries in
+                    self?.playbackValues.applyUpNext(entries)
+                },
+                preview: { [weak self] preview in
+                    guard let self else { return }
+                    mediaControlService.applyPreview(
+                        preview,
+                        images: imageStore
+                    )
+                    applyPlatformPreview(preview)
+                }
+            ),
             onError: { [weak self] error in self?.showError(error) }
         )
     }
 
-    open func applyPlatformPlaybackValues(_: BridgePlaybackValues) {}
+    open func applyPlatformPreview(_: BridgePreviewState) {}
 
     #if DEBUG
         public var stateForTesting: AppServiceTestState {

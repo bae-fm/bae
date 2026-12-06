@@ -22,8 +22,8 @@ struct MediaControlServiceTests {
         let clock = TestClock()
         let service = MediaControlService(now: clock.now)
 
-        service.applyValues(
-            previewValues(durationMs: 120_000, isPlaying: true),
+        service.applyPreview(
+            previewState(durationMs: 120_000, isPlaying: true),
             images: noArt
         )
         #expect(
@@ -31,6 +31,7 @@ struct MediaControlServiceTests {
                 == "Preview Track.flac"
         )
 
+        service.applyPreview(.idle, images: noArt)
         service.applyValues(
             libraryValues(playingState(trackId: "track-1")),
             images: noArt
@@ -89,8 +90,8 @@ struct MediaControlServiceTests {
         service.clearNowPlaying()
         #expect(!scrubberEnabled)
 
-        service.applyValues(
-            previewValues(durationMs: 90_000, isPlaying: true),
+        service.applyPreview(
+            previewState(durationMs: 90_000, isPlaying: true),
             images: noArt
         )
         #expect(scrubberEnabled)
@@ -130,8 +131,8 @@ struct MediaControlServiceTests {
         let clock = TestClock()
         let service = MediaControlService(now: clock.now)
 
-        service.applyValues(
-            previewValues(durationMs: 120_000, isPlaying: true),
+        service.applyPreview(
+            previewState(durationMs: 120_000, isPlaying: true),
             images: noArt
         )
         service.applyTimeline(
@@ -139,8 +140,8 @@ struct MediaControlServiceTests {
         )
         #expect(elapsedSeconds == 45.0)
 
-        service.applyValues(
-            previewValues(durationMs: 120_000, isPlaying: false),
+        service.applyPreview(
+            previewState(durationMs: 120_000, isPlaying: false),
             images: noArt
         )
         #expect(elapsedSeconds == 45.0)
@@ -158,8 +159,8 @@ struct MediaControlServiceTests {
         let clock = TestClock()
         let service = MediaControlService(now: clock.now)
 
-        service.applyValues(
-            previewValues(durationMs: 120_000, isPlaying: true),
+        service.applyPreview(
+            previewState(durationMs: 120_000, isPlaying: true),
             images: noArt
         )
         service.applyTimeline(
@@ -302,8 +303,8 @@ extension MediaControlServiceTests {
         )
         defer { service.deactivate(playbackStore: playbackStore) }
 
-        service.applyValues(
-            previewValues(durationMs: 120_000, isPlaying: false),
+        service.applyPreview(
+            previewState(durationMs: 120_000, isPlaying: false),
             images: noArt
         )
         _ = service.perform(.pause)
@@ -316,6 +317,7 @@ extension MediaControlServiceTests {
             "a Pause on a paused preview asks for paused again, never a toggle"
         )
 
+        service.applyPreview(.idle, images: noArt)
         service.applyValues(
             libraryValues(playingState(trackId: "track-1")),
             images: noArt
@@ -490,45 +492,27 @@ private var playbackRate: Double? {
     ] as? Double
 }
 
-/// Values whose media controls show the library playback in `state`.
+/// Values whose library playback is in `state`.
 private func libraryValues(_ state: BridgePlaybackValueState)
     -> BridgePlaybackValues
 {
-    playbackValues(state: state, preview: .idle, mediaControl: .library)
-}
-
-/// Values whose media controls show the preview of `previewTarget`.
-private func previewValues(durationMs: UInt64, isPlaying: Bool)
-    -> BridgePlaybackValues
-{
-    playbackValues(
-        state: .stopped,
-        preview: isPlaying
-            ? .playing(target: previewTarget, durationMs: durationMs)
-            : .paused(target: previewTarget, durationMs: durationMs),
-        mediaControl: .preview(
-            target: previewTarget,
-            durationMs: durationMs,
-            isPlaying: isPlaying
-        )
-    )
-}
-
-private func playbackValues(
-    state: BridgePlaybackValueState,
-    preview: BridgePreviewState,
-    mediaControl: BridgeMediaControlPlayback
-) -> BridgePlaybackValues {
     BridgePlaybackValues(
         state: state,
         volume: 1,
         isMuted: false,
-        repeatMode: .off,
         remote: .local,
-        preview: preview,
-        mediaControl: mediaControl,
         failure: nil
     )
+}
+
+/// What the preview player holds while it plays or has paused the clip of
+/// `previewTarget`.
+private func previewState(durationMs: UInt64, isPlaying: Bool)
+    -> BridgePreviewState
+{
+    isPlaying
+        ? .playing(target: previewTarget, durationMs: durationMs)
+        : .paused(target: previewTarget, durationMs: durationMs)
 }
 
 /// The calls a test's transport closures received, in order.

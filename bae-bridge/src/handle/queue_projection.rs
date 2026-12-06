@@ -168,12 +168,12 @@ impl crate::types::BridgePlaybackContext {
 }
 
 mirror_struct! {
-    crate::types::BridgeQueueSnapshot = bae_playback::ResolvedQueueSnapshot,
+    crate::types::BridgeQueueStatus = bae_playback::QueueStatus,
     from_core: pub(crate) fn,
     fields: {
-        manual: (each crate::types::BridgeQueueEntry),
         context: (opt crate::types::BridgePlaybackContext),
         shuffled,
+        repeat_mode: (crate::types::BridgeRepeatMode),
         has_next,
         has_previous,
         up_next_count,

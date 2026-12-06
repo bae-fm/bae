@@ -166,7 +166,7 @@ async fn now_playing_until(
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let value = values.next().await.expect("the playback values resolve");
-            if accept(&value.playback.state) {
+            if accept(&value.state) {
                 return;
             }
         }

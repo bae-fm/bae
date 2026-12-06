@@ -30,8 +30,7 @@ async fn paused_on_first_track(fixture: &PlaybackTestFixture) -> String {
 }
 
 /// What the now-playing value shows for `track_id`, once a value shows it
-/// paused and `accept` takes what it shows. The system media controls are
-/// handed the same value, so they must show it too.
+/// paused and `accept` takes what it shows.
 async fn now_playing_until(
     values: &bae_store::live_query::LiveValues<bae_playback::NowPlayingValues>,
     track_id: &str,
@@ -41,8 +40,7 @@ async fn now_playing_until(
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let value = values.next().await.expect("the playback values resolve");
-            let media_control = value.playback.media_control();
-            let PlaybackState::Paused { track, .. } = value.playback.state else {
+            let PlaybackState::Paused { track, .. } = value.state else {
                 continue;
             };
             let bae_playback::NowPlayingDisplay::Library { track: listed } = track.display else {
@@ -52,11 +50,6 @@ async fn now_playing_until(
             if track.track.track_id != track_id || !accept(&display) {
                 continue;
             }
-            assert_eq!(
-                media_control,
-                bae_playback::MediaControlPlayback::Library,
-                "the media controls show the library's paused track"
-            );
             return display;
         }
     })
@@ -163,7 +156,7 @@ async fn a_rating_reaches_the_paused_track() {
         paused_on_first_track(fixture).await;
         let track_id = fixture.track_ids[0].clone();
         let values = playback_values(fixture);
-        let rating = |value: &bae_playback::NowPlayingValues| match &value.playback.state {
+        let rating = |value: &bae_playback::NowPlayingValues| match &value.state {
             PlaybackState::Paused { track, .. } if track.track.track_id == track_id => match &track
                 .display
             {
@@ -253,8 +246,8 @@ async fn a_playing_track_moves_its_positions_without_sending_a_value() {
             .await
             .expect("the playing value arrives")
             .expect("the playback values resolve");
-        let PlaybackState::Playing { track } = &value.playback.state else {
-            panic!("the first value shows the track playing, not {:?}", value.playback.state);
+        let PlaybackState::Playing { track } = &value.state else {
+            panic!("the first value shows the track playing, not {:?}", value.state);
         };
         assert_eq!(track.track.track_id, track_id);
 
@@ -285,7 +278,7 @@ async fn a_playing_track_moves_its_positions_without_sending_a_value() {
             .expect("the volume's value arrives")
             .expect("the playback values resolve");
         let mut expected = value.clone();
-        expected.playback.volume = SENTINEL_VOLUME;
+        expected.volume = SENTINEL_VOLUME;
         assert_eq!(next, expected, "no playback value follows the positions");
     })
     .await;

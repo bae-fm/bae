@@ -38,7 +38,7 @@ import uniffi.bae_bridge.BridgePlaybackValueState
 import uniffi.bae_bridge.BridgePlaybackValues
 import uniffi.bae_bridge.BridgePlayingTrack
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueSnapshot
+import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeTimelinePoint
 import uniffi.bae_bridge.BridgeTrackBuffered
@@ -54,6 +54,8 @@ private val logger = BaeLogger(TAG)
  * updates [State]; only an in-track seek shows its target before core confirms.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+// One function takes in each of core's reads, and Media3's Player has a method for each command.
+@Suppress("TooManyFunctions")
 class BaeCorePlayer(
     applicationLooper: Looper,
     private val appHandle: AppHandleInterface,
@@ -363,13 +365,6 @@ class BaeCorePlayer(
         latestLine
             ?.takeIf { playingTrackId != previousTrackId && it.trackId == playingTrackId }
             ?.let { fold(it) }
-        media3RepeatMode =
-            when (values.repeatMode) {
-                BridgeRepeatMode.OFF -> Player.REPEAT_MODE_OFF
-                BridgeRepeatMode.TRACK -> Player.REPEAT_MODE_ONE
-                BridgeRepeatMode.CONTEXT -> Player.REPEAT_MODE_ALL
-            }
-        _repeatMode.value = values.repeatMode
         _volume.value = values.volume
         _isMuted.value = values.isMuted
         publish()
@@ -499,9 +494,9 @@ class BaeCorePlayer(
         if (count > 0) _queueItemsAdded.tryEmit(count)
     }
 
-    fun onQueueValue(value: BridgeQueueSnapshot) {
-        readFailures.queueArrived()
-        manualEntries = value.manual
+    /** Core sent the queue's status: what the context plays from, shuffle, repeat and the transport flags. */
+    fun onQueueStatus(value: BridgeQueueStatus) {
+        readFailures.queueStatusArrived()
         contextLane = value.context?.let { ContextLane(kind = it.kind) }
         if (contextLane == null) {
             upcoming.close()
@@ -513,6 +508,20 @@ class BaeCorePlayer(
         hasPrevious = value.hasPrevious
         upNextCount = value.upNextCount
         queueIsEmpty = value.isEmpty
+        media3RepeatMode =
+            when (value.repeatMode) {
+                BridgeRepeatMode.OFF -> Player.REPEAT_MODE_OFF
+                BridgeRepeatMode.TRACK -> Player.REPEAT_MODE_ONE
+                BridgeRepeatMode.CONTEXT -> Player.REPEAT_MODE_ALL
+            }
+        _repeatMode.value = value.repeatMode
+        publish()
+    }
+
+    /** Core sent Up Next. */
+    fun onUpNext(value: List<BridgeQueueEntry>) {
+        readFailures.upNextArrived()
+        manualEntries = value
         publish()
     }
 

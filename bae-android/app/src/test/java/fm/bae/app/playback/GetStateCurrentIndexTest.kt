@@ -17,7 +17,6 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 
@@ -99,7 +98,7 @@ class GetStateCurrentIndexTest {
         manual: List<BridgeQueueEntry>,
     ) {
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = manual,
                 context = null,
                 shuffled = false,

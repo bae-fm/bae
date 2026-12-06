@@ -224,9 +224,9 @@ extension PreviewData {
         let store = PlaybackStore(trackPositions: trackPositions)
         let manual = Array(queueEntries.prefix(manualCount))
         let upcoming = Array(queueEntries.suffix(from: manualCount))
-        store.applyQueueSnapshot(
-            BridgeQueueSnapshot(
-                manual: manual,
+        store.applyUpNext(manual)
+        store.applyQueueStatus(
+            BridgeQueueStatus(
                 context: context.map { kind in
                     BridgePlaybackContext(
                         kind: kind,
@@ -235,6 +235,7 @@ extension PreviewData {
                     )
                 },
                 shuffled: shuffled,
+                repeatMode: .off,
                 hasNext: !upcoming.isEmpty,
                 hasPrevious: false,
                 upNextCount: UInt32(manual.count),

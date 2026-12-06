@@ -1,5 +1,14 @@
 import Foundation
 
+/// What the app does with each value the playback reads deliver.
+struct PlaybackApplies {
+    let values: @MainActor @Sendable (BridgePlaybackValues) -> Void
+    let timeline: @MainActor @Sendable (BridgePlaybackTimeline) -> Void
+    let queueStatus: @MainActor @Sendable (BridgeQueueStatus) -> Void
+    let upNext: @MainActor @Sendable ([BridgeQueueEntry]) -> Void
+    let preview: @MainActor @Sendable (BridgePreviewState) -> Void
+}
+
 @MainActor
 final class CommonSubscriptions {
     private let appHandle: AppHandle
@@ -18,7 +27,9 @@ final class CommonSubscriptions {
     private var castPickerListsNothing:
         ScreenSubscription<CastPickerListsNothingSubscription>?
     private var config: ScreenSubscription<ConfigSubscription>?
-    private var queue: ScreenSubscription<QueueSubscription>?
+    private var queueStatus: ScreenSubscription<QueueStatusSubscription>?
+    private var upNext: ScreenSubscription<UpNextSubscription>?
+    private var preview: ScreenSubscription<PreviewSubscription>?
     private var uploadsPaused: ScreenSubscription<UploadsPausedSubscription>?
     private var downloadCounts: ScreenSubscription<DownloadCountsSubscription>?
     private var syncStatus: ScreenSubscription<SyncStatusSubscription>?
@@ -54,18 +65,13 @@ final class CommonSubscriptions {
     }
 
     func start(
-        applyPlayback:
-            @escaping @MainActor @Sendable (BridgePlaybackValues) -> Void,
-        applyTimeline:
-            @escaping @MainActor @Sendable (BridgePlaybackTimeline) -> Void,
-        applyQueue:
-            @escaping @MainActor @Sendable (BridgeQueueSnapshot) -> Void,
+        applying: PlaybackApplies,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         precondition(playbackValues == nil, "the subscriptions start once")
         playbackValues = ScreenSubscription(
             appHandle.subscribePlaybackValues(),
-            onValue: applyPlayback,
+            onValue: applying.values,
             onError: { [playbackStore] error in
                 playbackStore.failValuesRead(error)
                 onError(error)
@@ -73,7 +79,7 @@ final class CommonSubscriptions {
         )
         playbackTimeline = ScreenSubscription(
             appHandle.subscribePlaybackTimeline(),
-            onValue: applyTimeline,
+            onValue: applying.timeline,
             onError: onError
         )
         castReceivers = ScreenSubscription(
@@ -97,11 +103,7 @@ final class CommonSubscriptions {
             },
             onError: onError
         )
-        queue = ScreenSubscription(
-            appHandle.subscribeQueue(),
-            onValue: applyQueue,
-            onError: onError
-        )
+        startQueueReads(applying: applying, onError: onError)
         uploadsPaused = ScreenSubscription(
             appHandle.subscribeUploadsPaused(),
             onValue: { [outboxStore] paused in
@@ -118,6 +120,33 @@ final class CommonSubscriptions {
         )
         startFeeds(onError: onError)
         startSync()
+    }
+
+    /// The queue's status and Up Next, and the preview player's state, each a
+    /// read of its own.
+    private func startQueueReads(
+        applying: PlaybackApplies,
+        onError: @escaping @MainActor @Sendable (any Error) -> Void
+    ) {
+        queueStatus = ScreenSubscription(
+            appHandle.subscribeQueueStatus(),
+            onValue: applying.queueStatus,
+            onError: onError
+        )
+        upNext = ScreenSubscription(
+            appHandle.subscribeUpNext(),
+            onValue: applying.upNext,
+            onError: onError
+        )
+        #if os(macOS)
+            // Only the macOS app audition-plays files, so only it reads what
+            // the preview player holds.
+            preview = ScreenSubscription(
+                appHandle.subscribePreview(),
+                onValue: applying.preview,
+                onError: onError
+            )
+        #endif
     }
 
     /// The fast streams core writes, telling `onError` each failed read of

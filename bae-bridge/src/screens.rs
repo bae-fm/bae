@@ -224,6 +224,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// What the preview player holds: nothing, or the stretch of a file it
+    /// plays or has paused.
+    PreviewSubscription:
+        LiveValues<bae_playback::PreviewState> => crate::types::BridgePreviewState,
+    converted by crate::types::BridgePreviewState::from_core,
+    built by preview
+}
+
+pulled_read! {
     /// Where playback is, for a surface that moves the position on itself:
     /// the timeline now, then each time playback leaves the line it holds.
     PlaybackTimelineSubscription:
@@ -384,11 +393,22 @@ impl SaveChoiceSubscription {
 }
 
 pulled_read! {
-    /// The queue as its screens show it.
-    QueueSubscription:
-        LiveValues<bae_playback::ResolvedQueueSnapshot> => crate::types::BridgeQueueSnapshot,
-    converted by crate::types::BridgeQueueSnapshot::from_core,
-    built by queue
+    /// The queue's status as its screens show it: what the context lane plays
+    /// from, shuffle, repeat, and whether the transport can step either way.
+    QueueStatusSubscription:
+        LiveValues<bae_playback::QueueStatus> => crate::types::BridgeQueueStatus,
+    converted by crate::types::BridgeQueueStatus::from_core,
+    built by queue_status
+}
+
+pulled_read! {
+    /// Up Next as its screens show it: each entry with its track, in order.
+    UpNextSubscription:
+        LiveValues<Vec<bae_playback::QueueItem>> => Vec<crate::types::BridgeQueueEntry>,
+    converted by |items: Vec<bae_playback::QueueItem>| {
+        items.into_iter().map(crate::types::BridgeQueueEntry::from_core).collect()
+    },
+    built by up_next
 }
 
 pulled_read! {

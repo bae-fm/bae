@@ -418,7 +418,7 @@ async fn test_restore_takes_up_the_stored_order() {
     assert_eq!(f.queue.repeat_mode(), RepeatMode::Context);
     assert_eq!(f.context_order().await, lane, "the shuffled order survives");
     assert_eq!(f.value().await, value);
-    assert!(f.value().await.has_previous, "the history survives");
+    assert!(f.value().await.status.has_previous, "the history survives");
     assert_eq!(f.previous(1_000).await.as_deref(), Some(lane[1].as_str()));
 }
 
@@ -533,7 +533,7 @@ async fn test_value_keeps_manual_and_context_separate() {
     let value = f.value().await;
     let manual: Vec<String> = value.manual.iter().map(|i| f.name(&i.track.track_id)).collect();
     assert_eq!(manual, names(&["m1", "m2"]));
-    let context = value.context.expect("a release is playing");
+    let context = value.status.context.expect("a release is playing");
     assert_eq!(
         crate::tables::queue_upcoming(&f.db)
             .await
@@ -543,7 +543,7 @@ async fn test_value_keeps_manual_and_context_separate() {
             .collect::<Vec<_>>(),
         names(&["t2", "t3"])
     );
-    assert!(!value.shuffled);
+    assert!(!value.status.shuffled);
     assert_eq!(context.source, ContextSource::Release(f.id("r1")));
     assert_eq!(context.source_title.as_deref(), Some("Album Title"));
 }
@@ -554,25 +554,25 @@ async fn test_value_with_no_context() {
     let mut f = release(&["m1", "m2"]).await;
     f.add(&["m1", "m2"]).await;
     let value = f.value().await;
-    assert!(value.context.is_none());
+    assert!(value.status.context.is_none());
     assert_eq!(value.manual.len(), 2);
-    assert!(value.has_next);
-    assert!(!value.has_previous);
+    assert!(value.status.has_next);
+    assert!(!value.status.has_previous);
 }
 
 #[tokio::test]
 async fn test_has_next_and_has_previous() {
     let mut f = release(&["t1", "t2"]).await;
     let empty = f.value().await;
-    assert!(!empty.has_next && !empty.has_previous);
+    assert!(!empty.status.has_next && !empty.status.has_previous);
     f.play_from("t1").await;
     let first = f.value().await;
-    assert!(first.has_next && !first.has_previous);
+    assert!(first.status.has_next && !first.status.has_previous);
     f.next().await;
     let last = f.value().await;
-    assert!(!last.has_next && last.has_previous);
+    assert!(!last.status.has_next && last.status.has_previous);
     f.queue.set_repeat_mode(RepeatMode::Context).await.unwrap();
-    assert!(f.value().await.has_next, "repeat always has a next track");
+    assert!(f.value().await.status.has_next, "repeat always has a next track");
 }
 
 /// The value counts Up Next and says whether anything is to play after the
@@ -582,16 +582,16 @@ async fn test_has_next_and_has_previous() {
 async fn test_value_counts_up_next_and_says_whether_the_queue_is_empty() {
     let mut f = release(&["t1", "t2"]).await;
     let empty = f.value().await;
-    assert_eq!((empty.up_next_count, empty.is_empty), (0, true));
+    assert_eq!((empty.status.up_next_count, empty.status.is_empty), (0, true));
     f.play_from("t1").await;
     let first = f.value().await;
-    assert_eq!((first.up_next_count, first.is_empty), (0, false), "t2 is upcoming");
+    assert_eq!((first.status.up_next_count, first.status.is_empty), (0, false), "t2 is upcoming");
     f.next().await;
     let last = f.value().await;
-    assert_eq!((last.up_next_count, last.is_empty), (0, true), "nothing follows t2");
+    assert_eq!((last.status.up_next_count, last.status.is_empty), (0, true), "nothing follows t2");
     f.add(&["t1"]).await;
     let added = f.value().await;
-    assert_eq!((added.up_next_count, added.is_empty), (1, false));
+    assert_eq!((added.status.up_next_count, added.status.is_empty), (1, false));
 }
 
 /// The upcoming tracks are a list in the lane's order: a window holds its
@@ -696,20 +696,35 @@ async fn test_reorder_context_to_end() {
 #[tokio::test]
 async fn test_the_queue_screens_follow_a_play_and_the_clears() {
     let mut f = release_and_manual(&["t1", "t2", "t3"], &["m1"]).await;
-    let mut value = crate::tables::subscribe_queue_value(&f.db);
+    let mut status = crate::tables::subscribe_queue_status(&f.db);
+    let mut up_next = crate::tables::subscribe_up_next(&f.db);
     let mut upcoming = crate::tables::subscribe_upcoming_count(&f.db, false);
-    macro_rules! value_until {
+    macro_rules! status_until {
         ($check:expr) => {
             tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
                 loop {
-                    let read = value.next_inline().await.expect("the query stays open").unwrap();
+                    let read = status.next_inline().await.expect("the query stays open").unwrap();
                     if $check(&read) {
                         break;
                     }
                 }
             })
             .await
-            .expect("the queue value follows the write")
+            .expect("the queue status follows the write")
+        };
+    }
+    macro_rules! up_next_until {
+        ($check:expr) => {
+            tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+                loop {
+                    let read = up_next.next_inline().await.expect("the query stays open").unwrap();
+                    if $check(&read) {
+                        break;
+                    }
+                }
+            })
+            .await
+            .expect("Up Next follows the write")
         };
     }
     macro_rules! upcoming_until {
@@ -731,16 +746,16 @@ async fn test_the_queue_screens_follow_a_play_and_the_clears() {
     f.play_from("t1").await;
     upcoming_until!(2);
     f.add(&["m1"]).await;
-    value_until!(|read: &crate::ResolvedQueueSnapshot| read.manual.len() == 1);
+    up_next_until!(|read: &Vec<crate::QueueItem>| read.len() == 1);
+    status_until!(|read: &crate::QueueStatus| read.up_next_count == 1);
 
     f.queue.clear_up_next().await.unwrap();
-    value_until!(
-        |read: &crate::ResolvedQueueSnapshot| read.manual.is_empty() && read.context.is_some()
-    );
+    up_next_until!(|read: &Vec<crate::QueueItem>| read.is_empty());
+    status_until!(|read: &crate::QueueStatus| read.up_next_count == 0 && read.context.is_some());
 
     f.queue.clear_playing_from().await.unwrap();
     upcoming_until!(0);
-    value_until!(|read: &crate::ResolvedQueueSnapshot| read.context.is_none());
+    status_until!(|read: &crate::QueueStatus| read.context.is_none());
 }
 
 /// A reorder answers whether it moved its entry: a move of entries the queue

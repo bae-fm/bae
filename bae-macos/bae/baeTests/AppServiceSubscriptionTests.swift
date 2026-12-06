@@ -401,6 +401,7 @@ struct AppServiceMediaControlTests {
 
         let state = playingState
         handle.deliverPlayback(playbackValues(state: state))
+        handle.deliverPreview(.idle)
         handle.deliverTimeline(line(trackId: "track-1", positionMs: 30_000))
 
         try await Wait.until(notices: Self.written) {
@@ -486,10 +487,7 @@ private func playbackValues(
         state: state,
         volume: 1,
         isMuted: false,
-        repeatMode: .off,
         remote: .local,
-        preview: .idle,
-        mediaControl: .library,
         failure: failure
     )
 }
@@ -535,7 +533,9 @@ private var emptySeed: LibrarySessionSeed {
 /// constructor and its subscriptions make, so a test can build the real
 /// service without a live core.
 private final class FakeAppHandle: AppHandle, @unchecked Sendable {
-    private let queue = FakeQueue()
+    private let queueStatus = FakeQueueStatus()
+    private let upNext = FakeUpNext()
+    private let preview = FakePreview()
     private let playbackValues = FakePlaybackValues()
     private let timeline = FakePlaybackTimeline()
     private let syncStatus = FakeSyncStatus()
@@ -751,8 +751,16 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         )
     }
 
-    override func subscribeQueue() -> QueueSubscription {
-        queue
+    override func subscribeQueueStatus() -> QueueStatusSubscription {
+        queueStatus
+    }
+
+    override func subscribeUpNext() -> UpNextSubscription {
+        upNext
+    }
+
+    override func subscribePreview() -> PreviewSubscription {
+        preview
     }
 
     func deliverPlayback(_ value: BridgePlaybackValues) {
@@ -761,5 +769,9 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
         self.timeline.deliver(timeline)
+    }
+
+    func deliverPreview(_ value: BridgePreviewState) {
+        preview.deliver(value)
     }
 }

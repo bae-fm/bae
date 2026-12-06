@@ -18,7 +18,7 @@ import uniffi.bae_bridge.BridgePersonShownText
 import uniffi.bae_bridge.BridgePersonSourceMenus
 import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueSnapshot
+import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
@@ -34,10 +34,11 @@ import uniffi.bae_bridge.PersonSectionsSubscription
 import uniffi.bae_bridge.PersonShownTextSubscription
 import uniffi.bae_bridge.PersonSourceMenusSubscription
 import uniffi.bae_bridge.PersonSourcePicturesSubscription
-import uniffi.bae_bridge.QueueSubscription
+import uniffi.bae_bridge.QueueStatusSubscription
 import uniffi.bae_bridge.SessionUpNextSubscription
 import uniffi.bae_bridge.SourcePictureKeptSubscription
 import uniffi.bae_bridge.UnmeteredOnlySubscription
+import uniffi.bae_bridge.UpNextSubscription
 import uniffi.bae_bridge.UploadsPausedSubscription
 
 /**
@@ -224,11 +225,22 @@ internal class FakeAddDeviceStatusSubscription : AddDeviceStatusSubscription(NoH
     override fun close() = pulls.cancel()
 }
 
-/** A queue nothing delivers: each pull waits until cancelled. */
-internal class FakeQueueSubscription : QueueSubscription(NoHandle) {
-    private val pulls = PullChannel<BridgeQueueSnapshot>()
+/** A queue status nothing delivers: each pull waits until cancelled. */
+internal class FakeQueueStatusSubscription : QueueStatusSubscription(NoHandle) {
+    private val pulls = PullChannel<BridgeQueueStatus>()
 
-    override suspend fun next(): BridgeQueueSnapshot = pulls.next()
+    override suspend fun next(): BridgeQueueStatus = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** An Up Next list nothing delivers: each pull waits until cancelled. */
+internal class FakeUpNextSubscription : UpNextSubscription(NoHandle) {
+    private val pulls = PullChannel<List<BridgeQueueEntry>>()
+
+    override suspend fun next(): List<BridgeQueueEntry> = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

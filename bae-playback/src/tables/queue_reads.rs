@@ -1,7 +1,8 @@
-//! The queue screens' reads of the playback queue tables: the queue value,
-//! with Up Next whole and what the context lane plays from, and the head of
-//! what plays next as a system media session lists it, with the fragments
-//! they are composed of. The `queue_upcoming` module reads the context lane's
+//! The queue screens' reads of the playback queue tables: the queue status,
+//! with what the context lane plays from, shuffle, repeat and whether the
+//! transport can step either way, Up Next whole, and the head of what plays
+//! next as a system media session lists it, with the fragments they are
+//! composed of. The `queue_upcoming` module reads the context lane's
 //! upcoming tracks as a list for the queue screens.
 
 use super::*;
@@ -69,12 +70,11 @@ impl QueueHead {
 // `follows` is true when a track plays after the playing track: a track in Up
 // Next, or a track in the context lane past its cursor. `has_next` is true
 // when `follows` is true or repeat is on, and `is_empty` is true when
-// `follows` is false. The CTE is materialized, so a read that puts the flags
-// beside each row of a list computes them once.
+// `follows` is false.
 coven::fragment!(
     QueueFlags { has_next: bool, has_previous: bool, up_next_count: u32, is_empty: bool },
     r#"
-    WITH flagged AS MATERIALIZED (
+    WITH flagged AS (
         SELECT queue.repeat,
                EXISTS (SELECT 1 FROM playback_manual)
                OR EXISTS (SELECT 1 FROM playback_context AS later
@@ -184,18 +184,26 @@ coven::read!(
 "#
 );
 
-// The queue as its screens show it: a row for each Up Next entry, in order,
-// each beside the queue's head and flags, and one row with no entry when Up
-// Next is empty.
+// The queue's status as its screens show it: one row, with the head's shuffle
+// and what the context lane plays from, the flags, and how the queue repeats.
 coven::read!(
-    writer QueueValue,
+    writer CurrentQueueStatus,
     r#"
-    SELECT head.*, flags.*, item.*
+    SELECT head.*, flags.*, queued.*
     FROM @crate::tables::queue_reads::QueueHead AS head
     JOIN @crate::tables::queue_reads::QueueFlags AS flags ON 1
-    LEFT JOIN @crate::tables::queue_reads::QueueItems(
+    JOIN @crate::tables::queue_reads::QueueRepeat AS queued ON 1
+"#
+);
+
+// Up Next as its screens show it: a row for each entry, in order.
+coven::read!(
+    writer UpNextItems,
+    r#"
+    SELECT item.*
+    FROM @crate::tables::queue_reads::QueueItems(
         lane_rows: (SELECT 'm' || manual.entry, manual.track_id, manual.position
-                    FROM playback_manual AS manual)) AS item ON 1
+                    FROM playback_manual AS manual)) AS item
     ORDER BY item.position
 "#
 );
@@ -324,15 +332,20 @@ pub async fn upcoming_picked_tracks(
     Ok(rows.into_iter().map(|row| row.track_id).collect())
 }
 
-/// Follow the queue as its screens show it: Up Next whole, what the context
-/// lane plays from, and whether the transport can step either way.
-pub fn subscribe_queue_value(
+/// Follow the queue's status as its screens show it: what the context lane
+/// plays from, shuffle, repeat, and whether the transport can step either way.
+pub fn subscribe_queue_status(
     store: &Store,
-) -> coven::LiveQuery<crate::ResolvedQueueSnapshot, bae_store::DbError> {
-    store.subscribe(QueueValueParams {}).process(queue_value_of)
+) -> coven::LiveQuery<crate::QueueStatus, bae_store::DbError> {
+    store.subscribe_row(CurrentQueueStatusParams {}).process(queue_status_of)
 }
 
-/// The queue as its screens show it now.
+/// Follow Up Next as its screens show it: each entry with its track, in order.
+pub fn subscribe_up_next(store: &Store) -> coven::LiveQuery<Vec<QueueItem>, bae_store::DbError> {
+    store.subscribe(UpNextItemsParams {}).process(up_next_of)
+}
+
+/// The queue as a test sees it now: its status and Up Next.
 #[cfg(any(test, feature = "test-utils"))]
 pub async fn queue_value(store: &Store) -> Result<crate::ResolvedQueueSnapshot, DbError> {
     store.read(|sql| queue_value_on(&sql)).await
@@ -379,32 +392,39 @@ pub(super) fn next_in_order_on(sql: &ReadContext<'_>) -> Result<Option<String>, 
 pub(super) fn queue_value_on(
     sql: &ReadContext<'_>,
 ) -> Result<crate::ResolvedQueueSnapshot, DbError> {
-    queue_value_of(statement_rows(sql, &QueueValueParams {})?)
+    Ok(crate::ResolvedQueueSnapshot {
+        manual: up_next_of(statement_rows(sql, &UpNextItemsParams {})?)?,
+        status: queue_status_on(sql)?,
+    })
 }
 
-/// The queue as its rows hold it.
-fn queue_value_of(rows: Vec<QueueValueRow>) -> Result<crate::ResolvedQueueSnapshot, DbError> {
-    // Every row repeats the one head and its flags.
-    let mut head = None;
-    let mut manual = Vec::new();
-    for row in rows {
-        if let Some(item) = row.item {
-            manual.push(queue_item(item.entry, item.queued_track, item.systems.track_system()?)?);
-        }
-        head.get_or_insert((row.head, row.flags));
-    }
-    let (head, flags) =
-        head.ok_or_else(|| DbError::unreadable("the queue's row", None::<String>))?;
-    let (shuffled, context) = head.into_parts()?;
-    Ok(crate::ResolvedQueueSnapshot {
-        manual,
+/// The queue's status as one read sees it.
+#[cfg(any(test, feature = "test-utils"))]
+pub(super) fn queue_status_on(sql: &ReadContext<'_>) -> Result<crate::QueueStatus, DbError> {
+    queue_status_of(statement_row(sql, &CurrentQueueStatusParams {})?)
+}
+
+/// The queue's status as its row holds it.
+fn queue_status_of(row: CurrentQueueStatusRow) -> Result<crate::QueueStatus, DbError> {
+    let (shuffled, context) = row.head.into_parts()?;
+    Ok(crate::QueueStatus {
         context,
         shuffled,
-        has_next: flags.has_next,
-        has_previous: flags.has_previous,
-        up_next_count: flags.up_next_count,
-        is_empty: flags.is_empty,
+        repeat_mode: row.queued.into_mode(),
+        has_next: row.flags.has_next,
+        has_previous: row.flags.has_previous,
+        up_next_count: row.flags.up_next_count,
+        is_empty: row.flags.is_empty,
     })
+}
+
+/// Up Next as its rows hold it.
+fn up_next_of(rows: Vec<UpNextItemsRow>) -> Result<Vec<QueueItem>, DbError> {
+    rows.into_iter()
+        .map(|row| {
+            queue_item(row.item.entry, row.item.queued_track, row.item.systems.track_system()?)
+        })
+        .collect()
 }
 
 #[cfg(test)]

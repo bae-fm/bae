@@ -11,29 +11,6 @@ fn preview_target(path: &str) -> bae_track_audio::PreviewTarget {
     bae_track_audio::PreviewTarget::sample_range(path.into(), 0, None)
 }
 
-#[test]
-fn media_control_uses_preview_only_while_preview_is_active() {
-    let mut values = PlaybackValues::initial();
-    assert_eq!(values.media_control(), MediaControlPlayback::Library);
-
-    let playing =
-        PreviewState::Playing { target: preview_target("/tmp/preview.flac"), duration_ms: 120_000 };
-    assert_eq!(
-        applied(&mut values, &PlaybackProgress::PreviewStateChanged(playing.clone())),
-        Some(PlaybackChange::Preview(playing))
-    );
-    assert!(matches!(
-        values.media_control(),
-        MediaControlPlayback::Preview { duration_ms: 120_000, is_playing: true, .. }
-    ));
-
-    assert_eq!(
-        applied(&mut values, &PlaybackProgress::PreviewStateChanged(PreviewState::Idle)),
-        Some(PlaybackChange::Preview(PreviewState::Idle))
-    );
-    assert_eq!(values.media_control(), MediaControlPlayback::Library);
-}
-
 /// A value is a change only when it moves; a failure always is one, so
 /// two failures alike are two changes.
 #[test]

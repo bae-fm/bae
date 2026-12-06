@@ -21,7 +21,6 @@ import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 
@@ -69,7 +68,7 @@ class QueueProjectionTest {
         val player = player()
 
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = listOf(entry("a"), entry("b")),
                 context = null,
                 shuffled = false,
@@ -90,7 +89,7 @@ class QueueProjectionTest {
         val player = player(feed)
 
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = listOf(entry("m")),
                 context =
                     BridgePlaybackContext(
@@ -124,7 +123,7 @@ class QueueProjectionTest {
         val player = player()
 
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = emptyList(),
                 context = null,
                 shuffled = true,
@@ -144,7 +143,7 @@ class QueueProjectionTest {
         val player = player()
 
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = emptyList(),
                 context =
                     BridgePlaybackContext(
@@ -167,7 +166,7 @@ class QueueProjectionTest {
     fun emptyUpdateClearsBothLanes() {
         val player = player()
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = listOf(entry("a")),
                 context =
                     BridgePlaybackContext(
@@ -183,7 +182,7 @@ class QueueProjectionTest {
         )
 
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = emptyList(),
                 context = null,
                 shuffled = false,

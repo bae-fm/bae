@@ -5,16 +5,17 @@ import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeLoadingTrack
-import uniffi.bae_bridge.BridgeMediaControlPlayback
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeNowPlayingTrack
+import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.BridgePlaybackPauseReason
 import uniffi.bae_bridge.BridgePlaybackTimeline
 import uniffi.bae_bridge.BridgePlaybackValueState
 import uniffi.bae_bridge.BridgePlaybackValues
 import uniffi.bae_bridge.BridgePlayingTrack
-import uniffi.bae_bridge.BridgePreviewState
+import uniffi.bae_bridge.BridgeQueueEntry
+import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.BridgeRepeatMode
 import uniffi.bae_bridge.BridgeTimelinePoint
 import uniffi.bae_bridge.BridgeTrackDisplay
@@ -24,19 +25,68 @@ internal fun playbackValues(
     state: BridgePlaybackValueState,
     volume: Float = 1f,
     isMuted: Boolean = false,
-    repeatMode: BridgeRepeatMode = BridgeRepeatMode.OFF,
     failure: BridgePlaybackErrorReason? = null,
 ): BridgePlaybackValues =
     BridgePlaybackValues(
         state = state,
         volume = volume,
         isMuted = isMuted,
-        repeatMode = repeatMode,
         remote = uniffi.bae_bridge.BridgeRemotePlayback.Local,
-        preview = BridgePreviewState.Idle,
-        mediaControl = BridgeMediaControlPlayback.Library,
         failure = failure,
     )
+
+/** The queue's status as its read delivers it. */
+internal fun queueStatus(
+    context: BridgePlaybackContext? = null,
+    shuffled: Boolean = false,
+    repeatMode: BridgeRepeatMode = BridgeRepeatMode.OFF,
+    hasNext: Boolean = false,
+    hasPrevious: Boolean = false,
+    upNextCount: UInt = 0u,
+    isEmpty: Boolean = true,
+): BridgeQueueStatus =
+    BridgeQueueStatus(
+        context = context,
+        shuffled = shuffled,
+        repeatMode = repeatMode,
+        hasNext = hasNext,
+        hasPrevious = hasPrevious,
+        upNextCount = upNextCount,
+        isEmpty = isEmpty,
+    )
+
+/** One queue as a test sets it up: what the Up Next read and the status read each deliver. */
+internal class QueueSnapshot(
+    val manual: List<BridgeQueueEntry>,
+    val status: BridgeQueueStatus,
+)
+
+internal fun queueSnapshot(
+    manual: List<BridgeQueueEntry>,
+    context: BridgePlaybackContext?,
+    shuffled: Boolean,
+    hasNext: Boolean,
+    hasPrevious: Boolean,
+    upNextCount: UInt,
+    isEmpty: Boolean,
+): QueueSnapshot =
+    QueueSnapshot(
+        manual,
+        queueStatus(
+            context = context,
+            shuffled = shuffled,
+            hasNext = hasNext,
+            hasPrevious = hasPrevious,
+            upNextCount = upNextCount,
+            isEmpty = isEmpty,
+        ),
+    )
+
+/** Tell the player [value]'s Up Next and then its status, as the two reads do. */
+internal fun BaeCorePlayer.onQueueValue(value: QueueSnapshot) {
+    onUpNext(value.manual)
+    onQueueStatus(value.status)
+}
 
 /** A timeline holding [library]'s line; the preview's is not read on Android. */
 internal fun timeline(library: BridgeTimelinePoint?): BridgePlaybackTimeline =

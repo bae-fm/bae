@@ -21,9 +21,15 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     let started = super::super::tests::start_test_handle(runtime, library, root);
     let handle = started.handle().clone();
 
-    let queue = handle.subscribe_queue();
-    let snapshot = pull_until(&handle, || Box::pin(queue.clone().next()), |_| true);
-    assert!(snapshot.manual.is_empty() && !snapshot.has_next);
+    let queue = handle.subscribe_queue_status();
+    let status = pull_until(&handle, || Box::pin(queue.clone().next()), |_| true);
+    assert!(!status.has_next);
+    assert!(matches!(status.repeat_mode, crate::types::BridgeRepeatMode::Off));
+    let up_next = handle.subscribe_up_next();
+    assert!(pull_until(&handle, || Box::pin(up_next.clone().next()), |_| true).is_empty());
+    let preview = handle.subscribe_preview();
+    let held = pull_until(&handle, || Box::pin(preview.clone().next()), |_| true);
+    assert!(matches!(held, crate::types::BridgePreviewState::Idle));
     let paused = handle.subscribe_uploads_paused();
     pull_until(&handle, || Box::pin(paused.clone().next()), |_| true);
     let unmetered_only = handle.subscribe_unmetered_only();

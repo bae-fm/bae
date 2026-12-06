@@ -22,15 +22,16 @@ pub struct ResolvedContext {
     pub source_title: Option<String>,
 }
 
-/// The display-ready playback queue: manual entries, the current context lane,
-/// and whether the transport can step forward/back.
+/// What the queue's screens show of its state apart from the Up Next rows:
+/// what the context lane plays from, shuffle and repeat, and whether the
+/// transport can step either way.
 #[derive(Debug, Clone, PartialEq)]
-pub struct ResolvedQueueSnapshot {
-    pub manual: Vec<QueueItem>,
+pub struct QueueStatus {
     pub context: Option<ResolvedContext>,
     /// Whether shuffle is on, which holds with no context too: the next play
     /// starts shuffled.
     pub shuffled: bool,
+    pub repeat_mode: crate::RepeatMode,
     pub has_next: bool,
     pub has_previous: bool,
     /// How many entries Up Next holds.
@@ -38,4 +39,12 @@ pub struct ResolvedQueueSnapshot {
     /// Whether nothing is to play after the playing track: Up Next is empty
     /// and the context lane holds no track past its cursor.
     pub is_empty: bool,
+}
+
+/// The queue as a test sees it: the status read and the Up Next read together.
+#[cfg(any(test, feature = "test-utils"))]
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedQueueSnapshot {
+    pub manual: Vec<QueueItem>,
+    pub status: QueueStatus,
 }

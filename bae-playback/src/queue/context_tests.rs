@@ -10,14 +10,14 @@ use crate::ContextSource;
 async fn test_clear_playing_from_drops_the_context_keeping_the_current_track() {
     let mut f = release(&["t1", "t2", "t3"]).await;
     f.play_from("t2").await;
-    assert!(f.value().await.has_previous, "t1 sits behind the cursor");
+    assert!(f.value().await.status.has_previous, "t1 sits behind the cursor");
 
     f.queue.clear_playing_from().await.unwrap();
 
     assert_eq!(f.current(), "t2", "the playing track keeps playing");
     let value = f.value().await;
-    assert!(value.context.is_none(), "the context section is gone");
-    assert!(!value.has_previous, "its history went with it");
+    assert!(value.status.context.is_none(), "the context section is gone");
+    assert!(!value.status.has_previous, "its history went with it");
     assert!(f.upcoming().await.is_empty());
 }
 
@@ -115,7 +115,7 @@ async fn test_play_release_shuffled_keeps_all_tracks() {
     let mut f = release(&["t1", "t2", "t3", "t4"]).await;
     f.play(ReleaseStart::Shuffled).await;
     assert_eq!(sorted(f.full_order().await), names(&["t1", "t2", "t3", "t4"]));
-    assert!(f.value().await.shuffled);
+    assert!(f.value().await.status.shuffled);
 }
 
 /// Unshuffling after a repeat wrap puts the whole lane back in the order it
@@ -148,8 +148,8 @@ async fn test_library_play_holds_all_tracks_in_library_order() {
     let first = f.play_fill(ContextFill::LibraryShuffled).await;
     assert_eq!(sorted(f.full_order().await), names(&["a1", "a2", "b1", "b2", "b3"]));
     let value = f.value().await;
-    assert!(value.shuffled);
-    let context = value.context.unwrap();
+    assert!(value.status.shuffled);
+    let context = value.status.context.unwrap();
     assert_eq!(context.source, ContextSource::Library);
 
     f.queue.set_shuffle(false).await.unwrap();
@@ -176,7 +176,7 @@ async fn test_set_shuffle_on_keeps_history_and_shuffles_only_upcoming() {
         f.queue.set_shuffle(true).await.unwrap();
 
         assert_eq!(f.current(), "t3");
-        assert!(f.value().await.shuffled);
+        assert!(f.value().await.status.shuffled);
         assert_eq!(
             f.context_order().await[..3],
             names(&["t1", "t2", "t3"])[..],
@@ -268,7 +268,7 @@ async fn test_set_shuffle_off_restores_source_order_from_current() {
     f.queue.set_shuffle(false).await.unwrap();
 
     assert_eq!(f.current(), "t3");
-    assert!(!f.value().await.shuffled);
+    assert!(!f.value().await.status.shuffled);
     assert_eq!(f.full_order().await, names(&["t3", "t4", "t5"]));
 }
 
@@ -346,7 +346,7 @@ async fn test_a_release_named_twice_plays_twice() {
     let mut f = fixture(&[("r1", &["a1", "a2"]), ("r2", &["b1"])]).await;
     f.play_fill(ContextFill::Releases(vec![f.id("r1"), f.id("r2"), f.id("r1")])).await;
     assert_eq!(f.context_order().await, names(&["a1", "a2", "b1", "a1", "a2"]));
-    assert_eq!(f.value().await.context.unwrap().source, ContextSource::Releases);
+    assert_eq!(f.value().await.status.context.unwrap().source, ContextSource::Releases);
     let mut played = vec![f.current()];
     while let Some(next) = f.next().await {
         played.push(next);
@@ -360,7 +360,7 @@ async fn test_a_release_named_twice_plays_twice() {
 async fn play_releases_concatenates_tracks_in_input_order() {
     let mut f = fixture(&[("two", &["t1", "t2"]), ("one", &["t3"])]).await;
     f.play_fill(ContextFill::Releases(vec![f.id("one"), f.id("two")])).await;
-    assert_eq!(f.value().await.context.unwrap().source, ContextSource::Releases);
+    assert_eq!(f.value().await.status.context.unwrap().source, ContextSource::Releases);
     assert_eq!(f.context_order().await, names(&["t3", "t1", "t2"]));
 }
 
@@ -379,7 +379,7 @@ async fn play_releases_skips_a_release_without_tracks() {
         panic!("the releases play: {filled:?}");
     };
     assert_eq!(left_out, crate::tables::LeftOut::Releases(vec![missing]));
-    assert_eq!(f.value().await.context.unwrap().source, ContextSource::Releases);
+    assert_eq!(f.value().await.status.context.unwrap().source, ContextSource::Releases);
     assert_eq!(f.context_order().await, names(&["t1", "t2", "t3"]));
 }
 
@@ -388,15 +388,15 @@ async fn play_releases_skips_a_release_without_tracks() {
 #[tokio::test]
 async fn test_set_shuffle_with_no_context_records_the_mode() {
     let mut f = release(&["t1"]).await;
-    assert!(!f.value().await.shuffled);
+    assert!(!f.value().await.status.shuffled);
 
     f.queue.set_shuffle(true).await.unwrap();
-    assert!(f.value().await.shuffled);
-    assert!(f.value().await.context.is_none());
+    assert!(f.value().await.status.shuffled);
+    assert!(f.value().await.status.context.is_none());
     assert_eq!(f.current_name(), None);
 
     f.queue.set_shuffle(false).await.unwrap();
-    assert!(!f.value().await.shuffled);
+    assert!(!f.value().await.status.shuffled);
 }
 
 /// The next play starts shuffled when the mode was turned on with nothing
@@ -409,7 +409,7 @@ async fn test_a_play_starts_shuffled_when_the_mode_is_on() {
     f.queue.set_shuffle(true).await.unwrap();
 
     f.play(ReleaseStart::First).await;
-    assert!(f.value().await.shuffled);
+    assert!(f.value().await.status.shuffled);
     assert_eq!(sorted(f.context_order().await), names(&names_in_order));
 
     let mut moved = false;
@@ -422,7 +422,7 @@ async fn test_a_play_starts_shuffled_when_the_mode_is_on() {
     assert_eq!(f.play_from("t5").await, "t5", "a play from a track starts with it");
     assert_eq!(f.context_order().await[0], "t5");
     assert_eq!(sorted(f.context_order().await), names(&names_in_order));
-    assert!(f.value().await.shuffled);
+    assert!(f.value().await.status.shuffled);
 
     f.queue.set_shuffle(false).await.unwrap();
     assert_eq!(f.context_order().await, names(&names_in_order));
@@ -440,8 +440,8 @@ async fn test_clearing_the_context_keeps_the_shuffle_mode() {
     f.queue.clear_playing_from().await.unwrap();
 
     let value = f.value().await;
-    assert!(value.context.is_none());
-    assert!(value.shuffled);
+    assert!(value.status.context.is_none());
+    assert!(value.status.shuffled);
 }
 
 /// A list of tracks plays exactly those tracks in the order sent, across
@@ -459,8 +459,8 @@ async fn play_tracks_plays_the_list_in_order_from_the_start_index() {
     );
 
     let value = f.value().await;
-    assert_eq!(value.context.unwrap().source, ContextSource::Tracks);
-    assert!(value.has_previous, "the entries before the start are behind it");
+    assert_eq!(value.status.context.unwrap().source, ContextSource::Tracks);
+    assert!(value.status.has_previous, "the entries before the start are behind it");
     assert_eq!(f.context_order().await, names(&["b2", "a1", "b1", "a1", "a3"]));
     assert_eq!(f.upcoming().await, names(&["a3"]));
     assert_eq!(f.previous(0).await, Some("b1".into()), "the start is the second a1, not the first");
@@ -539,8 +539,8 @@ async fn play_tracks_shuffled_plays_the_held_tracks_and_turns_shuffle_on() {
     assert_eq!(track_count, 6);
     assert_eq!(left_out, crate::tables::LeftOut::Tracks(vec![missing]));
     let value = f.value().await;
-    assert!(value.shuffled);
-    assert_eq!(value.context.unwrap().source, ContextSource::Tracks);
+    assert!(value.status.shuffled);
+    assert_eq!(value.status.context.unwrap().source, ContextSource::Tracks);
     let mut played = f.context_order().await;
     played.sort();
     assert_eq!(played, names(&["a1", "a2", "a3", "a4", "a5", "a6"]));

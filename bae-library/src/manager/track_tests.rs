@@ -187,7 +187,7 @@ async fn the_context_tail_reads_in_order_after_the_playing_track() {
     play_seeded(manager, &track_ids[0]).await;
 
     let value = bae_playback::tables::queue_value(test.library.store()).await.unwrap();
-    assert!(value.context.is_some() && value.has_next);
+    assert!(value.status.context.is_some() && value.status.has_next);
     let upcoming: Vec<String> = bae_playback::tables::queue_upcoming(test.library.store())
         .await
         .unwrap()

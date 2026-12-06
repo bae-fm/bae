@@ -66,6 +66,11 @@ public final class MediaControlService: @unchecked Sendable {
     /// so it can come before the values that put its track or clip on Now
     /// Playing; each values update shows the latest timeline again.
     private var latestTimeline: BridgePlaybackTimeline?
+    /// The latest library playback state core sent, which arrives on its own
+    /// subscription, apart from the preview's.
+    var latestState: BridgePlaybackValueState?
+    /// What the preview player holds, as core last said.
+    var latestPreview: BridgePreviewState = .idle
     /// What `setNowPlaying` last wrote for a library track, so the same
     /// metadata is not written again; `nil` while a library track is not shown.
     var writtenLibrary: NowPlayingMetadata?
@@ -105,35 +110,6 @@ public final class MediaControlService: @unchecked Sendable {
         self.now = now
     }
 
-    // MARK: - Playback values
-
-    /// Translate core's resolved media-control presentation onto the platform's
-    /// single Now Playing surface: the preview clip it names, or the library
-    /// playback in `values.state`. A track or clip no elapsed time has been
-    /// written for yet takes the latest timeline's line, which can arrive
-    /// before the values that show it. One already moving keeps its line,
-    /// rebased at a new rate, until core's timeline tells the next.
-    public func applyValues(
-        _ values: BridgePlaybackValues,
-        images: ImageStore
-    ) {
-        switch values.mediaControl {
-        case .preview(let target, let durationMs, let isPlaying):
-            #if os(macOS)
-                updatePreviewNowPlaying(
-                    target: target,
-                    durationMs: durationMs,
-                    isPlaying: isPlaying
-                )
-            #endif
-        case .library:
-            updateNowPlaying(state: values.state, images: images)
-        }
-        if anchor == nil {
-            showLatestTimeline()
-        }
-    }
-
     /// Write core's latest line onto Now Playing: the elapsed time of the
     /// track or clip it shows. Core tells a line only as playback leaves the
     /// last one, so each is written.
@@ -142,7 +118,7 @@ public final class MediaControlService: @unchecked Sendable {
         showLatestTimeline()
     }
 
-    private func showLatestTimeline() {
+    func showLatestTimeline() {
         guard let latestTimeline else {
             return
         }

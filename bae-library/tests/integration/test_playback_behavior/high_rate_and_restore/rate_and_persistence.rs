@@ -461,6 +461,7 @@ async fn test_play_persists_then_stop_clears_playback_state() {
         .queue_value()
         .await
         .expect("queue value")
+        .status
         .context
         .expect("playing a release fills the context lane");
     assert_eq!(context.source, bae_playback::ContextSource::Release(release_id.clone()));

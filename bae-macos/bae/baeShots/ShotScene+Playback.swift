@@ -62,14 +62,15 @@ extension ShotScene {
             let queue = Queue(upcomingQueries: { _ in
                 .fixed(upcoming, answers: UnansweredCount())
             })
-            playbackStore.applyQueueSnapshot(
-                BridgeQueueSnapshot(
-                    manual: manual,
+            playbackStore.applyUpNext(manual)
+            playbackStore.applyQueueStatus(
+                BridgeQueueStatus(
                     context: BridgePlaybackContext(
                         kind: .release,
                         sourceTitle: "Low Tide Hours"
                     ),
                     shuffled: false,
+                    repeatMode: .off,
                     hasNext: true,
                     hasPrevious: false,
                     upNextCount: UInt32(manual.count),
@@ -108,14 +109,15 @@ extension ShotScene {
         )
         let playbackStore = boardPlayback()
         let manual = manualQueue
-        playbackStore.applyQueueSnapshot(
-            BridgeQueueSnapshot(
-                manual: manual,
+        playbackStore.applyUpNext(manual)
+        playbackStore.applyQueueStatus(
+            BridgeQueueStatus(
                 context: BridgePlaybackContext(
                     kind: .release,
                     sourceTitle: "Low Tide Hours"
                 ),
                 shuffled: false,
+                repeatMode: .off,
                 hasNext: true,
                 hasPrevious: false,
                 upNextCount: UInt32(manual.count),

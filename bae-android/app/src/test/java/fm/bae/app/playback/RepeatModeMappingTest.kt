@@ -14,7 +14,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.AppHandleInterface
-import uniffi.bae_bridge.BridgePlaybackValueState
 import uniffi.bae_bridge.BridgeRepeatMode
 
 /**
@@ -38,7 +37,7 @@ class RepeatModeMappingTest {
                 BridgeRepeatMode.CONTEXT to Player.REPEAT_MODE_ALL,
             )
         for ((coreMode, media3Mode) in cases) {
-            player.applyValues(playbackValues(BridgePlaybackValueState.Stopped, repeatMode = coreMode))
+            player.onQueueStatus(queueStatus(repeatMode = coreMode))
             shadowOf(Looper.getMainLooper()).idle()
 
             assertEquals(coreMode, player.repeatMode.value)

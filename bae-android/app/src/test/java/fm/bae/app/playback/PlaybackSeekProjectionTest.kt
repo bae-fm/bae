@@ -14,7 +14,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgePlaybackValueState
-import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeTimelinePoint
 import java.time.Duration
 
@@ -204,7 +203,7 @@ class PlaybackSeekProjectionTest {
         val (player, handle) = player()
         handle.nextTrackFailure = RuntimeException("next failed")
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = emptyList(),
                 context = null,
                 shuffled = false,
@@ -227,7 +226,7 @@ class PlaybackSeekProjectionTest {
         val (player, handle) = player()
         handle.previousTrackFailure = RuntimeException("previous failed")
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = emptyList(),
                 context = null,
                 shuffled = false,

@@ -12,12 +12,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeQueueSnapshot
 
 /**
  * When a read fails, the screen shows the failure instead of the last value
  * until that read's next value arrives. A queue failure can come from the
- * queue's value or from the session's up-next list.
+ * queue's status, from Up Next or from the session's up-next list.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -37,13 +36,27 @@ class PlaybackReadFailureTest {
     }
 
     @Test
-    fun aFailedQueueReadHoldsUntilTheNextQueueValue() {
+    fun aFailedQueueStatusReadHoldsUntilTheNextStatus() {
         val player = player()
 
-        player.readFailures.failQueue(failure)
+        player.readFailures.failQueueStatus(failure)
         assertEquals(failure, player.readFailures.queue.value)
 
-        player.onQueueValue(emptyQueue())
+        player.onQueueStatus(emptyStatus())
+        assertNull(player.readFailures.queue.value)
+    }
+
+    @Test
+    fun aFailedUpNextReadHoldsUntilTheNextUpNext() {
+        val player = player()
+
+        player.readFailures.failUpNext(failure)
+        assertEquals(failure, player.readFailures.queue.value)
+
+        player.onQueueStatus(emptyStatus())
+        assertEquals("a new status does not clear Up Next's failure", failure, player.readFailures.queue.value)
+
+        player.onUpNext(emptyList())
         assertNull(player.readFailures.queue.value)
     }
 
@@ -54,23 +67,15 @@ class PlaybackReadFailureTest {
         player.readFailures.failSessionUpNext(failure)
         assertEquals(failure, player.readFailures.queue.value)
 
-        player.onQueueValue(emptyQueue())
-        assertEquals("a new queue value does not clear the session up-next read's failure", failure, player.readFailures.queue.value)
+        player.onQueueStatus(emptyStatus())
+        player.onUpNext(emptyList())
+        assertEquals("a new queue status does not clear the session up-next read's failure", failure, player.readFailures.queue.value)
 
         player.onSessionUpNext(emptyList())
         assertNull(player.readFailures.queue.value)
     }
 
-    private fun emptyQueue() =
-        BridgeQueueSnapshot(
-            manual = emptyList(),
-            context = null,
-            shuffled = false,
-            hasNext = false,
-            hasPrevious = false,
-            upNextCount = 0u,
-            isEmpty = true,
-        )
+    private fun emptyStatus() = queueStatus()
 
     private fun player() =
         BaeCorePlayer(

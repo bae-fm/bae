@@ -37,6 +37,31 @@ async fn a_queue_longer_than_one_in_clause_reads_every_track() {
     assert!(items.iter().all(|item| item.track.display.album_title == "Album Title A"));
 }
 
+/// The queue's status is one row: shuffle, what the context plays from, how the
+/// queue repeats, and the flags, with Up Next's rows a read of their own.
+#[tokio::test]
+async fn the_queue_status_holds_the_repeat_mode_and_the_flags() {
+    let (db, _tmp, tracks) = release_db(4).await;
+    let queue = PlaybackQueueTables::new(db.clone());
+
+    let empty = queue_status_on_store(&db).await;
+    assert_eq!(empty.repeat_mode, crate::RepeatMode::Off);
+    assert!(empty.context.is_none() && empty.is_empty && !empty.has_next);
+
+    up_next_with_both_lanes(&db, &tracks, false).await;
+    queue.set_repeat(crate::RepeatMode::Context).await.unwrap();
+    let status = queue_status_on_store(&db).await;
+    assert_eq!(status.repeat_mode, crate::RepeatMode::Context);
+    assert!(status.context.is_some() && status.has_next && status.has_previous);
+    assert_eq!(status.up_next_count, 2);
+    assert!(!status.is_empty);
+    assert_eq!(queue_value(&db).await.unwrap().manual.len(), 2, "Up Next is its own read");
+}
+
+async fn queue_status_on_store(db: &Store) -> crate::QueueStatus {
+    db.read(|sql| queue_status_on(&sql)).await.unwrap()
+}
+
 /// Play `RELEASE_A`'s `tracks` from the second, shuffled when `shuffled`, and
 /// queue the last two by hand.
 async fn up_next_with_both_lanes(db: &Store, tracks: &[String], shuffled: bool) {

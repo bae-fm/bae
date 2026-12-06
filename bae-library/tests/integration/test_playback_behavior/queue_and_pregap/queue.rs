@@ -317,7 +317,7 @@ async fn test_remove_entry_refreshes_preloaded_track() {
 /// The release id of the currently-playing context, read off the projection.
 async fn current_release_id(handle: &bae_playback::PlaybackHandle) -> String {
     let proj = handle.queue_value().await.expect("queue value");
-    match proj.context.expect("a playing context").source {
+    match proj.status.context.expect("a playing context").source {
         bae_playback::ContextSource::Release(id) => id,
         bae_playback::ContextSource::Releases => {
             panic!("expected a single-release context, got a multi-release one")
@@ -359,7 +359,7 @@ async fn play_tracks_tells_its_caller_which_tracks_it_left_out() {
             .expect("the start index's track plays");
         let value = fixture.playback_handle.queue_value().await.expect("queue value");
         assert_eq!(
-            value.context.expect("a list context").source,
+            value.status.context.expect("a list context").source,
             bae_playback::ContextSource::Tracks
         );
     })
@@ -433,7 +433,8 @@ async fn skipping_to_or_removing_an_entry_no_longer_queued_changes_nothing() {
 #[tokio::test]
 async fn set_repeat_mode_applies_and_reports_each_mode() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
-        let values = playback_values(fixture);
+        let manager = fixture.library.manager();
+        let values = manager.values_until_closed(manager.subscribe_queue_status());
         for expected in [RepeatMode::Context, RepeatMode::Track, RepeatMode::Off] {
             fixture
                 .playback_handle
@@ -442,7 +443,7 @@ async fn set_repeat_mode_applies_and_reports_each_mode() {
                 .expect("set_repeat_mode succeeds");
             tokio::time::timeout(HANG_GUARD, async {
                 loop {
-                    let value = values.next().await.expect("the playback values resolve");
+                    let value = values.next().await.expect("the queue status resolves");
                     if value.repeat_mode == expected {
                         return;
                     }
@@ -555,7 +556,7 @@ async fn clear_up_next_empties_the_manual_lane_keeping_the_context() {
         fixture.playback_handle.clear_up_next().await.expect("Up Next clears");
         let after = fixture.playback_handle.queue_value().await.expect("queue value");
         assert!(after.manual.is_empty(), "ClearUpNext empties the manual lane");
-        assert!(after.context.is_some(), "ClearUpNext leaves the playing context intact");
+        assert!(after.status.context.is_some(), "ClearUpNext leaves the playing context intact");
     })
     .await;
 }
@@ -584,11 +585,11 @@ async fn clear_playing_from_drops_the_context_while_the_track_keeps_playing() {
         fixture.playback_handle.clear_playing_from().await.expect("the context lane clears");
 
         let after = fixture.playback_handle.queue_value().await.expect("queue value");
-        assert!(after.context.is_none(), "the context section leaves the snapshot entirely");
+        assert!(after.status.context.is_none(), "the context section leaves the snapshot entirely");
         let manual: Vec<String> = after.manual.iter().map(|e| e.track.track_id.clone()).collect();
         assert_eq!(manual, vec![queued], "Up Next is untouched");
         assert!(
-            !after.has_previous,
+            !after.status.has_previous,
             "the context's history went with it, so there is nothing to step back to"
         );
 

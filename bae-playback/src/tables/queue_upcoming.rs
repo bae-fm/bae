@@ -281,7 +281,7 @@ fn upcoming_window_of(
 pub async fn queue_upcoming(store: &Store) -> Result<Vec<QueueItem>, DbError> {
     store
         .read(|sql| {
-            let shuffled = super::queue_reads::queue_value_on(&sql)?.shuffled;
+            let shuffled = super::queue_reads::queue_status_on(&sql)?.shuffled;
             let top = ListWindow::top(u64::MAX);
             let window =
                 upcoming_window_of(&top, sql.reads(&upcoming_window_read(shuffled, &top)?)?)?;

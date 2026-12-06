@@ -19,7 +19,6 @@ import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgePlaybackContext
 import uniffi.bae_bridge.BridgePlaybackSourceKind
 import uniffi.bae_bridge.BridgeQueueEntry
-import uniffi.bae_bridge.BridgeQueueSnapshot
 import uniffi.bae_bridge.BridgeTrackDisplay
 import uniffi.bae_bridge.BridgeTrackRating
 
@@ -118,7 +117,7 @@ class SeekToMediaItemTest {
             ),
         )
         player.onQueueValue(
-            BridgeQueueSnapshot(
+            queueSnapshot(
                 manual = manual,
                 context = context,
                 shuffled = false,
