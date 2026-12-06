@@ -239,13 +239,8 @@ async fn one_source_s_answer_reruns_its_part_and_the_cards_only() {
     );
     let found = next_of(&mut cards, "the cards after the answer").await;
     assert_eq!(found.iter().flat_map(|group| group.pressings()).count(), 1);
-    // Both reads delivered, so the write has reached every read of the key. The
-    // state read reran too if it read the search, and its value would differ;
-    // a short wait for an event that must not come is the only way to see that.
     assert!(
-        tokio::time::timeout(std::time::Duration::from_millis(300), state.next_inline())
-            .await
-            .is_err(),
+        !state.is_marked_for_rerun(),
         "the identify state read hears nothing of the typed search"
     );
 }

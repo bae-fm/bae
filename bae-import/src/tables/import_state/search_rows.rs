@@ -1,10 +1,10 @@
 //! A person's typed search for a candidate (`import_candidate_search`): the
 //! query as columns, each catalog's part of it
 //! (`import_candidate_search_source`), and the releases each part returned,
-//! as match rows the search owns ([`MatchOwner::Search`]). The read builds
-//! the cards a surface draws from these rows, and bae never stores them. The
-//! read also counts each part's releases and decides the search's status as
-//! a whole ([`status_column`]).
+//! as match rows the search owns ([`MatchOwner::Search`]). The reads of
+//! [`super::search_reads`] build the cards a surface draws from these rows,
+//! and bae never stores them; they also count each part's releases and
+//! decide the search's status as a whole.
 //!
 //! Each change is one write that decides from the rows it changes. A
 //! catalog's answer lands only on a part that is still searching, of the
@@ -129,9 +129,8 @@ fn landed_columns(outcome: &Result<Vec<MetadataResult>, Failure>) -> PartColumns
     }
 }
 
-/// One part as [`parts_column`] holds it: its row, and how many releases it
-/// returned.
-#[derive(serde::Deserialize)]
+/// One part as [`super::search_reads::SearchSourcesOf`] returns it: its row,
+/// and how many releases it returned.
 pub(super) struct StoredPart {
     pub(super) catalog: String,
     pub(super) state: String,
@@ -141,7 +140,7 @@ pub(super) struct StoredPart {
     pub(super) found: i64,
 }
 
-/// The status a [`status_column`] holds.
+/// The status [`super::search_reads::SearchHeadOf`] decides.
 pub(super) fn status_of(status: &str) -> Result<SearchStatus, DbError> {
     Ok(match status {
         "searching" => SearchStatus::Searching,
