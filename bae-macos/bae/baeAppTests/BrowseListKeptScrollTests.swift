@@ -46,11 +46,7 @@ struct BrowseListKeptScrollTests {
     }
 
     private func scrollView(in host: NSView) throws -> NSScrollView {
-        func find(_ view: NSView) -> NSScrollView? {
-            if let found = view as? NSScrollView { return found }
-            return view.subviews.lazy.compactMap(find).first
-        }
-        return try #require(find(host))
+        try #require(host.firstView(ofType: NSScrollView.self))
     }
 
     @Test("a list built again draws at its kept offset and the heading follows")
@@ -70,9 +66,11 @@ struct BrowseListKeptScrollTests {
             // display pass.
             host.layoutSubtreeIfNeeded()
             host.displayIfNeeded()
+            // The heading follows the offset in the call that keeps it.
             try await Wait.until("the list to keep its scroll") {
-                kept.offset > 400
+                heading.progress == 1
             }
+            #expect(kept.offset > 400)
             #expect(heading.progress == 1)
         }
         // The heading left by the list that went out of view is another's.
@@ -85,9 +83,11 @@ struct BrowseListKeptScrollTests {
                 other.progress == 1
             }
             let scroll = try scrollView(in: host)
-            try await Wait.until("the list to draw at its kept offset") {
-                abs(scroll.contentView.bounds.origin.y - kept.offset) < 1
-            }
+            try await SnapshotTestSupport.settle(host)
+            #expect(
+                abs(scroll.contentView.bounds.origin.y - kept.offset) < 1,
+                "the list is at \(scroll.contentView.bounds.origin.y)"
+            )
             #expect(kept.offset > 400)
         }
         list.cancel()

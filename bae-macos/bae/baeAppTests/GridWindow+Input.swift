@@ -97,7 +97,7 @@ extension GridWindow {
     /// reads it as.
     func scrollWheel(by delta: Double) async throws {
         let scrollView = try #require(
-            findScrollView(in: window.contentView),
+            window.contentView?.firstView(ofType: AlbumGridNSScrollView.self),
             "the window has no grid"
         )
         let box = scrollView.convert(scrollView.bounds, to: nil)
@@ -135,14 +135,5 @@ extension GridWindow {
                 }
             }
         }
-    }
-
-    private func findScrollView(in view: NSView?) -> AlbumGridNSScrollView? {
-        guard let view else { return nil }
-        if let found = view as? AlbumGridNSScrollView { return found }
-        for subview in view.subviews {
-            if let found = findScrollView(in: subview) { return found }
-        }
-        return nil
     }
 }

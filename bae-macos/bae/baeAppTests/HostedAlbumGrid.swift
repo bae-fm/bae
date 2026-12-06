@@ -239,19 +239,7 @@ struct HostedAlbumGrid {
     }
 
     var scrollView: NSScrollView? {
-        Self.findScrollView(in: host)
-    }
-
-    private static func findScrollView(in view: NSView) -> NSScrollView? {
-        if let scrollView = view as? NSScrollView {
-            return scrollView
-        }
-        for subview in view.subviews {
-            if let found = findScrollView(in: subview) {
-                return found
-            }
-        }
-        return nil
+        host.firstView(ofType: NSScrollView.self)
     }
 }
 
