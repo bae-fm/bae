@@ -115,7 +115,7 @@ impl IdentifyStateView {
                         "a found verdict's row holds its decision, which the verdict's \
                          write stores for every found verdict",
                     ),
-                    offers_shared_album: cards.shared_album.is_some(),
+                    offers_shared_album: cards.offers_shared_album,
                 }
             }
             RunOutcome::Answered(TerminalVerdict::NotFoundAnywhere { ledger }) => {
@@ -138,7 +138,7 @@ impl IdentifyStateView {
                 groups: cards.groups,
                 agreements: cards.agreements,
                 narrowed_out_count: cards.narrowed_out_count,
-                offers_shared_album: cards.shared_album.is_some(),
+                offers_shared_album: cards.offers_shared_album,
             },
         }
     }

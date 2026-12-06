@@ -23,7 +23,7 @@ extension ShotScenes {
         importListSlot: ImportListSlot? = nil,
         importScene: ImportPreviewFixture = PreviewData.importTabScene(),
         importSelection: ImportSelection = ImportSelection(),
-        candidateRuntimes: [Data: BridgeCandidateRuntimeSnapshot] = [:],
+        candidateRuntimes: [Data: CandidateIdentifyRead] = [:],
         images: ImageStore? = nil,
         configStore: ConfigStore? = nil,
         releaseEditor: ReleaseEditor? = nil,
@@ -111,14 +111,14 @@ extension View {
     func importSectionEnvironment(
         store: ImportStore,
         slot: ImportListSlot,
-        runtimes: [Data: BridgeCandidateRuntimeSnapshot]
+        runtimes: [Data: CandidateIdentifyRead]
     ) -> some View {
         self
             .environment(store)
             .environment(\.previewPosition, store.previewPosition.only)
             .environment(slot)
             .environment(slot.selection)
-            .environment(\.heldCandidateRuntimes, runtimes)
+            .environment(\.heldCandidateIdentify, runtimes)
     }
 
     /// `object` in the environment when a shot gives one; otherwise nothing

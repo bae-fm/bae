@@ -8,6 +8,14 @@ struct ImportSearchState {
     /// What identification shows for the candidate, as core's runtime read
     /// says; `nil` until that read answers.
     let identifyState: IdentifyState?
+    /// The album cards identification is offering, then the cards all of whose
+    /// rows agreement set aside, as the key's cards read says. A run still
+    /// going offers what has landed so far; a failed run still carries
+    /// whatever the surviving source found.
+    let identifiedGroups: [ReleaseGroup]
+    /// What the candidate's own text agrees with about each offered pressing,
+    /// keyed by release id — the row badges, and what ordered the rows.
+    let identifiedAgreements: [String: BridgeAgreements]
     let error: String?
     /// The typed search submitted for this candidate, as its providers land.
     /// `nil` before one is submitted and after it is cleared.
@@ -28,33 +36,10 @@ struct ImportSearchState {
         identifyState?.run
     }
 
-    /// The album cards identification is offering, then the cards all of whose
-    /// rows agreement set aside. A run still going offers what has landed so
-    /// far; a failed run still carries whatever the surviving source found.
-    var identifiedGroups: [ReleaseGroup] {
-        switch identifyState {
-        case .found(_, let groups, _, _, _, _, _): groups
-        case .failed(_, _, let groups, _, _, _): groups
-        case .triangulating(_, let groups, _, _): groups
-        case .idle, .queued, .notFoundAnywhere, .manualOnly, .error, nil: []
-        }
-    }
-
     /// How many rows the signals' agreement left out of the offered ones —
     /// what the AUTOMATIC section's disclosure counts.
     var narrowedOutCount: UInt32 {
         identifyState?.narrowedOutCount ?? 0
-    }
-
-    /// What the candidate's own text agrees with about each offered pressing,
-    /// keyed by release id — the row badges, and what ordered the rows.
-    var identifiedAgreements: [String: BridgeAgreements] {
-        switch identifyState {
-        case .found(_, _, _, let agreements, _, _, _): agreements
-        case .failed(_, _, _, let agreements, _, _): agreements
-        case .triangulating(_, _, let agreements, _): agreements
-        case .idle, .queued, .notFoundAnywhere, .manualOnly, .error, nil: [:]
-        }
     }
 
     /// Whether the offered rows are several pressings of one album, which
@@ -75,7 +60,7 @@ struct ImportSearchState {
     /// getter returns `nil` when the run did not fail.
     var failureLines: BridgeFailureLines? {
         guard
-            case .failed(_, let failureLines, _, _, _, _) = identifyState
+            case .failed(_, let failureLines, _, _) = identifyState
         else { return nil }
         return failureLines
     }

@@ -14,13 +14,13 @@ struct NotSureOfferTests {
     private static let sharedAlbumState = PreviewData.searchState(
         identifyState: .found(
             run: PreviewData.identifyRunFound,
-            groups: [PreviewData.searchGroupExact],
             trackCount: 11,
-            agreements: PreviewData.searchAgreementsExact,
             narrowedOutCount: 0,
             folderCheck: nil,
             offersSharedAlbum: true
         ),
+        groups: [PreviewData.searchGroupExact],
+        agreements: PreviewData.searchAgreementsExact,
         signals: PreviewData.settledSignals,
         needsYou: .matches(count: 2)
     )

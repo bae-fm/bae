@@ -268,7 +268,7 @@ pub use candidate_runtime::ImportPercentsWatch;
 pub use candidate_runtime::{
     Admission, CandidateFiles, CandidateRuntimeSnapshot, CandidateRuntimeView,
     IdentificationInFlight, IdentificationRuntime, ImportInFlight, SaveFailure, SavingAnswer,
-    ShownIdentifyState, StoredVerdict,
+    ShownIdentifyState, ShownState,
 };
 #[cfg(any(test, feature = "test-utils"))]
 pub use candidate_runtime::{
@@ -349,7 +349,7 @@ pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 #[cfg(desktop)]
 pub use tables::{
-    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
+    CandidateCards, CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
     FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, GalleryCover,
     GalleryLabel, ListedCandidate, ListedDraft, ListedFolder, VerdictStatuses,
 };

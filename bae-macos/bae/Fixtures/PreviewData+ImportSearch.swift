@@ -512,10 +512,10 @@ extension PreviewData {
     static let searchStateTriangulating = searchState(
         identifyState: .triangulating(
             run: identifyRunInFlight,
-            groups: [searchGroupExact],
-            agreements: searchAgreementsExact,
             narrowedOutCount: 0
         ),
+        groups: [searchGroupExact],
+        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -523,13 +523,13 @@ extension PreviewData {
     static let searchStateFoundExact = searchState(
         identifyState: .found(
             run: identifyRunFound,
-            groups: [searchGroupExact],
             trackCount: 11,
-            agreements: searchAgreementsExact,
             narrowedOutCount: 0,
             folderCheck: nil,
             offersSharedAlbum: false
         ),
+        groups: [searchGroupExact],
+        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -563,27 +563,25 @@ extension PreviewData {
     static let searchStateNarrowedOut = searchState(
         identifyState: .found(
             run: identifyRunFound,
-            groups: [searchGroupExactWithSetAside]
-                + [discidOnlyGroup, barcodeOnlyGroup]
-                .map(setAside)
-                .map(ReleaseGroup.init(bridge:)),
             trackCount: 11,
-            agreements: searchAgreementsExact.merging(
-                disagreementAgreements
-            ) { offered, _ in offered },
             narrowedOutCount: 3,
             folderCheck: nil,
             offersSharedAlbum: false
         ),
+        groups: [searchGroupExactWithSetAside]
+            + [discidOnlyGroup, barcodeOnlyGroup]
+            .map(setAside)
+            .map(ReleaseGroup.init(bridge:)),
+        agreements: searchAgreementsExact.merging(
+            disagreementAgreements
+        ) { offered, _ in offered },
         signals: settledSignals
     )
 
     /// The Disc ID and the barcode named different albums, all offered.
     static let bridgeDisagreementState = BridgeIdentifyState.found(
         run: identifyRunFound,
-        groups: [discidOnlyGroup, barcodeOnlyGroup],
         trackCount: 11,
-        agreements: disagreementAgreements,
         narrowedOutCount: 0,
         folderCheck: nil,
         offersSharedAlbum: false
@@ -624,11 +622,11 @@ extension PreviewData {
             run: identifyRunProviderFailed,
             // The band's cell shows the failure.
             failureLines: nil,
-            groups: [searchGroupExact],
-            agreements: searchAgreementsExact,
             narrowedOutCount: 0,
             offersSharedAlbum: false
-        )
+        ),
+        groups: [searchGroupExact],
+        agreements: searchAgreementsExact
     )
 
     /// Nothing answered, and the band's failed cells say why.
@@ -668,8 +666,6 @@ extension PreviewData {
             ),
             // The band's cells show both failures.
             failureLines: nil,
-            groups: [],
-            agreements: [:],
             narrowedOutCount: 0,
             offersSharedAlbum: false
         )
@@ -690,8 +686,6 @@ extension PreviewData {
                     BridgeMissingSearch(step: .barcode, source: .discogs),
                 ]
             ),
-            groups: [],
-            agreements: [:],
             narrowedOutCount: 0,
             offersSharedAlbum: false
         )
@@ -702,30 +696,30 @@ extension PreviewData {
     static let searchStateReadingPick = searchState(
         identifyState: .found(
             run: identifyRunFound,
-            groups: [
-                ReleaseGroup(
-                    bridge: BridgeReleaseGroup(
-                        id: "group-preview",
-                        titles: ["Album Title"],
-                        artists: [.named("Artist Name")],
-                        coverArt: nil,
-                        sources: searchGroupExactBridge.sources,
-                        sections: [
-                            BridgePressingSection(
-                                album: nil,
-                                pressings: [pressingBeingRead],
-                                narrowedOut: []
-                            )
-                        ]
-                    )
-                )
-            ],
             trackCount: 11,
-            agreements: searchAgreementsExact,
             narrowedOutCount: 0,
             folderCheck: nil,
             offersSharedAlbum: false
         ),
+        groups: [
+            ReleaseGroup(
+                bridge: BridgeReleaseGroup(
+                    id: "group-preview",
+                    titles: ["Album Title"],
+                    artists: [.named("Artist Name")],
+                    coverArt: nil,
+                    sources: searchGroupExactBridge.sources,
+                    sections: [
+                        BridgePressingSection(
+                            album: nil,
+                            pressings: [pressingBeingRead],
+                            narrowedOut: []
+                        )
+                    ]
+                )
+            )
+        ],
+        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -743,36 +737,38 @@ extension PreviewData {
     static let searchStateSoleUnchecked = searchState(
         identifyState: .found(
             run: identifyRunFound,
-            groups: [
-                ReleaseGroup(
-                    bridge: BridgeReleaseGroup(
-                        id: "group-preview",
-                        titles: ["Album Title"],
-                        artists: [.named("Artist Name")],
-                        coverArt: nil,
-                        sources: searchGroupExactBridge.sources,
-                        sections: [
-                            BridgePressingSection(
-                                album: nil,
-                                pressings: [exactPressings[1]],
-                                narrowedOut: []
-                            )
-                        ]
-                    )
-                )
-            ],
             trackCount: 13,
-            agreements: searchAgreementsExact,
             narrowedOutCount: 0,
             folderCheck: .sourceTracksUnknown,
             offersSharedAlbum: false
         ),
+        groups: [
+            ReleaseGroup(
+                bridge: BridgeReleaseGroup(
+                    id: "group-preview",
+                    titles: ["Album Title"],
+                    artists: [.named("Artist Name")],
+                    coverArt: nil,
+                    sources: searchGroupExactBridge.sources,
+                    sections: [
+                        BridgePressingSection(
+                            album: nil,
+                            pressings: [exactPressings[1]],
+                            narrowedOut: []
+                        )
+                    ]
+                )
+            )
+        ],
+        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
     /// The pane's state with everything but the given parts left default.
     static func searchState(
         identifyState: IdentifyState,
+        groups: [ReleaseGroup] = [],
+        agreements: [String: BridgeAgreements] = [:],
         search: BridgeCandidateSearch? = nil,
         signals: Signals? = nil,
         loadingPick: LoadingPick? = nil,
@@ -780,6 +776,8 @@ extension PreviewData {
     ) -> ImportSearchState {
         ImportSearchState(
             identifyState: identifyState,
+            identifiedGroups: groups,
+            identifiedAgreements: agreements,
             error: nil,
             search: search,
             loadingPick: loadingPick,

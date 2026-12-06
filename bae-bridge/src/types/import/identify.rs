@@ -108,7 +108,6 @@ pub enum BridgeLookupState {
     /// How many pressings the lookup named, and the album cards they fold into.
     Found {
         count: u32,
-        groups: Vec<BridgeReleaseGroup>,
     },
     NoMatch,
     Failed {
@@ -331,17 +330,11 @@ pub enum BridgeIdentifyState {
     /// shaped as `Found`'s.
     Triangulating {
         run: BridgeIdentifyRun,
-        groups: Vec<BridgeReleaseGroup>,
-        agreements: std::collections::HashMap<String, BridgeAgreements>,
         narrowed_out_count: u32,
     },
     Found {
         run: Option<BridgeIdentifyRun>,
-        /// The matches as album cards, already ranked.
-        groups: Vec<BridgeReleaseGroup>,
         track_count: u32,
-        /// Agreements per release, offered or set aside, by release id.
-        agreements: std::collections::HashMap<String, BridgeAgreements>,
         narrowed_out_count: u32,
         /// The check against the folder the found release failed: why the
         /// verdict picks none of its releases.
@@ -378,13 +371,22 @@ pub enum BridgeIdentifyState {
         /// own: a failure a cell shows is said there, beside its retry.
         /// `None` when a cell shows every failure.
         failure_lines: Option<BridgeFailureLines>,
-        groups: Vec<BridgeReleaseGroup>,
-        agreements: std::collections::HashMap<String, BridgeAgreements>,
         narrowed_out_count: u32,
         /// Whether the offered rows are several pressings of one album, as
         /// for `Found`.
         offers_shared_album: bool,
     },
+}
+
+/// The match cards of the identify state a candidate's pane shows: `groups`
+/// are every card, ranked, the rows the agreement check set aside on their
+/// album's card beside the offered ones, and `agreements` are each row's
+/// badges by release id, offered or set aside.
+#[cfg(desktop)]
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeCandidateCards {
+    pub groups: Vec<BridgeReleaseGroup>,
+    pub agreements: std::collections::HashMap<String, BridgeAgreements>,
 }
 
 /// The failures of a failed verdict that no cell of its ledger shows, in the

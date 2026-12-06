@@ -248,6 +248,38 @@ async fn verdict_cards_statement_reads_the_stored_cards() {
     assert_eq!(["a", "b", "c"].map(catalog_agrees), [Some(true), Some(false), Some(false)]);
 }
 
+/// The cards read of a key returns the cards of the verdict stored for its
+/// files, one row for each pressing row, grouped into the cards the verdict's
+/// layout stored.
+#[tokio::test]
+async fn the_cards_read_of_a_key_returns_the_stored_verdicts_cards() {
+    let verdict = TerminalVerdict::Found {
+        findings: Findings {
+            matches: vec![release("b", "CAT-B"), release("a", "CAT-A")],
+            pressings: vec![0, 1],
+            named_notes: Vec::new(),
+            narrowed_out: bae_identify::NarrowedOut {
+                matches: vec![release("c", "CAT-C")],
+                pressings: vec![0],
+            },
+            ..sample_findings()
+        },
+        track_count: 11,
+        ledger: None,
+    };
+    let (db, hash) = stored_with_text(&verdict, printing_cat_a()).await;
+    let key = crate::CandidateKey::folder(&host_root("/music/Album0"));
+    let tables = crate::tables::ImportTables::new(db.clone());
+    let mut query = tables.subscribe_candidate_cards(&key);
+
+    let read = query.next_inline().await.unwrap().unwrap();
+
+    let stored = stored_cards(&db, &hash).await;
+    assert_eq!(read.groups, stored.groups);
+    assert_eq!(read.agreements, stored.agreements);
+    assert!(!read.groups.is_empty());
+}
+
 /// A found verdict offering each of `matches` as its own row.
 fn each_its_own_row(matches: Vec<MetadataResult>) -> TerminalVerdict {
     let pressings = (0..matches.len() as u32).collect();
@@ -271,7 +303,7 @@ fn of_album(
 /// What the statement answers as the album `verdict`'s offered rows share.
 async fn shared_album_of(verdict: TerminalVerdict) -> Option<bae_identify::SharedAlbum> {
     let (db, hash) = stored_with_text(&verdict, printing_cat_a()).await;
-    stored_cards(&db, &hash).await.shared_album
+    crate::tables::ImportTables::new(db.clone()).load_shared_album_for_test(&hash).await.unwrap()
 }
 
 /// Two offered rows on one album are several pressings of it: the statement
@@ -394,7 +426,7 @@ async fn verdict_cards_statement_counts_rows_set_aside() {
     let cards = stored_cards(&db, &hash).await;
 
     assert_eq!(cards.narrowed_out_count, 2);
-    assert!(cards.shared_album.is_none(), "one offered row is not several pressings");
+    assert!(!cards.offers_shared_album, "one offered row is not several pressings");
 }
 
 /// A found verdict of `matches` (each its own row unless `pressings` says

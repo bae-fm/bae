@@ -401,17 +401,18 @@ fn a_run_s_signals_cross_with_its_runtime() {
             cards: Default::default(),
         };
         crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
-            identify_state: bae_import::ShownIdentifyState::Run(run.clone()),
-            in_flight: Some(bae_import::CandidateRuntimeSnapshot {
-                identification: Some(bae_import::IdentificationRuntime::Running(run)),
-                import: None,
-                search: None,
+            identify_state: bae_import::ShownIdentifyState::State(bae_import::ShownState {
+                view: run.view(),
+                not_cd_rate: run.rate_ruling_out_cd(),
             }),
+            import: None,
+            search: None,
+            signals: run.signals,
         })
     };
 
     let signals_of = |runtime: crate::types::BridgeCandidateRuntimeSnapshot| {
-        runtime.in_flight.expect("a candidate with a run has work in flight").signals
+        runtime.in_flight.and_then(|in_flight| in_flight.signals)
     };
     let crossed =
         signals_of(running(Some(signals))).expect("the run's signals cross with its runtime");
@@ -428,15 +429,11 @@ fn a_run_s_signals_cross_with_its_runtime() {
     let queued =
         crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
             identify_state: bae_import::ShownIdentifyState::Queued,
-            in_flight: Some(bae_import::CandidateRuntimeSnapshot {
-                identification: Some(bae_import::IdentificationRuntime::Queued(
-                    bae_import::Admission::Automatic,
-                )),
-                import: None,
-                search: None,
-            }),
+            import: None,
+            search: None,
+            signals: None,
         });
-    assert!(signals_of(queued).is_none(), "a queued key has no run to have read any");
+    assert!(queued.in_flight.is_none(), "a queued key has no run to have read any");
 }
 
 #[test]

@@ -170,31 +170,30 @@ extension PreviewData {
     /// What identification has for Low Tide Hours in flight.
     static func lowTideHoursLookupRuntime(
         _ lookup: LowTideHoursLookup
-    ) throws -> BridgeCandidateRuntimeSnapshot {
+    ) throws -> CandidateIdentifyRead {
         let run = lowTideHoursLookupRun(lookup)
         let group = try lowTideHoursLookupGroup(lookup)
         let state: BridgeIdentifyState =
             switch lookup {
             case .searching:
-                .triangulating(
-                    run: run,
-                    groups: [group],
-                    agreements: lowTideHoursAgreements(lookup),
-                    narrowedOutCount: 0
-                )
+                .triangulating(run: run, narrowedOutCount: 0)
             case .failed:
                 .failed(
                     run: run,
                     failureLines: nil,
-                    groups: [group],
-                    agreements: lowTideHoursAgreements(lookup),
                     narrowedOutCount: 0,
                     offersSharedAlbum: false
                 )
             }
-        return BridgeCandidateRuntimeSnapshot(
-            identifyState: .state(state: state),
-            inFlight: nil
+        return CandidateIdentifyRead(
+            runtime: BridgeCandidateRuntimeSnapshot(
+                identifyState: .state(state: state),
+                inFlight: nil
+            ),
+            cards: BridgeCandidateCards(
+                groups: [group],
+                agreements: lowTideHoursAgreements(lookup)
+            )
         )
     }
 

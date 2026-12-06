@@ -125,11 +125,15 @@ async fn next_view(
         .expect("the query reads")
 }
 
-/// What is in flight in the next value `query` delivers.
+/// The next value `query` delivers; the test fails if none ever comes.
 async fn next_runtime(
-    query: &mut coven::LiveQuery<crate::CandidateRuntimeView, bae_store::DbError>,
+    query: &mut coven::LiveQuery<Option<crate::CandidateRuntimeSnapshot>, bae_store::DbError>,
 ) -> Option<crate::CandidateRuntimeSnapshot> {
-    next_view(query).await.in_flight
+    tokio::time::timeout(HANG_GUARD, query.next_inline())
+        .await
+        .expect("the query delivers")
+        .expect("the query stays open")
+        .expect("the query reads")
 }
 
 /// Pull from `query` until a value satisfies `wanted`, and return it.
@@ -148,10 +152,15 @@ async fn view_until(
 /// Pull from `query` until what is in flight satisfies `wanted`, and return
 /// it.
 async fn runtime_until(
-    query: &mut coven::LiveQuery<crate::CandidateRuntimeView, bae_store::DbError>,
+    query: &mut coven::LiveQuery<Option<crate::CandidateRuntimeSnapshot>, bae_store::DbError>,
     wanted: impl Fn(&Option<crate::CandidateRuntimeSnapshot>) -> bool,
 ) -> Option<crate::CandidateRuntimeSnapshot> {
-    view_until(query, |view| wanted(&view.in_flight)).await.in_flight
+    loop {
+        let value = next_runtime(query).await;
+        if wanted(&value) {
+            return value;
+        }
+    }
 }
 
 /// Wait for the percents watch to satisfy a condition, failing the test if
@@ -178,7 +187,7 @@ async fn a_key_s_runtime_query_shows_queued_then_running_from_the_table() {
     let runtime = CandidateRuntime::for_test().await;
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
-    let mut query = runtime.tables.subscribe_candidate_runtime(key);
+    let mut query = runtime.tables.subscribe_candidate_runtime_snapshot(key);
     assert_eq!(next_runtime(&mut query).await, None);
 
     runtime.admit(vec![(key.clone(), files.clone())], Admission::Requested).await.unwrap();
@@ -251,7 +260,7 @@ async fn a_key_s_runtime_query_hears_only_its_key() {
     let first = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let second = &crate::CandidateKey::test_rooted("/watch/a/rel2");
     claim(&runtime, first).await;
-    let mut query = runtime.tables.subscribe_candidate_runtime(first);
+    let mut query = runtime.tables.subscribe_candidate_runtime_snapshot(first);
     assert_eq!(
         import_step(&next_runtime(&mut query).await),
         Some(ImportStep::Preparing(PrepareStep::ValidatingSourceFiles))
@@ -282,7 +291,7 @@ async fn an_import_percent_moves_the_percents_not_the_runtime() {
     let mut percents = runtime.watch_import_percents();
     measuring(&runtime, key, 40).await;
     percents_reach(percents.wait_for(|percents| percents.get(key) == Some(&40))).await;
-    let mut query = runtime.tables.subscribe_candidate_runtime(key);
+    let mut query = runtime.tables.subscribe_candidate_runtime_snapshot(key);
     assert_eq!(
         import_step(&next_runtime(&mut query).await),
         Some(ImportStep::Running(ImportPhase::MeasuringLoudness))
@@ -318,7 +327,10 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
     let key = &crate::CandidateKey::test_rooted("/watch/a/rel1");
     let files = scanned_key(&runtime, key).await;
     let mut query = runtime.tables.subscribe_candidate_runtime(key);
-    assert_eq!(next_view(&mut query).await.identify_state, ShownIdentifyState::Idle);
+    assert_eq!(
+        next_view(&mut query).await.identify_state,
+        ShownIdentifyState::State(crate::ShownState::idle())
+    );
 
     assert!(runtime
         .tables
@@ -346,11 +358,16 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
         })
         .await
         .unwrap());
-    let stored =
-        view_until(&mut query, |view| matches!(view.identify_state, ShownIdentifyState::Stored(_)))
-            .await;
-    assert!(stored.in_flight.is_none(), "nothing is identifying it");
-    let ShownIdentifyState::Stored(verdict) = stored.identify_state else {
+    let stored = view_until(&mut query, |view| {
+        matches!(&view.identify_state, ShownIdentifyState::State(state)
+            if state.view != bae_identify::IdentifyStateView::Idle)
+    })
+    .await;
+    assert!(
+        stored.import.is_none() && stored.search.is_none() && stored.signals.is_none(),
+        "nothing is identifying it"
+    );
+    let ShownIdentifyState::State(verdict) = stored.identify_state else {
         unreachable!("view_until returned this value for its stored verdict")
     };
     assert!(
@@ -363,14 +380,22 @@ async fn the_shown_identify_state_is_the_run_s_while_one_runs_else_the_verdict_s
     view_until(&mut query, |view| view.identify_state == ShownIdentifyState::Queued).await;
 
     assert!(runtime.run_started(key, &files, run(1), &triangulating()).await.unwrap());
+    let shown = published(triangulating());
     view_until(&mut query, |view| {
-        view.identify_state == ShownIdentifyState::Run(published(triangulating()))
+        view.identify_state
+            == ShownIdentifyState::State(crate::ShownState {
+                view: shown.view(),
+                not_cd_rate: shown.rate_ruling_out_cd(),
+            })
     })
     .await;
 
     runtime.run_ended(key, run(1)).await.unwrap();
-    view_until(&mut query, |view| matches!(view.identify_state, ShownIdentifyState::Stored(_)))
-        .await;
+    view_until(&mut query, |view| {
+        matches!(&view.identify_state, ShownIdentifyState::State(state)
+            if matches!(state.view, bae_identify::IdentifyStateView::ManualOnly { .. }))
+    })
+    .await;
 }
 
 /// A library release's re-identify session shows its latest run in flight

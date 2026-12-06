@@ -20,6 +20,9 @@ extension ImportSearchFlow {
         /// What is in flight for this key: the run whose verdict and ledger
         /// the pane shows. `nil` when nothing is running for it.
         let runtime: BridgeCandidateRuntimeSnapshot?
+        /// The match cards of the identify state the pane shows, which the
+        /// same read of this key returns beside `runtime`.
+        let cards: BridgeCandidateCards?
         /// Which section is open: a folder candidate's as core's session
         /// says, the release editor's own.
         let openSection: FindOnlineSection
@@ -271,6 +274,11 @@ extension ImportSearchFlow {
             identifyState: input.runtime.map {
                 IdentifyState(shown: $0.identifyState)
             },
+            identifiedGroups: input.cards?.groups
+                .map(
+                    ReleaseGroup.init(bridge:)
+                ) ?? [],
+            identifiedAgreements: input.cards?.agreements ?? [:],
             error: candidate.error,
             search: input.runtime?.inFlight?.search,
             loadingPick: importStore.loadingPick(forKey: input.key),

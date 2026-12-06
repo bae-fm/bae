@@ -123,17 +123,24 @@ mirror_enum! {
     variants: { LeftOut, NoCatalog },
 }
 
-mirror_enum! {
-    BridgeLookupState = bae_identify::LookupView,
-    from_core: fn,
-    variants: {
-        Queued,
-        NotAsked { reason: (BridgeNotAskedReason) },
-        LookingUp,
-        Found { count, groups: (each BridgeReleaseGroup) },
-        NoMatch,
-        Failed { failure: (BridgeLookupFailure) },
-    },
+impl BridgeLookupState {
+    /// A cell's state, which shows how many pressings the lookup named and
+    /// none of their cards.
+    fn from_core(view: bae_identify::LookupView) -> Self {
+        use bae_identify::LookupView;
+        match view {
+            LookupView::Queued => Self::Queued,
+            LookupView::NotAsked { reason } => {
+                Self::NotAsked { reason: BridgeNotAskedReason::from_core(reason) }
+            }
+            LookupView::LookingUp => Self::LookingUp,
+            LookupView::Found { count, groups: _ } => Self::Found { count },
+            LookupView::NoMatch => Self::NoMatch,
+            LookupView::Failed { failure } => {
+                Self::Failed { failure: BridgeLookupFailure::from_core(failure) }
+            }
+        }
+    }
 }
 
 mirror_enum! {
@@ -442,6 +449,19 @@ impl BridgeSignals {
     }
 }
 
+impl BridgeCandidateCards {
+    pub(crate) fn from_core(cards: bae_import::CandidateCards) -> Self {
+        let bae_import::CandidateCards { groups, agreements } = cards;
+        Self {
+            groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
+            agreements: agreements
+                .into_iter()
+                .map(|(release_id, a)| (release_id, BridgeAgreements::from_core(a)))
+                .collect(),
+        }
+    }
+}
+
 impl BridgeAgreements {
     /// The row's agreements the list shows as badges. The album's title and
     /// artist rank the rows but are no badge.
@@ -465,11 +485,6 @@ impl BridgeAgreements {
 /// Mirror [`bae_identify::IdentifyStateView`] into the uniffi enum, a field
 /// copy per variant with the rate of the state's audio on its run.
 impl BridgeIdentifyState {
-    /// What a run published, as its rows hold it.
-    pub(crate) fn from_published(published: bae_identify::PublishedRun) -> Self {
-        Self::from_view(published.view(), published.rate_ruling_out_cd())
-    }
-
     pub(crate) fn from_view(view: bae_identify::IdentifyStateView, rate: Option<u32>) -> Self {
         use bae_identify::IdentifyStateView;
         match view {
@@ -477,33 +492,26 @@ impl BridgeIdentifyState {
             IdentifyStateView::Error { failure } => BridgeIdentifyState::Error {
                 failure: crate::types::BridgeInternalFailure::from_core(failure),
             },
-            IdentifyStateView::Triangulating { run, groups, agreements, narrowed_out_count } => {
-                BridgeIdentifyState::Triangulating {
-                    run: BridgeIdentifyRun::from_core(run, rate),
-                    groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
-                    agreements: agreements
-                        .into_iter()
-                        .map(|(release_id, a)| (release_id, BridgeAgreements::from_core(a)))
-                        .collect(),
-                    narrowed_out_count,
-                }
-            }
+            IdentifyStateView::Triangulating {
+                run,
+                groups: _,
+                agreements: _,
+                narrowed_out_count,
+            } => BridgeIdentifyState::Triangulating {
+                run: BridgeIdentifyRun::from_core(run, rate),
+                narrowed_out_count,
+            },
             IdentifyStateView::Found {
                 run,
-                groups,
+                groups: _,
                 track_count,
-                agreements,
+                agreements: _,
                 narrowed_out_count,
                 decision,
                 offers_shared_album,
             } => BridgeIdentifyState::Found {
                 run: run.map(|run| BridgeIdentifyRun::from_core(run, rate)),
-                groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
                 track_count,
-                agreements: agreements
-                    .into_iter()
-                    .map(|(release_id, a)| (release_id, BridgeAgreements::from_core(a)))
-                    .collect(),
                 narrowed_out_count,
                 folder_check: decision
                     .folder_check()
@@ -521,18 +529,13 @@ impl BridgeIdentifyState {
             IdentifyStateView::Failed {
                 run,
                 failure_lines,
-                groups,
-                agreements,
+                groups: _,
+                agreements: _,
                 narrowed_out_count,
                 offers_shared_album,
             } => BridgeIdentifyState::Failed {
                 run: run.map(|run| BridgeIdentifyRun::from_core(run, rate)),
                 failure_lines: failure_lines.map(failure_lines_of),
-                groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
-                agreements: agreements
-                    .into_iter()
-                    .map(|(release_id, a)| (release_id, BridgeAgreements::from_core(a)))
-                    .collect(),
                 narrowed_out_count,
                 offers_shared_album,
             },

@@ -202,6 +202,7 @@ extension StorageDownloadQueueSubscription: PulledSubscription {}
 extension StorageOutputQueueSubscription: PulledSubscription {}
 #if os(macOS)
     extension ImportCountsSubscription: PulledSubscription {}
+    extension CandidateCardsSubscription: PulledSubscription {}
     extension CandidateRuntimeSubscription: PulledSubscription {}
     extension CatalogApplyStepSubscription: PulledSubscription {}
     extension ReleaseEditHeadSubscription: PulledSubscription {}

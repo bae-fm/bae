@@ -11,10 +11,10 @@ extension View {
     /// the release editor's search mounts it, so it provides them and
     /// renders the same chain the app does.
     func candidateReaderPreviewEnvironment(
-        runtimes: [Data: BridgeCandidateRuntimeSnapshot] = [:]
+        runtimes: [Data: CandidateIdentifyRead] = [:]
     ) -> some View {
         self
             .environment(Importer.stub())
-            .environment(\.heldCandidateRuntimes, runtimes)
+            .environment(\.heldCandidateIdentify, runtimes)
     }
 }

@@ -45,13 +45,13 @@ mod snapshots;
 mod standing_writes;
 mod stored_standing;
 mod work;
-pub(crate) use snapshots::{compose, compose_view};
+pub(crate) use snapshots::compose;
 pub use snapshots::{
     CandidateRuntimeSnapshot, CandidateRuntimeView, IdentificationInFlight, IdentificationRuntime,
-    ImportInFlight, ImportPercentsWatch, SavingAnswer, ShownIdentifyState,
+    ImportInFlight, ImportPercentsWatch, SavingAnswer, ShownIdentifyState, ShownState,
 };
 pub(crate) use standing_writes::RunSubject;
-pub use stored_standing::{Admission, CandidateFiles, SaveFailure, StoredVerdict};
+pub use stored_standing::{Admission, CandidateFiles, SaveFailure};
 pub(crate) use stored_standing::{
     IdentificationChange, IdentificationMove, IdentificationStage, StoredIdentification,
     StoredImport, StoredRuntime, StoredStanding,

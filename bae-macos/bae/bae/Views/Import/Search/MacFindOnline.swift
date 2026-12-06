@@ -115,7 +115,8 @@ struct MacFindOnline: View {
                 section: .automatic,
                 isOpen: openSection == .automatic,
                 glyph: FindOnlineSectionGlyph(
-                    identifyState: state.identifyState
+                    identifyState: state.identifyState,
+                    hasGroups: !state.identifiedGroups.isEmpty
                 ),
                 onOpen: { onOpenSection(.automatic) }
             )

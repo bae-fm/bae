@@ -83,3 +83,18 @@ pub(super) fn shared_album_of(rows: Vec<SharedAlbumOfRow>) -> Result<Option<Shar
     })?;
     Ok(Some(SharedAlbum { leads, link }))
 }
+
+#[cfg(test)]
+impl crate::tables::ImportTables {
+    /// The shared album of the verdict stored under `content_hash`.
+    pub(crate) async fn load_shared_album_for_test(
+        &self,
+        content_hash: &str,
+    ) -> Result<Option<SharedAlbum>, DbError> {
+        let rows = self
+            .store
+            .read_rows(SharedAlbumOfParams { content_hash: content_hash.to_string() })
+            .await?;
+        shared_album_of(rows)
+    }
+}

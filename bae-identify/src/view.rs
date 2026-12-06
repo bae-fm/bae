@@ -277,9 +277,8 @@ pub struct VerdictCards {
     pub agreements: Vec<(String, RowAgreements)>,
     /// How many rows the agreement check set aside, across every card.
     pub narrowed_out_count: u32,
-    /// The album whose pressings the offered rows are; `None` when they are
-    /// not pressings of one album.
-    pub shared_album: Option<crate::SharedAlbum>,
+    /// Whether the offered rows are several pressings of one album.
+    pub offers_shared_album: bool,
     /// What a found verdict decides; `None` for every other shape.
     pub decision: Option<FoundDecision>,
     /// The failures of a failed verdict that no cell of its ledger shows,

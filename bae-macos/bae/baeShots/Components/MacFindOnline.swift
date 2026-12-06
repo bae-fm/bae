@@ -44,8 +44,6 @@ extension ShotScene {
                 state: PreviewData.searchState(
                     identifyState: .triangulating(
                         run: PreviewData.identifyRunNothingFound,
-                        groups: [],
-                        agreements: [:],
                         narrowedOutCount: 0
                     ),
                     signals: PreviewData.settledSignals
@@ -65,8 +63,6 @@ extension ShotScene {
                     identifyState: .failed(
                         run: PreviewData.identifyRunNothingFound,
                         failureLines: nil,
-                        groups: [],
-                        agreements: [:],
                         narrowedOutCount: 0,
                         offersSharedAlbum: false
                     ),
@@ -145,8 +141,6 @@ extension ShotScene {
                 identifyState: .failed(
                     run: PreviewData.identifyRunNothingFound,
                     failureLines: failureLines,
-                    groups: [],
-                    agreements: [:],
                     narrowedOutCount: 0,
                     offersSharedAlbum: false
                 ),
@@ -174,6 +168,8 @@ extension ShotScene {
             height: 160,
             state: ImportSearchState(
                 identifyState: nil,
+                identifiedGroups: [],
+                identifiedAgreements: [:],
                 error: nil,
                 search: nil,
                 loadingPick: nil,
@@ -243,13 +239,13 @@ extension ShotScene {
         PreviewData.searchState(
             identifyState: .found(
                 run: PreviewData.identifyRunFound,
-                groups: [PreviewData.searchGroupExactWithSetAside],
                 trackCount: 11,
-                agreements: PreviewData.searchAgreementsExact,
                 narrowedOutCount: narrowedOutCount,
                 folderCheck: nil,
                 offersSharedAlbum: false
             ),
+            groups: [PreviewData.searchGroupExactWithSetAside],
+            agreements: PreviewData.searchAgreementsExact,
             signals: PreviewData.settledSignals
         )
     }

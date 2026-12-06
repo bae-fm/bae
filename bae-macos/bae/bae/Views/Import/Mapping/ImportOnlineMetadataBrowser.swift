@@ -20,7 +20,7 @@ struct ImportOnlineMetadataBrowser: View {
 
     var body: some View {
         if let candidate = importStore.candidate(forKey: candidateKey) {
-            CandidateRuntimeReader(key: candidateKey) { runtime in
+            CandidateRuntimeReader(key: candidateKey) { read in
                 ImportSearchFlow.buildSearchPane(
                     services: ImportSearchFlow.ImportServices(
                         importer: importer,
@@ -29,7 +29,8 @@ struct ImportOnlineMetadataBrowser: View {
                     input: ImportSearchFlow.SearchPaneInput(
                         candidate: candidate,
                         key: candidateKey,
-                        runtime: runtime,
+                        runtime: read?.runtime,
+                        cards: read?.cards,
                         openSection: candidate.panePosition.findOnlineSection,
                         onOpenSection: {
                             onMovePane(.openSection($0))

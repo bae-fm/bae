@@ -65,7 +65,7 @@ extension PreviewData {
     struct ImportBoardScene {
         let fixture: ImportPreviewFixture
         let selection: ImportSelection
-        let runtimes: [Data: BridgeCandidateRuntimeSnapshot]
+        let runtimes: [Data: CandidateIdentifyRead]
         let importPercents: LatestStream<UInt32>
         let outbox: OutboxStore
     }
@@ -144,7 +144,7 @@ extension PreviewData {
     /// MusicBrainz alone.
     static func boardRuntimes(
         _ board: ImportBoard
-    ) throws -> [Data: BridgeCandidateRuntimeSnapshot] {
+    ) throws -> [Data: CandidateIdentifyRead] {
         switch board {
         case .found(_, .copperSky?):
             [

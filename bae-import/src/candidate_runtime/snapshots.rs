@@ -1,11 +1,9 @@
 //! Each key's [`CandidateRuntimeSnapshot`]: the import step the standings
 //! table records for the key, with the state of the run
 //! its runtime shows (the run the table names, or a library release's
-//! re-identify run), and its typed search, each read from its own table. And
-//! each key's [`CandidateRuntimeView`]: the snapshot with the identify state
-//! its pane shows.
+//! re-identify run), and its typed search, each read from its own table.
 
-use super::stored_standing::{Admission, SaveFailure, StoredVerdict};
+use super::stored_standing::{Admission, SaveFailure};
 use super::{CandidateRuntime, IdentificationStage, StoredRuntime};
 use crate::types::ImportStep;
 use crate::CandidateKey;
@@ -28,28 +26,6 @@ pub(crate) fn compose(
         return None;
     }
     Some(CandidateRuntimeSnapshot { identification, import, search })
-}
-
-/// `key`'s view from its stored runtime: the identify state its pane shows,
-/// with the work running for the key. The pane shows the queue's wait or the
-/// run's state while identification works on the key, otherwise the state
-/// that bae builds from the key's stored verdict.
-pub(crate) fn compose_view(
-    key: &CandidateKey,
-    stored: &StoredRuntime,
-    stored_verdict: Option<StoredVerdict>,
-) -> CandidateRuntimeView {
-    let in_flight = compose(key, stored);
-    let identify_state =
-        match in_flight.as_ref().and_then(CandidateRuntimeSnapshot::identification_in_flight) {
-            Some(IdentificationInFlight::Queued) => ShownIdentifyState::Queued,
-            Some(IdentificationInFlight::Run(state)) => ShownIdentifyState::Run(state),
-            None => match stored_verdict {
-                Some(verdict) => ShownIdentifyState::Stored(verdict),
-                None => ShownIdentifyState::Idle,
-            },
-        };
-    CandidateRuntimeView { identify_state, in_flight }
 }
 
 /// A folder candidate's identification as the table holds it, with the
@@ -210,12 +186,17 @@ impl CandidateRuntimeSnapshot {
     }
 }
 
-/// The identify state one key's pane shows, with what is in flight for it.
+/// The identify state one key's pane shows, with the work running for it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CandidateRuntimeView {
     pub identify_state: ShownIdentifyState,
-    /// What is in flight for the key; `None` while nothing is.
-    pub in_flight: Option<CandidateRuntimeSnapshot>,
+    /// The running import; `None` while none runs.
+    pub import: Option<ImportInFlight>,
+    /// The typed search the person submitted; `None` before one is.
+    pub search: Option<crate::candidate_search::CandidateSearch>,
+    /// The signals the run the pane shows last read; `None` while no run
+    /// shows or extraction has not reported.
+    pub signals: Option<bae_identify::signals::Signals>,
 }
 
 /// The identify state a key's pane shows.
@@ -223,14 +204,27 @@ pub struct CandidateRuntimeView {
 pub enum ShownIdentifyState {
     /// On the identification queue, its run not started.
     Queued,
-    /// The latest state a run published: in flight, or the answer being
-    /// written.
-    Run(PublishedRun),
-    /// Nothing identifies the key, and its current state holds this verdict.
-    Stored(StoredVerdict),
-    /// Nothing identifies the key, and nothing is stored for its current
-    /// files.
-    Idle,
+    /// The state of the run identification does something for the key with
+    /// (or, for a library release's re-identify session, its latest run in
+    /// flight, else its latest answer), else of the verdict stored for the
+    /// key's files, else `Idle`. The state carries no cards: the key's cards
+    /// are their own read.
+    State(ShownState),
+}
+
+/// An identify state a pane draws, without its cards.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShownState {
+    pub view: bae_identify::IdentifyStateView,
+    /// The sample rate the state's signals say rules out a CD.
+    pub not_cd_rate: Option<u32>,
+}
+
+impl ShownState {
+    /// Nothing identifies the key and nothing is stored for its files.
+    pub fn idle() -> Self {
+        Self { view: bae_identify::IdentifyStateView::Idle, not_cd_rate: None }
+    }
 }
 
 /// Where one key's identification stands right now.

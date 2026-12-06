@@ -335,6 +335,8 @@ every_build = [
     "AppHandle.start_candidate_search",
     "AppHandle.start_import",
     "AppHandle.unlink_candidate_release",
+    "CandidateCardsSubscription.cancel",
+    "CandidateCardsSubscription.next",
     "CandidateRuntimeSubscription.cancel",
     "CandidateRuntimeSubscription.next",
     "CatalogApplyStepSubscription.cancel",

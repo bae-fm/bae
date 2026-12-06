@@ -717,16 +717,23 @@ extension PreviewData {
         _ found: NotFoundFolder,
         providers: [BridgeLookupCatalog],
         search: BridgeCandidateSearch? = nil
-    ) -> BridgeCandidateRuntimeSnapshot {
-        BridgeCandidateRuntimeSnapshot(
-            identifyState: .state(
-                state: .notFoundAnywhere(
-                    run: notFoundRun(found, providers: providers)
-                )
+    ) -> CandidateIdentifyRead {
+        CandidateIdentifyRead(
+            runtime: BridgeCandidateRuntimeSnapshot(
+                identifyState: .state(
+                    state: .notFoundAnywhere(
+                        run: notFoundRun(found, providers: providers)
+                    )
+                ),
+                inFlight: search.map {
+                    BridgeCandidateInFlight(
+                        import: nil,
+                        search: $0,
+                        signals: nil
+                    )
+                }
             ),
-            inFlight: search.map {
-                BridgeCandidateInFlight(import: nil, search: $0, signals: nil)
-            }
+            cards: BridgeCandidateCards(groups: [], agreements: [:])
         )
     }
 

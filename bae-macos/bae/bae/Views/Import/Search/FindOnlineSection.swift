@@ -19,7 +19,7 @@ enum FindOnlineSectionGlyph: Equatable {
 
     /// What identification has to say about itself; nothing until core's
     /// runtime read answers.
-    init(identifyState: IdentifyState?) {
+    init(identifyState: IdentifyState?, hasGroups: Bool) {
         switch identifyState {
         case .idle, nil:
             self = .none
@@ -27,8 +27,8 @@ enum FindOnlineSectionGlyph: Equatable {
             self = .queued
         case .triangulating:
             self = .working
-        case .found(_, let groups, _, _, _, _, _):
-            self = groups.isEmpty ? .empty : .none
+        case .found:
+            self = hasGroups ? .none : .empty
         case .notFoundAnywhere:
             self = .empty
         case .manualOnly:

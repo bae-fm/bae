@@ -166,12 +166,16 @@ struct ImportMappingPaneTests {
         )
         #expect(browsing.metadataPresentation == .findOnline)
         #expect(
-            area(runtime: runtime(shown: PreviewData.bridgeDisagreementState))
-                == .groups
+            area(
+                runtime: runtime(shown: PreviewData.bridgeDisagreementState),
+                hasGroups: true
+            ) == .groups
         )
         #expect(
-            area(runtime: runtime(shown: .manualOnly(trackCount: 11, run: nil)))
-                == .noSignals
+            area(
+                runtime: runtime(shown: .manualOnly(trackCount: 11, run: nil)),
+                hasGroups: false
+            ) == .noSignals
         )
 
         // A stored pick settles the identity: the match list gives way to the
@@ -185,13 +189,15 @@ struct ImportMappingPaneTests {
     }
 
     /// The result area a Find online page shows for the identify state
-    /// `runtime` says its pane shows.
+    /// `runtime` says its pane shows, with or without match cards.
     @MainActor
     private func area(
-        runtime: BridgeCandidateRuntimeSnapshot
+        runtime: BridgeCandidateRuntimeSnapshot,
+        hasGroups: Bool
     ) -> FindOnlineResultArea {
         FindOnlineResultArea(
-            identifyState: IdentifyState(shown: runtime.identifyState)
+            identifyState: IdentifyState(shown: runtime.identifyState),
+            hasGroups: hasGroups
         )
     }
 

@@ -18,14 +18,12 @@ mod triage_tests {
     #[test]
     fn an_idle_candidate_crosses_with_its_running_import() {
         let idle = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
-            identify_state: bae_import::ShownIdentifyState::Idle,
-            in_flight: Some(bae_import::CandidateRuntimeSnapshot {
-                identification: None,
-                import: Some(bae_import::ImportInFlight {
-                    step: bae_import::ImportStep::Running(bae_import::ImportPhase::ReadingFiles),
-                }),
-                search: None,
+            identify_state: bae_import::ShownIdentifyState::State(bae_import::ShownState::idle()),
+            import: Some(bae_import::ImportInFlight {
+                step: bae_import::ImportStep::Running(bae_import::ImportPhase::ReadingFiles),
             }),
+            search: None,
+            signals: None,
         });
         assert!(matches!(
             idle.in_flight.and_then(|in_flight| in_flight.import).map(|import| import.step),
@@ -39,17 +37,12 @@ mod triage_tests {
     fn a_queued_candidate_crosses_as_queued() {
         let queued = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
             identify_state: bae_import::ShownIdentifyState::Queued,
-            in_flight: Some(bae_import::CandidateRuntimeSnapshot {
-                identification: Some(bae_import::IdentificationRuntime::Queued(
-                    bae_import::Admission::Automatic,
-                )),
-                import: None,
-                search: None,
-            }),
+            import: None,
+            search: None,
+            signals: None,
         });
         assert!(matches!(queued.identify_state, BridgeShownIdentifyState::Queued));
-        let in_flight = queued.in_flight.expect("a queued candidate has work in flight");
-        assert!(in_flight.import.is_none() && in_flight.search.is_none());
+        assert!(queued.in_flight.is_none(), "a queued candidate runs no import or search");
     }
 }
 

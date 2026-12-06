@@ -14,15 +14,13 @@
 
 use super::match_record::StoredRecord;
 use super::*;
-use crate::tables::album_link_rows::AlbumLinkRow;
 use bae_catalogs::catalog::{Catalog, LookupCatalog};
-use bae_catalogs::records::LookupRef;
 use bae_catalogs::search::MetadataResult;
 use bae_identify::release_group::{
     AlbumHeading, Pressing, PressingSection, ReleaseGroup, ReleaseGroupSource, RowChoice,
     StatedLabelLine, Statement, Statements,
 };
-use bae_identify::{Agreements, AlbumLink, RowAgreements, SharedAlbum, VerdictCards};
+use bae_identify::{Agreements, RowAgreements, VerdictCards};
 use bae_types::pressing::{MediaCount, ReleaseArea};
 use std::str::FromStr;
 
@@ -37,8 +35,8 @@ pub(crate) fn verdict_cards_of_column(json: Option<&str>) -> Result<VerdictCards
 pub(super) struct StoredVerdictCards {
     cards: Vec<StoredCard>,
     narrowed_out_count: u32,
-    /// The offered rows when they are several pressings of one album.
-    shared_album: Option<StoredSharedAlbum>,
+    /// Whether the offered rows are several pressings of one album.
+    offers_shared_album: bool,
     /// What a found verdict decides. The statement returns NULL for every
     /// other kind of verdict, whose decision row declines nothing and picks
     /// nothing.
@@ -72,40 +70,6 @@ impl StoredDecision {
     }
 }
 
-/// The offered rows of one album: each row's lead release in the cards' order,
-/// and the album each catalog files them under.
-#[derive(serde::Deserialize)]
-struct StoredSharedAlbum {
-    leads: Vec<StoredLead>,
-    albums: Vec<AlbumLinkRow>,
-}
-
-/// A row's lead release: the catalog that names it and its key there.
-#[derive(serde::Deserialize)]
-struct StoredLead {
-    catalog: String,
-    key: String,
-}
-
-impl StoredSharedAlbum {
-    fn shared_album(self) -> Result<SharedAlbum, DbError> {
-        let leads = self
-            .leads
-            .into_iter()
-            .map(|lead| Ok(LookupRef::new(super::match_rows::source_of(&lead.catalog)?, lead.key)))
-            .collect::<Result<Vec<_>, DbError>>()?;
-        let albums = self
-            .albums
-            .into_iter()
-            .map(AlbumLinkRow::album)
-            .collect::<Result<Vec<_>, DbError>>()?;
-        let link = AlbumLink::new(albums).ok_or_else(|| {
-            DbError::unreadable("a shared album's albums", "none, or two of one catalog")
-        })?;
-        Ok(SharedAlbum { leads, link })
-    }
-}
-
 /// The cards of a verdict that [`verdict_cards_sql`] answered, with each
 /// row's agreements and notes.
 pub(super) fn verdict_cards_of(json: &str) -> Result<VerdictCards, DbError> {
@@ -118,53 +82,186 @@ impl StoredVerdictCards {
     /// The cards these stored cards hold, with each row's agreements and
     /// notes.
     pub(super) fn cards(self) -> Result<VerdictCards, DbError> {
-        let StoredVerdictCards { cards, narrowed_out_count, shared_album, decision, failure_lines } =
-            self;
-        let mut agreements: Vec<(String, RowAgreements)> = Vec::new();
-        for card in &cards {
-            let rows = card
-                .sections
-                .iter()
-                .flat_map(|section| &section.pressings)
-                .chain(card.sections.iter().flat_map(|section| &section.narrowed_out));
-            for row in rows {
-                let stated = RowAgreements {
-                    fields: row.agreed.agreements(),
-                    notes: row
-                        .notes
-                        .iter()
-                        .map(|note| {
-                            Ok(Statement {
-                                value: note.note.clone(),
-                                catalogs: note
-                                    .catalogs
-                                    .iter()
-                                    .map(|catalog| {
-                                        LookupCatalog::from_str(catalog).map_err(|_unknown| {
-                                            DbError::unreadable("a note's catalog", catalog)
-                                        })
-                                    })
-                                    .collect::<Result<_, DbError>>()?,
-                            })
-                        })
-                        .collect::<Result<_, DbError>>()?,
-                };
-                for record in &row.records {
-                    agreements.push((record.release_id.clone(), stated.clone()));
-                }
-            }
-        }
+        let StoredVerdictCards {
+            cards,
+            narrowed_out_count,
+            offers_shared_album,
+            decision,
+            failure_lines,
+        } = self;
+        let agreements = agreements_of(&cards)?;
         Ok(VerdictCards {
             groups: groups_from(cards)?,
             agreements,
             narrowed_out_count,
-            shared_album: shared_album.map(StoredSharedAlbum::shared_album).transpose()?,
+            offers_shared_album,
             decision: decision.map(StoredDecision::decision).transpose()?,
             failure_lines: failure_lines
                 .map(super::verdict_failure_rows::failure_lines_of)
                 .transpose()?,
         })
     }
+}
+
+/// Each release id of each row of `cards` with the badges and notes its row
+/// states.
+fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, DbError> {
+    let mut agreements: Vec<(String, RowAgreements)> = Vec::new();
+    for card in cards {
+        let rows = card
+            .sections
+            .iter()
+            .flat_map(|section| &section.pressings)
+            .chain(card.sections.iter().flat_map(|section| &section.narrowed_out));
+        for row in rows {
+            let stated = RowAgreements {
+                fields: row.agreed.agreements(),
+                notes: row
+                    .notes
+                    .iter()
+                    .map(|note| {
+                        Ok(Statement {
+                            value: note.note.clone(),
+                            catalogs: note
+                                .catalogs
+                                .iter()
+                                .map(|catalog| {
+                                    LookupCatalog::from_str(catalog).map_err(|_unknown| {
+                                        DbError::unreadable("a note's catalog", catalog)
+                                    })
+                                })
+                                .collect::<Result<_, DbError>>()?,
+                        })
+                    })
+                    .collect::<Result<_, DbError>>()?,
+            };
+            for record in &row.records {
+                agreements.push((record.release_id.clone(), stated.clone()));
+            }
+        }
+    }
+    Ok(agreements)
+}
+
+/// The cards of the match rows of a key's identify state, with each row's
+/// agreements.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CandidateCards {
+    pub groups: Vec<ReleaseGroup>,
+    pub agreements: Vec<(String, RowAgreements)>,
+}
+
+/// The cards the rows of a [`super::identify_state_rows::CandidateCardRows`]
+/// read hold, which list each pressing row in the order the pane draws them:
+/// consecutive rows of one card are its sections, and consecutive rows of one
+/// section are its pressing rows.
+pub(crate) fn candidate_cards_of(
+    rows: Vec<super::identify_state_rows::CandidateCardRowsRow>,
+) -> Result<CandidateCards, DbError> {
+    fn json<T: serde::de::DeserializeOwned>(what: &str, value: &str) -> Result<T, DbError> {
+        serde_json::from_str(value).map_err(|error| DbError::unreadable_json(what, value, error))
+    }
+    let mut cards: Vec<StoredCard> = Vec::new();
+    let mut last: Option<(i64, i64)> = None;
+    for row in rows {
+        let row = row.cards.rows;
+        let place = (row.card_number, row.section_number);
+        let new_card = last.is_none_or(|(card, _)| card != row.card_number);
+        if new_card {
+            cards.push(StoredCard {
+                id: row.card_id.clone(),
+                titles: json("a card's titles", &row.card_titles)?,
+                artists: json("a card's artists", &row.card_artists)?,
+                labels: json("a card's labels", &row.card_labels)?,
+                cover: row
+                    .card_cover
+                    .as_deref()
+                    .map(|cover| json("a card's cover", cover))
+                    .transpose()?,
+                sources: json("a card's sources", &row.card_sources)?,
+                year_min: row.card_year_min,
+                year_max: row.card_year_max,
+                headings: row
+                    .card_headings
+                    .as_deref()
+                    .map(|headings| json("a card's headings", headings))
+                    .transpose()?,
+                sections: Vec::new(),
+            });
+        }
+        let card = cards.last_mut().expect("a card was pushed for the first row");
+        if new_card || last.is_some_and(|(_, section)| section != row.section_number) {
+            card.sections.push(StoredSection { pressings: Vec::new(), narrowed_out: Vec::new() });
+        }
+        last = Some(place);
+        let section = card.sections.last_mut().expect("a section was pushed for the row");
+        let stored: StoredRow = json("a card's pressing row", &row.pressing_row)?;
+        if row.row_kind == "narrowed_out" {
+            section.narrowed_out.push(stored);
+        } else {
+            section.pressings.push(stored);
+        }
+    }
+    let agreements = agreements_of(&cards)?;
+    Ok(CandidateCards { groups: groups_from(cards)?, agreements })
+}
+
+/// What a verdict states beside its cards, as cards that list none: the state
+/// of a key shows its cards through [`candidate_cards_of`] instead.
+pub(crate) fn verdict_facts_of(
+    facts: Option<&super::card_fragments::VerdictFacts>,
+) -> Result<VerdictCards, DbError> {
+    let Some(facts) = facts else {
+        return Ok(VerdictCards::default());
+    };
+    let decision = facts
+        .decision_present
+        .then(|| {
+            StoredDecision {
+                unattended_pick: facts.decision_unattended_pick.clone(),
+                declined: facts.decision_declined.clone(),
+                medium_conflict: facts.decision_medium_conflict.clone(),
+            }
+            .decision()
+        })
+        .transpose()?;
+    let failure_lines = facts
+        .failure_lines
+        .as_deref()
+        .map(|lines| {
+            serde_json::from_str::<super::verdict_failure_rows::StoredFailureLines>(lines)
+                .map_err(|error| {
+                    DbError::unreadable_json("a verdict's failure lines", lines, error)
+                })
+                .and_then(super::verdict_failure_rows::failure_lines_of)
+        })
+        .transpose()?;
+    Ok(VerdictCards {
+        groups: Vec::new(),
+        agreements: Vec::new(),
+        narrowed_out_count: u32::try_from(facts.narrowed_out_count).map_err(|error| {
+            DbError::unreadable("a verdict's narrowed-out count", error.to_string())
+        })?,
+        offers_shared_album: facts.offers_shared_album,
+        decision,
+        failure_lines,
+    })
+}
+
+/// The state and cards that a read of [`super::state_fragments::CurrentState`]
+/// and [`super::card_fragments::VerdictCards`] returned, as the types the pane
+/// and the runtime show them in.
+pub(crate) fn current_state_and_cards_of(
+    state: Option<super::state_fragments::CurrentState>,
+    cards: Option<super::card_fragments::VerdictCards>,
+) -> Result<
+    (Option<super::DbImportCandidateState<bae_identify::signals::PaneSignals>>, VerdictCards),
+    DbError,
+> {
+    Ok((
+        state.map(super::current_state_of).transpose()?,
+        verdict_cards_of_column(cards.and_then(|cards| cards.verdict_cards).as_deref())?,
+    ))
 }
 
 /// One card as [`cards_sql`] answers it.

@@ -277,6 +277,20 @@ impl ImportServiceHandle {
         )
     }
 
+    /// The match cards of the identify state `key`'s pane shows: the first
+    /// value at once, then a value after each write that changes them.
+    /// Closing the library ends it.
+    pub fn subscribe_candidate_cards(
+        &self,
+        key: &crate::CandidateKey,
+    ) -> bae_store::live_query::LiveValues<crate::CandidateCards> {
+        bae_store::live_query::LiveValues::new(
+            self.services.tables.subscribe_candidate_cards(key),
+            self.services.closing.child_token(),
+            self.bugs(),
+        )
+    }
+
     /// One candidate as the pane reads it, once, with its standing among
     /// the candidates.
     #[cfg(any(test, feature = "test-utils"))]

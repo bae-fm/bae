@@ -20,9 +20,7 @@ use super::standing_rows::change_identification_on;
 use super::verdict_rows::{outcome_of, store_outcome};
 use super::verdict_rows::{Outcome, Owner};
 use super::*;
-use crate::candidate_runtime::{
-    IdentificationChange, IdentificationMove, StoredRuntime, StoredVerdict,
-};
+use crate::candidate_runtime::{IdentificationChange, IdentificationMove, StoredRuntime};
 use crate::candidate_search::CandidateSearch;
 use crate::CandidateFiles;
 use crate::IdentifyRunId;
@@ -161,22 +159,8 @@ fn published_of(
     Ok(Some((IdentifyRunId::of_number(number), PublishedRun { outcome, signals, cards })))
 }
 
-/// The verdict stored for a candidate whose current state and cards are
-/// `current` and `cards`.
-fn stored_verdict_of(
-    current: Option<DbImportCandidateState<bae_identify::signals::PaneSignals>>,
-    cards: bae_identify::VerdictCards,
-) -> Option<StoredVerdict> {
-    let not_cd_rate = current
-        .as_ref()
-        .and_then(|state| state.signals.as_ref())
-        .and_then(|signals| signals.origin.not_cd_rate);
-    super::stored_verdict_view(current.as_ref(), cards)
-        .map(|view| StoredVerdict { view, not_cd_rate })
-}
-
 /// The typed search a runtime read returned.
-fn search_of(
+pub(super) fn search_of(
     search: Option<super::search_rows::RuntimeSearch>,
 ) -> Result<Option<CandidateSearch>, DbError> {
     search
@@ -379,31 +363,46 @@ impl ImportTables {
             .await
     }
 
-    /// The identify state `key`'s pane shows and what is in flight for it,
+    /// The identify state `key`'s pane shows and what is running for it,
     /// live: a value as each write of its standing, runs, stored verdict or
     /// search leaves it.
     pub(crate) fn subscribe_candidate_runtime(
         &self,
         key: &CandidateKey,
     ) -> coven::LiveQuery<crate::CandidateRuntimeView, bae_store::DbError> {
-        let reads = coven::Both(
-            RuntimeOfParams { key: key.clone() },
-            super::stored_verdict_read::StoredVerdictParams { key: key.clone() },
-        );
+        self.store
+            .subscribe(super::identify_state_rows::IdentifyStateOfParams { key: key.clone() })
+            .process(|rows| {
+                super::identify_state_rows::runtime_view_of(bae_store::exactly_one::<
+                    super::identify_state_rows::IdentifyStateOfParams,
+                    _,
+                >(rows)?)
+            })
+    }
+
+    /// What is in flight for `key`, live: a value as each write of its
+    /// standing, runs or search leaves it.
+    #[cfg(test)]
+    pub(crate) fn subscribe_candidate_runtime_snapshot(
+        &self,
+        key: &CandidateKey,
+    ) -> coven::LiveQuery<Option<crate::CandidateRuntimeSnapshot>, bae_store::DbError> {
         let key = key.clone();
-        self.store.subscribe(reads).process(move |(runtime, verdict)| {
-            let stored = runtime_in(bae_store::exactly_one::<RuntimeOfParams, _>(runtime)?)?;
-            let verdict = bae_store::exactly_one::<
-                super::stored_verdict_read::StoredVerdictParams,
-                _,
-            >(verdict)?;
-            let (current, cards) = super::stored_verdict_read::current_state_and_cards_of(
-                verdict.state,
-                verdict.cards,
-            )?;
-            let stored_verdict = stored_verdict_of(current, cards);
-            Ok(crate::candidate_runtime::compose_view(&key, &stored, stored_verdict))
+        self.store.subscribe(RuntimeOfParams { key: key.clone() }).process(move |rows| {
+            let stored = runtime_in(bae_store::exactly_one::<RuntimeOfParams, _>(rows)?)?;
+            Ok(crate::candidate_runtime::compose(&key, &stored))
         })
+    }
+
+    /// The match cards of the identify state `key`'s pane shows, live: a
+    /// value as each write of its standing, runs or verdict leaves them.
+    pub(crate) fn subscribe_candidate_cards(
+        &self,
+        key: &CandidateKey,
+    ) -> coven::LiveQuery<crate::CandidateCards, bae_store::DbError> {
+        self.store
+            .subscribe(super::identify_state_rows::CandidateCardRowsParams { key: key.clone() })
+            .process(|rows| super::cards_read::candidate_cards_of(rows))
     }
 
     /// Start `run` from `key`'s wait for `files`, with `state` as the first

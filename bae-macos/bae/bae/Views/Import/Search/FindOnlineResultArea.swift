@@ -32,7 +32,8 @@ enum FindOnlineResultArea: Equatable {
     /// what identification is doing: the area draws nothing.
     case unread
 
-    init(identifyState: IdentifyState?) {
+    /// `hasGroups` is whether the key's cards hold any card.
+    init(identifyState: IdentifyState?, hasGroups: Bool) {
         switch identifyState {
         case nil:
             self = .unread
@@ -42,18 +43,18 @@ enum FindOnlineResultArea: Equatable {
             self = .queued
         case .triangulating:
             self = .identifying
-        case .found(_, let groups, _, _, _, _, _):
-            self = groups.isEmpty ? .nothingFound : .groups
+        case .found:
+            self = hasGroups ? .groups : .nothingFound
         case .notFoundAnywhere:
             self = .nothingFound
         case .manualOnly(_, let run):
             self = run == nil ? .noSignals : .awaitingCatalog
         case .error(let failure):
             self = .error(failure)
-        case .failed(_, _, let groups, _, _, _):
+        case .failed:
             // One source failing leaves the other's matches standing: show
             // them, with the failure named under the list.
-            self = groups.isEmpty ? .failureLines : .groups
+            self = hasGroups ? .groups : .failureLines
         }
     }
 }

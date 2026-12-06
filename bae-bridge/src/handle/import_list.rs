@@ -37,6 +37,18 @@ impl AppHandle {
         crate::screens::catalog_apply(self.services.clone(), self.runtime.clone())
     }
 
+    /// The match cards of the identify state one candidate's pane shows, now
+    /// and as they change.
+    pub fn subscribe_candidate_cards(
+        &self,
+        candidate_key: Vec<u8>,
+    ) -> std::sync::Arc<crate::CandidateCardsSubscription> {
+        crate::screens::candidate_cards(
+            self.services.subscribe_candidate_cards(&candidate_key.into()),
+            self.runtime.clone(),
+        )
+    }
+
     /// What one candidate has in flight — a run's identify state and the
     /// signals it last read, a running import's step, its typed search — now
     /// and as it changes; `None` while nothing is.

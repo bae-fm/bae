@@ -58,7 +58,7 @@ enum ImportMappingPreview {
         candidate: Candidate,
         importDestination: Binding<BridgeImportDestination>,
         libraryStatus: BridgeLibraryStatus? = nil,
-        runtime: BridgeCandidateRuntimeSnapshot? = nil
+        read: CandidateIdentifyRead? = nil
     ) -> some View {
         let store = ImportStore()
         store.selectedCandidates[candidate.key] = candidate
@@ -95,8 +95,8 @@ enum ImportMappingPreview {
         .environment(Importer.stub())
         // The pane's leaves read what is in flight by the candidate's key.
         .environment(
-            \.heldCandidateRuntimes,
-            runtime.map { [candidate.key: $0] } ?? [:]
+            \.heldCandidateIdentify,
+            read.map { [candidate.key: $0] } ?? [:]
         )
     }
 }

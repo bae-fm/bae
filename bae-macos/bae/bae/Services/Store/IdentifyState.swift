@@ -12,14 +12,15 @@ import Foundation
 /// to lay out: a folder with no Disc ID, no barcode source and no catalog
 /// number, or a verdict stood back up from the store.
 ///
-/// A state's `groups` are every card its answers make. The rows agreement left
-/// out — real answers a lookup returned that the intersection discarded, and
-/// the ones the folder's own text says nothing about — sit on their album's
-/// card as its sections' `narrowedOut`, offered behind a disclosure rather
-/// than dropped; a card all of whose rows were left out comes after every
-/// card that offers one. `narrowedOutCount` is how many rows are behind the
-/// disclosure, on every card — pressings, not cards: two sources' records of
-/// one pressing are one release to pick.
+/// The cards a state's answers make are their own read of the same key
+/// (`BridgeCandidateCards`). The rows agreement left out — real answers a
+/// lookup returned that the intersection discarded, and the ones the folder's
+/// own text says nothing about — sit on their album's card as its sections'
+/// `narrowedOut`, offered behind a disclosure rather than dropped; a card all
+/// of whose rows were left out comes after every card that offers one.
+/// `narrowedOutCount` is how many rows are behind the disclosure, on every
+/// card — pressings, not cards: two sources' records of one pressing are one
+/// release to pick.
 enum IdentifyState: Equatable {
     case idle
     /// On the identification queue, its run not started. Only a run in
@@ -31,21 +32,14 @@ enum IdentifyState: Equatable {
     /// The pipeline transitions to a terminal state once every step settles.
     case triangulating(
         run: BridgeIdentifyRun,
-        groups: [ReleaseGroup],
-        agreements: [String: BridgeAgreements],
         narrowedOutCount: UInt32,
     )
-    /// The matches as group cards, ranked — most agreed with first, rendered
-    /// in the order they arrive. Usually one card; signals that named
+    /// The matches, as the key's cards. Usually one card; signals that named
     /// different releases give several, which is the same list of things to
     /// pick from either way.
     case found(
         run: BridgeIdentifyRun?,
-        groups: [ReleaseGroup],
         trackCount: UInt32,
-        /// What the candidate's own text agrees with about each pressing,
-        /// keyed by release id — the per-row badges, and what ordered the rows.
-        agreements: [String: BridgeAgreements],
         narrowedOutCount: UInt32,
         /// The check against the folder the found release failed: why
         /// nothing was picked.
@@ -65,16 +59,14 @@ enum IdentifyState: Equatable {
     case error(failure: BridgeInternalFailure)
     /// A lookup failed, with whatever the surviving evidence still found: one
     /// provider failing leaves the other's matches standing, live or resumed
-    /// from the stored verdict. `groups` is empty when nothing that answered
-    /// returned anything. `failureLines` are the failures no cell of `run`
+    /// from the stored verdict. The key's cards are empty when nothing that
+    /// answered returned anything. `failureLines` are the failures no cell of `run`
     /// shows, in the blocks of lines core chose for a page with no offered
     /// releases and for a list of offered releases. The cell shows its own
     /// failure beside its retry button.
     case failed(
         run: BridgeIdentifyRun?,
         failureLines: BridgeFailureLines?,
-        groups: [ReleaseGroup],
-        agreements: [String: BridgeAgreements],
         narrowedOutCount: UInt32,
         offersSharedAlbum: Bool,
     )
@@ -83,32 +75,18 @@ enum IdentifyState: Equatable {
     init(bridge: BridgeIdentifyState) {
         switch bridge {
         case .idle: self = .idle
-        case .triangulating(
-            let run,
-            let groups,
-            let agreements,
-            let narrowedOutCount
-        ):
-            self = .triangulating(
-                run: run,
-                groups: groups.map(ReleaseGroup.init(bridge:)),
-                agreements: agreements,
-                narrowedOutCount: narrowedOutCount,
-            )
+        case .triangulating(let run, let narrowedOutCount):
+            self = .triangulating(run: run, narrowedOutCount: narrowedOutCount)
         case .found(
             let run,
-            let groups,
             let trackCount,
-            let agreements,
             let narrowedOutCount,
             let folderCheck,
             let offersSharedAlbum
         ):
             self = .found(
                 run: run,
-                groups: groups.map(ReleaseGroup.init(bridge:)),
                 trackCount: trackCount,
-                agreements: agreements,
                 narrowedOutCount: narrowedOutCount,
                 folderCheck: folderCheck,
                 offersSharedAlbum: offersSharedAlbum,
@@ -120,16 +98,12 @@ enum IdentifyState: Equatable {
         case .failed(
             let run,
             let failureLines,
-            let groups,
-            let agreements,
             let narrowedOutCount,
             let offersSharedAlbum
         ):
             self = .failed(
                 run: run,
                 failureLines: failureLines,
-                groups: groups.map(ReleaseGroup.init(bridge:)),
-                agreements: agreements,
                 narrowedOutCount: narrowedOutCount,
                 offersSharedAlbum: offersSharedAlbum,
             )
@@ -140,9 +114,9 @@ enum IdentifyState: Equatable {
     /// the pane's disclosure counts.
     var narrowedOutCount: UInt32 {
         switch self {
-        case .found(_, _, _, _, let count, _, _): count
-        case .failed(_, _, _, _, let count, _): count
-        case .triangulating(_, _, _, let count): count
+        case .found(_, _, let count, _, _): count
+        case .failed(_, _, let count, _): count
+        case .triangulating(_, let count): count
         case .idle, .queued, .notFoundAnywhere, .manualOnly, .error: 0
         }
     }
@@ -151,7 +125,7 @@ enum IdentifyState: Equatable {
     /// why nothing was picked.
     var folderCheck: BridgeFolderCheck? {
         switch self {
-        case .found(_, _, _, _, _, let folderCheck, _): folderCheck
+        case .found(_, _, _, let folderCheck, _): folderCheck
         case .idle, .queued, .triangulating, .notFoundAnywhere, .manualOnly,
             .failed, .error:
             nil
@@ -162,8 +136,8 @@ enum IdentifyState: Equatable {
     /// the folder can be linked to with its pressing unknown.
     var offersSharedAlbum: Bool {
         switch self {
-        case .found(_, _, _, _, _, _, let offers): offers
-        case .failed(_, _, _, _, _, let offers): offers
+        case .found(_, _, _, _, let offers): offers
+        case .failed(_, _, _, let offers): offers
         case .idle, .queued, .triangulating, .notFoundAnywhere, .manualOnly,
             .error:
             false
@@ -173,11 +147,11 @@ enum IdentifyState: Equatable {
     /// The run as its ledger, while there is one to lay out.
     var run: BridgeIdentifyRun? {
         switch self {
-        case .triangulating(let run, _, _, _): run
-        case .found(let run, _, _, _, _, _, _): run
+        case .triangulating(let run, _): run
+        case .found(let run, _, _, _, _): run
         case .notFoundAnywhere(let run): run
         case .manualOnly(_, let run): run
-        case .failed(let run, _, _, _, _, _): run
+        case .failed(let run, _, _, _): run
         case .idle, .queued, .error: nil
         }
     }

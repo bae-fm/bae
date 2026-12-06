@@ -37,6 +37,8 @@ private struct ImportOperations: Sendable {
     let subscribeCandidateRuntime:
         @Sendable (Data) -> CandidateRuntimeSubscription?
     /// `nil` where no bridge is behind the importer: a shot or a test.
+    let subscribeCandidateCards: @Sendable (Data) -> CandidateCardsSubscription?
+    /// `nil` where no bridge is behind the importer: a shot or a test.
     let folderImages: @Sendable () -> FolderImagesQuery?
     let coverGallery:
         @Sendable () -> KeyedDetailQuery<
@@ -164,6 +166,9 @@ extension ImportOperations {
             },
             subscribeCandidateRuntime: {
                 handle.subscribeCandidateRuntime(candidateKey: $0)
+            },
+            subscribeCandidateCards: {
+                handle.subscribeCandidateCards(candidateKey: $0)
             },
             folderImages: {
                 FolderImagesQuery(handle.subscribeFolderImages())
@@ -341,6 +346,10 @@ final class Importer: Sendable, Observable {
             @escaping @Sendable (Data) -> CandidateRuntimeSubscription? = {
                 _ in nil
             },
+        subscribeCandidateCards:
+            @escaping @Sendable (Data) -> CandidateCardsSubscription? = {
+                _ in nil
+            },
         folderImages: @escaping @Sendable () -> FolderImagesQuery? = { nil },
         coverGallery:
             @escaping @Sendable () -> KeyedDetailQuery<
@@ -430,6 +439,7 @@ final class Importer: Sendable, Observable {
             startCandidateSearch: startCandidateSearch,
             retryCandidateSearch: retryCandidateSearch,
             subscribeCandidateRuntime: subscribeCandidateRuntime,
+            subscribeCandidateCards: subscribeCandidateCards,
             folderImages: folderImages,
             coverGallery: coverGallery,
             editCandidateLookupChoices: editCandidateLookupChoices,
@@ -781,5 +791,11 @@ extension Importer {
     func subscribeCandidateRuntime(_ key: Data) -> CandidateRuntimeSubscription?
     {
         operations.subscribeCandidateRuntime(key)
+    }
+
+    /// The match cards of the identify state one candidate's pane shows, for
+    /// a screen to pull; `nil` where no bridge is behind the importer.
+    func subscribeCandidateCards(_ key: Data) -> CandidateCardsSubscription? {
+        operations.subscribeCandidateCards(key)
     }
 }

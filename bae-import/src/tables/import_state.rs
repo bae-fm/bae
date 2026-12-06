@@ -56,6 +56,7 @@ mod draft_values;
 pub(super) mod failure_rows;
 pub mod file_decision_rows;
 pub(crate) mod fragments;
+mod identify_state_rows;
 mod import_commit;
 mod layout;
 mod ledger_rows;
@@ -77,7 +78,6 @@ mod shared_album_rows;
 mod signal_rows;
 mod standing_rows;
 pub(crate) mod state_fragments;
-mod stored_verdict_read;
 #[cfg(any(test, feature = "test-utils"))]
 pub(crate) mod test_reads;
 mod verdict_failure_rows;
@@ -85,7 +85,8 @@ mod verdict_layout;
 mod verdict_rows;
 
 pub(super) use candidate_rows::{CandidateRows, OneCandidate};
-use cards_read::verdict_cards_of_column;
+pub use cards_read::CandidateCards;
+pub(crate) use cards_read::{current_state_and_cards_of, verdict_cards_of_column};
 pub(super) use claim_rows::{
     claimed_records_of_json, store_claims_of_albums_on, store_claims_of_releases_on,
 };
@@ -126,7 +127,6 @@ pub(crate) use standing_rows::ImportClaim;
 #[cfg(test)]
 pub(crate) use standing_rows::StandingColumn;
 pub(crate) use standing_rows::{load_standing_on, standing_of};
-pub(crate) use stored_verdict_read::current_state_and_cards_of;
 pub(crate) use verdict_rows::folder_check_of;
 pub use verdict_rows::{DbCandidateIdentifyResult, NewImportCandidateVerdict, VerdictPick};
 // The source releases' tests store a run's releases as a release run does.

@@ -57,7 +57,10 @@ struct FindOnlineAutomaticSection: View {
     private var configStore
 
     private var area: FindOnlineResultArea {
-        FindOnlineResultArea(identifyState: state.identifyState)
+        FindOnlineResultArea(
+            identifyState: state.identifyState,
+            hasGroups: !state.identifiedGroups.isEmpty
+        )
     }
 
     var body: some View {

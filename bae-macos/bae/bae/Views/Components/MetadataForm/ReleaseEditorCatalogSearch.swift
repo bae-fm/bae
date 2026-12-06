@@ -23,7 +23,7 @@ struct ReleaseEditorCatalogSearch: View {
 
     var body: some View {
         if let candidate = importStore.reIdentifyCandidates[searchKey] {
-            CandidateRuntimeReader(key: searchKey) { runtime in
+            CandidateRuntimeReader(key: searchKey) { read in
                 ImportSearchFlow.buildSearchPane(
                     services: ImportSearchFlow.ImportServices(
                         importer: importer,
@@ -32,7 +32,8 @@ struct ReleaseEditorCatalogSearch: View {
                     input: ImportSearchFlow.SearchPaneInput(
                         candidate: candidate,
                         key: searchKey,
-                        runtime: runtime,
+                        runtime: read?.runtime,
+                        cards: read?.cards,
                         openSection: section,
                         onOpenSection: onOpenSection,
                         // A library release has no folder draft to keep.

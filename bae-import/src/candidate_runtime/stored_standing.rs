@@ -45,15 +45,6 @@ pub(crate) struct StoredRuntime {
     pub(crate) search: Option<crate::candidate_search::CandidateSearch>,
 }
 
-/// A key's stored verdict as its pane shows it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct StoredVerdict {
-    /// The identify state that bae builds from the stored verdict.
-    pub view: bae_identify::IdentifyStateView,
-    /// The sample rate the key's stored signals say rules out a CD.
-    pub not_cd_rate: Option<u32>,
-}
-
 /// An identification of the files it names.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct StoredIdentification {

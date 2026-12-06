@@ -1,9 +1,13 @@
 //! The cards of one list of releases, as the verdict's cards, the typed search
-//! and the ledger's cells show them. Each statement that spreads the fragment
+//! and the ledger's cells show them. Each statement that spreads a fragment
 //! hands it the list's releases, their records and the list's id.
+//!
+//! [`CardRows`] lays the list out as one row for each pressing row, in the
+//! order the pane draws them. [`Cards`] wraps those rows as one nested JSON
+//! document, for the reads that carry the cards inside a value of their own.
 
 coven::fragment!(
-    Cards with
+    CardRows with
         members(ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
             section INTEGER, row_order INTEGER, kind TEXT, source TEXT, release_id TEXT,
             a_disc_id INTEGER, a_barcode INTEGER, a_catalog INTEGER, a_label INTEGER,
@@ -12,18 +16,29 @@ coven::fragment!(
         records(ord INTEGER, record TEXT),
         card_list(list INTEGER)
     {
-        cards: Option<String>
+        card_number: i64,
+        card_order: i64,
+        card_id: String,
+        card_titles: String,
+        card_artists: String,
+        card_labels: String,
+        card_cover: Option<String>,
+        card_sources: String,
+        card_headings: Option<String>,
+        card_year_min: Option<i32>,
+        card_year_max: Option<i32>,
+        section_number: i64,
+        row_kind: String,
+        row_order: i64,
+        pressing_row: String
     },
     r#"
-    SELECT (
-                    WITH pressings AS (
+    WITH pressings AS (
                         SELECT r.card, r.pressing, r.kind, MIN(r.section) AS section,
                             MIN(r.row_order) AS row_order, MAX(r.chosen) AS chosen,
                             MAX(r.pick_being_read) AS pick_being_read,
                             json_group_array(json(rc.record) ORDER BY r.record_order) AS
-                            records, MAX(json_object('catalog', r.source, 'key',
-                            r.release_id)) FILTER (WHERE r.record_order = 0) AS lead,
-                            MAX(EXISTS(
+                            records, MAX(EXISTS(
                         SELECT 1
                         FROM @bae_records::records::spread_fragments::HeldPressing AS held
                         WHERE held.catalog = r.source AND held.key = r.release_id
@@ -71,49 +86,81 @@ coven::fragment!(
                     FROM pressings AS p
                     LEFT JOIN notes AS n ON n.card = p.card AND n.pressing = p.pressing AND
                         n.kind = p.kind
-                    ), secj AS (
-                    SELECT r.card, r.section, json_object('pressings',
-                        json((json_group_array(json(r.row) ORDER BY r.row_order) FILTER
-                        (WHERE r.kind <> 'narrowed_out'))), 'narrowed_out',
-                        json((json_group_array(json(r.row) ORDER BY r.row_order) FILTER
-                        (WHERE r.kind = 'narrowed_out')))) AS section_json,
-                        json_group_array(json(r.lead) ORDER BY r.row_order) FILTER (WHERE
-                        r.kind <> 'narrowed_out') AS leads
-                    FROM rowj AS r
-                    GROUP BY r.card, r.section
-                    ), card_secs AS (
-                    SELECT s.card, json_group_array(json(s.section_json) ORDER BY s.section)
-                        AS sections, json_group_array(json(s.leads) ORDER BY s.section) AS
-                        leads
-                    FROM secj AS s
-                    GROUP BY s.card
-                    ) SELECT json_group_array(json_object('id', c.id, 'titles', json((
+                    )
+    SELECT c.card AS card_number, c.card_order AS card_order, c.id AS card_id, json((
                     SELECT json_group_array(t.text ORDER BY t.ordinal)
                     FROM import_candidate_card_text AS t
                         WHERE t.list =(SELECT card_list.list FROM card_list) AND t.card = c.card AND t.kind = 'title'
-                    )), 'artists', json((
+                    )) AS card_titles, json((
                     SELECT json_group_array(t.text ORDER BY t.ordinal)
                     FROM import_candidate_card_text AS t
                         WHERE t.list =(SELECT card_list.list FROM card_list) AND t.card = c.card AND t.kind = 'artist'
-                    )), 'labels', json((
+                    )) AS card_artists, json((
                     SELECT json_group_array(t.text ORDER BY t.ordinal)
                     FROM import_candidate_card_text AS t
                         WHERE t.list =(SELECT card_list.list FROM card_list) AND t.card = c.card AND t.kind = 'label'
-                    )), 'cover', json((
-                    SELECT json(rc.record)
+                    )) AS card_labels, (
+                    SELECT rc.record
                         FROM records AS rc
                     WHERE rc.ord = c.cover_ord
-                    )), 'leads', json((
-                    SELECT json_group_array(json(lead.value))
-                    FROM json_each(cs.leads) AS sec, json_each(sec.value) AS lead
-                )), 'sources', json(c.sources), 'headings', json(c.headings), 'year_min',
-                    c.year_min, 'year_max', c.year_max, 'sections', json(cs.sections)) ORDER
-                    BY c.card_order)
-                    FROM (
+                    ) AS card_cover, json(c.sources) AS card_sources, json(c.headings) AS card_headings,
+                    c.year_min AS card_year_min, c.year_max AS card_year_max,
+                    r.section AS section_number, r.kind AS row_kind, r.row_order AS row_order,
+                    json(r.row) AS pressing_row
+    FROM (
                     SELECT t.*
                     FROM import_candidate_card AS t
                         WHERE t.list =(SELECT card_list.list FROM card_list)
                 ) AS c
-                JOIN card_secs AS cs ON cs.card = c.card
-            ) AS cards
+    JOIN rowj AS r ON r.card = c.card
+    ORDER BY c.card_order, r.section, r.kind = 'narrowed_out', r.row_order
+"#);
+
+coven::fragment!(
+    Cards with
+        members(ord INTEGER, card INTEGER, pressing INTEGER, record_order INTEGER,
+            section INTEGER, row_order INTEGER, kind TEXT, source TEXT, release_id TEXT,
+            a_disc_id INTEGER, a_barcode INTEGER, a_catalog INTEGER, a_label INTEGER,
+            a_year INTEGER, a_country INTEGER, a_title INTEGER, a_person INTEGER,
+            named_note TEXT, chosen INTEGER, pick_being_read INTEGER),
+        records(ord INTEGER, record TEXT),
+        card_list(list INTEGER)
+    {
+        cards: Option<String>
+    },
+    r#"
+    WITH laid AS (
+        SELECT rows.*
+        FROM @crate::tables::import_state::cards_fragment::CardRows(
+            members: (SELECT * FROM members), records: (SELECT * FROM records),
+            card_list: (SELECT * FROM card_list)) AS rows
+    ), sections AS (
+        SELECT laid.card_number, laid.section_number, json_object('pressings',
+            json(json_group_array(json(laid.pressing_row) ORDER BY laid.row_order) FILTER
+            (WHERE laid.row_kind <> 'narrowed_out')), 'narrowed_out',
+            json(json_group_array(json(laid.pressing_row) ORDER BY laid.row_order) FILTER
+            (WHERE laid.row_kind = 'narrowed_out'))) AS section_json
+        FROM laid
+        GROUP BY laid.card_number, laid.section_number
+    ), cards AS (
+        SELECT laid.card_number, MIN(laid.card_order) AS card_order, MIN(laid.card_id) AS id,
+            MIN(laid.card_titles) AS titles, MIN(laid.card_artists) AS artists,
+            MIN(laid.card_labels) AS labels, MIN(laid.card_cover) AS cover,
+            MIN(laid.card_sources) AS sources, MIN(laid.card_headings) AS headings,
+            MIN(laid.card_year_min) AS year_min, MIN(laid.card_year_max) AS year_max, (
+                SELECT json_group_array(json(sections.section_json)
+                    ORDER BY sections.section_number)
+                FROM sections
+                WHERE sections.card_number = laid.card_number) AS sections
+        FROM laid
+        GROUP BY laid.card_number
+    )
+    SELECT (
+        SELECT json_group_array(json_object('id', cards.id, 'titles', json(cards.titles),
+            'artists', json(cards.artists), 'labels', json(cards.labels), 'cover',
+            json(cards.cover), 'sources', json(cards.sources), 'headings',
+            json(cards.headings), 'year_min', cards.year_min, 'year_max', cards.year_max,
+            'sections', json(cards.sections)) ORDER BY cards.card_order)
+        FROM cards
+    ) AS cards
 "#);

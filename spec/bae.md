@@ -2055,9 +2055,15 @@ the fragment that reads its own rows, and no read names a table another domain
 owns.
 Every other read of a candidate's current state, its verdict's cards and its
 matches spreads the same fragments, each handed the owners whose rows it reads,
-a candidate's content hash or an identify run: the candidate's runtime reads its
-stored verdict and the run it shows from them, with the run's signals and its
-typed search, and the candidate's preparation reads its state from them.
+a candidate's content hash or an identify run: the candidate's identify state is
+one statement that chooses whose verdict the pane shows (the queue's, the run
+the candidate's standing names while it runs, the stored verdict, or none) and
+reads that verdict's state, the run's signals and the typed search from the
+fragments, and the candidate's match cards are a statement of their own at the
+same key that returns one row per pressing row, ordered by card, section and
+row, which Rust groups into cards and sections. The pane draws the state and
+the cards once both have answered for the key. The candidate's preparation reads
+its state from the same fragments.
 The candidate's preparation is one composed statement, given the candidate's
 content hash: its state, the release this device imported from its files, its
 draft from the same draft fragment, its cover with the bytes fetched for it and

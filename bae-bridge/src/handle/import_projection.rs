@@ -136,49 +136,34 @@ impl crate::types::BridgeInvalidCandidateFiles {
 
 impl crate::types::BridgeCandidateRuntimeSnapshot {
     pub(crate) fn from_core(view: bae_import::CandidateRuntimeView) -> Self {
-        let bae_import::CandidateRuntimeView { identify_state, in_flight: runtime } = view;
-        Self {
-            identify_state: crate::types::BridgeShownIdentifyState::from_core(identify_state),
-            in_flight: runtime.map(crate::types::BridgeCandidateInFlight::from_core),
-        }
-    }
-}
-
-impl crate::types::BridgeCandidateInFlight {
-    fn from_core(runtime: bae_import::CandidateRuntimeSnapshot) -> Self {
+        let bae_import::CandidateRuntimeView { identify_state, import, search, signals } = view;
         // A failed write, and whether an Import was asked of the answer,
         // reach the UI through the row's live state.
-        let signals = match runtime.identification_in_flight() {
-            Some(bae_import::IdentificationInFlight::Run(published)) => published
-                .signals
-                .map(|signals| crate::types::BridgeSignals::from_core(signals.pane.text)),
-            Some(bae_import::IdentificationInFlight::Queued) | None => None,
-        };
-        // The pane reads what identification is doing from the shown
-        // identify state.
-        let bae_import::CandidateRuntimeSnapshot { identification: _, import, search } = runtime;
+        let in_flight = (import.is_some() || search.is_some() || signals.is_some()).then(|| {
+            crate::types::BridgeCandidateInFlight {
+                import: import.map(crate::types::BridgeImportInFlight::from_core),
+                search: search.map(crate::types::BridgeCandidateSearch::from_core),
+                signals: signals
+                    .map(|signals| crate::types::BridgeSignals::from_core(signals.pane.text)),
+            }
+        });
         Self {
-            import: import.map(crate::types::BridgeImportInFlight::from_core),
-            search: search.map(crate::types::BridgeCandidateSearch::from_core),
-            signals,
+            identify_state: crate::types::BridgeShownIdentifyState::from_core(identify_state),
+            in_flight,
         }
     }
 }
 
 impl crate::types::BridgeShownIdentifyState {
     fn from_core(state: bae_import::ShownIdentifyState) -> Self {
-        let state = match state {
-            bae_import::ShownIdentifyState::Queued => return Self::Queued,
-            bae_import::ShownIdentifyState::Run(published) => {
-                crate::types::BridgeIdentifyState::from_published(published)
+        match state {
+            bae_import::ShownIdentifyState::Queued => Self::Queued,
+            bae_import::ShownIdentifyState::State(bae_import::ShownState { view, not_cd_rate }) => {
+                Self::State {
+                    state: crate::types::BridgeIdentifyState::from_view(view, not_cd_rate),
+                }
             }
-            bae_import::ShownIdentifyState::Stored(bae_import::StoredVerdict {
-                view,
-                not_cd_rate,
-            }) => crate::types::BridgeIdentifyState::from_view(view, not_cd_rate),
-            bae_import::ShownIdentifyState::Idle => crate::types::BridgeIdentifyState::Idle,
-        };
-        Self::State { state }
+        }
     }
 }
 
