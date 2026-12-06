@@ -415,7 +415,6 @@ extension PreviewData {
                         needsYou: nil
                     ),
                 importStatus: importStatus,
-                signals: nil,
                 stage: .drafting(
                     failure: failure,
                     paneFailure: nil,

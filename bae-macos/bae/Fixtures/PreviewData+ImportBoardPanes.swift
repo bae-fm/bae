@@ -142,7 +142,6 @@ extension PreviewData {
                 placement: .done,
                 live: BridgeCandidateLiveState(actions: [.revealFolder]),
                 importStatus: .complete(release: release),
-                signals: nil,
                 stage: .imported(release: release)
             ),
             draft: CandidateDraft(

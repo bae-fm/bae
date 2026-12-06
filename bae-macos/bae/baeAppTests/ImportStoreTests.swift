@@ -100,7 +100,6 @@ private func reads(
                 needsYou: nil
             ),
             importStatus: nil,
-            signals: nil,
             stage: .drafting(
                 failure: nil,
                 paneFailure: nil,

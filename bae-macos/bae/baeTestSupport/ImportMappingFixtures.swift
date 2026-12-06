@@ -399,7 +399,6 @@ extension MappingFixtures {
                 needsYou: nil
             ),
             importStatus: nil,
-            signals: nil,
             stage: .drafting(
                 failure: failure,
                 paneFailure: nil,
