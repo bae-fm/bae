@@ -53,12 +53,6 @@ impl PlaybackPositionsWatch {
         self.0.borrow_and_update().clone()
     }
 
-    /// Wait until the positions differ from the ones last seen; an error
-    /// once playback has stopped running.
-    pub async fn changed(&mut self) -> Result<(), watch::error::RecvError> {
-        self.0.changed().await
-    }
-
     /// Whether the positions changed since they were last seen; an error
     /// once playback has stopped running.
     #[cfg(test)]

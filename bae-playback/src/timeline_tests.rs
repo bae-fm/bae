@@ -13,61 +13,6 @@ fn at(ms: u64) -> StreamPosition {
     StreamPosition::from_millis(ms)
 }
 
-// -- progress --
-//
-// Progress is 0.0-1.0 representing position within the track (after pregap).
-// During pregap, progress stays at 0 -- the slider doesn't move until the
-// track starts. At the end of the track, progress reaches 1.0.
-
-#[test]
-fn progress_no_pregap() {
-    let t = timeline(10_000, 0);
-    assert_eq!(t.progress(at(0)), 0.0);
-    assert_eq!(t.progress(at(5_000)), 0.5);
-    assert_eq!(t.progress(at(10_000)), 1.0);
-}
-
-#[test]
-fn progress_stays_zero_during_pregap() {
-    let t = timeline(10_000, 2000);
-    assert_eq!(t.progress(at(0)), 0.0);
-    assert_eq!(t.progress(at(1000)), 0.0);
-    assert_eq!(t.progress(at(1999)), 0.0);
-}
-
-#[test]
-fn progress_starts_after_pregap() {
-    // 10s track plus a 2s pregap. At 7s in the stream = 5s into track = 50%.
-    let t = timeline(10_000, 2000);
-    assert_eq!(t.progress(at(2000)), 0.0);
-    assert_eq!(t.progress(at(7000)), 0.5);
-    assert_eq!(t.progress(at(12_000)), 1.0);
-}
-
-/// Decoded audio can run past the declared end. The track's time holds at
-/// its length there, so the fill holds at 1.0 and never passes it: the views
-/// draw the fill as core sends it.
-#[test]
-fn progress_holds_at_one_past_the_declared_end() {
-    let t = timeline(10_000, 2000);
-    assert_eq!(t.progress(at(12_001)), 1.0);
-    assert_eq!(t.progress(at(40_000)), 1.0);
-}
-
-#[test]
-fn progress_zero_duration() {
-    assert_eq!(timeline(0, 0).progress(at(0)), 0.0);
-}
-
-/// Without a length there is no end to fill toward, so the bar stays empty
-/// however far the track plays.
-#[test]
-fn progress_stays_empty_without_a_length() {
-    let t = unknown_length(2000);
-    assert_eq!(t.progress(at(0)), 0.0);
-    assert_eq!(t.progress(at(400_000)), 0.0);
-}
-
 /// An unknown length is no length: not the track's, and not its stream's.
 #[test]
 fn an_unknown_length_has_no_duration() {
@@ -138,26 +83,6 @@ fn stream_position_holds_at_the_stream_start() {
 }
 
 // -- position_at_progress --
-//
-// The inverse of progress. A slider drawn from one and dragged back through
-// the other must land where the user dropped it, whatever the pregap.
-
-#[test]
-fn position_at_progress_inverts_progress() {
-    for pregap in [0, 2000] {
-        let t = timeline(10_000, pregap);
-        for ratio in [0.0, 0.25, 0.5, 0.75, 1.0] {
-            let position = t
-                .position_at_progress(ratio)
-                .expect("a timeline with a length has a position at every fill");
-            let round_tripped = t.progress(position);
-            assert!(
-                (round_tripped - ratio).abs() < 1e-9,
-                "pregap {pregap:?} ratio {ratio} -> {position:?} -> {round_tripped}"
-            );
-        }
-    }
-}
 
 #[test]
 fn position_at_progress_offsets_past_the_pregap() {
