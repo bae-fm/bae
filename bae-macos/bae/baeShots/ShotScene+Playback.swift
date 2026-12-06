@@ -84,7 +84,10 @@ extension ShotScene {
                     playbackStore: playbackStore,
                     images: images,
                     size: CGSize(width: 1200, height: 760),
-                    window: AnyView(MacMainWindowContainer().environment(queue))
+                    window: AnyView(
+                        MacMainWindowContainer()
+                            .layerEnvironment { $0.environment(queue) }
+                    )
                 ),
                 images: images,
                 isReady: {
@@ -140,7 +143,9 @@ extension ShotScene {
                 MacMainWindowContainer(
                     initialHoveredQueueEntry: manual[1].id
                 )
-                .environment(queue)
+                // Through the layer environment, which the side pane's own
+                // host draws with too.
+                .layerEnvironment { $0.environment(queue) }
             )
         )
         return ShotStage(dressed(AnyView(window)), images: images) {
