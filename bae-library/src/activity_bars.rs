@@ -169,6 +169,52 @@ impl DownloadBarWatch {
     }
 }
 
+/// An Activity transfer line that has a bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActivityLine {
+    Uploads,
+    Pins,
+    MovingToThisDevice,
+}
+
+/// One line's bar, as its own watch last told it: the share of its batch's
+/// bytes done, from 0 to 1, or the failure that kept its query from reading.
+#[derive(Debug)]
+pub struct ActivityBarChange {
+    pub line: ActivityLine,
+    pub bar: Result<f64, DbError>,
+}
+
+/// Every Activity transfer line's bar for a reader that draws them: each
+/// line's own watch tells its bar when that line's rows or progress change,
+/// and no other line's change wakes it.
+pub struct ActivityBarsWatch {
+    uploads: UploadBarWatch,
+    pins: DownloadBarWatch,
+    moves: DownloadBarWatch,
+}
+
+impl ActivityBarsWatch {
+    pub(crate) fn of(
+        uploads: UploadBarWatch,
+        pins: DownloadBarWatch,
+        moves: DownloadBarWatch,
+    ) -> Self {
+        Self { uploads, pins, moves }
+    }
+
+    /// Waits until a line's watch tells its bar, and returns the line with
+    /// it. Returns `None` once a line's watch stops because its store closed.
+    pub async fn next(&mut self) -> Option<ActivityBarChange> {
+        let (line, bar) = tokio::select! {
+            bar = self.uploads.next() => (ActivityLine::Uploads, bar?),
+            bar = self.pins.next() => (ActivityLine::Pins, bar?),
+            bar = self.moves.next() => (ActivityLine::MovingToThisDevice, bar?),
+        };
+        Some(ActivityBarChange { line, bar })
+    }
+}
+
 #[cfg(test)]
 #[path = "activity_bars_tests.rs"]
 mod tests;

@@ -223,46 +223,29 @@ pub(crate) fn pin_file_shares(
 }
 
 /// The stream [`AppHandle::feed_activity_bars`](crate::AppHandle::feed_activity_bars) hands out.
-/// Each line's bar comes from the line's own watch.
 pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc<KeyedValueStream> {
-    use crate::types::BridgeActivityLine;
-    use bae_transfers::DownloadKind;
     feed(runtime, run, move |services, writer| {
-        let mut uploads = services.watch_upload_bar();
-        let mut pins = services.watch_download_bar(DownloadKind::Pin);
-        let mut moves = services.watch_download_bar(DownloadKind::MoveToThisDevice);
+        let mut bars = services.watch_activity_bars();
         async move {
-            tokio::join!(
-                async {
-                    while let Some(read) = uploads.next().await {
-                        write_activity_bar(&writer, BridgeActivityLine::Uploads, read);
-                    }
-                },
-                async {
-                    while let Some(read) = pins.next().await {
-                        write_activity_bar(&writer, BridgeActivityLine::Pins, read);
-                    }
-                },
-                async {
-                    while let Some(read) = moves.next().await {
-                        write_activity_bar(&writer, BridgeActivityLine::MovingToThisDevice, read);
-                    }
-                },
-            );
+            while let Some(change) = bars.next().await {
+                write_activity_bar(&writer, change);
+            }
         }
     })
 }
 
-/// Write one line's bar under the line's key from the line's latest read. A
-/// failed read takes the line's bar from the stream and tells the stream's
-/// puller the error; the line's next read writes the bar again.
-fn write_activity_bar(
-    writer: &StreamWriter,
-    line: crate::types::BridgeActivityLine,
-    read: Result<f64, bae_store::DbError>,
-) {
+/// Write one line's bar under the line's key. A failed read takes the line's
+/// bar from the stream and tells the stream's puller the error; the line's
+/// next read writes the bar again.
+fn write_activity_bar(writer: &StreamWriter, change: bae_library::ActivityBarChange) {
+    use crate::types::BridgeActivityLine;
+    let line = match change.line {
+        bae_library::ActivityLine::Uploads => BridgeActivityLine::Uploads,
+        bae_library::ActivityLine::Pins => BridgeActivityLine::Pins,
+        bae_library::ActivityLine::MovingToThisDevice => BridgeActivityLine::MovingToThisDevice,
+    };
     let key = line.stream_key();
-    match read {
+    match change.bar {
         Ok(fraction) => writer.set(key, BridgeFastValue::BatchShare { fraction }),
         Err(error) => writer.remove_and_fail(&key, BridgeError::database_query(error)),
     }

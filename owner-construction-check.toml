@@ -374,6 +374,8 @@ task_types = [
     "bae_util::server::ServerWatch",
     # One subscriber's watch on the outbox's transfers.
     "bae_library::outbox_watch::OutboxTransfersWatch",
+    # One subscriber's watch on every Activity transfer line's bar.
+    "bae_library::activity_bars::ActivityBarsWatch",
     # One subscriber's watch on the Uploading line's bar.
     "bae_library::activity_bars::UploadBarWatch",
     # One subscriber's watch on the bar of one download line.

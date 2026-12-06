@@ -431,6 +431,15 @@ impl LibraryManager {
         )
     }
 
+    /// A watch of every Activity transfer line's bar, each from its own watch.
+    pub fn watch_activity_bars(&self) -> crate::ActivityBarsWatch {
+        crate::ActivityBarsWatch::of(
+            self.watch_upload_bar(),
+            self.watch_download_bar(bae_transfers::DownloadKind::Pin),
+            self.watch_download_bar(bae_transfers::DownloadKind::MoveToThisDevice),
+        )
+    }
+
     /// A watch that computes the Uploading line's bar again whenever its
     /// rows' live query reruns or a file's upload moves.
     pub fn watch_upload_bar(&self) -> crate::UploadBarWatch {

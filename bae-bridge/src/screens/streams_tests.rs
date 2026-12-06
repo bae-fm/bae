@@ -208,18 +208,21 @@ fn each_outbox_delivery_writes_both_streams_whole() {
     reason = "test code: it builds the stream its test feeds, as the screens module does"
 )]
 fn each_activity_line_writes_its_bar_under_its_number() {
-    use crate::types::BridgeActivityLine;
+    use bae_library::{ActivityBarChange, ActivityLine};
     let values = StreamValues::new();
     let writer = StreamWriter::new(values.clone());
-    write_activity_bar(&writer, BridgeActivityLine::Uploads, Ok(0.25));
-    write_activity_bar(&writer, BridgeActivityLine::Pins, Ok(0.625));
-    write_activity_bar(&writer, BridgeActivityLine::MovingToThisDevice, Ok(0.0));
+    write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Uploads, bar: Ok(0.25) });
+    write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Pins, bar: Ok(0.625) });
+    write_activity_bar(
+        &writer,
+        ActivityBarChange { line: ActivityLine::MovingToThisDevice, bar: Ok(0.0) },
+    );
     assert_eq!(values.latest(b"0"), Some(BridgeFastValue::BatchShare { fraction: 0.25 }));
     assert_eq!(values.latest(b"1"), Some(BridgeFastValue::BatchShare { fraction: 0.625 }));
     assert_eq!(values.latest(b"2"), Some(BridgeFastValue::BatchShare { fraction: 0.0 }));
 
     let failure = bae_store::DbError::Io(std::io::Error::other("the read failed"));
-    write_activity_bar(&writer, BridgeActivityLine::Pins, Err(failure));
+    write_activity_bar(&writer, ActivityBarChange { line: ActivityLine::Pins, bar: Err(failure) });
     assert_eq!(values.latest(b"1"), None);
     assert_eq!(values.latest(b"0"), Some(BridgeFastValue::BatchShare { fraction: 0.25 }));
 }
