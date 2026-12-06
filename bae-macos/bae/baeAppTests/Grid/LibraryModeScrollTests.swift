@@ -184,8 +184,12 @@ struct LibraryModeScrollTests {
             try await Wait.until("the heading to collapse with the scroll") {
                 session.headerCollapse.progress == 1
             }
+            // Where the clip view stands, which the list returns to; the
+            // offset the session keeps adds the list's top inset.
+            let left = first.contentView.bounds.origin.y
             let kept = session.artistsScroll.offset
-            #expect(kept > 400, "the artists list kept \(kept)")
+            #expect(left > 400, "the artists list stands at \(left)")
+            #expect(kept >= left, "the artists list kept \(kept)")
 
             // Albums and back.
             uiStore.setLibraryBrowserMode(.albums)
@@ -194,7 +198,7 @@ struct LibraryModeScrollTests {
             }
             uiStore.setLibraryBrowserMode(.artists)
             let again = try await shownList(in: host)
-            try await expectOffset(kept, of: again, "after Albums")
+            try await expectOffset(left, of: again, "after Albums")
             #expect(session.headerCollapse.progress == 1)
 
             // Composers, opened for the first time: at their top, with the
@@ -213,7 +217,7 @@ struct LibraryModeScrollTests {
                 session.headerCollapse.progress == 1
             }
             let last = try await shownList(in: host)
-            try await expectOffset(kept, of: last, "after Composers")
+            try await expectOffset(left, of: last, "after Composers")
         }
     }
 }
