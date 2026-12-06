@@ -52,7 +52,7 @@ struct ImportMappingTracksLayoutTests {
             let leading =
                 columns.source
                 + ReleaseMetadataTrackColumns.track + 2
-                * ImportMappingColumns.spacing
+                * ReleaseMetadataTrackColumns.spacing
             #expect(abs(frame.minX + cell.insets.width - leading) < 1)
             #expect(abs(frame.maxX - (leading + columns.title)) < 1)
         }

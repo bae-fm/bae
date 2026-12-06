@@ -106,10 +106,6 @@ struct TrackAuditionActions {
     let playTrack: ((String) -> Void)?
 }
 
-enum ImportMappingColumns {
-    static let spacing = ReleaseMetadataTrackColumns.spacing
-}
-
 extension BridgeMappingFileRow {
     var rowId: String {
         switch self {

@@ -59,24 +59,34 @@ extension ShotScene {
             tabCounts: columnCounts
         )
         let slot = fixture.slot(uiStore: uiStore, selection: selection)
-        return MacImportWindow(endEditing: {})
-            .environment(uiStore)
-            .importSectionEnvironment(
-                store: fixture.store,
-                slot: slot,
-                runtimes: [:]
+        // The list and the pane draw in hosting views of their own, which
+        // take what the layer environment installs.
+        let installed = { (content: AnyView) -> AnyView in
+            AnyView(
+                content
+                    .environment(uiStore)
+                    .importSectionEnvironment(
+                        store: fixture.store,
+                        slot: slot,
+                        runtimes: [:]
+                    )
+                    .environment(SettingsNavigation())
+                    .environment(PreviewAudio.stub())
+                    .environment(Playback.stub())
+                    .environment(Library.stub())
+                    .environment(Importer.stub())
+                    .environment(PreviewData.releaseEditor())
+                    .environment(
+                        PreviewData.configStore(
+                            storage: PreviewData.previewStorage
+                        )
+                    )
+                    .environment(PreviewData.northboundUploads())
+                    .mainWindowPreviewEnvironment()
             )
-            .environment(SettingsNavigation())
-            .environment(PreviewAudio.stub())
-            .environment(Playback.stub())
-            .environment(Library.stub())
-            .environment(Importer.stub())
-            .environment(PreviewData.releaseEditor())
-            .environment(
-                PreviewData.configStore(storage: PreviewData.previewStorage)
-            )
-            .environment(PreviewData.northboundUploads())
-            .mainWindowPreviewEnvironment()
+        }
+        return installed(AnyView(MacImportWindow(endEditing: {})))
+            .layerEnvironment(installed)
             .frame(width: 1_000, height: 420)
     }
 
