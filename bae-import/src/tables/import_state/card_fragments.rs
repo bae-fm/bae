@@ -178,7 +178,8 @@ coven::fragment!(
         decision_medium_conflict: Option<String>,
         failure_lines: Option<String>,
         narrowed_out_count: i64,
-        offers_shared_album: bool
+        offers_shared_album: bool,
+        has_cards: bool
     },
     r#"
     WITH offered AS (
@@ -254,7 +255,11 @@ coven::fragment!(
     FROM import_candidate_match AS found
     WHERE found.verdict_id = verdict.verdict_id AND found.listing = 'narrowed_out'
     ) AS narrowed_out_count,
-    COALESCE(shared.offers_shared_album, 0) AS offers_shared_album
+    COALESCE(shared.offers_shared_album, 0) AS offers_shared_album, EXISTS (
+        SELECT 1
+        FROM import_candidate_match AS listed
+        WHERE listed.verdict_id = verdict.verdict_id
+            AND listed.listing IN ('offered', 'narrowed_out')) AS has_cards
     FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
         owner: (SELECT * FROM owner)) AS of_verdict
     JOIN import_candidate_verdict AS verdict ON verdict.verdict_id = of_verdict.verdict_id

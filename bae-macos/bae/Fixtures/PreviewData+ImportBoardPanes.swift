@@ -725,6 +725,7 @@ extension PreviewData {
                         run: notFoundRun(found, providers: providers)
                     )
                 ),
+                hasGroups: false,
                 inFlight: search.map {
                     BridgeCandidateInFlight(
                         import: nil,
@@ -733,11 +734,7 @@ extension PreviewData {
                     )
                 }
             ),
-            cards: BridgeCandidateCards(
-                hasGroups: false,
-                groups: [],
-                agreements: [:]
-            )
+            cards: BridgeCandidateCards(groups: [], agreements: [:])
         )
     }
 

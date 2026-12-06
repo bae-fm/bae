@@ -136,7 +136,8 @@ impl crate::types::BridgeInvalidCandidateFiles {
 
 impl crate::types::BridgeCandidateRuntimeSnapshot {
     pub(crate) fn from_core(view: bae_import::CandidateRuntimeView) -> Self {
-        let bae_import::CandidateRuntimeView { identify_state, import, search, signals } = view;
+        let bae_import::CandidateRuntimeView { identify_state, has_cards, import, search, signals } =
+            view;
         // A failed write, and whether an Import was asked of the answer,
         // reach the UI through the row's live state.
         let in_flight = (import.is_some() || search.is_some() || signals.is_some()).then(|| {
@@ -149,6 +150,7 @@ impl crate::types::BridgeCandidateRuntimeSnapshot {
         });
         Self {
             identify_state: crate::types::BridgeShownIdentifyState::from_core(identify_state),
+            has_groups: has_cards,
             in_flight,
         }
     }

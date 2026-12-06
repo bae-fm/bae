@@ -273,7 +273,7 @@ extension ImportSearchFlow {
             },
             identifiedGroups: input.read?.cards.groups
                 .map(ReleaseGroup.init(bridge:)) ?? [],
-            hasIdentifiedGroups: input.read?.cards.hasGroups ?? false,
+            hasIdentifiedGroups: input.read?.runtime.hasGroups ?? false,
             identifiedAgreements: input.read?.cards.agreements ?? [:],
             error: candidate.error,
             search: input.read?.runtime.inFlight?.search,

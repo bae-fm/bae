@@ -142,22 +142,13 @@ fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, D
     Ok(agreements)
 }
 
-/// The cards of the match rows of a key's identify state, with each row's
-/// agreements.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CandidateCards {
-    /// Whether the cards hold any card.
-    pub has_groups: bool,
-    pub cards: bae_identify::MatchCards,
-}
-
 /// The cards the rows of a [`super::identify_state_rows::CandidateCardRows`]
 /// read hold, which list each pressing row in the order the pane draws them:
 /// consecutive rows of one card are its sections, and consecutive rows of one
 /// section are its pressing rows.
 pub(crate) fn candidate_cards_of(
     rows: Vec<super::identify_state_rows::CandidateCardRowsRow>,
-) -> Result<CandidateCards, DbError> {
+) -> Result<bae_identify::MatchCards, DbError> {
     fn json<T: serde::de::DeserializeOwned>(what: &str, value: &str) -> Result<T, DbError> {
         serde_json::from_str(value).map_err(|error| DbError::unreadable_json(what, value, error))
     }
@@ -203,11 +194,7 @@ pub(crate) fn candidate_cards_of(
         }
     }
     let agreements = agreements_of(&cards)?;
-    let groups = groups_from(cards)?;
-    Ok(CandidateCards {
-        has_groups: !groups.is_empty(),
-        cards: bae_identify::MatchCards { groups, agreements },
-    })
+    Ok(bae_identify::MatchCards { groups: groups_from(cards)?, agreements })
 }
 
 /// What a verdict states beside its cards, as cards that list none: the state

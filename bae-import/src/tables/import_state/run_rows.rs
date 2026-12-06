@@ -399,7 +399,7 @@ impl ImportTables {
     pub(crate) fn subscribe_candidate_cards(
         &self,
         key: &CandidateKey,
-    ) -> coven::LiveQuery<crate::CandidateCards, bae_store::DbError> {
+    ) -> coven::LiveQuery<bae_identify::MatchCards, bae_store::DbError> {
         self.store
             .subscribe(super::identify_state_rows::CandidateCardRowsParams { key: key.clone() })
             .process(|rows| super::cards_read::candidate_cards_of(rows))

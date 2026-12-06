@@ -401,6 +401,7 @@ fn a_run_s_signals_cross_with_its_runtime() {
             cards: Default::default(),
         };
         crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
+            has_cards: false,
             identify_state: bae_import::ShownIdentifyState::State(bae_import::ShownState {
                 view: run.view(),
                 not_cd_rate: run.rate_ruling_out_cd(),
@@ -428,6 +429,7 @@ fn a_run_s_signals_cross_with_its_runtime() {
 
     let queued =
         crate::types::BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
+            has_cards: false,
             identify_state: bae_import::ShownIdentifyState::Queued,
             import: None,
             search: None,

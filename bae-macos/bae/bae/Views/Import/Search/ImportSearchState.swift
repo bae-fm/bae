@@ -13,7 +13,7 @@ struct ImportSearchState {
     /// going offers what has landed so far; a failed run still carries
     /// whatever the surviving source found.
     let identifiedGroups: [ReleaseGroup]
-    /// Whether the cards read offers any card, as core says.
+    /// Whether the identify state has any card, as core says.
     let hasIdentifiedGroups: Bool
     /// What the candidate's own text agrees with about each offered pressing,
     /// keyed by release id — the row badges, and what ordered the rows.

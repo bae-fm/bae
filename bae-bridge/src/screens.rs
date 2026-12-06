@@ -337,8 +337,8 @@ pulled_read! {
     #[cfg(desktop)]
     /// The match cards of the identify state one candidate's pane shows.
     CandidateCardsSubscription:
-        LiveValues<bae_import::CandidateCards> => crate::types::BridgeCandidateCards,
-    converted by |cards: bae_import::CandidateCards| {
+        LiveValues<bae_identify::MatchCards> => crate::types::BridgeCandidateCards,
+    converted by |cards: bae_identify::MatchCards| {
         crate::types::BridgeCandidateCards::from_core(cards)
     },
     built by candidate_cards

@@ -18,6 +18,7 @@ mod triage_tests {
     #[test]
     fn an_idle_candidate_crosses_with_its_running_import() {
         let idle = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
+            has_cards: false,
             identify_state: bae_import::ShownIdentifyState::State(bae_import::ShownState::idle()),
             import: Some(bae_import::ImportInFlight {
                 step: bae_import::ImportStep::Running(bae_import::ImportPhase::ReadingFiles),
@@ -36,6 +37,7 @@ mod triage_tests {
     #[test]
     fn a_queued_candidate_crosses_as_queued() {
         let queued = BridgeCandidateRuntimeSnapshot::from_core(bae_import::CandidateRuntimeView {
+            has_cards: false,
             identify_state: bae_import::ShownIdentifyState::Queued,
             import: None,
             search: None,

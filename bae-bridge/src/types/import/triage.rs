@@ -168,6 +168,9 @@ pub struct BridgeCandidateRuntimeSnapshot {
     /// the candidate while it does something, otherwise the identify state
     /// that bae builds from the candidate's stored verdict.
     pub identify_state: BridgeShownIdentifyState,
+    /// Whether the shown identify state has any match card, which the key's
+    /// cards read returns.
+    pub has_groups: bool,
     /// The work running for the candidate; `None` when no identification,
     /// import or typed search runs for it.
     pub in_flight: Option<BridgeCandidateInFlight>,

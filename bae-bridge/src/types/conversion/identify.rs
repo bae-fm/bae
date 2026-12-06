@@ -450,13 +450,9 @@ impl BridgeSignals {
 }
 
 impl BridgeCandidateCards {
-    pub(crate) fn from_core(cards: bae_import::CandidateCards) -> Self {
-        let bae_import::CandidateCards {
-            has_groups,
-            cards: bae_identify::MatchCards { groups, agreements },
-        } = cards;
+    pub(crate) fn from_core(cards: bae_identify::MatchCards) -> Self {
+        let bae_identify::MatchCards { groups, agreements } = cards;
         Self {
-            has_groups,
             groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
             agreements: agreements
                 .into_iter()

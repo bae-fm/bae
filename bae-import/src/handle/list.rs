@@ -283,7 +283,7 @@ impl ImportServiceHandle {
     pub fn subscribe_candidate_cards(
         &self,
         key: &crate::CandidateKey,
-    ) -> bae_store::live_query::LiveValues<crate::CandidateCards> {
+    ) -> bae_store::live_query::LiveValues<bae_identify::MatchCards> {
         bae_store::live_query::LiveValues::new(
             self.services.tables.subscribe_candidate_cards(key),
             self.services.closing.child_token(),

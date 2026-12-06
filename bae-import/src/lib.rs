@@ -349,7 +349,7 @@ pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 #[cfg(desktop)]
 pub use tables::{
-    CandidateCards, CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
+    CoverFetch, CoverGallery, CoverGalleryRequest, CoverGallerySnapshot, CoverKey,
     FolderImageFocus, FolderImages, FolderImagesRequest, FolderImagesSnapshot, GalleryCover,
     GalleryLabel, ListedCandidate, ListedDraft, ListedFolder, VerdictStatuses,
 };

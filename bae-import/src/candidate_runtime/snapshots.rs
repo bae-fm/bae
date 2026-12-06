@@ -190,6 +190,9 @@ impl CandidateRuntimeSnapshot {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CandidateRuntimeView {
     pub identify_state: ShownIdentifyState,
+    /// Whether the shown verdict has any card, offered or set aside: whether
+    /// the key's cards read returns any.
+    pub has_cards: bool,
     /// The running import; `None` while none runs.
     pub import: Option<ImportInFlight>,
     /// The typed search the person submitted; `None` before one is.

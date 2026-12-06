@@ -279,8 +279,11 @@ async fn the_cards_read_of_a_key_returns_the_stored_verdicts_cards() {
     let read = query.next_inline().await.unwrap().unwrap();
 
     let stored = stored_cards(&db, &hash).await;
-    assert_eq!(read.cards, stored.cards);
-    assert!(read.has_groups);
+    assert_eq!(read, stored.cards);
+    assert!(!read.groups.is_empty());
+    let mut runtime = tables.subscribe_candidate_runtime(&key);
+    let view = runtime.next_inline().await.unwrap().unwrap();
+    assert!(view.has_cards, "the runtime read says the key has cards");
 }
 
 /// A found verdict offering each of `matches` as its own row.

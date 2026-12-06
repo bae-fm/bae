@@ -184,6 +184,7 @@ pub(crate) fn runtime_view_of(row: IdentifyStateOfRow) -> Result<CandidateRuntim
     };
     Ok(CandidateRuntimeView {
         identify_state,
+        has_cards: row.facts.as_ref().is_some_and(|facts| facts.has_cards),
         import: standing.import.map(|import| ImportInFlight { step: import.step }),
         search,
         signals,
