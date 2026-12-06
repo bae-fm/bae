@@ -9,6 +9,10 @@ import SwiftUI
 /// spinner, and a failed read shows why with Retry.
 struct AddToPlaylistSheet: View, Identifiable {
     let trackId: String
+    /// The read of whether the person can make a playlist, whose failure the
+    /// sheet shows above the playlists.
+    let canCreate: LiveReadState<Bool>
+    let retry: () -> Void
 
     nonisolated var id: String { trackId }
 
@@ -34,6 +38,17 @@ struct AddToPlaylistSheet: View, Identifiable {
                                 press: .runs { creating = true }
                             )
                         }
+                    }
+                    if let error = canCreate.failure {
+                        IosNotice(
+                            Text(verbatim: error.line),
+                            tone: .danger,
+                            look: .quiet,
+                            primary: error.offersRetry
+                                ? IosNoticeButton(label: Text("Retry"), action: retry) : nil
+                        )
+                        .padding(.horizontal, ThemeSpace.edge)
+                        .padding(.top, ThemeSpace.related)
                     }
                     targets
                         .padding(.top, ThemeSpace.related)

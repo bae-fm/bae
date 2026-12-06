@@ -40,7 +40,7 @@ struct TrackMenuHost<Content: View>: View {
     }
 
     var body: some View {
-        LiveReadContainer(open: library.canCreatePlaylist) { canCreate, _ in
+        LiveReadContainer(open: library.canCreatePlaylist) { canCreate, retry in
             content(
                 TrackMenuOpener(
                     credits: { credits = CreditsTrack(id: $0) },
@@ -54,7 +54,11 @@ struct TrackMenuHost<Content: View>: View {
                 item: Binding(
                     get: {
                         adding.map {
-                            AddToPlaylistSheet(trackId: $0)
+                            AddToPlaylistSheet(
+                                trackId: $0,
+                                canCreate: canCreate,
+                                retry: retry
+                            )
                         }
                     },
                     set: { if $0 == nil { adding = nil } }
