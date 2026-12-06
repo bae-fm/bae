@@ -243,7 +243,7 @@ final class ReleaseEditor: Observable {
                         )
                     }
                 },
-                facts: { form.facts() },
+                facts: { await form.facts() },
                 cancel: { try await form.reopen() },
                 save: { try await form.save(acceptsTrackDataLoss: $0) }
             )
