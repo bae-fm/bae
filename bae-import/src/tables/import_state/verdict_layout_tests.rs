@@ -279,9 +279,8 @@ async fn the_cards_read_of_a_key_returns_the_stored_verdicts_cards() {
     let read = query.next_inline().await.unwrap().unwrap();
 
     let stored = stored_cards(&db, &hash).await;
-    assert_eq!(read.groups, stored.cards.groups);
-    assert_eq!(read.agreements, stored.cards.agreements);
-    assert!(!read.groups.is_empty());
+    assert_eq!(read.cards, stored.cards);
+    assert!(read.has_groups);
 }
 
 /// A found verdict offering each of `matches` as its own row.

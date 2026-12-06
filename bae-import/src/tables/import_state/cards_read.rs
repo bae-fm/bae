@@ -144,7 +144,12 @@ fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, D
 
 /// The cards of the match rows of a key's identify state, with each row's
 /// agreements.
-pub type CandidateCards = bae_identify::MatchCards;
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CandidateCards {
+    /// Whether the cards hold any card.
+    pub has_groups: bool,
+    pub cards: bae_identify::MatchCards,
+}
 
 /// The cards the rows of a [`super::identify_state_rows::CandidateCardRows`]
 /// read hold, which list each pressing row in the order the pane draws them:
@@ -198,7 +203,11 @@ pub(crate) fn candidate_cards_of(
         }
     }
     let agreements = agreements_of(&cards)?;
-    Ok(CandidateCards { groups: groups_from(cards)?, agreements })
+    let groups = groups_from(cards)?;
+    Ok(CandidateCards {
+        has_groups: !groups.is_empty(),
+        cards: bae_identify::MatchCards { groups, agreements },
+    })
 }
 
 /// What a verdict states beside its cards, as cards that list none: the state

@@ -458,12 +458,6 @@ extension PreviewData {
         BridgeCatalogCandidate(value: "CDP 546"),
     ]
 
-    /// A lookup that named the exact-match album's pressings.
-    static let foundExact = BridgeLookupState.found(
-        count: 2,
-        groups: [searchGroupExactBridge]
-    )
-
     // MARK: - Typed-search runs
 
     /// The two sources' parts of a search, in core's order.
