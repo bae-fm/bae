@@ -43,6 +43,7 @@ struct BrowseListKeptScrollTests {
             Text("Row \(index)").frame(height: 30)
         }
         .environment(\.libraryPageScrolls, scrolls)
+        .environment(BugReports.recording())
         .frame(width: Self.size.width, height: Self.size.height)
     }
 

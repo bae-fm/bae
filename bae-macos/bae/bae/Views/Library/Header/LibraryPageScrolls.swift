@@ -104,8 +104,11 @@ extension View {
 private struct LibraryScrollFollower: NSViewRepresentable {
     let kept: KeptScroll?
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     func makeNSView(context: Context) -> LibraryScrollFollowerView {
-        LibraryScrollFollowerView()
+        LibraryScrollFollowerView(bugReports: bugReports)
     }
 
     func updateNSView(_ view: LibraryScrollFollowerView, context: Context) {
@@ -120,12 +123,21 @@ private struct LibraryScrollFollower: NSViewRepresentable {
 /// tells the page's scroll views, where a heading follows them, as the
 /// scroll view appears, moves and leaves, and `kept` each place it stands.
 private final class LibraryScrollFollowerView: NSView {
+    private let bugReports: BugReports
     private weak var scrolls: LibraryPageScrolls?
     private var kept: KeptScroll?
     /// The scroll view it follows, while it is in a window.
     private weak var scrollView: NSScrollView?
     /// Where the scroll view stood when it last told of it.
     private var offset: Double = 0
+
+    init(bugReports: BugReports) {
+        self.bugReports = bugReports
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
 
     func follow(in scrolls: LibraryPageScrolls?, keeping kept: KeptScroll?) {
         self.kept = kept
@@ -151,8 +163,11 @@ private final class LibraryScrollFollowerView: NSView {
     private func join() {
         guard scrollView == nil, window != nil else { return }
         guard let scrollView = enclosingScrollView else {
-            libraryPageScrollsLogger.warning(
-                "A view that collapses the library heading stands in no scroll view; the heading does not follow it"
+            libraryPageScrollsLogger.reportBug(
+                operation: "follow a library page's scroll view",
+                detail:
+                    "a view that collapses the library heading stands in no scroll view",
+                to: bugReports
             )
             return
         }
