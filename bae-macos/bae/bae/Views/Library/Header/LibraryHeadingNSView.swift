@@ -42,7 +42,7 @@ final class LibraryHeadingNSView: NSView {
     /// Back, the name and the controls, in the order they read.
     private let row = HeadingRow()
     private let back = HeadingHost(rootView: AnyView(EmptyView()))
-    private let title = LibraryModeTitleView()
+    private let words = LibraryModeTitleWords()
     private let titleButton = NSHostingView(rootView: AnyView(EmptyView()))
     private let trailing = HeadingHost(rootView: AnyView(EmptyView()))
     /// Where the controls' line stands from their top, which their root
@@ -70,7 +70,7 @@ final class LibraryHeadingNSView: NSView {
         let resized: () -> Void = { [weak self] in self?.contentResized() }
         back.onResize = resized
         trailing.onResize = resized
-        title.onResize = resized
+        words.onResize = resized
     }
 
     @available(*, unavailable)
@@ -92,7 +92,7 @@ final class LibraryHeadingNSView: NSView {
         trailing.isHidden = !content.showsMode
         back.rootView = hosted.install(on: content.back)
         titleButton.rootView = hosted.install(
-            on: AnyView(LibraryModeHeading(title: title))
+            on: AnyView(LibraryModeHeading(words: words))
         )
         trailing.rootView = hosted.install(
             on: AnyView(
@@ -165,7 +165,7 @@ final class LibraryHeadingNSView: NSView {
             top: line.baseline - mode.titleBaseline,
             size: mode.title
         )
-        title.collapse = collapse
+        words.collapse = collapse
         place(
             trailing,
             x: width - mode.trailing.width,
@@ -198,8 +198,8 @@ final class LibraryHeadingNSView: NSView {
         }
         var mode: RowLine.Mode?
         if content?.showsMode == true {
-            let titleSize = title.size(collapse: collapse, scale: scale)
-            let titleBaseline = title.baseline(
+            let titleSize = words.size(collapse: collapse, scale: scale)
+            let titleBaseline = words.baseline(
                 collapse: collapse,
                 scale: scale
             )

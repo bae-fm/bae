@@ -2,11 +2,11 @@ import BaeKit
 import SwiftUI
 
 /// The library's page heading: the current browser mode, whose menu switches
-/// modes. Its words are `title`, which the heading sizes and collapses in its
-/// own layout pass (`LibraryHeadingNSView`); the button fills the frame the
-/// heading gives it.
+/// modes. Its label draws `words`, which the heading sizes and collapses in
+/// its own layout pass (`LibraryHeadingNSView`); the button fills the frame
+/// the heading gives it.
 struct LibraryModeHeading: View {
-    let title: LibraryModeTitleView
+    let words: LibraryModeTitleWords
 
     @Environment(UiStore.self)
     private var uiStore
@@ -27,7 +27,7 @@ struct LibraryModeHeading: View {
             }
         ) {
             LibraryModeTitle(
-                view: title,
+                words: words,
                 name: uiStore.libraryBrowserMode.displayName
             )
         }
