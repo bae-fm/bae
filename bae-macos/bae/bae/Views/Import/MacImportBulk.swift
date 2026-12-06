@@ -8,6 +8,10 @@ struct MacImportBulk: View {
     private var selection
     @Environment(ConfigStore.self)
     private var configStore
+    #if DEBUG
+        @Environment(\.motionRecorder)
+        private var motionRecorder
+    #endif
     @Binding
     var importDestination: BridgeImportDestination
     /// Run one of the selection's actions; the caller confirms any that
@@ -15,46 +19,56 @@ struct MacImportBulk: View {
     let onPerform: (ImportCandidateActionOffer) -> Void
 
     var body: some View {
-        // A scroll view gives its content no height, so the pane's height is
-        // the minimum: short content centers and tall content scrolls.
-        GeometryReader { pane in
-            ScrollView {
-                VStack(spacing: ThemeSpace.group) {
-                    ImportCandidateBulkSelectionCard(
-                        selectedCount: Int(selection.summary.count),
-                        offers: ImportCandidateActionOffer.selection(
-                            selection.summary
-                        ),
-                        isRunning: selection.isRunning,
-                        showsStorageChoices: configStore.syncs,
-                        importDestination: $importDestination,
-                        onPerform: onPerform
-                    )
-                    if selection.isRunning {
-                        HStack(alignment: .bottom, spacing: ThemeSpace.group) {
-                            if let running = selection.running {
-                                SelectionActionProgressLine(
-                                    action: running.action,
-                                    progress: running.progress
-                                )
-                                // The label and its bar read together, then Cancel,
-                                // though Cancel sits level with the label.
-                                .accessibilityElement(children: .contain)
-                            }
-                            else {
-                                Spacer(minLength: 0)
-                            }
-                            MacButton("Cancel") { selection.cancel() }
-                        }
-                    }
-                }
-                .frame(width: ImportCandidateBulkSelectionCard.width)
-                .frame(maxWidth: .infinity, minHeight: pane.size.height)
+        // A scroll view gives its content no height, so the room as tall as
+        // the scroll view is the minimum: short content centers and tall
+        // content scrolls. The scroll view's own layout gives that height, so
+        // a resize runs no body.
+        ScrollView {
+            ZStack {
+                Color.clear.containerRelativeFrame(.vertical)
+                column
+                    .frame(width: ImportCandidateBulkSelectionCard.width)
+                    .frame(maxWidth: .infinity)
             }
         }
         // The pane's own top inset, which the board's pane keeps above the
         // card it centers.
         .padding(.top, ThemeSpace.section)
+    }
+
+    private var column: some View {
+        #if DEBUG
+            motionRecorder?.did(.bulkCard)
+        #endif
+        return VStack(spacing: ThemeSpace.group) {
+            ImportCandidateBulkSelectionCard(
+                selectedCount: Int(selection.summary.count),
+                offers: ImportCandidateActionOffer.selection(
+                    selection.summary
+                ),
+                isRunning: selection.isRunning,
+                showsStorageChoices: configStore.syncs,
+                importDestination: $importDestination,
+                onPerform: onPerform
+            )
+            if selection.isRunning {
+                HStack(alignment: .bottom, spacing: ThemeSpace.group) {
+                    if let running = selection.running {
+                        SelectionActionProgressLine(
+                            action: running.action,
+                            progress: running.progress
+                        )
+                        // The label and its bar read together, then Cancel,
+                        // though Cancel sits level with the label.
+                        .accessibilityElement(children: .contain)
+                    }
+                    else {
+                        Spacer(minLength: 0)
+                    }
+                    MacButton("Cancel") { selection.cancel() }
+                }
+            }
+        }
     }
 }
 
