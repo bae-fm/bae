@@ -286,33 +286,13 @@ internal open class FakeAppHandle(
     private val workChildLists = mutableMapOf<String, FakeList<BridgeWorkChild>>()
     private val searchAlbumLists = mutableMapOf<String, FakeList<BridgeAlbumSearchResult>>()
 
-    /** The list [list] names, which a test changes and delivers. */
+    /** The list [list] names, which a test changes and delivers; any other list is not faked. */
     fun fakeList(list: BridgeList): FakeList<*> =
         when (list) {
-            is BridgeList.AlbumGrid -> {
-                albumList
-            }
-
-            is BridgeList.Composers -> {
-                composerList
-            }
-
-            is BridgeList.ComposerPage -> {
-                composerPage(list.personId)
-            }
-
-            is BridgeList.Artists,
-            BridgeList.Downloads,
-            is BridgeList.Upcoming,
-            is BridgeList.ArtistSearch,
-            is BridgeList.PersonMerge,
-            is BridgeList.PersonSection,
-            is BridgeList.Storage,
-            is BridgeList.PhoneReleases,
-            is BridgeList.History,
-            -> {
-                unfaked("the list $list")
-            }
+            is BridgeList.AlbumGrid -> albumList
+            is BridgeList.Composers -> composerList
+            is BridgeList.ComposerPage -> composerPage(list.personId)
+            else -> unfaked("the list $list")
         }
 
     override fun subscribeStorageSelection(
