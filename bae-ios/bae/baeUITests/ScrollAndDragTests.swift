@@ -18,7 +18,8 @@ final class ScrollAndDragTests: XCTestCase {
         )
         app.buttons["More"].tap()
         app.buttons["Group by artist"].tap()
-        XCTAssertTrue(app.buttons.starting(with: "Mara Quill").appears(timeout: 30))
+        // The artists come in name order, so Ivo Dane's heading is first.
+        XCTAssertTrue(app.buttons.starting(with: "Ivo Dane").appears(timeout: 30))
 
         // The first drag pins the first heading, which is one change of
         // what its section shows.
