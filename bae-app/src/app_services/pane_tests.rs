@@ -126,6 +126,28 @@ impl Library {
         .expect("the queue takes the request");
     }
 
+    /// Wait until the queue holds one of the candidates of `dirs` waiting for
+    /// a slot, through each one's live runtime read, and return its folder:
+    /// which one waits depends on the order the queue took them in.
+    async fn until_one_queued(&self, dirs: &[PathBuf]) -> PathBuf {
+        let mut waits = tokio::task::JoinSet::new();
+        for dir in dirs {
+            let runtime = self.import.subscribe_candidate_runtime(&CandidateKey::folder(dir));
+            let dir = dir.clone();
+            waits.spawn(async move {
+                while runtime.next().await.unwrap().identify_state
+                    != bae_import::ShownIdentifyState::Queued
+                {}
+                dir
+            });
+        }
+        tokio::time::timeout(HANG_GUARD, waits.join_next())
+            .await
+            .expect("one candidate is over the cap and waiting")
+            .expect("a wait runs for each folder")
+            .expect("a candidate's runtime read ends only with the library")
+    }
+
     /// Whether identification stored a verdict for `key`.
     async fn identified(&self, key: &CandidateKey) -> bool {
         bae_import::tables::ImportTables::new(self.db.clone())
@@ -157,14 +179,7 @@ async fn cancelling_from_the_pane_takes_a_waiting_candidate_off_the_queue() {
     library.provider.hold("/release?");
     library.scan(MAX_IN_FLIGHT + 1).await;
     library.provider.wait_for_request("query=barcode", MAX_IN_FLIGHT).await;
-    let mut waiting = None;
-    for dir in &dirs {
-        if library.is_queued(&CandidateKey::folder(dir)).await {
-            waiting = Some(dir.clone());
-            break;
-        }
-    }
-    let waiting = waiting.expect("one candidate is over the cap and waiting");
+    let waiting = library.until_one_queued(&dirs).await;
     let key = CandidateKey::folder(&waiting);
 
     library.services.pane_cancel_identification(&key).await.unwrap();
