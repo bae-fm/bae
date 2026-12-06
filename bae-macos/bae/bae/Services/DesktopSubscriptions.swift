@@ -122,6 +122,7 @@ final class ImportSelectionObservation {
 
     /// The readers of the candidate selected now, which show the same key
     /// together.
+    @MainActor
     private struct Readers {
         let head: KeyedDetailReader<BridgeImportCandidateHead, Data>
         let summary: KeyedDetailReader<BridgeCandidateDraftSummary, Data>
