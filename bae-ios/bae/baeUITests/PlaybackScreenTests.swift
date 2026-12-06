@@ -13,7 +13,7 @@ final class PlaybackScreenTests: XCTestCase {
     @MainActor
     func testTheFullPlayerNamesTheTrackAndNextMovesOn() throws {
         let app = try launchPlaying()
-        let player = openFullPlayer(in: app)
+        let player = app.openFullPlayer()
 
         XCTAssertTrue(
             player.descendants(matching: .any).starting(with: "First Track")
@@ -35,7 +35,7 @@ final class PlaybackScreenTests: XCTestCase {
     @MainActor
     func testTheQueueListsTheAlbumAndRemovesAndMovesRows() throws {
         let app = try launchPlaying()
-        let player = openFullPlayer(in: app)
+        let player = app.openFullPlayer()
         player.buttons["Queue"].tap()
 
         XCTAssertTrue(app.staticTexts["Now playing"].appears(timeout: 30))
@@ -59,35 +59,6 @@ final class PlaybackScreenTests: XCTestCase {
             until: { fourth.frame.minY < second.frame.minY },
             "Fourth Track moves above Second Track"
         )
-    }
-
-    /// Launch the app on an album of four tracks, paused at the start of the
-    /// first.
-    @MainActor
-    private func launchPlaying() throws -> XCUIApplication {
-        try launchApp(
-            library: LibraryFixture(
-                playing: LibraryFixture.Playing(
-                    title: "Album Title",
-                    artists: ["Artist Name"],
-                    tracks: ["First Track", "Second Track", "Third Track", "Fourth Track"]
-                        .map { LibraryFixture.PlayingTrack(title: $0, seconds: 20) },
-                    track: 1,
-                    positionMs: 0
-                )
-            )
-        )
-    }
-
-    /// Tap the mini player's track to open the full player, and return it.
-    @MainActor
-    private func openFullPlayer(in app: XCUIApplication) -> XCUIElement {
-        let track = app.buttons.starting(with: "Now playing, First Track")
-        XCTAssertTrue(track.appears(timeout: 30))
-        track.tap()
-        let player = app.otherElements["Now playing"]
-        XCTAssertTrue(player.appears(timeout: 30))
-        return player
     }
 
     /// The queue sheet's row of the track titled `title`, which reads its

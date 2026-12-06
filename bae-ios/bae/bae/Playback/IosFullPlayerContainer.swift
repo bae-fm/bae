@@ -50,13 +50,15 @@ private struct IosFullPlayerScreen: View {
     private var queue
     @Environment(\.openLibraryRoute)
     private var open
+    @Environment(\.swiftUIWork)
+    private var swiftUIWork
 
     @State
     private var isQueueOpen = false
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
-        let _ = SwiftUIWork.did(.fullPlayer)
+        let _ = swiftUIWork?.did(.fullPlayer)
         Group {
             // Core sends the settings in every playback value, so a track
             // that plays comes with them.

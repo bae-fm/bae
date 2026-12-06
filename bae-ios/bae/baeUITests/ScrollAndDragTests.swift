@@ -24,11 +24,11 @@ final class ScrollAndDragTests: XCTestCase {
         // The first drag pins the first heading, which is one change of
         // what its section shows.
         app.drag(from: 0.7, to: 0.45)
-        let pinned = app.swiftUIWork("gridSection")
+        let pinned = try app.swiftUIWork("gridSection")
         app.drag(from: 0.7, to: 0.45)
         app.drag(from: 0.7, to: 0.45)
 
-        XCTAssertEqual(app.swiftUIWork("gridSection"), pinned)
+        XCTAssertEqual(try app.swiftUIWork("gridSection"), pinned)
     }
 
     /// Pulling the full player's card down and letting go before it closes
@@ -36,12 +36,8 @@ final class ScrollAndDragTests: XCTestCase {
     @MainActor
     func testPullingTheFullPlayerRunsNoBody() throws {
         let app = try launchPlaying()
-        let track = app.buttons.starting(with: "Now playing, First Track")
-        XCTAssertTrue(track.appears(timeout: 30))
-        track.tap()
-        let player = app.otherElements["Now playing"]
-        XCTAssertTrue(player.appears(timeout: 30))
-        let before = app.swiftUIWork("fullPlayer")
+        let player = app.openFullPlayer()
+        let before = try app.swiftUIWork("fullPlayer")
 
         let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
         top.press(
@@ -51,8 +47,42 @@ final class ScrollAndDragTests: XCTestCase {
             thenHoldForDuration: 0.5
         )
 
-        XCTAssertEqual(app.swiftUIWork("fullPlayer"), before)
+        XCTAssertEqual(try app.swiftUIWork("fullPlayer"), before)
         XCTAssertTrue(player.exists, "a short pull leaves the player open")
+    }
+
+    /// A long pull on the full player's card closes it.
+    @MainActor
+    func testALongPullClosesTheFullPlayer() throws {
+        let app = try launchPlaying()
+        let player = app.openFullPlayer()
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            .press(
+                forDuration: 0.05,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            )
+
+        XCTAssertTrue(player.disappears(timeout: 30))
+    }
+
+    /// A drag down that starts on the position line or the volume bar stays
+    /// theirs, and leaves the full player open.
+    @MainActor
+    func testADragDownFromASliderLeavesTheFullPlayerOpen() throws {
+        let app = try launchPlaying()
+        let player = app.openFullPlayer()
+
+        for label in ["Position", "Volume"] {
+            let slider = player.descendants(matching: .any)[label]
+            XCTAssertTrue(slider.appears(timeout: 30), label)
+            let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(
+                forDuration: 0.05,
+                thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300))
+            )
+            XCTAssertTrue(player.exists, label)
+        }
     }
 
     /// Dragging a pushed screen from its leading edge, and letting go before
@@ -67,7 +97,7 @@ final class ScrollAndDragTests: XCTestCase {
         tile.tap()
         let track = app.buttons.containing("Track 1")
         XCTAssertTrue(track.appears(timeout: 30))
-        let before = app.swiftUIWork("swipeBack")
+        let before = try app.swiftUIWork("swipeBack")
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
             .press(
@@ -77,7 +107,7 @@ final class ScrollAndDragTests: XCTestCase {
                 thenHoldForDuration: 0.5
             )
 
-        XCTAssertEqual(app.swiftUIWork("swipeBack"), before)
+        XCTAssertEqual(try app.swiftUIWork("swipeBack"), before)
         XCTAssertTrue(track.exists, "a short swipe leaves the album open")
     }
 
@@ -94,12 +124,12 @@ final class ScrollAndDragTests: XCTestCase {
         XCTAssertTrue(artist.appears(timeout: 30))
         artist.tap()
         XCTAssertTrue(app.staticTexts["Mara Quill"].appears(timeout: 30))
-        let before = app.swiftUIWork("personBarTitle")
+        let before = try app.swiftUIWork("personBarTitle")
 
         app.drag(from: 0.7, to: 0.45)
         app.drag(from: 0.7, to: 0.45)
 
-        XCTAssertEqual(app.swiftUIWork("personBarTitle"), before)
+        XCTAssertEqual(try app.swiftUIWork("personBarTitle"), before)
         // The header has gone, so the bar, at the top of the screen, names
         // the person.
         let bar = app.frame.height * 0.14
@@ -107,22 +137,6 @@ final class ScrollAndDragTests: XCTestCase {
             app.staticTexts.matching(identifier: "Mara Quill").allElementsBoundByIndex
                 .contains { $0.frame.midY < bar },
             "the bar shows the person's name"
-        )
-    }
-
-    @MainActor
-    private func launchPlaying() throws -> XCUIApplication {
-        try launchApp(
-            library: LibraryFixture(
-                playing: LibraryFixture.Playing(
-                    title: "Album Title",
-                    artists: ["Artist Name"],
-                    tracks: ["First Track", "Second Track"]
-                        .map { LibraryFixture.PlayingTrack(title: $0, seconds: 20) },
-                    track: 1,
-                    positionMs: 0
-                )
-            )
         )
     }
 

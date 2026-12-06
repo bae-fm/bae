@@ -30,32 +30,21 @@ struct IosPullToClose<Content: View>: UIViewControllerRepresentable {
 
     private func update(_ controller: IosPullToCloseController, context: Context) {
         controller.close = close
-        let environment = context.environment
-        controller.host.rootView = AnyView(
-            content.transformEnvironment(\.self) { $0 = environment }
-        )
+        controller.host.show(content, environment: context.environment)
     }
 }
 
 final class IosPullToCloseController: UIViewController, UIGestureRecognizerDelegate {
-    let host = UIHostingController(rootView: AnyView(EmptyView()))
+    let host = IosHostedContent()
     var close: () -> Void = {}
     private let pull = UIPanGestureRecognizer()
 
     /// How far a pull must go, or how far it is thrown, to close the card.
     private static var closingPull: CGFloat { 120 }
-    /// How many seconds of its speed the finger's throw carries on, as a
-    /// scroll view's normal deceleration does.
-    private static var glide: CGFloat { 0.5 }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        host.view.backgroundColor = .clear
-        addChild(host)
-        host.view.frame = view.bounds
-        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(host.view)
-        host.didMove(toParent: self)
+        host.embed(in: self)
         pull.addTarget(self, action: #selector(pulled(_:)))
         pull.delegate = self
         pull.cancelsTouchesInView = false
@@ -69,12 +58,14 @@ final class IosPullToCloseController: UIViewController, UIGestureRecognizerDeleg
         return velocity.y > abs(velocity.x)
     }
 
-    /// The pull runs beside the card's own gestures.
+    /// A drag that starts on one of the card's own controls stays that
+    /// control's: the pull waits for the control's pan to fail, and never
+    /// runs beside another gesture.
     func gestureRecognizer(
         _: UIGestureRecognizer,
-        shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer
+        shouldRequireFailureOf other: UIGestureRecognizer
     ) -> Bool {
-        true
+        other is UIPanGestureRecognizer
     }
 
     @objc
@@ -84,7 +75,7 @@ final class IosPullToCloseController: UIViewController, UIGestureRecognizerDeleg
         case .changed:
             host.view.transform = CGAffineTransform(translationX: 0, y: down)
         case .ended:
-            if down + pull.velocity(in: view).y * Self.glide > Self.closingPull {
+            if pull.thrownTranslation(in: view).y > Self.closingPull {
                 close()
             }
             else {

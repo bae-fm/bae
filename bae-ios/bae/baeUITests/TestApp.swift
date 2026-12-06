@@ -113,6 +113,24 @@ extension XCTestCase {
         return app
     }
 
+    /// Launch the app on an album of four tracks, paused at the start of the
+    /// first.
+    @MainActor
+    func launchPlaying() throws -> XCUIApplication {
+        try launchApp(
+            library: LibraryFixture(
+                playing: LibraryFixture.Playing(
+                    title: "Album Title",
+                    artists: ["Artist Name"],
+                    tracks: ["First Track", "Second Track", "Third Track", "Fourth Track"]
+                        .map { LibraryFixture.PlayingTrack(title: $0, seconds: 20) },
+                    track: 1,
+                    positionMs: 0
+                )
+            )
+        )
+    }
+
     /// Launch the app as on an iPhone with no library, in a fresh temporary
     /// bae directory with its keys in an in-memory keychain.
     @MainActor
@@ -209,10 +227,9 @@ extension XCUIApplication {
     /// (`SwiftUIWork`) since the app launched, as the app's log says. A
     /// gesture's events reach the app before XCTest returns from the
     /// gesture, so a read right after it counts all of it.
-    func swiftUIWork(_ work: String) -> Int {
-        guard let path = launchEnvironment["BAE_UI_TESTING_LOG"],
-            let text = try? String(contentsOfFile: path, encoding: .utf8)
-        else { return 0 }
+    func swiftUIWork(_ work: String) throws -> Int {
+        let path = try XCTUnwrap(launchEnvironment["BAE_UI_TESTING_LOG"])
+        let text = try String(contentsOfFile: path, encoding: .utf8)
         let line = " debug [SwiftUIWork] \(work)"
         return text.split(separator: "\n").filter { $0.hasSuffix(line) }.count
     }
@@ -255,6 +272,20 @@ extension XCUIApplication {
         let row = buttons.containing(title)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         row.press(forDuration: 1.0)
+    }
+}
+
+extension XCUIApplication {
+    /// Tap the mini player's track to open the full player on the album
+    /// `launchPlaying` opens on, and return the player.
+    @MainActor
+    func openFullPlayer() -> XCUIElement {
+        let track = buttons.starting(with: "Now playing, First Track")
+        XCTAssertTrue(track.appears(timeout: 30))
+        track.tap()
+        let player = otherElements["Now playing"]
+        XCTAssertTrue(player.appears(timeout: 30))
+        return player
     }
 }
 

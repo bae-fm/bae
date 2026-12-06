@@ -32,9 +32,11 @@ private struct IosSwipeBack: ViewModifier {
     private var dismiss
     @Environment(\.iosBack)
     private var iosBack
+    @Environment(\.swiftUIWork)
+    private var swiftUIWork
 
     func body(content: Content) -> some View {
-        SwiftUIWork.did(.swipeBack)
+        swiftUIWork?.did(.swipeBack)
         return content.background {
             IosSwipeBackView(isEnabled: isPresented || iosBack != nil) {
                 if let iosBack {
@@ -92,7 +94,10 @@ final class IosSwipeBackAnchor: UIView, UIGestureRecognizerDelegate {
         screen?.removeGestureRecognizer(swipe)
         screen?.transform = .identity
         screen = nil
-        guard window != nil, let host = hostingView else { return }
+        guard window != nil else { return }
+        guard let host = hostingView else {
+            preconditionFailure("a screen in a window has a view controller above it")
+        }
         host.addGestureRecognizer(swipe)
         screen = host
     }
@@ -145,8 +150,7 @@ final class IosSwipeBackAnchor: UIView, UIGestureRecognizerDelegate {
             screen.transform = CGAffineTransform(translationX: moved * direction, y: 0)
         case .ended:
             screen.transform = .identity
-            let thrown =
-                moved + swipe.velocity(in: screen).x * direction * Self.glide
+            let thrown = swipe.thrownTranslation(in: screen).x * direction
             if moved > screen.bounds.width / 3 || thrown > screen.bounds.width / 2 {
                 back()
             }
@@ -156,10 +160,6 @@ final class IosSwipeBackAnchor: UIView, UIGestureRecognizerDelegate {
             break
         }
     }
-
-    /// How many seconds of its speed the finger's throw carries on, as a
-    /// scroll view's normal deceleration does.
-    private static var glide: CGFloat { 0.5 }
 }
 
 /// A pan that remembers where its first touch landed, which the pan's own

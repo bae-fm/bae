@@ -198,12 +198,10 @@ private struct IosBarPersonTitle: UIViewControllerRepresentable {
     }
 
     private func update(_ controller: IosBarPersonTitleController, context: Context) {
-        let person = person
-        let environment = context.environment
         controller.titleView.accessibilityLabel = person.name
-        controller.host.rootView = AnyView(
-            IosBarPersonTitleContent(person: person)
-                .transformEnvironment(\.self) { $0 = environment }
+        controller.host.show(
+            IosBarPersonTitleContent(person: person),
+            environment: context.environment
         )
     }
 }
@@ -211,12 +209,15 @@ private struct IosBarPersonTitle: UIViewControllerRepresentable {
 private struct IosBarPersonTitleContent: View {
     let person: IosBarPerson
 
+    @Environment(\.swiftUIWork)
+    private var swiftUIWork
+
     /// The side of the person's picture in the bar.
     static var picture: CGFloat { 24 }
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
-        let _ = SwiftUIWork.did(.personBarTitle)
+        let _ = swiftUIWork?.did(.personBarTitle)
         HStack(spacing: ThemeSpace.related) {
             Artwork(person.picture, round: true)
                 .frame(width: Self.picture, height: Self.picture)
@@ -229,7 +230,7 @@ private struct IosBarPersonTitleContent: View {
 }
 
 final class IosBarPersonTitleController: UIViewController {
-    let host = UIHostingController(rootView: AnyView(EmptyView()))
+    let host = IosHostedContent()
     let titleView = IosBarPersonTitleView()
     private let scroll: IosPersonScroll
 
@@ -251,12 +252,7 @@ final class IosBarPersonTitleController: UIViewController {
         super.viewDidLoad()
         // The title's own view is what VoiceOver reads, not what it hosts.
         host.view.accessibilityElementsHidden = true
-        host.view.backgroundColor = .clear
-        addChild(host)
-        host.view.frame = view.bounds
-        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(host.view)
-        host.didMove(toParent: self)
+        host.embed(in: self)
         scroll.onStrength = { [weak self] strength in self?.show(strength) }
         show(scroll.strength)
     }
@@ -317,11 +313,18 @@ struct IosPersonScrollAnchor: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            guard window != nil else {
+                scroll?.scrollView = nil
+                return
+            }
             var ancestor = superview
             while let view = ancestor, !(view is UIScrollView) {
                 ancestor = view.superview
             }
-            scroll?.scrollView = window == nil ? nil : ancestor as? UIScrollView
+            guard let scrollView = ancestor as? UIScrollView else {
+                preconditionFailure("the person page's anchor is in the page's scroll view")
+            }
+            scroll?.scrollView = scrollView
         }
     }
 }

@@ -138,6 +138,8 @@ private struct GroupedSection<Tiles: View>: View {
 
     @Environment(\.openLibraryRoute)
     private var open
+    @Environment(\.swiftUIWork)
+    private var swiftUIWork
     /// Whether the heading sticks to the top of the scroll view, which is
     /// the one thing of the scroll that the section shows. The scroll's
     /// position itself reaches no SwiftUI view: the transform reads it and
@@ -147,7 +149,7 @@ private struct GroupedSection<Tiles: View>: View {
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
-        let _ = SwiftUIWork.did(.gridSection)
+        let _ = swiftUIWork?.did(.gridSection)
         Section {
             IosAlbumGrid {
                 tiles
