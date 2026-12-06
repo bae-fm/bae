@@ -72,6 +72,9 @@ struct ImportListSplitResizeTests {
                     ),
                     display: true
                 )
+                // A live resize shows each step before the next, so SwiftUI
+                // runs what the step changed.
+                try await SnapshotTestSupport.settle(host)
             }
             #expect(
                 asked.paneWidth < paneAtStart,

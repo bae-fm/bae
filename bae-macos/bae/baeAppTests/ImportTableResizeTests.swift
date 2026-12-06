@@ -6,9 +6,9 @@ import Testing
 @testable import bae
 
 /// The person drags the import pane's edge, so the track table's width
-/// changes at each step. The table's columns read their width in AppKit's
-/// layout pass, so no step reaches SwiftUI: no track row draws its body
-/// again, and the columns still follow the width.
+/// changes at each step. The table's columns read their width in their own
+/// layout pass, so no step reruns a body: no track row draws its body again,
+/// and the columns still follow the width.
 @MainActor
 @Suite("A live resize of the import track table")
 struct ImportTableResizeTests {
@@ -63,6 +63,9 @@ struct ImportTableResizeTests {
                     ),
                     display: true
                 )
+                // A live resize shows each step before the next, so SwiftUI
+                // runs what the step changed.
+                try await SnapshotTestSupport.settle(host)
             }
             #expect(
                 width() < widthAtStart,
