@@ -262,7 +262,7 @@ extension ImportMetadataSourceTests {
 
         ImportMappingFlow.movePane(
             .search,
-            for: candidate,
+            forKey: candidate.key,
             services: recorder.services(store)
         )
 

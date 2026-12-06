@@ -131,3 +131,29 @@ struct CandidateIdentifyFollowerTests {
         }
     }
 }
+
+/// A pane keeps the candidate it shows, with that candidate's values, until
+/// the next candidate's reads have all answered.
+struct HeldValueTests {
+    private let keyA = Data([1])
+    private let keyB = Data([2])
+
+    @Test
+    func aCandidateWhoseReadsAreOutIsDrawnAsThePreviousOne() {
+        let held = HeldValue<String>()
+
+        let first = held.drawn(own: "a", key: keyA, shownKey: nil)
+        #expect(first.value == "a", "nothing was shown before: draw the own")
+
+        let settled = held.drawn(own: "a2", key: keyA, shownKey: keyA)
+        #expect(settled.value == "a2")
+
+        let waiting = held.drawn(own: "b", key: keyB, shownKey: keyA)
+        #expect(waiting.key == keyA)
+        #expect(waiting.value == "a2", "the previous candidate stays")
+
+        let answered = held.drawn(own: "b", key: keyB, shownKey: keyB)
+        #expect(answered.key == keyB)
+        #expect(answered.value == "b")
+    }
+}

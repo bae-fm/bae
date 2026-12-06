@@ -41,9 +41,14 @@ extension MacImportWindow {
 
     /// Move the pane as the person asked.
     func movePane(_ paneMove: PaneMove, for candidate: Candidate) {
+        movePane(paneMove, forKey: candidate.key)
+    }
+
+    /// Move the pane of the candidate with `key` as the person asked.
+    func movePane(_ paneMove: PaneMove, forKey key: Data) {
         ImportMappingFlow.movePane(
             paneMove,
-            for: candidate,
+            forKey: key,
             services: mappingServices
         )
     }

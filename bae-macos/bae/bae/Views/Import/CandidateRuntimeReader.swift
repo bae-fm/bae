@@ -206,17 +206,46 @@ final class CandidateIdentifyFollower {
 
 // MARK: - Reader
 
+/// The last value drawn for a key whose reads had all answered, which the
+/// pane keeps drawing, with that key's values, until the next key's reads have
+/// answered.
+final class HeldValue<Value> {
+    private var held: (key: Data, value: Value)?
+
+    /// What to draw for `own`, the value of `key`, while the follower shows
+    /// the values of `shownKey`: `own` once `key` is the one shown, the last
+    /// value drawn for `shownKey` until then, and `own` while nothing has been
+    /// shown yet. Each call that draws `own` remembers it.
+    func drawn(own: Value, key: Data, shownKey: Data?) -> (
+        key: Data, value: Value
+    ) {
+        if shownKey == key {
+            held = (key, own)
+            return (key, own)
+        }
+        if let held, held.key == shownKey {
+            return held
+        }
+        return (key, own)
+    }
+}
+
 /// Draws `content` with what one key shows of identification: a run's
 /// identify state, a running import's step, the match cards of the identify
 /// state, and the key's search with the clues the form suggests. It follows
 /// the key's own five subscriptions, so it redraws only as that key changes; how
 /// far an import has got is not here but in the import percents' stream,
 /// which only a native bar reads.
+///
+/// While the reads of a newly given candidate are out, `content` gets the
+/// previous candidate with its values, so the pane never empties and its
+/// buttons act on the candidate it shows.
 struct CandidateRuntimeReader<Content: View>: View {
-    let key: Data
-    /// What to draw: the key's values, `nil` until its reads have answered.
+    let candidate: Candidate
+    /// What to draw: the candidate whose values these are, and its values,
+    /// `nil` until the first key's reads have answered.
     @ViewBuilder
-    let content: (CandidateIdentifyRead?) -> Content
+    let content: (Candidate, CandidateIdentifyRead?) -> Content
 
     @Environment(\.heldCandidateIdentify)
     private var held
@@ -227,14 +256,26 @@ struct CandidateRuntimeReader<Content: View>: View {
 
     @State
     private var follower = CandidateIdentifyFollower()
+    @State
+    private var drawn = HeldValue<Candidate>()
+
+    private var key: Data { candidate.key }
 
     var body: some View {
         if let held {
-            content(held[key])
+            content(candidate, held[key])
         }
         else {
+            let pane = drawn.drawn(
+                own: candidate,
+                key: key,
+                shownKey: follower.shownKey
+            )
             VStack(spacing: 0) {
-                content(follower.shownKey == key ? follower.shown : nil)
+                content(
+                    pane.value,
+                    follower.shownKey == pane.key ? follower.shown : nil
+                )
             }
             .task(id: key) {
                 follower.follow(

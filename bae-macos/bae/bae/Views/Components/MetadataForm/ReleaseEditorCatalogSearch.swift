@@ -23,15 +23,15 @@ struct ReleaseEditorCatalogSearch: View {
 
     var body: some View {
         if let candidate = importStore.reIdentifyCandidates[searchKey] {
-            CandidateRuntimeReader(key: searchKey) { read in
+            CandidateRuntimeReader(candidate: candidate) { shown, read in
                 ImportSearchFlow.buildSearchPane(
                     services: ImportSearchFlow.ImportServices(
                         importer: importer,
                         importStore: importStore
                     ),
                     input: ImportSearchFlow.SearchPaneInput(
-                        candidate: candidate,
-                        key: searchKey,
+                        candidate: shown,
+                        key: shown.key,
                         read: read,
                         openSection: section,
                         onOpenSection: onOpenSection,
@@ -56,6 +56,8 @@ struct ReleaseEditorCatalogSearch: View {
                     }
                 )
             }
+            // A search is of one release: another key starts a new pane.
+            .id(searchKey)
             .frame(maxWidth: .infinity)
             .card()
         }

@@ -33,7 +33,7 @@ struct ImportOnlineBrowserTests {
             let view = ImportOnlineMetadataBrowser(
                 candidateKey: key,
                 endEditing: {},
-                onMovePane: { moves.append($0) }
+                onMovePane: { moves.append($1) }
             )
             try await app.hosting(
                 view,

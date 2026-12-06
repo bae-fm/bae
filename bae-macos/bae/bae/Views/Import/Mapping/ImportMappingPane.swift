@@ -28,7 +28,7 @@ struct ImportMappingPane: View {
     let commitActions: ImportCommitActions
     let albumActions: DraftAlbumActions
     /// Move the pane as the person asked.
-    let onMovePane: (PaneMove) -> Void
+    let onMovePane: (Data, PaneMove) -> Void
     let onIdentify: () -> Void
     let onSearchForRelease: () -> Void
     let onResetToFileMetadata: () -> Void

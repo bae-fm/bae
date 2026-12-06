@@ -81,7 +81,7 @@ enum ImportMappingPreview {
                 pick: { _ in },
                 search: { _ in .fixed([]) }
             ),
-            onMovePane: { _ in },
+            onMovePane: { _, _ in },
             onIdentify: {},
             onSearchForRelease: {},
             onResetToFileMetadata: {},

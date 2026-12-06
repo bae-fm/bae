@@ -7,7 +7,8 @@ import SwiftUI
 struct ImportOnlineMetadataBrowser: View {
     let candidateKey: Data
     let endEditing: @MainActor () async -> Void
-    let onMovePane: (PaneMove) -> Void
+    /// Move the pane of the candidate with this key as the person asked.
+    let onMovePane: (Data, PaneMove) -> Void
 
     @Environment(Importer.self)
     private var importer
@@ -19,24 +20,31 @@ struct ImportOnlineMetadataBrowser: View {
     private var settingsNavigation
 
     var body: some View {
-        if let candidate = importStore.candidate(forKey: candidateKey) {
-            CandidateRuntimeReader(key: candidateKey) { read in
+        if let candidate = importStore.candidateShown(
+            whileSelecting: candidateKey
+        ) {
+            CandidateRuntimeReader(candidate: candidate) { shown, read in
+                // The previous candidate's pane stays until this one's reads
+                // have answered, and its buttons act on that candidate.
+                let shownKey = shown.key
                 ImportSearchFlow.buildSearchPane(
                     services: ImportSearchFlow.ImportServices(
                         importer: importer,
                         importStore: importStore
                     ),
                     input: ImportSearchFlow.SearchPaneInput(
-                        candidate: candidate,
-                        key: candidateKey,
+                        candidate: shown,
+                        key: shownKey,
                         read: read,
-                        openSection: candidate.panePosition.findOnlineSection,
+                        openSection: shown.panePosition.findOnlineSection,
                         onOpenSection: {
-                            onMovePane(.openSection($0))
+                            onMovePane(shownKey, .openSection($0))
                         },
-                        onKeepOwnDraft: keepOwnDraft,
-                        onLinkSharedAlbum: linkSharedAlbum,
-                        onCancelIdentification: cancelIdentification
+                        onKeepOwnDraft: { keepOwnDraft(shownKey) },
+                        onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
+                        onCancelIdentification: {
+                            cancelIdentification(shownKey)
+                        }
                     ),
                     openSettings: {
                         settingsNavigation.open(
@@ -44,13 +52,13 @@ struct ImportOnlineMetadataBrowser: View {
                             present: { openSettings() }
                         )
                     },
-                    onBack: { onMovePane(.back) },
+                    onBack: { onMovePane(shownKey, .back) },
                     onSelect: { pressing in
                         ImportSearchFlow.applyMetadata(
                             importer: importer,
                             importStore: importStore,
                             endEditing: endEditing,
-                            key: candidateKey,
+                            key: shownKey,
                             application: .pick(pressing.link)
                         )
                     }
@@ -64,13 +72,13 @@ struct ImportOnlineMetadataBrowser: View {
     /// Keep the candidate's own draft over what its lookup offered, and go
     /// back to the draft once core holds it. Its failure is stated on the
     /// pane, from what core stored.
-    private func keepOwnDraft() {
+    private func keepOwnDraft(_ candidateKey: Data) {
         Task { @MainActor in
             await endEditing()
             do {
                 if try await importer.keepCandidateDraft(candidateKey) == .done
                 {
-                    onMovePane(.picked)
+                    onMovePane(candidateKey, .picked)
                 }
             }
             catch is CancellationError {}
@@ -80,11 +88,11 @@ struct ImportOnlineMetadataBrowser: View {
 
     /// Take the candidate off the identification queue, and go back to the
     /// draft once it is off, as Back does.
-    private func cancelIdentification() {
+    private func cancelIdentification(_ candidateKey: Data) {
         Task { @MainActor in
             do {
                 try await importer.cancelCandidateIdentification(candidateKey)
-                onMovePane(.back)
+                onMovePane(candidateKey, .back)
             }
             catch is CancellationError {}
             catch { importStore.reportFailure(error) }
@@ -94,14 +102,14 @@ struct ImportOnlineMetadataBrowser: View {
     /// Link the candidate to the album the offered pressings are of, its
     /// pressing unknown, and go back to the draft once core holds it. Its
     /// failure is stated on the pane, from what core stored.
-    private func linkSharedAlbum() {
+    private func linkSharedAlbum(_ candidateKey: Data) {
         Task { @MainActor in
             await endEditing()
             do {
                 if try await importer.linkCandidateSharedAlbum(candidateKey)
                     == .done
                 {
-                    onMovePane(.picked)
+                    onMovePane(candidateKey, .picked)
                 }
             }
             catch is CancellationError {}

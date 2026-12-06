@@ -32,10 +32,10 @@ enum ImportMappingFlow {
     @MainActor
     static func movePane(
         _ paneMove: PaneMove,
-        for candidate: Candidate,
+        forKey key: Data,
         services: ImportMappingServices
     ) {
-        services.importStore.movePane(paneMove, forKey: candidate.key)
+        services.importStore.movePane(paneMove, forKey: key)
     }
 
     /// Show identification's results for this candidate. Core decides what

@@ -103,7 +103,7 @@ extension MacImportWindow {
             mappingActions: mappingActions(for: candidate),
             commitActions: commitActions(for: candidate),
             albumActions: albumActions(for: candidate),
-            onMovePane: { movePane($0, for: candidate) },
+            onMovePane: { key, move in movePane(move, forKey: key) },
             onIdentify: { identify(candidate) },
             onSearchForRelease: { searchForRelease(candidate) },
             onResetToFileMetadata: {
