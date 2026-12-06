@@ -93,4 +93,20 @@ struct QueueDragObservationTests {
         #expect(told <= 3, "\(told) of 50 steps told a lane's body")
         #expect(told >= 1)
     }
+
+    @Test("a move into another slot tells no reader of the drag's lane only")
+    func tabReadsAreNotToldOfTheSlot() {
+        let (coordinator, grab) = dragging()
+        var told = false
+        withObservationTracking {
+            _ = coordinator.isDragSource(.manual)
+            _ = coordinator.isDragSource(.context)
+        } onChange: {
+            told = true
+        }
+        coordinator.update(
+            location: CGPoint(x: grab.x, y: grab.y + 2 * Self.pitch)
+        )
+        #expect(!told, "the queue tab's body would run for the drop gap")
+    }
 }
