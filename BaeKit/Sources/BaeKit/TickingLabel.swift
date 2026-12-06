@@ -93,7 +93,9 @@
         }
 
         private func resize() {
-            let font = font ?? .systemFont(ofSize: NSFont.systemFontSize)
+            guard let font else {
+                preconditionFailure("A ticking label always has a font")
+            }
             let height =
                 switch self.height {
                 case .text: (font.ascender - font.descender).rounded()

@@ -61,7 +61,7 @@ struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
 final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
     UIView
 {
-    private let label = TickingUILabel(width: .layout)
+    private let label = TickingUILabel()
     private var shown: (Value?) -> Shown
     private var text: ShownText<Shown>
     private lazy var following = FrameFollowing<Value>(view: self) {
@@ -92,7 +92,7 @@ final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
         self.shown = shown
         self.text = ShownText(render: text)
         super.init(frame: .zero)
-        label.font = ThemeText.detail.uiFont
+        label.font = ThemeText.detail.uiFont.monospacedDigits
         label.textColor = UIColor(Theme.textSecondary)
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .natural

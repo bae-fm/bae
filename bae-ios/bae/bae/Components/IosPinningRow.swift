@@ -143,7 +143,7 @@ private struct PinningProgress: UIViewRepresentable {
 /// across the track.
 final class PinningProgressView: UIView {
     let track = IosBarTrackView(thickness: 4)
-    private let bytes = TickingUILabel(width: .layout)
+    private let bytes = TickingUILabel()
     private var bytesText = ShownText<ShownBytesProgress> { bytes, locale in
         bytes.text(locale: locale)
     }
@@ -160,7 +160,7 @@ final class PinningProgressView: UIView {
 
     init() {
         super.init(frame: .zero)
-        bytes.font = ThemeText.detail.uiFont
+        bytes.font = ThemeText.detail.uiFont.monospacedDigits
         bytes.textColor = UIColor(Theme.textSecondary)
         bytes.adjustsFontForContentSizeCategory = true
         track.share = nil

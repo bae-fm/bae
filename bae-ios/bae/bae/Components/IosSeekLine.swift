@@ -70,8 +70,8 @@ final class IosSeekLineView: UIView {
 
     private let line = IosBarTrackView(thickness: thickness, track: Theme.hairlineStrong)
     private let slider = IosSliderElementView(label: String(localized: "Position"))
-    private let elapsed = TickingUILabel(width: .layout)
-    private let left = TickingUILabel(width: .layout)
+    private let elapsed = TickingUILabel()
+    private let left = TickingUILabel()
     /// Each time's text, which renders again only when its clock changes.
     private var playedText = ShownText.clock()
     private var remainingText = ShownText.clock()
@@ -98,16 +98,8 @@ final class IosSeekLineView: UIView {
         super.init(frame: .zero)
         line.share = 0
         addSubview(line)
-        let digits = ThemeText.detail.uiFont.fontDescriptor.addingAttributes([
-            .featureSettings: [
-                [
-                    UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
-                    UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
-                ]
-            ]
-        ])
         for label in [elapsed, left] {
-            label.font = UIFont(descriptor: digits, size: 0)
+            label.font = ThemeText.detail.uiFont.monospacedDigits
             label.textColor = UIColor(Theme.textSecondary)
             addSubview(label)
         }
