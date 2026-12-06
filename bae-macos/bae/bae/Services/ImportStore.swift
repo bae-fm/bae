@@ -220,14 +220,12 @@ class ImportStore {
         head: BridgeImportCandidateHead,
         draft: BridgeCandidateDraftPane?
     ) {
-        // The pane's own state stays while the pane shows this candidate,
-        // including one the selection left and came back to.
-        let existing =
-            selectedCandidates[key]
-            ?? previousCandidate.flatMap { $0.key == key ? $0 : nil }
+        // The pane's own state stays for a candidate the selection left and
+        // came back to before another returned.
+        let returning = previousCandidate.flatMap { $0.key == key ? $0 : nil }
         previousCandidate = nil
         var incoming = Candidate(head: head, draft: draft)
-        incoming.pane = existing?.pane ?? CandidatePaneState()
+        incoming.pane = returning?.pane ?? CandidatePaneState()
         cancelPickOnChangedAudio(forKey: key, files: incoming.files)
         selectedCandidates[key] = incoming
     }
