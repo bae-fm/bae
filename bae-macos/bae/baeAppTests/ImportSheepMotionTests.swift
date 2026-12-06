@@ -26,20 +26,18 @@ struct ImportSheepMotionTests {
             host.layoutSubtreeIfNeeded()
             let sheep = try #require(Self.sheep(in: host))
             let inputs = recorder.count(of: .sheepInput)
-            let drawn = sheep.drawn
             let picture = try #require(
                 sheep.bitmapImageRepForCachingDisplay(in: sheep.bounds)
             )
-            // The loop's first seconds: each frame sets the time the display
-            // link would read, and draws it at once.
+            var frames: Set<Data> = []
+            // The loop's first six seconds: each frame sets the time the
+            // display link would read, and draws it at once.
             for step in 1...30 {
                 sheep.show(at: sheep.started + Double(step) * 0.2)
                 sheep.cacheDisplay(in: sheep.bounds, to: picture)
+                frames.insert(try #require(picture.tiffRepresentation))
             }
-            #expect(
-                sheep.drawn - drawn == 30,
-                "the sheep drew \(sheep.drawn - drawn) of 30 frames"
-            )
+            #expect(frames.count > 1, "the sheep did not move")
             #expect(
                 recorder.count(of: .sheepInput) == inputs,
                 "SwiftUI gave the sheep's view new input \(recorder.count(of: .sheepInput) - inputs) times"

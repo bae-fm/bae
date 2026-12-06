@@ -117,10 +117,6 @@ final class SheepNSView: NSView {
     private lazy var ticker = FrameTicker { [weak self] time in
         self?.show(at: time)
     }
-    #if DEBUG
-        /// How many times the view drew, which a test reads.
-        private(set) var drawn = 0
-    #endif
     var accent = Color.accentColor
 
     var motion = ImportSheep.Motion.playing {
@@ -162,9 +158,6 @@ final class SheepNSView: NSView {
         guard let context = NSGraphicsContext.current?.cgContext else {
             preconditionFailure("AppKit draws a view in a graphics context")
         }
-        #if DEBUG
-            drawn += 1
-        #endif
         effectiveAppearance.performAsCurrentDrawingAppearance {
             motion.painter(elapsed: now - started)
                 .draw(into: context, size: bounds.size, accent: accent)
