@@ -8,14 +8,9 @@ extension ImportSheepPainter {
         let release = moment.releases[index]
         moved(.release(index), around: .zero, context) { context in
             moved(.spin(index), around: .zero, context) { context in
-                context.scoped(
-                    place: {
-                        $0.scaleBy(
-                            x: release.radius / 50,
-                            y: release.radius / 50
-                        )
-                    }
-                ) { release.kind.draw(tone: release.tone, in: $0) }
+                context.scoped([
+                    .scale(x: release.radius / 50, y: release.radius / 50)
+                ]) { release.kind.draw(tone: release.tone, in: $0) }
             }
         }
     }
