@@ -101,17 +101,11 @@ internal fun AndroidActivityButton(
         }
     }
     if (listShown) {
-        // Each line is its own read, collected only while the sheet is open.
-        val syncing by store.syncing.collectAsState()
-        val uploads by store.uploads.collectAsState()
-        val pins by store.pins.collectAsState()
         ActivitySheet(
             problems = problems,
             app = app,
-            lines = TransferLines(syncing, uploads, pins),
-            words = activityWords(LocalContext.current, indicator, uploads, pins),
+            store = store,
             error = error,
-            bar = store::bar,
             onDismiss = { listShown = false },
             onDismissProblem = onDismissProblem,
             onOpenDetails = {
@@ -163,10 +157,8 @@ private fun ActivityGlyph(
 private fun ActivitySheet(
     problems: ActivityProblems,
     app: List<AppProblem>,
-    lines: TransferLines,
-    words: ActivityWords,
+    store: SyncActivityStore,
     error: DisplayError?,
-    bar: (BridgeActivityLine) -> LatestSource<Double>,
     onDismiss: () -> Unit,
     onDismissProblem: (ActivityProblemId) -> Unit,
     onOpenDetails: (ErrorDetails) -> Unit,
@@ -174,14 +166,19 @@ private fun ActivitySheet(
     onOpenDownloads: () -> Unit,
     onSetDownloadsPaused: (Boolean) -> Unit,
 ) {
+    // Each line is its own read, collected here and not by the button, so a change to a line redraws only the sheet.
+    val indicator by store.indicator.collectAsState()
+    val syncing by store.syncing.collectAsState()
+    val uploads by store.uploads.collectAsState()
+    val pins by store.pins.collectAsState()
     AndroidSheet(onDismiss = onDismiss) {
         AndroidActivity(
             problems = problems,
             app = app,
-            lines = lines,
-            words = words,
+            lines = TransferLines(syncing, uploads, pins),
+            words = activityWords(LocalContext.current, indicator, uploads, pins),
             error = error,
-            bar = bar,
+            bar = store::bar,
             onDismissProblem = onDismissProblem,
             onOpenDetails = onOpenDetails,
             onOpenSettings = onOpenSettings,

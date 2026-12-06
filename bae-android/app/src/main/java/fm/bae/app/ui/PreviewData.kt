@@ -8,19 +8,15 @@ import uniffi.bae_bridge.BridgeActiveDevice
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetail
 import uniffi.bae_bridge.BridgeAlbumRating
-import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeCountdown
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadKind
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeDownloadProgress
-import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeDownloadState
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeEditionLabel
-import uniffi.bae_bridge.BridgeErrorCategory
-import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeFormerDevice
 import uniffi.bae_bridge.BridgeFormerDeviceState
@@ -53,8 +49,6 @@ import uniffi.bae_bridge.BridgeTrackGroup
 import uniffi.bae_bridge.BridgeTrackListItem
 import uniffi.bae_bridge.BridgeTrackRating
 import uniffi.bae_bridge.BridgeTrackSide
-import uniffi.bae_bridge.BridgeTransferBatch
-import uniffi.bae_bridge.BridgeUploadQueueActivity
 import uniffi.bae_bridge.BridgeWorkSummary
 import java.time.Instant
 
@@ -243,35 +237,6 @@ object PreviewData {
             release = title?.let { BridgeQueuedRelease(title = it) },
             createdAt = 0,
             state = state,
-        )
-
-    /** A library mid-sync: releases uploading and pinning and, when [needsAttention], sync failing until the person
-     *  signs in again. */
-    fun syncActivity(needsAttention: Boolean): PreviewActivity =
-        PreviewActivity(
-            moving = true,
-            held = false,
-            failure =
-                if (needsAttention) {
-                    BridgeException.Diagnostic(
-                        BridgeErrorCategory.SignedOut(BridgeCloudProvider.DROPBOX),
-                        "Dropbox answered 401: expired_access_token",
-                    )
-                } else {
-                    null
-                },
-            syncing = true,
-            uploads =
-                BridgeUploadQueueActivity(
-                    batch = BridgeTransferBatch(done = 1u, total = 2u),
-                    wait = null,
-                ),
-            pins =
-                BridgeDownloadQueueActivity(
-                    batch = BridgeTransferBatch(done = 1u, total = 3u),
-                    wait = null,
-                    paused = false,
-                ),
         )
 
     fun downloadCounts(

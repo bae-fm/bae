@@ -84,14 +84,14 @@ class AndroidLibraryScreenShots : BaeBoardShot() {
     fun androidComponentLibraryScreenSyncAttention() =
         component("android.component.library-screen.sync-attention") {
             LibraryScreenPreview(syncActivity = {
-                ActivityButton(idleActivity.copy(failure = PreviewData.syncActivity(needsAttention = true).failure))
+                ActivityButton(idleActivity.withFailure(PreviewData.syncActivity(needsAttention = true).indicator.failure))
             })
         }
 
     @Test
     fun androidComponentLibraryScreenSyncPaused() =
         component("android.component.library-screen.sync-paused") {
-            LibraryScreenPreview(syncActivity = { ActivityButton(idleActivity.copy(held = true)) })
+            LibraryScreenPreview(syncActivity = { ActivityButton(idleActivity.withHeld()) })
         }
 
     @Test

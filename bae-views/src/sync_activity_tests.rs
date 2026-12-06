@@ -283,7 +283,8 @@ async fn write_image(records: &bae_records::Records, artist: &str) {
 }
 
 /// A library with nothing queued, moving or wrong: the indicator is absent,
-/// and no transfer line shows.
+/// and no transfer line shows. Uploads are paused, and a queue holds nothing
+/// back with no line to say so, so the indicator isn't held.
 #[test]
 fn a_settled_library_is_quiet() {
     run_on_library_with_storage(async |store, _originals| {
@@ -309,16 +310,5 @@ fn a_held_upload_line_holds_the_indicator() {
             uploads_now(store).await,
             Some(UploadQueueActivity { batch: batch(0, 1), wait: Some(PAUSED) })
         );
-    });
-}
-
-/// A queue holds nothing back with no line to say so: a paused upload queue
-/// whose batch holds no release leaves the indicator absent.
-#[test]
-fn a_hold_without_its_line_is_not_held() {
-    run_on_library_with_storage(async |store, _originals| {
-        let indicator = indicator_now(store).await;
-        assert!(!indicator.held, "uploads are paused and nothing is queued");
-        assert_eq!(uploads_now(store).await, None);
     });
 }

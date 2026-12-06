@@ -6,7 +6,6 @@ import fm.bae.app.DisplayError
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
-import fm.bae.app.ui.PreviewActivity
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.sync.ActivityWords
 import fm.bae.app.ui.sync.AndroidActivity
@@ -33,10 +32,14 @@ class AndroidActivityShots : BaeBoardShot() {
     fun androidComponentActivityPinningPaused() =
         component("android.component.activity.pinning-paused") {
             val paused =
-                idleActivity.copy(
-                    held = true,
-                    pins = BridgeDownloadQueueActivity(BridgeTransferBatch(done = 1u, total = 3u), wait = null, paused = true),
-                )
+                idleActivity.withHeld().let {
+                    it.copy(
+                        lines =
+                            it.lines.copy(
+                                pins = BridgeDownloadQueueActivity(BridgeTransferBatch(done = 1u, total = 3u), wait = null, paused = true),
+                            ),
+                    )
+                }
             Sheet(activity = paused, pins = 0.3, words = ActivityWords(failure = null, uploadsWait = null, pinsWait = "Paused"))
         }
 
@@ -85,7 +88,7 @@ private fun Sheet(
     AndroidActivity(
         problems = activityProblems(app, activity?.indicator, error, emptySet()),
         app = app,
-        lines = TransferLines(activity?.syncing == true, activity?.uploads, activity?.pins),
+        lines = activity?.lines ?: TransferLines(syncing = false, uploads = null, pins = null),
         words = words,
         error = error,
         bar = store::bar,
@@ -104,15 +107,4 @@ private val screenProblem =
         title = "Could not pin Glass Harbor",
         advice = null,
         error = DisplayError("Could not pin Glass Harbor"),
-    )
-
-/** Sync with nothing moving, held or failing. */
-internal val idleActivity =
-    PreviewActivity(
-        moving = false,
-        held = false,
-        failure = null,
-        syncing = false,
-        uploads = null,
-        pins = null,
     )

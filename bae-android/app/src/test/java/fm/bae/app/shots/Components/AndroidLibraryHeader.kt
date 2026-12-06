@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import fm.bae.app.data.ImageContent
 import fm.bae.app.data.LocalImageStore
-import fm.bae.app.ui.PreviewActivity
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AvatarFace
 import fm.bae.app.ui.library.AndroidLibraryHeader
@@ -31,12 +30,12 @@ class AndroidLibraryHeaderShots : BaeBoardShot() {
     @Test
     fun androidComponentLibraryHeaderAttention() =
         component("android.component.library-header.attention") {
-            LibraryHeader(activity = idleActivity.copy(failure = PreviewData.syncActivity(needsAttention = true).failure))
+            LibraryHeader(activity = idleActivity.withFailure(PreviewData.syncActivity(needsAttention = true).indicator.failure))
         }
 
     @Test
     fun androidComponentLibraryHeaderPaused() =
-        component("android.component.library-header.paused") { LibraryHeader(activity = idleActivity.copy(held = true)) }
+        component("android.component.library-header.paused") { LibraryHeader(activity = idleActivity.withHeld()) }
 
     @Test
     fun androidComponentLibraryHeaderPicture() =

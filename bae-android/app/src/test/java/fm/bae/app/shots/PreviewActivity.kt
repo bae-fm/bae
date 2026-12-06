@@ -1,0 +1,63 @@
+package fm.bae.app.shots
+
+import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.sync.TransferLines
+import uniffi.bae_bridge.BridgeCloudProvider
+import uniffi.bae_bridge.BridgeDownloadQueueActivity
+import uniffi.bae_bridge.BridgeErrorCategory
+import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge.BridgeSyncIndicator
+import uniffi.bae_bridge.BridgeTransferBatch
+import uniffi.bae_bridge.BridgeUploadQueueActivity
+
+/** What a shot of the Activity button and sheet shows: the indicator's read and the transfer lines' reads. */
+internal data class PreviewActivity(
+    val indicator: BridgeSyncIndicator,
+    val lines: TransferLines,
+)
+
+/** Sync with nothing moving, held or failing. */
+internal val idleActivity =
+    PreviewActivity(
+        indicator = BridgeSyncIndicator(moving = false, held = false, failure = null),
+        lines = TransferLines(syncing = false, uploads = null, pins = null),
+    )
+
+/** A library mid-sync: releases uploading and pinning and, when [needsAttention], sync failing until the person
+ *  signs in again. */
+internal fun PreviewData.syncActivity(needsAttention: Boolean): PreviewActivity =
+    PreviewActivity(
+        indicator =
+            BridgeSyncIndicator(
+                moving = true,
+                held = false,
+                failure =
+                    if (needsAttention) {
+                        BridgeException.Diagnostic(
+                            BridgeErrorCategory.SignedOut(BridgeCloudProvider.DROPBOX),
+                            "Dropbox answered 401: expired_access_token",
+                        )
+                    } else {
+                        null
+                    },
+            ),
+        lines =
+            TransferLines(
+                syncing = true,
+                uploads =
+                    BridgeUploadQueueActivity(
+                        batch = BridgeTransferBatch(done = 1u, total = 2u),
+                        wait = null,
+                    ),
+                pins =
+                    BridgeDownloadQueueActivity(
+                        batch = BridgeTransferBatch(done = 1u, total = 3u),
+                        wait = null,
+                        paused = false,
+                    ),
+            ),
+    )
+
+internal fun PreviewActivity.withFailure(failure: BridgeException?) = copy(indicator = indicator.copy(failure = failure))
+
+internal fun PreviewActivity.withHeld() = copy(indicator = indicator.copy(held = true))

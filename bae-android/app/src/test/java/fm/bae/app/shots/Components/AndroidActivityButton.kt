@@ -3,7 +3,6 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import fm.bae.app.data.SyncActivityStore
-import fm.bae.app.ui.PreviewActivity
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.sync.AndroidActivityButton
 import org.junit.Test
@@ -17,13 +16,13 @@ class AndroidActivityButtonShots : BaeBoardShot() {
     @Test
     fun androidComponentActivityButtonAttention() =
         component("android.component.activity-button.attention") {
-            ActivityButton(idleActivity.copy(failure = PreviewData.syncActivity(true).failure))
+            ActivityButton(idleActivity.withFailure(PreviewData.syncActivity(true).indicator.failure))
         }
 
     @Test
     fun androidComponentActivityButtonPaused() =
         component("android.component.activity-button.paused") {
-            ActivityButton(idleActivity.copy(held = true))
+            ActivityButton(idleActivity.withHeld())
         }
 }
 
@@ -34,9 +33,9 @@ internal fun ActivityButton(activity: PreviewActivity) {
         remember {
             SyncActivityStore().also {
                 it.applyIndicator(activity.indicator)
-                it.applySyncing(activity.syncing)
-                it.applyUploads(activity.uploads)
-                it.applyPins(activity.pins)
+                it.applySyncing(activity.lines.syncing)
+                it.applyUploads(activity.lines.uploads)
+                it.applyPins(activity.lines.pins)
             }
         }
     AndroidActivityButton(
