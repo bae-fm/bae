@@ -126,20 +126,27 @@ impl Library {
     /// a slot, through each one's live runtime read, and return its folder:
     /// which one waits depends on the order the queue took them in.
     async fn until_one_queued(&self, dirs: &[PathBuf]) -> PathBuf {
-        let mut waits = tokio::task::JoinSet::new();
-        for dir in dirs {
-            let runtime = self.import.subscribe_candidate_runtime(&CandidateKey::folder(dir));
-            let dir = dir.clone();
-            waits.spawn(async move {
-                until_shown_queued(runtime).await;
-                dir
-            });
-        }
-        tokio::time::timeout(HANG_GUARD, waits.join_next())
+        let (queued, mut first) = tokio::sync::mpsc::unbounded_channel();
+        let waits: Vec<_> = dirs
+            .iter()
+            .map(|dir| {
+                let runtime = self.import.subscribe_candidate_runtime(&CandidateKey::folder(dir));
+                let (dir, queued) = (dir.clone(), queued.clone());
+                bae_util::test_spawn::task(async move {
+                    until_shown_queued(runtime).await;
+                    queued.send(dir).expect("the test reads the folders until it stops the waits");
+                })
+            })
+            .collect();
+        drop(queued);
+        let waiting = tokio::time::timeout(HANG_GUARD, first.recv())
             .await
             .expect("one candidate is over the cap and waiting")
-            .expect("a wait runs for each folder")
-            .expect("a candidate's runtime read ends only with the library")
+            .expect("a candidate's runtime read ends only with the library");
+        for wait in waits {
+            wait.abort();
+        }
+        waiting
     }
 
     /// Whether identification stored a verdict for `key`.
