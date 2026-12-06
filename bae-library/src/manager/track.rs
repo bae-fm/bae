@@ -127,6 +127,13 @@ impl LibraryManager {
         bae_playback::tables::subscribe_now_playing(&self.store)
     }
 
+    /// Follow what the system's media controls show.
+    pub fn subscribe_media_control(
+        &self,
+    ) -> coven::LiveQuery<bae_playback::MediaControlPlayback, bae_store::DbError> {
+        bae_playback::tables::subscribe_media_control(&self.store)
+    }
+
     /// Follow what the preview player holds.
     pub fn subscribe_preview(
         &self,

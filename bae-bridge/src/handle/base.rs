@@ -46,6 +46,11 @@ impl AppHandle {
         )
     }
 
+    /// What the system's media controls show, now and after each change.
+    pub fn subscribe_media_control(&self) -> std::sync::Arc<crate::MediaControlSubscription> {
+        crate::screens::media_control(self.services.subscribe_media_control(), self.runtime.clone())
+    }
+
     /// What the preview player holds, now and after each change.
     pub fn subscribe_preview(&self) -> std::sync::Arc<crate::PreviewSubscription> {
         crate::screens::preview(self.services.subscribe_preview(), self.runtime.clone())

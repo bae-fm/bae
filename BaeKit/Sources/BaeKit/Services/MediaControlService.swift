@@ -66,11 +66,6 @@ public final class MediaControlService: @unchecked Sendable {
     /// so it can come before the values that put its track or clip on Now
     /// Playing; each values update shows the latest timeline again.
     private var latestTimeline: BridgePlaybackTimeline?
-    /// The latest library playback state core sent, which arrives on its own
-    /// subscription, apart from the preview's.
-    var latestState: BridgePlaybackValueState?
-    /// What the preview player holds, as core last said.
-    var latestPreview: BridgePreviewState = .idle
     /// What `setNowPlaying` last wrote for a library track, so the same
     /// metadata is not written again; `nil` while a library track is not shown.
     var writtenLibrary: NowPlayingMetadata?

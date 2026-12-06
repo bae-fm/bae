@@ -45,7 +45,15 @@ struct LibraryMenuCommandsTests {
         let settings = target.playbackStore.settings
         let mode = target.uiStore.libraryBrowserMode
         defer {
-            target.playbackStore.settings = settings
+            // The test's own settings and queue status leave the shared store
+            // as the app had them, with the settings it had heard.
+            if let settings {
+                target.playbackStore.showSettings(
+                    volume: settings.volume,
+                    isMuted: settings.isMuted,
+                    repeatMode: settings.repeatMode
+                )
+            }
             target.uiStore.setLibraryBrowserMode(mode)
         }
         let controller = MainWindowController(
@@ -98,20 +106,17 @@ struct LibraryMenuCommandsTests {
         menu: NSMenu
     ) throws {
         let valid = { try Self.valid($0, controller, menu) }
-        // Before core says how playback is set, no repeat mode is checked
-        // and mute and the repeat step, which go from the current value, are
-        // off. The app has heard from core by now, so the settings are taken
-        // away, and put back after.
-        target.playbackStore.settings = nil
         let repeatModes = MenuLookup.items(menu, "chooseRepeatMode:")
+        target.playbackStore.showSettings(
+            volume: 1,
+            isMuted: false,
+            repeatMode: .off
+        )
         for item in repeatModes {
             #expect(controller.validateMenuItem(item))
         }
-        #expect(repeatModes.map(\.state) == [.off, .off, .off])
-        #expect(try !valid("mute:"))
-        #expect(try !valid("cycleRepeatMode:"))
-
-        target.playbackStore.settings = PlaybackSettings(
+        #expect(repeatModes.map(\.state) == [.on, .off, .off])
+        target.playbackStore.showSettings(
             volume: 1,
             isMuted: false,
             repeatMode: .track

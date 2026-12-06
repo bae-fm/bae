@@ -7,6 +7,7 @@ struct PlaybackApplies {
     let queueStatus: @MainActor @Sendable (BridgeQueueStatus) -> Void
     let upNext: @MainActor @Sendable ([BridgeQueueEntry]) -> Void
     let preview: @MainActor @Sendable (BridgePreviewState) -> Void
+    let mediaControl: @MainActor @Sendable (BridgeMediaControlPlayback) -> Void
 }
 
 @MainActor
@@ -30,6 +31,7 @@ final class CommonSubscriptions {
     private var queueStatus: ScreenSubscription<QueueStatusSubscription>?
     private var upNext: ScreenSubscription<UpNextSubscription>?
     private var preview: ScreenSubscription<PreviewSubscription>?
+    private var mediaControl: ScreenSubscription<MediaControlSubscription>?
     private var uploadsPaused: ScreenSubscription<UploadsPausedSubscription>?
     private var downloadCounts: ScreenSubscription<DownloadCountsSubscription>?
     private var syncStatus: ScreenSubscription<SyncStatusSubscription>?
@@ -122,8 +124,8 @@ final class CommonSubscriptions {
         startSync()
     }
 
-    /// The queue's status and Up Next, and the preview player's state, each a
-    /// read of its own.
+    /// The queue's status and Up Next, what the media controls show and the
+    /// preview player's state, each a read of its own.
     private func startQueueReads(
         applying: PlaybackApplies,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
@@ -131,6 +133,11 @@ final class CommonSubscriptions {
         queueStatus = ScreenSubscription(
             appHandle.subscribeQueueStatus(),
             onValue: applying.queueStatus,
+            onError: onError
+        )
+        mediaControl = ScreenSubscription(
+            appHandle.subscribeMediaControl(),
+            onValue: applying.mediaControl,
             onError: onError
         )
         upNext = ScreenSubscription(

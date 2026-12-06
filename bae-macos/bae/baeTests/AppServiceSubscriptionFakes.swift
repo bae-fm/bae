@@ -380,6 +380,27 @@ final class FakePreview: PreviewSubscription, @unchecked Sendable {
     override func cancel() async throws { values.cancel() }
 }
 
+/// What the media controls show, a test hands the app one at a time.
+final class FakeMediaControl: MediaControlSubscription, @unchecked Sendable {
+    private let values = PullQueue<BridgeMediaControlPlayback>()
+
+    init() {
+        super.init(noHandle: MediaControlSubscription.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        super.init(unsafeFromHandle: handle)
+    }
+
+    func deliver(_ value: BridgeMediaControlPlayback) { values.deliver(value) }
+
+    override func next() async throws -> BridgeMediaControlPlayback {
+        try await values.next()
+    }
+
+    override func cancel() async throws { values.cancel() }
+}
+
 /// Whether uploads are paused, which never changes: a pull waits until it
 /// is cancelled.
 final class SilentUploadsPaused: UploadsPausedSubscription,

@@ -349,3 +349,31 @@ async fn the_schema_names_a_receiver_only_for_a_lost_pairing() {
     assert!(refuses(&db, RefusedNamingReceiverParams {}).await);
     assert!(refuses(&db, RefusedNamingModelParams {}).await);
 }
+
+/// The media controls show the library's playing track until the preview
+/// player holds a file, then the file, and the library again once it lets go.
+#[tokio::test]
+async fn the_media_controls_show_the_preview_only_while_it_is_held() {
+    let (db, _tmp, tracks) = release_db(1).await;
+    let row = PlaybackNowRow::new(db.clone());
+    assert!(matches!(
+        media_control_now(&db).await.unwrap(),
+        crate::MediaControlPlayback::Library { state: PlaybackState::Stopped }
+    ));
+
+    let track = PlayingTrack { track_id: tracks[0].clone(), duration_ms: Some(1_000) };
+    row.apply(&PlaybackChange::State(PlaybackState::Playing { track })).await.unwrap();
+    let target = PreviewTarget::whole_file("/music/clip.flac".into());
+    let preview = PreviewState::Paused { target: target.clone(), duration_ms: 2_000 };
+    row.apply(&PlaybackChange::Preview(preview)).await.unwrap();
+    assert_eq!(
+        media_control_now(&db).await.unwrap(),
+        crate::MediaControlPlayback::Preview { target, duration_ms: 2_000, is_playing: false }
+    );
+
+    row.apply(&PlaybackChange::Preview(PreviewState::Idle)).await.unwrap();
+    assert!(matches!(
+        media_control_now(&db).await.unwrap(),
+        crate::MediaControlPlayback::Library { state: PlaybackState::Playing { .. } }
+    ));
+}

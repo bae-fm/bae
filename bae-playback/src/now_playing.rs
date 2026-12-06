@@ -60,3 +60,19 @@ pub struct NowPlayingValues {
     /// person dismisses the failure notice.
     pub failure: Option<crate::PlaybackErrorReason>,
 }
+
+/// What the system's media controls show, which core decides so that one
+/// value says whether the library's playback or a preview owns them. Where in
+/// the track it is comes from the playback timeline.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MediaControlPlayback {
+    /// The library playback, in the state the playing track is in.
+    Library {
+        state: crate::PlaybackState<NowPlayingTrack, NowPlayingTrack<String>>,
+    },
+    Preview {
+        target: bae_track_audio::PreviewTarget,
+        duration_ms: u64,
+        is_playing: bool,
+    },
+}

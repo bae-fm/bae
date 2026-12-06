@@ -25,10 +25,10 @@ pub use now::lose_playback_level_for_test;
 pub use now::now_playing;
 #[cfg(any(test, feature = "test-utils"))]
 pub use now::playback_level;
-#[cfg(any(test, feature = "test-utils"))]
-pub use now::preview_now;
 pub use now::{dismiss_playback_failure, PlaybackNowRow};
-pub use now::{subscribe_now_playing, subscribe_preview};
+#[cfg(any(test, feature = "test-utils"))]
+pub use now::{media_control_now, preview_now};
+pub use now::{subscribe_media_control, subscribe_now_playing, subscribe_preview};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue::fail_queue_writes_for_test;
 #[cfg(any(test, feature = "test-utils"))]

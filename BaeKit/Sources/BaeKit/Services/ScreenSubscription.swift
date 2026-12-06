@@ -143,6 +143,7 @@ extension SaveChoiceSubscription: PulledSubscription {}
 extension QueueStatusSubscription: PulledSubscription {}
 extension UpNextSubscription: PulledSubscription {}
 extension PreviewSubscription: PulledSubscription {}
+extension MediaControlSubscription: PulledSubscription {}
 extension DownloadCountsSubscription: PulledSubscription {}
 extension UploadsPausedSubscription: PulledSubscription {}
 extension SyncStatusSubscription: PulledSubscription {}

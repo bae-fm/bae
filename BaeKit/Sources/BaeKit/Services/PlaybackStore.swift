@@ -31,20 +31,14 @@ public class PlaybackStore {
     /// The volume, mute and repeat mode; `nil` until core's first playback
     /// value and first queue status have said them.
     public var settings: PlaybackSettings? {
-        get {
-            guard let level, let repeatMode else {
-                return nil
-            }
-            return PlaybackSettings(
-                volume: level.volume,
-                isMuted: level.isMuted,
-                repeatMode: repeatMode
-            )
+        guard let level, let repeatMode else {
+            return nil
         }
-        set {
-            level = newValue.map { ($0.volume, $0.isMuted) }
-            repeatMode = newValue?.repeatMode
-        }
+        return PlaybackSettings(
+            volume: level.volume,
+            isMuted: level.isMuted,
+            repeatMode: repeatMode
+        )
     }
     /// Why playback last failed, which the failure alert shows; `nil` once
     /// playback plays again or the person dismisses the alert.

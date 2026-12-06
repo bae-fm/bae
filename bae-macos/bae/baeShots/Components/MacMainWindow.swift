@@ -168,11 +168,7 @@ extension ShotScene {
     @MainActor
     private static func nothingPlayed() -> PlaybackStore {
         let store = PlaybackStore()
-        store.settings = PlaybackSettings(
-            volume: 0.7,
-            isMuted: false,
-            repeatMode: .off
-        )
+        store.showSettings(volume: 0.7, isMuted: false, repeatMode: .off)
         return store
     }
 }

@@ -7208,7 +7208,7 @@ sent the command shows how many it added, on the queue button on macOS, in a
 snackbar on Android or in an alert on iOS. When an add puts no tracks in, no screen shows a count,
 and only the screen that sent an add shows its count.
 
-Four live queries, each its own, give the apps what the queue and the
+Five live queries, each its own, give the apps what the queue and the
 now-playing surfaces show, so a change to one concern reruns only its query:
 
 - The *queue status* is one row: whether shuffle is on, what the queue plays
@@ -7226,10 +7226,12 @@ now-playing surfaces show, so a change to one concern reruns only its query:
 - The *file preview* is no row while the preview player holds nothing, and
   otherwise one row with the stretch of the file it plays or has paused, and
   how long that stretch lasts.
+- The *media controls* are one row that says what the system's Now Playing and
+  remote controls show: the stretch of the file the preview player plays or
+  has paused while it holds one, and otherwise the playing track as now playing
+  gives it.
 
-The macOS app reads the file preview to show the import's preview controls, and
-shows the preview on the system's Now Playing while the preview player holds a
-file, and the library's playing track otherwise.
+The macOS app reads the file preview to show the import's preview controls.
 
 The operating system's media controls and Media3 move the position on
 themselves, from a line bae keeps in another device-local row,

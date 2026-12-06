@@ -295,25 +295,6 @@ impl PlaybackPositions {
     }
 }
 
-impl<Track, Named> PlaybackValues<Track, Named> {
-    /// The same values holding `prepared`'s result for the state's prepared
-    /// track, and `named`'s for a track a load names by its id alone.
-    pub fn map_tracks<Mapped, MappedNamed>(
-        self,
-        prepared: impl FnMut(Track) -> Mapped,
-        named: impl FnOnce(Named) -> MappedNamed,
-    ) -> PlaybackValues<Mapped, MappedNamed> {
-        let Self { state, volume, is_muted, remote, preview } = self;
-        PlaybackValues {
-            state: state.map_tracks(prepared, named),
-            volume,
-            is_muted,
-            remote,
-            preview,
-        }
-    }
-}
-
 /// Progress updates during playback. The variants below the "Internal events"
 /// divider are consumed by `PlaybackService` itself (`TrackCompleted` drives
 /// auto-advance); external subscribers can ignore them, since the transitions

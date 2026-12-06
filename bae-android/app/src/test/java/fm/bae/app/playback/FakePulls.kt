@@ -8,6 +8,7 @@ import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeLibraryMember
+import uniffi.bae_bridge.BridgeMediaControlPlayback
 import uniffi.bae_bridge.BridgeMembersView
 import uniffi.bae_bridge.BridgeMembership
 import uniffi.bae_bridge.BridgeMergePreview
@@ -22,6 +23,7 @@ import uniffi.bae_bridge.BridgeQueueStatus
 import uniffi.bae_bridge.CatalogArtistSearchSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
 import uniffi.bae_bridge.LibraryNameSubscription
+import uniffi.bae_bridge.MediaControlSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
@@ -230,6 +232,17 @@ internal class FakeQueueStatusSubscription : QueueStatusSubscription(NoHandle) {
     private val pulls = PullChannel<BridgeQueueStatus>()
 
     override suspend fun next(): BridgeQueueStatus = pulls.next()
+
+    override suspend fun cancel() = pulls.cancel()
+
+    override fun close() = pulls.cancel()
+}
+
+/** What the media controls show, which nothing delivers: each pull waits until cancelled. */
+internal class FakeMediaControlSubscription : MediaControlSubscription(NoHandle) {
+    private val pulls = PullChannel<BridgeMediaControlPlayback>()
+
+    override suspend fun next(): BridgeMediaControlPlayback = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

@@ -523,11 +523,7 @@ extension ShotScene {
     /// The bar with nothing playing, at the volume the boards' bar draws.
     static func idlePlayback() -> PlaybackStore {
         let store = PlaybackStore()
-        store.settings = PlaybackSettings(
-            volume: 0.7,
-            isMuted: false,
-            repeatMode: .off
-        )
+        store.showSettings(volume: 0.7, isMuted: false, repeatMode: .off)
         return store
     }
 
@@ -565,11 +561,7 @@ extension ShotScene {
         )
         // Set the volume the boards' bar shows (70 percent, not muted) and
         // turn repeat off, so the bar shows its Mute and Repeat buttons.
-        store.settings = PlaybackSettings(
-            volume: 0.7,
-            isMuted: false,
-            repeatMode: .off
-        )
+        store.showSettings(volume: 0.7, isMuted: false, repeatMode: .off)
         let track = BridgeNowPlayingTrack(
             track: BridgePlayingTrack(
                 trackId: boardTrackId,

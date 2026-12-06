@@ -224,6 +224,15 @@ pulled_read! {
 }
 
 pulled_read! {
+    /// What the system's media controls show: the library's playing track, or
+    /// the file the preview player holds.
+    MediaControlSubscription:
+        LiveValues<bae_playback::MediaControlPlayback> => crate::types::BridgeMediaControlPlayback,
+    converted by crate::types::BridgeMediaControlPlayback::from_core,
+    built by media_control
+}
+
+pulled_read! {
     /// What the preview player holds: nothing, or the stretch of a file it
     /// plays or has paused.
     PreviewSubscription:

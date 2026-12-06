@@ -287,3 +287,27 @@ extension PreviewData {
         )
     }
 }
+
+extension PlaybackStore {
+    /// Say the volume, mute and repeat mode as core's playback value and
+    /// queue status do, with nothing queued.
+    @MainActor
+    func showSettings(
+        volume: Float,
+        isMuted: Bool,
+        repeatMode: BridgeRepeatMode
+    ) {
+        applyLevel(volume: volume, isMuted: isMuted)
+        applyQueueStatus(
+            BridgeQueueStatus(
+                context: nil,
+                shuffled: false,
+                repeatMode: repeatMode,
+                hasNext: false,
+                hasPrevious: false,
+                upNextCount: 0,
+                isEmpty: true
+            )
+        )
+    }
+}

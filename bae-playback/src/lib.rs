@@ -78,7 +78,8 @@ pub use error::read_failure_reason;
 pub use error::PlaybackError;
 pub use error_reason::{AudioOutputProblem, PlaybackDiagnostic, PlaybackErrorReason};
 pub use now_playing::{
-    NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlayingTrack, TrackDisplay,
+    MediaControlPlayback, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlayingTrack,
+    TrackDisplay,
 };
 pub use progress::{
     PlaybackChange, PlaybackPosition, PlaybackPositions, PlaybackPositionsWatch, PlaybackProgress,

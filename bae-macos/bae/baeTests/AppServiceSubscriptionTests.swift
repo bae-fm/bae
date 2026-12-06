@@ -390,7 +390,7 @@ struct AppServiceMediaControlTests {
         Wait.Notice(MediaControlService.didWriteNowPlaying, of: nil)
     ]
 
-    @Test("idle import preview does not clear library Now Playing")
+    @Test("an idle import preview does not clear library Now Playing")
     func idlePreviewKeepsLibraryNowPlaying() async throws {
         let infoCenter = MPNowPlayingInfoCenter.default()
         infoCenter.nowPlayingInfo = nil
@@ -401,7 +401,7 @@ struct AppServiceMediaControlTests {
 
         let state = playingState
         handle.deliverPlayback(playbackValues(state: state))
-        handle.deliverPreview(.idle)
+        handle.deliverMedia(.library(state: state))
         handle.deliverTimeline(line(trackId: "track-1", positionMs: 30_000))
 
         try await Wait.until(notices: Self.written) {
@@ -424,6 +424,7 @@ struct AppServiceMediaControlTests {
         handle.deliverPlayback(
             playbackValues(state: playing(trackId: "track-1"))
         )
+        handle.deliverMedia(.library(state: playing(trackId: "track-1")))
         try await Wait.until {
             appService.stateForTesting.nowPlaying.trackId == "track-1"
         }
@@ -431,6 +432,7 @@ struct AppServiceMediaControlTests {
         handle.deliverPlayback(
             playbackValues(state: playing(trackId: "track-2"))
         )
+        handle.deliverMedia(.library(state: playing(trackId: "track-2")))
 
         try await Wait.until(notices: Self.written) {
             infoCenter.nowPlayingInfo?[
@@ -536,6 +538,7 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
     private let queueStatus = FakeQueueStatus()
     private let upNext = FakeUpNext()
     private let preview = FakePreview()
+    private let mediaControl = FakeMediaControl()
     private let playbackValues = FakePlaybackValues()
     private let timeline = FakePlaybackTimeline()
     private let syncStatus = FakeSyncStatus()
@@ -763,6 +766,10 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         preview
     }
 
+    override func subscribeMediaControl() -> MediaControlSubscription {
+        mediaControl
+    }
+
     func deliverPlayback(_ value: BridgePlaybackValues) {
         playbackValues.deliver(value)
     }
@@ -771,7 +778,7 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         self.timeline.deliver(timeline)
     }
 
-    func deliverPreview(_ value: BridgePreviewState) {
-        preview.deliver(value)
+    func deliverMedia(_ value: BridgeMediaControlPlayback) {
+        mediaControl.deliver(value)
     }
 }

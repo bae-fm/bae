@@ -95,6 +95,7 @@ import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListPageSubscription
 import uniffi.bae_bridge.ListViewSubscription
+import uniffi.bae_bridge.MediaControlSubscription
 import uniffi.bae_bridge.MemberSubscription
 import uniffi.bae_bridge.MembersSubscription
 import uniffi.bae_bridge.MembersViewSubscription
@@ -224,6 +225,8 @@ internal open class FakeAppHandle(
     override fun subscribeCastReceivers(): CastReceiversSubscription = FakeCastReceiversSubscription()
 
     override fun subscribeQueueStatus(): QueueStatusSubscription = FakeQueueStatusSubscription()
+
+    override fun subscribeMediaControl(): MediaControlSubscription = FakeMediaControlSubscription()
 
     override fun subscribeUpNext(): UpNextSubscription = FakeUpNextSubscription()
 

@@ -214,10 +214,17 @@ extension ShotScene {
     /// repeat off, and Play on other devices on.
     private static func fullPlayer(_ shot: ShotLibrary) -> ShotStage {
         shot.configStore.config = BoardSettings.config(castEnabled: true)
-        shot.playbackStore.settings = PlaybackSettings(
-            volume: 0.7,
-            isMuted: false,
-            repeatMode: .off
+        shot.playbackStore.applyLevel(volume: 0.7, isMuted: false)
+        shot.playbackStore.applyQueueStatus(
+            BridgeQueueStatus(
+                context: nil,
+                shuffled: false,
+                repeatMode: .off,
+                hasNext: false,
+                hasPrevious: false,
+                upNextCount: 0,
+                isEmpty: true
+            )
         )
         return libraryStage(shot, covering: AnyView(IosFullPlayerContainer())) { $0 }
     }

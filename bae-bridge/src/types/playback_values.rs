@@ -254,6 +254,34 @@ pub struct BridgePreviewPosition {
     pub seeks: u64,
 }
 
+/// What the operating-system media surface shows. Mirrors
+/// `bae_playback::MediaControlPlayback`.
+#[derive(Debug, Clone, uniffi::Enum)]
+pub enum BridgeMediaControlPlayback {
+    /// The library playback, in the state the playing track is in.
+    Library {
+        state: BridgePlaybackValueState,
+    },
+    Preview {
+        target: BridgePreviewTarget,
+        duration_ms: u64,
+        is_playing: bool,
+    },
+}
+
+mirror_enum! {
+    BridgeMediaControlPlayback = bae_playback::MediaControlPlayback,
+    from_core: pub(crate) fn,
+    variants: {
+        Library { state: (BridgePlaybackValueState) },
+        Preview {
+            target: (BridgePreviewTarget),
+            duration_ms,
+            is_playing,
+        },
+    },
+}
+
 /// Where playback is going, for the cast surfaces: this device's own output,
 /// a remote renderer, or back here after the link to a renderer was lost,
 /// with why (untranslated, for a details disclosure). The UI words the ended

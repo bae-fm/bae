@@ -290,12 +290,7 @@ open class AppService: @unchecked Sendable, Observable {
         commonSubscriptions.start(
             applying: PlaybackApplies(
                 values: { [weak self] values in
-                    guard let self else { return }
-                    playbackValues.apply(values)
-                    mediaControlService.applyValues(
-                        values,
-                        images: imageStore
-                    )
+                    self?.playbackValues.apply(values)
                 },
                 timeline: { [weak self] timeline in
                     self?.mediaControlService.applyTimeline(timeline)
@@ -312,12 +307,11 @@ open class AppService: @unchecked Sendable, Observable {
                     self?.playbackValues.applyUpNext(entries)
                 },
                 preview: { [weak self] preview in
+                    self?.applyPlatformPreview(preview)
+                },
+                mediaControl: { [weak self] media in
                     guard let self else { return }
-                    mediaControlService.applyPreview(
-                        preview,
-                        images: imageStore
-                    )
-                    applyPlatformPreview(preview)
+                    mediaControlService.applyMedia(media, images: imageStore)
                 }
             ),
             onError: { [weak self] error in self?.showError(error) }

@@ -1,7 +1,7 @@
 //! The device's `playback_now` row: what playback is doing, written as each
-//! of its values changes, and read by two live queries: what playback is doing
-//! with the playing track's display, and the stretch of a file the preview
-//! player holds. Its table is `now.sql`. The fragments here are what other
+//! of its values changes, and read by three live queries: what playback is
+//! doing with the playing track's display, the stretch of a file the preview
+//! player holds, and which of the two the system's media controls show. Its table is `now.sql`. The fragments here are what other
 //! reads take from the row.
 
 use super::preview_target::preview_target_values;
@@ -10,9 +10,9 @@ use crate::renderer::picker::kind_column;
 use crate::renderer::{CastReceiver, RendererKind};
 use crate::{AudioOutputProblem, PlaybackDiagnostic, PlaybackErrorReason};
 use crate::{
-    LoadingTrack, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues, PlaybackChange,
-    PlaybackPauseReason, PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackState,
-    PlayingTrack, PreviewState, RemotePlayback,
+    LoadingTrack, MediaControlPlayback, NowPlayingDisplay, NowPlayingTrack, NowPlayingValues,
+    PlaybackChange, PlaybackPauseReason, PlaybackSideCountdown, PlaybackSidePausePrompt,
+    PlaybackState, PlayingTrack, PreviewState, RemotePlayback,
 };
 use bae_store::WriteStatements;
 use bae_track_audio::PreviewTarget;
@@ -51,6 +51,20 @@ pub async fn now_playing(store: &Store) -> Result<NowPlayingValues, DbError> {
 /// plays or has paused.
 pub fn subscribe_preview(store: &Store) -> coven::LiveQuery<PreviewState, bae_store::DbError> {
     store.subscribe(PreviewNowParams {}).process(preview_of)
+}
+
+/// Follow what the system's media controls show: the library's playing track,
+/// or the file the preview player holds.
+pub fn subscribe_media_control(
+    store: &Store,
+) -> coven::LiveQuery<MediaControlPlayback, bae_store::DbError> {
+    store.subscribe_row(MediaControlNowParams {}).process(media_control_of)
+}
+
+/// What the media controls show now, as `subscribe_media_control` reads it.
+#[cfg(any(test, feature = "test-utils"))]
+pub async fn media_control_now(store: &Store) -> Result<MediaControlPlayback, DbError> {
+    media_control_of(store.read_row(MediaControlNowParams {}).await?)
 }
 
 /// What the preview player holds now, as `subscribe_preview` reads it.
@@ -638,11 +652,11 @@ impl StoredReceiver {
     }
 }
 
-// The row as the screens show it, with the current display of the track it
+// The row as the screens show it, shared by the reads that show it, with the current display of the track it
 // names, loading, playing or paused; the display is NULL when the row names no
 // track the library holds.
-coven::read!(
-    writer PlayingNow {
+coven::fragment!(
+    PlayingNowRows {
         prepared: Option<bool>,
         waits_on_storage: Option<bool>,
         duration_ms: Option<u64>,
@@ -674,6 +688,26 @@ coven::read!(
 "#
 );
 
+// What playback is doing, with the current display of the track the row names.
+coven::read!(
+    writer PlayingNow,
+    r#"
+    SELECT playing.*
+    FROM @crate::tables::now::PlayingNowRows AS playing
+"#
+);
+
+// What the system's media controls show: the library's playing track while the
+// preview player holds nothing, else the stretch of a file it holds.
+coven::read!(
+    writer MediaControlNow,
+    r#"
+    SELECT playing.*, previewed.*
+    FROM @crate::tables::now::PlayingNowRows AS playing
+    LEFT JOIN @crate::tables::now::PreviewedWindow AS previewed ON 1
+"#
+);
+
 // What the preview player holds: no row while it holds nothing, else the
 // stretch of a file it plays or has paused.
 coven::read!(
@@ -684,7 +718,7 @@ coven::read!(
 "#
 );
 
-impl PlayingNowRow {
+impl PlayingNowRows {
     /// The row's track state, apart from the track's display.
     fn state(&self) -> Result<PlaybackState, DbError> {
         if self.state == "stopped" {
@@ -825,6 +859,11 @@ fn preview_of(rows: Vec<PreviewNowRow>) -> Result<PreviewState, DbError> {
 /// of the track it names; a track the library no longer holds shows as
 /// removed.
 fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
+    now_playing_values(row.playing)
+}
+
+/// The values the row holds, with the display of the track it names.
+fn now_playing_values(row: PlayingNowRows) -> Result<NowPlayingValues, DbError> {
     let state = row.state()?;
     let remote = row.remote()?;
     let failure = row.failure()?;
@@ -839,6 +878,22 @@ fn now_playing_of(row: PlayingNowRow) -> Result<NowPlayingValues, DbError> {
         |track_id| NowPlayingTrack { track: track_id, display: display.clone() },
     );
     Ok(NowPlayingValues { state, volume: row.volume, is_muted: row.is_muted, remote, failure })
+}
+
+/// What the media controls show, as their row holds it: the previewed file
+/// while the preview player holds one, else the library's playing track.
+fn media_control_of(row: MediaControlNowRow) -> Result<MediaControlPlayback, DbError> {
+    let library = now_playing_values(row.playing)?;
+    let preview = row.previewed.map_or(Ok(PreviewState::Idle), PreviewedWindow::into_state)?;
+    Ok(match preview {
+        PreviewState::Playing { target, duration_ms } => {
+            MediaControlPlayback::Preview { target, duration_ms, is_playing: true }
+        }
+        PreviewState::Paused { target, duration_ms } => {
+            MediaControlPlayback::Preview { target, duration_ms, is_playing: false }
+        }
+        PreviewState::Idle => MediaControlPlayback::Library { state: library.state },
+    })
 }
 
 /// Plant damage for a test: the table `playback_now` is gone, so the volume
