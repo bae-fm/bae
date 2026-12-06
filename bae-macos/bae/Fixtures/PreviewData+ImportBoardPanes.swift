@@ -860,11 +860,11 @@ extension PreviewData {
     static func boardHarborWaltzDetail(
         candidate: BridgeInvalidCandidate,
         image: BridgeMappingImage
-    ) -> BridgeInvalidCandidateDetail {
-        BridgeInvalidCandidateDetail(
-            candidate: candidate,
-            images: [image],
-            files: [
+    ) -> InvalidFolder {
+        InvalidFolder(
+            head: candidate,
+            imageRead: BridgeCandidateImages(images: [image]),
+            fileRead: BridgeInvalidCandidateFiles(files: [
                 mappingFile(
                     previewFile(
                         name: "01 Harbor Waltz.flac",
@@ -900,7 +900,7 @@ extension PreviewData {
                     ),
                     role: .document
                 ),
-            ]
+            ])
         )
     }
 }

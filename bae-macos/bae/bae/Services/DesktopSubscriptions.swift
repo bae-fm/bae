@@ -60,7 +60,7 @@ struct ImportCandidateQueries {
 
     /// A query that opens `open`'s subscription when it runs, sets its key
     /// through `setId` and turns each value into a delivery.
-    private static func query<Source: PulledSubscription, Part: Sendable>(
+    fileprivate static func query<Source: PulledSubscription, Part: Sendable>(
         _ open: @escaping () -> Source,
         setId: @escaping @Sendable (Source, Data) throws -> Void,
         delivery:
@@ -328,23 +328,114 @@ final class ImportSelectionObservation {
     }
 }
 
-/// The read behind the one selected folder that failed validation, whose key
-/// changes on the same live query as the selection changes. Any other selection
-/// reads nothing here.
-@MainActor
-final class InvalidCandidateSelectionObservation {
-    private let open: () -> KeyedDetailQuery<BridgeInvalidCandidateDetail, Data>
-    private let importStore: ImportStore
-    private let uiStore: UiStore
-    private var reader: KeyedDetailReader<BridgeInvalidCandidateDetail, Data>?
+/// How the reads behind the selected folder that failed validation are
+/// opened: its head, its images and its other files. Each opens a query whose
+/// key changes as the selection changes.
+struct InvalidCandidateQueries {
+    let head: () -> KeyedDetailQuery<BridgeInvalidCandidate, Data>
+    let images: () -> KeyedDetailQuery<BridgeCandidateImages, Data>
+    let files: () -> KeyedDetailQuery<BridgeInvalidCandidateFiles, Data>
+
+    /// The queries over `appHandle`'s subscriptions.
+    init(appHandle: AppHandle) {
+        head = ImportCandidateQueries.query(
+            appHandle.subscribeInvalidCandidateHead,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        images = ImportCandidateQueries.query(
+            appHandle.subscribeInvalidCandidateImages,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+        files = ImportCandidateQueries.query(
+            appHandle.subscribeInvalidCandidateFiles,
+            setId: { try $0.setId(id: $1) },
+            delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
+        )
+    }
 
     init(
-        open:
-            @escaping () -> KeyedDetailQuery<BridgeInvalidCandidateDetail, Data>,
+        head: @escaping () -> KeyedDetailQuery<BridgeInvalidCandidate, Data>,
+        images: @escaping () -> KeyedDetailQuery<BridgeCandidateImages, Data>,
+        files:
+            @escaping () -> KeyedDetailQuery<BridgeInvalidCandidateFiles, Data>
+    ) {
+        self.head = head
+        self.images = images
+        self.files = files
+    }
+}
+
+/// The reads behind the one selected folder that failed validation, whose key
+/// changes on the same live queries as the selection changes: the folder's
+/// head, its images and its other files, a read of its own for each. Any
+/// other selection reads nothing here.
+///
+/// The pane shows a newly selected folder whole: the observation holds the
+/// first value of each read until all three have returned a value for the
+/// key, hands the store them together, and after that hands each read's values
+/// on as they come.
+@MainActor
+final class InvalidCandidateSelectionObservation {
+    private let queries: InvalidCandidateQueries
+    private let importStore: ImportStore
+    private let uiStore: UiStore
+    private var readers: Readers?
+    private var phase = Phase.nothing
+
+    /// The readers of the folder selected now, which show the same key
+    /// together.
+    @MainActor
+    private struct Readers {
+        let head: KeyedDetailReader<BridgeInvalidCandidate, Data>
+        let images: KeyedDetailReader<BridgeCandidateImages, Data>
+        let files: KeyedDetailReader<BridgeInvalidCandidateFiles, Data>
+
+        var id: Data? { head.id }
+
+        func show(_ key: Data) {
+            head.show(key)
+            images.show(key)
+            files.show(key)
+        }
+
+        func close() {
+            head.close()
+            images.close()
+            files.close()
+        }
+    }
+
+    /// What the reads of the selected key have returned so far; a folder
+    /// with no images, or no other files, answers with no value.
+    private struct FirstValues {
+        var head: BridgeInvalidCandidate?
+        var images: BridgeCandidateImages?
+        var files: BridgeInvalidCandidateFiles?
+        var imagesReturned = false
+        var filesReturned = false
+
+        var isWhole: Bool {
+            head != nil && imagesReturned && filesReturned
+        }
+    }
+
+    /// Where the selected folder stands in reaching the store.
+    private enum Phase {
+        case nothing
+        /// The key's reads have returned in part.
+        case arriving(key: Data, first: FirstValues)
+        /// The store shows the key's whole folder.
+        case shown(key: Data)
+    }
+
+    init(
+        queries: InvalidCandidateQueries,
         importStore: ImportStore,
         uiStore: UiStore
     ) {
-        self.open = open
+        self.queries = queries
         self.importStore = importStore
         self.uiStore = uiStore
     }
@@ -355,15 +446,7 @@ final class InvalidCandidateSelectionObservation {
         uiStore: UiStore
     ) {
         self.init(
-            open: {
-                let subscription = appHandle.subscribeInvalidCandidate()
-                return KeyedDetailQuery(
-                    setId: { try subscription.setId(id: $0) },
-                    values: PulledValues(subscription) {
-                        KeyedDetailDelivery(id: $0.id, value: $0.value)
-                    }
-                )
-            },
+            queries: InvalidCandidateQueries(appHandle: appHandle),
             importStore: importStore,
             uiStore: uiStore
         )
@@ -372,30 +455,114 @@ final class InvalidCandidateSelectionObservation {
     /// Read `key`, the one selected folder that failed validation, or
     /// nothing.
     func selectionChanged(key: Data?) {
-        guard key != reader?.id else { return }
-        if let previous = reader?.id {
-            importStore.selectedInvalidCandidates.removeValue(forKey: previous)
-        }
+        guard key != readers?.id else { return }
         guard let key else {
-            reader?.close()
-            reader = nil
+            phase = .nothing
+            importStore.clearShownInvalidCandidate()
+            readers?.close()
+            readers = nil
             return
         }
-        let reader =
-            reader
-            ?? KeyedDetailReader(
-                open: open,
-                onValue: { [weak self] key, detail in
-                    // A key whose folder no longer fails reads nothing; the
-                    // selection then reads it as the candidate it became.
-                    self?.importStore.selectedInvalidCandidates[key] = detail
-                },
-                onError: { [weak self] _, error in
-                    self?.uiStore.showError(error)
-                }
+        if case .shown(let previous) = phase {
+            importStore.setAsideInvalidCandidate(forKey: previous)
+        }
+        phase = .arriving(key: key, first: FirstValues())
+        let readers = readers ?? makeReaders()
+        self.readers = readers
+        readers.show(key)
+    }
+
+    private func makeReaders() -> Readers {
+        Readers(
+            head: makeReader(open: queries.head) { [weak self] key, head in
+                self?.deliverHead(head, key: key)
+            },
+            images: makeReader(open: queries.images) {
+                [weak self] key, images in
+                self?.deliverImages(images, key: key)
+            },
+            files: makeReader(open: queries.files) { [weak self] key, files in
+                self?.deliverFiles(files, key: key)
+            }
+        )
+    }
+
+    private func makeReader<Value: Sendable>(
+        open: @escaping () -> KeyedDetailQuery<Value, Data>,
+        onValue: @escaping @MainActor (Data, Value?) -> Void
+    ) -> KeyedDetailReader<Value, Data> {
+        KeyedDetailReader(
+            open: open,
+            onValue: onValue,
+            onError: { [weak self] _, error in
+                self?.uiStore.showError(error)
+            }
+        )
+    }
+
+    /// A key whose folder no longer fails has no head; the selection then
+    /// reads it as the candidate it became, and the pane draws nothing here.
+    private func deliverHead(_ head: BridgeInvalidCandidate?, key: Data) {
+        guard let head else {
+            importStore.selectedInvalidCandidates.removeValue(forKey: key)
+            return
+        }
+        switch phase {
+        case .shown(key):
+            importStore.applyInvalidHead(key: key, head: head)
+        case .arriving(key, var first):
+            first.head = head
+            phase = .arriving(key: key, first: first)
+            showIfWhole(key: key)
+        case .arriving, .shown, .nothing:
+            break
+        }
+    }
+
+    private func deliverImages(_ images: BridgeCandidateImages?, key: Data) {
+        switch phase {
+        case .shown(key):
+            importStore.applyInvalidImages(key: key, images: images)
+        case .arriving(key, var first):
+            first.images = images
+            first.imagesReturned = true
+            phase = .arriving(key: key, first: first)
+            showIfWhole(key: key)
+        case .arriving, .shown, .nothing:
+            break
+        }
+    }
+
+    private func deliverFiles(_ files: BridgeInvalidCandidateFiles?, key: Data)
+    {
+        switch phase {
+        case .shown(key):
+            importStore.applyInvalidFiles(key: key, files: files)
+        case .arriving(key, var first):
+            first.files = files
+            first.filesReturned = true
+            phase = .arriving(key: key, first: first)
+            showIfWhole(key: key)
+        case .arriving, .shown, .nothing:
+            break
+        }
+    }
+
+    /// Hand the store the folder once all three reads have returned a value
+    /// for it; until then keep the first values that have come.
+    private func showIfWhole(key: Data) {
+        guard case .arriving(key, let first) = phase, first.isWhole,
+            let head = first.head
+        else { return }
+        importStore.showInvalidCandidate(
+            key: key,
+            folder: InvalidFolder(
+                head: head,
+                imageRead: first.images,
+                fileRead: first.files
             )
-        self.reader = reader
-        reader.show(key)
+        )
+        phase = .shown(key: key)
     }
 }
 

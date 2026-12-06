@@ -136,7 +136,11 @@ class ImportStore {
     /// The selected folder that failed validation, as the pane looking into
     /// it reads it, by key; the key leaves when the selection moves off it or
     /// its read says the folder no longer fails.
-    var selectedInvalidCandidates: [Data: BridgeInvalidCandidateDetail] = [:]
+    var selectedInvalidCandidates: [Data: InvalidFolder] = [:]
+    /// The folder the pane drew before the selection moved, which the pane
+    /// keeps drawing until the three reads of the newly selected folder have
+    /// returned.
+    private(set) var previousInvalidCandidate: InvalidFolder?
     /// Where a failure no pane states goes: a pane command whose failure
     /// core could not store, or a read the pane depends on. Tells no one
     /// until the app wires in its error surface.
@@ -282,6 +286,52 @@ class ImportStore {
     func candidateShown(whileSelecting key: Data) -> Candidate? {
         selectedCandidates[key]
             ?? previousCandidate
+    }
+
+    /// Show the folder that failed validation at `key`, with its head, images
+    /// and files as their reads first returned them for `key`. The folder the
+    /// pane drew until now leaves with this call, so no frame draws the parts
+    /// of two folders.
+    func showInvalidCandidate(key: Data, folder: InvalidFolder) {
+        previousInvalidCandidate = nil
+        selectedInvalidCandidates[key] = folder
+    }
+
+    /// The next head of the folder shown for `key`.
+    func applyInvalidHead(key: Data, head: BridgeInvalidCandidate) {
+        selectedInvalidCandidates[key]?.head = head
+    }
+
+    /// The next images of the folder shown for `key`.
+    func applyInvalidImages(key: Data, images: BridgeCandidateImages?) {
+        selectedInvalidCandidates[key]?.imageRead = images
+    }
+
+    /// The next other files of the folder shown for `key`.
+    func applyInvalidFiles(key: Data, files: BridgeInvalidCandidateFiles?) {
+        selectedInvalidCandidates[key]?.fileRead = files
+    }
+
+    /// The folder that failed validation the pane draws for the selected
+    /// `key`: its own, or, until its three reads have returned, the one drawn
+    /// before it.
+    func invalidCandidateShown(whileSelecting key: Data) -> InvalidFolder? {
+        selectedInvalidCandidates[key] ?? previousInvalidCandidate
+    }
+
+    /// Keep drawing the folder shown for `key` while the selection moves to
+    /// another, which the pane replaces once the other has returned whole.
+    func setAsideInvalidCandidate(forKey key: Data) {
+        previousInvalidCandidate = selectedInvalidCandidates.removeValue(
+            forKey: key
+        )
+    }
+
+    /// Show no folder that failed validation: the selection moved off every
+    /// one.
+    func clearShownInvalidCandidate() {
+        selectedInvalidCandidates.removeAll()
+        previousInvalidCandidate = nil
     }
 
     /// Keep drawing the candidate shown for `key` while the selection moves

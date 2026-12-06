@@ -63,10 +63,10 @@ struct MacImportWindow: View {
     }
 
     /// The selected folder that failed validation, once its read lands.
-    var selectedInvalidCandidate: BridgeInvalidCandidateDetail? {
+    var selectedInvalidCandidate: InvalidFolder? {
         importSelection.summary.single?.invalidCandidateKey
             .flatMap {
-                importStore.selectedInvalidCandidates[$0]
+                importStore.invalidCandidateShown(whileSelecting: $0)
             }
     }
 

@@ -7,7 +7,7 @@ import SwiftUI
 /// can't be imported — then its images and every other file it holds, each
 /// damaged one marked with why.
 struct InvalidCandidatePane: View {
-    let detail: BridgeInvalidCandidateDetail
+    let detail: InvalidFolder
     let mappingActions: ImportMappingActions
     let onNavigateToPlacement: () -> Void
 

@@ -224,7 +224,9 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension ImportCandidateImagesSubscription: PulledSubscription {}
     extension ImportCandidateFiledAlbumSubscription: PulledSubscription {}
     extension ImportCandidateLeftOutSubscription: PulledSubscription {}
-    extension InvalidCandidateSubscription: PulledSubscription {}
+    extension InvalidCandidateHeadSubscription: PulledSubscription {}
+    extension InvalidCandidateImagesSubscription: PulledSubscription {}
+    extension InvalidCandidateFilesSubscription: PulledSubscription {}
     extension ReleaseFilesSubscription: PulledSubscription {}
     extension CoverGallerySubscription: PulledSubscription {}
     extension FolderImagesSubscription: PulledSubscription {}
