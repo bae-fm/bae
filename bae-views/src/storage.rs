@@ -223,7 +223,8 @@ impl LibraryViews {
         &self,
     ) -> coven::LiveQuery<Option<crate::ReleaseQueueRun>, bae_store::DbError> {
         self.store.subscribe_optional(StorageDownloadQueueParams {}).process(|row| {
-            Ok(row.map(|StorageDownloadQueueRow { work }| release_queue_run(work.into_run())))
+            row.map(|StorageDownloadQueueRow { work }| Ok(release_queue_run(work.into_run()?)))
+                .transpose()
         })
     }
 

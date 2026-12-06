@@ -325,7 +325,7 @@ impl OutputQueueRow {
 /// How many entries the download queue holds in each phase, and what holds it
 /// back.
 pub(super) fn download_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCounts, DbError> {
-    Ok(statement_row(sql, &DownloadQueueTotalsParams {})?.counts.into_counts())
+    statement_row(sql, &DownloadQueueTotalsParams {})?.counts.into_counts()
 }
 
 /// Follow how many downloads are in each phase, and whether the queue is
@@ -333,7 +333,7 @@ pub(super) fn download_counts_on(sql: &ReadContext<'_>) -> Result<ReleaseQueueCo
 pub(super) fn subscribe_download_counts(
     store: &bae_store::Store,
 ) -> coven::LiveQuery<ReleaseQueueCounts, DbError> {
-    store.subscribe_row(DownloadQueueTotalsParams {}).process(|row| Ok(row.counts.into_counts()))
+    store.subscribe_row(DownloadQueueTotalsParams {}).process(|row| row.counts.into_counts())
 }
 
 /// How many entries the export and save queue holds in each phase, and

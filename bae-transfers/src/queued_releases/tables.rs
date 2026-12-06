@@ -105,7 +105,7 @@ impl QueuedPayload for DownloadRequest {
                 let read = download_window_of(&every, entries)?;
                 let rows = read.rows.into_iter().map(|(row, _key)| row).collect();
                 let counts = bae_store::exactly_one::<rows::DownloadQueueTotalsParams, _>(counts)?;
-                Ok(queue_snapshot(rows, counts.counts.into_counts()))
+                Ok(queue_snapshot(rows, counts.counts.into_counts()?))
             },
         )
     }

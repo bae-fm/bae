@@ -43,31 +43,23 @@ coven::fragment!(
 );
 
 // What the download queue is doing: whether it holds an entry waiting or
-// running, whether the person paused it, the release it runs, and whether
-// coven says the device has a usable network.
+// running, the release it runs, and what holds it back.
 coven::fragment!(
-    DownloadQueueWork {
-        download_working: bool,
-        download_paused: bool,
-        download_network: Option<bool>,
-    },
+    DownloadQueueWork { download_working: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM download_queue AS held
                    WHERE held.state IN ('queued', 'active')) AS download_working,
-           pause.paused AS download_paused,
            (SELECT running.release_id FROM download_queue AS running
             WHERE running.state = 'active') AS download_active,
-           network.network_usable AS download_network
-    FROM @crate::queue_counts::QueuePause AS pause
-    JOIN @crate::queue_counts::NetworkUsable AS network ON 1
-    WHERE pause.queue = 'download'
+           hold.*
+    FROM @crate::queue_counts::DownloadQueueHold AS hold
 "#
 );
 
 impl DownloadQueueWork {
     /// What holds the queue back, and the release it runs.
-    pub fn into_run(self) -> (Option<QueueWait>, Option<String>) {
-        (QueueWait::of(self.download_paused, self.download_network), self.download_active)
+    pub fn into_run(self) -> Result<(Option<QueueWait>, Option<String>), bae_store::DbError> {
+        Ok((self.hold.wait()?, self.download_active))
     }
 }
 
@@ -93,23 +85,22 @@ impl OutputQueueWork {
     }
 }
 
-// The download queue's counts, its pause, and the network.
+// The download queue's counts and what holds it back.
 coven::fragment!(
     StoredDownloadCounts,
     r#"
-    SELECT tally.*, pause.*, network.*
+    SELECT tally.*, hold.*
     FROM @crate::queue_counts::DownloadQueueTally AS tally
-    JOIN @crate::queue_counts::QueuePause AS pause ON pause.queue = 'download'
-    JOIN @crate::queue_counts::NetworkUsable AS network ON 1
+    JOIN @crate::queue_counts::DownloadQueueHold AS hold ON 1
 "#
 );
 
 impl StoredDownloadCounts {
     /// How many entries the download queue holds in each phase, and what
     /// holds it back.
-    pub fn into_counts(self) -> ReleaseQueueCounts {
-        let Self { tally, pause, network } = self;
-        ReleaseQueueCounts {
+    pub fn into_counts(self) -> Result<ReleaseQueueCounts, bae_store::DbError> {
+        let Self { tally, hold } = self;
+        Ok(ReleaseQueueCounts {
             total: ReleaseQueueProgress {
                 queued: tally.queued,
                 active: tally.active,
@@ -117,8 +108,8 @@ impl StoredDownloadCounts {
             },
             has_entries: tally.has_entries,
             has_failures: tally.has_failures,
-            wait: QueueWait::of(pause.paused, network.network_usable),
-        }
+            wait: hold.wait()?,
+        })
     }
 }
 
