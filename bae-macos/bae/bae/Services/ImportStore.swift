@@ -392,6 +392,11 @@ extension ImportStore {
             mutate(&candidate)
             selectedCandidates[key] = candidate
         }
+        else if var candidate = previousCandidate, candidate.key == key {
+            // The pane still draws it until the selected candidate returns.
+            mutate(&candidate)
+            previousCandidate = candidate
+        }
     }
 
     private func mutateReIdentifyCandidate(
