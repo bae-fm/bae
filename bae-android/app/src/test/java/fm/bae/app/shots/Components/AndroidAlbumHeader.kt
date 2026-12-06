@@ -37,7 +37,7 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
     @Test
     fun androidComponentAlbumHeaderRated() =
         component("android.component.album-header.rated") {
-            Header(harborDetail.copy(rating = BridgeAlbumRating.Stars(mine = BridgeStars.FOUR, raters = listOf(BridgeRater.You))))
+            Header(harborDetail.withRating(BridgeAlbumRating.Stars(mine = BridgeStars.FOUR, raters = listOf(BridgeRater.You))))
         }
 
     @Test
