@@ -20,6 +20,7 @@ struct LibraryWindowResizeTests {
         let inputs: Int
         let cards: Int
 
+        @MainActor
         init(_ recorder: MotionRecorder) {
             roots = recorder.count(of: .windowRoots)
             inputs = recorder.count(of: .gridInput)
