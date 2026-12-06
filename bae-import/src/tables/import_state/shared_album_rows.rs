@@ -58,22 +58,23 @@ coven::read!(
 /// The shared album the rows of a [`SharedAlbumOf`] read hold; `None` for no
 /// rows.
 pub(super) fn shared_album_of(rows: Vec<SharedAlbumOfRow>) -> Result<Option<SharedAlbum>, DbError> {
-    let mut leads = Vec::new();
-    let mut albums = Vec::new();
+    // The statement returns no row unless the offered rows share an album, so
+    // the first row starts the album.
+    let mut shared: Option<(Vec<LookupRef>, Vec<_>)> = None;
     for row in rows {
         let (Some(catalog), Some(key)) = (row.catalog, row.key) else {
             return Err(DbError::unreadable("a shared album row", row.part));
         };
+        let (leads, albums) = shared.get_or_insert_with(Default::default);
         match row.part.as_str() {
             "lead" => leads.push(LookupRef::new(super::match_rows::source_of(&catalog)?, key)),
             "album" => albums.push(AlbumLinkRow { catalog, key }.album()?),
             other => return Err(DbError::unreadable("a shared album row's part", other)),
         }
     }
-    // The statement returns no row unless the offered rows share an album.
-    if leads.is_empty() && albums.is_empty() {
+    let Some((leads, albums)) = shared else {
         return Ok(None);
-    }
+    };
     let link = AlbumLink::new(albums).ok_or_else(|| {
         DbError::unreadable("a shared album's albums", "none, or two of one catalog")
     })?;
