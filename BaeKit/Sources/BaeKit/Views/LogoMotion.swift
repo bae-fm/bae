@@ -68,7 +68,7 @@ enum LogoMotion {
         }
 
         func fit(_ proposal: ProposedViewSize) -> CGSize {
-            hosting.sizeThatFits(proposal)
+            proposal.replacingUnspecifiedDimensions(by: hosting.fittingSize)
         }
 
         public override func layout() {
