@@ -77,10 +77,10 @@ extension PreviewData {
         )
     }
 
-    private static let lowTideHoursRunGroupId = "board-low-tide-hours-run"
+    static let lowTideHoursRunGroupId = "board-low-tide-hours-run"
 
     /// One of the run's pressings, by Harbor Records.
-    private static func lowTideHoursRunPressing(
+    static func lowTideHoursRunPressing(
         id: String,
         year: Int32,
         catalog: String,
@@ -136,7 +136,19 @@ extension PreviewData {
                 inLibrary: true
             )
         )
-        return BridgeReleaseGroup(
+        return try lowTideHoursRunGroup(
+            pressings: pressings,
+            narrowedOut: []
+        )
+    }
+
+    /// The run's album, Low Tide Hours, with its cover, offering `pressings`
+    /// and setting `narrowedOut` aside.
+    static func lowTideHoursRunGroup(
+        pressings: [BridgePressing],
+        narrowedOut: [BridgePressing]
+    ) throws -> BridgeReleaseGroup {
+        BridgeReleaseGroup(
             id: lowTideHoursRunGroupId,
             titles: ["Low Tide Hours"],
             artists: [.named("Mara Quill")],
@@ -161,7 +173,7 @@ extension PreviewData {
                 BridgePressingSection(
                     album: nil,
                     pressings: pressings,
-                    narrowedOut: []
+                    narrowedOut: narrowedOut
                 )
             ]
         )
