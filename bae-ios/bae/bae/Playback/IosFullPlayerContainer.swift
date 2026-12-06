@@ -53,12 +53,6 @@ private struct IosFullPlayerScreen: View {
 
     @State
     private var isQueueOpen = false
-    /// How far the person has pulled the card down.
-    @State
-    private var pull: CGFloat = 0
-
-    /// How far a pull must go, or how fast, to close the card.
-    private static var closingPull: CGFloat { 120 }
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -101,60 +95,54 @@ private struct IosFullPlayerScreen: View {
     ) -> some View {
         let nowPlaying = playbackStore.nowPlaying
         let library = track.display.library
-        return IosFullPlayer(
-            title: track.display.title,
-            library: library.map { display in
-                IosFullPlayerLibraryTrack(
-                    artist: display.artistLine.text,
-                    cover: display.coverImage.map(ImageContent.libraryImage),
-                    menu: IosTrackMenuActions(
-                        TrackMenuTrack(
-                            trackId: track.track.trackId,
-                            releaseId: display.releaseId,
-                            albumId: display.albumId
-                        ),
-                        playsRelease: false,
-                        playback: playback,
-                        queue: queue,
-                        opener: opener,
-                        open: open
+        return IosPullToClose(close: { screens.closeFullPlayer() }) {
+            IosFullPlayer(
+                title: track.display.title,
+                library: library.map { display in
+                    IosFullPlayerLibraryTrack(
+                        artist: display.artistLine.text,
+                        cover: display.coverImage.map(ImageContent.libraryImage),
+                        menu: IosTrackMenuActions(
+                            TrackMenuTrack(
+                                trackId: track.track.trackId,
+                                releaseId: display.releaseId,
+                                albumId: display.albumId
+                            ),
+                            playsRelease: false,
+                            playback: playback,
+                            queue: queue,
+                            opener: opener,
+                            open: open
+                        )
                     )
-                )
-            },
-            playing: nowPlaying.isPlaying,
-            waiting: nowPlaying.waitsOnStorage,
-            casting: castStore.castingDeviceName != nil,
-            position: playbackStore.trackPosition(forTrack: nowPlaying.trackId),
-            volume: castStore.receiverWithoutVolume.map { IosFullPlayerVolume.setOn(receiver: $0) }
-                ?? .level(settings.volume),
-            repeatMode: settings.repeatMode,
-            actions: IosFullPlayerActions(
-                seek: { playback.seekByRatio($0) },
-                previous: { playback.previousTrack() },
-                playPause: { playback.playPause(for: playbackStore.nowPlaying) },
-                next: { playback.nextTrack() },
-                dragVolume: { playback.setVolumeLive($0) },
-                setVolume: setVolume,
-                playOn: configStore.config.castEnabled
-                    ? { screens.setCastPickerOpen(true) } : nil,
-                queue: { isQueueOpen = true },
-                setRepeat: { playback.setRepeatMode($0) }
-            )
-        )
-        .offset(y: pull)
-        .gesture(
-            DragGesture()
-                .onChanged { drag in pull = max(0, drag.translation.height) }
-                .onEnded { drag in
-                    if drag.predictedEndTranslation.height > Self.closingPull {
-                        screens.closeFullPlayer()
-                    }
-                    else {
-                        withAnimation(.snappy) { pull = 0 }
-                    }
+                },
+                playing: nowPlaying.isPlaying,
+                waiting: nowPlaying.waitsOnStorage,
+                casting: castStore.castingDeviceName != nil,
+                position: playbackStore.trackPosition(forTrack: nowPlaying.trackId),
+                volume: castStore.receiverWithoutVolume.map {
+                    IosFullPlayerVolume.setOn(receiver: $0)
                 }
-        )
-        .accessibilityAction(.escape) { screens.closeFullPlayer() }
+                    ?? .level(settings.volume),
+                repeatMode: settings.repeatMode,
+                actions: IosFullPlayerActions(
+                    seek: { playback.seekByRatio($0) },
+                    previous: { playback.previousTrack() },
+                    playPause: { playback.playPause(for: playbackStore.nowPlaying) },
+                    next: { playback.nextTrack() },
+                    dragVolume: { playback.setVolumeLive($0) },
+                    setVolume: setVolume,
+                    playOn: configStore.config.castEnabled
+                        ? { screens.setCastPickerOpen(true) } : nil,
+                    queue: { isQueueOpen = true },
+                    setRepeat: { playback.setRepeatMode($0) }
+                )
+            )
+            .accessibilityAction(.escape) { screens.closeFullPlayer() }
+        }
+        // The card's background draws under the status bar and the home
+        // indicator, and its hosting view lays the card out inside them.
+        .ignoresSafeArea()
     }
 
     private func setVolume(_ level: Float) async {
