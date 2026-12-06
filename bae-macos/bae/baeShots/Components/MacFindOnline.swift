@@ -116,13 +116,15 @@ extension ShotScene {
         },
         findOnlineScene(
             "mac.component.find-online.found",
-            height: 300,
-            state: PreviewData.searchStateFoundExact
+            height: 310,
+            state: PreviewData.searchStateFoundBoard,
+            showsDiscogsBar: true
         ),
         findOnlineScene(
             "mac.component.find-online.queued",
-            height: 200,
-            state: PreviewData.searchState(identifyState: .queued)
+            height: 300,
+            state: PreviewData.searchState(identifyState: .queued),
+            showsDiscogsBar: true
         ),
         findOnlineScene(
             "mac.component.find-online.no-signals",
@@ -139,7 +141,7 @@ extension ShotScene {
             height: 260,
             state: PreviewData.searchState(
                 identifyState: .failed(
-                    run: PreviewData.identifyRunNothingFound,
+                    run: PreviewData.identifyRunFailureBoard,
                     failureLines: failureLines,
                     narrowedOutCount: 0,
                     offersSharedAlbum: false
@@ -150,7 +152,20 @@ extension ShotScene {
         findOnlineScene(
             "mac.component.find-online.failure-lines-no-band",
             height: 194,
-            state: PreviewData.searchStateFailedWithoutRun
+            state: PreviewData.searchState(
+                identifyState: .failed(
+                    run: nil,
+                    failureLines: BridgeFailureLines(
+                        all: [
+                            .barcode(source: .discogs, failure: .timeout)
+                        ],
+                        pickFailures: nil,
+                        missingSearches: []
+                    ),
+                    narrowedOutCount: 0,
+                    offersSharedAlbum: false
+                )
+            )
         ),
         findOnlineScene(
             "mac.component.find-online.error",
@@ -258,6 +273,7 @@ extension ShotScene {
         _ id: String,
         height: CGFloat,
         state: @autoclosure @escaping () throws -> ImportSearchState,
+        showsDiscogsBar: Bool = false,
         openSection: FindOnlineSection = .automatic,
         showsNarrowedOut: Bool = false
     ) -> ShotScene {
@@ -270,7 +286,7 @@ extension ShotScene {
             findOnline(
                 height: height,
                 state: try state(),
-                showsDiscogsBar: false,
+                showsDiscogsBar: showsDiscogsBar,
                 openSection: openSection,
                 showsNarrowedOut: showsNarrowedOut
             )

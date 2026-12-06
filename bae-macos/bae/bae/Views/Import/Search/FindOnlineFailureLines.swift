@@ -11,8 +11,7 @@ struct FindOnlineFailureLines: View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             ForEach(failures, id: \.badgeLine) { failure in
                 HStack(alignment: .top, spacing: ThemeSpace.related) {
-                    StatusGlyph(.warning)
-                        .accessibilityHidden(true)
+                    StatusGlyph(.warning, name: Text("Failed"))
                     Text(failure.badgeLine)
                     Spacer(minLength: 0)
                 }

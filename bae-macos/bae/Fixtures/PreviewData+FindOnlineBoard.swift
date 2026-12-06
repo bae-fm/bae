@@ -9,24 +9,45 @@ import Foundation
 extension PreviewData {
     /// The run the pressing boards draw: the Disc ID and the barcode asked,
     /// no ISRC, no catalog number to offer, and the title search's chip.
-    static let identifyRunPressingBoard = BridgeIdentifyRun(
-        providers: [.musicBrainz, .discogs],
-        discId: .read(discs: [
-            BridgeDiscIdRow(
-                discId: "Xx0Yy1Zz2Aa3Bb4Cc5Dd6Ee7-",
-                lookup: .found(count: 1),
-                chip: .init(look: .on, trailing: .nothing)
-            )
-        ]),
-        barcode: .rows(
-            rows: [
-                BridgeSignalValueRow(
-                    value: "0123456789012",
-                    excluded: false,
+    static func identifyRunPressingBoard(
+        catalogCandidates candidates: [BridgeCatalogCandidate] = []
+    ) -> BridgeIdentifyRun {
+        BridgeIdentifyRun(
+            providers: [.musicBrainz, .discogs],
+            discId: .read(discs: [
+                BridgeDiscIdRow(
+                    discId: "Xx0Yy1Zz2Aa3Bb4Cc5Dd6Ee7-",
+                    lookup: .found(count: 1),
                     chip: .init(look: .on, trailing: .nothing)
                 )
-            ]
-        ),
+            ]),
+            barcode: .rows(
+                rows: [
+                    BridgeSignalValueRow(
+                        value: "0123456789012",
+                        excluded: false,
+                        chip: .init(look: .on, trailing: .nothing)
+                    )
+                ]
+            ),
+            catalog: .numbers(rows: [], candidates: candidates),
+            isrc: .absent,
+            search: .searched(
+                album: "Album Title One",
+                artist: "Artist Name",
+                chip: .init(look: .on, trailing: .nothing)
+            ),
+            foundKinds: [.discId, .barcode],
+            readingArtwork: false
+        )
+    }
+
+    /// The run after nothing answered, as the failure boards draw it: no
+    /// Disc ID, barcode or catalog number to show, and the title search's chip.
+    static let identifyRunFailureBoard = BridgeIdentifyRun(
+        providers: [.musicBrainz, .discogs],
+        discId: .absent,
+        barcode: .absent,
         catalog: .numbers(rows: [], candidates: []),
         isrc: .absent,
         search: .searched(
@@ -34,8 +55,25 @@ extension PreviewData {
             artist: "Artist Name",
             chip: .init(look: .on, trailing: .nothing)
         ),
-        foundKinds: [.discId, .barcode],
+        foundKinds: [],
         readingArtwork: false
+    )
+
+    /// Find online with its run found: the identifiers' chips as the board
+    /// draws them, and two catalog numbers offered behind "+2 more".
+    static let searchStateFoundBoard = searchState(
+        identifyState: .found(
+            run: identifyRunPressingBoard(
+                catalogCandidates: Array(catalogCandidates.prefix(2))
+            ),
+            trackCount: 11,
+            narrowedOutCount: 0,
+            folderCheck: nil,
+            offersSharedAlbum: false
+        ),
+        groups: [searchGroupExact],
+        agreements: searchAgreementsExact,
+        signals: settledSignals
     )
 
     /// Low Tide Hours with its US pressing offered and its European one set
@@ -99,7 +137,7 @@ extension PreviewData {
     ) throws -> ImportSearchState {
         searchState(
             identifyState: .found(
-                run: identifyRunPressingBoard,
+                run: identifyRunPressingBoard(),
                 trackCount: 11,
                 narrowedOutCount: narrowedOutCount,
                 folderCheck: folderCheck,

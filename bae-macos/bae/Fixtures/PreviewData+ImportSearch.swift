@@ -682,26 +682,6 @@ extension PreviewData {
         )
     )
 
-    /// A failure with no run to show, so the reasons fill the pane.
-    static let searchStateFailedWithoutRun = searchState(
-        identifyState: .failed(
-            run: nil,
-            failureLines: BridgeFailureLines(
-                all: [
-                    .discId(failure: .network),
-                    .barcode(source: .discogs, failure: .provider(status: 503)),
-                ],
-                pickFailures: nil,
-                missingSearches: [
-                    BridgeMissingSearch(step: .discId, source: .musicBrainz),
-                    BridgeMissingSearch(step: .barcode, source: .discogs),
-                ]
-            ),
-            narrowedOutCount: 0,
-            offersSharedAlbum: false
-        )
-    )
-
     /// A sole match picked automatically and being read, its row
     /// spinning.
     static let searchStateReadingPick = searchState(

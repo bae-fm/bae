@@ -126,6 +126,7 @@ struct FindOnlineSectionGlyphView: View {
                 Image(systemName: "clock")
                     .themeIcon(.small)
                     .foregroundStyle(Theme.textSecondary)
+                    .accessibilityLabel(Text("Queued"))
             case .working:
                 MacSpinner.glyph
             case .empty:
