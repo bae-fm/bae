@@ -17,6 +17,7 @@ struct LibraryPageHeading: NSViewRepresentable {
             hosted: context.environment.hostedEnvironment
         )
         #if DEBUG
+            context.environment.motionRecorder?.did(.pageHeadingInput)
             view.heading.recorder = context.environment.motionRecorder
         #endif
     }

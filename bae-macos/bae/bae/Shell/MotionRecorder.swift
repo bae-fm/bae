@@ -73,6 +73,9 @@
             /// The body of the library heading's view name ran, as it does
             /// when what it draws changes.
             case headingBody
+            /// The heading over the Library's pages got new input from
+            /// SwiftUI, as it does each time the Library's body runs.
+            case pageHeadingInput
         }
 
         /// The layout passes of the album grid so far, in order.

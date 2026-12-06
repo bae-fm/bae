@@ -216,9 +216,9 @@ struct LibraryModeScrollTests {
 
     /// The heading over the artists list reads the list's clip view in its
     /// own layout pass, so a scroll through the collapse reaches no SwiftUI
-    /// view: the body of the heading's view name never runs.
-    @Test("A scroll of a list through the collapse runs no body of the heading")
-    func scrollRunsNoHeadingBody() async throws {
+    /// view: SwiftUI gives the heading no new input.
+    @Test("A scroll of a list through the collapse gives the heading no input")
+    func scrollGivesTheHeadingNoInput() async throws {
         let recorder = try MotionRecorder(
             folder: FileManager.default.temporaryDirectory
                 .appendingPathComponent(UUID().uuidString)
@@ -230,7 +230,7 @@ struct LibraryModeScrollTests {
             uiStore.setLibraryBrowserMode(.artists)
             let list = try await shownList(in: host)
             try await expectHeading(0, in: host, "at the artists' top")
-            let bodies = recorder.count(of: .headingBody)
+            let inputs = recorder.count(of: .pageHeadingInput)
             // Steps of four points through the collapse, each laid out and
             // drawn at once.
             for step in 1...20 {
@@ -240,10 +240,10 @@ struct LibraryModeScrollTests {
                 host.displayIfNeeded()
             }
             try await expectHeading(1, in: host, "after the steps")
-            let ran = recorder.count(of: .headingBody) - bodies
+            let given = recorder.count(of: .pageHeadingInput) - inputs
             #expect(
-                ran == 0,
-                "the heading's view name ran its body \(ran) times while the list scrolled"
+                given == 0,
+                "SwiftUI gave the heading new input \(given) times while the list scrolled"
             )
         }
     }
