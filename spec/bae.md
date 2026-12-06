@@ -8215,7 +8215,9 @@ kind of build it is: a Release build made on a developer's Mac is a dev build. T
 updates itself and accepts no `--dev-reset`. A dev build accepts
 `--dev-reset <profile>`, which `scripts/reset-bae.py` passes, and never
 checks for or installs an update: its *Check for updates…* is disabled, in the
-app menu and in About, and Sync's *Update…* (§6.4) opens no updater.
+app menu and in About, and Sync's *Update…* (§6.4) opens no updater. The
+release build's executable carries no symbol table, and its dSYM goes to the
+crash reporter; a dev build keeps its symbols.
 
 ---
 

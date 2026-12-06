@@ -197,6 +197,25 @@ jobs:
         curl -sL https://sentry.io/get-cli/ | bash
         sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$BAE_DSYM_PATH"
 
+    - name: Strip the executable's symbol table
+      # The dSYM made above keeps every symbol, so crash reports still read
+      # (UUIDs below). The shipped executable needs none of them: they were
+      # about 80 MB of it. -S drops the debug map, -x the local symbols.
+      run: |
+        EXECUTABLE="$APP_PATH/Contents/MacOS/$PRODUCT_NAME"
+        BEFORE=$(stat -f %z "$EXECUTABLE")
+        strip -S -x "$EXECUTABLE"
+        echo "executable: $BEFORE bytes before, $(stat -f %z "$EXECUTABLE") after"
+        if [[ -n "${BAE_DSYM_PATH:-}" ]]; then
+          # Sentry matches a crash to the dSYM by this UUID, which strip keeps.
+          EXECUTABLE_UUID=$(dwarfdump --uuid "$EXECUTABLE" | awk '{print $2}')
+          DSYM_UUID=$(dwarfdump --uuid "$BAE_DSYM_PATH" | awk '{print $2}')
+          if [[ -z "$EXECUTABLE_UUID" || "$EXECUTABLE_UUID" != "$DSYM_UUID" ]]; then
+            echo "the stripped executable ($EXECUTABLE_UUID) no longer matches its dSYM ($DSYM_UUID)" >&2
+            exit 1
+          fi
+        fi
+
     - name: Check the app loads only bundled or system libraries
       # The build's Embed native libraries phase copied the dists' dylibs into
       # Contents/Frameworks; anything else outside the bundle or macOS fails.
