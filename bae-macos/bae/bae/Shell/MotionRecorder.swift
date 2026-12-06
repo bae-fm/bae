@@ -76,6 +76,10 @@
             /// The heading over the Library's pages got new input from
             /// SwiftUI, as it does each time the Library's body runs.
             case pageHeadingInput
+            /// The person page's body ran.
+            case personPageBody
+            /// The body of a section's See all on a person's page ran.
+            case personSeeAllBody
         }
 
         /// The layout passes of the album grid so far, in order.

@@ -13,11 +13,19 @@ struct MacPersonSeeAll: View {
     private var uiStore
     @State
     private var list: PersonSectionList?
+    /// How many tiles a row holds, once the list has a width. The width
+    /// itself reaches no state, so a resize reruns the list only when it
+    /// changes this count.
     @State
-    private var width: CGFloat = 0
+    private var columns: Int?
+    @Environment(\.motionRecorder)
+    private var motionRecorder
 
     var body: some View {
-        ScrollView {
+        #if DEBUG
+            motionRecorder?.did(.personSeeAllBody)
+        #endif
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.section) {
                 VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                     Text(seeAll.section.title)
@@ -28,20 +36,21 @@ struct MacPersonSeeAll: View {
                 }
                 if let list,
                     seeAll.section.isWorks || seeAll.section.isMembers
-                        || width > 0
+                        || columns != nil
                 {
                     MacPersonSectionRows(
                         list: list,
                         limit: nil,
-                        columns: MacArtistAlbumGrid.columns(in: width)
+                        columns: columns ?? MacArtistAlbumGrid.columns(in: 0)
                     )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
+            .onGeometryChange(for: Int?.self) {
+                $0.size.width > 0
+                    ? MacArtistAlbumGrid.columns(in: $0.size.width) : nil
             } action: {
-                width = $0
+                columns = $0
             }
         }
         .readsPersonSection(

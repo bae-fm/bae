@@ -24,9 +24,13 @@ struct MacPersonPage: View {
     private var reader = PersonPageReader()
     @State
     private var pendingLink: BridgeWebLink?
-    /// The width of the page's column, which sizes its tile rows.
+    /// How many tiles a row of the page's column holds; zero until the
+    /// column has a width. The column's width itself reaches no state, so a
+    /// resize reruns the page only when it changes this count.
     @State
-    private var columnWidth: CGFloat = 0
+    private var columns = 0
+    @Environment(\.motionRecorder)
+    private var motionRecorder
 
     private static var pictureSize: CGFloat { 120 }
     /// The sidebar's width: its links' 150-point column and the 24 points
@@ -34,8 +38,11 @@ struct MacPersonPage: View {
     private static var sidebarWidth: CGFloat { 174 }
 
     var body: some View {
+        #if DEBUG
+            motionRecorder?.did(.personPageBody)
+        #endif
         // The clear base keeps the card's size while no value has arrived.
-        ZStack(alignment: .topLeading) {
+        return ZStack(alignment: .topLeading) {
             Color.clear
             if let seeAll = session.seeAll, seeAll.personId == personId {
                 MacPersonSeeAll(seeAll: seeAll)
@@ -53,7 +60,7 @@ struct MacPersonPage: View {
             )
         }
         .task(id: SectionsRead(personId: personId, columns: columns)) {
-            guard columnWidth > 0 else { return }
+            guard columns > 0 else { return }
             reader.openSections(
                 personId: personId,
                 tilesPerRow: UInt64(columns),
@@ -72,12 +79,6 @@ struct MacPersonPage: View {
         let personId: String
         // periphery:ignore - a `.task(id:)` identity: compared, never read.
         let columns: Int
-    }
-
-    /// How many tiles a row of the page's column holds; zero until the
-    /// column has a width.
-    private var columns: Int {
-        columnWidth > 0 ? MacArtistAlbumGrid.columns(in: columnWidth) : 0
     }
 
     @ViewBuilder
@@ -106,10 +107,12 @@ struct MacPersonPage: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.width
+                    .onGeometryChange(for: Int.self) {
+                        $0.size.width > 0
+                            ? MacArtistAlbumGrid.columns(in: $0.size.width)
+                            : 0
                     } action: {
-                        columnWidth = $0
+                        columns = $0
                     }
                     // The page's menu sits over the sidebar's top right
                     // corner, level with the first link.
