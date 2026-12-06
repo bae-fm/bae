@@ -38,11 +38,11 @@ struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: View {
                     content
                         .frame(maxWidth: .infinity, alignment: .top)
                         .environment(\.iosScreenRemainingHeight, page.size.height)
-                }
-                .onScrollGeometryChange(for: CGFloat.self) {
-                    max(0, $0.contentOffset.y + $0.contentInsets.top)
-                } action: { _, offset in
-                    person?.scroll.offset = offset
+                        .background {
+                            if let person {
+                                IosPersonScrollAnchor(scroll: person.scroll)
+                            }
+                        }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {

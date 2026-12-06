@@ -1,5 +1,6 @@
 import BaeKit
 import SwiftUI
+import UIKit
 
 /// A screen's navigation bar, 44 points tall: the back button in the accent,
 /// named by where it goes (`back`, such as Settings), the `title` centred, or under the
@@ -119,20 +120,40 @@ struct IosNavBar<Trailing: View>: View {
     }
 }
 
-/// How far a person's page has scrolled and how tall its header is. The
-/// page and its screen write them; only the bar's person title reads them, so
-/// a scroll redraws that title and nothing else.
+/// How far a person's page has scrolled and how tall its header is, which
+/// the bar's person title reads in UIKit: the title watches the page's scroll
+/// view and sets its own strength as the view scrolls, so no frame of the
+/// scroll reaches a SwiftUI view. The page's header writes its height, and
+/// the page's scroll view anchor writes the scroll view.
 @MainActor
-@Observable
 final class IosPersonScroll {
-    /// How far the content has scrolled, in points.
-    var offset: CGFloat = 0
+    /// The page's scroll view, once the page has put it here.
+    var scrollView: UIScrollView? {
+        didSet {
+            offsetObservation = scrollView?
+                .observe(\.contentOffset) { [weak self] _, _ in
+                    MainActor.assumeIsolated { self?.onStrength?(self?.strength ?? 0) }
+                }
+            onStrength?(strength)
+        }
+    }
+
     /// The header's height, in points; 0 until it is laid out.
-    var headerHeight: CGFloat = 0
+    var headerHeight: CGFloat = 0 {
+        didSet { onStrength?(strength) }
+    }
+
+    /// What the bar's title runs with the new strength, whenever the page
+    /// scrolls or its header changes height.
+    var onStrength: ((Double) -> Void)?
+
+    private var offsetObservation: NSKeyValueObservation?
 
     /// How much of the header has gone, 0 to 1.
     var strength: Double {
-        headerHeight > 0 ? Double(min(1, max(0, offset / headerHeight))) : 0
+        guard let scrollView, headerHeight > 0 else { return 0 }
+        let offset = max(0, scrollView.contentOffset.y + scrollView.adjustedContentInset.top)
+        return Double(min(1, offset / headerHeight))
     }
 }
 
@@ -144,8 +165,49 @@ struct IosBarPerson {
 }
 
 /// The person's small picture and name, centred, at the strength of how much
-/// of the page's header has scrolled away.
-private struct IosBarPersonTitle: View {
+/// of the page's header has scrolled away. The title's view controller sets
+/// its view's strength from the page's scroll, in UIKit, and its content is
+/// drawn once.
+private struct IosBarPersonTitle: UIViewControllerRepresentable {
+    let person: IosBarPerson
+
+    func makeUIViewController(context: Context) -> IosBarPersonTitleController {
+        let controller = IosBarPersonTitleController(scroll: person.scroll)
+        update(controller, context: context)
+        return controller
+    }
+
+    func updateUIViewController(
+        _ controller: IosBarPersonTitleController,
+        context: Context
+    ) {
+        update(controller, context: context)
+    }
+
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiViewController controller: IosBarPersonTitleController,
+        context _: Context
+    ) -> CGSize? {
+        controller.host.sizeThatFits(
+            in: CGSize(
+                width: proposal.width ?? UIView.layoutFittingExpandedSize.width,
+                height: UIView.layoutFittingExpandedSize.height
+            )
+        )
+    }
+
+    private func update(_ controller: IosBarPersonTitleController, context: Context) {
+        let person = person
+        let environment = context.environment
+        controller.host.rootView = AnyView(
+            IosBarPersonTitleContent(person: person)
+                .transformEnvironment(\.self) { $0 = environment }
+        )
+    }
+}
+
+private struct IosBarPersonTitleContent: View {
     let person: IosBarPerson
 
     /// The side of the person's picture in the bar.
@@ -154,7 +216,6 @@ private struct IosBarPersonTitle: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = SwiftUIWork.did(.personBarTitle)
-        let strength = person.scroll.strength
         HStack(spacing: ThemeSpace.related) {
             Artwork(person.picture, round: true)
                 .frame(width: Self.picture, height: Self.picture)
@@ -165,8 +226,70 @@ private struct IosBarPersonTitle: View {
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
         }
-        .opacity(strength)
-        .accessibilityHidden(strength < 1)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+final class IosBarPersonTitleController: UIViewController {
+    let host = UIHostingController(rootView: AnyView(EmptyView()))
+    private let scroll: IosPersonScroll
+
+    init(scroll: IosPersonScroll) {
+        self.scroll = scroll
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        host.view.backgroundColor = .clear
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        scroll.onStrength = { [weak self] strength in self?.show(strength) }
+        show(scroll.strength)
+    }
+
+    /// The title at `strength`: wholly drawn, and read by VoiceOver, only
+    /// once the header has wholly gone.
+    private func show(_ strength: Double) {
+        view.alpha = strength
+        view.accessibilityElementsHidden = strength < 1
+    }
+}
+
+/// A view in the page's scroll content that tells the page's `IosPersonScroll`
+/// which scroll view the content is in.
+struct IosPersonScrollAnchor: UIViewRepresentable {
+    let scroll: IosPersonScroll
+
+    func makeUIView(context _: Context) -> Anchor {
+        let anchor = Anchor()
+        anchor.scroll = scroll
+        return anchor
+    }
+
+    func updateUIView(_ anchor: Anchor, context _: Context) {
+        anchor.scroll = scroll
+    }
+
+    final class Anchor: UIView {
+        var scroll: IosPersonScroll?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var ancestor = superview
+            while let view = ancestor, !(view is UIScrollView) {
+                ancestor = view.superview
+            }
+            scroll?.scrollView = window == nil ? nil : ancestor as? UIScrollView
+        }
     }
 }
 

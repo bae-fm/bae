@@ -904,7 +904,7 @@ link?" and says "The link goes to" the address, with **Cancel** and **Open**. Th
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On iOS the bar shows the person's small picture and name as the
 header scrolls under it, at a strength in step with how much of the header is
-gone, full once the picture and the name are wholly gone. On Android the bar
+gone, full once the picture and the name are wholly gone; the bar's title reads the page's scroll position itself, in UIKit, so no frame of the scroll runs a SwiftUI body. On Android the bar
 does the same, with the tint Material gives a bar once content is under it.
 
 **Band membership.** A band's members and a person's bands are rows between
