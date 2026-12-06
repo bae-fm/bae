@@ -52,7 +52,12 @@ extension ShotScene {
         let shot = ShotLibrary()
         let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
         let canCreate = shot.awaited(PulledValues.fixed(true))
-        shot.library = Library(playlists: { playlists }, canCreatePlaylist: { canCreate })
+        shot.library = Library(
+            playlistReads: PlaylistReads(
+                playlists: { playlists },
+                canCreatePlaylist: { canCreate }
+            )
+        )
         shot.playing()
         let screen = PlaylistsScreenContainer(back: Text("Albums"))
         guard let sheet else { return shot.stage(screen) }

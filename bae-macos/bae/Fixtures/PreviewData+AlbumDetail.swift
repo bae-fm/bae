@@ -153,6 +153,12 @@ extension PreviewData {
     /// album of that id, so `AlbumDetailView` runs its real read.
     static func albumDetailLibrary() -> Library {
         Library(
+            releaseDetail: {
+                .fixed(answers: UnansweredCount()) { id in
+                    albumDetails.values.lazy.flatMap(\.releases)
+                        .first { $0.id == id }
+                }
+            },
             albumPageReads: AlbumPageReads(
                 albumHead: {
                     .fixed(answers: UnansweredCount()) { albumId in
@@ -180,13 +186,7 @@ extension PreviewData {
                             .trackList
                     }
                 }
-            ),
-            releaseDetail: {
-                .fixed(answers: UnansweredCount()) { id in
-                    albumDetails.values.lazy.flatMap(\.releases)
-                        .first { $0.id == id }
-                }
-            }
+            )
         )
     }
 

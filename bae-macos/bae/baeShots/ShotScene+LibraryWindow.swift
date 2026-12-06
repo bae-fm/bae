@@ -378,24 +378,11 @@ extension ShotScene {
                 .fixed(artists, answers: UnansweredCount())
             },
             librarySearch: unansweringSearch,
-            albumPageReads: AlbumPageReads(
-                albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
-                albumReleaseChoices: boardAlbumChoices(readDelay, shown),
-                albumRelease: boardAlbumRelease(readDelay, shown),
-                albumTrackList: boardAlbumTrackList(readDelay, shown)
-            ),
             releaseDetail: {
                 .fixed(answers: UnansweredCount()) { id in
                     detail.releases.first { $0.id == id }
                 }
             },
-            playlistReads: PlaylistReads(
-                playlists: { .fixed(boardPlaylistList(playlists)) },
-                playlistAddTargets: { .fixed(boardAddTargets(playlists)) },
-                canCreatePlaylist: { .fixed(true) },
-                playlistHead: boardPlaylistRead(playlistHeads),
-                playlistEntries: boardPlaylistRead(playlistEntries)
-            ),
             historyList: { person in
                 .fixed(
                     history.filter {
@@ -405,6 +392,19 @@ extension ShotScene {
                     extra: boardHistoryMenu(historyPeople, person: person)
                 )
             },
+            playlistReads: PlaylistReads(
+                playlists: { .fixed(boardPlaylistList(playlists)) },
+                playlistAddTargets: { .fixed(boardAddTargets(playlists)) },
+                canCreatePlaylist: { .fixed(true) },
+                playlistHead: boardPlaylistRead(playlistHeads),
+                playlistEntries: boardPlaylistRead(playlistEntries)
+            ),
+            albumPageReads: AlbumPageReads(
+                albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
+                albumReleaseChoices: boardAlbumChoices(readDelay, shown),
+                albumRelease: boardAlbumRelease(readDelay, shown),
+                albumTrackList: boardAlbumTrackList(readDelay, shown)
+            ),
             personReads: personReads
         )
         let session = LibraryBrowseSession(library: library, uiStore: uiStore)
