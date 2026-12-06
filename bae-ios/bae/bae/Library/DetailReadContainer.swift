@@ -63,7 +63,7 @@ struct DetailReadContainer<
     var body: some View {
         // A view that is always there carries the task: SwiftUI runs no task
         // on the empty view a page draws while it reads.
-        ZStack(alignment: .top) {
+        VStack(spacing: 0) {
             Color.clear.frame(height: 0)
             content(state) { reader?.retry() }
         }

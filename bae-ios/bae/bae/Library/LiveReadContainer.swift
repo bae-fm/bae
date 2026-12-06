@@ -42,7 +42,7 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     var body: some View {
         // A view that is always there carries the task: SwiftUI runs no task
         // on an empty view, as a sheet draws while it reads.
-        ZStack(alignment: .top) {
+        VStack(spacing: 0) {
             Color.clear.frame(height: 0)
             content(state, read)
         }
