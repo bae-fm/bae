@@ -48,12 +48,6 @@ internal sealed interface LiveQueryState<out Value> {
     ) : LiveQueryState<Nothing>
 }
 
-/** A value that answers the request [request], for a page whose reads each answer on their own. */
-internal data class Requested<Id, Value>(
-    val request: Id,
-    val value: Value,
-)
-
 /** The value the read last answered with, or null while it waits or after it failed. */
 internal val <Value> LiveQueryState<Value>.answer: Value?
     get() = (this as? LiveQueryState.Answered)?.value
@@ -245,28 +239,28 @@ internal class LibraryQueryStores(
     scope: CoroutineScope,
 ) {
     /** The album page's head, which the page opens for the album it shows. */
-    val albumHead = DetailQueryStore<String, Requested<String, BridgeAlbumHead>>(scope, library::albumHead)
+    val albumHead = DetailQueryStore<String, BridgeAlbumHead>(scope, library::albumHead)
 
     /**
      * The album page's release choices. When the page moves to another release of the same album,
      * this store keeps the last choices until the new release's arrive.
      */
     val albumChoices =
-        DetailQueryStore<BridgeAlbumDetailRequest, Requested<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>>(
+        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>>(
             scope,
             library::albumReleaseChoices,
         ) { a, b -> a.albumId == b.albumId }
 
     /** The album page's track list, kept as [albumChoices] is while the page moves to another release. */
     val albumTrackList =
-        DetailQueryStore<BridgeAlbumDetailRequest, Requested<BridgeAlbumDetailRequest, BridgeAlbumTrackList>>(
+        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList>>(
             scope,
             library::albumTrackList,
         ) { a, b -> a.albumId == b.albumId }
 
     /** The shown release's detail, kept as [albumChoices] is while the page moves to another release. */
     val albumRelease =
-        DetailQueryStore<BridgeAlbumDetailRequest, Requested<BridgeAlbumDetailRequest, BridgeRelease>>(
+        DetailQueryStore<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, BridgeRelease>>(
             scope,
             library::albumRelease,
         ) { a, b -> a.albumId == b.albumId }

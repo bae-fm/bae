@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
+import fm.bae.app.data.Shown
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
@@ -12,15 +13,6 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeException
 
 private val logger = BaeLogger("bae.KeyedRead")
-
-/** A value a live read returned, with the key the read asked for. */
-internal data class Shown<Key, Value>(
-    val key: Key,
-    val value: Value,
-)
-
-/** The value when the read returned it for [key]; null when it returned it for another key, or returned nothing yet. */
-internal fun <Key, Value> Shown<Key, Value>?.at(key: Key): Value? = this?.takeIf { it.key == key }?.value
 
 /**
  * One live read that a screen asks for by a key, such as a member id or a place, while the screen shows it. Asking

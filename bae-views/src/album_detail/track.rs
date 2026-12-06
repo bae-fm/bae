@@ -73,8 +73,8 @@ pub fn revealed_track(groups: &[TrackGroup], requested: &str) -> Option<Revealed
     groups.iter().enumerate().find_map(|(group_index, group)| {
         let track_index = group.tracks.iter().position(|track| track.id == requested)?;
         Some(RevealedTrack {
-            group_index: u32::try_from(group_index).ok()?,
-            track_index: u32::try_from(track_index).ok()?,
+            group_index: u32::try_from(group_index).expect("a release has fewer than 2^32 groups"),
+            track_index: u32::try_from(track_index).expect("a group has fewer than 2^32 tracks"),
         })
     })
 }

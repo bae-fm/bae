@@ -57,15 +57,15 @@ internal data class DetailDelivery<Id, Value>(
 private fun <Id : Any, Value : Any> requested(
     id: Id?,
     value: Value?,
-): DetailDelivery<Id, Requested<Id, Value>> =
+): DetailDelivery<Id, Shown<Id, Value>> =
     DetailDelivery(
         id,
-        id?.let { request -> value?.let { Requested(request, it) } },
+        id?.let { request -> value?.let { Shown(request, it) } },
     )
 
 /** The read of one album page part that answers each request with the request it answers. */
 internal typealias AlbumPageRead<Value> =
-    DetailRead<BridgeAlbumDetailRequest, Requested<BridgeAlbumDetailRequest, Value>>
+    DetailRead<BridgeAlbumDetailRequest, Shown<BridgeAlbumDetailRequest, Value>>
 
 /**
  * A detail view's live read: the id it shows changes in place, and each value it is pulled for
@@ -148,11 +148,11 @@ class Library(
      * its shown release and its track list, which take the album, the release the person chose on the
      * page and the track it opens at.
      */
-    internal fun albumHead(): DetailRead<String, Requested<String, BridgeAlbumHead>> =
+    internal fun albumHead(): DetailRead<String, BridgeAlbumHead> =
         handle.subscribeAlbumHead().let { read ->
             BridgeDetailRead(
                 set = read::setId,
-                pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
+                pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
                 free = read::close,
             )
         }

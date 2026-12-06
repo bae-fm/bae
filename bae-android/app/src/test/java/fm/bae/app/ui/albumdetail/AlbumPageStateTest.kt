@@ -2,7 +2,7 @@ package fm.bae.app.ui.albumdetail
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.data.LiveQueryState
-import fm.bae.app.data.Requested
+import fm.bae.app.data.Shown
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,16 +25,16 @@ class AlbumPageStateTest {
     private fun <Id, V> answered(
         value: V,
         answers: Id,
-    ) = LiveQueryState.Answered(Requested(answers, value))
+    ) = LiveQueryState.Answered(Shown(answers, value))
 
     private fun <V> answered(value: V) = answered(value, request)
 
     private fun state(
         shown: BridgeAlbumDetailRequest = request,
-        head: LiveQueryState<Requested<String, BridgeAlbumHead>?> = answered(page.head, album.id),
-        choices: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?> = answered(page.choices),
-        release: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeRelease>?> = answered(page.release),
-        trackList: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?> = answered(page.trackList),
+        head: LiveQueryState<BridgeAlbumHead?> = LiveQueryState.Answered(page.head),
+        choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?> = answered(page.choices),
+        release: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeRelease>?> = answered(page.release),
+        trackList: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?> = answered(page.trackList),
     ) = albumPageState(shown, head, choices, release, trackList)
 
     @Test
@@ -43,8 +43,8 @@ class AlbumPageStateTest {
     }
 
     @Test
-    fun theHeadOfAnotherAlbumIsNotThisAlbumsPage() {
-        assertEquals(LiveQueryState.Waiting, state(head = answered(page.head, "alb-2")))
+    fun aHeadStillWaitingIsNotThisAlbumsPage() {
+        assertEquals(LiveQueryState.Waiting, state(head = LiveQueryState.Waiting))
     }
 
     @Test

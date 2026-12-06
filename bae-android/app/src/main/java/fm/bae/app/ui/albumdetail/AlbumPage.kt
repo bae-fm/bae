@@ -1,7 +1,7 @@
 package fm.bae.app.ui.albumdetail
 
 import fm.bae.app.data.LiveQueryState
-import fm.bae.app.data.Requested
+import fm.bae.app.data.Shown
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumHead
@@ -52,13 +52,13 @@ internal data class AlbumPage(
  */
 internal fun albumPageState(
     request: BridgeAlbumDetailRequest,
-    head: LiveQueryState<Requested<String, BridgeAlbumHead>?>,
-    choices: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?>,
-    release: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeRelease>?>,
-    trackList: LiveQueryState<Requested<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?>,
+    head: LiveQueryState<BridgeAlbumHead?>,
+    choices: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>?>,
+    release: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeRelease>?>,
+    trackList: LiveQueryState<Shown<BridgeAlbumDetailRequest, BridgeAlbumTrackList>?>,
 ): LiveQueryState<AlbumPage?> {
     val failure = listOf(head, choices, release, trackList).firstNotNullOfOrNull { it as? LiveQueryState.Failed }
-    val answeredHead = head.answeredFor(request.albumId)
+    val answeredHead = head as? LiveQueryState.Answered
     val answeredChoices = choices.answeredFor(request)
     val answeredRelease = release.answeredFor(request)
     val answeredTrackList = trackList.answeredFor(request)
@@ -104,12 +104,12 @@ private fun albumPageOf(
  * The read's answer for the request [id]: the answered value, or null once the library holds no such item, and nothing
  * while the read has answered no request, answers another, or failed.
  */
-private fun <Id, Value> LiveQueryState<Requested<Id, Value>?>.answeredFor(id: Id): LiveQueryState.Answered<Value?>? =
+private fun <Id, Value> LiveQueryState<Shown<Id, Value>?>.answeredFor(id: Id): LiveQueryState.Answered<Value?>? =
     (this as? LiveQueryState.Answered)?.let { answered ->
         val answer = answered.value
         when {
             answer == null -> LiveQueryState.Answered(null)
-            answer.request == id -> LiveQueryState.Answered(answer.value)
+            answer.key == id -> LiveQueryState.Answered(answer.value)
             else -> null
         }
     }
