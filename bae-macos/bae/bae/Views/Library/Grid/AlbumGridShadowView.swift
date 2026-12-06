@@ -3,7 +3,8 @@ import BaeKit
 import SwiftUI
 
 /// The shadow of the open album's detail panel (0 18px 28px on the board),
-/// drawn under the grid's slots at the detail slot's frame. A slot's hosted
+/// drawn over the cards and headings and under the detail's slot, at that
+/// slot's frame. A slot's hosted
 /// view draws nothing outside its frame, so the grid draws the shadow beside
 /// the slot, where it follows the row's height on every frame while the
 /// slot's content stays clipped to the row.
@@ -57,11 +58,56 @@ extension AlbumGridDocumentView {
         for (id, detail) in slots where id.isDetail {
             let shadow = panelShadows[id] ?? AlbumGridShadowView()
             if shadow.superview == nil {
-                addSubview(shadow, positioned: .below, relativeTo: nil)
+                addSubview(shadow)
             }
             panelShadows[id] = shadow
             shadow.frame = detail.frame
             shadow.alphaValue = detail.alphaValue
         }
+        stackLayers()
+    }
+
+    /// Stacks the document's views, from the bottom: the cards and headings,
+    /// the panel shadows, the details. Sorting moves no view out of the
+    /// document, and keeps the order within each layer.
+    private func stackLayers() {
+        let layers = subviews.map(AlbumGridStackLayer.init(of:))
+        guard layers != layers.sorted() else { return }
+        sortSubviews(
+            { first, second, _ in
+                MainActor.assumeIsolated {
+                    let first = AlbumGridStackLayer(of: first)
+                    let second = AlbumGridStackLayer(of: second)
+                    if first == second { return .orderedSame }
+                    return first < second
+                        ? .orderedAscending : .orderedDescending
+                }
+            },
+            context: nil
+        )
+    }
+}
+
+/// The layer of the document's stack a view stands in, from the bottom.
+private enum AlbumGridStackLayer: Int, Comparable {
+    case card
+    case panelShadow
+    case detail
+
+    @MainActor
+    init(of view: NSView) {
+        if view is AlbumGridShadowView {
+            self = .panelShadow
+        }
+        else if (view as? AlbumGridSlotView)?.reveal != nil {
+            self = .detail
+        }
+        else {
+            self = .card
+        }
+    }
+
+    static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.rawValue < rhs.rawValue
     }
 }
