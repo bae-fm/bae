@@ -8,6 +8,7 @@ import Testing
 @Suite("Import candidate selection")
 struct DesktopSubscriptionsTests {
     /// The observation over two feeds, one for each read of the candidate.
+    @MainActor
     private struct Reads {
         let head = KeyedDetailFeed<BridgeImportCandidateHead, Data>()
         let draft = KeyedDetailFeed<BridgeCandidateDraftPane, Data>()
