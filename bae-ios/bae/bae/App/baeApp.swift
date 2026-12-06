@@ -27,6 +27,15 @@ struct BaeApp: App {
             edition: appEdition,
             bugReporter: bugReports
         )
+        // A UI test that cannot end the app reads this line, or its absence,
+        // in the app's log: the system's end reached the main thread or not.
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification,
+            object: nil,
+            queue: nil
+        ) { _ in
+            logger.info("application will terminate")
+        }
         let environment = ProcessInfo.processInfo.environment
         _holder = State(
             initialValue: AppSessionHolder(
