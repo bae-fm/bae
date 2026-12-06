@@ -333,15 +333,15 @@ impl Schema {
     /// The store's migrations: the schema as migration 1, each SQL file run in
     /// order inside coven's migration transaction.
     pub fn migrations(self) -> Vec<coven::Migration> {
-        let mut migrations = vec![coven::Migration::addition_with(1, "initial", move |context| {
+        let initial = coven::Migration::addition_with(1, "initial", move |context| {
             for sql in self.sql() {
                 context.execute_batch(sql)?;
             }
             Ok(())
-        })];
+        });
         #[cfg(any(test, feature = "test-utils"))]
         if let Some(raised_by) = self.raised_by {
-            migrations.push(coven::Migration::breaking_with(
+            let raise = coven::Migration::breaking_with(
                 2,
                 "raised by a test part",
                 move |context| {
@@ -352,9 +352,10 @@ impl Schema {
                 },
                 coven::OldWrites::Drop,
                 self.synced_tables(),
-            ));
+            );
+            return vec![initial, raise];
         }
-        migrations
+        vec![initial]
     }
 }
 
