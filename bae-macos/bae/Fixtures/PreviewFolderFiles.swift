@@ -12,10 +12,9 @@ struct PreviewFolderFiles {
     var sourceAudio: BridgeSourceAudioSummary?
 }
 
-/// One file of a fixture folder, with its role.
+/// One file of a fixture folder.
 struct PreviewCandidateFile {
     var file: PreviewFileInfo
-    var role: PreviewFileRole
 }
 
 struct PreviewFileInfo {
@@ -23,22 +22,6 @@ struct PreviewFileInfo {
     var size: UInt64
     /// The name without its directory, such as `front.jpg`.
     var fileName: String
-    var audioFormat: BridgeAudioFormat?
-}
-
-/// The job a fixture file has in its folder.
-enum PreviewFileRole {
-    case audio
-    case trackSheet(trackCount: UInt32)
-    case artwork
-    case damagedImage
-    case document
-    case other
-
-    var isAudio: Bool {
-        if case .audio = self { return true }
-        return false
-    }
 }
 
 extension BridgeFolderCandidate {

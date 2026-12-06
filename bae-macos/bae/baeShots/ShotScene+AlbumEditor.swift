@@ -271,8 +271,7 @@ extension ShotScene {
                 file: PreviewData.mappingFile(
                     PreviewData.previewFile(
                         name: "Northbound.log",
-                        size: 4_000,
-                        role: .document
+                        size: 4_000
                     ),
                     role: .document
                 )
@@ -325,8 +324,7 @@ extension ShotScene {
         PreviewData.mappingFile(
             PreviewData.previewFile(
                 name: name,
-                size: 121_000_000,
-                role: .audio
+                size: 121_000_000
             ),
             role: .audio
         )

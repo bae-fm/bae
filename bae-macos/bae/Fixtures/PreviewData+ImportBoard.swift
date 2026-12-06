@@ -119,14 +119,14 @@ extension PreviewData {
         log: Bool = true
     ) -> PreviewFolderFiles {
         let audio = tracks.map {
-            previewFile(name: $0.file, size: 35_000_000, role: .audio)
+            previewFile(name: $0.file, size: 35_000_000)
         }
         let art = images.map {
-            previewFile(name: $0.name, size: $0.file.size, role: .artwork)
+            previewFile(name: $0.name, size: $0.file.size)
         }
         let documents =
             log
-            ? [previewFile(name: "rip.log", size: 4_000, role: .document)]
+            ? [previewFile(name: "rip.log", size: 4_000)]
             : []
         return PreviewFolderFiles(
             fileMetadataIdentity: "board-\(tracks.count)-\(images.count)",
@@ -355,7 +355,7 @@ extension PreviewData {
     /// beside the images the gallery shows.
     static let carriedBoardFiles: [BridgeMappingFile] = [
         mappingFile(
-            previewFile(name: "rip.log", size: 4_000, role: .document),
+            previewFile(name: "rip.log", size: 4_000),
             role: .document
         )
     ]

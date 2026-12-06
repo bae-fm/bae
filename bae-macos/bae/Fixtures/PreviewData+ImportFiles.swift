@@ -24,17 +24,14 @@ extension PreviewData {
     static func previewFile(
         name: String,
         size: UInt64,
-        role: PreviewFileRole,
         dirPrefix: String? = nil
     ) -> PreviewCandidateFile {
         PreviewCandidateFile(
             file: PreviewFileInfo(
                 name: dirPrefix.map { $0 + name } ?? name,
                 size: size,
-                fileName: name,
-                audioFormat: role.isAudio ? previewSourceAudioFormat : nil
-            ),
-            role: role
+                fileName: name
+            )
         )
     }
 
@@ -46,7 +43,6 @@ extension PreviewData {
         previewFile(
             name: name,
             size: size,
-            role: .artwork,
             dirPrefix: dirPrefix
         )
     }
@@ -55,14 +51,12 @@ extension PreviewData {
     /// tracks out of it.
     static let boundTrackSheet = previewFile(
         name: "Album Title.cue",
-        size: 1200,
-        role: .trackSheet(trackCount: 9)
+        size: 1200
     )
 
     static let mappedAudioContainer = previewFile(
         name: "Album Title.flac",
-        size: 340_000_000,
-        role: .audio
+        size: 340_000_000
     )
 
     static let backImage = previewImage(
@@ -106,27 +100,23 @@ extension PreviewData {
 
     static let infoLog = previewFile(
         name: "info.log",
-        size: 6000,
-        role: .document
+        size: 6000
     )
 
     static let notesDocument = previewFile(
         name: "notes.txt",
-        size: 1200,
-        role: .document
+        size: 1200
     )
 
     /// An image whose bytes do not decode: carried, never artwork.
     static let damagedFrontImage = previewFile(
         name: "front.png",
-        size: 512,
-        role: .damagedImage
+        size: 512
     )
 
     static let supplementalVideo = previewFile(
         name: "video.mkv",
-        size: 24_000_000,
-        role: .other
+        size: 24_000_000
     )
 
     static let previewLogDocuments = [
@@ -139,7 +129,6 @@ extension PreviewData {
         previewFile(
             name: $0,
             size: 6000,
-            role: .document,
             dirPrefix: "logs/"
         )
     }
@@ -188,8 +177,7 @@ extension PreviewData {
         .map { (i: Int) -> PreviewCandidateFile in
             previewFile(
                 name: "Track \(i).flac",
-                size: UInt64(35_000_000 + i * 2_000_000),
-                role: .audio
+                size: UInt64(35_000_000 + i * 2_000_000)
             )
         }
 
@@ -202,8 +190,7 @@ extension PreviewData {
                 notesDocument,
                 previewFile(
                     name: "Album.cue",
-                    size: 1100,
-                    role: .trackSheet(trackCount: 9)
+                    size: 1100
                 ),
             ],
         coverFiles: [coverImage],

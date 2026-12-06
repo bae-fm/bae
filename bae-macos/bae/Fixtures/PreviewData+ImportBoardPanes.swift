@@ -287,7 +287,7 @@ extension PreviewData {
     /// The files no track plays from: the rip log.
     static let lowTideHoursFiles = [
         mappingFile(
-            previewFile(name: "rip.log", size: 4_000, role: .document),
+            previewFile(name: "rip.log", size: 4_000),
             role: .document
         )
     ]
@@ -868,40 +868,35 @@ extension PreviewData {
                 mappingFile(
                     previewFile(
                         name: "01 Harbor Waltz.flac",
-                        size: 28_400_000,
-                        role: .audio
+                        size: 28_400_000
                     ),
                     role: .audio
                 ),
                 mappingFile(
                     previewFile(
                         name: "02 Night Shift.flac",
-                        size: 0,
-                        role: .audio
+                        size: 0
                     ),
                     role: .damagedAudio(damage: .empty)
                 ),
                 mappingFile(
                     previewFile(
                         name: "03 Tide Table.flac",
-                        size: 31_200_000,
-                        role: .audio
+                        size: 31_200_000
                     ),
                     role: .damagedAudio(damage: .unreadable)
                 ),
                 mappingFile(
                     previewFile(
                         name: "04 Last Ferry.flac",
-                        size: 26_900_000,
-                        role: .audio
+                        size: 26_900_000
                     ),
                     role: .audio
                 ),
                 mappingFile(
                     previewFile(
                         name: "notes.txt",
-                        size: 2_000,
-                        role: .document
+                        size: 2_000
                     ),
                     role: .document
                 ),
