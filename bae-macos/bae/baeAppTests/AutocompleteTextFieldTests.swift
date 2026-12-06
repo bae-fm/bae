@@ -102,17 +102,3 @@ private struct AutocompleteHarness {
 private final class TextHolder {
     var text = ""
 }
-
-extension NSView {
-    func firstDescendant<View: NSView>(ofType type: View.Type) -> View? {
-        if let view = self as? View {
-            return view
-        }
-        for subview in subviews {
-            if let view = subview.firstDescendant(ofType: type) {
-                return view
-            }
-        }
-        return nil
-    }
-}

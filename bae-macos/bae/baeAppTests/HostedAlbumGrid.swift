@@ -239,7 +239,7 @@ struct HostedAlbumGrid {
     }
 
     var scrollView: NSScrollView? {
-        host.firstView(ofType: NSScrollView.self)
+        host.firstDescendant(ofType: NSScrollView.self)
     }
 }
 

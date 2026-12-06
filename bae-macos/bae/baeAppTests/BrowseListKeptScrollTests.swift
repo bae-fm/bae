@@ -46,7 +46,7 @@ struct BrowseListKeptScrollTests {
     }
 
     private func scrollView(in host: NSView) throws -> NSScrollView {
-        try #require(host.firstView(ofType: NSScrollView.self))
+        try #require(host.firstDescendant(ofType: NSScrollView.self))
     }
 
     @Test("a list built again draws at its kept offset and the heading follows")
@@ -83,11 +83,18 @@ struct BrowseListKeptScrollTests {
                 other.progress == 1
             }
             let scroll = try scrollView(in: host)
-            try await SnapshotTestSupport.settle(host)
-            #expect(
-                abs(scroll.contentView.bounds.origin.y - kept.offset) < 1,
-                "the list is at \(scroll.contentView.bounds.origin.y)"
-            )
+            // The list scrolls to its kept offset by moving the clip view's
+            // bounds, which no frame shows.
+            try await Wait.until(
+                notices: [
+                    Wait.Notice(
+                        NSView.boundsDidChangeNotification,
+                        of: scroll.contentView
+                    )
+                ]
+            ) {
+                abs(scroll.contentView.bounds.origin.y - kept.offset) < 1
+            }
             #expect(kept.offset > 400)
         }
         list.cancel()
