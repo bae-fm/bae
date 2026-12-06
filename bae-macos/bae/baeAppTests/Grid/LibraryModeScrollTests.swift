@@ -23,110 +23,6 @@ import Testing
 struct LibraryModeScrollTests {
     private static let size = NSSize(width: 1200, height: 900)
 
-    private static func people(_ kind: String) -> [String] {
-        (0..<80).map { "\(kind) \($0)" }
-    }
-
-    private static func artists() -> [BridgeArtistSummary] {
-        people("Artist")
-            .map { name in
-                BridgeArtistSummary(
-                    personId: name,
-                    name: name,
-                    countLine: BridgeCountLabel(
-                        key: "core.library.album_count",
-                        count: 1
-                    ),
-                    image: nil
-                )
-            }
-    }
-
-    private static func composers() -> [BridgeComposerSummary] {
-        people("Composer")
-            .map { name in
-                BridgeComposerSummary(
-                    personId: name,
-                    name: name,
-                    countLine: BridgeCountLabel(
-                        key: "core.library.work_count",
-                        count: 1
-                    ),
-                    linkedReleaseCount: 1,
-                    image: nil
-                )
-            }
-    }
-
-    /// What the library's composers read answers.
-    enum ComposersRead: CaseIterable {
-        case listed
-        case empty
-        case unreadable
-    }
-
-    private static func library(composers read: ComposersRead = .listed)
-        -> Library
-    {
-        let albums = HostedAlbumGrid.albums.map {
-            BridgeAlbumAppearance(
-                album: $0,
-                primaryReleaseUnplayable: false,
-                displayArtistLine: $0.artistLine
-            )
-        }
-        let artists = Self.artists()
-        let composers = Self.composers()
-        return Library(
-            albumList: { _, _ in
-                .fixed(
-                    albums,
-                    answers: UnansweredCount(),
-                    sections: [],
-                    extra: .albumGrid(
-                        canShuffle: true,
-                        grouped: false,
-                        everyCardShowsArtistLine: true
-                    )
-                )
-            },
-            albumPlaceReads: { _, _, _, _ in .fixed(nil) },
-            composerList: { _ in
-                switch read {
-                case .listed:
-                    .fixed(composers, answers: UnansweredCount())
-                case .empty:
-                    .fixed([], answers: UnansweredCount())
-                case .unreadable:
-                    .failing(
-                        BridgeError.Diagnostic(
-                            category: .databaseBusy,
-                            detail: "The library file is busy."
-                        ),
-                        answers: UnansweredCount()
-                    )
-                }
-            },
-            artistList: { _ in
-                .fixed(artists, answers: UnansweredCount())
-            },
-            playlistReads: PlaylistReads(
-                playlists: LibraryView.noPlaylists,
-                playlistAddTargets: LibraryView.noPlaylistAddTargets,
-                canCreatePlaylist: LibraryView.canCreatePlaylist
-            ),
-            personReads: PersonReads(
-                head: { .fixed(answers: UnansweredCount()) { _ in nil } },
-                sections: { _, _ in
-                    .fixed(BridgePersonSections(sections: []))
-                },
-                shownText: { _, _ in
-                    .fixed(BridgePersonShownText(bio: nil, links: nil))
-                }
-            )
-        )
-    }
-
     /// The scroll view of the artists or composers list: the first scroll
     /// view that is not the album grid's.
     private func listScroll(in host: NSView) -> NSScrollView? {
@@ -278,6 +174,25 @@ struct LibraryModeScrollTests {
             _ = try await scrollArtists(uiStore, session, in: host)
             uiStore.setLibraryBrowserMode(.composers)
             try await Wait.until("the heading to expand over the composers") {
+                session.headerCollapse.progress == 0
+            }
+        }
+    }
+
+    /// The albums view that shows its empty state or its error is at its top
+    /// too: the album grid places its own heading, and no grid is there.
+    @Test(
+        "The heading is expanded over an albums view that is empty or unreadable",
+        arguments: [AlbumsRead.empty, .unreadable]
+    )
+    func headingExpandsOverAlbumsWithNoGrid(read: AlbumsRead) async throws {
+        try await open(Self.library(albums: read)) {
+            uiStore,
+            session,
+            host in
+            _ = try await scrollArtists(uiStore, session, in: host)
+            uiStore.setLibraryBrowserMode(.albums)
+            try await Wait.until("the heading to expand over the albums") {
                 session.headerCollapse.progress == 0
             }
         }
