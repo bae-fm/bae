@@ -100,9 +100,14 @@ struct MacAlbumTileContainer: View {
 
     @State
     private var isHovered = false
+    @Environment(\.motionRecorder)
+    private var motionRecorder
 
     var body: some View {
-        MacAlbumTile(
+        #if DEBUG
+            motionRecorder?.did(.cardBody)
+        #endif
+        return MacAlbumTile(
             title: album.title,
             artistNames: artistNames,
             year: album.year,

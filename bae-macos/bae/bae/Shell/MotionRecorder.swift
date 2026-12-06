@@ -65,6 +65,9 @@
             /// The album grid's SwiftUI view gave its AppKit view new input,
             /// as it does each time the grid's body runs.
             case gridInput
+            /// An album card's body ran, as it does when the card's input
+            /// changes.
+            case cardBody
         }
 
         /// The layout passes of the album grid so far, in order.
