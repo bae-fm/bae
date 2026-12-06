@@ -196,7 +196,16 @@ private struct PlaylistEntriesSection: View {
     private var libraryProjections
 
     var body: some View {
-        if let entries = libraryProjections.playlistEntries.value {
+        if let error = libraryProjections.playlistEntries.error {
+            MacNotice(
+                title: String(localized: "Could not read your library"),
+                advice: nil,
+                error: error,
+                look: .centered,
+                action: nil
+            )
+        }
+        else if let entries = libraryProjections.playlistEntries.value {
             PlaylistEntryList(
                 head: head,
                 entries: entries.rows,

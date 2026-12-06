@@ -73,4 +73,7 @@ internal class PlaylistListingStore(
     fun activate() = values.activate()
 
     fun deactivate() = values.deactivate()
+
+    /** End the read for every view, as when the library closes. */
+    fun end() = values.end()
 }

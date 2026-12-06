@@ -55,6 +55,12 @@ internal class LiveValueStore<Value>(
             )
     }
 
+    /** End the read for every view, as when the library closes. */
+    fun end() {
+        users = 0
+        close()
+    }
+
     private fun close() {
         deliveries?.stop()
         deliveries = null

@@ -1,5 +1,8 @@
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("LibraryProjectionStore")
 
 public struct LibraryProjectionState<Value: Sendable>: Sendable {
     public let value: Value?
@@ -115,6 +118,9 @@ public final class LibraryProjectionStore {
                 )
             },
             onError: { [weak self] _, error in
+                logger.error(
+                    "a detail read failed: \(String(reflecting: error))"
+                )
                 guard let self else { return }
                 let current = self[keyPath: state]
                 self[keyPath: state] = LibraryProjectionState(

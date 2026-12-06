@@ -77,6 +77,40 @@ coven::fragment!(
 "#
 );
 
+// How many playlists the library holds.
+coven::fragment!(
+    PlaylistCount { total: u64 },
+    r#"
+    SELECT COUNT(*) AS total FROM playlists AS counted
+"#
+);
+
+// How many of the playlists the library holds the person using this device
+// made.
+coven::fragment!(
+    OwnPlaylistCount { total: u64 },
+    r#"
+    SELECT COUNT(*) AS total
+    FROM playlists AS counted
+    WHERE counted.profile_id = (SELECT own.member FROM coven_members AS own
+                                WHERE own.is_self AND NOT own.removed)
+"#
+);
+
+impl PlaylistCount {
+    /// How many playlists the library holds.
+    pub fn total(&self) -> u64 {
+        self.total
+    }
+}
+
+impl OwnPlaylistCount {
+    /// How many playlists the person made.
+    pub fn total(&self) -> u64 {
+        self.total
+    }
+}
+
 // The tracks of the playlist `playlist`'s entries, each with its entry's place
 // in the playlist. A track in two entries is in two rows.
 // `playlist_entries_position` serves the lookup and the order.

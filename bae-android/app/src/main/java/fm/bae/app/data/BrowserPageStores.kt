@@ -241,8 +241,8 @@ internal class BrowserPageStores(
         downloads.deactivate()
         history.deactivate()
         phoneReleases.deactivate()
-        playlists.deactivate()
-        playlistAddTargets.deactivate()
-        canCreatePlaylist.deactivate()
+        playlists.end()
+        playlistAddTargets.end()
+        canCreatePlaylist.end()
     }
 }

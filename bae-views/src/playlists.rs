@@ -6,6 +6,7 @@
 use super::*;
 use crate::track_lists::track_ids;
 pub use bae_members::collections::{PlaylistCover, PlaylistEntryRow, PlaylistSummary};
+use bae_members::profiles::playlist_fragments::ListedPlaylist;
 
 /// A playlist's page head: the playlist as its page names it.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,9 +26,15 @@ pub struct PlaylistList {
 }
 
 impl PlaylistList {
-    fn of(rows: Vec<PlaylistSummary>) -> Self {
-        let count = rows.len() as u64;
-        Self { playlists: rows, count }
+    /// The list of the playlists the rows hold, `count` as the query counted
+    /// them. A row of a list with no playlists holds no playlist.
+    fn of(count: u64, rows: Vec<Option<ListedPlaylist>>) -> Result<Self, DbError> {
+        let playlists = rows
+            .into_iter()
+            .flatten()
+            .map(ListedPlaylist::into_summary)
+            .collect::<Result<_, _>>()?;
+        Ok(Self { playlists, count })
     }
 }
 
@@ -67,8 +74,9 @@ coven::read!(
 coven::read!(
     writer SidebarPlaylists,
     r#"
-    SELECT playlist.*
-    FROM @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist
+    SELECT counted.*, playlist.*
+    FROM @bae_members::profiles::playlist_fragments::PlaylistCount AS counted
+    LEFT JOIN @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist ON 1
     JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
@@ -79,10 +87,11 @@ coven::read!(
 coven::read!(
     writer PlaylistAddTargets,
     r#"
-    SELECT playlist.*
-    FROM @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist
+    SELECT counted.*, playlist.*
+    FROM @bae_members::profiles::playlist_fragments::OwnPlaylistCount AS counted
+    LEFT JOIN @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist
+           ON playlist.yours
     JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
-    WHERE playlist.yours
     ORDER BY bae_name_key(playlist.playlist_name, sort.language), playlist.playlist_id
 "#
 );
@@ -128,6 +137,14 @@ coven::read!(
 "#
 );
 
+/// The count every row of a list's rows holds, which the list's query joins
+/// to each row, or to the one row a list with no playlists has.
+fn exactly_first<Row>(rows: &[Row], count: impl Fn(&Row) -> u64) -> Result<u64, DbError> {
+    rows.first()
+        .map(count)
+        .ok_or_else(|| DbError::unreadable("a playlist list's count", None::<String>))
+}
+
 impl LibraryViews {
     /// The tracks of the playlist `playlist` from `anchor` to `target` in the
     /// order its page lists them, each track once at its first entry.
@@ -155,10 +172,8 @@ impl LibraryViews {
     /// Every playlist this device holds, live, for the sidebar.
     pub fn subscribe_playlists(&self) -> coven::LiveQuery<PlaylistList, bae_store::DbError> {
         self.store.subscribe(SidebarPlaylistsParams {}).process(|rows| {
-            rows.into_iter()
-                .map(|row| row.playlist.into_summary())
-                .collect::<Result<_, _>>()
-                .map(PlaylistList::of)
+            let count = exactly_first(&rows, |row| row.counted.total())?;
+            PlaylistList::of(count, rows.into_iter().map(|row| row.playlist).collect())
         })
     }
 
@@ -167,10 +182,8 @@ impl LibraryViews {
         &self,
     ) -> coven::LiveQuery<PlaylistList, bae_store::DbError> {
         self.store.subscribe(PlaylistAddTargetsParams {}).process(|rows| {
-            rows.into_iter()
-                .map(|row| row.playlist.into_summary())
-                .collect::<Result<_, _>>()
-                .map(PlaylistList::of)
+            let count = exactly_first(&rows, |row| row.counted.total())?;
+            PlaylistList::of(count, rows.into_iter().map(|row| row.playlist).collect())
         })
     }
 
