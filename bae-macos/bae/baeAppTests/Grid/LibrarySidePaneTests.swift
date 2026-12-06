@@ -55,6 +55,78 @@ struct LibrarySidePaneTests {
         try await run(at: .end, open: .last, in: size)
     }
 
+    /// Cards built after the detail, which the document first stacks over
+    /// it, cross its row as the pane closes. Spec: "Cards and artist headings
+    /// draw over each other as they slide, and under the open detail's panel
+    /// and its shadow."
+    @Test("Cards built after the detail cross under its panel")
+    func cardsBuiltAfterTheDetail() async throws {
+        // In the narrow window no cover crosses the panel's row here.
+        try await GridWindow.open(.landscape) { run in
+            let recording = run.recording
+            try await run.scroll(to: .middle)
+            let title = try #require(recording.cardRows().first?.first).title
+            _ = try await run.click(
+                card: title,
+                expecting: UiTestEvent.detailOpened
+            )
+            _ = try await run.toggleSidePane(opening: true)
+            // The scroll away drops the detail and the cards around it, and
+            // the scroll back builds them again, the cards below the detail
+            // after it.
+            let offset = try #require(recording.passes().last).offset
+            try await run.scroll(by: -offset)
+            try await run.scroll(by: offset)
+            try await Self.waitForCoversBesideTheDetail(run)
+            let change = try await run.toggleSidePane(
+                opening: false,
+                pictures: true
+            )
+            let over = GridMotionChecks.panelOverCards(
+                change,
+                titles: run.recorder.titles
+            )
+            var found =
+                over.problems + GridMotionChecks.stacking(change.passes)
+            if over.overlaps == 0 {
+                found.append("no cover overlapped the panel")
+            }
+            #expect(
+                found.isEmpty,
+                "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+
+    /// Waits until the window's last picture shows the cover of each card
+    /// whose cover's middle is in view. The open detail can leave no card
+    /// wholly in view.
+    private static func waitForCoversBesideTheDetail(_ run: GridWindow)
+        async throws
+    {
+        try await run.recording.picturesCatchUp()
+        try await Wait.until("each card in view to show its cover") {
+            guard let pass = run.recording.passes().last,
+                let pixels = run.recording.frames().last?.pixels()
+            else { return false }
+            return GridMotionChecks.cards(pass)
+                .allSatisfy { key, card in
+                    let cover = GridMotionChecks.coverRect(in: card)
+                    let middle = CGPoint(x: cover.midX, y: cover.midY)
+                    guard pass.visible.contains(middle),
+                        let colour = GridMotionChecks.coverColour(
+                            of: key,
+                            titles: run.recorder.titles
+                        )
+                    else { return true }
+                    return MotionRecording.Pixels.similar(
+                        pixels.colour(x: Int(middle.x), y: Int(middle.y)),
+                        colour
+                    )
+                }
+        }
+    }
+
     /// The album whose detail is open when the pane toggles.
     private enum Opened {
         case none

@@ -363,6 +363,64 @@ extension GridMotionChecks {
             ]
     }
 
+    /// Where a card's cover and the detail's slot overlap, the picture shows
+    /// the panel over the cover: the middle of the overlap is not the cover's
+    /// colour. The overlap leaves out the panel's rounded corners. Also gives
+    /// how many overlaps it read, so a test can tell that it checked one.
+    /// Spec: "Cards and artist headings draw over each other as they
+    /// slide, and under the open detail's panel and its shadow."
+    static func panelOverCards(
+        _ change: RecordedChange,
+        titles: [String: String]
+    ) -> (problems: [String], overlaps: Int) {
+        var overlaps = 0
+        let found = pictureProblems(change) { pass, pixels in
+            guard let detail = pass.detail else { return [] }
+            let inner = detail.insetBy(
+                dx: ThemeRadius.panel,
+                dy: ThemeRadius.panel
+            )
+            return cards(pass)
+                .compactMap { key, card -> String? in
+                    guard let colour = coverColour(of: key, titles: titles)
+                    else { return nil }
+                    let cover = coverRect(in: card)
+                    let overlap = cover.intersection(inner)
+                        .intersection(pass.visible)
+                    let over =
+                        !overlap.isNull && overlap.width > 4
+                        && overlap.height > 4
+                    let at =
+                        over
+                        ? CGPoint(x: overlap.midX, y: overlap.midY)
+                        : CGPoint(x: cover.midX, y: cover.midY)
+                    // A cover clear of the panel and its shadow tells which
+                    // pass the picture shows.
+                    let reach =
+                        ThemeShadow.panelBlur + ThemeShadow.panelOffset
+                    let clear =
+                        pass.visible.contains(at)
+                        && !detail.insetBy(dx: -reach, dy: -reach).contains(at)
+                        // Another card may be drawn over this one.
+                        && !cards(pass)
+                            .contains { $0.key != key && $0.value.contains(at) }
+                    guard over || clear else { return nil }
+                    if over { overlaps += 1 }
+                    let shows = MotionRecording.Pixels.similar(
+                        pixels.colour(x: Int(at.x), y: Int(at.y)),
+                        colour
+                    )
+                    if over {
+                        return shows
+                            ? "the cover of \(key) shows over the panel at \(overlap)"
+                            : nil
+                    }
+                    return shows ? nil : "the cover of \(key) is not at \(at)"
+                }
+        }
+        return (found, overlaps)
+    }
+
     /// No picture of the detail's panel reaches below its slot or over the
     /// first row of cards below it: the panel's colour, found down the column
     /// `x` from inside the panel, ends at the slot's bottom or above it, and
