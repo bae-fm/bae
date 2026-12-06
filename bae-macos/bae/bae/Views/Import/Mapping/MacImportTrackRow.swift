@@ -5,9 +5,6 @@ import SwiftUI
 /// place, and its title and artists, which edit in place.
 struct MacImportTrackRow: View {
     let row: BridgeTrackTableRow
-    /// The widths the table resolved for this pane, so the row's cells land
-    /// under the header's.
-    let columns: ReleaseMetadataTrackColumns
     let editingCommands: EditingCommitCommands
     let actions: ReleaseTrackTableActions
     /// Opens the live artist search the track's artist field reads while
@@ -21,14 +18,15 @@ struct MacImportTrackRow: View {
         #if DEBUG
             motionRecorder?.did(.trackRowBody)
         #endif
-        return HStack(spacing: ImportMappingColumns.spacing) {
+        // The columns' widths come from the row's own width in the layout's
+        // pass, so the cells land under the header's.
+        return TrackColumnsLayout {
             sourceCell
             ReleaseMetadataTrackRow(
                 track: row.track,
                 artist: row.artist,
                 length: row.length,
                 listedLength: row.listedLength,
-                columns: columns,
                 editingCommands: editingCommands,
                 position: row.position,
                 artistSearch: artistSearch,
@@ -53,7 +51,7 @@ struct MacImportTrackRow: View {
             trackId: row.track.id,
             actions: actions.audition,
         )
-        .frame(width: columns.source, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         // Double-clicking anywhere in the cell auditions a folder's row;
         // simultaneous so the play glyph's single click is not delayed.
         .contentShape(Rectangle())

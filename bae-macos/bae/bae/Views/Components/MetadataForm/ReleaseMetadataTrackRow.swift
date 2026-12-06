@@ -1,8 +1,9 @@
 import BaeKit
 import SwiftUI
 
-/// One release track's editable metadata columns; the table around it supplies
-/// the source and actions.
+/// One release track's editable metadata columns, the four after the source
+/// cell; the row around it supplies the source and the actions, and
+/// `TrackColumnsLayout` sets each cell's width.
 struct ReleaseMetadataTrackRow: View {
     let track: BridgeRawTrackEdit
     let artist: BridgeTrackArtistDisplay
@@ -10,7 +11,6 @@ struct ReleaseMetadataTrackRow: View {
     /// when core found the two more than three seconds apart.
     let length: BridgeDurationClock
     let listedLength: BridgeDurationClock?
-    let columns: ReleaseMetadataTrackColumns
     let editingCommands: EditingCommitCommands
     /// How the track's place reads ("A1", "3"): core's, and never edited.
     let position: String
@@ -18,34 +18,33 @@ struct ReleaseMetadataTrackRow: View {
     let artistSearch: ArtistSearchOpener
     let onChange: @MainActor (BridgeRawTrackEdit) async -> Void
 
+    @ViewBuilder
     var body: some View {
-        HStack(spacing: ReleaseMetadataTrackColumns.spacing) {
-            Text(verbatim: position)
-                .themeText(.body)
-                .monospacedDigit()
-                .frame(
-                    width: ReleaseMetadataTrackColumns.track,
-                    alignment: .leading
-                )
-            MacInlineField(
-                placeholder: localizedCoreString("ui.import.slots.untitled"),
-                value: track.title,
-                name: localizedCoreString("ui.import.mapping.column.title"),
-                editingCommands: editingCommands,
-                onCommit: { value in
-                    var edited = track
-                    edited.title = value
-                    await onChange(edited)
-                },
+        Text(verbatim: position)
+            .themeText(.body)
+            .monospacedDigit()
+            .frame(
+                width: ReleaseMetadataTrackColumns.track,
+                alignment: .leading
             )
-            .frame(width: columns.title)
-            artistField
-            TrackLengthText(length: length, listedLength: listedLength)
-                .frame(
-                    width: ReleaseMetadataTrackColumns.length,
-                    alignment: .trailing
-                )
-        }
+        MacInlineField(
+            placeholder: localizedCoreString("ui.import.slots.untitled"),
+            value: track.title,
+            name: localizedCoreString("ui.import.mapping.column.title"),
+            editingCommands: editingCommands,
+            onCommit: { value in
+                var edited = track
+                edited.title = value
+                await onChange(edited)
+            },
+        )
+        .frame(maxWidth: .infinity)
+        artistField
+        TrackLengthText(length: length, listedLength: listedLength)
+            .frame(
+                width: ReleaseMetadataTrackColumns.length,
+                alignment: .trailing
+            )
     }
 
     private var artistField: some View {
@@ -58,7 +57,7 @@ struct ReleaseMetadataTrackRow: View {
                 updateArtists(.explicit(assignments: $0))
             },
         )
-        .frame(width: columns.artist)
+        .frame(maxWidth: .infinity)
     }
 
     private func updateArtists(_ assignments: BridgeTrackPersonAssignments) {
@@ -158,5 +157,64 @@ struct TrackLengthText: View {
         }
         .themeText(.body)
         .monospacedDigit()
+    }
+}
+
+/// A row of the release metadata table's five columns, which the layout sets
+/// from the width the row is given, in its own layout pass: a change of the
+/// table's width, as in a live resize of the window or the pane, lays the
+/// cells out again and runs no SwiftUI body. The row's children are, in
+/// order, the Source, Track, Title, Artist and Length cells.
+struct TrackColumnsLayout: Layout {
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        let width = max(
+            proposal.width ?? ReleaseMetadataTrackColumns.minimumTableWidth,
+            ReleaseMetadataTrackColumns.minimumTableWidth
+        )
+        let widths = Self.widths(in: width)
+        let height = zip(subviews, widths)
+            .map { subview, width in
+                subview.sizeThatFits(
+                    ProposedViewSize(width: width, height: nil)
+                )
+                .height
+            }
+            .max()
+        return CGSize(width: width, height: height ?? 0)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, Self.widths(in: bounds.width)) {
+            subview.place(
+                at: CGPoint(x: x, y: bounds.midY),
+                anchor: .leading,
+                proposal: ProposedViewSize(width: width, height: bounds.height)
+            )
+            x += width + ReleaseMetadataTrackColumns.spacing
+        }
+    }
+
+    /// The width of each column, in the children's order.
+    private static func widths(in tableWidth: CGFloat) -> [CGFloat] {
+        let columns = ReleaseMetadataTrackColumns.resolved(
+            tableWidth: tableWidth
+        )
+        return [
+            columns.source,
+            ReleaseMetadataTrackColumns.track,
+            columns.title,
+            columns.artist,
+            ReleaseMetadataTrackColumns.length,
+        ]
     }
 }

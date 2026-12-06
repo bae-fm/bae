@@ -11,19 +11,6 @@ struct MacImportTable: View {
 
     @Environment(Library.self)
     private var library
-    /// The width the pane leaves the table; the table is laid out at it or at
-    /// its own minimum, whichever is wider.
-    @State
-    private var paneWidth: CGFloat = ReleaseMetadataTrackColumns
-        .minimumTableWidth
-    private var tableWidth: CGFloat {
-        max(paneWidth, ReleaseMetadataTrackColumns.minimumTableWidth)
-    }
-
-    private var columns: ReleaseMetadataTrackColumns {
-        ReleaseMetadataTrackColumns.resolved(tableWidth: tableWidth)
-    }
-
     var body: some View {
         ScrollView(.horizontal) {
             VStack(spacing: 0) {
@@ -44,14 +31,15 @@ struct MacImportTable: View {
                     }
                 }
             }
-            .frame(width: tableWidth, alignment: .leading)
+            // The width the pane leaves the table, or the table's own minimum,
+            // whichever is wider. The columns read it in their layout pass.
+            .containerRelativeFrame(.horizontal, alignment: .leading) {
+                width,
+                _ in
+                max(width, ReleaseMetadataTrackColumns.minimumTableWidth)
+            }
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .onGeometryChange(for: CGFloat.self) { geo in
-            geo.size.width
-        } action: {
-            paneWidth = $0
-        }
     }
 
     private func sideHeader(_ text: String, index: Int) -> some View {
@@ -68,7 +56,6 @@ struct MacImportTable: View {
     private func trackRow(_ row: BridgeTrackTableRow) -> some View {
         MacImportTrackRow(
             row: row,
-            columns: columns,
             editingCommands: editingCommands,
             actions: actions,
             artistSearch: library.artistSearch,
@@ -77,23 +64,17 @@ struct MacImportTable: View {
 
     // The leading cell names the section.
     private var trackHeaderRow: some View {
-        HStack(spacing: ImportMappingColumns.spacing) {
+        TrackColumnsLayout {
             MacEyebrow("Source")
-                .frame(width: columns.source, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             MacEyebrow("Track")
-                .frame(
-                    width: ReleaseMetadataTrackColumns.track,
-                    alignment: .leading
-                )
+                .frame(maxWidth: .infinity, alignment: .leading)
             eyebrow("ui.import.mapping.column.title")
-                .frame(width: columns.title, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             eyebrow("ui.import.mapping.column.artist")
-                .frame(width: columns.artist, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             eyebrow("ui.import.slots.column.length")
-                .frame(
-                    width: ReleaseMetadataTrackColumns.length,
-                    alignment: .leading
-                )
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.bottom, ThemeSpace.compact)
     }

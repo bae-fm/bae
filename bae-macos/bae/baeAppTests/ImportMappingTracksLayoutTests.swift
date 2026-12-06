@@ -30,7 +30,6 @@ struct ImportMappingTracksLayoutTests {
         try await AppHostedWindow.with(
             MacImportTrackRow(
                 row: pairedMapping,
-                columns: columns,
                 editingCommands: EditingCommitCommands(),
                 actions: actions(recording: MappingTrackActionRecorder())
                     .trackTable,
@@ -77,7 +76,6 @@ struct ImportMappingTracksLayoutTests {
         try await AppHostedWindow.with(
             MacImportTrackRow(
                 row: pairedMapping,
-                columns: columns,
                 editingCommands: EditingCommitCommands(),
                 actions: actions(recording: recorder).trackTable,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
@@ -302,7 +300,6 @@ extension ImportMappingTracksLayoutTests {
         return try await AppHostedWindow.with(
             MacImportTrackRow(
                 row: row(pairedMapping, previewing: previewing),
-                columns: columns,
                 editingCommands: EditingCommitCommands(),
                 actions: actions(recording: recorder).trackTable,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) }
