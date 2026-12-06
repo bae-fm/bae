@@ -177,30 +177,44 @@ fn nothing_to_name_has_no_units() {
     assert_eq!(DurationUnits::from_millis(20_000), Some(DurationUnits::MinutesOnly { minutes: 0 }),);
 }
 
-/// Each position, the clocks shown there and the position at which one of them
-/// next reads another second.
 #[test]
-fn the_next_change_is_where_a_shown_second_changes() {
-    use ClockFaces::{Elapsed, ElapsedAndRemaining, Remaining};
-    for (position, duration, faces, change) in [
-        (45_000, Some(180_000), Elapsed, Some(46_000)),
-        (45_400, Some(180_000), Elapsed, Some(46_000)),
-        // The time left floors, so it changes just past a whole second.
-        (45_000, Some(180_000), Remaining, Some(45_001)),
-        (45_400, Some(180_000), Remaining, Some(46_001)),
-        // A view with both clocks takes the first change.
-        (45_000, Some(180_500), ElapsedAndRemaining, Some(45_501)),
-        // The pregap counts up to the start.
-        (-1_250, Some(180_000), Remaining, Some(-1_000)),
-        // Without a length the time played shows, whatever was asked for.
-        (25_400, None, Remaining, Some(26_000)),
-        // Nothing changes at the end.
-        (180_000, Some(180_000), ElapsedAndRemaining, None),
-    ] {
-        assert_eq!(
-            faces.next_change_ms(position, duration),
-            change,
-            "{position} of {duration:?}, {faces:?}"
-        );
-    }
+fn the_time_played_changes_at_the_next_whole_second() {
+    assert_eq!(ClockFaces::Elapsed.next_change_ms(45_400, Some(180_000)), Some(46_000));
+}
+
+#[test]
+fn the_time_played_on_a_whole_second_changes_a_second_later() {
+    assert_eq!(ClockFaces::Elapsed.next_change_ms(45_000, Some(180_000)), Some(46_000));
+}
+
+/// The time left floors, so it changes just past a whole second.
+#[test]
+fn the_time_left_on_a_whole_second_changes_just_past_it() {
+    assert_eq!(ClockFaces::Remaining.next_change_ms(45_000, Some(180_000)), Some(45_001));
+}
+
+#[test]
+fn the_time_left_changes_just_past_the_next_whole_second() {
+    assert_eq!(ClockFaces::Remaining.next_change_ms(45_400, Some(180_000)), Some(46_001));
+}
+
+#[test]
+fn two_clocks_change_when_the_first_of_them_does() {
+    assert_eq!(ClockFaces::ElapsedAndRemaining.next_change_ms(45_000, Some(180_500)), Some(45_501));
+}
+
+#[test]
+fn the_pregap_counts_up_to_the_start() {
+    assert_eq!(ClockFaces::Remaining.next_change_ms(-1_250, Some(180_000)), Some(-1_000));
+}
+
+/// Without a length the time played shows, whatever the view asks for.
+#[test]
+fn a_countdown_with_no_length_counts_the_time_played() {
+    assert_eq!(ClockFaces::Remaining.next_change_ms(25_400, None), Some(26_000));
+}
+
+#[test]
+fn no_clock_changes_at_the_end() {
+    assert_eq!(ClockFaces::ElapsedAndRemaining.next_change_ms(180_000, Some(180_000)), None);
 }
