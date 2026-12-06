@@ -30,22 +30,6 @@ enum LogoMotion {
     }
 }
 
-/// A display link's target, which the view that owns the link can't be: a
-/// view's own `frame` is its rectangle.
-final class BobbingTicker: NSObject {
-    private let tick: @MainActor () -> Void
-
-    init(tick: @escaping @MainActor () -> Void) {
-        self.tick = tick
-    }
-
-    @MainActor
-    @objc
-    func frame(_: CADisplayLink) {
-        tick()
-    }
-}
-
 #if canImport(AppKit)
     import AppKit
 
@@ -59,8 +43,8 @@ final class BobbingTicker: NSObject {
         public let rotor = NSView()
         private let hosting: NSHostingView<AnyView>
         private var link: CADisplayLink?
-        private lazy var ticker = BobbingTicker { [weak self] in
-            self?.step()
+        private lazy var ticker = FrameTicker { [weak self] time in
+            self?.step(at: time)
         }
         var rise: CGFloat
         var delay: Double
@@ -108,21 +92,21 @@ final class BobbingTicker: NSObject {
             else if link == nil {
                 let link = displayLink(
                     target: ticker,
-                    selector: #selector(BobbingTicker.frame(_:))
+                    selector: #selector(FrameTicker.frame(_:))
                 )
                 link.add(to: .main, forMode: .common)
                 self.link = link
-                step()
+                step(at: CACurrentMediaTime())
             }
         }
 
         private var pose = LogoMotion.Pose(lift: 0, tilt: 0)
 
-        /// One display frame: place the piece for the clock's time. A test
-        /// in a window past every display runs its frames itself.
-        public func step(at time: Double? = nil) {
-            let now = time ?? Date().timeIntervalSinceReferenceDate
-            place(LogoMotion.pose(at: now - delay, rise: rise))
+        /// One display frame: place the piece for `time`, on
+        /// `CACurrentMediaTime`'s clock. A test in a window past every display
+        /// runs its frames itself.
+        public func step(at time: CFTimeInterval) {
+            place(LogoMotion.pose(at: time - delay, rise: rise))
         }
 
         func place(_ pose: LogoMotion.Pose) {
@@ -165,8 +149,8 @@ final class BobbingTicker: NSObject {
     public final class BobbingView: UIView {
         private let hosting: UIHostingController<AnyView>
         private var link: CADisplayLink?
-        private lazy var ticker = BobbingTicker { [weak self] in
-            self?.step()
+        private lazy var ticker = FrameTicker { [weak self] time in
+            self?.step(at: time)
         }
         var rise: CGFloat
         var delay: Double
@@ -214,18 +198,18 @@ final class BobbingTicker: NSObject {
             else if link == nil {
                 let link = CADisplayLink(
                     target: ticker,
-                    selector: #selector(BobbingTicker.frame(_:))
+                    selector: #selector(FrameTicker.frame(_:))
                 )
                 link.add(to: .main, forMode: .common)
                 self.link = link
-                step()
+                step(at: CACurrentMediaTime())
             }
         }
 
-        /// One display frame: place the piece for the clock's time.
-        public func step(at time: Double? = nil) {
-            let now = time ?? Date().timeIntervalSinceReferenceDate
-            place(LogoMotion.pose(at: now - delay, rise: rise))
+        /// One display frame: place the piece for `time`, on
+        /// `CACurrentMediaTime`'s clock.
+        public func step(at time: CFTimeInterval) {
+            place(LogoMotion.pose(at: time - delay, rise: rise))
         }
 
         func place(_ pose: LogoMotion.Pose) {
