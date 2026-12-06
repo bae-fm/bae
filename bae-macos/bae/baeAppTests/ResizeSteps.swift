@@ -4,7 +4,7 @@ import AppKit
 
 /// A live resize of a hosted window, which the tests of fast values count the
 /// SwiftUI work of: the window server gives one size at a time, and each is
-/// laid out and drawn before the next.
+/// laid out and drawn, and the updates it asks for run, before the next.
 @MainActor
 enum ResizeSteps {
     /// The steps of one drag.
@@ -21,7 +21,7 @@ enum ResizeSteps {
 
     /// Drags the window's bottom right corner in and up, `count` steps of ten
     /// points across and four points down.
-    static func shrink(_ window: NSWindow) {
+    static func shrink(_ window: NSWindow) async throws {
         let start = window.frame
         for step in 1...count {
             window.setFrame(
@@ -34,6 +34,13 @@ enum ResizeSteps {
                 display: true
             )
             window.contentView?.layoutSubtreeIfNeeded()
+            // SwiftUI runs the updates a step asks for on a later turn of
+            // the run loop: steps run in one turn would reach it as one.
+            try await Wait.nextIdle(
+                before: ContinuousClock.now.advanced(by: .seconds(5)),
+                file: #filePath,
+                line: #line
+            )
         }
     }
 }

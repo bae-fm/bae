@@ -41,7 +41,7 @@ struct MacWelcomeResizeTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let before = recorder.count(of: .welcomeContent)
-            ResizeSteps.shrink(window)
+            try await ResizeSteps.shrink(window)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 recorder.count(of: .welcomeContent) == before,

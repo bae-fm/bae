@@ -85,7 +85,7 @@ struct MacThumbnailStripTests {
             }
             try await SnapshotTestSupport.settle(host)
             let before = builds.value
-            ResizeSteps.shrink(window)
+            try await ResizeSteps.shrink(window)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 builds.value == before,

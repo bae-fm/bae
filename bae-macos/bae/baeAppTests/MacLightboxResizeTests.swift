@@ -49,7 +49,7 @@ struct MacLightboxResizeTests {
             try await SnapshotTestSupport.settle(host)
             let stages = recorder.count(of: .lightboxStage)
             let read = reads.reads.count
-            ResizeSteps.shrink(window)
+            try await ResizeSteps.shrink(window)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 recorder.count(of: .lightboxStage) == stages,

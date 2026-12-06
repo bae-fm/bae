@@ -42,7 +42,7 @@ struct MacModalResizeTests {
             try await SnapshotTestSupport.settle(host)
             #expect(sheet.size == Self.sheetSize(in: Self.size))
             let before = builds.value
-            ResizeSteps.shrink(window)
+            try await ResizeSteps.shrink(window)
             try await SnapshotTestSupport.settle(host)
             #expect(
                 builds.value == before,
