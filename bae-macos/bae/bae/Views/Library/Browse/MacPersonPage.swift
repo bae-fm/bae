@@ -139,8 +139,8 @@ struct MacPersonPage: View {
                 }
                 .padding(.trailing, ThemeSpace.edge)
                 .accessibilityElement(children: .contain)
+                .collapsesLibraryHeading()
             }
-            .reportsHeaderScroll()
         }
     }
 

@@ -16,10 +16,11 @@ struct LibraryView: View {
     var configStore
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
-    /// The header's collapse over the pages other than the album grid, fed
-    /// by the panes' `reportsHeaderScroll`. The album grid collapses the
-    /// heading it places itself.
-    private var headerCollapse: HeaderCollapse { session.headerCollapse }
+    /// The scroll views of the page under the header, which the header over
+    /// the pages other than the album grid follows. The album grid collapses
+    /// the heading it places itself.
+    @State
+    private var pageScrolls = LibraryPageScrolls()
     @Environment(\.motionRecorder)
     private var motionRecorder
     /// The album a grid card's menu asked to delete, while its confirmation
@@ -51,7 +52,7 @@ struct LibraryView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .environment(headerCollapse)
+            .environment(\.libraryPageScrolls, pageScrolls)
         }
         .background(Theme.background)
         .task(id: uiStore.libraryBrowserMode) {
@@ -143,9 +144,7 @@ extension LibraryView {
         HeadingInsetLayout(inset: { width in
             AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
         }) {
-            CollapsedByPage(collapse: headerCollapse) { progress in
-                LibraryPageHeading(collapse: progress, content: headingContent)
-            }
+            LibraryPageHeading(content: headingContent, scrolls: pageScrolls)
         }
         .frame(maxWidth: .infinity)
     }
@@ -217,7 +216,7 @@ extension LibraryView {
         Group {
             switch albumsShown {
             case .reading:
-                Color.clear.restsAtHeaderTop()
+                Color.clear
             case .failed(let albumList, let error):
                 MacNotice(
                     title: String(localized: "Could not read your library"),
@@ -228,13 +227,11 @@ extension LibraryView {
                         retryRead.replace { await albumList.loadInitial() }
                     }
                 )
-                .restsAtHeaderTop()
             case .empty:
                 LibraryEmptyState(title: "No albums")
                     // The last album left the list with no grid to see it
                     // go, so no album stays open.
                     .onAppear { uiStore.closeAlbumDetail() }
-                    .restsAtHeaderTop()
             case .grid(let albums):
                 MacAlbumGrid(
                     source: albums,
@@ -295,14 +292,12 @@ extension LibraryView {
                             Task { await composerList.loadInitial() }
                         }
                     )
-                    .restsAtHeaderTop()
                 }
                 else if composerList.count?.rows == 0 {
                     LibraryEmptyState(
                         title: "No composers",
                         nothingCredited: "No composer credits in your library"
                     )
-                    .restsAtHeaderTop()
                 }
                 else {
                     MacBrowseSplit {
@@ -320,7 +315,7 @@ extension LibraryView {
             }
             else {
                 // The first page is a local read; nothing shows until it lands.
-                Color.clear.restsAtHeaderTop()
+                Color.clear
             }
         }
     }
@@ -338,14 +333,12 @@ extension LibraryView {
                             Task { await artistList.loadInitial() }
                         }
                     )
-                    .restsAtHeaderTop()
                 }
                 else if artistList.count?.rows == 0 {
                     LibraryEmptyState(
                         title: "No artists",
                         nothingCredited: "No artist credits in your library"
                     )
-                    .restsAtHeaderTop()
                 }
                 else {
                     MacBrowseSplit {
@@ -363,7 +356,7 @@ extension LibraryView {
             }
             else {
                 // The first page is a local read; nothing shows until it lands.
-                Color.clear.restsAtHeaderTop()
+                Color.clear
             }
         }
     }
@@ -402,22 +395,5 @@ extension LibraryView {
                 }
             }
         )
-    }
-}
-
-/// The heading above a page, collapsed as far as the page's scroll collapses
-/// it: the one view that reads the collapse, so that a scrolled frame redraws
-/// the heading and not the Library around it.
-private struct CollapsedByPage<Heading: View>: View {
-    let collapse: HeaderCollapse
-    @ViewBuilder
-    let heading: (Double) -> Heading
-
-    var body: some View {
-        // A switch of views changes the progress with the content under the
-        // heading, and the heading follows at once: only the page's own
-        // scroll moves it, 1:1.
-        heading(collapse.progress)
-            .transaction(value: collapse.progress) { $0.animation = nil }
     }
 }

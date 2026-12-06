@@ -45,11 +45,11 @@ where Row.ID: Sendable {
                         .measuresRow(into: $fit)
                 }
             }
+            .collapsesLibraryHeading(keeping: kept)
         }
         .scrollPosition($position)
         .measuresScreen(into: $fit)
         // The list sizes its window from the rows the screen fits.
         .sizesWindow(of: list, from: fit)
-        .reportsHeaderScroll(keeping: kept)
     }
 }

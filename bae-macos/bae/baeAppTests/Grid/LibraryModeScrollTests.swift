@@ -75,10 +75,34 @@ struct LibraryModeScrollTests {
         )
     }
 
-    /// Hosts the Library over `library` as the main window hosts it, and
-    /// runs `body` with its stores and its tree.
+    /// How far the heading over the shown view has collapsed, once the
+    /// Library shows it.
+    private func headingCollapse(in host: NSView) -> CGFloat? {
+        host.firstDescendant(ofType: LibraryHeadingNSView.self)?.collapse
+    }
+
+    /// Waits for the heading over the shown view to collapse as far as
+    /// `collapse`.
+    private func expectHeading(
+        _ collapse: CGFloat,
+        in host: NSView,
+        _ step: String
+    ) async throws {
+        try await Wait.untilLaidOut(host) {
+            headingCollapse(in: host) == collapse
+        }
+        #expect(
+            headingCollapse(in: host) == collapse,
+            "\(step): the heading stands at \(String(describing: headingCollapse(in: host)))"
+        )
+    }
+
+    /// Hosts the Library over `library` as the main window hosts it, with
+    /// `recorder` counting the window's work, and runs `body` with its stores
+    /// and its tree.
     private func open(
         _ library: Library,
+        recorder: MotionRecorder? = nil,
         _ body: (UiStore, LibraryBrowseSession, NSView) async throws -> Void
     ) async throws {
         let uiStore = UiStore()
@@ -95,6 +119,7 @@ struct LibraryModeScrollTests {
                     .environment(uiStore)
                     .environment(session)
                     .environment(projections)
+                    .environment(\.motionRecorder, recorder)
             }
         try await AppHostedView.open(view, size: Self.size) { _, host in
             try await body(uiStore, session, host)
@@ -106,21 +131,14 @@ struct LibraryModeScrollTests {
     /// stands.
     private func scrollArtists(
         _ uiStore: UiStore,
-        _ session: LibraryBrowseSession,
         in host: NSView
     ) async throws -> (list: NSScrollView, left: Double) {
         uiStore.setLibraryBrowserMode(.artists)
         let first = try await shownList(in: host)
-        #expect(session.headerCollapse.progress == 0)
+        try await expectHeading(0, in: host, "at the artists' top")
         first.contentView.scroll(to: NSPoint(x: 0, y: 500))
         first.reflectScrolledClipView(first.contentView)
-        // SwiftUI reads the scroll geometry in the next layout and display
-        // pass.
-        host.layoutSubtreeIfNeeded()
-        host.displayIfNeeded()
-        try await Wait.until("the heading to collapse with the scroll") {
-            session.headerCollapse.progress == 1
-        }
+        try await expectHeading(1, in: host, "scrolled")
         return (first, first.contentView.bounds.origin.y)
     }
 
@@ -129,7 +147,7 @@ struct LibraryModeScrollTests {
     )
     func listsKeepTheirScroll() async throws {
         try await open(Self.library()) { uiStore, session, host in
-            let (_, left) = try await scrollArtists(uiStore, session, in: host)
+            let (_, left) = try await scrollArtists(uiStore, in: host)
             // Where the clip view stands, which the list returns to; the
             // offset the session keeps adds the list's top inset.
             let kept = session.artistsScroll.offset
@@ -144,23 +162,19 @@ struct LibraryModeScrollTests {
             uiStore.setLibraryBrowserMode(.artists)
             let again = try await shownList(in: host)
             try await expectOffset(left, of: again, "after Albums")
-            #expect(session.headerCollapse.progress == 1)
+            try await expectHeading(1, in: host, "after Albums")
 
             // Composers, opened for the first time: at their top, with the
             // heading expanded.
             uiStore.setLibraryBrowserMode(.composers)
-            try await Wait.until("the heading to expand over the composers") {
-                session.headerCollapse.progress == 0
-            }
             let composers = try await shownList(in: host)
+            try await expectHeading(0, in: host, "over the composers")
             #expect(composers.contentView.bounds.origin.y < 1)
             #expect(session.composersScroll.offset == 0)
 
             // Artists again: the heading collapses as the kept offset does.
             uiStore.setLibraryBrowserMode(.artists)
-            try await Wait.until("the heading to collapse over the artists") {
-                session.headerCollapse.progress == 1
-            }
+            try await expectHeading(1, in: host, "over the artists again")
             let last = try await shownList(in: host)
             try await expectOffset(left, of: last, "after Composers")
         }
@@ -175,13 +189,11 @@ struct LibraryModeScrollTests {
     func headingExpandsOverAViewWithNoList(read: ListRead) async throws {
         try await open(Self.library(composers: read)) {
             uiStore,
-            session,
+            _,
             host in
-            _ = try await scrollArtists(uiStore, session, in: host)
+            _ = try await scrollArtists(uiStore, in: host)
             uiStore.setLibraryBrowserMode(.composers)
-            try await Wait.until("the heading to expand over the composers") {
-                session.headerCollapse.progress == 0
-            }
+            try await expectHeading(0, in: host, "over the composers")
         }
     }
 
@@ -194,13 +206,45 @@ struct LibraryModeScrollTests {
     func headingExpandsOverAlbumsWithNoGrid(read: ListRead) async throws {
         try await open(Self.library(albums: read)) {
             uiStore,
-            session,
+            _,
             host in
-            _ = try await scrollArtists(uiStore, session, in: host)
+            _ = try await scrollArtists(uiStore, in: host)
             uiStore.setLibraryBrowserMode(.albums)
-            try await Wait.until("the heading to expand over the albums") {
-                session.headerCollapse.progress == 0
+            try await expectHeading(0, in: host, "over the albums")
+        }
+    }
+
+    /// The heading over the artists list reads the list's clip view in its
+    /// own layout pass, so a scroll through the collapse reaches no SwiftUI
+    /// view: the body of the heading's view name never runs.
+    @Test("A scroll of a list through the collapse runs no body of the heading")
+    func scrollRunsNoHeadingBody() async throws {
+        let recorder = try MotionRecorder(
+            folder: FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+        )
+        try await open(Self.library(), recorder: recorder) {
+            uiStore,
+            _,
+            host in
+            uiStore.setLibraryBrowserMode(.artists)
+            let list = try await shownList(in: host)
+            try await expectHeading(0, in: host, "at the artists' top")
+            let bodies = recorder.count(of: .headingBody)
+            // Steps of four points through the collapse, each laid out and
+            // drawn at once.
+            for step in 1...20 {
+                list.contentView.scroll(to: NSPoint(x: 0, y: 4 * step))
+                list.reflectScrolledClipView(list.contentView)
+                host.layoutSubtreeIfNeeded()
+                host.displayIfNeeded()
             }
+            try await expectHeading(1, in: host, "after the steps")
+            let ran = recorder.count(of: .headingBody) - bodies
+            #expect(
+                ran == 0,
+                "the heading's view name ran its body \(ran) times while the list scrolled"
+            )
         }
     }
 }

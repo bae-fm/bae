@@ -130,10 +130,6 @@ final class LibraryBrowseSession {
     let albumSelection: AlbumGridSelection
     /// What the album grid keeps while the library is out of view.
     var albumGrid = AlbumGridState()
-    /// How far the library's header has collapsed, which the library keeps
-    /// while it is out of view, so that its first frame draws the header as
-    /// it left.
-    let headerCollapse = HeaderCollapse()
     /// What the artists list keeps of its scroll while it is out of view.
     let artistsScroll = KeptScroll()
     /// What the composers list keeps of its scroll while it is out of view.
