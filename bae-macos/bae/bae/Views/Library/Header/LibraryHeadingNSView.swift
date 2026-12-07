@@ -20,8 +20,9 @@ struct LibraryHeadingContent {
 /// its own layout pass. The heading lays out its paddings and the view's name
 /// from the collapse in its own layout pass. Back, the name's button and the
 /// controls are hosting views whose roots do not change with the collapse,
-/// placed by their frames in a row that lines them up on the name's
-/// baseline, so a scroll that collapses the heading changes no SwiftUI view.
+/// placed by their frames in a row that lines the name and the controls up on
+/// the name's baseline and centres Back on the row's height, so a scroll that
+/// collapses the heading changes no SwiftUI view.
 final class LibraryHeadingNSView: NSView {
     /// The row's inset from each side, which lines it up with the album art:
     /// the container's padding plus the card's inset.
@@ -150,7 +151,7 @@ final class LibraryHeadingNSView: NSView {
             place(
                 self.back,
                 x: 0,
-                top: line.baseline - back.height / 2,
+                top: (line.height - back.height) / 2,
                 size: back
             )
             leading = back.width + ThemeSpace.related
@@ -181,20 +182,15 @@ final class LibraryHeadingNSView: NSView {
         onResize()
     }
 
-    /// The row at `collapse`, as a stack that lines its items up on their
-    /// first text baselines lays them out: Back centred on the name's
-    /// baseline, and the controls' line, the bottom of a checkbox's box or
-    /// their first baseline, on it too.
+    /// The row at `collapse`: the controls' line, the bottom of a checkbox's
+    /// box or their first baseline, on the name's baseline, and a height that
+    /// holds Back too.
     private func lineUp(collapse: CGFloat) -> RowLine {
         let scale = window?.backingScaleFactor
         var above: CGFloat = 0
         var below: CGFloat = 0
         let backSize = back.intrinsicContentSize
         let shownBack = backSize.width > 0 ? backSize : nil
-        if let shownBack {
-            above = shownBack.height / 2
-            below = shownBack.height / 2
-        }
         var mode: RowLine.Mode?
         if content?.controls != nil {
             let titleSize = words.size(collapse: collapse, scale: scale)
@@ -204,9 +200,8 @@ final class LibraryHeadingNSView: NSView {
             )
             let trailingSize = trailing.intrinsicContentSize
             let line = trailingLine.fromTop
-            above = max(above, titleBaseline, line)
+            above = max(titleBaseline, line)
             below = max(
-                below,
                 titleSize.height - titleBaseline,
                 trailingSize.height - line
             )
@@ -219,7 +214,7 @@ final class LibraryHeadingNSView: NSView {
         }
         return RowLine(
             baseline: above,
-            height: above + below,
+            height: max(above + below, shownBack?.height ?? 0),
             back: shownBack,
             mode: mode
         )
@@ -244,7 +239,7 @@ final class LibraryHeadingNSView: NSView {
 
 /// Where the row's items stand at a collapse.
 private struct RowLine {
-    /// The items' shared line, from the row's top.
+    /// The name's and the controls' shared line, from the row's top.
     let baseline: CGFloat
     let height: CGFloat
     /// Back's size, nil while it shows nothing.
