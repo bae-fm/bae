@@ -20,7 +20,10 @@
 .bae-cr-android .bae-cr-head { font: var(--type-android-strong-weight) var(--type-android-strong-size)/var(--type-android-strong-line-height) var(--font-android); color: var(--text-secondary); padding-bottom: var(--space-compact); }
 .bae-cr-ios .bae-cr-row { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-cr-ios .bae-cr-role { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
-.bae-cr-ios .bae-cr-head { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); padding-bottom: var(--space-compact); }
+.bae-cr-ios .bae-cr-head { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); padding: var(--space-section) 0 var(--space-compact); }
+/* iOS draws no line between rows, and only each heading's own space sets the sections apart. */
+.bae-cr-ios { gap: 0; }
+.bae-cr-ios .bae-cr-row { border-top: 0; }
 
 /* A phone album page's details under its tracks: every block 16 points (16dp) in from the screen's edges, the list headings and library rows setting their own. */
 .bae-pd { display: flex; flex-direction: column; padding-bottom: var(--space-section); }
