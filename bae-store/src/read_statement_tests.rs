@@ -1,8 +1,35 @@
 use crate::{statement_optional, statement_row, DbError, Schema, SchemaPart};
 use bae_util::test_channels::HANG_GUARD;
 use coven::{Read, Returning, Statement};
+use sqlive_reads::{CompiledStatement, Writer};
+use std::sync::LazyLock;
 
 static LIBRARY: &[&[SchemaPart]] = &[&[crate::NOTES_TABLE]];
+
+/// The footprint sqlive-compose's compiler builds of `sql` against `LIBRARY`,
+/// which each read written here ships as a generated read does.
+fn footprint_of(sql: &str) -> Vec<u8> {
+    let schema: Vec<String> = Schema::new(LIBRARY).sql().map(str::to_owned).collect();
+    let probe = sqlive_reads::SchemaProbe::open(&schema, &[], &[]).unwrap();
+    probe.compiled_footprint(sql).unwrap().expect("sqlive analyzes the read").encode()
+}
+
+/// `Read` for a statement written here. Its footprint is built as the tests
+/// run, so `compiled` ships it and the constant stays empty.
+macro_rules! read_with_built_footprint {
+    ($statement:ident) => {
+        impl Read for $statement {
+            type Handle = Writer;
+            const FOOTPRINT: &'static [u8] = &[];
+
+            fn compiled() -> CompiledStatement<Writer> {
+                static FOOTPRINT: LazyLock<Vec<u8>> =
+                    LazyLock::new(|| footprint_of($statement::SQL));
+                CompiledStatement::new(Self::SQL, &FOOTPRINT)
+            }
+        }
+    };
+}
 
 /// What a request for the notes of one topic binds.
 #[derive(Clone, PartialEq)]
@@ -37,10 +64,7 @@ impl Returning for Bodies {
     }
 }
 
-impl Read for Bodies {
-    type Handle = sqlive_reads::Writer;
-    const FOOTPRINT: &'static str = r#"{"sources":{"Ok":{"sources":[{"object":{"Table":{"name":"notes","within":null}},"from":"main.\"notes\" AS n","qualifier":"n","term":{"Compare":{"column":"topic","affinity":"Text","operand":{"Parameter":0},"ordering":0,"inclusive":false}},"carried":null,"place":{"Statement":{"offset":19,"line":1,"column":20}},"unread":false,"columns":{"read":["body","id","topic"],"unread":[]},"memberships":[],"either":[]}],"order":[0],"inlined":[],"fts5_shadows":[],"sorted":null,"windows":[]}},"unreported":{"Known":[]},"size":{"sources":1,"cores":1,"edges":0}}"#;
-}
+read_with_built_footprint!(Bodies);
 
 /// How many notes a topic has.
 struct Count {
@@ -69,10 +93,7 @@ impl Returning for Count {
     }
 }
 
-impl Read for Count {
-    type Handle = sqlive_reads::Writer;
-    const FOOTPRINT: &'static str = r#"{"sources":{"Ok":{"sources":[{"object":{"Table":{"name":"notes","within":null}},"from":"main.\"notes\" AS n","qualifier":"n","term":{"Compare":{"column":"topic","affinity":"Text","operand":{"Parameter":0},"ordering":0,"inclusive":false}},"carried":null,"place":{"Statement":{"offset":30,"line":1,"column":31}},"unread":false,"columns":{"read":["topic"],"unread":[]},"memberships":[],"either":[]}],"order":[0],"inlined":[],"fts5_shadows":[],"sorted":null,"windows":[]}},"unreported":{"Known":[]},"size":{"sources":1,"cores":1,"edges":0}}"#;
-}
+read_with_built_footprint!(Count);
 
 /// A statement whose row does not read.
 #[derive(Clone, PartialEq)]
@@ -100,31 +121,7 @@ impl Returning for Failing {
     }
 }
 
-impl Read for Failing {
-    type Handle = sqlive_reads::Writer;
-    const FOOTPRINT: &'static str = r#"{"sources":{"Ok":{"sources":[],"order":[],"inlined":[],"fts5_shadows":[],"sorted":null,"windows":[]}},"unreported":{"Known":[]},"size":{"sources":0,"cores":1,"edges":0}}"#;
-}
-
-/// Each read written here ships the footprint sqlive-compose's compiler builds of
-/// its SQL against `LIBRARY`, as a generated read does.
-#[test]
-fn each_read_ships_the_footprint_its_compiler_builds() {
-    let schema: Vec<String> = Schema::new(LIBRARY).sql().map(str::to_owned).collect();
-    let probe = sqlive_reads::SchemaProbe::open(&schema, &[], &[]).unwrap();
-    let differ: Vec<String> = [
-        (Bodies::SQL, Bodies::FOOTPRINT),
-        (Count::SQL, Count::FOOTPRINT),
-        (Failing::SQL, Failing::FOOTPRINT),
-    ]
-    .into_iter()
-    .filter_map(|(sql, footprint)| {
-        let built = probe.compiled_footprint(sql).unwrap().expect("sqlive analyzes the read");
-        let built = built.encode();
-        (built != footprint).then(|| format!("{sql}\n  ships {footprint}\n  built r#\"{built}\"#"))
-    })
-    .collect();
-    assert!(differ.is_empty(), "{}", differ.join("\n"));
-}
+read_with_built_footprint!(Failing);
 
 fn topic(name: &str) -> Topic {
     Topic { topic: name.to_owned() }
