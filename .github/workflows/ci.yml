@@ -99,7 +99,7 @@ jobs:
       run: |
         defaults write com.apple.universalaccess reduceMotion -bool false
         defaults write com.apple.universalaccess reduceTransparency -bool false
-        bae-macos/test.sh --bundle baeAppTests
+        BAE_TEST_RESULTS="$RUNNER_TEMP/baeAppTests" bae-macos/test.sh --bundle baeAppTests
 
     # The log does not say why a UI test's app stopped; the bundle holds its
     # crash report and screenshots.
@@ -109,6 +109,17 @@ jobs:
       with:
         name: baeTests-xcresult
         path: ${{ runner.temp }}/baeTests.xcresult
+        retention-days: 7
+
+    # The started bae's tests attach the pictures their checks found a
+    # problem in.
+    - name: Keep the started bae's test results
+      if: ${{ failure() && steps.build_macos.conclusion == 'success' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: baeAppTests-xcresult
+        path: ${{ runner.temp }}/baeAppTests/baeAppTests.xcresult
+        if-no-files-found: ignore
         retention-days: 7
 
     - name: Check Swift formatting

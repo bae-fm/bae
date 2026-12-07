@@ -129,8 +129,15 @@ if [[ "$ACTION" != build-for-testing && ${#ONLY_TESTING[@]} -eq 0 ]]; then
     fi
 fi
 
-RESULTS="$(mktemp -d)"
-trap 'rm -rf "$RESULTS"' EXIT
+# BAE_TEST_RESULTS names a folder that keeps the run's result bundle, such as
+# CI's, which uploads it when a test fails; any other run removes its own.
+if [[ -n "${BAE_TEST_RESULTS:-}" ]]; then
+    RESULTS="$BAE_TEST_RESULTS"
+    mkdir -p "$RESULTS"
+else
+    RESULTS="$(mktemp -d)"
+    trap 'rm -rf "$RESULTS"' EXIT
+fi
 BUNDLE="$RESULTS/$BUNDLE_NAME.xcresult"
 
 # Each scheme's pre-action would build the bridge again (cargo's checks of four

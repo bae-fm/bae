@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import Testing
 
 @testable import bae
 
@@ -338,6 +339,7 @@ extension GridMotionChecks {
                 y: run.upperBound
             )
             if MotionRecording.Pixels.similar(corner, own) {
+                frame.attach(named: "square panel corner")
                 found.append(
                     "t=\(String(format: "%.3f", frame.time)): the panel's bottom right corner at (\(Int(slot.maxX) - 3), \(run.upperBound)) shows the panel's colour, not a rounded corner"
                 )
@@ -461,6 +463,7 @@ extension GridMotionChecks {
                     light(pixels.colour(x: x, y: y)) < light(page) - 12
                     ? run + 1 : 0
                 if run == 100 {
+                    frame.attach(named: "lone panel shadow")
                     return "\(time): a shadow with no panel down to row \(y)"
                 }
             }

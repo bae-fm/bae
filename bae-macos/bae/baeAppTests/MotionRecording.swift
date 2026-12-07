@@ -1,6 +1,7 @@
 import AppKit
 import ImageIO
 import QuartzCore
+import Testing
 
 @testable import bae
 
@@ -130,6 +131,22 @@ extension MotionRecorder.Pass {
 }
 
 extension MotionRecorder.Frame {
+    /// Attaches the picture to the running test's result, named for the
+    /// problem a check found in it, so that a failure's pictures can be
+    /// read where the test ran. The recording's folder goes when the test
+    /// ends.
+    func attach(named problem: String) {
+        do {
+            Attachment.record(
+                try Data(contentsOf: file),
+                named: "\(problem) t=\(String(format: "%.3f", time)).png"
+            )
+        }
+        catch {
+            Issue.record(error, "the picture of \(problem) could not be read")
+        }
+    }
+
     /// The window's pixels, `width` by `height` points, as RGB bytes
     /// from the top left.
     func pixels() -> MotionRecording.Pixels? {
