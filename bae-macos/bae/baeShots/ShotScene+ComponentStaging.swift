@@ -7,10 +7,9 @@ import SwiftUI
 // Fixtures that more than one component's capture file draws with.
 
 extension ShotScene {
-    /// Glass Harbor, in the cloud unless `state` and `status` say otherwise.
+    /// Glass Harbor, in the cloud unless `status` says otherwise.
     static func glassHarborRow(
         _ number: Int,
-        state: BridgeReleaseStorageState = .inStorage(pinned: false),
         status: BridgeStorageRowStatus = .inStorage,
         picture: BridgeImageRef? = nil
     ) -> BridgeStorageRow {
@@ -19,7 +18,6 @@ extension ShotScene {
                 title: "Glass Harbor",
                 artist: "Ines Varga Trio",
                 media: PreviewData.media(.cd),
-                state: state,
                 status: status,
                 files: 9,
                 megabytes: 356,
@@ -40,7 +38,6 @@ extension ShotScene {
                 title: "Copper Sky",
                 artist: "Odile Fen",
                 media: PreviewData.media(.cd),
-                state: .onOneDevice,
                 status: .onOneDevice,
                 files: 11,
                 megabytes: 388,
@@ -77,7 +74,6 @@ extension ShotScene {
                 title: "Field Recordings",
                 artist: "Mara Quill",
                 media: PreviewData.media(.cd, 2),
-                state: .onOneDevice,
                 status: .uploading,
                 files: 24,
                 megabytes: 902,

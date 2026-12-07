@@ -394,18 +394,14 @@ pub struct BridgeReleaseSummary {
     /// The same media worded, as [`crate::types::bridge_media_terms`] words
     /// them, so a surface draws them with no call into the bridge.
     pub media_terms: Vec<crate::types::BridgeFactTerm>,
-    /// Where its files are, and whether this device keeps them offline.
-    pub storage_state: BridgeReleaseStorageState,
-    /// Storage transitions available right now, gated by the core on whether the library
-    /// syncs, and empty while the release is `transitioning`. The Storage
-    /// Manager row context menu renders these.
+    /// Storage transitions available right now, gated by the core on whether
+    /// the library syncs, and empty while an upload or a transfer of the
+    /// release is under way. The Storage Manager row context menu renders
+    /// these.
     pub storage_actions: Vec<BridgeReleaseStorageAction>,
     /// What of the release waits in this device's upload queue; `None` when
     /// nothing does.
     pub upload: Option<BridgeReleaseUpload>,
-    /// Whether an upload or a transfer is under way, which offers only
-    /// cancelling.
-    pub transitioning: bool,
     pub file_count: i64,
     pub total_size: u64,
     /// Reference to this release's own cover (image id + version), or `None` when

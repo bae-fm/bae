@@ -9,7 +9,6 @@ extension ShotScene {
         let title: String
         let artist: String
         let media: [BridgeMediaCount]
-        let state: BridgeReleaseStorageState
         let status: BridgeStorageRowStatus
         let files: Int64
         let megabytes: UInt64
@@ -21,7 +20,6 @@ extension ShotScene {
             title: "Blue Room Sessions",
             artist: "Ines Varga Trio",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: false),
             status: .inStorage,
             files: 12,
             megabytes: 412,
@@ -31,7 +29,6 @@ extension ShotScene {
             title: "Copper Sky",
             artist: "Odile Fen",
             media: PreviewData.media(.cd),
-            state: .onOneDevice,
             status: .onOneDevice,
             files: 11,
             megabytes: 388,
@@ -41,7 +38,6 @@ extension ShotScene {
             title: "Driftwood",
             artist: "Mara Quill",
             media: PreviewData.media(.vinyl),
-            state: .inStorage(pinned: true),
             status: .pinned,
             files: 8,
             megabytes: 301,
@@ -51,7 +47,6 @@ extension ShotScene {
             title: "Field Recordings",
             artist: "Mara Quill",
             media: PreviewData.media(.cd, 2),
-            state: .onOneDevice,
             status: .uploading,
             files: 24,
             megabytes: 902,
@@ -61,7 +56,6 @@ extension ShotScene {
             title: "Glass Harbor",
             artist: "Ines Varga Trio",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: false),
             status: .inStorage,
             files: 9,
             megabytes: 356,
@@ -71,7 +65,6 @@ extension ShotScene {
             title: "Late Arrivals",
             artist: "The Cold Assassins",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: false),
             status: .pinning(step: .running),
             files: 10,
             megabytes: 344,
@@ -81,7 +74,6 @@ extension ShotScene {
             title: "Low Tide Hours",
             artist: "Mara Quill",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: false),
             status: .inStorage,
             files: 10,
             megabytes: 402,
@@ -91,7 +83,6 @@ extension ShotScene {
             title: "Northbound",
             artist: "Mara Quill",
             media: PreviewData.media(.cd),
-            state: .onOneDevice,
             status: .onOneDevice,
             files: 12,
             megabytes: 415,
@@ -101,7 +92,6 @@ extension ShotScene {
             title: "Paper Lanterns",
             artist: "The Cold Assassins",
             media: PreviewData.media(.vinyl),
-            state: .inStorage(pinned: false),
             status: .inStorage,
             files: 9,
             megabytes: 288,
@@ -111,7 +101,6 @@ extension ShotScene {
             title: "Long Weekend",
             artist: "The Cold Assassins",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: false),
             status: .inStorage,
             files: 11,
             megabytes: 377,
@@ -121,7 +110,6 @@ extension ShotScene {
             title: "Small Hours",
             artist: "Tomas Brell",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: false),
             status: .inStorage,
             files: 8,
             megabytes: 265,
@@ -131,7 +119,6 @@ extension ShotScene {
             title: "Winter Kitchen",
             artist: "Odile Fen",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: true),
             status: .pinned,
             files: 10,
             megabytes: 331,
@@ -165,7 +152,6 @@ extension ShotScene {
         boardStorageRows.map { row in
             var row = row
             if releaseIds.contains(row.id) {
-                row.release.storageState = .inStorage(pinned: true)
                 row.status = .pinned
             }
             return row
@@ -209,10 +195,8 @@ extension ShotScene {
                 albumId: albumId,
                 media: row.media,
                 mediaTerms: bridgeMediaTerms(media: row.media),
-                storageState: row.state,
                 storageActions: [],
                 upload: upload,
-                transitioning: transitioning,
                 fileCount: row.files,
                 totalSize: row.megabytes * 1_000_000,
                 cover: picture

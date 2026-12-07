@@ -20,7 +20,7 @@ extension ShotScene {
         ),
         storageCell(
             "mac.component.storage-cell.storage-at-rest",
-            glassHarborRow(1, state: .inStorage(pinned: true), status: .pinned),
+            glassHarborRow(1, status: .pinned),
             .storage
         ),
         storageCell(
@@ -40,7 +40,7 @@ extension ShotScene {
         ),
         storageCell(
             "mac.component.storage-cell.local",
-            glassHarborRow(1, state: .onOneDevice, status: .onOneDevice),
+            glassHarborRow(1, status: .onOneDevice),
             .storage
         ),
         storageCell(

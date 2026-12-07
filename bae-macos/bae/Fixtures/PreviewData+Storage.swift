@@ -261,7 +261,7 @@ extension PreviewData {
             else { return row }
             var row = row
             row.release.upload = upload.upload
-            row.release.transitioning = true
+            row.cancelOnly = true
             row.status = .uploading
             return row
         }
@@ -327,10 +327,8 @@ extension PreviewData {
                 albumId: albumId,
                 media: media,
                 mediaTerms: bridgeMediaTerms(media: media),
-                storageState: .inStorage(pinned: false),
                 storageActions: [],
                 upload: upload,
-                transitioning: upload != nil,
                 fileCount: fileCount,
                 totalSize: totalSize,
                 cover: cover
@@ -380,8 +378,6 @@ extension PreviewData {
                     artist: artists[(index - 1) % artists.count],
                     year: index % 7 == 0 ? nil : Int32(1980 + index),
                     media: media[(index - 1) % media.count],
-                    storageState: isRemote
-                        ? .inStorage(pinned: pinned) : .onOneDevice,
                     transitioning: pinning,
                     status: pinning
                         ? .pinning(step: .running)
@@ -408,7 +404,6 @@ extension PreviewData {
         artist: String,
         year: Int32? = 2021,
         media: [BridgeMediaCount] = PreviewData.media(.cd),
-        storageState: BridgeReleaseStorageState,
         transitioning: Bool = false,
         status: BridgeStorageRowStatus,
         upload: BridgeReleaseUpload? = nil,
@@ -423,10 +418,8 @@ extension PreviewData {
                 albumId: albumId,
                 media: media,
                 mediaTerms: bridgeMediaTerms(media: media),
-                storageState: storageState,
                 storageActions: [],
                 upload: upload,
-                transitioning: upload != nil || transitioning,
                 fileCount: fileCount,
                 totalSize: totalSize,
                 cover: nil
@@ -624,7 +617,7 @@ extension PreviewData {
                     albumTitle: row.album.title
                 ),
                 actions: row.release.storageActions,
-                cancelOnly: row.release.transitioning
+                cancelOnly: row.cancelOnly
             )
         )
     }

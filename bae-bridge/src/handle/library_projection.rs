@@ -232,10 +232,12 @@ impl BridgeReleaseSummary {
             id,
             album_id,
             media,
-            storage_state,
+            // The apps read where a storage row's files are and whether it
+            // moves from the row's status, never from its release.
+            storage_state: _,
             storage_actions,
             upload,
-            transitioning,
+            transitioning: _,
             file_count,
             total_size,
             cover,
@@ -247,13 +249,11 @@ impl BridgeReleaseSummary {
             album_id,
             media_terms: crate::types::bridge_media_terms(media.clone()),
             media,
-            storage_state: crate::types::BridgeReleaseStorageState::from_core(storage_state),
             storage_actions: storage_actions
                 .into_iter()
                 .map(crate::types::BridgeReleaseStorageAction::from_core)
                 .collect(),
             upload: upload.map(crate::types::BridgeReleaseUpload::from_core),
-            transitioning,
             file_count,
             total_size,
             cover: cover.map(crate::types::BridgeImageRef::from_core),

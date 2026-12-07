@@ -11,7 +11,6 @@ private func makeBridgeReleaseSummary(
     id: String = "release-1",
     albumId: String = "album-1",
     media: [BridgeMediaCount] = PreviewData.media(.digital),
-    storageState: BridgeReleaseStorageState = .inStorage(pinned: false),
     storageActions: [BridgeReleaseStorageAction] = [],
     fileCount: Int64 = 0,
     totalSize: UInt64 = 0,
@@ -22,10 +21,8 @@ private func makeBridgeReleaseSummary(
         albumId: albumId,
         media: media,
         mediaTerms: bridgeMediaTerms(media: media),
-        storageState: storageState,
         storageActions: storageActions,
         upload: nil,
-        transitioning: false,
         fileCount: fileCount,
         totalSize: totalSize,
         cover: cover
