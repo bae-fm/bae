@@ -247,9 +247,21 @@ class ProgressTrackNSView: NSView {
     /// The marching pill's width as a share of the track, as the design
     /// system's moving piece draws it.
     private static let pillShare: CGFloat = 0.3
+    /// Where the still pill starts, as a share of the track, as the design
+    /// system's piece stands with its motion off.
+    private static let stillStart: CGFloat = 0.38
 
     var accent: NSColor {
         didSet { needsDisplay = true }
+    }
+
+    /// Whether the marching pill stands still where the design system's
+    /// still piece stands, as it does while the environment's `clockNow`
+    /// stops time in a shot.
+    var holdsStill = false {
+        didSet {
+            if holdsStill != oldValue { updateIndeterminateLayer() }
+        }
     }
 
     init(
@@ -336,7 +348,7 @@ class ProgressTrackNSView: NSView {
         indeterminateClip.cornerRadius = track.height / 2
         let pillWidth = max(track.width * Self.pillShare, track.height)
         indeterminatePill.frame = CGRect(
-            x: 0,
+            x: holdsStill ? track.width * Self.stillStart : 0,
             y: 0,
             width: pillWidth,
             height: track.height
@@ -344,6 +356,7 @@ class ProgressTrackNSView: NSView {
         indeterminatePill.cornerRadius = track.height / 2
 
         indeterminatePill.removeAnimation(forKey: Self.marchAnimationKey)
+        guard !holdsStill else { return }
         let march = CABasicAnimation(keyPath: "position.x")
         march.fromValue = -pillWidth / 2
         march.toValue = track.width + pillWidth / 2
@@ -389,15 +402,20 @@ struct ProgressTrackBar: NSViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
     /// 0...1 for a determinate fill; nil for the indeterminate marching pill.
     var progress: Double?
 
     func makeNSView(context _: Context) -> ProgressTrackNSView {
-        ProgressTrackNSView(progress: progress, accent: fill)
+        let view = ProgressTrackNSView(progress: progress, accent: fill)
+        view.holdsStill = clockNow != nil
+        return view
     }
 
     func updateNSView(_ view: ProgressTrackNSView, context _: Context) {
         view.accent = fill
+        view.holdsStill = clockNow != nil
         view.progress = progress
     }
 

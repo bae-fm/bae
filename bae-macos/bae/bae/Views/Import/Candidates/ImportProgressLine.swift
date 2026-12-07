@@ -77,16 +77,20 @@ struct ImportPercentBar: NSViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
     let percent: LatestSource<UInt32>?
 
     func makeNSView(context _: Context) -> ImportPercentBarNSView {
         let view = ImportPercentBarNSView(progress: nil, accent: fill)
+        view.holdsStill = clockNow != nil
         view.follow(percent)
         return view
     }
 
     func updateNSView(_ view: ImportPercentBarNSView, context _: Context) {
         view.accent = fill
+        view.holdsStill = clockNow != nil
         view.follow(percent)
     }
 

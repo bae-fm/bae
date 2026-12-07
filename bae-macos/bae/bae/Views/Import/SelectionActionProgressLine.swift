@@ -20,6 +20,11 @@ final class SelectionActionProgressNSView: NSView {
         set { bar.accent = newValue }
     }
 
+    var holdsStill: Bool {
+        get { bar.holdsStill }
+        set { bar.holdsStill = newValue }
+    }
+
     init(action: BridgeCandidateAction, accent: NSColor) {
         self.action = action
         bar = ProgressTrackNSView(progress: 0, accent: accent)
@@ -84,11 +89,14 @@ struct SelectionActionProgressLine: NSViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
     let action: BridgeCandidateAction
     let progress: LatestSource<BridgeSelectionActionProgress>
 
     func makeNSView(context _: Context) -> SelectionActionProgressNSView {
         let view = SelectionActionProgressNSView(action: action, accent: fill)
+        view.holdsStill = clockNow != nil
         view.follow(progress)
         return view
     }
@@ -98,6 +106,7 @@ struct SelectionActionProgressLine: NSViewRepresentable {
         context _: Context
     ) {
         view.accent = fill
+        view.holdsStill = clockNow != nil
         view.follow(progress)
     }
 

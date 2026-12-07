@@ -39,6 +39,25 @@ struct ProgressTrackTests {
         #expect(marching(bar))
     }
 
+    @Test("a shot's fixed clock holds the pill still where the board draws it")
+    func fixedClockHoldsThePill() async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            ProgressTrackBar(progress: nil)
+                .environment(\.clockNow, ShotClock.now),
+            size: NSSize(width: 200, height: 20)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let bar = try track(in: host)
+            #expect(!marching(bar))
+            // The design system's still piece: 30% of the track, from 38%.
+            let pills = layers(in: bar.layer)
+                .filter {
+                    $0.frame == CGRect(x: 76, y: 0, width: 60, height: 4)
+                }
+            #expect(pills.count == 1)
+        }
+    }
+
     @Test("the queue's playback strip holds still before any position")
     func playbackStripStartsEmpty() throws {
         let strip = ProgressStripNSView(
@@ -56,6 +75,12 @@ struct ProgressTrackTests {
                 .compactMap { $0 as? ProgressTrackNSView }
                 .first
         )
+    }
+
+    /// Every layer in `layer`'s tree.
+    private func layers(in layer: CALayer?) -> [CALayer] {
+        guard let layer else { return [] }
+        return [layer] + (layer.sublayers ?? []).flatMap { layers(in: $0) }
     }
 
     /// Whether a layer in the bar's tree is animating, which only the

@@ -56,6 +56,11 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
         set { bar.accent = newValue }
     }
 
+    var holdsStill: Bool {
+        get { bar.holdsStill }
+        set { bar.holdsStill = newValue }
+    }
+
     init(accent: NSColor, look: StepProgressLook = .line) {
         bar = ProgressTrackNSView(
             progress: 0,
@@ -153,6 +158,8 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
     let steps: LatestSource<Step>
     let look: StepProgressLook
     let titled: (Step) -> String
@@ -160,6 +167,7 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
 
     func makeNSView(context _: Context) -> StepProgressNSView<Step> {
         let view = StepProgressNSView<Step>(accent: fill, look: look)
+        view.holdsStill = clockNow != nil
         view.onStepping = onStepping
         view.titled = titled
         view.follow(steps)
@@ -168,6 +176,7 @@ private struct StepProgressBar<Step: ProgressStep>: NSViewRepresentable {
 
     func updateNSView(_ view: StepProgressNSView<Step>, context _: Context) {
         view.accent = fill
+        view.holdsStill = clockNow != nil
         view.onStepping = onStepping
         view.titled = titled
         view.follow(steps)
