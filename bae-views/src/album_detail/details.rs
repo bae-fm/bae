@@ -382,17 +382,14 @@ pub struct ReleaseDetails {
 
 impl ReleaseDetails {
     pub(crate) fn of(
-        detail: bae_records::DbReleaseDetail,
+        pressing: bae_records::records::release_detail::DbReleasePressing,
         album: bae_records::DbAlbum,
         artists: &[bae_records::credits::LibraryCredit],
         credits: Vec<DbDetailsCredit>,
         works: Vec<DbDetailsWork>,
     ) -> Self {
-        let release = detail.release;
-        let cover = bae_records::cover_ref(
-            &release.id,
-            detail.cover.as_ref().map(|cover| cover.version.clone()),
-        );
+        let release = pressing.release;
+        let cover = bae_records::cover_ref(&release.id, pressing.cover_version);
         let labels = bae_types::pressing::label_lines(&release.pressing.typed.labels);
         let names: Vec<String> = labels.iter().flat_map(|line| line.names.clone()).collect();
         let numbers: Vec<String> =
@@ -404,20 +401,20 @@ impl ReleaseDetails {
             release.pressing.typed.year.or(album.year).map(|year| ReleaseFact::Released { year }),
             (!release.pressing.facts.media.is_empty() || release.pressing.facts.has_details())
                 .then(|| ReleaseFact::Medium { facts: release.pressing.facts.clone() }),
-            bae_util::duration::DurationUnits::from_millis(detail.total_duration_ms)
+            bae_util::duration::DurationUnits::from_millis(pressing.total_duration_ms)
                 .map(|duration| ReleaseFact::Length { duration }),
-            detail.files.source_audio.map(|summary| ReleaseFact::Audio { summary }),
+            pressing.source_audio.map(|summary| ReleaseFact::Audio { summary }),
         ]
         .into_iter()
         .flatten()
         .collect();
         // The edition line shows the release's own year, and leaves it out where it is the album's year.
         let edition_year = release.pressing.typed.year.filter(|year| Some(*year) != album.year);
-        let head = ReleaseHead::of(&facts, edition_year, detail.records.clone());
+        let head = ReleaseHead::of(&facts, edition_year, pressing.records.clone());
         let release_sections = [
             (!facts.is_empty()).then_some(ReleaseSection::Release { facts }),
-            (!detail.records.is_empty())
-                .then_some(ReleaseSection::Catalogs { records: detail.records }),
+            (!pressing.records.is_empty())
+                .then_some(ReleaseSection::Catalogs { records: pressing.records }),
         ]
         .into_iter()
         .flatten()

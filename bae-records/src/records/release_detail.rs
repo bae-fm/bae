@@ -82,6 +82,72 @@ impl ReleaseDetail {
     }
 }
 
+// What a release's Details state of the release itself, a row for each
+// release: its row's columns, how long its tracks play, the audio of its
+// files, its records and its cover.
+coven::fragment!(
+    ReleasePressing { audio_summary: Option<String> },
+    r#"
+    SELECT rel.id AS pressing_release_id, held.*,
+           @crate::records::track_group_fragments::TotalDuration(parent: rel)
+               AS total_duration,
+           (SELECT summed.files_audio
+            FROM @crate::records::file_fragments::FilesAudioSummary(
+                files: (SELECT file.id, file.original_filename, file.source_audio_layout,
+                               file.source_audio_content_type, file.source_audio_duration_ms,
+                               file.source_audio_sample_rate_hz,
+                               file.source_audio_bits_per_sample,
+                               file.source_audio_bitrate_kbps, file.source_audio_channels
+                        FROM release_files AS file
+                        WHERE file.release_id = rel.id)) AS summed) AS audio_summary,
+           described.*,
+           cover.*
+    FROM releases AS rel
+    JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
+    JOIN @crate::records::fragments::ReleaseRecords AS described
+      ON described.records_release_id = rel.id
+    LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = rel.id
+"#
+);
+
+/// What a release's Details state of the release itself.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DbReleasePressing {
+    pub release: DbRelease,
+    /// The release's tracks added up: how long they play.
+    pub total_duration_ms: u64,
+    /// The audio of the release's files; `None` when nothing read them.
+    pub source_audio: Option<crate::source_audio::SourceAudioSummary>,
+    /// Every catalog's description of the release, in the order surfaces
+    /// list catalogs.
+    pub records: Vec<bae_catalogs::records::ReleaseRecord>,
+    /// The version of the release's cover; `None` when it has none.
+    pub cover_version: Option<String>,
+}
+
+impl ReleasePressing {
+    /// The release the row states.
+    pub fn decoded(self) -> Result<DbReleasePressing, DbError> {
+        const DOCUMENT: &str = "a release's audio";
+        let source_audio = match &self.audio_summary {
+            None => None,
+            Some(json) => crate::source_audio::SourceAudioSummary::deserialize_stored(
+                &mut serde_json::Deserializer::from_str(json),
+            )
+            .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?,
+        };
+        let total = self.total_duration.total_duration_ms;
+        Ok(DbReleasePressing {
+            release: self.held.release()?,
+            total_duration_ms: u64::try_from(total)
+                .map_err(|_error| DbError::unreadable("a release's total length", total))?,
+            source_audio,
+            records: super::read::records_of_json(self.described.records_json())?,
+            cover_version: self.cover.and_then(|cover| cover.version),
+        })
+    }
+}
+
 // One release's tracks in playing order, grouped by side or disc, each with
 // the rating it shows (see `TrackGroups`): a row for each release.
 coven::fragment!(

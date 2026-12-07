@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::album_detail::{ReleaseDetails, TrackCredits};
-use crate::release::ReleaseDetailRows;
 
 // The page each name the lists show opens: the artist's page for an artist the
 // artist list shows, else the composer's for one the composer list shows. A
@@ -25,24 +24,24 @@ coven::fragment!(
 "#
 );
 
-// [`ViewedRelease`](crate::release::ViewedRelease) of the release `release`
-// beside its album's row and credits and the release's credit and work lists;
-// no row for a release the library does not hold.
+// What the release `release` states of itself beside its album's row and
+// credits and the release's credit and work lists; no row for a release the
+// library does not hold.
 coven::read!(
     writer ViewedReleaseDetails(release: String),
     r#"
-    SELECT viewed.*, album.*, detailed.*, sections.*
-    FROM @crate::release::ViewedRelease AS viewed
+    SELECT pressing.*, album.*, detailed.*, sections.*
+    FROM @bae_records::records::release_detail::ReleasePressing AS pressing
     JOIN @bae_records::records::fragments::AlbumRow AS album
-      ON album.row_album_id = viewed.album_id
+      ON album.row_album_id = pressing.album_id
     JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
-      ON detailed.detailed_album_id = viewed.album_id
+      ON detailed.detailed_album_id = pressing.album_id
     JOIN @bae_records::records::work_fragments::ReleaseSections(
         release: :release,
         pages: (SELECT page.person_id, page.page, page.picture
                 FROM @crate::release_details::PersonPages AS page)) AS sections
-      ON sections.sections_release_id = viewed.detail_release_id
-    WHERE viewed.detail_release_id = :release
+      ON sections.sections_release_id = pressing.pressing_release_id
+    WHERE pressing.pressing_release_id = :release
 "#
 );
 
@@ -80,10 +79,8 @@ impl LibraryViews {
                 let details = row
                     .map(|row| {
                         let (credits, works) = row.sections.decoded()?;
-                        let ReleaseDetailContext { detail, .. } =
-                            ReleaseDetailRows(row.viewed).process_context()?;
                         Ok::<_, DbError>(ReleaseDetails::of(
-                            detail,
+                            row.pressing.decoded()?,
                             row.album.into_album()?,
                             &row.detailed.into_credits()?,
                             credits,
