@@ -148,16 +148,24 @@ extension View {
 }
 
 /// What the system does to a partial-height sheet depends on the screen: it
-/// adds the home indicator's area to the detent's height, and draws the
-/// sheet in from each side, scaled down to the width left. The detent
-/// therefore comes from the width and the area the sheet finds itself with.
+/// adds the home indicator's area to the detent's height, and from iOS 26
+/// draws the sheet in from each side, scaled down to the width left. The
+/// detent therefore comes from the width and the area the sheet finds itself
+/// with.
 private struct IosSheetDrawnDetents: ViewModifier {
     let height: CGFloat
     let orLarge: Bool
 
-    /// How far in from each side the system draws a partial-height sheet,
-    /// measured on iOS 26 and later.
-    private static var systemInset: CGFloat { 8 }
+    /// How far in from each side the system draws a partial-height sheet:
+    /// 8 points from iOS 26, and none before it.
+    private static var systemInset: CGFloat {
+        if #available(iOS 26, *) {
+            8
+        }
+        else {
+            0
+        }
+    }
 
     /// The sheet's width before the system scales it, and the height of the
     /// home indicator's area.
