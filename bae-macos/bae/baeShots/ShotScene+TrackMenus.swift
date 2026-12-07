@@ -38,21 +38,24 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 900),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            workPage { withTrackMenu($0, at: CGPoint(x: 700, y: 628)) }
+            workPage(height: 900) {
+                withTrackMenu($0, at: CGPoint(x: 700, y: 628))
+            }
         },
         ShotScene(
             id: "mac.library.work",
-            size: CGSize(width: 1200, height: 900),
+            size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            workPage { $0 }
+            workPage(height: 760) { $0 }
         },
     ]
 
     /// The board's Low Tide Suite as a page opened in place of the albums
-    /// view, dressed by `dress`.
+    /// view, in a window `height` points tall, dressed by `dress`.
     @MainActor
     private static func workPage<Dressed: View>(
+        height: CGFloat,
         _ dress: (AnyView) -> Dressed
     ) -> ShotStage {
         let uiStore = UiStore()
@@ -68,7 +71,7 @@ extension ShotScene {
             playbackStore: boardPlayback(),
             images: images,
             projections: projections,
-            size: CGSize(width: 1200, height: 900)
+            size: CGSize(width: 1200, height: height)
         )
         return ShotStage(AnyView(dress(AnyView(window))), images: images) {
             projections.work.delivered
