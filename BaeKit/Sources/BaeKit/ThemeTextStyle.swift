@@ -110,12 +110,18 @@ extension ThemeText {
     extension ThemeText {
         /// The role as an AppKit font, for AppKit text fields and drawing.
         public var nsFont: NSFont {
-            monospaced
-                ? .monospacedSystemFont(
+            if monospaced {
+                .monospacedSystemFont(
                     ofSize: macOSSize,
                     weight: platformWeight
                 )
-                : .systemFont(ofSize: macOSSize, weight: platformWeight)
+            }
+            else if weight == .heavy {
+                .system(size: macOSSize, weightAxis: cssWeight)
+            }
+            else {
+                .systemFont(ofSize: macOSSize, weight: platformWeight)
+            }
         }
     }
 
