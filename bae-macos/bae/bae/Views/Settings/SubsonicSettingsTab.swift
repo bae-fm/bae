@@ -293,51 +293,34 @@ extension SubsonicSettingsContent {
 
     // MARK: The network
 
-    enum NetworkChoice: Hashable {
-        case thisMachine
-        case interface(String)
-        case every
-    }
-
     /// What the Available on menu lists.
-    @MacPopUpBuilder<NetworkChoice>
-    var networkOptions: [MacPopUpEntry<NetworkChoice>] {
-        MacPopUpOption("This Mac only", value: NetworkChoice.thisMachine)
+    @MacPopUpBuilder<BridgeSubsonicNetwork>
+    var networkOptions: [MacPopUpEntry<BridgeSubsonicNetwork>] {
+        MacPopUpOption(
+            "This Mac only",
+            value: BridgeSubsonicNetwork.thisMachine
+        )
         if !view.networks.isEmpty {
             MacMenuItem.divider
             for network in view.networks {
                 let name = names.name(of: network.interface)
                 MacPopUpOption(
                     verbatim: networkTitle(network, name: name),
-                    value: NetworkChoice.interface(network.interface),
+                    value: BridgeSubsonicNetwork.interface(
+                        interface: network.interface
+                    ),
                     closedTitle: name
                 )
             }
         }
         MacMenuItem.divider
-        MacPopUpOption("Every network", value: NetworkChoice.every)
+        MacPopUpOption("Every network", value: BridgeSubsonicNetwork.every)
     }
 
-    /// The option the person set.
-    var chosenNetwork: NetworkChoice {
-        switch config.network {
-        case .thisMachine: .thisMachine
-        case .interface(let interface): .interface(interface)
-        case .every: .every
-        }
-    }
-
-    private var networkChoice: Binding<NetworkChoice> {
+    private var networkChoice: Binding<BridgeSubsonicNetwork> {
         Binding(
-            get: { chosenNetwork },
-            set: { choice in
-                let network: BridgeSubsonicNetwork =
-                    switch choice {
-                    case .thisMachine: .thisMachine
-                    case .interface(let interface):
-                        .interface(interface: interface)
-                    case .every: .every
-                    }
+            get: { config.network },
+            set: { network in
                 perform { try await subsonic.setNetwork(network) }
             }
         )

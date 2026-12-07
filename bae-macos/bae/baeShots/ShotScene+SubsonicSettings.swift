@@ -144,7 +144,7 @@ extension ShotScene {
         guard let menuTop else { return ShotStage(window) }
         let menu = MacMenu(
             content.networkOptions,
-            selection: content.chosenNetwork,
+            selection: content.config.network,
             select: { _ in }
         )
         return ShotStage(
