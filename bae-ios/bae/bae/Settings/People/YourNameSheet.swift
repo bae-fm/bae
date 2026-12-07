@@ -56,7 +56,7 @@ struct YourNameSheet: View {
                     IosTextField(
                         text: $draft,
                         placeholder: Text(verbatim: ""),
-                        title: Text("Name")
+                        label: Text("Name")
                     )
                     .focused($isFocused)
                 }

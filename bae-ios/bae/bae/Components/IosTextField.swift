@@ -5,7 +5,8 @@ import SwiftUI
 /// tertiary text, with the caret in the accent while it has focus. `title`
 /// names the field at the row's start, as a form row does, in a column 120
 /// points wide, or `titleWidth` for a set of fields whose longest title needs
-/// more. `kind` draws the text as dots for a secret, or a restore code or
+/// more. `label` names a field with no title for VoiceOver, with nothing
+/// drawn. `kind` draws the text as dots for a secret, or a restore code or
 /// invite monospaced over several lines, in the groups of four the bridge's
 /// `codeInGroups` gives the text.
 struct IosTextField: View {
@@ -22,6 +23,7 @@ struct IosTextField: View {
     private var text: String
     private let placeholder: Text
     private let title: Text?
+    private let label: Text?
     private let titleWidth: CGFloat
     private let kind: Kind
 
@@ -32,12 +34,14 @@ struct IosTextField: View {
         text: Binding<String>,
         placeholder: Text,
         title: Text? = nil,
+        label: Text? = nil,
         titleWidth: CGFloat = IosTextField.titleColumn,
         kind: Kind = .plain
     ) {
         self._text = text
         self.placeholder = placeholder
         self.title = title
+        self.label = label
         self.titleWidth = titleWidth
         self.kind = kind
     }
@@ -65,13 +69,13 @@ struct IosTextField: View {
         .frame(minHeight: ThemeSize.field)
     }
 
-    /// The field named by its title: a field with a prompt gives VoiceOver
-    /// none of its label, and VoiceOver reads the placeholder of a field with
-    /// no title.
+    /// The field named by its title or label: a field with a prompt gives
+    /// VoiceOver none of its label, and VoiceOver reads the placeholder of a
+    /// field with neither.
     @ViewBuilder
     private var labelledField: some View {
-        if let title {
-            field.accessibilityLabel(title)
+        if let named = title ?? label {
+            field.accessibilityLabel(named)
         }
         else {
             field
@@ -96,9 +100,9 @@ struct IosTextField: View {
         }
     }
 
-    /// What VoiceOver calls the field: its title, or its placeholder when it
-    /// has none.
+    /// What VoiceOver calls the field: its title or label, or its placeholder
+    /// when it has neither.
     private var name: Text {
-        title ?? placeholder
+        title ?? label ?? placeholder
     }
 }
