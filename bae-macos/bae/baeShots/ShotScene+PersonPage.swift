@@ -120,14 +120,18 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 1140),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            personPageStage(.mara, height: 1140, modal: .merge)
+            personPageStage(.maraBehindMerge, height: 1140, modal: .merge)
         },
         ShotScene(
             id: "mac.library.person.merge-confirm",
             size: CGSize(width: 1200, height: 1140),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            personPageStage(.mara, height: 1140, modal: .mergeConfirm)
+            personPageStage(
+                .maraBehindMerge,
+                height: 1140,
+                modal: .mergeConfirm
+            )
         },
         ShotScene(
             id: "mac.library.person.composer",

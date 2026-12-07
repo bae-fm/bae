@@ -202,6 +202,37 @@ extension BoardPerson {
         ]
     )
 
+    /// Mara's page as the merge boards draw it behind the sheet: four albums,
+    /// two works and two guitar tiles, and no bands.
+    static var maraBehindMerge: BoardPerson {
+        let shown: [Section] = mara.sections.compactMap { section in
+            var section = section
+            switch section.kind {
+            case .albums:
+                section.tiles = Array(section.tiles.prefix(4))
+            case .works:
+                section.works = Array(section.works.prefix(2))
+            case .memberOf:
+                return nil
+            case .members:
+                break
+            case .role:
+                section.tiles = section.tiles.filter {
+                    ["Copper Sky", "Glass Harbor"].contains($0.title)
+                }
+            }
+            return section
+        }
+        return BoardPerson(
+            name: mara.name,
+            bio: mara.bio,
+            links: mara.links,
+            composer: mara.composer,
+            list: mara.list,
+            sections: shown
+        )
+    }
+
     /// A person with no bio or picture, whom the album's Details opened in
     /// place of the album.
     static let leo = BoardPerson(
