@@ -98,25 +98,30 @@ public enum NoticeLook: Sendable, Equatable {
 public struct StatusGlyph: View {
     private let tone: StatusTone
     private let muted: Bool
+    private let weight: Font.Weight?
     private let name: Text?
 
     /// `muted` draws the glyph in the grey of the words beside it (secondary
     /// text), for a failure that should not call attention to itself. `name`
     /// is what VoiceOver reads for a glyph with no words beside it; with none,
-    /// VoiceOver skips the glyph.
+    /// VoiceOver skips the glyph. `weight` draws the glyph at that weight in
+    /// place of its font's.
     public init(
         _ tone: StatusTone,
         muted: Bool = false,
+        weight: Font.Weight? = nil,
         name: Text? = nil
     ) {
         self.tone = tone
         self.muted = muted
+        self.weight = weight
         self.name = name
     }
 
     public var body: some View {
         if let symbol = tone.symbol {
             let image = Image(systemName: symbol)
+                .fontWeight(weight)
                 .foregroundStyle(color)
             if let name {
                 image.accessibilityLabel(name)

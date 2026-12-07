@@ -114,9 +114,8 @@ struct IosNotice: View {
     private var row: some View {
         HStack(alignment: .top, spacing: ThemeSpace.related) {
             if tone.symbol != nil {
-                StatusGlyph(tone)
+                StatusGlyph(tone, weight: .semibold)
                     .themeIcon(.large)
-                    .fontWeight(.semibold)
                     .frame(height: titleLine)
             }
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
