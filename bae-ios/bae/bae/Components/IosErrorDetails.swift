@@ -22,7 +22,9 @@ struct IosErrorDetails: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, ThemeSpace.related)
             .padding(.leading, ThemeSpace.related + ThemeSpace.line)
-            .padding(.trailing, ThemeSpace.section + ThemeSpace.compact)
+            // The lines end where Copy's touch target, inset from the
+            // corner, begins, so no text runs under it.
+            .padding(.trailing, ThemeSize.hitTarget + ThemeSpace.related)
             .frame(minHeight: ThemeSize.hitTarget, alignment: .top)
             .background(Theme.insetPanel, in: .rect(cornerRadius: ThemeRadius.field))
             .overlay(alignment: .topTrailing) {

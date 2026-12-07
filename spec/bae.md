@@ -7569,7 +7569,9 @@ doesn't: a path, an underlying cause, the provider's or the network's own
 message. A notice shows the category's line or gives the failure a title
 and says what to do. To see the causes, the person chooses *Details*.
 The details start with the category's line if the notice omitted it.
-The person can copy all the causes at once.
+The person can copy all the causes at once, with a Copy button at the
+corner of the causes, and the causes wrap before that button so that no
+line runs under it.
 Mac and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac the app's alerts
