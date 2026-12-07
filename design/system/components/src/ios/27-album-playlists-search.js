@@ -23,7 +23,7 @@
 
   // A track's credits, the sheet its menu's Credits item opens (an `IosSheet`, with Done): the track's title in the sheet's bar, its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
   function IosTrackCredits(props) {
-    return h(IosSheet, { title: props.title, done: true, height: props.height },
+    return h(IosSheet, { title: props.title, done: true },
       h('div', { className: 'bae-i-trackcred' }, h('div', { className: 'bae-i-trackcred-number' }, 'Track ' + props.position), h(CreditSections, Object.assign({}, props, { platform: 'ios' }))));
   }
   IosTrackCredits.iosOverlay = true;

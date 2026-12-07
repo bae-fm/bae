@@ -612,4 +612,4 @@ export declare function IosReleaseDetails(props: PhoneReleaseDetailsProps): Reac
 export interface TrackCreditsProps { title: string; position: number | string; works?: string; musicians?: string; production?: string; plain?: string; hover?: string }
 export declare function MacTrackCredits(props: TrackCreditsProps & { top?: number; bottom?: number; right?: number; arrow?: number }): React.ReactElement;
 export declare function AndroidTrackCredits(props: TrackCreditsProps & { top?: number }): React.ReactElement;
-export declare function IosTrackCredits(props: TrackCreditsProps & { height?: number }): React.ReactElement;
+export declare function IosTrackCredits(props: TrackCreditsProps): React.ReactElement;

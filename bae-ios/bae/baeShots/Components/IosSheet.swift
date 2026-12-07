@@ -5,7 +5,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosSheet` with a field, as the system's sheet presents it over the
-    /// dimmed screen: a task, its action off, and Done.
+    /// dimmed screen: a task, its action off, Done, and a full-height sheet.
     static let iosSheetScenes: [ShotScene] = [
         component("ios.component.sheet.task") {
             sheet(end: .action(Text("Create"), off: false) {})
@@ -15,6 +15,9 @@ extension ShotScene {
         },
         component("ios.component.sheet.done") {
             sheet(end: .done)
+        },
+        component("ios.component.sheet.full") {
+            sheet(end: .action(Text("Create"), off: false) {})
         },
     ]
 
