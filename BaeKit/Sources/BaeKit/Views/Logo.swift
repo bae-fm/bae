@@ -115,9 +115,9 @@ public struct Logo: View {
         }
     }
 
-    /// `piece`, floating and tilting on a native view's display link unless
-    /// the logo is `still`: SwiftUI draws it once, and no body runs while it
-    /// moves.
+    /// `piece`, floating and tilting as a native view's layer animations
+    /// unless the logo is `still`: SwiftUI draws it once, and no body runs
+    /// while it moves.
     @ViewBuilder
     private func moving(
         still: Bool,

@@ -5,79 +5,129 @@ import Testing
 
 @testable import bae
 
-/// The logo's sheep and word move on a native view's display link, which lifts
-/// and turns the piece SwiftUI drew once: a positive tilt turns it clockwise on
-/// the screen and a lift moves it up. The tests run the frames themselves, in
-/// a window past every display, and never wait for the link.
+/// The logo's sheep and word float as two repeating Core Animation animations
+/// on the layer of a native view, which holds the piece SwiftUI drew once: the
+/// piece rises up the screen and tilts about its middle. The tests read the
+/// animations in a window past every display and never wait for a frame.
 @MainActor
 struct LogoMotionTests {
-    /// A piece of the logo and the seconds it floats behind the sheep.
+    /// A piece of the logo at 120 points, with how far it rises.
     enum Piece: CaseIterable, CustomTestStringConvertible {
         case sheep
         case word
 
-        var delay: Double { self == .sheep ? 0 : 2 }
+        /// 4% of the sheep's height, and 15% of the word's.
+        var rise: CGFloat {
+            self == .sheep ? 0.04 * 120 * 545 / 584 : 0.15 * 29
+        }
         var testDescription: String {
             self == .sheep ? "the sheep" : "the word"
         }
     }
 
+    @Test("A piece rises and tilts for ever", arguments: Piece.allCases)
+    func floatsForEver(_ piece: Piece) async throws {
+        try await withPieces { pieces in
+            let layer = try Self.layer(of: piece, in: pieces)
+            let rise = try Self.animation(LogoMotion.riseKey, on: layer)
+            let tilt = try Self.animation(LogoMotion.tiltKey, on: layer)
+            for animation in [rise, tilt] {
+                #expect(animation.repeatCount == .infinity)
+                #expect(animation.autoreverses)
+                #expect(!animation.isRemovedOnCompletion)
+            }
+            // Half of the 6 and the 7.3 second periods, each way.
+            #expect(rise.duration == 3)
+            #expect(tilt.duration == 3.65)
+            let height = try #require(rise.toValue as? CGFloat)
+            #expect(abs(abs(height) - piece.rise) < 0.001)
+        }
+    }
+
+    @Test("The word floats 2 seconds behind the sheep")
+    func theWordIsBehind() async throws {
+        try await withPieces { pieces in
+            for (key, period) in [
+                (LogoMotion.riseKey, 6.0), (LogoMotion.tiltKey, 7.3),
+            ] {
+                let sheep = try Self.animation(
+                    key,
+                    on: Self.layer(of: .sheep, in: pieces)
+                )
+                let word = try Self.animation(
+                    key,
+                    on: Self.layer(of: .word, in: pieces)
+                )
+                let behind = word.beginTime - sheep.beginTime - 2
+                #expect(abs(behind.remainder(dividingBy: period)) < 0.001)
+            }
+        }
+    }
+
+    @Test("A rise moves a piece up the screen", arguments: Piece.allCases)
+    func riseMovesUp(_ piece: Piece) async throws {
+        try await withPieces { pieces in
+            let layer = try Self.layer(of: piece, in: pieces)
+            let rise = try Self.animation(LogoMotion.riseKey, on: layer)
+            let height = try #require(rise.toValue as? CGFloat)
+            let root = try Self.root(above: layer)
+            let rest = layer.convert(Self.middle(of: layer), to: root)
+            // The model layer takes the animation's far end.
+            layer.position.y += height
+            let risen = layer.convert(Self.middle(of: layer), to: root)
+            // The root layer's y runs up.
+            #expect(risen.y > rest.y)
+        }
+    }
+
     @Test(
-        "A positive tilt turns a piece clockwise on the screen",
+        "A tilt turns a piece clockwise about its middle",
         arguments: Piece.allCases
     )
-    func tiltTurnsClockwise(_ piece: Piece) async throws {
-        try await withMoving(piece) { view in
-            // Half a tilt period after rest the tilt is at its far end, 2
-            // degrees clockwise.
-            view.step(at: piece.delay + 7.3 / 2)
-            let rotor = view.rotor
-            let left = rotor.convert(
-                NSPoint(x: rotor.bounds.minX, y: rotor.bounds.midY),
-                to: nil
+    func tiltTurnsAboutTheMiddle(_ piece: Piece) async throws {
+        try await withPieces { pieces in
+            let layer = try Self.layer(of: piece, in: pieces)
+            let tilt = try Self.animation(LogoMotion.tiltKey, on: layer)
+            let clockwise = try #require(tilt.toValue as? CATransform3D)
+            let root = try Self.root(above: layer)
+            let middle = Self.middle(of: layer)
+            let rest = layer.convert(middle, to: root)
+            layer.transform = clockwise
+            let turned = layer.convert(middle, to: root)
+            #expect(abs(turned.x - rest.x) < 0.001)
+            #expect(abs(turned.y - rest.y) < 0.001)
+            let left = layer.convert(
+                CGPoint(x: layer.bounds.minX, y: middle.y),
+                to: root
             )
-            let right = rotor.convert(
-                NSPoint(x: rotor.bounds.maxX, y: rotor.bounds.midY),
-                to: nil
+            let right = layer.convert(
+                CGPoint(x: layer.bounds.maxX, y: middle.y),
+                to: root
             )
-            // The window's y runs up: clockwise lowers the right edge.
             #expect(right.y < left.y)
         }
     }
 
-    @Test(
-        "A lift moves a piece up the screen",
-        arguments: Piece.allCases
-    )
-    func liftMovesUp(_ piece: Piece) async throws {
-        try await withMoving(piece) { view in
-            let middle = NSPoint(
-                x: view.rotor.bounds.midX,
-                y: view.rotor.bounds.midY
-            )
-            view.step(at: piece.delay)
-            let rest = view.rotor.convert(middle, to: nil)
-            // Half a rise period after rest the piece is at its highest.
-            view.step(at: piece.delay + 3)
-            let lifted = view.rotor.convert(middle, to: nil)
-            #expect(lifted.y > rest.y)
+    @Test("With Reduce Motion the logo holds still")
+    func reduceMotionHoldsStill() async throws {
+        try await withPieces(reduceMotion: true) { pieces in
+            #expect(pieces.isEmpty)
         }
     }
 
-    private func withMoving(
-        _ piece: Piece,
-        _ body: (BobbingView) -> Void
+    private func withPieces(
+        reduceMotion: Bool = false,
+        _ body: ([BobbingView]) throws -> Void
     ) async throws {
         let size = NSSize(width: 280, height: 220)
         let view = Logo(size: 120, bob: true, glow: true)
             .frame(width: size.width, height: size.height)
+            .environment(\._accessibilityReduceMotion, reduceMotion)
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
             _,
             host in
             host.layoutSubtreeIfNeeded()
-            let pieces = Self.pieces(in: host)
-            #expect(pieces.count == 2, "the sheep and the word move")
-            body(pieces[piece == .sheep ? 0 : 1])
+            try body(Self.pieces(in: host))
         }
     }
 
@@ -85,5 +135,32 @@ struct LogoMotionTests {
         view.subviews.flatMap { sub in
             (sub as? BobbingView).map { [$0] } ?? pieces(in: sub)
         }
+    }
+
+    private static func layer(
+        of piece: Piece,
+        in pieces: [BobbingView]
+    ) throws -> CALayer {
+        try #require(pieces.count == 2, "the sheep and the word move")
+        return try #require(pieces[piece == .sheep ? 0 : 1].rotor.layer)
+    }
+
+    private static func animation(
+        _ key: String,
+        on layer: CALayer
+    ) throws -> CABasicAnimation {
+        try #require(layer.animation(forKey: key) as? CABasicAnimation)
+    }
+
+    private static func middle(of layer: CALayer) -> CGPoint {
+        CGPoint(x: layer.bounds.midX, y: layer.bounds.midY)
+    }
+
+    private static func root(above layer: CALayer) throws -> CALayer {
+        var root = try #require(layer.superlayer)
+        while let above = root.superlayer {
+            root = above
+        }
+        return root
     }
 }

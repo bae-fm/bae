@@ -1,53 +1,122 @@
 import QuartzCore
 import SwiftUI
 
-/// How the logo's sheep and word float and tilt: the pure function of time
-/// that the native view on a display link applies to a layer.
-enum LogoMotion {
-    static let risePeriod = 6.0
-    static let tiltPeriod = 7.3
-    static let tiltDegrees = 2.0
+/// How the logo's sheep and word float and tilt: two repeating Core Animation
+/// animations on a piece's layer, which the render server plays, so the app
+/// runs nothing for each frame.
+@_spi(Testing)
+public enum LogoMotion {
+    /// The key of the animation that lifts a piece.
+    public static let riseKey = "logoRise"
+    /// The key of the animation that tilts a piece.
+    public static let tiltKey = "logoTilt"
+    private static let risePeriod = 6.0
+    private static let tiltPeriod = 7.3
+    private static let tiltDegrees = 2.0
 
-    /// Where the piece is at `time` seconds: lifted by up to `rise` points
-    /// and tilted, each from rest at time 0. A positive `tilt` turns the
-    /// piece clockwise on the screen, as SwiftUI's `.degrees` do.
-    struct Pose: Equatable {
-        /// Points above its place; never negative.
-        let lift: CGFloat
-        /// Degrees, clockwise when positive.
-        let tilt: Double
-    }
-
-    static func pose(at time: Double, rise: CGFloat) -> Pose {
-        Pose(
-            lift: rise * (1 - cos(phase(time, risePeriod))) / 2,
-            tilt: -tiltDegrees * cos(phase(time, tiltPeriod))
+    /// Floats `layer`, whose size is `size`, in a superlayer whose y runs
+    /// down: it rises by up to `rise` points and back, and tilts about its
+    /// middle, `delay` seconds behind the sheep. Each cycle is timed from the
+    /// media clock's zero, so adding the animations again changes nothing on
+    /// screen.
+    static func float(
+        _ layer: CALayer,
+        size: CGSize,
+        rise: CGFloat,
+        delay: Double
+    ) {
+        let lift = swing(
+            "position.y",
+            period: risePeriod,
+            delay: delay,
+            on: layer
         )
+        // Added to wherever layout puts the layer.
+        lift.isAdditive = true
+        lift.fromValue = 0
+        lift.toValue = -rise
+        layer.add(lift, forKey: riseKey)
+
+        let tilt = swing(
+            "transform",
+            period: tiltPeriod,
+            delay: delay,
+            on: layer
+        )
+        // From the layer's anchor point, which AppKit puts at a corner, to
+        // its middle.
+        let x = size.width * (0.5 - layer.anchorPoint.x)
+        let y = size.height * (0.5 - layer.anchorPoint.y)
+        func turned(_ degrees: Double) -> CATransform3D {
+            var transform = CATransform3DMakeTranslation(x, y, 0)
+            transform = CATransform3DRotate(
+                transform,
+                degrees * .pi / 180,
+                0,
+                0,
+                1
+            )
+            return CATransform3DTranslate(transform, -x, -y, 0)
+        }
+        // With y running down, a positive angle turns clockwise on the screen.
+        tilt.fromValue = turned(-tiltDegrees)
+        tilt.toValue = turned(tiltDegrees)
+        layer.add(tilt, forKey: tiltKey)
     }
 
-    private static func phase(_ time: Double, _ period: Double) -> Double {
-        2 * .pi * time / period
+    static func rest(_ layer: CALayer) {
+        layer.removeAnimation(forKey: riseKey)
+        layer.removeAnimation(forKey: tiltKey)
+    }
+
+    /// An endless swing there and back once every `period` seconds, eased as
+    /// a cosine.
+    private static func swing(
+        _ keyPath: String,
+        period: Double,
+        delay: Double,
+        on layer: CALayer
+    ) -> CABasicAnimation {
+        let animation = CABasicAnimation(keyPath: keyPath)
+        animation.duration = period / 2
+        animation.autoreverses = true
+        animation.repeatCount = .infinity
+        // The cubic curve closest to half a cosine.
+        animation.timingFunction = CAMediaTimingFunction(
+            controlPoints: 0.3642,
+            0,
+            0.6358,
+            1
+        )
+        let now = CACurrentMediaTime()
+        let cycleStart =
+            now - (now - delay).truncatingRemainder(dividingBy: period)
+        animation.beginTime = layer.convertTime(cycleStart, from: nil)
+        // Otherwise iOS drops the animation when the app goes to the
+        // background.
+        animation.isRemovedOnCompletion = false
+        return animation
     }
 }
 
 #if canImport(AppKit)
     import AppKit
 
-    /// The logo piece's native view: the hosted drawing sits in a view that
-    /// the display link lifts and turns about its middle.
+    /// The logo piece's native view: the hosted drawing sits in a view whose
+    /// layer floats.
     @_spi(Testing)
     public final class BobbingView: NSView {
         public override var isFlipped: Bool { true }
 
-        /// The view the display link lifts and turns.
+        /// The view whose layer floats.
         public let rotor = NSView()
         private let hosting: NSHostingView<AnyView>
-        private var link: CADisplayLink?
-        private lazy var ticker = FrameTicker { [weak self] time in
-            self?.step(at: time)
+        var rise: CGFloat {
+            didSet { if rise != oldValue { needsLayout = true } }
         }
-        var rise: CGFloat
-        var delay: Double
+        var delay: Double {
+            didSet { if delay != oldValue { needsLayout = true } }
+        }
 
         init(content: some View, rise: CGFloat, delay: Double) {
             hosting = NSHostingView(rootView: AnyView(content))
@@ -56,6 +125,7 @@ enum LogoMotion {
             super.init(frame: .zero)
             hosting.sizingOptions = []
             hosting.safeAreaRegions = []
+            rotor.wantsLayer = true
             rotor.addSubview(hosting)
             addSubview(rotor)
         }
@@ -73,48 +143,36 @@ enum LogoMotion {
 
         public override func layout() {
             super.layout()
+            rotor.frame = bounds
             hosting.frame = rotor.bounds
-            place(pose)
+            float()
         }
 
         public override func setFrameSize(_ newSize: NSSize) {
             super.setFrameSize(newSize)
-            rotor.frame = bounds
-            hosting.frame = rotor.bounds
+            needsLayout = true
         }
 
         public override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            needsLayout = true
+            float()
+        }
+
+        /// Floats the piece while it is in a window.
+        private func float() {
+            guard let layer = rotor.layer else { return }
             if window == nil {
-                link?.invalidate()
-                link = nil
+                LogoMotion.rest(layer)
             }
-            else if link == nil {
-                let link = displayLink(
-                    target: ticker,
-                    selector: #selector(FrameTicker.frame(_:))
+            else {
+                LogoMotion.float(
+                    layer,
+                    size: bounds.size,
+                    rise: rise,
+                    delay: delay
                 )
-                link.add(to: .main, forMode: .common)
-                self.link = link
-                step(at: CACurrentMediaTime())
             }
-        }
-
-        private var pose = LogoMotion.Pose(lift: 0, tilt: 0)
-
-        /// One display frame: place the piece for `time`, on
-        /// `CACurrentMediaTime`'s clock. A test in a window past every display
-        /// runs its frames itself.
-        public func step(at time: CFTimeInterval) {
-            place(LogoMotion.pose(at: time - delay, rise: rise))
-        }
-
-        func place(_ pose: LogoMotion.Pose) {
-            self.pose = pose
-            rotor.frame = bounds.offsetBy(dx: 0, dy: -pose.lift)
-            // In this flipped view a positive angle turns clockwise on the
-            // screen.
-            rotor.frameCenterRotation = pose.tilt
         }
     }
 
@@ -144,17 +202,17 @@ enum LogoMotion {
 #else
     import UIKit
 
-    /// The logo piece's native view: the hosted drawing's view is lifted and
-    /// turned by the display link.
+    /// The logo piece's native view: the layer of the hosted drawing's view
+    /// floats.
     @_spi(Testing)
     public final class BobbingView: UIView {
         private let hosting: UIHostingController<AnyView>
-        private var link: CADisplayLink?
-        private lazy var ticker = FrameTicker { [weak self] time in
-            self?.step(at: time)
+        var rise: CGFloat {
+            didSet { if rise != oldValue { setNeedsLayout() } }
         }
-        var rise: CGFloat
-        var delay: Double
+        var delay: Double {
+            didSet { if delay != oldValue { setNeedsLayout() } }
+        }
 
         init(content: some View, rise: CGFloat, delay: Double) {
             hosting = UIHostingController(rootView: AnyView(content))
@@ -184,41 +242,29 @@ enum LogoMotion {
 
         public override func layoutSubviews() {
             super.layoutSubviews()
-            // The piece's frame is its place; the transform lifts and turns
-            // it about its middle.
-            hosting.view.bounds = CGRect(origin: .zero, size: bounds.size)
-            hosting.view.center = CGPoint(x: bounds.midX, y: bounds.midY)
+            hosting.view.frame = bounds
+            float()
         }
 
         public override func didMoveToWindow() {
             super.didMoveToWindow()
+            setNeedsLayout()
+            float()
+        }
+
+        /// Floats the piece while it is in a window.
+        private func float() {
             if window == nil {
-                link?.invalidate()
-                link = nil
+                LogoMotion.rest(hosting.view.layer)
             }
-            else if link == nil {
-                let link = CADisplayLink(
-                    target: ticker,
-                    selector: #selector(FrameTicker.frame(_:))
+            else {
+                LogoMotion.float(
+                    hosting.view.layer,
+                    size: bounds.size,
+                    rise: rise,
+                    delay: delay
                 )
-                link.add(to: .main, forMode: .common)
-                self.link = link
-                step(at: CACurrentMediaTime())
             }
-        }
-
-        /// One display frame: place the piece for `time`, on
-        /// `CACurrentMediaTime`'s clock.
-        public func step(at time: CFTimeInterval) {
-            place(LogoMotion.pose(at: time - delay, rise: rise))
-        }
-
-        func place(_ pose: LogoMotion.Pose) {
-            hosting.view.transform = CGAffineTransform(
-                translationX: 0,
-                y: -pose.lift
-            )
-            .rotated(by: pose.tilt * .pi / 180)
         }
     }
 
