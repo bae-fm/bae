@@ -497,29 +497,23 @@ impl CaptureStream {
                     break;
                 };
                 let playing = track_playing(&source);
-                match drain.drain_iteration(&mut buf, false, SourceLock::Wait) {
-                    DrainStatus::Idle => {
-                        let ran_out = source.lock().unwrap_or_else(PoisonError::into_inner);
-                        if allowed == Allowed::TrackEnd && ran_out.is_finished() {
-                            drop(ran_out);
-                            thread_clock.played_to_track_end();
-                        } else {
-                            drop(ran_out);
-                            thread_controls.wait_for_drain_work(seen);
-                        }
+                let status = drain.drain_iteration(&mut buf, false, SourceLock::Wait);
+                // A pull crosses into the next track even when that track
+                // has nothing decoded, and the pull then reads no samples.
+                let crossed = !Arc::ptr_eq(&playing, &track_playing(&source));
+                let idle = matches!(status, DrainStatus::Idle);
+                if let DrainStatus::Samples { read, reported } = status {
+                    on_samples(&buf[..read]);
+                    if let (Allowed::Report, Some(report)) = (allowed, reported) {
+                        thread_clock.reported(report);
                     }
-                    DrainStatus::Samples { read, reported } => {
-                        on_samples(&buf[..read]);
-                        match (allowed, reported) {
-                            (Allowed::Report, Some(report)) => thread_clock.reported(report),
-                            (Allowed::TrackEnd, _)
-                                if !Arc::ptr_eq(&playing, &track_playing(&source)) =>
-                            {
-                                thread_clock.played_to_track_end();
-                            }
-                            _ => {}
-                        }
-                    }
+                }
+                let ran_out =
+                    idle && source.lock().unwrap_or_else(PoisonError::into_inner).is_finished();
+                if allowed == Allowed::TrackEnd && (crossed || ran_out) {
+                    thread_clock.played_to_track_end();
+                } else if idle {
+                    thread_controls.wait_for_drain_work(seen);
                 }
             }
         });

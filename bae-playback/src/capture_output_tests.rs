@@ -15,6 +15,7 @@ struct Playing {
     captured: CapturedStream,
     clock: AudioClock,
     events: AudioEventReceiver,
+    source: Arc<Mutex<PlaybackSource>>,
 }
 
 async fn playing_one_second() -> Playing {
@@ -31,9 +32,9 @@ async fn playing_one_second() -> Playing {
     let controls = AudioOutputControls::new(crate::Volume::FULL);
     controls.set_state(AudioState::Playing);
     let (events_tx, events) = audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
-    let stream = output.create_stream(controls, source, 44_100, 2, events_tx, 100).unwrap();
+    let stream = output.create_stream(controls, source.clone(), 44_100, 2, events_tx, 100).unwrap();
     let captured = captured_rx.recv().await.expect("the stream's capture");
-    Playing { _stream: stream, captured, clock, events }
+    Playing { _stream: stream, captured, clock, events, source }
 }
 
 /// The device plays exactly what the clock lets it, one report at a time,
@@ -69,6 +70,23 @@ async fn a_manual_device_plays_a_track_out() {
     let completed = std::iter::from_fn(|| playing.events.pop())
         .any(|event| matches!(event, AudioEvent::Completion(_)));
     assert!(completed, "the track ran out, and the drain said so");
+}
+
+/// The end of a track is where playback crosses into the staged one, even
+/// when the staged track has decoded nothing yet and the pull that crosses
+/// gets no samples.
+#[tokio::test]
+async fn a_manual_device_stops_at_a_crossing_into_a_track_with_nothing_decoded() {
+    let mut playing = playing_one_second().await;
+    let (_sink, next, _ready) = create_track_stream_pair_with_capacity(44_100, 2, TRACK_SAMPLES);
+    playing.source.lock().unwrap().stage_next(next, TrackFmt::for_test("next"));
+
+    playing.clock.play_to_track_end().await;
+
+    assert_eq!(playing.captured.samples().len(), TRACK_SAMPLES);
+    let crossed = std::iter::from_fn(|| playing.events.pop())
+        .any(|event| matches!(event, AudioEvent::TrackCrossing(_)));
+    assert!(crossed, "playback moved to the staged track");
 }
 
 /// Waiting for samples on a manual device lets it play report by report
