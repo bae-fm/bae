@@ -598,6 +598,7 @@ extension ShotScene {
         /// `stage`, drawn once the sheet the modal shows hangs from its
         /// window: the merge sheets from the main window, the Link sheet
         /// from the editor's panel.
+        @MainActor
         func awaited(_ stage: ShotStage) -> ShotStage {
             switch self {
             case .merge, .mergeConfirm: stage.awaitingSheet()
