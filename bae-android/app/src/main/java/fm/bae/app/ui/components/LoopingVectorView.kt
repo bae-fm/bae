@@ -7,8 +7,10 @@ import android.graphics.Rect
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import androidx.annotation.DrawableRes
+import fm.bae.app.BaeLogger
 import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
 import kotlin.math.roundToInt
 
@@ -17,6 +19,11 @@ import kotlin.math.roundToInt
  * 12L and earlier, which tells an app of no change to it.
  */
 private const val SCALE_RECHECK_MS = 100L
+
+/** How long the view waits for the process's animator scale to agree with the setting before it gives up. */
+private const val SCALE_WAIT_MS = 2_000L
+
+private val logger = BaeLogger("bae.LoopingVectorView")
 
 /**
  * A drawing that loops as an [AnimatedVectorDrawable] ([loop]), which Android's render thread plays: the app runs
@@ -47,6 +54,9 @@ internal open class LoopingVectorView(
     private var stopObserving: (() -> Unit)? = null
     private var scale = 0f
     private val recheck = Runnable { start() }
+
+    /** When the view began waiting for the process's animator scale, on the uptime clock, or null when it waits not. */
+    private var waitingSince: Long? = null
     private val bounds = Rect()
 
     /** Whether the drawing loops now: its animations started on the render thread, and not yet put back at rest. */
@@ -97,10 +107,12 @@ internal open class LoopingVectorView(
      * Puts new copies of the drawing in place, at rest, and starts them when the scale is above zero. A drawing reads
      * the process's animator scale once, as it starts, so a new scale needs new copies. On Android 12L and earlier
      * the setting and Battery Saver can change before WindowManager gives this process the new scale, and nothing
-     * tells the app when it does, so the view reads the process's scale again until the two agree.
+     * tells the app when it does, so the view reads the process's scale again until the two agree, for at most
+     * [SCALE_WAIT_MS].
      */
     private fun restart() {
         removeCallbacks(recheck)
+        waitingSince = null
         for (drawable in drawables) {
             drawable.callback = null
             if (isLooping) drawable.reset()
@@ -112,12 +124,23 @@ internal open class LoopingVectorView(
         invalidate()
     }
 
-    /** Starts the copies once the process's animator scale is the one the view heard of. */
+    /**
+     * Starts the copies once the process's animator scale is the one the view heard of. When the two still differ
+     * after [SCALE_WAIT_MS], the view logs it as an error and starts at the process's scale, or rests when that is 0.
+     */
     private fun start() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && ValueAnimator.getDurationScale() != scale) {
-            postDelayed(recheck, SCALE_RECHECK_MS)
-            return
+        val process = ValueAnimator.getDurationScale()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && process != scale) {
+            val now = SystemClock.uptimeMillis()
+            val since = waitingSince ?: now.also { waitingSince = it }
+            if (now - since < SCALE_WAIT_MS) {
+                postDelayed(recheck, SCALE_RECHECK_MS)
+                return
+            }
+            logger.error("the process's animator scale is $process, not the setting's $scale, after ${SCALE_WAIT_MS}ms")
+            if (process == 0f) return
         }
+        waitingSince = null
         isLooping = true
         for (drawable in drawables) drawable.start()
     }
