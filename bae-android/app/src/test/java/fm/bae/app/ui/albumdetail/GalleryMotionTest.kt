@@ -1,6 +1,7 @@
 package fm.bae.app.ui.albumdetail
 
 import android.app.Application
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
@@ -12,9 +13,11 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.shots.GalleryScene
 import fm.bae.app.shots.boardGallery
 import fm.bae.app.shots.galleryStore
-import fm.bae.app.ui.recompositionCount
+import fm.bae.app.ui.work.WorkCounter
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +34,21 @@ class GalleryMotionTest {
 
     private var dismissed = 0
 
+    private lateinit var counter: WorkCounter
+
+    @Before
+    fun startCounting() {
+        counter = WorkCounter.start { compose.mainClock.currentTime }
+    }
+
+    @After
+    fun stopCounting() {
+        WorkCounter.stop()
+    }
+
+    /** The runs of every composable of ours so far. */
+    private fun compositions() = counter.compositions().values.sum()
+
     /** The gallery open; [clockStopped] holds the test clock before it opens, since a test that runs the clock itself is the one that lets infinite animations run. */
     private fun open(
         never: Set<String> = emptySet(),
@@ -38,8 +56,8 @@ class GalleryMotionTest {
     ) {
         if (clockStopped) compose.mainClock.autoAdvance = false
         compose.setContent {
-            // Read here, so that a change of it recomposes: the control that shows the count sees a recomposition.
-            outside.intValue
+            // A change of it runs OutsideRead again: the control that shows the count sees a composition.
+            OutsideRead(outside.intValue)
             GalleryScene(
                 store = galleryStore("Your files:front.jpg", never = never),
                 read = LiveValue.Current(boardGallery("Your files:front.jpg,back.jpg")),
@@ -47,13 +65,13 @@ class GalleryMotionTest {
             )
         }
         settle(clockStopped)
-        val before = recompositionCount()
+        val before = compositions()
         outside.intValue++
         // Written outside a composition: with the clock stopped and nothing on screen asking Compose for frames,
         // nothing else tells the runtime of the write.
         Snapshot.sendApplyNotifications()
         settle(clockStopped)
-        assertTrue("the count sees a recomposition", recompositionCount() > before)
+        assertTrue("the count sees a composition", compositions() > before)
     }
 
     private fun settle(clockStopped: Boolean) {
@@ -63,14 +81,14 @@ class GalleryMotionTest {
     @Test
     fun aSwipeDownFadesTheBackdropWithoutRecomposing() {
         open()
-        val before = recompositionCount()
+        val before = compositions()
 
         compose.onRoot().performTouchInput { down(Offset(centerX, 200f)) }
         repeat(10) {
             compose.onRoot().performTouchInput { moveBy(Offset(0f, 20f)) }
             compose.waitForIdle()
         }
-        assertEquals(before, recompositionCount())
+        assertEquals(before, compositions())
         compose.onRoot().performTouchInput { up() }
         // The swipe went far enough to close the gallery, so every step of it reached the view.
         assertEquals(1, dismissed)
@@ -79,9 +97,14 @@ class GalleryMotionTest {
     @Test
     fun aLoadingTilesPulseDrawsWithoutRecomposing() {
         open(never = setOf("Your files:back.jpg"), clockStopped = true)
-        val before = recompositionCount()
+        val before = compositions()
 
         repeat(10) { compose.mainClock.advanceTimeBy(100) }
-        assertEquals(before, recompositionCount())
+        assertEquals(before, compositions())
     }
 }
+
+/** Reads [value], so that a change of it runs this function again. */
+@Suppress("UnusedParameter")
+@Composable
+private fun OutsideRead(value: Int) = Unit

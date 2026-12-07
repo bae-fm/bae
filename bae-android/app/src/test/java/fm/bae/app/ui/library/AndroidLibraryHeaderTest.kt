@@ -10,10 +10,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.height
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.recompositionCount
+import fm.bae.app.ui.work.WorkCounter
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +27,18 @@ import uniffi.bae_bridge.BridgeSortField
 class AndroidLibraryHeaderTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private lateinit var counter: WorkCounter
+
+    @Before
+    fun startCounting() {
+        counter = WorkCounter.start { compose.mainClock.currentTime }
+    }
+
+    @After
+    fun stopCounting() {
+        WorkCounter.stop()
+    }
 
     private fun showHeader(state: LibraryBrowserState) {
         compose.setContent {
@@ -150,7 +164,7 @@ class AndroidLibraryHeaderTest {
         }
         compose.mainClock.advanceTimeBy(16)
         val fullHeight = compose.onNodeWithText("Albums").getUnclippedBoundsInRoot().height
-        val recomposedAtTop = recompositionCount()
+        val composedAtTop = counter.compositions()
 
         for (step in 1..10) {
             collapse.floatValue = step / 10f
@@ -161,7 +175,7 @@ class AndroidLibraryHeaderTest {
             compose.waitForIdle()
         }
 
-        assertEquals(recomposedAtTop, recompositionCount())
+        assertEquals(composedAtTop, counter.compositions())
         assertTrue(compose.onNodeWithText("Albums").getUnclippedBoundsInRoot().height < fullHeight)
     }
 
