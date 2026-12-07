@@ -337,14 +337,13 @@ extension ShotScene {
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             let pinned: Set<String> = ["rel-row-3", "rel-row-10", "rel-row-12"]
-            let rows = boardStorageRows(drawingPinned: pinned)
             // Core's answer for the three: core returns no storage actions
             // for these rows, none of them is being transferred and no move
             // has failed, and core names no single release because three are
             // selected, so the inspector shows Select a release.
-            let selected = rows.map(\.id).filter(pinned.contains)
+            let selected = boardStorageRows.map(\.id).filter(pinned.contains)
             let fixture = StorageManagerPreviewFixture(
-                rows: rows,
+                rows: boardStorageRows(drawingPinned: pinned),
                 inspectorPresented: true,
                 downloads: [],
                 outputs: [],
