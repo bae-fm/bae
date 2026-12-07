@@ -7327,8 +7327,14 @@ changes what it shows. A read that fails shows its failure, and the screen
 goes on following the library, unless the library closed or can no longer be
 read or written.
 
-On Android, moving progress bars and the logo on the welcome screen and About hold still when the system turns animations off.
+On Android, moving progress bars, the logo on the welcome screen and About, a
+downloading picture's pulsing tile in the gallery's strip and the arc that
+turns around play/pause while a track waits on storage hold still when the
+system turns animations off.
 On Android 12L and earlier, they also hold still during Battery Saver.
+Android's render thread plays the logo's float, the tile's pulse and the arc's
+turn, so the app runs no work on each frame while they move, and the system's
+animator scale sets their speed.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
 page, the download queue, the Storage manager, the phones' Releases page, an

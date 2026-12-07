@@ -1,0 +1,181 @@
+package fm.bae.app.ui.components
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import android.view.View
+import androidx.annotation.DrawableRes
+import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
+import kotlin.math.roundToInt
+
+/**
+ * How long the view waits before it reads the process's animator scale again, while it lags the setting on Android
+ * 12L and earlier, which tells an app of no change to it.
+ */
+private const val SCALE_RECHECK_MS = 100L
+
+/**
+ * A drawing that loops as an [AnimatedVectorDrawable] ([loop]), which Android's render thread plays: the app runs
+ * nothing on each frame while it loops. It loops while it is in a window and shown, while [moves] and while the
+ * system's animator scale is above zero, at the speed that scale sets; otherwise it rests at the drawing's own pose.
+ *
+ * The view draws one copy of the drawing for each of its [Layer]s, in order. With [fill] each copy fills the view;
+ * otherwise each keeps the drawing's shape, as large as fits, in the view's middle.
+ *
+ * The render thread plays a drawing only when a view's own render node draws it, so the drawing is in a view, never
+ * in a Compose layer.
+ */
+internal open class LoopingVectorView(
+    context: Context,
+    @param:DrawableRes private val loop: Int,
+    private val fill: Boolean = false,
+) : View(context) {
+    /** One copy of the drawing: [tint] in place of its own colours when given, moved by [dx] and [dy] pixels. */
+    data class Layer(
+        val tint: Int? = null,
+        val dx: Float = 0f,
+        val dy: Float = 0f,
+    )
+
+    private var layers = listOf(Layer())
+    private var drawables = layers.map(::drawable)
+    private var shown = false
+    private var stopObserving: (() -> Unit)? = null
+    private var scale = 0f
+    private val recheck = Runnable { start() }
+    private val bounds = Rect()
+
+    /** Whether the drawing loops now: its animations started on the render thread, and not yet put back at rest. */
+    internal var isLooping = false
+        private set
+
+    /** Whether the drawing may loop; when false it rests. */
+    var moves = true
+        set(value) {
+            if (field == value) return
+            field = value
+            watch()
+        }
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /** Draws a copy of the drawing for each of [next], starting the loop again on new copies. */
+    fun setLayers(next: List<Layer>) {
+        if (layers == next) return
+        layers = next
+        restart()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        shown = isVisible
+        watch()
+    }
+
+    override fun onDetachedFromWindow() {
+        shown = false
+        watch()
+        super.onDetachedFromWindow()
+    }
+
+    /** Watches the animator scale while the drawing may loop, and puts it at rest when it may not. */
+    private fun watch() {
+        val wanted = shown && moves
+        if (wanted && stopObserving == null) {
+            stopObserving = observeAndroidAnimatorScale(context, ::onScale)
+        } else if (!wanted && stopObserving != null) {
+            stopObserving?.invoke()
+            stopObserving = null
+            onScale(0f)
+        }
+    }
+
+    private fun onScale(next: Float) {
+        if (scale == next) return
+        scale = next
+        restart()
+    }
+
+    /**
+     * Puts new copies of the drawing in place, at rest, and starts them when the scale is above zero. A drawing reads
+     * the process's animator scale once, as it starts, so a new scale needs new copies. On Android 12L and earlier
+     * the setting and Battery Saver can change before WindowManager gives this process the new scale, and nothing
+     * tells the app when it does, so the view reads the process's scale again until the two agree.
+     */
+    private fun restart() {
+        removeCallbacks(recheck)
+        for (drawable in drawables) {
+            drawable.callback = null
+            if (isLooping) drawable.reset()
+        }
+        drawables = layers.map(::drawable)
+        placeDrawables()
+        isLooping = false
+        if (scale > 0f) start()
+        invalidate()
+    }
+
+    /** Starts the copies once the process's animator scale is the one the view heard of. */
+    private fun start() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && ValueAnimator.getDurationScale() != scale) {
+            postDelayed(recheck, SCALE_RECHECK_MS)
+            return
+        }
+        isLooping = true
+        for (drawable in drawables) drawable.start()
+    }
+
+    private fun drawable(layer: Layer): AnimatedVectorDrawable {
+        val drawable = checkNotNull(context.getDrawable(loop)).mutate() as AnimatedVectorDrawable
+        layer.tint?.let(drawable::setTint)
+        drawable.callback = this
+        return drawable
+    }
+
+    override fun verifyDrawable(who: Drawable): Boolean = who in drawables || super.verifyDrawable(who)
+
+    override fun onSizeChanged(
+        w: Int,
+        h: Int,
+        oldw: Int,
+        oldh: Int,
+    ) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        placeDrawables()
+    }
+
+    /** Each copy's bounds: the whole view with [fill], else the drawing's shape fitted to the view's middle. */
+    private fun placeDrawables() {
+        val first = drawables.firstOrNull() ?: return
+        if (fill || first.intrinsicWidth <= 0 || first.intrinsicHeight <= 0) {
+            bounds.set(0, 0, width, height)
+        } else {
+            val fit = minOf(width.toFloat() / first.intrinsicWidth, height.toFloat() / first.intrinsicHeight)
+            val drawnWidth = (first.intrinsicWidth * fit).roundToInt()
+            val drawnHeight = (first.intrinsicHeight * fit).roundToInt()
+            val left = (width - drawnWidth) / 2
+            val top = (height - drawnHeight) / 2
+            bounds.set(left, top, left + drawnWidth, top + drawnHeight)
+        }
+        for (drawable in drawables) drawable.bounds = bounds
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        for ((layer, drawable) in layers.zip(drawables)) {
+            if (layer.dx == 0f && layer.dy == 0f) {
+                drawable.draw(canvas)
+            } else {
+                val saved = canvas.save()
+                canvas.translate(layer.dx, layer.dy)
+                drawable.draw(canvas)
+                canvas.restoreToCount(saved)
+            }
+        }
+    }
+}

@@ -1,10 +1,5 @@
 package fm.bae.app.ui.albumdetail
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,9 +29,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -47,12 +43,15 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.R
 import fm.bae.app.data.DecodeSize
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.LoopingVectorView
 import fm.bae.app.ui.components.SlotState
 import fm.bae.app.ui.components.firstFrameState
 import fm.bae.app.ui.components.loadedState
@@ -64,8 +63,6 @@ private val THUMBNAIL_HEIGHT = 44.dp
 private val RING_WIDTH = 2.dp
 private val RING_GAP = 2.dp
 private val OUTLINE_WIDTH = 1.dp
-private const val PULSE_MILLIS = 650
-private const val PULSE_LOW = 0.45f
 private const val TILE_SHARE = 0.16f
 
 /**
@@ -204,28 +201,23 @@ private fun GalleryThumbnail(
     }
 }
 
-/** The grey tile standing in for a picture, pulsing while the picture downloads. */
+/**
+ * The grey tile standing in for a picture, pulsing while the picture downloads: its alpha goes to 45% and back, 650ms
+ * each way, as Android's render thread plays it, unless the system's animations are off.
+ */
 @Composable
 private fun LoadingTile(pulses: Boolean) {
-    // The pulse is read where the tile draws, so each frame of it redraws the tile and composes nothing.
-    val pulse =
-        if (pulses) {
-            rememberInfiniteTransition(label = "gallery thumbnail")
-                .animateFloat(
-                    initialValue = 1f,
-                    targetValue = PULSE_LOW,
-                    animationSpec = infiniteRepeatable(tween(PULSE_MILLIS), RepeatMode.Reverse),
-                    label = "pulse",
-                )
-        } else {
-            null
-        }
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    alpha = pulse?.value ?: 1f
-                }.background(BaeTheme.colors.onFill.copy(alpha = TILE_SHARE)),
-    )
+    val colour =
+        BaeTheme.colors.onFill
+            .copy(alpha = TILE_SHARE)
+            .toArgb()
+    if (pulses) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context -> LoopingVectorView(context, R.drawable.gallery_tile_pulse, fill = true) },
+            update = { tile -> tile.setLayers(listOf(LoopingVectorView.Layer(tint = colour))) },
+        )
+    } else {
+        Box(modifier = Modifier.fillMaxSize().background(Color(colour)))
+    }
 }

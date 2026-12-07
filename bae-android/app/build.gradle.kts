@@ -176,6 +176,14 @@ android {
 // The sheep and the word as vector drawables, converted at build from the design's own
 // files (icon-source.svg and design/system/assets/Logos/bae-word.svg), so each has one
 // copy to edit. A drawing the converter can't carry whole fails the build.
+//
+// Each also gets a floating copy, logo_sheep_float and logo_word_float: an animated vector
+// that Android's render thread plays, with the float of the design system's Logo
+// (design/system/components/src/shared/35-logo.css). The piece rises by a share of its
+// height and back every 6 seconds and tilts 2 degrees each way every 7.3, both eased as a
+// cosine, the word 2 seconds behind the sheep and tilted back until its time comes. Its
+// drawing has room on every side, a share of its size, so the piece floats inside its own
+// bounds; Logo draws it that much larger than the still piece.
 abstract class LogoDrawables : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -195,6 +203,116 @@ abstract class LogoDrawables : DefaultTask() {
         drawable.mkdirs()
         convert(sheep.get().asFile, drawable.resolve("logo_sheep.xml"))
         convert(word.get().asFile, drawable.resolve("logo_word.xml"))
+        float(drawable, "logo_sheep", rise = 0.04, delayMillis = 0)
+        float(drawable, "logo_word", rise = 0.15, delayMillis = 2000)
+    }
+
+    /**
+     * Writes [name]_float_drawing, the drawing [name] with room around it and its parts in a group
+     * named "float" that turns about the drawing's middle, and [name]_float, the animated vector
+     * that floats that group: up by [rise] of the drawing's height, [delayMillis] behind.
+     */
+    private fun float(
+        drawable: File,
+        name: String,
+        rise: Double,
+        delayMillis: Long,
+    ) {
+        val android = "http://schemas.android.com/apk/res/android"
+        val document =
+            javax.xml.parsers.DocumentBuilderFactory
+                .newInstance()
+                .apply { isNamespaceAware = true }
+                .newDocumentBuilder()
+                .parse(drawable.resolve("$name.xml"))
+        val vector = document.documentElement
+        fun number(attribute: String) = vector.getAttributeNS(android, attribute).removeSuffix("dp").toDouble()
+        fun set(
+            element: org.w3c.dom.Element,
+            attribute: String,
+            value: Any,
+        ) = element.setAttributeNS(android, "android:$attribute", value.toString())
+        val width = number("viewportWidth")
+        val height = number("viewportHeight")
+        val roomX = width * ROOM
+        val roomY = height * ROOM
+        val float = document.createElementNS(null, "group")
+        set(float, "name", "float")
+        set(float, "pivotX", roomX + width / 2)
+        set(float, "pivotY", roomY + height / 2)
+        val placed = document.createElementNS(null, "group")
+        set(placed, "translateX", roomX)
+        set(placed, "translateY", roomY)
+        while (vector.hasChildNodes()) placed.appendChild(vector.firstChild)
+        float.appendChild(placed)
+        vector.appendChild(float)
+        set(vector, "viewportWidth", width + 2 * roomX)
+        set(vector, "viewportHeight", height + 2 * roomY)
+        set(vector, "width", "${number("width") * (1 + 2 * ROOM)}dp")
+        set(vector, "height", "${number("height") * (1 + 2 * ROOM)}dp")
+        javax.xml.transform.TransformerFactory
+            .newInstance()
+            .newTransformer()
+            .transform(
+                javax.xml.transform.dom.DOMSource(document),
+                javax.xml.transform.stream.StreamResult(drawable.resolve("${name}_float_drawing.xml")),
+            )
+
+        fun swing(
+            property: String,
+            from: Double,
+            to: Double,
+            millis: Long,
+        ) = """
+            <objectAnimator
+                android:propertyName="$property"
+                android:valueFrom="$from"
+                android:valueTo="$to"
+                android:valueType="floatType"
+                android:duration="$millis"
+                android:startOffset="$delayMillis"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:interpolator="@android:anim/accelerate_decelerate_interpolator" />"""
+        // Until its time comes, a piece behind is tilted back, where its swing starts.
+        val waiting =
+            if (delayMillis == 0L) {
+                ""
+            } else {
+                """
+            <objectAnimator
+                android:propertyName="rotation"
+                android:valueFrom="${-TILT_DEGREES}"
+                android:valueTo="${-TILT_DEGREES}"
+                android:valueType="floatType"
+                android:duration="$delayMillis" />"""
+            }
+        drawable.resolve("${name}_float.xml").writeText(
+            """<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="$android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/${name}_float_drawing">
+    <target android:name="float">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">""" +
+                swing("translateY", 0.0, -rise * height, RISE_MILLIS / 2) +
+                waiting +
+                swing("rotation", -TILT_DEGREES, TILT_DEGREES, TILT_MILLIS / 2) +
+                """
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
+""",
+        )
+    }
+
+    private companion object {
+        /** The room on each side of a floating piece's drawing, as a share of its width or height. */
+        const val ROOM = 0.3
+        const val RISE_MILLIS = 6000L
+        const val TILT_MILLIS = 7300L
+        const val TILT_DEGREES = 2.0
     }
 
     private fun convert(svg: File, xml: File) {

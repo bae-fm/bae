@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The storage wait arc in the bar's 40dp box: a quarter circle from the top, 2.5dp wide with round ends, its
+     middle 1.25dp inside the box, turning anticlockwise once a second. StorageWaitArcView tints it. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="40dp"
+            android:height="40dp"
+            android:viewportWidth="40"
+            android:viewportHeight="40">
+            <group
+                android:name="turn"
+                android:pivotX="20"
+                android:pivotY="20">
+                <path
+                    android:pathData="M20,1.25 A18.75,18.75 0 0,1 38.75,20"
+                    android:strokeColor="#FFFFFFFF"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="2.5" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="turn">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="1000"
+                android:interpolator="@android:anim/linear_interpolator"
+                android:propertyName="rotation"
+                android:repeatCount="infinite"
+                android:valueFrom="0"
+                android:valueTo="-360"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

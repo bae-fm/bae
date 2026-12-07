@@ -33,12 +33,15 @@ fun AndroidPlayPause(
 ) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
     val waiting = stringResource(R.string.downloading_the_track)
+    val box = iconSize + arcClearance * 2
     Box(contentAlignment = Alignment.Center) {
         // Under the button, so the button takes every press.
         if (waitsOnStorage) {
+            val arc =
+                checkNotNull(StorageWaitArcSize.entries.firstOrNull { it.box == box }) { "no storage wait arc is $box" }
             AndroidView(
-                modifier = Modifier.matchParentSize(),
-                factory = { context -> StorageWaitArcView(context) },
+                modifier = Modifier.size(arc.box),
+                factory = { context -> StorageWaitArcView(context, arc) },
                 update = { arc -> arc.style(color = accent, label = waiting) },
             )
         }
@@ -47,7 +50,7 @@ fun AndroidPlayPause(
             icon = if (isPlaying) SymbolIcons.Pause else SymbolIcons.PlayArrow,
             contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
             onClick = onToggle,
-            modifier = Modifier.size(iconSize + arcClearance * 2),
+            modifier = Modifier.size(box),
             glyph = iconSize,
         )
     }

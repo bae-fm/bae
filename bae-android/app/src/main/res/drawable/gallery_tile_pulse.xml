@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A loading picture's tile in the gallery's strip: a flat square that fades to 45% and back, 650ms each way, eased
+     as Material's fast-out-slow-in. AndroidGalleryStrip stretches it over the tile and tints it. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="1dp"
+            android:height="1dp"
+            android:viewportWidth="1"
+            android:viewportHeight="1">
+            <path
+                android:name="tile"
+                android:fillAlpha="1"
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M0,0h1v1h-1z" />
+        </vector>
+    </aapt:attr>
+    <target android:name="tile">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="650"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="fillAlpha"
+                android:repeatCount="infinite"
+                android:repeatMode="reverse"
+                android:valueFrom="1"
+                android:valueTo="0.45"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

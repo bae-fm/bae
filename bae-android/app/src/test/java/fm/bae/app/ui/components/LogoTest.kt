@@ -4,16 +4,16 @@ import android.app.Application
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.core.view.drawToBitmap
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.setTestBatterySaver
 import fm.bae.app.ui.TestTheme
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -30,16 +30,16 @@ class LogoTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun theVisibleLogoStartsMovingWhenAndroidEnablesAnimations() {
+    fun theVisibleLogoStartsFloatingWhenAndroidEnablesAnimations() {
         setTestAnimatorScale(0f)
         showLogo()
-        val rest = drawLogo()
+        assertEquals("the sheep and the word", 2, pieces().size)
+        assertTrue("the logo rests", pieces().none { it.isLooping })
 
         setTestAnimatorScale(1f)
         hearTheChange()
-        compose.mainClock.advanceTimeBy(MOVING_FRAME_MILLIS)
-
-        assertFalse(rest.sameAs(drawLogo()))
+        assertTrue("the sheep and the word float", pieces().all { it.isLooping })
+        assertNoFrameAsked()
     }
 
     @Test
@@ -47,19 +47,25 @@ class LogoTest {
     fun theVisibleLogoPausesAndResumesWithBatterySaver() {
         val context = compose.activity
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        setTestAnimatorScale(1f)
         setTestBatterySaver(context, true)
         showLogo()
-        val rest = drawLogo()
+        assertTrue("the logo rests", pieces().none { it.isLooping })
 
         setTestBatterySaver(context, false)
         hearTheChange()
-        compose.mainClock.advanceTimeBy(MOVING_FRAME_MILLIS)
-        assertFalse(rest.sameAs(drawLogo()))
+        assertTrue("the logo floats", pieces().all { it.isLooping })
 
         setTestBatterySaver(context, true)
         hearTheChange()
-        compose.mainClock.advanceTimeByFrame()
-        assertTrue(rest.sameAs(drawLogo()))
+        assertTrue("the logo rests again", pieces().none { it.isLooping })
+    }
+
+    @Test
+    fun aStillLogoHasNoFloatingPieces() {
+        setTestAnimatorScale(1f)
+        compose.setContent { TestTheme { Logo(size = 120.dp, bob = false, glow = true) } }
+        assertEquals(0, pieces().size)
     }
 
     private fun showLogo() {
@@ -78,9 +84,11 @@ class LogoTest {
         Snapshot.sendApplyNotifications()
     }
 
-    private fun drawLogo() = compose.runOnIdle { compose.activity.findViewById<View>(android.R.id.content).drawToBitmap() }
+    /** The logo's floating pieces, the views that draw the sheep and the word while the logo floats. */
+    private fun pieces(): List<LoopingVectorView> =
+        compose.runOnIdle { views(compose.activity.findViewById(android.R.id.content)).filterIsInstance<LoopingVectorView>() }
 
-    private companion object {
-        const val MOVING_FRAME_MILLIS = 600L
-    }
+    private fun views(view: View): List<View> =
+        listOf(view) +
+            ((view as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { views(group.getChildAt(it)) } } ?: emptyList())
 }
