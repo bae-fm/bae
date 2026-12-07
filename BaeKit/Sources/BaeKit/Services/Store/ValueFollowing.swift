@@ -16,9 +16,14 @@ public enum FastValueArrival: Sendable {
 /// what it holds at once.
 @MainActor
 public final class ValueFollowing<Value: Sendable & Equatable> {
+    /// The key a view follows, and its route on the key's stream.
+    private struct Followed {
+        let source: LatestSource<Value>
+        let route: KeyRoutes<Value>.Route
+    }
+
     private let show: (Value?, FastValueArrival) -> Void
-    private var source: LatestSource<Value>?
-    private var route: KeyRoutes<Value>.Route?
+    private var followed: Followed?
 
     /// Follow, showing each value with `show`.
     public init(show: @escaping (Value?, FastValueArrival) -> Void) {
@@ -28,21 +33,19 @@ public final class ValueFollowing<Value: Sendable & Equatable> {
     /// Follow `source` from now on, showing what it holds at once; a source
     /// for the key already followed changes nothing.
     public func follow(_ source: LatestSource<Value>) {
-        if let current = self.source, current.isSame(as: source) { return }
+        if let followed, followed.source.isSame(as: source) { return }
         stop()
-        self.source = source
-        route = source.stream.routes.add(source.key) { [weak self] value in
+        let route = source.stream.routes.add(source.key) { [weak self] value in
             self?.show(value, .pushed)
         }
+        followed = Followed(source: source, route: route)
         show(source.latest, .current)
     }
 
     public func stop() {
-        if let source, let route {
-            source.stream.routes.remove(route)
-        }
-        source = nil
-        route = nil
+        guard let followed else { return }
+        followed.source.stream.routes.remove(followed.route)
+        self.followed = nil
     }
 }
 
