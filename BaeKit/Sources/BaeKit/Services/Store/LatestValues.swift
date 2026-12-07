@@ -157,7 +157,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     /// pulled value does.
     @MainActor
     public final class LatestTestWriter<Value: Sendable & Equatable> {
-        public let stream: LatestStream<Value>
+        public nonisolated let stream: LatestStream<Value>
 
         fileprivate init(stream: LatestStream<Value>) {
             self.stream = stream

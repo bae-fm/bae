@@ -46,7 +46,7 @@ class PixelGlideTest {
         moves.clear()
 
         glide.moveTo(0f, FastValueArrival.PUSHED)
-        looper.idleFor(MILLI * 5)
+        looper.idleFor(Duration.ofMillis(5))
 
         assertTrue("the new glide starts where the last one got to: $moves", moves.first() in (reached - 3f)..reached)
     }
