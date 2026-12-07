@@ -312,14 +312,16 @@ fn produced_keys() -> Vec<String> {
         keys.push(reason.loc_key().to_string());
     }
 
-    // bridge_lookup_failure_key — every variant produces a catalog key.
+    // bridge_lookup_failure_key and bridge_catalog_failure_key — every variant
+    // produces a catalog key from each.
     for f in [
         BridgeLookupFailure::Network,
         BridgeLookupFailure::Provider { status: Some(503) },
         BridgeLookupFailure::Provider { status: None },
         BridgeLookupFailure::Timeout,
     ] {
-        keys.push(bridge_lookup_failure_key(f));
+        keys.push(bridge_lookup_failure_key(f.clone()));
+        keys.push(bridge_catalog_failure_key(f));
     }
 
     keys.extend(error_categories::keys());
