@@ -1,7 +1,6 @@
 package fm.bae.app.core
 
 import android.app.Application
-import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -11,17 +10,12 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeLibraryHandle
 import fm.bae.app.BugReports
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.NoErrorDisplays
 import fm.bae.app.OpenLibrary
-import fm.bae.app.OpenLibraryRuntime
 import fm.bae.app.SessionStartSubscriptions
 import fm.bae.app.data.LibraryOpenProgress
-import fm.bae.app.data.SessionMessages
 import fm.bae.app.disposeOnMain
-import fm.bae.app.plainCreditText
 import fm.bae.app.playback.AudioFocus
-import fm.bae.app.playback.BaeCorePlayer
-import fm.bae.app.playback.PlaybackSystem
+import fm.bae.app.testSession
 import fm.bae.app.ui.SessionPictures
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.library.AndroidLibraryScreenContainer
@@ -29,6 +23,7 @@ import fm.bae.app.ui.library.LibraryBrowserState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -90,33 +85,21 @@ class LibraryScreenOnCoreTest {
             }
         val started = runBlocking { SessionStartSubscriptions.start(handle) }
         session =
-            OpenLibrary(
+            testSession(
                 libraryId = libraryId,
                 appHandle = BridgeLibraryHandle(handle),
                 diagnostics = diagnostics,
                 stores = started.stores(),
-                runtime =
-                    OpenLibraryRuntime(
-                        playback =
-                            BaeCorePlayer(
-                                applicationLooper = Looper.getMainLooper(),
-                                appHandle = handle,
-                                system = PlaybackSystem(context, AudioFocus(context), { false }),
-                                creditLineText = ::plainCreditText,
-                                scope = scope,
-                            ),
-                        scope = scope,
-                        messages = SessionMessages(scope, NoErrorDisplays),
-                        bugs = bugs,
-                        errors = NoErrorDisplays,
-                    ),
-                appContext = context,
+                scope = scope,
+                bugs = bugs,
             )
+        session.wireUp(scope, started)
     }
 
     @After
     fun closeTheLibrary() {
         session.disposeOnMain(scope)
+        scope.cancel()
         host.close()
         diagnostics.close()
         assertEquals(emptyList<String>(), coreBugs)
