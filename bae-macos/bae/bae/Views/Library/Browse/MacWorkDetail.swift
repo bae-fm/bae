@@ -46,7 +46,9 @@ struct MacWorkDetail: View {
             }
             if detail.trackCount > 0 {
                 MacSectionHeader(title: String(localized: "Recordings"))
-                VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
+                // The board stacks the recordings with no gap between them,
+                // where the releases above keep a hairline.
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(detail.tracks, id: \.trackId) { track in
                         PageTrackRow(
                             track: track,
