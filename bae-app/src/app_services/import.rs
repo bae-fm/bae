@@ -370,7 +370,7 @@ impl AppServices {
     /// another image, set a new request on the same read.
     pub fn subscribe_folder_images(&self) -> crate::live_reads::LiveFolderImages {
         crate::live_reads::follow_request(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.import().subscribe_folder_images(None),
             |request, images| bae_import::FolderImagesSnapshot { request: request.clone(), images },
         )

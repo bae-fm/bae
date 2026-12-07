@@ -21,6 +21,9 @@ use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome, BridgeFile};
 #[derive(uniffi::Object)]
 pub struct AppHandle {
     services: AppServices,
+    /// The open library the handle started the interfaces over, which it
+    /// closes or removes.
+    library: bae_library::OpenLibrary,
     /// Shared with the work that closes the library, which can outlive the
     /// handle when the handle is released on its own runtime.
     #[cfg(desktop)]
@@ -375,7 +378,8 @@ impl AppHandle {
         );
 
         Ok(Self {
-            services: AppServices::new(library),
+            services: AppServices::new(library.clone()),
+            library,
             #[cfg(desktop)]
             desktop,
             #[cfg(feature = "cast")]
@@ -428,14 +432,14 @@ impl AppHandle {
         &self,
         steps: crate::screens::ClosingSteps,
     ) -> impl std::future::Future<Output = Closing> + Send + 'static {
-        let services = self.services.clone();
+        let library = self.library.clone();
         #[cfg(desktop)]
         let desktop = self.desktop.clone();
         let host = self.host.clone();
         async move {
             #[cfg(desktop)]
             steps.stop_servers(&desktop).await;
-            let closed = services.library().close_reporting(&|step| steps.core(step)).await;
+            let closed = library.close_reporting(&|step| steps.core(step)).await;
             drop(host);
             closed
         }

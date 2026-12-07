@@ -260,15 +260,15 @@ impl BridgeHost {
         .await
     }
 
-    /// Remove the open library `services` runs, which this host opened, on
+    /// Remove the open library `library`, which this host opened, on
     /// the caller's task. A store whose close fails after this device left
     /// it is discarded from this host's installation.
     pub(crate) async fn remove_open_library(
         &self,
-        services: &bae_app::AppServices,
+        library: &bae_library::OpenLibrary,
         steps: &crate::screens::ClosingSteps,
     ) -> Result<(), bae_library::LibraryRemovalError> {
-        services.library().remove(&self.coven, &|step| steps.core(step)).await
+        library.remove(&self.coven, &|step| steps.core(step)).await
     }
 
     fn library_builder(&self) -> coven::CovenBuilder {

@@ -75,7 +75,7 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.views().subscribe_history_window(filter, window),
             bae_views::history::resolve_history_window,
         )
@@ -102,7 +102,7 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.views().subscribe_history_position(filter, key),
         )
     }

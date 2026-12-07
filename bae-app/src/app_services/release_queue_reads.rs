@@ -31,7 +31,7 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.manager().subscribe_download_window(window),
             |read| bae_views::ListWindowValue::of(read, bae_views::ListRows::Downloads),
         )
@@ -42,7 +42,7 @@ impl AppServices {
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         super::list_reads::list_rows(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.manager().subscribe_download_row_count(),
         )
     }
@@ -53,7 +53,7 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.manager().subscribe_download_position(key),
         )
     }
@@ -64,7 +64,7 @@ impl AppServices {
     pub fn subscribe_download_counts(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_transfers::ReleaseQueueCounts> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_download_counts())
     }
 

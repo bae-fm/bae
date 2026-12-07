@@ -10,7 +10,7 @@ impl AppServices {
     pub fn subscribe_queue_status(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::QueueStatus> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_queue_status())
     }
 
@@ -19,7 +19,7 @@ impl AppServices {
     pub fn subscribe_up_next(
         &self,
     ) -> bae_store::live_query::LiveValues<Vec<bae_playback::QueueItem>> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_up_next())
     }
 
@@ -31,7 +31,7 @@ impl AppServices {
         &self,
         limit: u64,
     ) -> bae_store::live_query::LiveValues<Vec<bae_playback::QueueItem>> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_session_up_next(limit))
     }
 
@@ -58,7 +58,7 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.manager().subscribe_upcoming_window(shuffled, window),
             |read| bae_views::ListWindowValue::of(read, bae_views::ListRows::Upcoming),
         )
@@ -70,7 +70,7 @@ impl AppServices {
         shuffled: bool,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         super::list_reads::list_rows(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.manager().subscribe_upcoming_count(shuffled),
         )
     }
@@ -82,7 +82,7 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
-            &self.library.manager(),
+            self.library.manager(),
             self.library.manager().subscribe_upcoming_position(shuffled, key),
         )
     }

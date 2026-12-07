@@ -167,7 +167,7 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
         total.as_secs_f64() * 1_000.0 / count as f64,
         per_folder.join(" "),
     );
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
     if let Some(reader) = reader {
         println!("  the list answered {} times", reader.await.unwrap());
     }

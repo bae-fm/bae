@@ -49,7 +49,7 @@ impl AppServices {
         &self,
         picture: TiledPicture,
     ) -> Result<Pyramid, bae_library::LibraryError> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         match picture {
             TiledPicture::Gallery { release_id, source } => {
                 manager.gallery_tiles(&release_id, &source).await
@@ -71,7 +71,7 @@ impl AppServices {
         x: u32,
         y: u32,
     ) -> Result<Vec<u8>, bae_library::LibraryError> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         match picture {
             TiledPicture::Gallery { release_id, source } => {
                 manager.gallery_tile(&release_id, &source, level, x, y).await

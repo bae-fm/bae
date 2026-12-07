@@ -333,7 +333,7 @@ async fn a_scan_leaves_the_open_candidate_pane_alone() {
         reader.abort();
         assert!(reader.await.unwrap_err().is_cancelled());
     }
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -428,7 +428,7 @@ async fn a_scan_leaves_the_open_cover_gallery_alone() {
 
     gallery_reader.abort();
     assert!(gallery_reader.await.unwrap_err().is_cancelled());
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }
 
 /// The pane's head and the parts of its draft are reads of their own: a write
@@ -511,5 +511,5 @@ async fn a_write_marks_only_the_pane_read_whose_rows_it_changes() {
         .await
         .unwrap();
     assert!(draft.is_marked_for_rerun(), "an edit of the draft is what the draft reads");
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }

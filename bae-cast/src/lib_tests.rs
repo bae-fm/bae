@@ -887,11 +887,12 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
             },
         ))
         .expect("import the release that is cast");
-    let services = runtime
-        .block_on(bae_app::test_services::start_services(&library))
+    let open = runtime
+        .block_on(bae_library::test_libraries::start_services(&library))
         .expect("the test library's services start");
+    let services = AppServices::new(open.clone());
     let controller = CastController::start_serving_on(
-        services.library().clone(),
+        open,
         runtime.handle().clone(),
         RendererDiscovery::reported(),
         ServingNetwork::Loopback,

@@ -197,7 +197,7 @@ async fn inspected_export_until(
 async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
-    let manager = &services.library.manager();
+    let manager = services.library.manager();
     manager.set_outputs_paused(true).await.unwrap();
     manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
@@ -260,7 +260,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     use bae_views::storage_inspector::StorageInspectorTransfer;
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
-    let manager = &services.library.manager();
+    let manager = services.library.manager();
     manager.set_outputs_paused(true).await.unwrap();
     manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
@@ -305,7 +305,7 @@ async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_clo
         .expect("the download counts subscription delivers")
         .expect("the download counts resolve");
 
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 
     let ended =
         tokio::time::timeout(HANG_GUARD, values.next()).await.expect("the subscription ends");
@@ -327,7 +327,7 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
         .expect("the album head delivers")
         .expect("the album head resolves");
 
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 
     // Values sent before the close may still be waiting to be read.
     loop {

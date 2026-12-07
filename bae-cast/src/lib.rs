@@ -198,6 +198,8 @@ pub struct CastController {
     /// nothing keeps it alive.
     tasks: Mutex<Vec<ReportedTask>>,
     services: AppServices,
+    /// The open library the session server serves its receivers from.
+    library: OpenLibrary,
     /// Where the picker's devices come from: bae's own browsing, or in tests
     /// the services a test reports. The picker reads
     /// them from the library's `cast_receiver` table, which the device list
@@ -295,7 +297,8 @@ impl CastController {
         let controller = Arc::new(Self {
             runtime: runtime.clone(),
             tasks: Mutex::new(Vec::new()),
-            services: AppServices::new(library),
+            services: AppServices::new(library.clone()),
+            library,
             discovery: Mutex::new(discovery),
             browsing_asked: Mutex::new(HashSet::new()),
             browsing_decision: tokio::sync::Mutex::new(()),
@@ -719,7 +722,7 @@ impl CastController {
         // and the next cast starts another in its place.
         let services = self.services.clone();
         let server = EphemeralServer::start(
-            self.services.library().clone(),
+            self.library.clone(),
             self.serving,
             &self.diagnostics,
             move || services.playback_stop_remote(),

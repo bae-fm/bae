@@ -663,6 +663,27 @@ task_types = [
 # and starts the services that run while a library is open: its tables, views
 # and cast picker, playback, and on desktop the import service.
 "bae-library/src/assembly.rs" = ["open_library_manager", "start_library_services"]
+# The open library's constructor builds it from the parts the composition root
+# started, and its getters hand each interface the composition root starts the
+# parts of the library it composes.
+"bae-library/src/open_library.rs" = [
+    "OpenLibrary::new",
+    "OpenLibrary::manager",
+    "OpenLibrary::store",
+    "OpenLibrary::records",
+    "OpenLibrary::profiles",
+    "OpenLibrary::membership",
+    "OpenLibrary::sync_status",
+    "OpenLibrary::views",
+    "OpenLibrary::playback",
+    "OpenLibrary::cast_picker",
+    "OpenLibrary::import",
+    "OpenLibrary::identification",
+    "OpenLibrary::catalogs",
+    "OpenLibrary::tiles",
+    "OpenLibrary::providers",
+    "OpenLibrary::remote_images",
+]
 "bae-library/src/opening.rs" = [
     "bootstrap",
     "bootstrap_prepared",
@@ -853,7 +874,6 @@ task_types = [
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
 "bae-app/src/app_services.rs" = ["AppServices::new"]
-"bae-library/src/open_library.rs" = ["OpenLibrary::new"]
 "bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",
     "StreamingEncoder::seekable",

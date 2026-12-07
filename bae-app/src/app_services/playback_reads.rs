@@ -15,7 +15,7 @@ impl AppServices {
     pub fn subscribe_playback_values(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::NowPlayingValues> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_now_playing())
     }
 
@@ -24,7 +24,7 @@ impl AppServices {
     pub fn subscribe_media_control(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::MediaControlPlayback> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_media_control())
     }
 
@@ -33,14 +33,14 @@ impl AppServices {
     pub fn subscribe_preview(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PreviewState> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_preview())
     }
 
     /// The person dismissed the failure notice: clear the failure that the
     /// `playback_now` row holds.
     pub async fn dismiss_playback_failure(&self) -> Result<(), bae_store::DbError> {
-        bae_playback::tables::dismiss_playback_failure(&self.library.store()).await
+        bae_playback::tables::dismiss_playback_failure(self.library.store()).await
     }
 
     /// The parts of the playing track whose bytes this device holds, as
@@ -56,7 +56,7 @@ impl AppServices {
     pub fn subscribe_playback_timeline(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PlaybackTimeline> {
-        let manager = &self.library.manager();
+        let manager = self.library.manager();
         manager.values_until_closed(manager.subscribe_playback_timeline())
     }
 

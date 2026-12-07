@@ -104,7 +104,7 @@ async fn the_import_pane_first_selection() {
         report(&metric, started.elapsed(), &work.take());
     }
 
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }
 
 /// Read `query` until it returns a value for `key`.

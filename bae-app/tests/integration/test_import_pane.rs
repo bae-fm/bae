@@ -59,5 +59,5 @@ async fn an_import_moves_the_open_pane_to_the_release() {
         Some(bae_import::CandidateImportStatus::Complete { release: release.clone() })
     );
     assert_eq!(imported.live.actions, vec![CandidateAction::RevealFolder]);
-    services.library().close().await.unwrap();
+    services.close_for_test().await.unwrap();
 }

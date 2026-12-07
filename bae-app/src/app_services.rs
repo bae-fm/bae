@@ -81,9 +81,11 @@ impl AppServices {
         AppServices { library }
     }
 
-    /// The open library these calls go to.
-    pub fn library(&self) -> &bae_library::OpenLibrary {
-        &self.library
+    /// Close the library these calls go to, as the composition root closes
+    /// it, for a test that holds only this service.
+    #[cfg(any(test, feature = "test-utils"))]
+    pub async fn close_for_test(&self) -> Result<(), bae_library::LibraryError> {
+        self.library.close().await
     }
 
     /// Report a bug found in work on these services that has no caller to
@@ -387,7 +389,7 @@ impl AppServices {
         &self,
         track_id: &str,
     ) -> Result<Option<bae_records::ResolvedTrackAudio>, bae_library::LibraryError> {
-        match bae_records::ResolvedTrackAudio::resolve(&self.library.records(), track_id).await {
+        match bae_records::ResolvedTrackAudio::resolve(self.library.records(), track_id).await {
             Ok(audio) => Ok(Some(audio)),
             Err(bae_records::TrackAudioError::TrackNotFound(_)) => Ok(None),
             Err(error) => Err(error.into()),
