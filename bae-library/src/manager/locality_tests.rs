@@ -30,6 +30,7 @@ const FOLDER: &str = crate::test_libraries::TEST_RELEASE_FOLDER;
 async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, uploaded: bool) {
     devices.pause().await;
     let manager = devices.a().manager();
+    let transfers = devices.a().transfers();
     manager.store.set_uploads_paused(true).await.unwrap();
     let original = TestFolder::new();
     let destination = TestFolder::new();
@@ -45,7 +46,7 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
     .await;
     store_test_cover(manager, &release.id, b"cover").await;
     let cover = cover_file(manager, &release.id).await.id();
-    manager.upload_release(&release.id).await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
     let files = release_files(manager, &release.id).await;
     assert_eq!(files.len(), 2);
     assert_eq!(moving_file_count(manager, &release.id).await, 2);
@@ -71,16 +72,16 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
         devices.pause().await;
         manager.store.unlock_store_key().await.unwrap();
         move_to_this_device_and_wait(
-            manager,
+            &manager.transfers,
             std::slice::from_ref(&release.id),
             destination.path(),
         )
         .await
         .unwrap();
     } else {
-        manager.cancel_release_transition(&release.id).await.unwrap();
+        transfers.cancel_release_transition(&release.id).await.unwrap();
         // Retrying the command cannot undo the local state.
-        manager.cancel_release_transition(&release.id).await.unwrap();
+        transfers.cancel_release_transition(&release.id).await.unwrap();
     }
 
     // Cancelling the move leaves every file on this device only, as it was;
@@ -181,7 +182,7 @@ fn the_live_release_names_the_device_its_audio_is_on_until_it_moves_to_the_cloud
             ReleasePlayability::OnOtherDevice(OtherDevice::Active { name: "Device A".to_string() })
         );
 
-        devices.a().manager().upload_release(&release.id).await.unwrap();
+        devices.a().transfers().upload_release(&release.id).await.unwrap();
         devices.converge_rows(library_rows::release_files_placed).await;
         next_playability(&mut live, |playability| *playability == ReleasePlayability::Playable)
             .await;
@@ -210,7 +211,7 @@ fn the_album_grid_follows_its_primary_releases_playability() {
         assert!(!local.rows[0].0.primary_release_unplayable);
         assert!(remote.rows[0].0.primary_release_unplayable);
 
-        devices.a().manager().upload_release(&release.id).await.unwrap();
+        devices.a().transfers().upload_release(&release.id).await.unwrap();
         devices.converge_rows(library_rows::release_files_placed).await;
         let uploaded =
             tokio::time::timeout(bae_util::test_channels::HANG_GUARD, live.next_inline())
@@ -242,7 +243,7 @@ fn pin_is_offered_only_for_a_release_in_the_cloud() {
             (vec![ReleaseStorageAction::Upload], None)
         );
 
-        devices.a().manager().upload_release(&release.id).await.unwrap();
+        devices.a().transfers().upload_release(&release.id).await.unwrap();
         devices
             .settle("the release in the cloud", async |_, database| {
                 matches!(
@@ -342,6 +343,7 @@ async fn namespace_bytes(
 async fn unpinning_a_release_removes_its_audio_from_this_device_and_leaves_its_cover_cached() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -354,8 +356,8 @@ async fn unpinning_a_release_removes_its_audio_from_this_device_and_leaves_its_c
     store_test_cover(manager, &release.id, b"cover-bytes").await;
     finish_bound_uploads(manager).await;
 
-    manager.upload_release(&release.id).await.unwrap();
-    let uploaded = manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
+    let uploaded = transfers.drain_uploads_expecting_work().await.unwrap();
     assert_eq!(
         uploaded, 2,
         "the release's file and its cover's original upload; the cover's copies are stored already"
@@ -372,7 +374,7 @@ async fn unpinning_a_release_removes_its_audio_from_this_device_and_leaves_its_c
     let covers_before = namespace_bytes(manager, bae_records::synced::COVER_BROWSE_NAMESPACE).await;
     assert_eq!(covers_before.pinned, 0, "a cover is never pinned");
 
-    manager.unpin_releases(std::slice::from_ref(&release.id)).await.unwrap();
+    transfers.unpin_releases(std::slice::from_ref(&release.id)).await.unwrap();
 
     assert!(
         !file_pinned(manager, bae_records::synced::RELEASE_FILES_NAMESPACE, &file_id).await,
@@ -390,6 +392,7 @@ async fn unpinning_a_release_removes_its_audio_from_this_device_and_leaves_its_c
 async fn a_pinned_release_over_the_budget_leaves_room_to_cache_a_played_track() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let pinned_bytes = vec![7_u8; 4096];
     let played_bytes = vec![9_u8; 512];
@@ -410,9 +413,9 @@ async fn a_pinned_release_over_the_budget_leaves_room_to_cache_a_played_track() 
     )
     .await;
     for release in [&big, &played] {
-        manager.upload_release(&release.id).await.unwrap();
+        transfers.upload_release(&release.id).await.unwrap();
     }
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let played_file = release_files(manager, &played.id).await.remove(0);
     manager.evict_file_for_test(played_file.file).await.unwrap();
 
@@ -444,6 +447,7 @@ async fn a_pinned_release_over_the_budget_leaves_room_to_cache_a_played_track() 
 async fn unpinning_a_selection_releases_every_pin() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let mut pinned = Vec::new();
     for name in ["a", "b"] {
@@ -455,8 +459,8 @@ async fn unpinning_a_selection_releases_every_pin() {
             &[("track.flac", name.as_bytes())],
         )
         .await;
-        manager.upload_release(&release.id).await.unwrap();
-        manager.drain_uploads_expecting_work().await.unwrap();
+        transfers.upload_release(&release.id).await.unwrap();
+        transfers.drain_uploads_expecting_work().await.unwrap();
         pin_directly(manager, &release.id).await;
         let file = release_files(manager, &release.id).await.remove(0);
         assert!(file_pinned(manager, bae_records::synced::RELEASE_FILES_NAMESPACE, &file.id).await);
@@ -464,7 +468,7 @@ async fn unpinning_a_selection_releases_every_pin() {
     }
 
     let ids: Vec<String> = pinned.iter().map(|(release, _)| release.clone()).collect();
-    manager.unpin_releases(&ids).await.unwrap();
+    transfers.unpin_releases(&ids).await.unwrap();
 
     for (release, file) in &pinned {
         assert!(
@@ -480,6 +484,7 @@ async fn unpinning_a_selection_releases_every_pin() {
 async fn unpinning_a_local_release_leaves_its_files_here() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release = insert_local_release_with_files(
         manager,
         &temp_dir,
@@ -489,7 +494,7 @@ async fn unpinning_a_local_release_leaves_its_files_here() {
     )
     .await;
 
-    manager.unpin_releases(std::slice::from_ref(&release.id)).await.unwrap();
+    transfers.unpin_releases(std::slice::from_ref(&release.id)).await.unwrap();
 
     let file = release_files(manager, &release.id).await.remove(0);
     assert!(!file.stored);
@@ -506,6 +511,7 @@ async fn unpinning_a_local_release_leaves_its_files_here() {
 async fn the_write_that_switches_a_releases_files_ends_its_entry() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -515,8 +521,8 @@ async fn the_write_that_switches_a_releases_files_ends_its_entry() {
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    manager.upload_release(&release.id).await.unwrap();
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let files = release_files(manager, &release.id).await;
     assert!(files.iter().all(|file| file.stored));
 
@@ -553,7 +559,7 @@ async fn the_write_that_switches_a_releases_files_ends_its_entry() {
     );
 
     let folder = temp_dir.create_folder("local");
-    move_to_this_device_and_wait(manager, std::slice::from_ref(&release.id), &folder)
+    move_to_this_device_and_wait(&manager.transfers, std::slice::from_ref(&release.id), &folder)
         .await
         .unwrap();
     assert!(
@@ -569,6 +575,7 @@ async fn the_write_that_switches_a_releases_files_ends_its_entry() {
 async fn the_write_that_queues_a_moves_files_is_the_move() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -578,11 +585,11 @@ async fn the_write_that_queues_a_moves_files_is_the_move() {
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    manager.upload_release(&release.id).await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
     assert_eq!(moving_file_count(manager, &release.id).await, 1);
 
     let empty = insert_release_without_files(&test).await;
-    let refused = manager.upload_release(&empty).await;
+    let refused = transfers.upload_release(&empty).await;
     assert!(refused.is_err(), "a release with no files has none to queue");
 }
 
@@ -605,6 +612,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
 
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release_id = uploaded_release_with_files(
         manager,
@@ -641,9 +649,9 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
         resumed,
     )
     .await;
-    let mut transfers = manager.watch_download_transfers();
+    let mut watch = transfers.watch_download_transfers();
     let folder = temp_dir.create_folder("local");
-    manager.move_releases_to_this_device(vec![release_id.clone()], &folder).await.unwrap();
+    transfers.move_releases_to_this_device(vec![release_id.clone()], &folder).await.unwrap();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, observed)
         .await
         .expect("the move reached the second file")
@@ -661,7 +669,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
 
     let listed = tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,
-        transfers.until(|transfers| {
+        watch.until(|transfers| {
             matches!(
                 transfers.get(&release_id),
                 Some(bae_transfers::DownloadTransfer::MoveToThisDevice(progress))
@@ -684,7 +692,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
     resume.send(()).unwrap();
     tokio::time::timeout(
         bae_util::test_channels::HANG_GUARD,
-        transfers.until(|transfers| transfers.is_empty()),
+        watch.until(|transfers| transfers.is_empty()),
     )
     .await
     .expect("a release whose files switched is listed no more")
@@ -698,7 +706,7 @@ async fn a_release_moved_to_this_device_lists_its_bytes_while_its_copies_downloa
 async fn cancelling_a_release_nothing_runs_for_is_no_error() {
     let (test, _temp_dir) = setup_test_manager().await;
     // Nothing in progress for an unknown release → no-op, no error.
-    test.library.manager().cancel_release_transition(REL_NONE).await.unwrap();
+    test.library.transfers().cancel_release_transition(REL_NONE).await.unwrap();
 }
 
 /// Cancelling a move-to-this-device while its copies download stops it: no copy is
@@ -707,6 +715,7 @@ async fn cancelling_a_release_nothing_runs_for_is_no_error() {
 async fn cancelling_a_move_to_this_device_leaves_the_release_in_the_cloud() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release_id = uploaded_release(manager, &temp_dir, "r1", "Album One", false).await;
     let file = release_files(manager, &release_id).await.remove(0);
@@ -730,16 +739,16 @@ async fn cancelling_a_move_to_this_device_leaves_the_release_in_the_cloud() {
     .await;
 
     let dest = temp_dir.create_folder("out");
-    manager.move_releases_to_this_device(vec![release_id.clone()], &dest).await.unwrap();
+    transfers.move_releases_to_this_device(vec![release_id.clone()], &dest).await.unwrap();
     observed.await.unwrap();
-    manager.cancel_release_transition(&release_id).await.unwrap();
+    transfers.cancel_release_transition(&release_id).await.unwrap();
     // The aborted download dropped the held read with it.
     drop(resume);
 
     assert!(download_queue_now(manager).await.rows.is_empty(), "the cancel took the entry out");
     // Coven removes what a dropped call made in the next write.
-    manager.set_downloads_paused(true).await.unwrap();
-    manager.set_downloads_paused(false).await.unwrap();
+    transfers.set_downloads_paused(true).await.unwrap();
+    transfers.set_downloads_paused(false).await.unwrap();
     assert!(
         release_files(manager, &release_id).await.iter().all(|file| file.stored),
         "cancellation leaves every file in the cloud"
@@ -756,10 +765,11 @@ const REL_NONE: &str = "cdb5eed8-db50-45f6-814a-dc623215ae04"; // was "rel-none"
 async fn making_a_release_local_replaces_its_failed_pin() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
     test.storage.set_online(false);
-    manager.enqueue_pins(vec![release_id.clone()]).await.unwrap();
-    download_queue_until(manager, |queue| {
+    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
+    download_queue_until(&manager.transfers, |queue| {
         matches!(
             queue.rows.first().map(|row| &row.op.state),
             Some(bae_transfers::DownloadPhase::Failed { .. })
@@ -769,7 +779,7 @@ async fn making_a_release_local_replaces_its_failed_pin() {
     test.storage.set_online(true);
 
     let folder = temp_dir.create_folder("local");
-    move_to_this_device_and_wait(manager, std::slice::from_ref(&release_id), &folder)
+    move_to_this_device_and_wait(&manager.transfers, std::slice::from_ref(&release_id), &folder)
         .await
         .unwrap();
 
@@ -786,11 +796,15 @@ async fn making_a_release_local_replaces_its_failed_pin() {
 async fn a_move_to_this_device_passes_over_a_release_already_queued() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
-    manager.set_downloads_paused(true).await.unwrap();
-    manager.enqueue_pins(vec![release_id.clone()]).await.unwrap();
+    transfers.set_downloads_paused(true).await.unwrap();
+    transfers.enqueue_pins(vec![release_id.clone()]).await.unwrap();
 
-    manager.move_releases_to_this_device(vec![release_id.clone()], temp_dir.path()).await.unwrap();
+    transfers
+        .move_releases_to_this_device(vec![release_id.clone()], temp_dir.path())
+        .await
+        .unwrap();
 
     let rows = download_queue_now(manager).await.rows;
     assert_eq!(rows.len(), 1);
@@ -814,9 +828,13 @@ async fn a_move_to_this_device_of_a_local_release_fails_with_covens_refusal() {
     .await;
     let folder = temp_dir.create_folder("local");
 
-    let error = move_to_this_device_and_wait(manager, std::slice::from_ref(&release.id), &folder)
-        .await
-        .expect_err("coven refuses a file not in the cloud");
+    let error = move_to_this_device_and_wait(
+        &manager.transfers,
+        std::slice::from_ref(&release.id),
+        &folder,
+    )
+    .await
+    .expect_err("coven refuses a file not in the cloud");
 
     assert!(error.contains("is not in the cloud"), "coven's refusal says why: {error}");
     let file = release_files(manager, &release.id).await.remove(0);

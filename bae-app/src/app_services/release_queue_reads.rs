@@ -5,8 +5,6 @@
 //! travels apart, keyed by release.
 
 use super::*;
-#[cfg(desktop)]
-use bae_library::LibraryError;
 
 impl AppServices {
     /// The reads of the download queue, in the order queued.
@@ -16,7 +14,7 @@ impl AppServices {
             |services, window| services.subscribe_download_window(window),
             |services, key| services.subscribe_download_position(key),
             |services, position| async move {
-                services.library.manager().download_key_at(position).await
+                services.library.transfers().download_key_at(position).await
             },
         )
     }
@@ -32,7 +30,7 @@ impl AppServices {
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
             self.library.manager(),
-            self.library.manager().subscribe_download_window(window),
+            self.library.transfers().subscribe_download_window(window),
             |read| bae_views::ListWindowValue::of(read, bae_views::ListRows::Downloads),
         )
     }
@@ -43,7 +41,7 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         super::list_reads::list_rows(
             self.library.manager(),
-            self.library.manager().subscribe_download_row_count(),
+            self.library.transfers().subscribe_download_row_count(),
         )
     }
 
@@ -54,7 +52,7 @@ impl AppServices {
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
             self.library.manager(),
-            self.library.manager().subscribe_download_position(key),
+            self.library.transfers().subscribe_download_position(key),
         )
     }
 
@@ -64,8 +62,9 @@ impl AppServices {
     pub fn subscribe_download_counts(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_transfers::ReleaseQueueCounts> {
-        let manager = self.library.manager();
-        manager.values_until_closed(manager.subscribe_download_counts())
+        self.library
+            .manager()
+            .values_until_closed(self.library.transfers().subscribe_download_counts())
     }
 
     /// How far each downloading release has come (a pin's bytes, or a
@@ -73,20 +72,22 @@ impl AppServices {
     pub fn watch_download_transfers(
         &self,
     ) -> bae_transfers::ReleaseTransfersWatch<bae_transfers::DownloadTransfer> {
-        self.library.manager().watch_download_transfers()
+        self.library.transfers().watch_download_transfers()
     }
 
     /// Read the export queue now: each entry with its release, and the active
     /// entry with the percent it has reached. The automation surface shows it
     /// as the export status.
     #[cfg(desktop)]
-    pub async fn output_snapshot(&self) -> Result<bae_transfers::OutputSnapshot, LibraryError> {
-        self.library.manager().output_snapshot().await
+    pub async fn output_snapshot(
+        &self,
+    ) -> Result<bae_transfers::OutputSnapshot, bae_transfers::TransferError> {
+        self.library.transfers().output_snapshot().await
     }
 
     /// The percent each exporting release has reached, sent as it moves.
     #[cfg(desktop)]
     pub fn watch_output_transfers(&self) -> bae_transfers::ReleaseTransfersWatch<u8> {
-        self.library.manager().watch_output_transfers()
+        self.library.transfers().watch_output_transfers()
     }
 }

@@ -382,7 +382,11 @@ async fn test_cue_flac_export_single_track() {
 
     // Export track 2 (index 1) as FLAC
     let export_path = temp_root.path().join("exported_track2.flac");
-    library.manager().save_track(&tracks[1].id, &export_path, "flac").await.expect("export track");
+    library
+        .transfers()
+        .save_track(&tracks[1].id, &export_path, "flac")
+        .await
+        .expect("export track");
 
     // Decode the exported file and check its duration
     let exported_data = temp_root.read(&export_path);
@@ -437,9 +441,9 @@ async fn test_cue_flac_gapless_track_boundary() {
 
     // Export track 1 and track 2 through the real export path, then decode each.
     let t1_path = temp_root.path().join("t1.flac");
-    library.manager().save_track(&tracks[0].id, &t1_path, "flac").await.expect("export track 1");
+    library.transfers().save_track(&tracks[0].id, &t1_path, "flac").await.expect("export track 1");
     let t2_path = temp_root.path().join("t2.flac");
-    library.manager().save_track(&tracks[1].id, &t2_path, "flac").await.expect("export track 2");
+    library.transfers().save_track(&tracks[1].id, &t2_path, "flac").await.expect("export track 2");
     let t1 = decode_audio(
         bae_audio::test_samples::filled_sparse_buffer(&temp_root.read(&t1_path)),
         None,

@@ -54,19 +54,19 @@ pub enum BridgeUploadReleasesOutcome {
 }
 
 mirror_struct! {
-    BridgeUploadReceipt = bae_library::UploadReceipt,
+    BridgeUploadReceipt = bae_transfers::UploadReceipt,
     from_core: fn,
     fields: { release_ids },
 }
 
 mirror_struct! {
-    BridgeUploadBatchFailure = bae_library::UploadBatchFailure,
+    BridgeUploadBatchFailure = bae_transfers::UploadBatchFailure,
     from_core: fn,
     fields: { release_ids, error: (BridgeError) },
 }
 
 mirror_enum! {
-    BridgeUploadReleasesOutcome = bae_library::UploadReleasesOutcome,
+    BridgeUploadReleasesOutcome = bae_transfers::UploadReleasesOutcome,
     from_core: pub(crate) fn,
     variants: {
         Complete { receipt: (BridgeUploadReceipt) },

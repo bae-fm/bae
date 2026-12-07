@@ -182,8 +182,7 @@ async fn import_multi_disc_cue_ape(
 
     let mut progress_rx = import_handle.subscribe_import(import_id);
     let (release_id, _) =
-        wait_for_multi_disc_cue_ape_import_ready(library.manager(), destination, &mut progress_rx)
-            .await;
+        wait_for_multi_disc_cue_ape_import_ready(&library, destination, &mut progress_rx).await;
     (library, temp_root, release_id)
 }
 
@@ -248,7 +247,7 @@ async fn assert_multi_disc_cue_ape_per_disc_mapping(destination: ImportDestinati
 }
 
 async fn wait_for_multi_disc_cue_ape_import_ready(
-    library_manager: &LibraryManager,
+    library: &bae_library::test_libraries::TestLibrary,
     destination: ImportDestination,
     progress_rx: &mut bae_import::ImportProgressFeed,
 ) -> (String, String) {
@@ -256,11 +255,13 @@ async fn wait_for_multi_disc_cue_ape_import_ready(
         ImportDestination::ThisDevice => wait_for_import_complete(progress_rx).await,
         ImportDestination::Cloud => {
             let (release_id, album_id) = wait_for_import_complete(progress_rx).await;
-            library_manager
+            library
+                .transfers()
                 .drain_uploads_expecting_work()
                 .await
                 .expect("upload every imported file");
-            let files = library_manager
+            let files = library
+                .manager()
                 .get_files_for_release(&release_id)
                 .await
                 .expect("get release files");

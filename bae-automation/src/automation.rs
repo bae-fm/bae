@@ -337,11 +337,11 @@ impl Automation {
                 let outcome =
                     self.services.upload_releases(std::slice::from_ref(&release_id)).await?;
                 match outcome {
-                    bae_library::UploadReleasesOutcome::Complete { .. } => {}
-                    bae_library::UploadReleasesOutcome::Partial { receipt: None, failure } => {
+                    bae_transfers::UploadReleasesOutcome::Complete { .. } => {}
+                    bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } => {
                         return Err(failure.error.into())
                     }
-                    bae_library::UploadReleasesOutcome::Partial { receipt: Some(_), .. } => {
+                    bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(_), .. } => {
                         unreachable!("one release cannot be both admitted and refused")
                     }
                 }

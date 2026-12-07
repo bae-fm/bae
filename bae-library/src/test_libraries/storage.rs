@@ -108,10 +108,10 @@ pub async fn remove_uploaded_file(
 /// Wait until the download queue's live read holds what `done` looks for,
 /// and return that queue.
 pub async fn download_queue_until(
-    manager: &LibraryManager,
+    transfers: &bae_transfers::Transfers,
     done: impl Fn(&bae_transfers::DownloadSnapshot) -> bool,
 ) -> bae_transfers::DownloadSnapshot {
-    let mut values = manager.subscribe_download_snapshot();
+    let mut values = transfers.subscribe_download_snapshot();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let queue = values.next_inline().await.expect("the query stays open").unwrap();
@@ -128,15 +128,15 @@ pub async fn download_queue_until(
 /// until the download queue has run them: `Ok` when it holds none waiting or
 /// running and none failed, else the first failure's error.
 pub async fn move_to_this_device_and_wait(
-    manager: &LibraryManager,
+    transfers: &bae_transfers::Transfers,
     release_ids: &[String],
     folder: &std::path::Path,
 ) -> Result<(), String> {
-    manager
+    transfers
         .move_releases_to_this_device(release_ids.to_vec(), folder)
         .await
         .map_err(|e| e.to_string())?;
-    let queue = download_queue_until(manager, |queue| {
+    let queue = download_queue_until(transfers, |queue| {
         queue
             .rows
             .iter()

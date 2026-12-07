@@ -337,7 +337,7 @@ fn storage_selection_of(
 ) -> Option<crate::HeldStorageSelection> {
     // Every row holds the same aggregates over all of them.
     let first = found.first()?;
-    let actions = crate::DbStorageActionFlags {
+    let actions = bae_transfers::DbStorageActionFlags {
         upload: first.every_can_upload,
         pin: first.every_can_pin,
         unpin: first.every_can_unpin,

@@ -72,7 +72,6 @@ impl From<LibraryError> for AutomationError {
             error @ (LibraryError::ReleaseMissing { .. }
             | LibraryError::AlbumMissing { .. }
             | LibraryError::FileMissing { .. }) => Self::NotFound(error.to_string()),
-            LibraryError::Export(e) | LibraryError::Save(e) => Self::Unavailable(e),
             // A rejected metadata edit is the caller's bad input, not an import
             // failure — MCP sees it as `validation`, the kind it can act on.
             LibraryError::Edit(e) => Self::Validation(e.to_string()),
@@ -82,9 +81,7 @@ impl From<LibraryError> for AutomationError {
             error @ LibraryError::Tiles(_) => Self::Unavailable(error.to_string()),
             error @ LibraryError::Closed(_) => Self::Unavailable(error.to_string()),
             error @ LibraryError::FileRead { .. } => Self::Unavailable(error.to_string()),
-            error @ LibraryError::MoveToThisDevice(_) => Self::Unavailable(error.to_string()),
             error @ (LibraryError::Cleanup { .. }
-            | LibraryError::StorageMove(_)
             | LibraryError::SetupDismiss(_)
             | LibraryError::AdminChangeDismiss(_)
             | LibraryError::RefusedInviteDismiss(_)
@@ -110,7 +107,32 @@ impl From<LibraryError> for AutomationError {
             error @ LibraryError::InviteJoining(_) => Self::Unavailable(error.to_string()),
             LibraryError::RetryBlockedOperation(e) => Self::Unavailable(e.to_string()),
             LibraryError::Validation(e) => Self::Validation(e),
-            error @ (LibraryError::FilenamePattern(_) | LibraryError::FolderPattern(_)) => {
+        }
+    }
+}
+
+impl From<bae_transfers::TransferError> for AutomationError {
+    fn from(value: bae_transfers::TransferError) -> Self {
+        use bae_transfers::TransferError as E;
+        match value {
+            E::Database(e) => Self::Database(e.to_string()),
+            E::Io(e) => Self::Unavailable(e.to_string()),
+            error @ E::ReleaseMissing { .. } => Self::NotFound(error.to_string()),
+            E::Export(e) | E::Save(e) => Self::Unavailable(e),
+            E::TrackMapping(e) => Self::Import(e),
+            E::Storage(e) => Self::Unavailable(e),
+            error @ (E::Closed(_) | E::FileRead { .. } | E::MoveToThisDevice(_)) => {
+                Self::Unavailable(error.to_string())
+            }
+            error @ E::StorageMove(_) => {
+                bae_diagnostics::UiError::diagnostic(error.category(), error).into()
+            }
+            E::Internal(e) => Self::Internal(e),
+            error @ (E::Panicked(_) | E::Unfinished(_)) => Self::Internal(error.to_string()),
+            E::Preferences(e) => Self::Internal(e.to_string()),
+            E::Sync(e) => Self::Unavailable(e.to_string()),
+            E::Validation(e) => Self::Validation(e),
+            error @ (E::FilenamePattern(_) | E::FolderPattern(_)) => {
                 Self::Validation(error.to_string())
             }
         }

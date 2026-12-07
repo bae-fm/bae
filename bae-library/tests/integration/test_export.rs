@@ -70,8 +70,8 @@ async fn import_then_strand_in_cloud(f: &ExportFixture, album_dir: &Path) -> (St
     assert_eq!(files.len(), 1);
     let original_bytes = f.temp.read(album_dir.join(&files[0].original_filename));
 
-    f.library.manager().upload_release(&release_id).await.unwrap();
-    let uploaded = f.library.manager().drain_uploads_expecting_work().await.unwrap();
+    f.library.transfers().upload_release(&release_id).await.unwrap();
+    let uploaded = f.library.transfers().drain_uploads_expecting_work().await.unwrap();
     assert_eq!(uploaded, files.len(), "each release file uploaded");
 
     for file in files {
@@ -114,7 +114,7 @@ async fn export_track_from_cloud_only_release() {
 
     let out = f.temp.path().join("exported.flac");
     f.library
-        .manager()
+        .transfers()
         .save_track(&tracks[0].id, &out, "flac")
         .await
         .expect("cloud-only track must save");
@@ -187,7 +187,7 @@ async fn a_lossless_format_writes_the_depth_of_the_track_it_saves() {
             for (index, track) in tracks.iter().enumerate() {
                 let out = f.temp.path().join(format!("{preset}-{index}.flac"));
                 f.library
-                    .manager()
+                    .transfers()
                     .save_track(&track.id, &out, &preset)
                     .await
                     .expect("the track saves");
@@ -222,7 +222,7 @@ async fn a_release_save_writes_the_cover_file_only_when_asked() {
         async move {
             f.temp.create_folder(&target);
             f.library
-                .manager()
+                .transfers()
                 .export_release(
                     release_id,
                     &target,
@@ -267,6 +267,7 @@ async fn a_saved_track_carries_replaygain_tags_only_when_asked() {
     let release_id = import_unknown_local(&f, &album_dir).await;
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
     let manager = f.library.manager();
+    let transfers = f.library.transfers();
     let gain_of = |path: &Path| {
         let file = lofty::read_from(&mut f.temp.open(path)).unwrap();
         let tag = file.primary_tag().expect("the saved file is tagged");
@@ -278,14 +279,14 @@ async fn a_saved_track_carries_replaygain_tags_only_when_asked() {
     };
 
     let with_tags = f.temp.path().join("with.flac");
-    manager.save_track(&tracks[0].id, &with_tags, "flac").await.unwrap();
+    transfers.save_track(&tracks[0].id, &with_tags, "flac").await.unwrap();
     let (track_gain, track_peak, album_gain) = gain_of(&with_tags);
     assert!(track_gain.expect("a track gain").ends_with(" dB"));
     assert!(track_peak.is_some() && album_gain.is_some());
 
     manager.set_save_loudness_tags(false).await.unwrap();
     let without_tags = f.temp.path().join("without.flac");
-    manager.save_track(&tracks[0].id, &without_tags, "flac").await.unwrap();
+    transfers.save_track(&tracks[0].id, &without_tags, "flac").await.unwrap();
     assert_eq!(gain_of(&without_tags), (None, None, None));
 }
 
@@ -306,7 +307,7 @@ async fn a_track_save_records_its_format_as_last_used() {
     assert_eq!(f.library.manager().save_settings().await.unwrap().last_save_preset.id, "flac");
 
     let out = f.temp.path().join("saved.mp3");
-    f.library.manager().save_track(&tracks[0].id, &out, "mp3").await.expect("track saves");
+    f.library.transfers().save_track(&tracks[0].id, &out, "mp3").await.expect("track saves");
 
     assert_eq!(f.library.manager().save_settings().await.unwrap().last_save_preset.id, "mp3");
 }
@@ -330,7 +331,7 @@ async fn save_cover_image_skips_the_read_when_not_embedding() {
 
     let with_cover = f
         .library
-        .manager()
+        .transfers()
         .save_cover_image(&release_id, true)
         .await
         .expect("cover when embedding");
@@ -338,7 +339,7 @@ async fn save_cover_image_skips_the_read_when_not_embedding() {
 
     let without_cover = f
         .library
-        .manager()
+        .transfers()
         .save_cover_image(&release_id, false)
         .await
         .expect("no cover when not embedding");
@@ -362,7 +363,7 @@ async fn export_release_from_cloud_only_release() {
     let target = f.temp.path().join("export-target");
     f.temp.create_folder(&target);
     f.library
-        .manager()
+        .transfers()
         .export_release(&release_id, &target, OutputKind::Export)
         .await
         .expect("cloud-only release must export");
@@ -411,7 +412,7 @@ async fn two_names_written_as_one_fail_the_export() {
     f.temp.create_folder(&target);
     let error = f
         .library
-        .manager()
+        .transfers()
         .export_release(&release_id, &target, OutputKind::Export)
         .await
         .expect_err("two files written at one path fail the export");
@@ -507,7 +508,7 @@ async fn a_release_save_copies_a_track_already_in_the_format_and_converts_the_re
     let target = f.temp.path().join("export-target");
     f.temp.create_folder(&target);
     f.library
-        .manager()
+        .transfers()
         .export_release(
             &release_id,
             &target,
@@ -557,7 +558,7 @@ async fn a_track_save_copies_a_track_already_in_the_format() {
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
 
     let out = f.temp.path().join("one.flac");
-    f.library.manager().save_track(&tracks[0].id, &out, "flac").await.expect("the track saves");
+    f.library.transfers().save_track(&tracks[0].id, &out, "flac").await.expect("the track saves");
 
     assert!(flac_frames(&f.temp.read(&out)) == flac_frames(&source), "the audio is copied");
 }
@@ -586,6 +587,7 @@ async fn a_wav_track_saves_as_wav_at_its_own_depth_or_16_bits() {
     let release_id = import_unknown_local(&f, &album_dir).await;
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
     let manager = f.library.manager();
+    let transfers = f.library.transfers();
     let wav = |id: &str, bit_depth| SavePreset {
         id: id.to_string(),
         name: id.to_string(),
@@ -595,9 +597,9 @@ async fn a_wav_track_saves_as_wav_at_its_own_depth_or_16_bits() {
     manager.add_save_preset(wav("sixteen", SaveBitDepth::Bits16)).await.unwrap();
 
     let same = f.temp.path().join("same.wav");
-    manager.save_track(&tracks[1].id, &same, "same").await.expect("the track saves");
+    transfers.save_track(&tracks[1].id, &same, "same").await.expect("the track saves");
     let sixteen = f.temp.path().join("sixteen.wav");
-    manager.save_track(&tracks[1].id, &sixteen, "sixteen").await.expect("the track saves");
+    transfers.save_track(&tracks[1].id, &sixteen, "sixteen").await.expect("the track saves");
 
     assert_eq!(saved_bit_depth(&f.temp, &same), 24);
     assert_eq!(saved_bit_depth(&f.temp, &sixteen), 16);
@@ -644,7 +646,7 @@ async fn a_cue_image_saves_one_file_per_track_with_each_gap_before_its_track() {
     let target = f.temp.path().join("export-target");
     f.temp.create_folder(&target);
     f.library
-        .manager()
+        .transfers()
         .export_release(
             &release_id,
             &target,
@@ -711,7 +713,7 @@ async fn a_release_save_of_two_names_one_drive_holds_as_one_fails() {
     f.temp.create_folder(&target);
     let error = f
         .library
-        .manager()
+        .transfers()
         .export_release(
             &release_id,
             &target,
@@ -758,7 +760,8 @@ async fn export_release_missing_file_is_hard_error() {
 
     let target = f.temp.path().join("export-target");
     f.temp.create_folder(&target);
-    let result = f.library.manager().export_release(&release_id, &target, OutputKind::Export).await;
+    let result =
+        f.library.transfers().export_release(&release_id, &target, OutputKind::Export).await;
     assert!(result.is_err(), "missing file must fail the export");
     assert!(
         f.temp.entries(&target).is_empty(),
@@ -790,7 +793,7 @@ async fn peak_sources_open_saving(
     f.temp.create_folder(&target);
 
     f.library
-        .manager()
+        .transfers()
         .export_release(
             release_id,
             &target,
@@ -952,7 +955,7 @@ async fn an_export_with_a_budget_of_one_place_copies_every_file() {
     f.temp.create_folder(&target);
 
     f.library
-        .manager()
+        .transfers()
         .export_release(&release_id, &target, OutputKind::Export)
         .await
         .expect("the export succeeds");

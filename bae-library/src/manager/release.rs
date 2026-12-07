@@ -104,7 +104,7 @@ impl LibraryManager {
     pub async fn get_album_id_for_release(&self, release_id: &str) -> Result<String, LibraryError> {
         let album_id =
             self.records.find_album_id_for_release(release_id).await?.ok_or_else(|| {
-                LibraryError::release_missing(release_id, super::ReleaseWork::Edit)
+                LibraryError::ReleaseMissing { release_id: release_id.to_string() }
             })?;
         Ok(album_id)
     }
@@ -117,7 +117,7 @@ impl LibraryManager {
         // player, following the tracks it holds, moves off a deleted one.
         let deletion =
             self.records.plan_release_deletion(release_id).await?.ok_or_else(|| {
-                LibraryError::release_missing(release_id, super::ReleaseWork::Edit)
+                LibraryError::ReleaseMissing { release_id: release_id.to_string() }
             })?;
         // Deletion is a local transaction. Each coven file of the release goes
         // with its last reference, which takes its upload off the queue.

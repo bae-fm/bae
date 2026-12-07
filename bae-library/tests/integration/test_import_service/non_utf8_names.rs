@@ -243,7 +243,7 @@ async fn a_track_whose_name_is_not_utf8_exports_under_the_name_coven_writes() {
     let target = f.temp.path().join("Export");
     f.temp.create_folder(&target);
     f.library
-        .manager()
+        .transfers()
         .export_release(&release_id, &target, bae_transfers::OutputKind::Export)
         .await
         .expect("the release exports");
@@ -275,7 +275,7 @@ async fn a_track_whose_name_is_not_utf8_uploads() {
     };
 
     assert_eq!(
-        f.library.manager().drain_uploads_expecting_work().await.unwrap(),
+        f.library.transfers().drain_uploads_expecting_work().await.unwrap(),
         1,
         "the release's one track uploads"
     );

@@ -9,13 +9,13 @@
 
 use std::future::Future;
 
-use crate::manager::coven_files::total_bytes;
-use crate::{LibraryError, LibraryManager};
+use super::pin::total_bytes;
+use super::{TransferError, Transfers};
+use crate::DownloadTransferProgress;
+use crate::Finished;
+use crate::RunningOp;
 use bae_diagnostics::{LocalId, TelemetryEvent, Unfinished};
 use bae_records::DbFile;
-use bae_transfers::DownloadTransferProgress;
-use bae_transfers::Finished;
-use bae_transfers::RunningOp;
 use bae_types::release_storage::ReleaseStorageAction;
 use tokio::sync::mpsc;
 use tracing::{debug, error, info};
@@ -29,11 +29,11 @@ type ProgressTx = mpsc::UnboundedSender<TransferProgress>;
 pub enum TransferProgress {
     Progress { progress: DownloadTransferProgress },
     Complete { release_id: String },
-    Failed { release_id: String, error: LibraryError },
+    Failed { release_id: String, error: TransferError },
 }
 
 /// The progress one pin reports, until it says how
-/// it ended, from the library manager that started it.
+/// it ended, from the transfers that started it.
 pub struct TransferProgressFeed(mpsc::UnboundedReceiver<TransferProgress>);
 
 impl TransferProgressFeed {
@@ -43,13 +43,13 @@ impl TransferProgressFeed {
     }
 
     /// A feed over `progress`, for a test that reports a transfer itself.
-    #[cfg(test)]
-    pub(crate) fn of_test_channel(progress: mpsc::UnboundedReceiver<TransferProgress>) -> Self {
+    #[cfg(any(test, feature = "test-utils"))]
+    pub fn of_test_channel(progress: mpsc::UnboundedReceiver<TransferProgress>) -> Self {
         Self(progress)
     }
 }
 
-impl LibraryManager {
+impl Transfers {
     /// Pin a release and compose its progress drain, task completion, and abort
     /// control into the operation the serial queue owns, with the progress the
     /// pin starts from: none of the total it counts down.
@@ -63,25 +63,28 @@ impl LibraryManager {
     pub async fn start_pin_transfer<Drive, DriveFuture>(
         &self,
         release_id: String,
-        entry: bae_transfers::ActiveEntry<bae_transfers::DownloadRequest>,
+        entry: crate::ActiveEntry<crate::DownloadRequest>,
         drive: Drive,
     ) -> Result<
-        (DownloadTransferProgress, RunningOp<impl Future<Output = Result<Finished, LibraryError>>>),
-        LibraryError,
+        (
+            DownloadTransferProgress,
+            RunningOp<impl Future<Output = Result<Finished, TransferError>>>,
+        ),
+        TransferError,
     >
     where
         Drive: FnOnce(TransferProgressFeed) -> DriveFuture,
-        DriveFuture: Future<Output = Result<(), LibraryError>>,
+        DriveFuture: Future<Output = Result<(), TransferError>>,
     {
         let files = self.find_files_to_pin(&release_id).await?;
         let transfer = ReleaseTransfer::new(self.clone(), release_id.clone());
         let plan = transfer.start(files).inspect_err(|error| transfer.fail(error))?;
         let initial = plan.initial.clone();
-        let library_manager = self.clone();
+        let transfers = self.clone();
         let pinned_release_id = release_id.clone();
         let file_count = u32::try_from(plan.files.len()).expect("a release's files fit a u32");
         let (progress, running) = spawn_transfer(transfer, file_count, move |tx| async move {
-            library_manager
+            transfers
                 .pin_release_files_with_progress(&pinned_release_id, &plan, entry, |progress| {
                     send_progress(&tx, TransferProgress::Progress { progress })
                 })
@@ -93,12 +96,13 @@ impl LibraryManager {
                 Ok(Some(finished)) => drained.map(|()| finished),
                 // The transfer failed, which the drain says.
                 Ok(None) => drained.and_then(|()| {
-                    Err(LibraryError::Storage(
+                    Err(TransferError::Storage(
                         "the pin ended without finishing its queue entry".to_string(),
                     ))
                 }),
-                Err(Unfinished::Stopped) => drained
-                    .and_then(|()| Err(LibraryError::Storage("the pin was cancelled".to_string()))),
+                Err(Unfinished::Stopped) => drained.and_then(|()| {
+                    Err(TransferError::Storage("the pin was cancelled".to_string()))
+                }),
                 // A panic in recording how the transfer ended, reported as it
                 // happened.
                 Err(Unfinished::Panicked(bug)) => Err(bug.into()),
@@ -109,7 +113,7 @@ impl LibraryManager {
 }
 
 /// What a pin that passed its preconditions works from.
-pub(crate) struct PinPlan {
+pub struct PinPlan {
     /// The release's files, which the pin keeps together.
     pub(crate) files: Vec<DbFile>,
     /// The progress the pin starts from: none of the bytes of its files.
@@ -126,24 +130,24 @@ pub(crate) struct PinPlan {
 ///
 /// A pin is handed to [`spawn_transfer`], which drives it on its own task and
 /// reports on a progress channel.
-pub(crate) struct ReleaseTransfer {
-    library_manager: LibraryManager,
+pub(super) struct ReleaseTransfer {
+    transfers: Transfers,
     release_id: String,
 }
 
 impl ReleaseTransfer {
-    pub(crate) fn new(library_manager: LibraryManager, release_id: String) -> Self {
-        Self { library_manager, release_id }
+    pub(crate) fn new(transfers: Transfers, release_id: String) -> Self {
+        Self { transfers, release_id }
     }
 
     /// Guard the transfer's preconditions over the release's `files`, `None`
     /// when the library holds no such release; returns the pin they plan.
-    pub(crate) fn start(&self, files: Option<Vec<DbFile>>) -> Result<PinPlan, LibraryError> {
+    pub(crate) fn start(&self, files: Option<Vec<DbFile>>) -> Result<PinPlan, TransferError> {
         let files = files.ok_or_else(|| {
-            LibraryError::release_missing(&self.release_id, crate::manager::ReleaseWork::Transfer)
+            TransferError::release_missing(&self.release_id, super::TransferWork::Transfer)
         })?;
         if files.is_empty() {
-            return Err(LibraryError::Storage("Release has no files".to_string()));
+            return Err(TransferError::Storage("Release has no files".to_string()));
         }
         // coven's `prepare_pin` refuses a file that is not in the cloud.
         let total = total_bytes(&self.release_id, &files)?;
@@ -155,7 +159,7 @@ impl ReleaseTransfer {
             release_id = %self.release_id,
             "release transfer complete"
         );
-        self.library_manager.record_telemetry(TelemetryEvent::StorageTransferCompleted {
+        self.transfers.record_telemetry(TelemetryEvent::StorageTransferCompleted {
             action: ReleaseStorageAction::Pin,
             release_id: LocalId(self.release_id.clone()),
             file_count,
@@ -168,7 +172,7 @@ impl ReleaseTransfer {
             failure = %failure,
             "release transfer failed"
         );
-        self.library_manager.record_telemetry(TelemetryEvent::StorageTransferFailed {
+        self.transfers.record_telemetry(TelemetryEvent::StorageTransferFailed {
             action: ReleaseStorageAction::Pin,
             release_id: LocalId(self.release_id.clone()),
         });
@@ -192,7 +196,7 @@ fn spawn_transfer<Run, Fut, Done>(
 )
 where
     Run: FnOnce(ProgressTx) -> Fut + Send + 'static,
-    Fut: Future<Output = Result<Done, LibraryError>> + Send + 'static,
+    Fut: Future<Output = Result<Done, TransferError>> + Send + 'static,
     Done: Send + 'static,
 {
     let (tx, rx) = mpsc::unbounded_channel();
@@ -200,9 +204,9 @@ where
     // transfer, held by both.
     let transfer = std::sync::Arc::new(transfer);
     let ended_transfer = transfer.clone();
-    let manager = transfer.library_manager.clone();
+    let owner = transfer.transfers.clone();
     let progress = tx.clone();
-    let running = manager.spawn_ending(
+    let running = owner.spawn_ending(
         "pin a release",
         async move {
             info!(
@@ -216,7 +220,7 @@ where
                 &progress,
                 TransferProgress::Complete { release_id: transfer.release_id.clone() },
             );
-            Ok::<_, LibraryError>(done)
+            Ok::<_, TransferError>(done)
         },
         move |ended| {
             let transfer = ended_transfer;
@@ -242,7 +246,3 @@ fn send_progress(tx: &ProgressTx, progress: TransferProgress) {
         debug!(?progress, "release transfer progress receiver dropped");
     }
 }
-
-#[cfg(test)]
-#[path = "transfer_tests.rs"]
-mod tests;

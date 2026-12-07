@@ -22,7 +22,7 @@ pub enum UploadReleasesOutcome {
     Partial { receipt: Option<UploadReceipt>, failure: UploadBatchFailure },
 }
 
-impl LibraryManager {
+impl Transfers {
     /// Move Local releases to Cloud, each release of the selection in a write
     /// of its own, as one move of its own: no release shows a transition on
     /// the way. Empty and duplicate selections are invalid commands. A
@@ -35,15 +35,15 @@ impl LibraryManager {
     pub async fn upload_releases(
         &self,
         release_ids: &[String],
-    ) -> Result<UploadReleasesOutcome, LibraryError> {
+    ) -> Result<UploadReleasesOutcome, TransferError> {
         if release_ids.is_empty() {
-            return Err(LibraryError::Validation("upload batch has no releases".to_string()));
+            return Err(TransferError::Validation("upload batch has no releases".to_string()));
         }
 
         let mut selected = std::collections::HashSet::with_capacity(release_ids.len());
         for release_id in release_ids {
             if !selected.insert(release_id) {
-                return Err(LibraryError::Validation(format!(
+                return Err(TransferError::Validation(format!(
                     "release {release_id} appears more than once in the storage batch"
                 )));
             }
@@ -95,7 +95,7 @@ impl LibraryManager {
     async fn move_releases(
         &self,
         release_ids: &[String],
-    ) -> Result<Vec<(String, Result<u32, LibraryError>)>, LibraryError> {
+    ) -> Result<Vec<(String, Result<u32, TransferError>)>, TransferError> {
         const OPERATION: &str = "move releases to the cloud";
         let store = self.store.clone();
         let release_ids = release_ids.to_vec();
@@ -103,11 +103,11 @@ impl LibraryManager {
             let mut moves = Vec::with_capacity(release_ids.len());
             for release_id in release_ids {
                 let moved = if closing.is_cancelled() {
-                    Err(LibraryError::Closed(OPERATION))
+                    Err(bae_diagnostics::TasksClosed(OPERATION).into())
                 } else {
-                    bae_transfers::storage_moves::move_release_to_cloud(&store, release_id.clone())
+                    crate::storage_moves::move_release_to_cloud(&store, release_id.clone())
                         .await
-                        .map_err(LibraryError::from)
+                        .map_err(TransferError::from)
                 };
                 moves.push((release_id, moved));
             }
@@ -119,7 +119,7 @@ impl LibraryManager {
     /// Move one release's files to the cloud, as a selection of one, for a
     /// test that sets one up.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn upload_release(&self, release_id: &str) -> Result<(), LibraryError> {
+    pub async fn upload_release(&self, release_id: &str) -> Result<(), TransferError> {
         let moves = self.move_releases(std::slice::from_ref(&release_id.to_string())).await?;
         moves.into_iter().try_for_each(|(_, moved)| moved.map(|_| ()))
     }
@@ -130,25 +130,25 @@ impl LibraryManager {
     pub async fn count_pending_uploads_for_release(
         &self,
         release_id: &str,
-    ) -> Result<i64, LibraryError> {
+    ) -> Result<i64, TransferError> {
         Ok(self.records.count_pending_uploads_for_release(release_id).await?)
     }
 
     /// Retry failed uploads now: clear coven's durable retry delay and run its
     /// upload drain immediately. Connection, queue-state, and provider failures
     /// are returned to the caller instead of reporting that a retry ran.
-    pub async fn retry_outbox_now(&self) -> Result<(), LibraryError> {
+    pub async fn retry_outbox_now(&self) -> Result<(), TransferError> {
         let result = match self.store.retry_uploads_now().await? {
             // coven refuses the retry while the person has paused uploads
             // and tries nothing, so no pass runs for it either.
             coven::DrainOutcome::Paused => {
-                return Err(LibraryError::Storage(
+                return Err(TransferError::Storage(
                     "upload retry cannot run while cloud sync is paused".to_string(),
                 ))
             }
             // coven holds trailing uploads on a metered network only while
             // the app asks it to move files on unmetered ones.
-            coven::DrainOutcome::Metered => Err(LibraryError::Storage(
+            coven::DrainOutcome::Metered => Err(TransferError::Storage(
                 "cloud uploads wait for an unmetered network".to_string(),
             )),
             // Stopped sync holds no storage connection, and coven tried
@@ -163,11 +163,11 @@ impl LibraryManager {
 
     /// Cancel the release's move to the cloud: its files stay on this device
     /// only, as they were, and no row changes.
-    pub async fn cancel_release_upload(&self, release_id: &str) -> Result<(), LibraryError> {
+    pub async fn cancel_release_upload(&self, release_id: &str) -> Result<(), TransferError> {
         self.cancel_release_uploads(vec![release_id.to_string()]).await
     }
 
-    async fn cancel_release_uploads(&self, releases: Vec<String>) -> Result<(), LibraryError> {
+    async fn cancel_release_uploads(&self, releases: Vec<String>) -> Result<(), TransferError> {
         let records = self.records.clone();
         self.run_file_operation("cancel release uploads", move |_closing| async move {
             Ok(records.cancel_release_uploads(releases).await?)
@@ -235,7 +235,7 @@ impl LibraryManager {
 }
 
 impl UploadBatchFailure {
-    fn from_errors(failures: Vec<(String, LibraryError)>) -> Self {
+    fn from_errors(failures: Vec<(String, TransferError)>) -> Self {
         let mut failures = failures.into_iter();
         let (first_release_id, first_error) =
             failures.next().expect("a partial upload outcome has at least one failure");
@@ -261,36 +261,3 @@ impl UploadBatchFailure {
         }
     }
 }
-
-// The release `release`'s whole size, and the files its failed move names and
-// its move waits for the original of, as its storage row holds them.
-#[cfg(test)]
-coven::read!(
-    StoredSizeAndMove(release: String) { total_size: u64 },
-    r#"
-    SELECT stored.total_size, stored.failed_move_file, stored.missing_original_file
-    FROM @bae_records::release_storage::ReleaseStorageCounts AS stored
-    WHERE stored.release_id = :release
-"#
-);
-
-// How many moves the release `release`'s queued files wait under.
-#[cfg(test)]
-coven::read!(
-    MovesOfRelease(release: String) { moves: i64 },
-    r#"
-    SELECT COUNT(DISTINCT upload.move) AS moves
-    FROM coven_uploads AS upload
-    JOIN @bae_records::records::spread_fragments::ReleaseFileRow AS file
-        ON file.stored_file = upload.file
-    WHERE file.release_id = :release
-"#
-);
-
-#[cfg(test)]
-#[path = "uploads_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "uploads_wait_tests.rs"]
-mod wait_tests;

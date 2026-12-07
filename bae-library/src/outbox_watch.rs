@@ -86,7 +86,7 @@ impl OutboxTransfers {
                 add(&mut release.throughput_bps, rate);
                 let size =
                     file.file_size.expect("a release file being sent has its size read with it");
-                let sent = moved.map_or(0.0, super::file_transfers::fraction);
+                let sent = moved.map_or(0.0, bae_transfers::file_progress::fraction);
                 add(&mut release.bar.bytes_done, (size as f64 * sent) as u64);
             }
             add(&mut total.throughput_bps, rate);
@@ -160,7 +160,7 @@ impl OutboxTransfersWatch {
                     Err(error) => return Some(Err(error)),
                 },
                 changes = self.watch.next() => {
-                    super::file_transfers::apply(&mut self.progress, changes?);
+                    bae_transfers::file_progress::apply(&mut self.progress, changes?);
                 }
             }
             if let Some(sending) = &self.read {

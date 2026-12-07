@@ -44,7 +44,7 @@ coven::fragment!(
     FROM release_listing AS kept
     CROSS JOIN @bae_records::release_storage::ReleaseStorage AS storage
             ON storage.release_id = kept.release_id
-    CROSS JOIN @crate::storage_actions::ReleaseStorageActions AS actions
+    CROSS JOIN @bae_transfers::storage_actions::ReleaseStorageActions AS actions
             ON actions.actions_release_id = kept.release_id
     LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS download
            ON download.release_id = kept.release_id

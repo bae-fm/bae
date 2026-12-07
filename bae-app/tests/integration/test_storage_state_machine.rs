@@ -4,7 +4,6 @@
 //! Pins independently keep its audio available offline; covers remain shared.
 
 use bae_library::test_libraries::move_to_this_device_and_wait;
-use bae_library::LibraryManager;
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
@@ -41,7 +40,7 @@ async fn setup_with_cloud(
 /// [(file_id, original_filename, plaintext)]).
 async fn create_remote_cloud_only_release(
     db: &Store,
-    mgr: &LibraryManager,
+    mgr: &bae_library::test_libraries::TestLibrary,
     folder: &TestFolder,
     source_dir: &std::path::Path,
     files: &[(&str, &[u8])],
@@ -61,17 +60,23 @@ async fn create_remote_cloud_only_release(
 /// folder `folder_name`.
 async fn create_remote_cloud_only_release_in_folder(
     db: &Store,
-    mgr: &LibraryManager,
+    mgr: &bae_library::test_libraries::TestLibrary,
     folder: &TestFolder,
     folder_name: &str,
     source_dir: &std::path::Path,
     files: &[(&str, &[u8])],
 ) -> (String, Vec<(String, String, Vec<u8>)>) {
-    let (release_id, _named) =
-        crate::create_local_release_in_folder(mgr, folder_name, folder, source_dir, files).await;
+    let (release_id, _named) = crate::create_local_release_in_folder(
+        mgr.manager(),
+        folder_name,
+        folder,
+        source_dir,
+        files,
+    )
+    .await;
 
     let mut captured = Vec::new();
-    for file in mgr.get_files_for_release(&release_id).await.unwrap() {
+    for file in mgr.manager().get_files_for_release(&release_id).await.unwrap() {
         let plaintext = files
             .iter()
             .find(|(n, _)| *n == file.original_filename)
@@ -80,8 +85,8 @@ async fn create_remote_cloud_only_release_in_folder(
         captured.push((file.id.clone(), file.original_filename.clone(), plaintext));
     }
 
-    mgr.upload_release(&release_id).await.unwrap();
-    mgr.drain_uploads_expecting_work().await.unwrap();
+    mgr.transfers().upload_release(&release_id).await.unwrap();
+    mgr.transfers().drain_uploads_expecting_work().await.unwrap();
     assert_eq!(db.queued_upload_count_for_test().await.unwrap(), 0);
     assert_eq!(
         crate::release_storage(db, &release_id).await,
@@ -114,14 +119,14 @@ async fn test_multiple_releases_independent_completion() {
         &[("track.flac", b"bbb")],
     )
     .await;
-    mgr.manager().upload_release(&release_a).await.unwrap();
-    mgr.manager().upload_release(&release_b).await.unwrap();
+    mgr.transfers().upload_release(&release_a).await.unwrap();
+    mgr.transfers().upload_release(&release_b).await.unwrap();
 
-    assert_eq!(mgr.manager().count_pending_uploads_for_release(&release_a).await.unwrap(), 1);
-    assert_eq!(mgr.manager().count_pending_uploads_for_release(&release_b).await.unwrap(), 1);
-    assert_eq!(mgr.manager().drain_uploads_expecting_work().await.unwrap(), 2);
-    assert_eq!(mgr.manager().count_pending_uploads_for_release(&release_a).await.unwrap(), 0);
-    assert_eq!(mgr.manager().count_pending_uploads_for_release(&release_b).await.unwrap(), 0);
+    assert_eq!(mgr.transfers().count_pending_uploads_for_release(&release_a).await.unwrap(), 1);
+    assert_eq!(mgr.transfers().count_pending_uploads_for_release(&release_b).await.unwrap(), 1);
+    assert_eq!(mgr.transfers().drain_uploads_expecting_work().await.unwrap(), 2);
+    assert_eq!(mgr.transfers().count_pending_uploads_for_release(&release_a).await.unwrap(), 0);
+    assert_eq!(mgr.transfers().count_pending_uploads_for_release(&release_b).await.unwrap(), 0);
 
     for release_id in [&release_a, &release_b] {
         assert_eq!(
@@ -156,11 +161,11 @@ async fn test_move_to_cloud_without_storage_is_accepted_and_waits() {
     .await;
 
     let result = mgr
-        .manager()
+        .transfers()
         .upload_releases(std::slice::from_ref(&release_id))
         .await
         .expect("the batch reports its outcome");
-    let bae_library::UploadReleasesOutcome::Complete { receipt } = result else {
+    let bae_transfers::UploadReleasesOutcome::Complete { receipt } = result else {
         panic!("coven accepts the move with no storage set up");
     };
     assert_eq!(receipt.release_ids, vec![release_id.clone()]);
@@ -187,12 +192,12 @@ async fn attached_release_turns_remote_once_its_uploads_finish() {
     )
     .await;
 
-    mgr.manager().upload_release(&release_id).await.unwrap();
+    mgr.transfers().upload_release(&release_id).await.unwrap();
 
     // Queued uploads leave every row without a stored file.
     assert_eq!(crate::release_storage(&db, &release_id).await, ReleaseStorageState::OnOneDevice);
 
-    let count = mgr.manager().drain_uploads_expecting_work().await.unwrap();
+    let count = mgr.transfers().drain_uploads_expecting_work().await.unwrap();
     assert_eq!(count, files.len());
 
     // Each completed upload names its file, and the pin state is unchanged.
@@ -217,16 +222,16 @@ async fn upload_failure_keeps_attachment_and_pending_work() {
     )
     .await;
 
-    mgr.manager().upload_release(&release_id).await.unwrap();
+    mgr.transfers().upload_release(&release_id).await.unwrap();
 
     // The connect bootstrap already wrote through the home; arm the failure only
     // now, so the upload drain fails every file.
     cloud.set_online(false);
-    let count = mgr.manager().drain_uploads_expecting_work().await.unwrap();
+    let count = mgr.transfers().drain_uploads_expecting_work().await.unwrap();
     assert_eq!(count, 0, "no upload should succeed");
 
     assert_eq!(crate::release_storage(&db, &release_id).await, ReleaseStorageState::OnOneDevice);
-    assert_ne!(mgr.manager().count_pending_uploads_for_release(&release_id).await.unwrap(), 0);
+    assert_ne!(mgr.transfers().count_pending_uploads_for_release(&release_id).await.unwrap(), 0);
 }
 
 /// An original changed since import fails its release's move: the move
@@ -251,8 +256,8 @@ async fn truncated_source_fails_its_move_without_sending() {
     let changed = source_dir.join("a.flac");
     tmp.write(&changed, b"x");
 
-    mgr.manager().upload_release(&release_id).await.unwrap();
-    assert_eq!(mgr.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    mgr.transfers().upload_release(&release_id).await.unwrap();
+    assert_eq!(mgr.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     assert_eq!(db.queued_upload_count_for_test().await.unwrap(), 0);
     let pending = db.pending().await.unwrap();
     assert!(
@@ -285,7 +290,7 @@ async fn detaching_audio_updates_summary_and_original_paths() {
     let source_dir = tmp.path().join("originals");
     let (release_id, files) = create_remote_cloud_only_release(
         &db,
-        mgr.manager(),
+        &mgr,
         &tmp,
         &source_dir,
         &[("x.flac", b"download-x"), ("y.flac", b"download-yy")],
@@ -293,7 +298,7 @@ async fn detaching_audio_updates_summary_and_original_paths() {
     .await;
 
     let new_path = tmp.create_folder("exported");
-    move_to_this_device_and_wait(mgr.manager(), std::slice::from_ref(&release_id), &new_path)
+    move_to_this_device_and_wait(mgr.transfers(), std::slice::from_ref(&release_id), &new_path)
         .await
         .unwrap();
 
@@ -321,7 +326,7 @@ async fn moving_two_releases_to_this_device_puts_each_in_its_own_folder() {
     for (name, bytes) in [("Name A", b"first".as_slice()), ("Name B", b"second".as_slice())] {
         let (release_id, _files) = create_remote_cloud_only_release_in_folder(
             &db,
-            mgr.manager(),
+            &mgr,
             &tmp,
             name,
             &tmp.path().join(format!("originals-{name}")),
@@ -333,7 +338,7 @@ async fn moving_two_releases_to_this_device_puts_each_in_its_own_folder() {
 
     let folder = tmp.create_folder("exported");
     let ids: Vec<String> = releases.iter().map(|(release_id, _)| release_id.clone()).collect();
-    move_to_this_device_and_wait(mgr.manager(), &ids, &folder).await.unwrap();
+    move_to_this_device_and_wait(mgr.transfers(), &ids, &folder).await.unwrap();
 
     for ((release_id, name), bytes) in releases.iter().zip([b"first".as_slice(), b"second"]) {
         assert_eq!(tmp.read(folder.join(name).join("01.flac")), bytes, "{name} has its own folder");
@@ -352,7 +357,7 @@ async fn detaching_audio_with_a_missing_file_fails_leaving_summary_remote() {
     let source_dir = tmp.path().join("originals");
     let (release_id, files) = create_remote_cloud_only_release(
         &db,
-        mgr.manager(),
+        &mgr,
         &tmp,
         &source_dir,
         &[("x.flac", b"present"), ("y.flac", b"missing")],
@@ -365,7 +370,7 @@ async fn detaching_audio_with_a_missing_file_fails_leaving_summary_remote() {
 
     let new_path = tmp.create_folder("exported");
     let result =
-        move_to_this_device_and_wait(mgr.manager(), std::slice::from_ref(&release_id), &new_path)
+        move_to_this_device_and_wait(mgr.transfers(), std::slice::from_ref(&release_id), &new_path)
             .await;
     assert!(result.is_err(), "missing file must fail the entry");
 
@@ -387,7 +392,7 @@ async fn detaching_audio_whose_names_write_as_one_is_refused() {
     let db = mgr.store().clone();
     let (release_id, _files) = create_remote_cloud_only_release(
         &db,
-        mgr.manager(),
+        &mgr,
         &tmp,
         &tmp.path().join("originals"),
         &[("Why?.flac", b"first"), ("Why\u{FF1F}.flac", b"second")],
@@ -396,7 +401,7 @@ async fn detaching_audio_whose_names_write_as_one_is_refused() {
 
     let new_path = tmp.create_folder("exported");
     let error =
-        move_to_this_device_and_wait(mgr.manager(), std::slice::from_ref(&release_id), &new_path)
+        move_to_this_device_and_wait(mgr.transfers(), std::slice::from_ref(&release_id), &new_path)
             .await
             .expect_err("two copies at one path can't both be made");
 

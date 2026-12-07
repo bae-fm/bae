@@ -79,7 +79,7 @@ coven::read!(
     FROM @bae_records::release_storage::ReleaseBandStorage AS storage
     LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS download
            ON download.release_id = storage.release_id
-    JOIN @crate::storage_actions::ReleaseStorageActions AS actions
+    JOIN @bae_transfers::storage_actions::ReleaseStorageActions AS actions
       ON actions.actions_release_id = storage.release_id
     WHERE storage.release_id = :release
 "#

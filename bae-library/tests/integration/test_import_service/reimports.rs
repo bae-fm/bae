@@ -114,7 +114,7 @@ async fn repeated_imports_keep_independent_copies() {
             );
         }
         if destination.goes_to_cloud() {
-            assert_eq!(f.library.manager().drain_uploads_expecting_work().await.unwrap(), 1);
+            assert_eq!(f.library.transfers().drain_uploads_expecting_work().await.unwrap(), 1);
             assert!(f
                 .library
                 .records()

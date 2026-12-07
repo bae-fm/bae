@@ -69,7 +69,7 @@ coven::fragment!(
                                OR (queued.kind = 'move_to_this_device'
                                    AND queued.state = 'queued'), 0) AS moving
         FROM @bae_records::release_storage::ReleaseStorage AS storage
-        LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS queued
+        LEFT JOIN @crate::download_entry::QueuedDownloadEntry AS queued
                ON queued.release_id = storage.release_id)
     SELECT offered.offered_release_id AS actions_release_id,
            NOT offered.moving
@@ -86,7 +86,7 @@ coven::fragment!(
 
 impl ReleaseStorageActions {
     /// The actions the release offers.
-    pub(crate) fn actions(&self) -> DbStorageActions {
+    pub fn actions(&self) -> DbStorageActions {
         DbStorageActions {
             offered: DbStorageActionFlags {
                 upload: self.can_upload,

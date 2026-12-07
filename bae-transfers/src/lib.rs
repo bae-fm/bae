@@ -2,16 +2,21 @@
 //! make them local, and exporting and saving them to a folder. Each queue is a
 //! table of this device's, drained one release at a time by its owner
 //! ([`QueuedReleases`]), each entry ended in the write that does its work.
+//! [`Transfers`] owns the queues, runs their workers, and moves releases to
+//! the cloud, pins, unpins and saves them.
 
 pub mod download_batch;
 pub mod download_entry;
 mod download_snapshot;
+pub mod file_progress;
 mod output_snapshot;
 pub mod queue_counts;
 pub mod queued_releases;
 mod release_queue;
 mod release_transfers;
+pub mod storage_actions;
 pub mod storage_moves;
+mod transfers;
 
 pub use download_entry::{DownloadEntry, DownloadKind, DownloadStep};
 pub use download_snapshot::{
@@ -33,7 +38,16 @@ pub use release_queue::{
     TransferCount, TransferStage,
 };
 pub use release_transfers::{ReleaseTransferReport, ReleaseTransfers, ReleaseTransfersWatch};
+pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
 pub use storage_moves::{StorageMoveError, StorageMoveRefusal};
+#[cfg(any(test, feature = "test-utils"))]
+pub use transfers::Held;
+pub use transfers::{
+    pin_transfer, TransferError, TransferWork, Transfers, UploadBatchFailure, UploadReceipt,
+    UploadReleasesOutcome,
+};
+#[cfg(desktop)]
+pub use transfers::{ResolvedSaveTags, SaveTags};
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 

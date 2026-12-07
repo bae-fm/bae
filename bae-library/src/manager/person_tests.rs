@@ -264,7 +264,7 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
         .artist_line
         .plain_text();
     let tags = manager.library.manager().records.track_tags(&library.featured.id).await.unwrap();
-    let saved = ResolvedSaveTags::of(tags).tags;
+    let saved = bae_transfers::ResolvedSaveTags::of(tags).tags;
     let names = |line: &bae_types::credits::CreditLine| {
         line.name_values().map(str::to_string).collect::<Vec<_>>()
     };

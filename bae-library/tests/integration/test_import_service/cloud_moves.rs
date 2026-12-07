@@ -63,9 +63,9 @@ async fn assert_on_this_device(f: &ImportFixture, release_id: &str, folder: &Pat
 /// Move the release to the cloud through the Storage Manager's command,
 /// which checks it may move first.
 async fn move_to_cloud(f: &ImportFixture, release_id: &str) {
-    let outcome = f.library.manager().upload_releases(&[release_id.to_string()]).await.unwrap();
+    let outcome = f.library.transfers().upload_releases(&[release_id.to_string()]).await.unwrap();
     assert!(
-        matches!(outcome, bae_library::UploadReleasesOutcome::Complete { .. }),
+        matches!(outcome, bae_transfers::UploadReleasesOutcome::Complete { .. }),
         "the release moves: {outcome:?}"
     );
 }
@@ -74,7 +74,7 @@ async fn move_to_cloud(f: &ImportFixture, release_id: &str) {
 /// the file it named before.
 async fn finish_move(f: &ImportFixture, release_id: &str, files: &[(String, coven::FileId)]) {
     assert_eq!(
-        f.library.manager().drain_uploads_expecting_work().await.unwrap(),
+        f.library.transfers().drain_uploads_expecting_work().await.unwrap(),
         files.len(),
         "each of the release's files uploads"
     );
@@ -122,7 +122,7 @@ async fn a_local_import_moves_to_the_cloud_and_cancelling_the_move_keeps_it_here
     );
     assert_eq!(release_file_ids(&f, &id).await, files, "no row changes");
 
-    f.library.manager().cancel_release_transition(&id).await.unwrap();
+    f.library.transfers().cancel_release_transition(&id).await.unwrap();
     assert_on_this_device(&f, &id, &album).await;
     assert_eq!(release_file_ids(&f, &id).await, files, "no row changes");
 
@@ -156,7 +156,7 @@ async fn a_cloud_import_s_upload_cancels_to_a_release_on_this_device() {
         "every file of the import waits to upload"
     );
 
-    f.library.manager().cancel_release_transition(&id).await.unwrap();
+    f.library.transfers().cancel_release_transition(&id).await.unwrap();
     assert_on_this_device(&f, &id, &album).await;
     assert_eq!(release_file_ids(&f, &id).await, files, "no row changes");
 
@@ -187,7 +187,7 @@ async fn a_release_moved_to_this_device_moves_back_to_the_cloud() {
     let local = f.temp.path().join("Moved to This Device");
     f.temp.create_folder(&local);
     bae_library::test_libraries::move_to_this_device_and_wait(
-        f.library.manager(),
+        f.library.transfers(),
         std::slice::from_ref(&id),
         &local,
     )

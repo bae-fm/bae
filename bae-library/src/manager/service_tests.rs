@@ -53,7 +53,7 @@ async fn opening_a_library_keeps_its_download_queue() {
     )
     .await;
 
-    let queue = manager.manager().download_snapshot().await.unwrap();
+    let queue = manager.transfers().download_snapshot().await.unwrap();
     let kept: Vec<_> = queue.rows.iter().map(|row| row.op.release_id.as_str()).collect();
     assert_eq!(kept, vec![REL_1], "{queue:?}");
     assert!(queue.paused);
@@ -105,7 +105,7 @@ async fn done_with_two_uploading(
         )
         .await;
         if name == "C" || name == "B" {
-            manager.library.manager().upload_release(&release_id).await.unwrap();
+            manager.library.transfers().upload_release(&release_id).await.unwrap();
         }
         keys.push((name.to_string(), bae_import::CandidateKey::folder(&folder)));
     }
@@ -267,8 +267,8 @@ async fn a_done_row_carries_its_release_upload() {
         )
         .await;
     let drain = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
-        async move { manager.drain_uploads_for_test().await }
+        let transfers = test.library.transfers().clone();
+        async move { transfers.drain_uploads_for_test().await }
     });
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         while !done_uploads(&subscription.next().await.unwrap().result.unwrap())
@@ -389,28 +389,6 @@ async fn closing_the_library_cancels_a_waiting_live_read() {
     assert!(matches!(read.set(bae_store::ListWindow::top(5)), Err(LiveQueryError::Cancelled)));
 }
 
-/// A file operation that panics fails as something that went wrong, is not
-/// reported again (the panic hook reported it), and leaves the library able
-/// to close.
-#[tokio::test]
-async fn a_file_operation_that_panics_fails_and_lets_the_library_close() {
-    let (test, _temp_dir, bugs) = setup_test_manager_reporting_bugs().await;
-    let manager = test.library.manager();
-
-    let error = manager
-        .run_file_operation("test operation", |_closing| async { broken_operation() })
-        .await
-        .expect_err("a panicked operation fails");
-
-    assert!(matches!(error, LibraryError::Internal(_)), "{error}");
-    assert!(bugs.reports().is_empty(), "{:?}", bugs.reports());
-    manager.close().await.expect("the library closes");
-}
-
-fn broken_operation() -> Result<(), LibraryError> {
-    panic!("the operation broke")
-}
-
 /// Work asked of a closed library starts nothing, and the caller hears so
 /// rather than a log line: starting sync after close is refused.
 #[tokio::test]
@@ -421,39 +399,6 @@ async fn starting_work_after_close_is_refused_to_the_caller() {
     let error = manager.start_sync_at_startup().await.expect_err("a closed library starts no work");
     assert!(matches!(error, LibraryError::Closed("startup sync attachment")), "got {error:?}");
     assert!(matches!(manager.start(), Err(LibraryError::Closed(_))));
-}
-
-#[tokio::test]
-async fn close_waits_for_a_file_operations_rollback_and_refuses_new_work() {
-    let (test, _home) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let (entered, reached) = tokio::sync::oneshot::channel();
-    let (release, released) = tokio::sync::oneshot::channel();
-    let db = manager.store.clone();
-    let (admitted, admission) = tokio::sync::oneshot::channel();
-    let working = manager.clone();
-    let operation = bae_util::test_spawn::task(async move {
-        working
-            .run_file_operation("rollback test", move |closing| async move {
-                admitted.send(()).unwrap();
-                closing.cancelled().await;
-                entered.send(()).unwrap();
-                released.await.unwrap();
-                db.store_name().await?;
-                Ok(())
-            })
-            .await
-    });
-    admission.await.unwrap();
-    let closing = manager.clone();
-    let close = bae_util::test_spawn::task(async move { closing.close().await });
-    reached.await.unwrap();
-    // Close waits for the rollback: the operation's read of the database
-    // after the release fails if close had closed it first.
-    assert!(manager.run_file_operation("late operation", |_| async { Ok(()) }).await.is_err());
-    release.send(()).unwrap();
-    operation.await.unwrap().unwrap();
-    close.await.unwrap().unwrap();
 }
 
 // How far and how fast the files being sent go, as the transfer watches
@@ -480,9 +425,9 @@ async fn the_transfers_name_only_the_files_being_sent() {
         uploads: std::num::NonZeroUsize::new(1).unwrap(),
         ..manager.store.transfer_limits()
     });
-    let mut transfers = manager.watch_outbox_transfers();
+    let mut watch = manager.watch_outbox_transfers();
     assert_eq!(
-        transfers.next().await.unwrap().unwrap(),
+        watch.next().await.unwrap().unwrap(),
         crate::OutboxTransfers {
             releases: Default::default(),
             total: crate::UploadTransfer { bar: None, throughput_bps: 0 },
@@ -499,12 +444,12 @@ async fn the_transfers_name_only_the_files_being_sent() {
     )
     .await;
     let drain = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
-        async move { manager.drain_uploads_for_test().await }
+        let transfers = test.library.transfers().clone();
+        async move { transfers.drain_uploads_for_test().await }
     });
     let sending = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let current = transfers.next().await.unwrap().unwrap();
+            let current = watch.next().await.unwrap().unwrap();
             if current.total.bar.is_some() {
                 break current;
             }
@@ -522,7 +467,7 @@ async fn the_transfers_name_only_the_files_being_sent() {
     drain.await.unwrap().unwrap();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let current = transfers.next().await.unwrap().unwrap();
+            let current = watch.next().await.unwrap().unwrap();
             if current.releases.is_empty() && current.total.bar.is_none() {
                 break;
             }
@@ -549,9 +494,9 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
         &[("a.flac", b"bytes-a")],
     )
     .await;
-    let mut transfers = manager.watch_outbox_transfers();
+    let mut watch = manager.watch_outbox_transfers();
     let mut files = manager.watch_upload_file_transfers();
-    transfers.next().await.unwrap().unwrap();
+    watch.next().await.unwrap().unwrap();
 
     // The memory provider takes a request's bytes as it starts, then holds
     // the answer.
@@ -564,12 +509,12 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
     )
     .await;
     let drain = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
-        async move { manager.drain_uploads_for_test().await }
+        let transfers = test.library.transfers().clone();
+        async move { transfers.drain_uploads_for_test().await }
     });
     let bar = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let current = transfers.next().await.unwrap().unwrap();
+            let current = watch.next().await.unwrap().unwrap();
             let bar = current.releases.get(&release.id).map(|transfer| transfer.bar);
             if bar.is_some_and(|bar| bar.bytes_done > 0) {
                 break bar.unwrap();
@@ -608,16 +553,4 @@ async fn a_file_sent_in_one_request_moves_its_release_as_it_goes() {
     created.await.unwrap();
     resume.send(()).unwrap();
     drain.await.unwrap().unwrap();
-}
-
-/// A test manager whose bugs go to the returned reporter.
-async fn setup_test_manager_reporting_bugs(
-) -> (TestManager, TestFolder, Arc<bae_diagnostics::RecordingBugReporter>) {
-    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
-    let (manager, temp_dir) = setup_test_manager_with(
-        Arc::new(coven::SystemClock),
-        bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone()),
-    )
-    .await;
-    (manager, temp_dir, bugs)
 }

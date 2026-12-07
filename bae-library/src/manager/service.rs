@@ -1,39 +1,11 @@
 use super::*;
 use tracing::warn;
 
-/// The manager's background tasks, and the signal that ends them and the
-/// subscriptions [`LibraryManager::until_closed`] made.
-#[derive(Clone)]
-pub(super) struct BackgroundTasks {
-    tracker: tokio_util::task::TaskTracker,
-    closing: tokio_util::sync::CancellationToken,
-    closed: Arc<std::sync::Mutex<bool>>,
-}
-
-impl BackgroundTasks {
-    /// Tasks that `closing` ends, with the subscriptions they made.
-    fn new(closing: tokio_util::sync::CancellationToken) -> Self {
-        Self { tracker: Default::default(), closing, closed: Default::default() }
-    }
-
-    /// End every task and wait for each to be gone, with whatever it held.
-    pub(super) async fn close(&self) {
-        {
-            let mut closed = self.closed.lock().unwrap();
-            *closed = true;
-            self.closing.cancel();
-            self.tracker.close();
-        }
-        self.tracker.wait().await;
-    }
-}
-
 impl LibraryManager {
     /// Create the library manager over the library's opened store, with the
-    /// services it drives, after the store's opening steps: its file
-    /// transfers run as this device's preferences for it say, and what no
-    /// process outlives is cleared. `closing` ends its tasks when it closes.
-    pub(crate) async fn open(
+    /// services it drives, after the store's opening steps. `closing` ends
+    /// its tasks when it closes, and closing the manager closes `transfers`.
+    pub(crate) fn new(
         store: Store,
         preferences: bae_preferences::PreferencesRow,
         records: bae_records::Records,
@@ -48,18 +20,15 @@ impl LibraryManager {
         runtime_handle: tokio::runtime::Handle,
         tiles: bae_pictures::tile_cache::PictureTiles,
         remote_images: bae_catalogs::remote_image::RemoteImageCache,
-        downloads: bae_transfers::Downloads,
-        #[cfg(desktop)] outputs: bae_transfers::Outputs,
+        transfers: bae_transfers::Transfers,
         closing: tokio_util::sync::CancellationToken,
-    ) -> Result<Self, bae_store::DbError> {
-        // The store opens running one transfer per direction, the least any
-        // preference allows, so nothing it starts before this exceeds them.
-        store.set_transfer_limits(bae_preferences::preferences(&store).await?.transfer_limits());
-        // The download queue and its pause are kept: a release not fully
-        // pinned stays as it was and its entry runs again. The library opens
-        // with the export queue empty and running, before the workers start.
-        store.call(bae_transfers::tables::clear_transfers_on).await?;
-        let manager = LibraryManager {
+    ) -> Self {
+        LibraryManager {
+            tasks: bae_diagnostics::OwnedTasks::new(
+                diagnostics.clone(),
+                runtime_handle.clone(),
+                closing,
+            ),
             store,
             preferences,
             records,
@@ -74,43 +43,8 @@ impl LibraryManager {
             files,
             diagnostics,
             runtime_handle,
-            tasks: BackgroundTasks::new(closing),
-            downloads,
-            #[cfg(desktop)]
-            outputs,
-            #[cfg(test)]
-            pin_reads_hold: Arc::default(),
-        };
-        manager.start_queue_workers().expect("a manager being opened has not closed");
-        Ok(manager)
-    }
-
-    pub(super) fn start_queue_workers(&self) -> Result<(), LibraryError> {
-        self.spawn_queue_worker("download queue worker", |manager| async move {
-            manager.run_download_worker().await;
-        })?;
-        #[cfg(desktop)]
-        self.spawn_queue_worker("output queue worker", |manager| async move {
-            manager.run_output_worker().await;
-        })?;
-        Ok(())
-    }
-
-    fn spawn_queue_worker<F, Fut>(
-        &self,
-        task_name: &'static str,
-        worker: F,
-    ) -> Result<(), LibraryError>
-    where
-        F: FnOnce(Self) -> Fut + Send + 'static,
-        Fut: Future<Output = ()> + Send + 'static,
-    {
-        let manager = self.clone();
-        // Each entry's own panic fails that entry and the worker goes on, so
-        // what reaches here is a panic in the worker's reads and writes of
-        // its table: reported, and the queue then waits until the library
-        // opens again, which empties the table.
-        self.spawn_supervised_task(task_name, worker(manager), |_| {})
+            transfers,
+        }
     }
 
     /// Run `task` on the manager's runtime until it ends or the manager closes.
@@ -126,28 +60,9 @@ impl LibraryManager {
     where
         F: Future<Output = ()> + Send + 'static,
     {
-        let closed = self.tasks.closed.lock().unwrap();
-        if *closed {
-            return Err(LibraryError::Closed(task_name));
-        }
-        let closing = self.tasks.closing.clone();
-        let task = self.diagnostics.spawn_reported(
-            &self.runtime_handle,
-            task_name,
-            async move {
-                tokio::select! {
-                    () = closing.cancelled() => {}
-                    () = task => {}
-                }
-            },
-            on_panic,
-        );
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "the tracked work is a reported task's end, and closing the manager waits for the tracker"
-        )]
-        self.tasks.tracker.spawn_on(task.ended(), &self.runtime_handle);
-        Ok(())
+        self.tasks
+            .spawn_supervised(task_name, task, on_panic)
+            .map_err(|closed| LibraryError::Closed(closed.0))
     }
 
     /// `spawn_supervised_task` for a task its owner stops too: it
@@ -187,7 +102,7 @@ impl LibraryManager {
     {
         bae_store::live_query::CancellableLiveQuery::new(
             query,
-            self.tasks.closing.child_token(),
+            self.tasks.closing().child_token(),
             self.bugs(),
         )
     }
@@ -200,66 +115,16 @@ impl LibraryManager {
         &self,
         query: impl bae_store::live_query::IntoLiveSource<T>,
     ) -> bae_store::live_query::LiveValues<T> {
-        bae_store::live_query::LiveValues::new(query, self.tasks.closing.child_token(), self.bugs())
-    }
-
-    /// A file operation owns its rollback even when its caller disappears. A
-    /// panic in it is reported as a bug and fails it as something that went
-    /// wrong; an operation whose rollback must run on a panic catches it
-    /// before the rollback, as a pin does. `operation` starts the work,
-    /// handed a token of its own that closing the library cancels.
-    pub(super) async fn run_file_operation<T, Fut>(
-        &self,
-        name: &'static str,
-        operation: impl FnOnce(crate::CancellationToken) -> Fut,
-    ) -> Result<T, LibraryError>
-    where
-        T: Send + 'static,
-        Fut: Future<Output = Result<T, LibraryError>> + Send + 'static,
-    {
-        let task = {
-            let closed = self.tasks.closed.lock().unwrap();
-            if *closed {
-                return Err(LibraryError::Closed(name));
-            }
-            let stop = crate::CancellationToken::new();
-            let work = operation(stop.clone());
-            let manager = self.clone();
-            #[expect(
-                clippy::disallowed_methods,
-                reason = "the work runs under caught and the caller awaits its join, and closing the manager waits for the tracker"
-            )]
-            self.tasks.tracker.spawn_on(
-                async move {
-                    let work = caught(name, work);
-                    tokio::pin!(work);
-                    let caught = tokio::select! {
-                        biased;
-                        caught = &mut work => caught,
-                        () = manager.tasks.closing.cancelled() => {
-                            stop.cancel();
-                            work.await
-                        }
-                    };
-                    let result = match caught {
-                        Ok(result) => result,
-                        Err(bug) => Err(manager.panicked(bug).into()),
-                    };
-                    if let Err(error) = &result {
-                        tracing::error!(operation = name, %error, "file operation failed");
-                    }
-                    result
-                },
-                &self.runtime_handle,
-            )
-        };
-        // The task catches its work's panic and hands it back, so its join
-        // fails only as its runtime ends it.
-        task.await.map_err(|error| self.bug(TaskFailed::of_join(name, error)))?
+        bae_store::live_query::LiveValues::new(
+            query,
+            self.tasks.closing().child_token(),
+            self.bugs(),
+        )
     }
 
     /// Close the library: stop the sync loop, end every background task the
-    /// manager runs and every subscription `until_closed` made, then close
+    /// manager runs, every subscription `until_closed` made, and the
+    /// transfers' workers and file operations, then close
     /// the store, so when this returns nothing of the manager holds a file in
     /// the library directory and nothing reads the closed store. The services
     /// built on the manager (playback, import) end their own work when they
@@ -279,13 +144,10 @@ impl LibraryManager {
         }
         steps(crate::ClosingStep::FinishingWork);
         self.tasks.close().await;
+        self.transfers.close().await;
         steps(crate::ClosingStep::ClosingStore);
         self.store.close().await?;
         Ok(())
-    }
-
-    pub(crate) fn record_telemetry(&self, event: TelemetryEvent) {
-        self.diagnostics.event(event);
     }
 
     /// Where a bug a coven call or live query carries goes as it arrives:
@@ -317,22 +179,6 @@ impl LibraryManager {
         work: impl FnOnce() -> T + Send + 'static,
     ) -> Result<T, bae_util::task_failure::TaskFailed> {
         self.diagnostics.blocking(operation, work).await
-    }
-
-    /// Run `task` on the manager's runtime and hand how it ended, its value
-    /// or its panic, reported first, to `end` ([`Diagnostics::spawn_ending`]).
-    /// The running operation a cancel aborts, whose outcome is what `end`
-    /// returned.
-    pub(crate) fn spawn_ending<T: Send + 'static, U: Send + 'static>(
-        &self,
-        name: &'static str,
-        task: impl Future<Output = T> + Send + 'static,
-        end: impl FnOnce(Result<T, Bug>) -> U + Send + 'static,
-    ) -> bae_transfers::RunningOp<
-        impl Future<Output = Result<U, bae_diagnostics::Unfinished>> + Send + 'static,
-    > {
-        let task = self.diagnostics.spawn_ending(&self.runtime_handle, name, task, end);
-        bae_transfers::RunningOp::new(task.abort_handle(), task.outcome())
     }
 
     /// Report `bug`, work that panicked, and hand it back for the caller's
@@ -450,7 +296,7 @@ impl LibraryManager {
                 bae_views::subscribe_download_bar(&self.store, kind),
                 self.bugs(),
             ),
-            self.downloads.watch_transfers(),
+            self.transfers.watch_download_transfers(),
         )
     }
 
@@ -464,108 +310,6 @@ impl LibraryManager {
     /// told as each one moves.
     pub fn watch_pin_file_transfers(&self) -> crate::FileTransfersWatch {
         crate::FileTransfersWatch::of(self.store.subscribe_download_file_transfers())
-    }
-
-    /// Every entry of the download queue now, for a test that reads the
-    /// whole queue.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn download_snapshot(&self) -> Result<bae_transfers::DownloadSnapshot, LibraryError> {
-        Ok(self.downloads.snapshot().await?)
-    }
-
-    /// Follow every entry of the download queue, for a test that waits on
-    /// the whole queue.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn subscribe_download_snapshot(
-        &self,
-    ) -> coven::LiveQuery<bae_transfers::DownloadSnapshot, bae_store::DbError> {
-        self.downloads.subscribe()
-    }
-
-    /// Follow one window of the download queue's entries as the Downloads
-    /// pane draws them: the entries from one on, in the order queued.
-    pub fn subscribe_download_window(
-        &self,
-        initial: bae_store::ListWindow,
-    ) -> coven::ReconfigurableLiveQuery<
-        bae_store::ListWindow,
-        bae_store::WindowRead<bae_transfers::DownloadRow>,
-        bae_store::DbError,
-    > {
-        self.downloads.subscribe_window(initial)
-    }
-
-    /// Follow how many downloads the queue holds.
-    pub fn subscribe_download_row_count(&self) -> coven::LiveQuery<u64, bae_store::DbError> {
-        self.downloads.subscribe_row_count()
-    }
-
-    /// Follow how many downloads come before the row at `key`.
-    pub fn subscribe_download_position(
-        &self,
-        key: bae_store::list_windows::OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<bae_store::list_windows::OrderKey, u64, bae_store::DbError>
-    {
-        self.downloads.subscribe_position(key)
-    }
-
-    /// The key of the download at `position`, or of the last one; `None`
-    /// for an empty queue.
-    pub async fn download_key_at(
-        &self,
-        position: u64,
-    ) -> Result<Option<bae_store::list_windows::OrderKey>, bae_store::DbError> {
-        self.downloads.key_at(position).await
-    }
-
-    /// Follow how many downloads are in each phase, and whether the queue is
-    /// paused: what the Downloads pane's controls show of them.
-    pub fn subscribe_download_counts(
-        &self,
-    ) -> coven::LiveQuery<bae_transfers::ReleaseQueueCounts, bae_store::DbError> {
-        self.downloads.subscribe_counts()
-    }
-
-    /// Hear how far the active download has come (a pin's bytes, or a
-    /// move-to-this-device's), by release, and each change to it.
-    pub fn watch_download_transfers(
-        &self,
-    ) -> bae_transfers::ReleaseTransfersWatch<bae_transfers::DownloadTransfer> {
-        self.downloads.watch_transfers()
-    }
-
-    /// Read the export queue now: each entry with its release, and the active
-    /// entry with the percent it has reached.
-    #[cfg(desktop)]
-    pub async fn output_snapshot(&self) -> Result<bae_transfers::OutputSnapshot, LibraryError> {
-        // The table first: every export it reads as active has its percent
-        // held from before it started until after it stops.
-        let snapshot = self.outputs.snapshot().await?;
-        snapshot.with_progress(&self.outputs.active_progress()).ok_or_else(|| {
-            LibraryError::Internal("an export the queue reads as active has no percent".to_string())
-        })
-    }
-
-    /// Follow every entry of the export queue, for a test that waits on the
-    /// whole queue.
-    #[cfg(all(desktop, test))]
-    pub(crate) fn subscribe_output_snapshot(
-        &self,
-    ) -> coven::LiveQuery<bae_transfers::OutputPhaseSnapshot, bae_store::DbError> {
-        self.outputs.subscribe()
-    }
-
-    /// Hear the percent the active export has reached, by release, and each
-    /// change to it.
-    #[cfg(desktop)]
-    pub fn watch_output_transfers(&self) -> bae_transfers::ReleaseTransfersWatch<u8> {
-        self.outputs.watch_transfers()
-    }
-
-    /// A transfer queue's own table failed to read or write in its worker,
-    /// which has nobody to tell: the worker waits for the next command.
-    pub(super) fn report_queue_store_failure(&self, queue: &str, error: &bae_store::DbError) {
-        self.diagnostics.report_failure(&format!("read or write the {queue} queue's table"), error);
     }
 }
 

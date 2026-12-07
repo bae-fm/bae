@@ -11,7 +11,7 @@ use crate::manager::tests::*;
 async fn storage_disagreements(manager: &LibraryManager) -> Vec<String> {
     manager
         .store
-        .read_rows(crate::manager::pin::PinDisagreementsParams {})
+        .read_rows(crate::manager::PinDisagreementsParams {})
         .await
         .unwrap()
         .into_iter()
@@ -24,7 +24,7 @@ async fn storage_disagreements(manager: &LibraryManager) -> Vec<String> {
 async fn probed_pinned_releases(manager: &LibraryManager) -> std::collections::BTreeSet<String> {
     manager
         .store
-        .read_rows(crate::manager::pin::ProbedPinnedReleasesParams {})
+        .read_rows(crate::manager::ProbedPinnedReleasesParams {})
         .await
         .unwrap()
         .into_iter()
@@ -66,6 +66,7 @@ async fn the_listed_pinned_count_follows_every_pin_and_file_write() {
     use rand::{Rng, SeedableRng};
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let mut rng = rand::rngs::StdRng::seed_from_u64(0x5eed);
     let mut releases: Vec<HarnessRelease> = Vec::new();
@@ -100,7 +101,7 @@ async fn the_listed_pinned_count_follows_every_pin_and_file_write() {
                 let Some(index) = pick(&mut rng, &releases, HarnessStage::Local) else {
                     continue;
                 };
-                manager.upload_release(&releases[index].id).await.unwrap();
+                transfers.upload_release(&releases[index].id).await.unwrap();
                 releases[index].stage = HarnessStage::Attached;
                 "attach"
             }
@@ -108,7 +109,7 @@ async fn the_listed_pinned_count_follows_every_pin_and_file_write() {
                 if !releases.iter().any(|release| release.stage == HarnessStage::Attached) {
                     continue;
                 }
-                manager.drain_uploads_expecting_work().await.unwrap();
+                transfers.drain_uploads_expecting_work().await.unwrap();
                 for release in &mut releases {
                     if release.stage == HarnessStage::Attached {
                         release.stage = HarnessStage::Remote;
@@ -178,7 +179,7 @@ async fn the_listed_pinned_count_follows_every_pin_and_file_write() {
 /// against the first place coven's queue holds for its files.
 async fn storage_row(store: &bae_store::Store, release: &str) -> Vec<String> {
     store
-        .read_rows(crate::manager::pin::StorageRowTextParams { release: release.into() })
+        .read_rows(crate::manager::StorageRowTextParams { release: release.into() })
         .await
         .unwrap()
         .into_iter()
@@ -201,7 +202,7 @@ fn a_release_s_storage_counts_its_pins_and_queued_files_on_each_device() {
             &[("track.flac", b"track-bytes")],
         )
         .await;
-        devices.b().manager().upload_release(&theirs.id).await.unwrap();
+        devices.b().transfers().upload_release(&theirs.id).await.unwrap();
         let in_the_cloud =
             vec!["1 files, 11 bytes, stored 1, 0 pinned, 0 queued, first place as queued"
                 .to_string()];
@@ -212,11 +213,12 @@ fn a_release_s_storage_counts_its_pins_and_queued_files_on_each_device() {
             .await;
 
         let manager = devices.a().manager();
-        manager
-            .pin_release_files_with_progress(
+        let transfers = devices.a().transfers();
+        transfers
+            .pin_release_files_for_test(
                 &theirs.id,
                 &pin_plan(manager, &theirs.id).await,
-                manager.started_pin_entry_for_test(&theirs.id).await,
+                transfers.started_pin_entry_for_test(&theirs.id).await,
                 |_| {},
             )
             .await
@@ -235,7 +237,7 @@ fn a_release_s_storage_counts_its_pins_and_queued_files_on_each_device() {
             &[("one.flac", b"first audio"), ("two.flac", b"second audio")],
         )
         .await;
-        manager.upload_release(&ours.id).await.unwrap();
+        transfers.upload_release(&ours.id).await.unwrap();
         assert_eq!(
             storage_row(&manager.store, &ours.id).await,
             vec!["2 files, 23 bytes, stored 0, 0 pinned, 2 queued, first place as queued"]
@@ -324,6 +326,7 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
 async fn album_detail_releases_carry_their_own_pin_state() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud_uploading(&test).await;
 
     let mut album = create_test_album();
@@ -340,7 +343,7 @@ async fn album_detail_releases_carry_their_own_pin_state() {
             &[("track.flac", b"track-bytes")],
         )
         .await;
-        manager.upload_release(&release.id).await.unwrap();
+        transfers.upload_release(&release.id).await.unwrap();
         wait_for_landed_upload(manager, &release.id).await;
         if pin {
             pin_directly(manager, &release.id).await;
@@ -379,6 +382,7 @@ async fn album_detail_releases_carry_their_own_pin_state() {
 async fn a_pin_the_provider_refuses_is_a_storage_setup_failure() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -388,8 +392,8 @@ async fn a_pin_the_provider_refuses_is_a_storage_setup_failure() {
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    manager.upload_release(&release.id).await.unwrap();
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let file = release_files(manager, &release.id).await[0].file;
     manager.evict_file_for_test(file).await.unwrap();
     // The pin's read of the stored file is refused, not whatever request
@@ -412,11 +416,11 @@ async fn a_pin_the_provider_refuses_is_a_storage_setup_failure() {
             ..coven::Faults::none()
         })
         .await;
-        let error = manager
-            .pin_release_files_with_progress(
+        let error = transfers
+            .pin_release_files_for_test(
                 &release.id,
                 &pin_plan(manager, &release.id).await,
-                manager.started_pin_entry_for_test(&release.id).await,
+                transfers.started_pin_entry_for_test(&release.id).await,
                 |_| {},
             )
             .await
@@ -437,6 +441,7 @@ async fn a_pin_the_provider_refuses_is_a_storage_setup_failure() {
 async fn a_pin_the_cloud_cannot_serve_is_a_network_failure() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -446,17 +451,17 @@ async fn a_pin_the_cloud_cannot_serve_is_a_network_failure() {
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    manager.upload_release(&release.id).await.unwrap();
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let file = release_files(manager, &release.id).await[0].file;
     manager.evict_file_for_test(file).await.unwrap();
     home.set_online(false);
 
-    let error = manager
-        .pin_release_files_with_progress(
+    let error = transfers
+        .pin_release_files_for_test(
             &release.id,
             &pin_plan(manager, &release.id).await,
-            manager.started_pin_entry_for_test(&release.id).await,
+            transfers.started_pin_entry_for_test(&release.id).await,
             |_| {},
         )
         .await

@@ -2,10 +2,10 @@
 //! download queue, unpinning, and cancelling whichever transition runs.
 
 use super::*;
+use crate::storage_moves::UnpinRefusal;
 use bae_diagnostics::{LocalId, TelemetryEvent};
-use bae_transfers::storage_moves::UnpinRefusal;
 
-impl LibraryManager {
+impl Transfers {
     /// Queue the uploaded releases of a selection to be moved to this device into
     /// `folder`, a folder the person picked, each in a folder of its own
     /// below it named for the release, in one write. The write skips a
@@ -25,7 +25,7 @@ impl LibraryManager {
         &self,
         release_ids: Vec<String>,
         folder: &std::path::Path,
-    ) -> Result<(), LibraryError> {
+    ) -> Result<(), TransferError> {
         use bae_util::timestamp::StoredTimestamp as _;
 
         let enqueued_at = bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis();
@@ -53,43 +53,41 @@ impl LibraryManager {
         &self,
         release_id: String,
         folder: std::path::PathBuf,
-        entry: bae_transfers::ActiveEntry<bae_transfers::DownloadRequest>,
+        entry: crate::ActiveEntry<crate::DownloadRequest>,
     ) -> Result<
         (
-            bae_transfers::DownloadTransfer,
-            bae_transfers::RunningOp<
+            crate::DownloadTransfer,
+            crate::RunningOp<
                 std::pin::Pin<
                     Box<
-                        dyn std::future::Future<
-                                Output = Result<bae_transfers::Finished, LibraryError>,
-                            > + Send,
+                        dyn std::future::Future<Output = Result<crate::Finished, TransferError>>
+                            + Send,
                     >,
                 >,
             >,
         ),
-        LibraryError,
+        TransferError,
     > {
-        let release = self
-            .records
-            .find_release_with_files(&release_id)
-            .await?
-            .ok_or_else(|| LibraryError::release_missing(&release_id, ReleaseWork::Transfer))?;
-        let total = super::coven_files::total_bytes(&release_id, &release.files)?;
+        let release =
+            self.records.find_release_with_files(&release_id).await?.ok_or_else(|| {
+                TransferError::release_missing(&release_id, TransferWork::Transfer)
+            })?;
+        let total = super::pin::total_bytes(&release_id, &release.files)?;
         let files = local_copy_paths(&release_id, release)?;
-        let manager = self.clone();
+        let owner = self.clone();
         let file_count = u32::try_from(files.len()).expect("a release's files fit a u32");
         let local_release_id = release_id.clone();
         let running = self.spawn_ending(
             "make a release local",
-            async move { manager.move_to_this_device_into(&local_release_id, &folder, files, entry).await },
+            async move { owner.move_to_this_device_into(&local_release_id, &folder, files, entry).await },
             {
-                let manager = self.clone();
+                let owner = self.clone();
                 move |made| {
                     let made = made.unwrap_or_else(|bug| Err(bug.into()));
                     match &made {
                         Ok(_) => {
                             tracing::info!(%release_id, "release moved to this device");
-                            manager.record_telemetry(TelemetryEvent::StorageTransferCompleted {
+                            owner.record_telemetry(TelemetryEvent::StorageTransferCompleted {
                                 action: ReleaseStorageAction::MoveToThisDevice,
                                 release_id: LocalId(release_id),
                                 file_count,
@@ -97,7 +95,7 @@ impl LibraryManager {
                         }
                         Err(error) => {
                             tracing::error!(%release_id, failure = %error, "making a release local failed");
-                            manager.record_telemetry(TelemetryEvent::StorageTransferFailed {
+                            owner.record_telemetry(TelemetryEvent::StorageTransferFailed {
                                 action: ReleaseStorageAction::MoveToThisDevice,
                                 release_id: LocalId(release_id),
                             });
@@ -110,17 +108,17 @@ impl LibraryManager {
         let running = running.then(|ended| async move {
             match ended.await {
                 Ok(made) => made,
-                Err(bae_diagnostics::Unfinished::Stopped) => {
-                    Err(LibraryError::Storage("making the release local was cancelled".to_string()))
-                }
+                Err(bae_diagnostics::Unfinished::Stopped) => Err(TransferError::Storage(
+                    "making the release local was cancelled".to_string(),
+                )),
                 // A panic recording how the release ended, reported as it
                 // happened.
                 Err(bae_diagnostics::Unfinished::Panicked(bug)) => Err(bug.into()),
             }
         });
         Ok((
-            bae_transfers::DownloadTransfer::MoveToThisDevice(
-                bae_transfers::MoveToThisDeviceTransferProgress::begin(total),
+            crate::DownloadTransfer::MoveToThisDevice(
+                crate::MoveToThisDeviceTransferProgress::begin(total),
             ),
             running.boxed(),
         ))
@@ -134,8 +132,8 @@ impl LibraryManager {
         release_id: &str,
         folder: &std::path::Path,
         files: Vec<(coven::FileId, coven::RelativePath)>,
-        entry: bae_transfers::ActiveEntry<bae_transfers::DownloadRequest>,
-    ) -> Result<bae_transfers::Finished, LibraryError> {
+        entry: crate::ActiveEntry<crate::DownloadRequest>,
+    ) -> Result<crate::Finished, TransferError> {
         // Only dropping the call stops it: the entry's cancel aborts the task.
         let (_stop, stopped) = tokio::sync::watch::channel(false);
         let prepared = self
@@ -143,13 +141,13 @@ impl LibraryManager {
             .prepare_device_only(folder, files, &stopped, |progress| {
                 self.downloads.set_active_progress(
                     release_id,
-                    bae_transfers::DownloadTransfer::MoveToThisDevice(
-                        bae_transfers::MoveToThisDeviceTransferProgress::of(progress),
+                    crate::DownloadTransfer::MoveToThisDevice(
+                        crate::MoveToThisDeviceTransferProgress::of(progress),
                     ),
                 );
             })
             .await
-            .map_err(|error| LibraryError::MoveToThisDevice(Box::new(error)))?;
+            .map_err(|error| TransferError::MoveToThisDevice(Box::new(error)))?;
         Ok(self
             .store
             .call(move |sql| {
@@ -164,12 +162,12 @@ impl LibraryManager {
     /// release shows a transition on the way. A release that cannot unpin
     /// changes nothing and the rest unpin; the first such release is then the
     /// error returned.
-    pub async fn unpin_releases(&self, release_ids: &[String]) -> Result<(), LibraryError> {
+    pub async fn unpin_releases(&self, release_ids: &[String]) -> Result<(), TransferError> {
         let store = self.store.clone();
         let selection = release_ids.to_vec();
         let unpinned = self
             .run_file_operation("unpin releases", move |_closing| async move {
-                Ok(bae_transfers::storage_moves::unpin_releases(&store, selection).await?)
+                Ok(crate::storage_moves::unpin_releases(&store, selection).await?)
             })
             .await?;
         for (release_id, file_count) in unpinned.unpinned {
@@ -184,9 +182,9 @@ impl LibraryManager {
         for (release_id, refusal) in unpinned.refused {
             let error = match refusal {
                 UnpinRefusal::Missing => {
-                    LibraryError::release_missing(&release_id, ReleaseWork::Transfer)
+                    TransferError::release_missing(&release_id, TransferWork::Transfer)
                 }
-                UnpinRefusal::NoFiles => LibraryError::Storage("Release has no files".to_string()),
+                UnpinRefusal::NoFiles => TransferError::Storage("Release has no files".to_string()),
             };
             tracing::error!(%release_id, failure = %error, "release unpin refused");
             self.record_telemetry(TelemetryEvent::StorageTransferFailed {
@@ -207,7 +205,7 @@ impl LibraryManager {
     /// also holds the ones not yet started. Cancelling an upload cancels the
     /// release's move to the cloud, and its files stay on this device only,
     /// as does ending a failed move. An unpin can't be stopped.
-    pub async fn cancel_release_transition(&self, release_id: &str) -> Result<(), LibraryError> {
+    pub async fn cancel_release_transition(&self, release_id: &str) -> Result<(), TransferError> {
         self.cancel_download(release_id).await?;
         self.cancel_release_upload(release_id).await
     }
@@ -220,22 +218,22 @@ impl LibraryManager {
     pub(super) async fn drive_pin(
         &self,
         release_id: &str,
-        mut rx: crate::storage::transfer::TransferProgressFeed,
-    ) -> Result<(), LibraryError> {
-        use crate::storage::transfer::TransferProgress;
+        mut rx: super::pin_transfer::TransferProgressFeed,
+    ) -> Result<(), TransferError> {
+        use super::pin_transfer::TransferProgress;
 
         let outcome = loop {
             let Some(progress) = rx.recv().await else {
-                break Err(LibraryError::Storage(
+                break Err(TransferError::Storage(
                     "Pin ended without completion or failure".to_string(),
                 ));
             };
             match progress {
                 TransferProgress::Progress { progress } => {
-                    if !self.downloads.set_active_progress(
-                        release_id,
-                        bae_transfers::DownloadTransfer::Pin(progress),
-                    ) {
+                    if !self
+                        .downloads
+                        .set_active_progress(release_id, crate::DownloadTransfer::Pin(progress))
+                    {
                         tracing::warn!(
                             release_id,
                             "ignored download progress for missing active queue row"
@@ -251,10 +249,6 @@ impl LibraryManager {
     }
 }
 
-#[cfg(test)]
-#[path = "locality_tests.rs"]
-mod tests;
-
 /// Each release file's coven file with the path below the person's folder its
 /// copy goes to: the release's folder, then the file's names. Covers keep
 /// their coven files: they are bae's own, and every device shows them.
@@ -268,14 +262,14 @@ mod tests;
 fn local_copy_paths(
     release_id: &str,
     release: bae_records::ReleaseWithFiles,
-) -> Result<Vec<(coven::FileId, coven::RelativePath)>, LibraryError> {
+) -> Result<Vec<(coven::FileId, coven::RelativePath)>, TransferError> {
     let folder = release.source_folder_name.ok_or_else(|| {
-        LibraryError::Storage(format!(
+        TransferError::Storage(format!(
             "release {release_id} has no source folder name; cannot place its folder"
         ))
     })?;
     if release.files.is_empty() {
-        return Err(LibraryError::Storage("Release has no files".to_string()));
+        return Err(TransferError::Storage("Release has no files".to_string()));
     }
     Ok(release
         .files

@@ -27,7 +27,7 @@ async fn an_original_changed_since_its_import_fails_the_move() {
     let modified = temp.metadata(&path).modified().unwrap();
     temp.write(&path, vec![b'b'; 1000]);
     temp.open_with(&path, std::fs::OpenOptions::new().write(true)).set_modified(modified).unwrap();
-    assert_eq!(manager.library.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(manager.library.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
 
     pending_records_until(manager.library.manager(), |records| {
         records.iter().any(|record| {

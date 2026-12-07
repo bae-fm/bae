@@ -13,7 +13,6 @@ use bae_audio::test_samples::{assert_captured_matches_reference, samples_as_f32}
 use bae_catalogs::discogs::models::DiscogsRelease;
 use bae_import::test_imports::wait_for_import_complete;
 use bae_import::{ImportCommand, ImportDestination};
-use bae_library::LibraryManager;
 use bae_playback::PlaybackProgress;
 use bae_types::track_time::TrackTime;
 use bae_util::content_type::ContentType;

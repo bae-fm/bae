@@ -45,7 +45,7 @@ async fn an_import_goes_where_the_stored_choice_says_as_it_starts() {
     // No sync loop runs behind this connection, so the test drives the
     // release's upload itself.
     assert_eq!(
-        f.library.manager().drain_uploads_expecting_work().await.unwrap(),
+        f.library.transfers().drain_uploads_expecting_work().await.unwrap(),
         1,
         "the release's one file uploads"
     );

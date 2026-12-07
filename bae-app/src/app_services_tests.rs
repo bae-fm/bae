@@ -197,10 +197,10 @@ async fn inspected_export_until(
 async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
-    let manager = services.library.manager();
+    let transfers = services.library.transfers();
     let editor = &services.library.release_editor();
-    manager.set_outputs_paused(true).await.unwrap();
-    manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
+    transfers.set_outputs_paused(true).await.unwrap();
+    transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
     let inspector = services.subscribe_storage_inspector();
     inspector.set(Some(release_id.to_string())).unwrap();
@@ -261,9 +261,9 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     use bae_views::storage_inspector::StorageInspectorTransfer;
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
-    let manager = services.library.manager();
-    manager.set_outputs_paused(true).await.unwrap();
-    manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
+    let transfers = services.library.transfers();
+    transfers.set_outputs_paused(true).await.unwrap();
+    transfers.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
     let inspector = services.subscribe_storage_inspector();
     inspector.set(Some(release_id.to_string())).unwrap();

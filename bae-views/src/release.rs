@@ -59,7 +59,7 @@ coven::fragment!(
     FROM @bae_records::records::release_detail::ReleaseDetail AS release
     LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS download
            ON download.release_id = release.detail_release_id
-    JOIN @crate::storage_actions::ReleaseStorageActions AS actions
+    JOIN @bae_transfers::storage_actions::ReleaseStorageActions AS actions
       ON actions.actions_release_id = release.detail_release_id
 "#
 );

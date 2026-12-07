@@ -113,7 +113,7 @@ async fn check_track2_loudness(extension: &str, format: EncodeFormat) {
 async fn check_track2_save(extension: &str, format: EncodeFormat) {
     let (library, track2, image, (dir, _album)) = import_image(extension, format).await;
     let out = dir.path().join("saved.flac");
-    library.manager().save_track(&track2, &out, "flac").await.expect("save track 2");
+    library.transfers().save_track(&track2, &out, "flac").await.expect("save track 2");
     let saved = bae_audio::decode_audio(
         bae_audio::test_samples::filled_sparse_buffer(&dir.read(&out)),
         None,

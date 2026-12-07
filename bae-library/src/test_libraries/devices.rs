@@ -25,6 +25,7 @@ pub struct TestDevice {
 /// sync cycles.
 struct RunningLibrary {
     manager: LibraryManager,
+    transfers: bae_transfers::Transfers,
     store: Store,
     records: bae_records::Records,
     profiles: bae_members::Profiles,
@@ -40,6 +41,11 @@ impl TestDevice {
 
     pub fn store(&self) -> &Store {
         &self.library.store
+    }
+
+    /// The device's transfers.
+    pub fn transfers(&self) -> &bae_transfers::Transfers {
+        &self.library.transfers
     }
 
     pub fn records(&self) -> &bae_records::Records {
@@ -388,6 +394,7 @@ impl RunningLibrary {
         let cycles = SyncCycles::follow(&store);
         Self {
             manager,
+            transfers: library.transfers().clone(),
             store,
             records: library.records().clone(),
             profiles: library.profiles().clone(),

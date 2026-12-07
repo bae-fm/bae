@@ -19,7 +19,7 @@ pub(super) async fn stored_move_files(
 ) -> (Option<String>, Option<String>) {
     let stored = manager
         .store
-        .read_row(crate::manager::uploads::StoredSizeAndMoveParams { release: release_id.into() })
+        .read_row(crate::manager::StoredSizeAndMoveParams { release: release_id.into() })
         .await
         .unwrap();
     (stored.failed_move_file, stored.missing_original_file)
@@ -39,8 +39,8 @@ async fn cancelling_uploads_with_a_missing_original_keeps_every_release_here() {
     )
     .await;
     temp.remove("second/b.flac");
-    manager.library.manager().cancel_release_upload(&first.id).await.unwrap();
-    manager.library.manager().cancel_release_upload(&second.id).await.unwrap();
+    manager.library.transfers().cancel_release_upload(&first.id).await.unwrap();
+    manager.library.transfers().cancel_release_upload(&second.id).await.unwrap();
     assert_eq!(manager.library.manager().store.queued_upload_count_for_test().await.unwrap(), 0);
     for release in [&first, &second] {
         for file in release_files(manager.library.manager(), &release.id).await {
@@ -70,12 +70,12 @@ async fn cancelling_uploads_with_a_missing_original_keeps_every_release_here() {
 #[tokio::test]
 async fn cancelling_an_upload_beside_a_new_cover_preserves_completed_audio_and_its_download() {
     let (manager, _temp, release, _) = queued_upload_fixture("completed").await;
-    manager.library.manager().drain_uploads_expecting_work().await.unwrap();
-    manager.library.manager().set_downloads_paused(true).await.unwrap();
-    manager.library.manager().enqueue_pins(vec![release.id.clone()]).await.unwrap();
+    manager.library.transfers().drain_uploads_expecting_work().await.unwrap();
+    manager.library.transfers().set_downloads_paused(true).await.unwrap();
+    manager.library.transfers().enqueue_pins(vec![release.id.clone()]).await.unwrap();
     store_test_cover(manager.library.manager(), &release.id, b"cover").await;
     assert_eq!(download_queue_now(manager.library.manager()).await.rows.len(), 1);
-    manager.library.manager().cancel_release_upload(&release.id).await.unwrap();
+    manager.library.transfers().cancel_release_upload(&release.id).await.unwrap();
     assert_eq!(download_queue_now(manager.library.manager()).await.rows.len(), 1);
     assert!(release_files(manager.library.manager(), &release.id)
         .await
@@ -162,8 +162,9 @@ async fn check_upload_offered(
     originals.remove("track.flac");
     assert_eq!(offered(here.id.clone()).await, vec![ReleaseStorageAction::Upload]);
 
-    let outcome = manager.upload_releases(std::slice::from_ref(&elsewhere.id)).await.unwrap();
-    let UploadReleasesOutcome::Partial { receipt: None, failure } = outcome else {
+    let outcome =
+        manager.transfers.upload_releases(std::slice::from_ref(&elsewhere.id)).await.unwrap();
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } = outcome else {
         panic!("coven refuses to move a release another device holds: {outcome:?}");
     };
     assert_eq!(failure.release_ids, vec![elsewhere.id.clone()]);
@@ -178,6 +179,7 @@ async fn check_upload_offered(
 async fn a_storage_row_reads_its_queued_upload_from_the_queue() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
         manager,
@@ -224,7 +226,7 @@ async fn a_storage_row_reads_its_queued_upload_from_the_queue() {
     assert!(queued.transitioning);
     assert!(queued.storage_actions.is_empty());
 
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let uploaded = summary(row(test.library.manager().clone(), release.id.clone()).await);
     assert_eq!(uploaded.upload, None);
     assert!(!uploaded.transitioning);
@@ -236,6 +238,7 @@ async fn a_storage_row_reads_its_queued_upload_from_the_queue() {
 async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_release_with_queued_uploads(
         manager,
@@ -260,7 +263,7 @@ async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
     assert!(queued.actions.is_empty());
     assert!(queued.cancel_only, "files wait to upload: the selection offers only Cancel");
 
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let uploaded = selection(test.library.manager().clone(), release.id.clone()).await;
     assert!(uploaded
         .actions
@@ -301,8 +304,8 @@ async fn a_storage_row_counts_the_file_being_sent() {
     )
     .await;
     let drain = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
-        async move { manager.drain_uploads_for_test().await }
+        let transfers = test.library.transfers().clone();
+        async move { transfers.drain_uploads_for_test().await }
     });
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
@@ -361,8 +364,8 @@ async fn the_sync_activity_follows_a_send_as_it_starts_and_ends() {
     )
     .await;
     let drain = bae_util::test_spawn::task({
-        let manager = test.library.manager().clone();
-        async move { manager.drain_uploads_for_test().await }
+        let transfers = test.library.transfers().clone();
+        async move { transfers.drain_uploads_for_test().await }
     });
     crate::followed::value_matching(&mut indicator, |next| next.moving).await;
     assert_eq!(
@@ -433,6 +436,7 @@ async fn uploading_releases_keep_their_admission_order() {
 async fn upload_keeps_every_file_in_the_queue() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let mut album = create_test_album();
     album.title = "Album Title".to_string();
@@ -458,7 +462,7 @@ async fn upload_keeps_every_file_in_the_queue() {
     }
     let files = release_files(manager, &release.id).await;
 
-    manager.upload_release(&release.id).await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
 
     assert_eq!(
         manager
@@ -545,8 +549,8 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
 #[tokio::test]
 async fn cancelling_a_completed_upload_preserves_the_attachment() {
     let (manager, temp, release, _) = queued_upload_fixture("completed").await;
-    manager.library.manager().drain_uploads_expecting_work().await.unwrap();
-    manager.library.manager().cancel_release_transition(&release.id).await.unwrap();
+    manager.library.transfers().drain_uploads_expecting_work().await.unwrap();
+    manager.library.transfers().cancel_release_transition(&release.id).await.unwrap();
     assert!(release_files(manager.library.manager(), &release.id)
         .await
         .iter()
@@ -560,13 +564,13 @@ async fn cancelling_a_completed_upload_preserves_the_attachment() {
 async fn a_missing_upload_source_is_pending_until_its_move_is_cancelled() {
     let (manager, temp, release, file_id) = queued_upload_fixture("queued").await;
     assert_eq!(
-        manager.library.manager().count_pending_uploads_for_release(&release.id).await.unwrap(),
+        manager.library.transfers().count_pending_uploads_for_release(&release.id).await.unwrap(),
         1
     );
     temp.remove("queued/a.flac");
-    assert_eq!(manager.library.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(manager.library.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     assert!(!manager.library.store().pending().await.unwrap().is_empty());
-    manager.library.manager().cancel_release_upload(&release.id).await.unwrap();
+    manager.library.transfers().cancel_release_upload(&release.id).await.unwrap();
     assert!(
         !manager.library.manager().records.find_file_by_id(&file_id).await.unwrap().unwrap().stored
     );
@@ -592,7 +596,7 @@ async fn the_inspector_marks_a_missing_original_on_its_file() {
     use bae_views::storage_inspector::FileProblem;
     let (manager, temp, release, _file_id) = queued_upload_fixture("inspector-move").await;
     temp.remove("inspector-move/a.flac");
-    assert_eq!(manager.library.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(manager.library.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     let mut inspector = bae_views::LibraryViews::new(manager.library.manager().store.clone())
         .subscribe_storage_inspector(Some(release.id.clone()));
     let mut last = None;
@@ -619,6 +623,7 @@ async fn the_inspector_marks_a_missing_original_on_its_file() {
 async fn a_releases_cover_is_no_file_of_its_upload() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -634,11 +639,11 @@ async fn a_releases_cover_is_no_file_of_its_upload() {
         .write_cover(bae_records::test_fixtures::test_cover(&release.id, cover_bytes))
         .await
         .unwrap();
-    manager.upload_release(&release.id).await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
     finish_bound_uploads(manager).await;
 
     assert_eq!(
-        manager.count_pending_uploads_for_release(&release.id).await.unwrap(),
+        transfers.count_pending_uploads_for_release(&release.id).await.unwrap(),
         1,
         "the release's upload is its own file"
     );
@@ -660,6 +665,7 @@ async fn a_releases_cover_is_no_file_of_its_upload() {
 async fn an_upload_queues_each_release_before_returning() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     // Uploads paused: nothing drains the queue behind the test.
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
@@ -680,8 +686,8 @@ async fn an_upload_queues_each_release_before_returning() {
     .await;
 
     let outcome =
-        manager.upload_releases(&[release.id.clone(), second_release.id.clone()]).await.unwrap();
-    let UploadReleasesOutcome::Complete { receipt } = outcome else {
+        transfers.upload_releases(&[release.id.clone(), second_release.id.clone()]).await.unwrap();
+    let bae_transfers::UploadReleasesOutcome::Complete { receipt } = outcome else {
         panic!("both releases must be admitted");
     };
     assert_eq!(receipt.release_ids, vec![release.id.clone(), second_release.id.clone()]);
@@ -696,6 +702,7 @@ async fn an_upload_queues_each_release_before_returning() {
 async fn moving_a_selection_queues_each_release_under_a_move_of_its_own() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let mut ids = Vec::new();
     for name in ["a", "b", "c", "d", "e"] {
@@ -709,11 +716,12 @@ async fn moving_a_selection_queues_each_release_under_a_move_of_its_own() {
         .await;
         ids.push(release.id);
     }
-    manager.upload_release(&ids[4]).await.unwrap();
+    transfers.upload_release(&ids[4]).await.unwrap();
 
-    let outcome = manager.upload_releases(&ids).await.unwrap();
+    let outcome = transfers.upload_releases(&ids).await.unwrap();
 
-    let UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome else {
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome
+    else {
         panic!("four releases must move around the one in storage");
     };
     assert_eq!(receipt.release_ids, ids[..4].to_vec());
@@ -722,7 +730,7 @@ async fn moving_a_selection_queues_each_release_under_a_move_of_its_own() {
     for id in &ids[..4] {
         moves += manager
             .store
-            .read_row(crate::manager::uploads::MovesOfReleaseParams { release: id.clone() })
+            .read_row(crate::manager::MovesOfReleaseParams { release: id.clone() })
             .await
             .unwrap()
             .moves;
@@ -737,6 +745,7 @@ async fn moving_a_selection_queues_each_release_under_a_move_of_its_own() {
 async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let first_new_release = insert_local_release_with_files(
         manager,
@@ -762,9 +771,9 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
         &[("third.flac", b"third-bytes")],
     )
     .await;
-    manager.upload_release(&moving_release.id).await.unwrap();
+    transfers.upload_release(&moving_release.id).await.unwrap();
 
-    let outcome = manager
+    let outcome = transfers
         .upload_releases(&[
             first_new_release.id.clone(),
             moving_release.id.clone(),
@@ -772,7 +781,8 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
         ])
         .await
         .expect("the batch returns every release's admission outcome");
-    let UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome else {
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome
+    else {
         panic!("two releases must be admitted around one refusal");
     };
     assert_eq!(
@@ -790,6 +800,7 @@ async fn a_release_in_storage_already_does_not_block_sibling_cloud_admissions() 
 async fn an_upload_batch_refuses_duplicate_release_ids_without_admission() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let release = insert_local_release_with_files(
         manager,
@@ -800,7 +811,7 @@ async fn an_upload_batch_refuses_duplicate_release_ids_without_admission() {
     )
     .await;
 
-    manager
+    transfers
         .upload_releases(&[release.id.clone(), release.id.clone()])
         .await
         .expect_err("a duplicate target refuses the whole batch");
@@ -814,14 +825,14 @@ async fn an_upload_batch_refuses_duplicate_release_ids_without_admission() {
 #[tokio::test]
 async fn retry_outbox_now_surfaces_a_missing_cloud_connection() {
     let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
+    let transfers = test.library.transfers();
 
-    let error = manager
+    let error = transfers
         .retry_outbox_now()
         .await
         .expect_err("retrying without a cloud connection must fail");
 
-    assert!(matches!(error, LibraryError::Sync(_)), "got {error:?}");
+    assert!(matches!(error, bae_transfers::TransferError::Sync(_)), "got {error:?}");
 }
 
 #[tokio::test]
@@ -832,9 +843,9 @@ async fn upload_pause_survives_retry_and_resuming_allows_progress() {
     // file.
     let before = manager.storage.request_trace().len();
     // coven refuses the paused retry, and the person reads why.
-    let refused = manager.library.manager().retry_outbox_now().await.unwrap_err();
+    let refused = manager.library.transfers().retry_outbox_now().await.unwrap_err();
     assert!(
-        matches!(&refused, LibraryError::Storage(message)
+        matches!(&refused, bae_transfers::TransferError::Storage(message)
             if message == "upload retry cannot run while cloud sync is paused"),
         "got {refused:?}"
     );
@@ -849,7 +860,7 @@ async fn upload_pause_survives_retry_and_resuming_allows_progress() {
     assert!(sent.is_empty(), "a paused retry sent {sent:?}");
     assert!(manager.library.store().uploads_paused().await.unwrap());
     manager.library.store().set_uploads_paused(false).await.unwrap();
-    manager.library.manager().retry_outbox_now().await.unwrap();
+    manager.library.transfers().retry_outbox_now().await.unwrap();
     assert_eq!(manager.library.manager().store.queued_upload_count_for_test().await.unwrap(), 0);
 }
 
@@ -858,10 +869,10 @@ async fn retry_outbox_surfaces_a_provider_failure_and_can_be_retried() {
     let (manager, _temp, _release, _) = queued_upload_fixture("retry").await;
     manager.storage.set_online(false);
     manager.library.store().set_uploads_paused(false).await.unwrap();
-    manager.library.manager().retry_outbox_now().await.unwrap();
+    manager.library.transfers().retry_outbox_now().await.unwrap();
     assert!(!manager.library.store().pending().await.unwrap().is_empty());
     assert_eq!(manager.library.manager().store.queued_upload_count_for_test().await.unwrap(), 1);
     manager.storage.set_online(true);
-    manager.library.manager().retry_outbox_now().await.unwrap();
+    manager.library.transfers().retry_outbox_now().await.unwrap();
     assert_eq!(manager.library.manager().store.queued_upload_count_for_test().await.unwrap(), 0);
 }

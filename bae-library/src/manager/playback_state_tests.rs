@@ -20,11 +20,11 @@ async fn insert_partially_uploaded_release(
     )
     .await;
 
-    manager.upload_release(&release.id).await.unwrap();
+    manager.transfers.upload_release(&release.id).await.unwrap();
     assert_eq!(queued_upload_count(manager).await, 2);
 
     temp_dir.remove(source_dir.join("b.flac"));
-    manager.drain_uploads_expecting_work().await.unwrap();
+    manager.transfers.drain_uploads_expecting_work().await.unwrap();
     // The move switches no file to the cloud until every one is stored, and
     // waits for the missing original.
     assert_eq!(queued_upload_count(manager).await, 2);

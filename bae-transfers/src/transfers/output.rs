@@ -1,4 +1,4 @@
-//! Export domain operations for [`LibraryManager`].
+//! Export domain operations for [`Transfers`].
 
 use super::*;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -9,7 +9,7 @@ use tracing::{info, warn};
 /// the same folder; an unmarked directory at the target is never touched.
 const OUTPUT_MARKER_FILE: &str = ".bae-output";
 
-impl LibraryManager {
+impl Transfers {
     // ── Export queue ─────────────────────────────────────────────────
     //
     // Exporting a release copies its whole file set out verbatim to a
@@ -26,8 +26,8 @@ impl LibraryManager {
         &self,
         release_id: &str,
         target_dir: std::path::PathBuf,
-    ) -> Result<(), LibraryError> {
-        self.enqueue_output(release_id, target_dir, bae_transfers::OutputKind::Export).await
+    ) -> Result<(), TransferError> {
+        self.enqueue_output(release_id, target_dir, crate::OutputKind::Export).await
     }
 
     /// Enqueue a release-level save to `target_dir` under the preset named by
@@ -38,15 +38,15 @@ impl LibraryManager {
         release_id: &str,
         target_dir: std::path::PathBuf,
         preset_id: &str,
-    ) -> Result<(), LibraryError> {
-        let saving = self.save_settings().await?;
-        let extras = self.preferences().await?.save_extras;
+    ) -> Result<(), TransferError> {
+        let saving = bae_preferences::save_settings(&self.store).await?;
+        let extras = bae_preferences::preferences(&self.store).await?.save_extras;
         let preset = super::save::preset_named(&saving, preset_id)?;
         let last_used = preset.clone();
         self.enqueue_output(
             release_id,
             target_dir,
-            bae_transfers::OutputKind::Save {
+            crate::OutputKind::Save {
                 preset,
                 filename_pattern: saving.filename_pattern,
                 folder_pattern: saving.folder_pattern,
@@ -54,7 +54,7 @@ impl LibraryManager {
             },
         )
         .await?;
-        self.set_last_save_preset(last_used).await?;
+        self.preferences.set_last_save_preset(last_used).await?;
         Ok(())
     }
 
@@ -67,17 +67,17 @@ impl LibraryManager {
         &self,
         release_id: &str,
         target_dir: std::path::PathBuf,
-        kind: bae_transfers::OutputKind,
-    ) -> Result<(), LibraryError> {
+        kind: crate::OutputKind,
+    ) -> Result<(), TransferError> {
         let work = output_work(&kind);
-        let entry = bae_transfers::OutputEntry {
+        let entry = crate::OutputEntry {
             release_id: release_id.to_string(),
             created_at: bae_store::utc_now(self.clock.as_ref()).unix_timestamp_millis(),
-            payload: bae_transfers::OutputRequest { target_dir, kind },
+            payload: crate::OutputRequest { target_dir, kind },
         };
         let queued = self.outputs.enqueue_all(vec![entry]).await?;
         if !queued.missing.is_empty() {
-            return Err(LibraryError::release_missing(release_id, work));
+            return Err(TransferError::release_missing(release_id, work));
         }
         Ok(())
     }
@@ -86,7 +86,7 @@ impl LibraryManager {
     /// and leaves its entry queued; while paused the worker parks instead of
     /// starting the next release. Resuming wakes the worker, which starts the
     /// stopped export again from the beginning.
-    pub async fn set_outputs_paused(&self, paused: bool) -> Result<(), LibraryError> {
+    pub async fn set_outputs_paused(&self, paused: bool) -> Result<(), TransferError> {
         Ok(self.outputs.set_paused(paused).await?)
     }
 
@@ -95,7 +95,7 @@ impl LibraryManager {
     /// staging directory and renames it into place only after all files succeed, so
     /// the abort leaves no output at the final path — the staging directory is
     /// removed when the aborted task's future drops.
-    pub async fn cancel_output(&self, release_id: &str) -> Result<(), LibraryError> {
+    pub async fn cancel_output(&self, release_id: &str) -> Result<(), TransferError> {
         Ok(self.outputs.cancel(release_id).await?)
     }
 
@@ -104,14 +104,14 @@ impl LibraryManager {
     /// (the activate/cancel race, cancel-is-not-a-failure, remove vs
     /// mark-failed).
     ///
-    /// [`QueuedReleases::run_serial`]: bae_transfers::QueuedReleases::run_serial
+    /// [`QueuedReleases::run_serial`]: crate::QueuedReleases::run_serial
     ///
     /// All this supplies is how an export runs — spawn the copy task and yield its
     /// outcome, a panicked task failing it and reported as a bug — and the
     /// diagnostics event for the outcome. The copy itself updates the active
     /// export's percent as it writes each file.
     pub(super) async fn run_output_worker(&self) {
-        use bae_transfers::OutputKind;
+        use crate::OutputKind;
         use std::sync::atomic::{AtomicBool, Ordering};
 
         // The completion telemetry differs by kind (export vs save), but the
@@ -139,7 +139,7 @@ impl LibraryManager {
                         async move {
                             worker.export_release_to_dir(&op.release_id, op.payload).await?;
                             // The files are in place: the export ends its entry.
-                            Ok::<_, LibraryError>(
+                            Ok::<_, TransferError>(
                                 worker.store.call(move |sql| entry.finish_on(sql)).await?,
                             )
                         },
@@ -152,7 +152,7 @@ impl LibraryManager {
                                 // Aborted by a cancel, which also removed the entry — the
                                 // driver's `contains` check is what reads that as a cancel.
                                 Err(bae_diagnostics::Unfinished::Stopped) => {
-                                    Err(LibraryError::Export(format!(
+                                    Err(TransferError::Export(format!(
                                         "export of {release_id} was cancelled"
                                     )))
                                 }
@@ -175,7 +175,7 @@ impl LibraryManager {
                     });
                 },
                 |label, error| self.report_queue_store_failure(label, error),
-                |panic| self.panicked(panic),
+                |panic| self.diagnostics.panicked(panic),
             )
             .await
     }
@@ -195,21 +195,18 @@ impl LibraryManager {
     async fn export_release_to_dir(
         &self,
         release_id: &str,
-        request: bae_transfers::OutputRequest,
-    ) -> Result<(), LibraryError> {
-        let release = self
-            .get_release_by_id(release_id)
-            .await?
-            .ok_or_else(|| LibraryError::release_missing(release_id, output_work(&request.kind)))?;
+        request: crate::OutputRequest,
+    ) -> Result<(), TransferError> {
+        let release = self.records.find_release_by_id(release_id).await?.ok_or_else(|| {
+            TransferError::release_missing(release_id, output_work(&request.kind))
+        })?;
         let folder = match &request.kind {
-            bae_transfers::OutputKind::Export => {
-                release.source_folder_name.clone().ok_or_else(|| {
-                    LibraryError::Export(format!(
-                        "release {release_id} has no source folder name; cannot reconstruct its folder"
-                    ))
-                })?
-            }
-            bae_transfers::OutputKind::Save { folder_pattern, .. } => {
+            crate::OutputKind::Export => release.source_folder_name.clone().ok_or_else(|| {
+                TransferError::Export(format!(
+                    "release {release_id} has no source folder name; cannot reconstruct its folder"
+                ))
+            })?,
+            crate::OutputKind::Save { folder_pattern, .. } => {
                 self.save_folder_name(&release, folder_pattern).await?
             }
         };
@@ -225,10 +222,10 @@ impl LibraryManager {
             .await??;
 
         match request.kind {
-            bae_transfers::OutputKind::Export => {
+            crate::OutputKind::Export => {
                 self.copy_release_files_to_staging(release_id, &folder, staging.path()).await?;
             }
-            bae_transfers::OutputKind::Save { preset, filename_pattern, extras, .. } => {
+            crate::OutputKind::Save { preset, filename_pattern, extras, .. } => {
                 info!(
                     release_id,
                     folder = folder.as_str(),
@@ -254,7 +251,7 @@ impl LibraryManager {
         let marker_release_id = release_id.to_string();
         let prior_backup = self
             .diagnostics
-            .blocking("move an output into place", move || -> Result<_, LibraryError> {
+            .blocking("move an output into place", move || -> Result<_, TransferError> {
                 write_output_marker(&staging_path, &marker_release_id)?;
                 replace_output_dir(&staging_path, &final_dir, &folder, &marker_release_id)
             })
@@ -283,7 +280,7 @@ impl LibraryManager {
         &self,
         release_id: &str,
         staging_dir: &std::path::Path,
-    ) -> Result<(), LibraryError> {
+    ) -> Result<(), TransferError> {
         let Some(cover) = self.save_cover_image(release_id, true).await? else {
             return Ok(());
         };
@@ -307,11 +304,11 @@ impl LibraryManager {
         &self,
         release: &DbRelease,
         pattern: &bae_preferences::SaveFolderPattern,
-    ) -> Result<String, LibraryError> {
+    ) -> Result<String, TransferError> {
         let album = self.records.get_album_for_release(release).await?;
         let album_people = self.records.get_people_for_album(&album.id).await?;
         let labels = &release.pressing.typed.labels;
-        let tags = crate::save::SaveFolderTags {
+        let tags = super::save_encoder::SaveFolderTags {
             artist: bae_records::credits::library_line(&album_people).plain_text(),
             album_year: album.year,
             release_year: release.shown_year(album.year),
@@ -323,7 +320,8 @@ impl LibraryManager {
                 .map(str::to_string)
                 .collect(),
         };
-        crate::save::render_save_folder_name(pattern, &tags).map_err(LibraryError::FolderPattern)
+        super::save_encoder::render_save_folder_name(pattern, &tags)
+            .map_err(TransferError::FolderPattern)
     }
 
     /// Write a release's output to `target_dir`, bypassing the output queue.
@@ -334,11 +332,11 @@ impl LibraryManager {
         &self,
         release_id: &str,
         target_dir: &Path,
-        kind: bae_transfers::OutputKind,
-    ) -> Result<(), LibraryError> {
+        kind: crate::OutputKind,
+    ) -> Result<(), TransferError> {
         self.export_release_to_dir(
             release_id,
-            bae_transfers::OutputRequest { target_dir: target_dir.to_path_buf(), kind },
+            crate::OutputRequest { target_dir: target_dir.to_path_buf(), kind },
         )
         .await
     }
@@ -393,10 +391,10 @@ fn replace_output_dir(
     final_dir: &std::path::Path,
     folder: &str,
     release_id: &str,
-) -> Result<Option<std::path::PathBuf>, LibraryError> {
+) -> Result<Option<std::path::PathBuf>, TransferError> {
     let had_existing = final_dir.exists();
     if had_existing && !final_dir.join(OUTPUT_MARKER_FILE).exists() {
-        return Err(LibraryError::Export(format!(
+        return Err(TransferError::Export(format!(
             "output target exists and is not a prior bae output: {}",
             final_dir.display()
         )));
@@ -404,7 +402,7 @@ fn replace_output_dir(
 
     let backup_dir = final_dir.with_file_name(output_sibling(folder, "replace", release_id));
     if backup_dir.exists() {
-        return Err(LibraryError::Export(format!(
+        return Err(TransferError::Export(format!(
             "export replacement backup already exists: {}",
             backup_dir.display()
         )));
@@ -419,7 +417,7 @@ fn replace_output_dir(
         Err(rename_error) => {
             if had_existing {
                 if let Err(restore_error) = std::fs::rename(&backup_dir, final_dir) {
-                    return Err(LibraryError::Export(format!(
+                    return Err(TransferError::Export(format!(
                         "failed to move export into place ({rename_error}); also failed to restore prior export from {} ({restore_error})",
                         backup_dir.display()
                     )));
@@ -437,9 +435,9 @@ fn replace_output_dir(
     clippy::disallowed_methods,
     reason = "file system: writes into the folder the person chose, which coven does not own"
 )]
-fn remove_prior_export_backup(backup_dir: &std::path::Path) -> Result<(), LibraryError> {
+fn remove_prior_export_backup(backup_dir: &std::path::Path) -> Result<(), TransferError> {
     std::fs::remove_dir_all(backup_dir).map_err(|error| {
-        LibraryError::Export(format!(
+        TransferError::Export(format!(
             "the export was written, but the earlier export's backup could not be deleted and was left at {}: {error}",
             backup_dir.display()
         ))
@@ -502,10 +500,10 @@ impl Drop for StagingDir {
 }
 
 /// What an output of `kind` is, as a refusal of it is shown.
-fn output_work(kind: &bae_transfers::OutputKind) -> super::ReleaseWork {
+fn output_work(kind: &crate::OutputKind) -> TransferWork {
     match kind {
-        bae_transfers::OutputKind::Export => super::ReleaseWork::Export,
-        bae_transfers::OutputKind::Save { .. } => super::ReleaseWork::Save,
+        crate::OutputKind::Export => TransferWork::Export,
+        crate::OutputKind::Save { .. } => TransferWork::Save,
     }
 }
 

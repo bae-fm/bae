@@ -65,6 +65,7 @@ async fn a_key_checked_offline_is_stored_unvalidated() {
 async fn set_last_save_preset_rejects_unknown_and_takes_any_format() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let preferences = bae_preferences::PreferencesRow::new(test.library.store().clone());
 
     let wav_16 = bae_preferences::SavePreset {
         id: "wav-16".to_string(),
@@ -72,13 +73,13 @@ async fn set_last_save_preset_rejects_unknown_and_takes_any_format() {
         codec: bae_preferences::SaveCodec::Wav { bit_depth: bae_preferences::SaveBitDepth::Bits16 },
     };
     assert!(
-        manager.set_last_save_preset(wav_16.clone()).await.is_err(),
+        preferences.set_last_save_preset(wav_16.clone()).await.is_err(),
         "the schema refuses a preset no stored preset has the id of"
     );
 
     manager.add_save_preset(wav_16.clone()).await.unwrap();
 
-    manager.set_last_save_preset(wav_16).await.unwrap();
+    preferences.set_last_save_preset(wav_16).await.unwrap();
     assert_eq!(manager.save_settings().await.unwrap().last_save_preset.id, "wav-16");
 }
 

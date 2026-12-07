@@ -123,7 +123,7 @@ async fn album_detail_delivers_while_sync_shaped_load_runs() {
     }
     let db = manager.store().clone();
     let queued = releases[0].clone();
-    let queueing = manager.manager().clone();
+    let queueing = manager.transfers().clone();
     // The worker leaves the entry to this load.
     queueing.set_downloads_paused(true).await.unwrap();
     load.push(bae_util::test_spawn::task(async move {
@@ -272,8 +272,8 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    manager.manager().upload_release(&release.id).await.unwrap();
-    manager.manager().drain_uploads_expecting_work().await.unwrap();
+    manager.transfers().upload_release(&release.id).await.unwrap();
+    manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
     let values = crate::storage_list::storage_top(
         manager.manager(),
@@ -296,7 +296,7 @@ async fn a_pin_reaches_the_storage_view_without_a_sync_cycle() {
     let first = values.next().await.unwrap();
     assert_eq!(pinned(&first), Some(false));
 
-    manager.manager().enqueue_pins(vec![release.id.clone()]).await.unwrap();
+    manager.transfers().enqueue_pins(vec![release.id.clone()]).await.unwrap();
 
     loop {
         let value = tokio::time::timeout(HANG_GUARD, values.next())
@@ -382,8 +382,8 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         &[("a.flac", b"audio")],
     )
     .await;
-    manager.manager().upload_release(&release_id).await.unwrap();
-    manager.manager().drain_uploads_expecting_work().await.unwrap();
+    manager.transfers().upload_release(&release_id).await.unwrap();
+    manager.transfers().drain_uploads_expecting_work().await.unwrap();
 
     let views = views(&manager);
     let band = bae_app::live_reads::subscribe_release_storage_band(manager.manager(), &views);
@@ -416,10 +416,10 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     until("the row rests", || storage_browse.next(), row_shows(StorageRowStatus::InStorage)).await;
 
     // The worker leaves the entry waiting.
-    manager.manager().set_downloads_paused(true).await.unwrap();
+    manager.transfers().set_downloads_paused(true).await.unwrap();
     let folder = dir.create_folder("local");
     manager
-        .manager()
+        .transfers()
         .move_releases_to_this_device(vec![release_id.clone()], &folder)
         .await
         .unwrap();
@@ -438,7 +438,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     )
     .await;
 
-    manager.manager().cancel_release_transition(&release_id).await.unwrap();
+    manager.transfers().cancel_release_transition(&release_id).await.unwrap();
     until("the release's move-to-this-device ends", || band.next(), release_shows(None)).await;
     until("the row rests again", || storage_browse.next(), row_shows(StorageRowStatus::InStorage))
         .await;
@@ -483,7 +483,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     // The upload can't read an original that moved, so the move waits for
     // that file, which the inspector names.
     temp.remove("inspected/a.flac");
-    assert_eq!(manager.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(manager.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     inspector_until(&inspector, |value| {
         value.files.iter().any(|row| {
             row.id == file_id
@@ -509,7 +509,7 @@ async fn the_inspector_shows_the_error_an_upload_met() {
             ..coven::Faults::none()
         })
         .await;
-    assert_eq!(manager.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(manager.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     inspector_until(&inspector, |value| {
         value.files.iter().any(|row| {
             row.id == file_id

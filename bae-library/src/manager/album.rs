@@ -30,7 +30,7 @@ impl LibraryManager {
             // the write refuses a release that changed since.
             let deletion =
                 self.records.plan_release_deletion(&release.id).await?.ok_or_else(|| {
-                    LibraryError::release_missing(&release.id, super::ReleaseWork::Edit)
+                    LibraryError::ReleaseMissing { release_id: release.id.clone() }
                 })?;
             deletions.push(deletion);
         }

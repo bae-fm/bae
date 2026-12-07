@@ -423,6 +423,18 @@ impl PreferencesRow {
             .await?
     }
 
+    /// Record `preset`, one of the stored presets, as the format the last
+    /// save used, which the next save starts with. The schema refuses a
+    /// preset no stored preset has the id of, so the last-used format is
+    /// never dangling.
+    pub async fn set_last_save_preset(&self, preset: SavePreset) -> Result<(), PreferencesError> {
+        self.edit_save_settings(move |saving| {
+            saving.last_save_preset = preset;
+            Ok(())
+        })
+        .await
+    }
+
     /// Edit how this device saves in one write, as [`Self::edit`] edits the
     /// preferences.
     pub async fn edit_save_settings(

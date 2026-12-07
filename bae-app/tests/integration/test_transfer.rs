@@ -2,9 +2,8 @@
 //! Coven uses MemoryStorage for cloud reads and writes; bae owns the release
 //! transitions, their progress, and their subscribed storage values.
 
-use bae_library::storage::transfer::TransferProgress;
-use bae_library::LibraryManager;
 use bae_records::GallerySource;
+use bae_transfers::pin_transfer::TransferProgress;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use bae_views::album_detail::ReleaseStorageState;
@@ -34,15 +33,16 @@ async fn setup_with_cloud(tmp: &TestFolder) -> bae_library::test_libraries::Test
 /// Get a Remote (cloud-only, not pinned) release whose files sit in `cloud`:
 /// create it Local, attach its files, and finish the uploads.
 async fn create_remote_release(
-    mgr: &LibraryManager,
+    mgr: &bae_library::test_libraries::TestLibrary,
     db: &bae_store::Store,
     folder: &TestFolder,
     source_dir: &Path,
     files: &[(&str, &[u8])],
 ) -> String {
-    let (release_id, named) = crate::create_local_release(mgr, folder, source_dir, files).await;
-    mgr.upload_release(&release_id).await.unwrap();
-    let count = mgr.drain_uploads_expecting_work().await.unwrap();
+    let (release_id, named) =
+        crate::create_local_release(mgr.manager(), folder, source_dir, files).await;
+    mgr.transfers().upload_release(&release_id).await.unwrap();
+    let count = mgr.transfers().drain_uploads_expecting_work().await.unwrap();
     assert_eq!(count, named.len(), "all files uploaded");
     assert_eq!(
         crate::release_storage(db, &release_id).await,
@@ -54,7 +54,7 @@ async fn create_remote_release(
 
 /// Drain a transfer receiver to its terminal event.
 async fn collect_progress(
-    mut rx: bae_library::storage::transfer::TransferProgressFeed,
+    mut rx: bae_transfers::pin_transfer::TransferProgressFeed,
 ) -> Vec<TransferProgress> {
     let mut events = Vec::new();
     while let Some(event) = rx.recv().await {
@@ -74,12 +74,12 @@ async fn collect_progress(
 async fn pin_with_events(
     library: &bae_library::test_libraries::TestLibrary,
     release_id: &str,
-) -> (Vec<TransferProgress>, Result<bae_transfers::Finished, bae_library::LibraryError>) {
-    let manager = library.manager();
-    let entry = manager.started_pin_entry_for_test(release_id).await;
+) -> (Vec<TransferProgress>, Result<bae_transfers::Finished, bae_transfers::TransferError>) {
+    let transfers = library.transfers();
+    let entry = transfers.started_pin_entry_for_test(release_id).await;
     let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = events.clone();
-    let (_, running) = manager
+    let (_, running) = transfers
         .start_pin_transfer(release_id.to_string(), entry, |progress| async move {
             *sink.lock().unwrap() = collect_progress(progress).await;
             Ok(())
@@ -133,10 +133,10 @@ async fn uploads_are_counted_before_drain() {
     .await;
 
     // Enqueue upload through the real coven path; do NOT drain.
-    mgr.manager().upload_release(&release_id).await.unwrap();
+    mgr.transfers().upload_release(&release_id).await.unwrap();
 
     assert_eq!(
-        mgr.manager().count_pending_uploads_for_release(&release_id).await.unwrap(),
+        mgr.transfers().count_pending_uploads_for_release(&release_id).await.unwrap(),
         named.len() as i64,
         "every file is queued immediately after upload"
     );
@@ -194,14 +194,9 @@ async fn a_release_detail_says_where_its_download_stands() {
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
     let db = mgr.store().clone();
-    let release_id = create_remote_release(
-        mgr.manager(),
-        &db,
-        &tmp,
-        &tmp.path().join("src"),
-        &[("a.flac", b"bytes-a")],
-    )
-    .await;
+    let release_id =
+        create_remote_release(&mgr, &db, &tmp, &tmp.path().join("src"), &[("a.flac", b"bytes-a")])
+            .await;
     let status = |db: bae_store::Store, release_id: String| async move {
         bae_views::LibraryViews::new(db)
             .find_release_storage_band(&release_id)
@@ -215,8 +210,8 @@ async fn a_release_detail_says_where_its_download_stands() {
         Some(ReleaseDownloadStatus::Available)
     );
 
-    mgr.manager().set_downloads_paused(true).await.unwrap();
-    mgr.manager().enqueue_pins(vec![release_id.clone()]).await.unwrap();
+    mgr.transfers().set_downloads_paused(true).await.unwrap();
+    mgr.transfers().enqueue_pins(vec![release_id.clone()]).await.unwrap();
     assert_eq!(status(db.clone(), release_id.clone()).await, Some(ReleaseDownloadStatus::Queued));
 }
 
@@ -233,7 +228,7 @@ async fn test_pin_remote_fetches_into_pinned_cache() {
     let mgr = setup_with_cloud(&tmp).await;
     let db = mgr.store().clone();
     let release_id = create_remote_release(
-        mgr.manager(),
+        &mgr,
         &db,
         &tmp,
         &tmp.path().join("src"),
@@ -280,7 +275,7 @@ async fn the_storage_band_follows_a_releases_pin() {
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
     let release_id = create_remote_release(
-        mgr.manager(),
+        &mgr,
         mgr.store(),
         &tmp,
         &tmp.path().join("src"),
@@ -312,7 +307,7 @@ async fn the_storage_band_follows_a_releases_pin() {
     pin_with_events(&mgr, &release_id).await.1.expect("pin task completes");
     shown(true).await;
 
-    mgr.manager().unpin_releases(std::slice::from_ref(&release_id)).await.unwrap();
+    mgr.transfers().unpin_releases(std::slice::from_ref(&release_id)).await.unwrap();
     shown(false).await;
 }
 
@@ -325,7 +320,7 @@ async fn test_unpin_remote_drops_from_pinned_cache() {
     let mgr = setup_with_cloud(&tmp).await;
     let db = mgr.store().clone();
     let release_id = create_remote_release(
-        mgr.manager(),
+        &mgr,
         &db,
         &tmp,
         &tmp.path().join("src"),
@@ -339,7 +334,7 @@ async fn test_unpin_remote_drops_from_pinned_cache() {
         ReleaseStorageState::InStorage { pinned: true }
     );
 
-    mgr.manager().unpin_releases(std::slice::from_ref(&release_id)).await.unwrap();
+    mgr.transfers().unpin_releases(std::slice::from_ref(&release_id)).await.unwrap();
     assert_eq!(
         crate::release_storage(&db, &release_id).await,
         ReleaseStorageState::InStorage { pinned: false }
@@ -402,13 +397,13 @@ async fn transition_completions_deliver_storage_values() {
     );
     expect_storage_state(&values, &release_id, ReleaseStorageState::OnOneDevice).await;
 
-    mgr.manager().upload_release(&release_id).await.unwrap();
-    mgr.manager().drain_uploads_expecting_work().await.unwrap();
+    mgr.transfers().upload_release(&release_id).await.unwrap();
+    mgr.transfers().drain_uploads_expecting_work().await.unwrap();
     expect_storage_state(&values, &release_id, ReleaseStorageState::InStorage { pinned: false })
         .await;
 
     let dest = tmp.create_folder("brought-back");
-    mgr.manager().move_releases_to_this_device(vec![release_id.clone()], &dest).await.unwrap();
+    mgr.transfers().move_releases_to_this_device(vec![release_id.clone()], &dest).await.unwrap();
     expect_storage_state(&values, &release_id, ReleaseStorageState::OnOneDevice).await;
 }
 
@@ -436,8 +431,8 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
         &[("b.flac", b"second")],
     )
     .await;
-    mgr.manager().upload_release(&first).await.unwrap();
-    mgr.manager().upload_release(&second).await.unwrap();
+    mgr.transfers().upload_release(&first).await.unwrap();
+    mgr.transfers().upload_release(&second).await.unwrap();
 
     let views = bae_views::LibraryViews::new(mgr.store().clone());
     let selected: std::collections::BTreeSet<String> =
@@ -469,7 +464,7 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
         "a selected release outside every window is still in the list"
     );
 
-    mgr.manager().drain_uploads_expecting_work().await.unwrap();
+    mgr.transfers().drain_uploads_expecting_work().await.unwrap();
     loop {
         let counted = tokio::time::timeout(HANG_GUARD, counts.next())
             .await
@@ -524,7 +519,7 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
     let pinned = create_remote_release(
-        mgr.manager(),
+        &mgr,
         mgr.store(),
         &tmp,
         &tmp.path().join("pinned"),
@@ -532,7 +527,7 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
     )
     .await;
     let unpinned = create_remote_release(
-        mgr.manager(),
+        &mgr,
         mgr.store(),
         &tmp,
         &tmp.path().join("unpinned"),

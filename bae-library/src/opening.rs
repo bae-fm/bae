@@ -664,7 +664,7 @@ fn open_library(
     // Closing the library ends what runs while it is open: the manager's
     // tasks and the import service's.
     let closing = crate::CancellationToken::new();
-    let library_manager = timing
+    let (library_manager, transfers) = timing
         .stage(library_id, "open library manager", || {
             runtime.block_on(crate::open_library_manager(
                 store.clone(),
@@ -762,6 +762,7 @@ fn open_library(
             .stage(library_id, "start library services", || {
                 runtime.block_on(start_library_services(
                     library_manager,
+                    transfers,
                     store,
                     records,
                     #[cfg(desktop)]

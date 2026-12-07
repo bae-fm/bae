@@ -24,7 +24,7 @@ coven::read!(
            MAX(actions.cancel_only) OVER () AS any_cancel_only,
            COUNT(*) OVER () = 1 AS sole
     FROM release_listing AS entry
-    CROSS JOIN @crate::storage_actions::ReleaseStorageActions AS actions
+    CROSS JOIN @bae_transfers::storage_actions::ReleaseStorageActions AS actions
             ON actions.actions_release_id = entry.release_id
     CROSS JOIN @bae_records::records::fragments::AlbumTitle AS album
             ON album.album_id = entry.album_id

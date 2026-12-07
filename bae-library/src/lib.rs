@@ -17,11 +17,8 @@ pub mod members;
 mod open_library;
 mod opening;
 mod outbox_watch;
-#[cfg(desktop)]
-pub mod save;
 mod saved_restore_codes;
 mod schema;
-pub mod storage;
 pub mod sync;
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub mod test_libraries;
@@ -64,19 +61,6 @@ pub use schema::SCHEMA;
 pub use upload_progress::UploadBar;
 
 pub use tokio_util::sync::CancellationToken;
-
-/// One track of a save: its tags, its stored audio, and which of its audio
-/// the saved file carries. Holds no open source; a save opens the files a
-/// plan reads only while that track is being saved.
-#[cfg(desktop)]
-pub(crate) struct SaveTrackPlan {
-    resolved: manager::ResolvedSaveTags,
-    audio: bae_records::ResolvedTrackAudio,
-    window: manager::SaveWindow,
-    /// The ReplayGain tags the saved file carries; `None` when the save
-    /// writes no loudness tags.
-    replay_gain: Option<save::ReplayGainTags>,
-}
 
 /// Why the folder for SQLite's temporary tables couldn't be named.
 #[cfg(any(target_os = "android", bae_phone))]

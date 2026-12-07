@@ -58,7 +58,7 @@ impl RemoteMultiWindowPlayback {
             .await?;
         let (release_id, _) =
             wait_for_import_complete(&mut import_handle.subscribe_import(import_id)).await;
-        library.manager().drain_uploads_expecting_work().await?;
+        library.transfers().drain_uploads_expecting_work().await?;
         let files = library.manager().get_files_for_release(&release_id).await?;
         let mut flacs: Vec<_> =
             files.iter().filter(|file| file.original_filename.ends_with(".flac")).collect();

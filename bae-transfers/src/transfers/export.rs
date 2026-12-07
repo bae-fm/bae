@@ -6,7 +6,7 @@ use super::output::output_percent;
 use super::*;
 use tracing::info;
 
-impl LibraryManager {
+impl Transfers {
     /// Copy a release's files verbatim into the staging directory — the Export
     /// arm of `export_release_to_dir`. Updates the queue's per-release percent
     /// (by file index) and re-emits the snapshot after each file.
@@ -15,7 +15,7 @@ impl LibraryManager {
         release_id: &str,
         folder: &str,
         staging_dir: &std::path::Path,
-    ) -> Result<(), LibraryError> {
+    ) -> Result<(), TransferError> {
         let files = self.records.get_files_for_release(release_id).await?;
         info!(
             release_id,
@@ -43,7 +43,7 @@ impl LibraryManager {
     /// into place only once every file is written.
     ///
     /// The file is created new, never over one already there
-    /// ([`crate::storage::output_file::create_new_file`]).
+    /// ([`super::output_file::create_new_file`]).
     ///
     /// The bytes stream a window at a time from coven's stream over the file
     /// (the user's own file, the local store, the cache, or the cloud), so a
@@ -58,7 +58,7 @@ impl LibraryManager {
         file: &DbFile,
         staging_dir: &std::path::Path,
         lease: &coven::FileLease,
-    ) -> Result<(), LibraryError> {
+    ) -> Result<(), TransferError> {
         let relative = bae_records::stored_name::file_path(&file.original_filename).local_path();
         let stream = self.records.open_release_file(file.file, lease).await?;
         let size = stream.plaintext_size();
@@ -67,15 +67,15 @@ impl LibraryManager {
         let file_id = file.id.clone();
         let mut output = self
             .diagnostics
-            .blocking("create an exported file", move || -> Result<std::fs::File, LibraryError> {
+            .blocking("create an exported file", move || -> Result<std::fs::File, TransferError> {
                 if let Some(parent) = file_path.parent() {
                     std::fs::create_dir_all(parent)?;
                 }
-                use crate::storage::output_file::{create_new_file, CreateFileError};
+                use super::output_file::{create_new_file, CreateFileError};
                 match create_new_file(&file_path, &relative, &format!("file {file_id}")) {
                     Ok(output) => Ok(output),
                     Err(clash @ CreateFileError::Clash { .. }) => {
-                        Err(LibraryError::Export(clash.to_string()))
+                        Err(TransferError::Export(clash.to_string()))
                     }
                     Err(CreateFileError::Io(error)) => Err(error.into()),
                 }

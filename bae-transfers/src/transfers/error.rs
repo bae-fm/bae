@@ -1,0 +1,210 @@
+//! Why a transfer, an export or a save failed, and the class the person is
+//! shown for it.
+
+use bae_util::task_failure::{Bug, TaskFailed};
+
+/// What asked for a release that the library no longer holds: an export, a
+/// save, or a transfer of its files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransferWork {
+    Export,
+    Save,
+    Transfer,
+}
+
+#[derive(thiserror::Error, Debug)]
+pub enum TransferError {
+    #[error("Database error: {0}")]
+    Database(#[from] bae_store::DbError),
+    #[error("IO error: {0}")]
+    Io(#[from] std::io::Error),
+    /// A release an operation names is not in the library: it was deleted,
+    /// here or on another device, before the operation read it. `work` is
+    /// what asked for it, whose line the refusal shows under.
+    #[error("release {release_id} is not in the library")]
+    ReleaseMissing { release_id: String, work: TransferWork },
+    /// The file name pattern a save names its files by can't make a name;
+    /// nothing was written.
+    #[error("the file name pattern can't make a name: {0}")]
+    FilenamePattern(bae_preferences::NamePatternError),
+    /// The folder name pattern a release save names its folder by can't make
+    /// a name; nothing was written.
+    #[error("the folder name pattern can't make a name: {0}")]
+    FolderPattern(bae_preferences::NamePatternError),
+    /// A verbatim release export (reproducing the imported file set) failed.
+    #[error("Export error: {0}")]
+    Export(String),
+    /// A save (rendered output — track or release) failed.
+    #[error("Save error: {0}")]
+    Save(String),
+    /// A track's stored audio could not be read as a save reads it.
+    #[error("Track mapping error: {0}")]
+    TrackMapping(String),
+    #[error("Storage error: {0}")]
+    Storage(String),
+    /// Reading, pinning, or unpinning a file's bytes through coven failed.
+    #[error("{operation}: {error}")]
+    FileRead {
+        operation: String,
+        #[source]
+        error: Box<coven::FileReadError>,
+    },
+    /// A write moving a release's files to the cloud did not commit: no
+    /// storage is set up, the release is gone or holds no files, coven
+    /// refused to move one of its files, or the store failed.
+    #[error(transparent)]
+    StorageMove(crate::StorageMoveError),
+    /// Downloading a release's files to this device failed, or the write
+    /// that switches them did.
+    #[error("make release local: {0}")]
+    MoveToThisDevice(#[source] Box<coven::DeviceOnlyError>),
+    /// The save settings a save records as last used could not be written.
+    #[error(transparent)]
+    Preferences(#[from] bae_preferences::PreferencesError),
+    #[error(transparent)]
+    Sync(#[from] coven::SyncError),
+    /// The transfers closed before the work could start.
+    #[error(transparent)]
+    Closed(#[from] bae_diagnostics::TasksClosed),
+    /// A bug: what the transfers read broke a guarantee of their own.
+    #[error("{0}")]
+    Internal(String),
+    /// Work that panicked, which its owner reported.
+    #[error(transparent)]
+    Panicked(#[from] Bug),
+    /// Work run apart from its caller gave no result: it panicked (a bug the
+    /// caller has reported), or its runtime is shutting down under it.
+    #[error(transparent)]
+    Unfinished(#[from] TaskFailed),
+    /// A request the transfers refuse as asked, such as an empty selection.
+    #[error("{0}")]
+    Validation(String),
+}
+
+impl TransferError {
+    /// The refusal of `work` asked of `release_id`, which the library no
+    /// longer holds.
+    pub fn release_missing(release_id: &str, work: TransferWork) -> Self {
+        Self::ReleaseMissing { release_id: release_id.to_string(), work }
+    }
+
+    pub(crate) fn file_read(operation: impl Into<String>, error: coven::FileReadError) -> Self {
+        Self::FileRead { operation: operation.into(), error: Box::new(error) }
+    }
+
+    /// The class the person is shown.
+    pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
+        use bae_diagnostics::UiErrorCategory as C;
+        match self {
+            Self::Database(error) => bae_diagnostics::database_category(error),
+            Self::Preferences(error) => error.category(),
+            Self::Validation(_) => C::Config,
+            Self::Sync(error) => bae_diagnostics::sync_category(error),
+            Self::ReleaseMissing { work, .. } => match work {
+                TransferWork::Export => C::Export,
+                TransferWork::Save => C::Save,
+                // A transfer has no line of its own, so its refusal shows
+                // the internal one.
+                TransferWork::Transfer => C::Internal,
+            },
+            Self::FilenamePattern(_) => C::FilenamePatternInvalid,
+            Self::FolderPattern(_) => C::FolderPatternInvalid,
+            Self::Export(_) => C::Export,
+            Self::Save(_) => C::Save,
+            Self::FileRead { error, .. } => bae_diagnostics::file_read_category(error),
+            Self::MoveToThisDevice(error) => bae_diagnostics::device_only_category(error),
+            Self::StorageMove(error) => storage_move_category(error),
+            Self::Io(_)
+            | Self::TrackMapping(_)
+            | Self::Storage(_)
+            | Self::Closed(_)
+            | Self::Internal(_)
+            | Self::Panicked(_)
+            | Self::Unfinished(_) => C::Internal,
+        }
+    }
+}
+
+/// The class a refused move to the cloud is shown in: the store's own when
+/// its write failed, and otherwise a bug, since the Storage Manager offers
+/// the move only when it can run.
+fn storage_move_category(error: &crate::StorageMoveError) -> bae_diagnostics::UiErrorCategory {
+    use bae_store::WriteError as E;
+    match error {
+        E::Database(error) => bae_diagnostics::database_category(error),
+        E::Refused(_) => bae_diagnostics::UiErrorCategory::Internal,
+        E::Rollback { operation, .. } | E::FileCleanup { write: operation, .. } => {
+            storage_move_category(operation)
+        }
+    }
+}
+
+/// A bug a coven call carried back, which its owner reported as it
+/// returned, or a panic its owner reported; whoever meets the failure above
+/// shows it and doesn't report it again.
+impl bae_util::task_failure::ReportedBug for TransferError {
+    fn reported_bug(&self) -> Option<&coven::task::Bug> {
+        match self {
+            Self::Database(error) => error.reported_bug(),
+            Self::Io(error) => error.reported_bug(),
+            Self::Preferences(error) => error.reported_bug(),
+            Self::FileRead { error, .. } => error.reported_bug(),
+            Self::MoveToThisDevice(error) => error.reported_bug(),
+            Self::StorageMove(error) => error.reported_bug(),
+            Self::Sync(error) => error.reported_bug(),
+            Self::Panicked(bug) => Some(bug),
+            _ => None,
+        }
+    }
+}
+
+impl From<coven::DbError> for TransferError {
+    fn from(error: coven::DbError) -> Self {
+        Self::Database(error.into())
+    }
+}
+
+impl From<coven::CovenError> for TransferError {
+    fn from(error: coven::CovenError) -> Self {
+        Self::Database(error.into())
+    }
+}
+
+impl From<crate::StorageMoveError> for TransferError {
+    fn from(error: crate::StorageMoveError) -> Self {
+        match error {
+            bae_store::WriteError::Database(error) => Self::Database(error),
+            error => Self::StorageMove(error),
+        }
+    }
+}
+
+impl From<crate::DownloadProgressError> for TransferError {
+    fn from(error: crate::DownloadProgressError) -> Self {
+        Self::Storage(error.to_string())
+    }
+}
+
+impl From<bae_records::TrackAudioError> for TransferError {
+    fn from(error: bae_records::TrackAudioError) -> Self {
+        match error {
+            bae_records::TrackAudioError::Database(error) => Self::Database(error),
+            error => Self::TrackMapping(error.to_string()),
+        }
+    }
+}
+
+impl From<bae_records::ImageReadError> for TransferError {
+    fn from(error: bae_records::ImageReadError) -> Self {
+        match error {
+            bae_records::ImageReadError::Database(error) => Self::Database(error),
+            bae_records::ImageReadError::FileRead { operation, error } => {
+                Self::FileRead { operation, error }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "error_tests.rs"]
+mod tests;

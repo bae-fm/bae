@@ -48,7 +48,6 @@ pub mod release_storage_band;
 mod search;
 pub mod served;
 pub mod storage;
-pub mod storage_actions;
 mod storage_browse;
 #[cfg(desktop)]
 pub mod storage_inspector;
@@ -71,7 +70,6 @@ pub use release_gallery::{
 pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,
 };
-pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
 pub use storage_browse::{
     HeldStorageSelection, ReleaseQueueRun, StorageSelection, StorageSoleRelease, UploadQueueRun,
 };

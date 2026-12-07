@@ -216,7 +216,7 @@ impl ReleaseDetail {
     pub(crate) fn from_raw(
         raw: DbReleaseDetail,
         download: Option<bae_transfers::DownloadEntry>,
-        actions: crate::DbStorageActions,
+        actions: bae_transfers::DbStorageActions,
         ctx: &ReleaseResolveCtx,
     ) -> ReleaseDetail {
         let release = raw.release;

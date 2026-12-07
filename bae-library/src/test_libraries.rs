@@ -47,6 +47,7 @@ pub use bae_store::TestSources;
 /// each over the same store, catalog sessions and image cache.
 pub struct TestLibrary {
     manager: LibraryManager,
+    transfers: bae_transfers::Transfers,
     store: Store,
     records: bae_records::Records,
     cover_lists: bae_records::ReleaseCoverLists,
@@ -116,7 +117,7 @@ impl TestLibrary {
             diagnostics.clone(),
             tokio::runtime::Handle::current(),
         );
-        let manager = crate::open_library_manager(
+        let (manager, transfers) = crate::open_library_manager(
             store.clone(),
             preferences.clone(),
             records.clone(),
@@ -137,6 +138,7 @@ impl TestLibrary {
         .expect("open the test library");
         Self {
             manager,
+            transfers,
             store,
             records,
             cover_lists,
@@ -157,6 +159,11 @@ impl TestLibrary {
     /// The library's manager.
     pub fn manager(&self) -> &LibraryManager {
         &self.manager
+    }
+
+    /// The library's transfers.
+    pub fn transfers(&self) -> &bae_transfers::Transfers {
+        &self.transfers
     }
 
     /// The library's store.

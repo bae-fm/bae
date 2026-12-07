@@ -8,100 +8,6 @@ use bae_records::{DbRelease, NewReleaseFile};
 use bae_util::test_files::TestFolder;
 use time::UtcDateTime;
 
-#[test]
-fn replace_output_dir_restores_prior_export_when_staging_rename_fails() {
-    let temp = bae_util::test_files::TestFolder::new();
-    let final_dir = temp.path().join("album");
-    temp.create_folder(&final_dir);
-    temp.write(final_dir.join(OUTPUT_MARKER_FILE), b"release-1");
-    temp.write(final_dir.join("prior.txt"), b"prior");
-
-    let missing_staging = temp.path().join("missing-staging");
-    replace_output_dir(&missing_staging, &final_dir, "album", "release-1")
-        .expect_err("missing staging fails");
-
-    assert_eq!(temp.read(final_dir.join("prior.txt")), b"prior");
-    assert!(!temp.exists(".album.replace-release-1"));
-}
-
-#[test]
-fn replace_output_dir_refuses_to_replace_unmarked_directory() {
-    let temp = bae_util::test_files::TestFolder::new();
-    let final_dir = temp.path().join("album");
-    temp.create_folder(&final_dir);
-    temp.write(final_dir.join("user-file.txt"), b"user data");
-
-    let staging_dir = temp.path().join("staging");
-    temp.create_folder(&staging_dir);
-    temp.write(staging_dir.join(OUTPUT_MARKER_FILE), b"release-1");
-    temp.write(staging_dir.join("export.txt"), b"export");
-
-    let error = replace_output_dir(&staging_dir, &final_dir, "album", "release-1")
-        .expect_err("unmarked existing target must be refused");
-
-    assert!(error.to_string().contains("is not a prior bae output"), "unexpected error: {error}",);
-    assert_eq!(temp.read(final_dir.join("user-file.txt")), b"user data",);
-    assert!(temp.exists(&staging_dir));
-    assert!(!temp.exists(".album.replace-release-1"));
-}
-
-#[test]
-fn replace_output_dir_replaces_marked_directory() {
-    let temp = bae_util::test_files::TestFolder::new();
-    let final_dir = temp.path().join("album");
-    temp.create_folder(&final_dir);
-    temp.write(final_dir.join(OUTPUT_MARKER_FILE), b"release-1");
-    temp.write(final_dir.join("prior.txt"), b"prior");
-
-    let staging_dir = temp.path().join("staging");
-    temp.create_folder(&staging_dir);
-    temp.write(staging_dir.join(OUTPUT_MARKER_FILE), b"release-1");
-    temp.write(staging_dir.join("export.txt"), b"export");
-
-    let backup = replace_output_dir(&staging_dir, &final_dir, "album", "release-1")
-        .expect("marked prior export can be replaced")
-        .expect("the earlier export is set aside as a backup");
-    remove_prior_export_backup(&backup).expect("the backup is deleted");
-
-    assert_eq!(temp.read(final_dir.join("export.txt")), b"export",);
-    assert!(!temp.exists(final_dir.join("prior.txt")));
-    assert!(!temp.exists(".album.replace-release-1"));
-}
-
-/// A backup that cannot be fully deleted is reported with its path, and the
-/// new export stays in place: nothing is moved back.
-#[cfg(unix)]
-#[test]
-fn an_undeletable_prior_backup_is_reported_and_the_new_export_stays() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let temp = bae_util::test_files::TestFolder::new();
-    let final_dir = temp.path().join("album");
-    let locked = final_dir.join("locked");
-    temp.create_folder(&locked);
-    temp.write(final_dir.join(OUTPUT_MARKER_FILE), b"release-1");
-    temp.write(final_dir.join("a.txt"), b"prior");
-    temp.write(locked.join("b.txt"), b"prior");
-    temp.set_permissions(&locked, std::fs::Permissions::from_mode(0o500));
-
-    let staging_dir = temp.path().join("staging");
-    temp.create_folder(&staging_dir);
-    temp.write(staging_dir.join(OUTPUT_MARKER_FILE), b"release-1");
-    temp.write(staging_dir.join("export.txt"), b"export");
-
-    let backup = replace_output_dir(&staging_dir, &final_dir, "album", "release-1")
-        .expect("the new export is put in place")
-        .expect("the earlier export is set aside");
-    let error = remove_prior_export_backup(&backup).expect_err("the backup cannot be deleted");
-
-    let backup_locked = backup.join("locked");
-    temp.set_permissions(&backup_locked, std::fs::Permissions::from_mode(0o700));
-    assert!(error.to_string().contains(&backup.display().to_string()), "{error}");
-    assert_eq!(temp.read(final_dir.join("export.txt")), b"export");
-    assert!(!temp.exists(final_dir.join("a.txt")), "the earlier export is not moved back");
-    assert!(temp.exists(&backup));
-}
-
 /// Create a Remote, pinned, exportable release: a Local release with
 /// known-byte source files on disk (device-local paths) and a
 /// `source_folder_name`, made Remote and pinned so its files stay readable from
@@ -117,7 +23,7 @@ async fn make_exportable_release(
     let (release, _) =
         insert_export_release_rows(manager, folder, source_dir, folder_name, files, str::to_string)
             .await;
-    manager.upload_release(&release.id).await.unwrap();
+    manager.transfers.upload_release(&release.id).await.unwrap();
     // The uploads this fixture's tests leave running drain the queue, so
     // wait for the upload to finish rather than counting a drain pass this
     // test does not own.
@@ -196,12 +102,13 @@ enum PeerName<'a> {
 async fn output_queue_enqueue_dedups_and_cancels_while_paused() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
 
-    manager.set_outputs_paused(true).await.unwrap();
+    transfers.set_outputs_paused(true).await.unwrap();
 
     let target = temp_dir.path().join("export-out");
-    manager.enqueue_export(&release_id, target.clone()).await.unwrap();
+    transfers.enqueue_export(&release_id, target.clone()).await.unwrap();
     let snap = output_queue_now(manager).await;
     assert_eq!(snap.total.queued, 1);
     assert_eq!(snap.rows.len(), 1);
@@ -210,11 +117,11 @@ async fn output_queue_enqueue_dedups_and_cancels_while_paused() {
     assert!(snap.paused);
 
     // Re-enqueuing the same release is a no-op: still one entry.
-    manager.enqueue_export(&release_id, target.clone()).await.unwrap();
+    transfers.enqueue_export(&release_id, target.clone()).await.unwrap();
     assert_eq!(output_queue_now(manager).await.rows.len(), 1);
 
     // Cancel drops the entry.
-    manager.cancel_output(&release_id).await.unwrap();
+    transfers.cancel_output(&release_id).await.unwrap();
     assert!(output_queue_now(manager).await.rows.is_empty());
 }
 
@@ -226,6 +133,7 @@ async fn output_queue_enqueue_dedups_and_cancels_while_paused() {
 async fn export_writes_exact_bytes_in_source_folder_and_leaves_release_remote() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud_uploading(&test).await;
 
     let source_dir = temp_dir.path().join("source");
@@ -239,7 +147,7 @@ async fn export_writes_exact_bytes_in_source_folder_and_leaves_release_remote() 
     assert!(!has_pending_uploads(manager, &release_id).await);
 
     let target = temp_dir.path().join("export-out");
-    manager.enqueue_export(&release_id, target.clone()).await.unwrap();
+    transfers.enqueue_export(&release_id, target.clone()).await.unwrap();
 
     // Success removes the entry from the queue.
     output_queue_until(manager, |queue| queue.rows.is_empty()).await;
@@ -270,6 +178,7 @@ async fn export_writes_exact_bytes_in_source_folder_and_leaves_release_remote() 
 async fn export_writes_a_parent_name_inside_its_folder() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_local_export_release_named(
         manager,
         &temp_dir,
@@ -280,7 +189,7 @@ async fn export_writes_a_parent_name_inside_its_folder() {
     .await;
 
     let target = temp_dir.path().join("export-out");
-    manager
+    transfers
         .export_release(&release_id, &target, bae_transfers::OutputKind::Export)
         .await
         .expect("a parent name exports");
@@ -299,6 +208,7 @@ async fn export_writes_a_parent_name_inside_its_folder() {
 async fn export_writes_a_folder_name_holding_a_slash_as_one_folder() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_local_export_release_named(
         manager,
         &temp_dir,
@@ -309,7 +219,7 @@ async fn export_writes_a_folder_name_holding_a_slash_as_one_folder() {
     .await;
 
     let target = temp_dir.path().join("export-out");
-    manager
+    transfers
         .export_release(&release_id, &target, bae_transfers::OutputKind::Export)
         .await
         .expect("a folder name holding a slash exports");
@@ -324,6 +234,7 @@ async fn export_writes_a_folder_name_holding_a_slash_as_one_folder() {
 async fn export_write_error_marks_failed_until_cancelled() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud_uploading(&test).await;
 
     let source_dir = temp_dir.path().join("source");
@@ -341,7 +252,7 @@ async fn export_write_error_marks_failed_until_cancelled() {
     let blocker = temp_dir.path().join("blocker");
     temp_dir.write(&blocker, b"a file, not a directory");
 
-    manager.enqueue_export(&release_id, blocker.clone()).await.unwrap();
+    transfers.enqueue_export(&release_id, blocker.clone()).await.unwrap();
 
     // An unwritable target marks the export Failed.
     let failed = output_queue_until(manager, |queue| {
@@ -353,7 +264,7 @@ async fn export_write_error_marks_failed_until_cancelled() {
     .await;
     assert_eq!(failed.total.failed, 1);
 
-    manager.cancel_output(&release_id).await.unwrap();
+    transfers.cancel_output(&release_id).await.unwrap();
     assert!(output_queue_now(manager).await.rows.is_empty(), "cancel removes the entry");
 }
 
@@ -365,6 +276,7 @@ async fn export_write_error_marks_failed_until_cancelled() {
 async fn export_mid_failure_leaves_no_partial_output_at_final_path() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
 
     // A Local release whose two source files live on disk as device-local paths
     // (UserProvided reads straight from the user's own file). Keeping it Local —
@@ -394,12 +306,12 @@ async fn export_mid_failure_leaves_no_partial_output_at_final_path() {
 
     // Pause so the source file can be deleted before the worker runs, making the
     // later read fail deterministically rather than racing the copy.
-    manager.set_outputs_paused(true).await.unwrap();
+    transfers.set_outputs_paused(true).await.unwrap();
     let target = temp_dir.path().join("export-out");
     temp_dir.create_folder(&target);
-    manager.enqueue_export(&release.id, target.clone()).await.unwrap();
+    transfers.enqueue_export(&release.id, target.clone()).await.unwrap();
     temp_dir.remove(source_dir.join("02.flac"));
-    manager.set_outputs_paused(false).await.unwrap();
+    transfers.set_outputs_paused(false).await.unwrap();
 
     // A read error on a later file marks the export Failed.
     output_queue_until(manager, |queue| {
@@ -429,11 +341,12 @@ async fn export_mid_failure_leaves_no_partial_output_at_final_path() {
 async fn enqueue_release_save_captures_the_preset() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
-    manager.set_outputs_paused(true).await.unwrap();
+    transfers.set_outputs_paused(true).await.unwrap();
 
     let target = temp_dir.path().join("save-out");
-    manager.enqueue_release_save(&release_id, target, "flac").await.unwrap();
+    transfers.enqueue_release_save(&release_id, target, "flac").await.unwrap();
 
     // Rename the "flac" preset after enqueue; the queued save keeps the old one.
     let edited: Vec<_> = manager
@@ -468,11 +381,12 @@ async fn enqueue_release_save_captures_the_preset() {
 async fn enqueue_release_save_records_its_format_as_last_used() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let release_id = insert_pinnable_release(&test).await;
-    manager.set_outputs_paused(true).await.unwrap();
+    transfers.set_outputs_paused(true).await.unwrap();
     assert_eq!(manager.save_settings().await.unwrap().last_save_preset.id, "flac");
 
-    manager.enqueue_release_save(&release_id, temp_dir.path().join("out"), "mp3").await.unwrap();
+    transfers.enqueue_release_save(&release_id, temp_dir.path().join("out"), "mp3").await.unwrap();
 
     assert_eq!(manager.save_settings().await.unwrap().last_save_preset.id, "mp3");
 }
@@ -480,7 +394,7 @@ async fn enqueue_release_save_records_its_format_as_last_used() {
 /// The export queue as its table holds it now.
 #[cfg(desktop)]
 async fn output_queue_now(manager: &LibraryManager) -> bae_transfers::OutputPhaseSnapshot {
-    manager.outputs.snapshot().await.unwrap()
+    manager.transfers.outputs_for_test().snapshot().await.unwrap()
 }
 
 /// Wait until the export queue's live read holds what `done` looks for.
@@ -489,7 +403,7 @@ async fn output_queue_until(
     manager: &LibraryManager,
     done: impl Fn(&bae_transfers::OutputPhaseSnapshot) -> bool,
 ) -> bae_transfers::OutputPhaseSnapshot {
-    let mut values = manager.subscribe_output_snapshot();
+    let mut values = manager.transfers.subscribe_output_snapshot();
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
             let queue = values.next_inline().await.expect("the query stays open").unwrap();
@@ -546,6 +460,7 @@ mod imported_names {
     async fn a_track_named_with_an_unpaired_surrogate_imports_and_exports() {
         let (test, temp) = setup_test_manager().await;
         let manager = test.library.manager();
+        let transfers = test.library.transfers();
         let root = temp.path().join("watched");
         let folder = root.join("Album");
         temp.create_folder(&folder);
@@ -590,7 +505,7 @@ mod imported_names {
         assert_eq!(names, [r"Caf\xED\xA0\x80.flac"]);
 
         let target = temp.path().join("export");
-        manager
+        transfers
             .export_release(&release_id, &target, bae_transfers::OutputKind::Export)
             .await
             .expect("the release exports");

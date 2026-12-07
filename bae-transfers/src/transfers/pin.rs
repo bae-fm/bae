@@ -63,7 +63,7 @@ impl PinCount {
                 }
             }
         }
-        crate::file_transfers::apply(&mut self.moved, changes);
+        crate::file_progress::apply(&mut self.moved, changes);
         if all {
             self.recount_all();
         } else {
@@ -105,7 +105,7 @@ impl PinCount {
             size
         } else {
             self.moved.get(&file).map_or(0, |progress| {
-                (size as f64 * crate::file_transfers::fraction(*progress)) as u64
+                (size as f64 * crate::file_progress::fraction(*progress)) as u64
             })
         };
         let before = self.counted.insert(id.to_string(), now).unwrap_or(0);
@@ -120,14 +120,14 @@ impl PinCount {
     }
 }
 
-impl LibraryManager {
-    pub(crate) async fn pin_release_files_with_progress(
+impl Transfers {
+    pub(super) async fn pin_release_files_with_progress(
         &self,
         release: &str,
-        plan: &crate::storage::transfer::PinPlan,
-        entry: bae_transfers::ActiveEntry<bae_transfers::DownloadRequest>,
-        mut on_progress: impl FnMut(bae_transfers::DownloadTransferProgress) + Send,
-    ) -> Result<bae_transfers::Finished, LibraryError> {
+        plan: &super::pin_transfer::PinPlan,
+        entry: crate::ActiveEntry<crate::DownloadRequest>,
+        mut on_progress: impl FnMut(crate::DownloadTransferProgress) + Send,
+    ) -> Result<crate::Finished, TransferError> {
         let total = plan.initial.bytes_total;
         let pinnable = self.release_pinnable_files(&plan.files).await?;
         let ids: Vec<String> = pinnable.iter().map(|entry| entry.row_id.clone()).collect();
@@ -139,9 +139,9 @@ impl LibraryManager {
             .zip(pinnable.iter().map(|entry| (entry.file.id(), entry.bytes)))
             .collect();
         let files = pinnable.into_iter().map(|entry| entry.file).collect::<Vec<_>>();
-        let cancel = crate::CancellationToken::new();
+        let cancel = tokio_util::sync::CancellationToken::new();
         let cancel_on_drop = cancel.clone().drop_guard();
-        let manager = self.clone();
+        let owner = self.clone();
         let release = release.to_string();
         let (progress_tx, mut progress_rx) = tokio::sync::mpsc::unbounded_channel();
         let task = self.run_file_operation("pin release", move |closing| async move {
@@ -149,46 +149,46 @@ impl LibraryManager {
             // kept. Its runs can lag the download watch: a file whose
             // download finished counts whole from the watch's word, so the
             // lag never sets the bytes back.
-            let kept = manager.records.subscribe_release_files_kept(&release);
-            #[cfg(test)]
+            let kept = owner.records.subscribe_release_files_kept(&release);
+            #[cfg(any(test, feature = "test-utils"))]
             let kept = {
-                let hold = manager.pin_reads_hold.clone();
+                let hold = owner.pin_reads_hold.clone();
                 kept.process(move |read| {
                     hold.wait();
                     Ok(read)
                 })
             };
-            let mut kept = manager.store.results(kept);
-            let mut transfers = manager.store.subscribe_download_file_transfers();
+            let mut kept = owner.store.results(kept);
+            let mut transfers = owner.store.subscribe_download_file_transfers();
             let mut count = PinCount::new(sizes);
-            let prepare = manager.store.prepare_pin(&files);
+            let prepare = owner.store.prepare_pin(&files);
             tokio::pin!(prepare);
-            let mut rate: Option<bae_transfers::DownloadRate> = None;
+            let mut rate: Option<crate::DownloadRate> = None;
             // Tell `on_progress` what the pin holds now, once a read has said.
-            let mut report = |count: &PinCount| -> Result<(), LibraryError> {
+            let mut report = |count: &PinCount| -> Result<(), TransferError> {
                 let Some(bytes) = count.bytes() else {
                     return Ok(());
                 };
-                let next = bae_transfers::DownloadTransferProgress::new(&release, bytes, total)?;
-                let now = manager.clock.elapsed();
+                let next = crate::DownloadTransferProgress::new(&release, bytes, total)?;
+                let now = owner.clock.elapsed();
                 let next = rate
-                    .get_or_insert_with(|| bae_transfers::DownloadRate::begin(now, next.bytes_done))
+                    .get_or_insert_with(|| crate::DownloadRate::begin(now, next.bytes_done))
                     .measure(next, now);
-                progress_tx.send(next).map_err(|error| LibraryError::Storage(format!("pinning release was cancelled: {error}")))
+                progress_tx.send(next).map_err(|error| TransferError::Storage(format!("pinning release was cancelled: {error}")))
             };
             // Nothing is pinned until every file is whole.
             let prepared = loop {
                 tokio::select! {
-                    _ = cancel.cancelled() => return Err(LibraryError::Storage("pinning release was cancelled".into())),
-                    _ = closing.cancelled() => return Err(LibraryError::Storage("pinning release was cancelled because the library is closing".into())),
+                    _ = cancel.cancelled() => return Err(TransferError::Storage("pinning release was cancelled".into())),
+                    _ = closing.cancelled() => return Err(TransferError::Storage("pinning release was cancelled because the library is closing".into())),
                     prepared = &mut prepare => {
-                        break prepared.map_err(|error| LibraryError::file_read(format!("pin release {release}"), error))?;
+                        break prepared.map_err(|error| TransferError::file_read(format!("pin release {release}"), error))?;
                     }
                     next = kept.next() => {
                         count.read(next.expect("a query of kept files reports why it ended, which returns first")?);
                     }
                     changes = transfers.next() => {
-                        count.heard(changes.ok_or_else(|| LibraryError::Storage(format!("pin release {release}: the store closed")))?);
+                        count.heard(changes.ok_or_else(|| TransferError::Storage(format!("pin release {release}: the store closed")))?);
                     }
                 }
                 report(&count)?;
@@ -197,7 +197,7 @@ impl LibraryManager {
             // so no reader sees the release pinned with its entry still
             // active, and a cancel that took the entry out meanwhile fails
             // the write and pins nothing.
-            let finished = manager
+            let finished = owner
                 .store
                 .call(move |sql| {
                     sql.pin(prepared)?;
@@ -206,7 +206,7 @@ impl LibraryManager {
                 .await?;
             // The write keeps every file; read that now rather than wait for
             // the live query's next run.
-            count.read(manager.records.release_files_kept(&release).await?);
+            count.read(owner.records.release_files_kept(&release).await?);
             report(&count)?;
             Ok(finished)
         });
@@ -233,32 +233,32 @@ impl LibraryManager {
 /// Where a test holds each run of a pin's query of which of its release's
 /// files are kept, whose timing it doesn't otherwise control: while held,
 /// each run waits; dropping the returned guard lets them through.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 #[derive(Default)]
-pub(crate) struct Hold {
+pub(super) struct Hold {
     held: std::sync::Mutex<bool>,
     released: std::sync::Condvar,
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 impl Hold {
     /// Wait, blocking this thread, until no test holds the work.
-    pub(crate) fn wait(&self) {
+    fn wait(&self) {
         let _released = self.released.wait_while(self.held.lock().unwrap(), |held| *held).unwrap();
     }
 
     /// Hold the work until the returned guard drops.
-    pub(crate) fn hold(self: &Arc<Self>) -> Held {
+    pub(super) fn hold(self: &Arc<Self>) -> Held {
         *self.held.lock().unwrap() = true;
         Held(self.clone())
     }
 }
 
 /// Lets the held work through when dropped.
-#[cfg(test)]
-pub(crate) struct Held(Arc<Hold>);
+#[cfg(any(test, feature = "test-utils"))]
+pub struct Held(Arc<Hold>);
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-utils"))]
 impl Drop for Held {
     fn drop(&mut self) {
         *self.0.held.lock().unwrap() = false;
@@ -266,85 +266,58 @@ impl Drop for Held {
     }
 }
 
-// Each release whose storage row's pinned or file count differs from the one
-// probed from its files, or that has no storage row, and each whose listing
-// row is missing or holds a pinned or file count other than its storage
-// row's.
-#[cfg(test)]
-coven::read!(
-    PinDisagreements { disagreement: String },
-    r#"
-    SELECT release.release_id || ': stored '
-               || COALESCE(stored.pinned_count || ' of ' || stored.file_count, 'nothing')
-               || ', listed '
-               || COALESCE(listed.pinned_count || ' of ' || listed.file_count, 'nothing')
-               || ', probed ' || probe.pinned || ' of ' || probe.files AS disagreement
-    FROM @bae_records::records::fragments::ReleaseAlbum AS release
-    LEFT JOIN @bae_records::release_storage::ReleaseStorageCounts AS stored
-        ON stored.release_id = release.release_id
-    LEFT JOIN @bae_views::storage::ListedStorageCounts AS listed
-        ON listed.release_id = release.release_id
-    JOIN (SELECT each.release_id,
-                 (SELECT COUNT(*)
-                  FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-                  WHERE file.release_id = each.release_id) AS files,
-                 (SELECT COUNT(*)
-                  FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-                  WHERE file.release_id = each.release_id
-                    AND EXISTS (SELECT 1 FROM coven_pins AS pin
-                                WHERE pin.file = file.stored_file)) AS pinned
-          FROM @bae_records::records::fragments::ReleaseAlbum AS each) AS probe
-        ON probe.release_id = release.release_id
-    WHERE stored.release_id IS NULL OR stored.pinned_count <> probe.pinned
-       OR stored.file_count <> probe.files
-       OR listed.release_id IS NULL OR listed.pinned_count <> stored.pinned_count
-       OR listed.file_count <> stored.file_count
-"#
-);
+impl Transfers {
+    /// The files a pin of the release `release_id` keeps; `None` when the
+    /// library holds no such release.
+    pub(super) async fn find_files_to_pin(
+        &self,
+        release_id: &str,
+    ) -> Result<Option<Vec<DbFile>>, TransferError> {
+        let release = self.records.find_release_with_files(release_id).await?;
+        Ok(release.map(|release| release.files))
+    }
 
-// The releases with files whose every file `coven_pins` lists, probed file by
-// file.
-#[cfg(test)]
-coven::read!(
-    ProbedPinnedReleases,
-    r#"
-    SELECT release.release_id
-    FROM @bae_records::records::fragments::ReleaseAlbum AS release
-    WHERE EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-                  WHERE file.release_id = release.release_id)
-      AND NOT EXISTS (SELECT 1
-                      FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-                      WHERE file.release_id = release.release_id
-                        AND NOT EXISTS (SELECT 1 FROM coven_pins AS pin
-                                        WHERE pin.file = file.stored_file))
-"#
-);
+    /// coven's record of each of a release's `files`, which a pin keeps
+    /// together: audio and companion files alike. Covers use their own cache
+    /// budget and are never pinned.
+    async fn release_pinnable_files(
+        &self,
+        files: &[DbFile],
+    ) -> Result<Vec<PinnableFile>, TransferError> {
+        let mut pinnable = Vec::with_capacity(files.len());
+        for file in files {
+            let reference = self.store.file_ref(file.file).await.map_err(|e| {
+                TransferError::Storage(format!("file reference for release file {}: {e}", file.id))
+            })?;
+            pinnable.push(PinnableFile {
+                row_id: file.id.clone(),
+                file: reference,
+                bytes: file.file_size,
+            });
+        }
+        Ok(pinnable)
+    }
+}
 
-// The release `release`'s storage row: its file count, total size, whether it
-// is stored, its pinned and queued counts, and whether its first queued place
-// is the first place coven's queue holds for its files.
-#[cfg(test)]
-coven::read!(
-    StorageRowText(release: String) { row: String },
-    r#"
-    SELECT stored.file_count || ' files, ' || stored.total_size || ' bytes, stored '
-               || stored.stored || ', ' || stored.pinned_count || ' pinned, '
-               || stored.queued_count || ' queued, '
-               || CASE WHEN stored.first_queued_position IS (
-                      SELECT MIN(queued.position)
-                      FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
-                      JOIN coven_upload_queue AS queued ON queued.file = file.stored_file
-                      WHERE file.release_id = stored.release_id)
-                  THEN 'first place as queued' ELSE 'first place not as queued' END AS row
-    FROM @bae_records::release_storage::ReleaseStorageCounts AS stored
-    WHERE stored.release_id = :release
-"#
-);
+/// One file of a release's pinned set, with the plaintext byte size its row
+/// records — what a pin fetches, and what the Downloads pane counts.
+struct PinnableFile {
+    /// The release file's row id.
+    row_id: String,
+    file: coven::FileRef,
+    bytes: u64,
+}
+
+/// The bytes of a release's `files`, as their rows record their sizes: what a
+/// pin or a move to this device counts down.
+pub(super) fn total_bytes(release_id: &str, files: &[DbFile]) -> Result<u64, TransferError> {
+    files.iter().try_fold(0u64, |total, file| {
+        total.checked_add(file.file_size).ok_or_else(|| {
+            TransferError::Storage(format!("release {release_id}: byte total overflow"))
+        })
+    })
+}
 
 #[cfg(test)]
 #[path = "pin_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "pin_progress_tests.rs"]
-mod progress_tests;

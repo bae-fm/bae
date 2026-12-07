@@ -123,9 +123,9 @@ async fn upload_cancellation_keeps_the_file_on_this_device_with_its_original() {
         time::UtcDateTime::now(),
     );
     library.manager().add_external_file_for_test(&file, &source).await.unwrap();
-    library.manager().upload_release(&release.id).await.unwrap();
+    library.transfers().upload_release(&release.id).await.unwrap();
     assert_eq!(library.store().uploads().await.unwrap().files.len(), 1, "the file waits to upload");
-    library.manager().cancel_release_transition(&release.id).await.unwrap();
+    library.transfers().cancel_release_transition(&release.id).await.unwrap();
     // Cancelling the move retires its uploads; the file stays on this
     // device only, read from its original.
     assert!(library.store().uploads().await.unwrap().files.is_empty());

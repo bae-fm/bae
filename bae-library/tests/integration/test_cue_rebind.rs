@@ -264,7 +264,7 @@ async fn the_editor_offers_an_audio_file_the_cloud_stores() {
         coven::Place::Cloud,
     )
     .await;
-    library.manager().drain_uploads_expecting_work().await.expect("the cloud takes the uploads");
+    library.transfers().drain_uploads_expecting_work().await.expect("the cloud takes the uploads");
     let editor = &library.release_editor();
     let form = editor.open_release_edit(&release_id).await.unwrap();
     let opened = editor.release_edit_parts(&form).await;

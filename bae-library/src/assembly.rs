@@ -13,7 +13,9 @@ use bae_sync_status::SyncStatus;
 use coven::{ClockRef, IdSourceRef};
 
 /// Open the library manager over the library's store, with the services it
-/// drives built from that store. `closing` ends its tasks when it closes.
+/// drives built from that store, and the library's transfers, whose workers
+/// it starts. `closing` ends their tasks when it is cancelled, and closing
+/// the manager waits for them.
 pub async fn open_library_manager(
     store: Store,
     preferences: bae_preferences::PreferencesRow,
@@ -30,11 +32,19 @@ pub async fn open_library_manager(
     runtime_handle: tokio::runtime::Handle,
     tiles: bae_pictures::tile_cache::PictureTiles,
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
-) -> Result<LibraryManager, DbError> {
-    let downloads = bae_transfers::Downloads::new(store.clone());
-    #[cfg(desktop)]
-    let outputs = bae_transfers::Outputs::new(store.clone());
-    LibraryManager::open(
+) -> Result<(LibraryManager, bae_transfers::Transfers), DbError> {
+    let transfers = bae_transfers::Transfers::open(
+        store.clone(),
+        preferences.clone(),
+        records.clone(),
+        clock.clone(),
+        files.clone(),
+        diagnostics.clone(),
+        runtime_handle.clone(),
+        closing.child_token(),
+    )
+    .await?;
+    let manager = LibraryManager::new(
         store,
         preferences,
         records,
@@ -49,12 +59,10 @@ pub async fn open_library_manager(
         runtime_handle,
         tiles,
         remote_images,
-        downloads,
-        #[cfg(desktop)]
-        outputs,
+        transfers.clone(),
         closing,
-    )
-    .await
+    );
+    Ok((manager, transfers))
 }
 
 /// Where playback plays.
@@ -77,6 +85,7 @@ pub enum PlaybackOutput {
 /// source for side-pause countdowns.
 pub async fn start_library_services(
     manager: LibraryManager,
+    transfers: bae_transfers::Transfers,
     store: Store,
     records: bae_records::Records,
     #[cfg(desktop)] cover_lists: bae_records::ReleaseCoverLists,
@@ -203,6 +212,7 @@ pub async fn start_library_services(
             secrets,
             opened_files,
             track_streams,
+            transfers,
             views,
             playback,
             cast_picker,
@@ -225,6 +235,7 @@ pub async fn start_library_services(
         secrets,
         opened_files,
         track_streams,
+        transfers,
         views,
         playback,
         cast_picker,

@@ -23,6 +23,7 @@ async fn a_release_save_names_its_folder_by_the_folder_pattern() {
     );
     let release_id = import_unknown_local(&f, &album_dir).await;
     let manager = f.library.manager();
+    let transfers = f.library.transfers();
     let release = manager.get_release_by_id(&release_id).await.unwrap().unwrap();
     let album = f.library.records().get_album_for_release(&release).await.unwrap();
     let flac = manager.save_presets().await.unwrap().remove(0);
@@ -34,7 +35,7 @@ async fn a_release_save_names_its_folder_by_the_folder_pattern() {
             let target = f.temp.path().join(directory);
             f.temp.create_folder(&target);
             f.library
-                .manager()
+                .transfers()
                 .export_release(
                     release_id,
                     &target,
@@ -71,7 +72,7 @@ async fn a_release_save_names_its_folder_by_the_folder_pattern() {
     {
         let target = f.temp.path().join(directory);
         f.temp.create_folder(&target);
-        let refused = manager
+        let refused = transfers
             .export_release(
                 &release_id,
                 &target,
@@ -84,7 +85,7 @@ async fn a_release_save_names_its_folder_by_the_folder_pattern() {
             )
             .await;
         assert!(
-            matches!(refused, Err(bae_library::LibraryError::FolderPattern(_))),
+            matches!(refused, Err(bae_transfers::TransferError::FolderPattern(_))),
             "the save is refused for its folder pattern: {refused:?}"
         );
         assert_eq!(f.temp.entries(&target).len(), 0, "nothing was written");
@@ -112,6 +113,7 @@ async fn one_filename_pattern_names_every_format() {
     let release_id = import_unknown_local(&f, &album_dir).await;
     let tracks = f.library.records().get_tracks_for_release(&release_id).await.unwrap();
     let manager = f.library.manager();
+    let transfers = f.library.transfers();
 
     let saves = std::sync::atomic::AtomicUsize::new(0);
     let saved_names = |preset: SavePreset, pattern: SaveFilenamePattern| {
@@ -121,7 +123,7 @@ async fn one_filename_pattern_names_every_format() {
             let target = f.temp.path().join(format!("out-{}-{save}", preset.id));
             f.temp.create_folder(&target);
             f.library
-                .manager()
+                .transfers()
                 .export_release(
                     release_id,
                     &target,
@@ -151,7 +153,7 @@ async fn one_filename_pattern_names_every_format() {
     // release.
     let default_pattern = manager.save_settings().await.unwrap().filename_pattern;
     assert_eq!(default_pattern, SaveFilenamePattern::default());
-    assert_eq!(manager.save_track_suggested_name(&tracks[0].id).await.unwrap(), "01 Track One");
+    assert_eq!(transfers.save_track_suggested_name(&tracks[0].id).await.unwrap(), "01 Track One");
     assert_eq!(
         saved_names(flac.clone(), default_pattern.clone()).await,
         vec!["01 Track One.flac", "02 Track Two.flac"]
@@ -170,7 +172,10 @@ async fn one_filename_pattern_names_every_format() {
     ]);
     manager.set_save_filename_pattern(pattern.clone()).await.unwrap();
     assert_eq!(manager.save_settings().await.unwrap().filename_pattern, pattern);
-    assert_eq!(manager.save_track_suggested_name(&tracks[0].id).await.unwrap(), "01 -  Track One");
+    assert_eq!(
+        transfers.save_track_suggested_name(&tracks[0].id).await.unwrap(),
+        "01 -  Track One"
+    );
     assert_eq!(
         saved_names(flac.clone(), pattern.clone()).await,
         vec!["01 -  Track One.flac", "02 -  Track Two.flac"]
@@ -189,12 +194,12 @@ async fn one_filename_pattern_names_every_format() {
     manager.set_save_filename_pattern(invalid.clone()).await.unwrap();
     assert_eq!(manager.save_settings().await.unwrap().filename_pattern, invalid);
     assert!(matches!(
-        manager.save_track_suggested_name(&tracks[0].id).await,
-        Err(bae_library::LibraryError::FilenamePattern(_))
+        transfers.save_track_suggested_name(&tracks[0].id).await,
+        Err(bae_transfers::TransferError::FilenamePattern(_))
     ));
     let target = f.temp.path().join("out-refused");
     f.temp.create_folder(&target);
-    let refused = manager
+    let refused = transfers
         .export_release(
             &release_id,
             &target,
@@ -207,7 +212,7 @@ async fn one_filename_pattern_names_every_format() {
         )
         .await;
     assert!(
-        matches!(refused, Err(bae_library::LibraryError::FilenamePattern(_))),
+        matches!(refused, Err(bae_transfers::TransferError::FilenamePattern(_))),
         "the save is refused for its file name pattern: {refused:?}"
     );
     manager

@@ -510,6 +510,18 @@ impl From<bae_import::ReleaseEditError> for BridgeError {
     }
 }
 
+/// A transfer, an export or a save that failed, in the class core gave it.
+impl From<bae_transfers::TransferError> for BridgeError {
+    fn from(error: bae_transfers::TransferError) -> Self {
+        let category = error.category();
+        let detail = match error {
+            bae_transfers::TransferError::Database(error) => error.database_fault(),
+            error => error.to_string(),
+        };
+        BridgeError::categorized(category, detail)
+    }
+}
+
 /// A library image that could not be read, in the class core gave it.
 impl From<bae_records::ImageReadError> for BridgeError {
     fn from(error: bae_records::ImageReadError) -> Self {

@@ -46,9 +46,9 @@ fn detail_raw() -> bae_records::DbReleaseDetail {
 }
 
 /// The storage actions of a release that offers none.
-fn no_storage_actions() -> crate::DbStorageActions {
-    crate::DbStorageActions {
-        offered: crate::DbStorageActionFlags {
+fn no_storage_actions() -> bae_transfers::DbStorageActions {
+    bae_transfers::DbStorageActions {
+        offered: bae_transfers::DbStorageActionFlags {
             upload: false,
             pin: false,
             unpin: false,

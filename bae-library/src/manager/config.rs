@@ -448,22 +448,6 @@ impl LibraryManager {
         .await
     }
 
-    /// Record `preset`, one of the stored presets, as the format the last
-    /// save used, which the next save starts with. The schema refuses a
-    /// preset no stored preset has the id of, so the last-used format is
-    /// never dangling.
-    #[cfg(desktop)]
-    pub(crate) async fn set_last_save_preset(
-        &self,
-        preset: bae_preferences::SavePreset,
-    ) -> Result<(), bae_preferences::PreferencesError> {
-        self.update_save_settings(move |saving| {
-            saving.last_save_preset = preset;
-            Ok(())
-        })
-        .await
-    }
-
     /// Set the local MCP server config. Port 0 means "ask the OS for any port",
     /// which would make the configured endpoint false, so reject it before
     /// persisting.

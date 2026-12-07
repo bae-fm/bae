@@ -3,6 +3,7 @@ use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, DiagnosticEvent, Diagnostics,
     RecordingTransport,
 };
+use bae_transfers::pin_transfer::TransferProgressFeed;
 use bae_util::test_files::TestFolder;
 use coven::Storage;
 use std::sync::Arc;
@@ -105,6 +106,7 @@ async fn a_failed_transfer_ships_storage_transfer_failed() {
         "missing-release",
     );
     let refused = manager
+        .transfers
         .start_pin_transfer(
             "missing-release".to_string(),
             entry,
@@ -140,10 +142,11 @@ async fn a_failed_upload_batch_ships_storage_transfer_failed() {
         .unwrap();
 
     let outcome = manager
+        .transfers
         .upload_releases(&["missing-release".to_string()])
         .await
         .expect("a per-release refusal is returned as a batch outcome");
-    let crate::UploadReleasesOutcome::Partial { receipt: None, failure } = outcome else {
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: None, failure } = outcome else {
         panic!("the missing release must be refused without a receipt");
     };
     assert_eq!(failure.release_ids, vec!["missing-release"]);

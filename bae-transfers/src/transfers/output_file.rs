@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 /// A file of a release's output that couldn't be created new.
 #[derive(Debug, thiserror::Error)]
-pub enum CreateFileError {
+pub(crate) enum CreateFileError {
     /// A file is already at its path: another of the release's files, whose
     /// name coven writes as this one's (`Track?.flac` and `Track？.flac`), or
     /// the drive holds as one (names differing only in case on macOS).
@@ -24,7 +24,7 @@ pub enum CreateFileError {
     clippy::disallowed_methods,
     reason = "file system: writes into the folder the person chose, which coven does not own"
 )]
-pub fn create_new_file(
+pub(crate) fn create_new_file(
     path: &Path,
     shown: &Path,
     subject: &str,

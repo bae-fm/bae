@@ -2,153 +2,7 @@
 //! of each download in flight as coven's download watch tells it, and never
 //! a file whose download failed.
 
-use super::*;
 use crate::manager::tests::*;
-use std::collections::BTreeMap;
-
-fn file(n: u128) -> coven::FileId {
-    coven::FileId(uuid::Uuid::from_u128(n))
-}
-
-/// Whether each named file is kept, as a read of the release's files says.
-fn kept(files: &[(&str, bool)]) -> BTreeMap<String, bool> {
-    files.iter().map(|(id, kept)| (id.to_string(), *kept)).collect()
-}
-
-/// A kept file counts its whole size, as does a file whose download
-/// finished and waits for the pin's write; a file downloading counts the
-/// share of its size its object has moved, and a file the watch hasn't
-/// told of counts none.
-#[test]
-fn a_pin_holds_its_kept_and_fetched_files_and_each_downloads_share() {
-    let sizes: BTreeMap<String, (coven::FileId, u64)> = [
-        ("kept".to_string(), (file(10), 1_000)),
-        ("fetched".to_string(), (file(11), 2_000)),
-        ("downloading".to_string(), (file(1), 400)),
-        ("waiting".to_string(), (file(12), 200)),
-    ]
-    .into_iter()
-    .collect();
-    let mut count = PinCount::new(sizes.clone());
-    assert_eq!(count.bytes(), None, "nothing is counted before the kept files are read");
-    count.read(kept(&[
-        ("kept", true),
-        ("fetched", false),
-        ("downloading", false),
-        ("waiting", false),
-    ]));
-    count.heard(vec![
-        coven::TransferChange::Updated {
-            file: file(1),
-            progress: coven::TransferProgress { bytes_transferred: 110, bytes_total: 440 },
-        },
-        coven::TransferChange::Updated {
-            file: file(11),
-            progress: coven::TransferProgress { bytes_transferred: 1, bytes_total: 2 },
-        },
-    ]);
-    count.heard(vec![coven::TransferChange::Removed {
-        file: file(11),
-        end: coven::TransferEnd::Finished,
-    }]);
-
-    assert_eq!(count.bytes(), Some(1_000 + 2_000 + 100));
-}
-
-/// A file counts the share its download moved until the watch says how the
-/// download ended, whatever reads of the kept files say meanwhile, and its
-/// whole size once it finished: its bytes never fall back while the write
-/// keeping it lags.
-#[test]
-fn a_download_counts_its_share_until_the_watch_says_it_finished() {
-    let sizes: BTreeMap<String, (coven::FileId, u64)> =
-        [("a".to_string(), (file(1), 400))].into_iter().collect();
-    let mut count = PinCount::new(sizes.clone());
-    count.read(kept(&[("a", false)]));
-    count.heard(vec![coven::TransferChange::Updated {
-        file: file(1),
-        progress: coven::TransferProgress { bytes_transferred: 330, bytes_total: 440 },
-    }]);
-    assert_eq!(count.bytes(), Some(300));
-
-    count.read(kept(&[("a", false)]));
-    assert_eq!(count.bytes(), Some(300), "a read that doesn't keep the file yet");
-    count.heard(vec![coven::TransferChange::Removed {
-        file: file(1),
-        end: coven::TransferEnd::Finished,
-    }]);
-    assert_eq!(count.bytes(), Some(400), "the watch says the download finished");
-    count.read(kept(&[("a", false)]));
-    assert_eq!(count.bytes(), Some(400), "a read before the pin's write");
-}
-
-/// The bytes a pin keeps by transfer wake always equal a count made from
-/// scratch over every file, through resets, updates, finishes, ends and
-/// reads of the kept files.
-#[test]
-fn the_running_total_equals_a_count_over_every_file() {
-    let sizes: BTreeMap<String, (coven::FileId, u64)> =
-        (1..=20u128).map(|n| (format!("f{n}"), (file(n), n as u64 * 1_000))).collect();
-    let from_scratch = |count: &PinCount| -> u64 {
-        let kept = count.kept.as_ref().unwrap();
-        sizes
-            .iter()
-            .map(|(id, (file, size))| {
-                if kept.get(id) == Some(&true) || count.fetched.contains(file) {
-                    *size
-                } else {
-                    count.moved.get(file).map_or(0, |progress| {
-                        (*size as f64 * crate::file_transfers::fraction(*progress)) as u64
-                    })
-                }
-            })
-            .sum()
-    };
-    let moved = |n: u128, done: u64| coven::TransferChange::Updated {
-        file: file(n),
-        progress: coven::TransferProgress { bytes_transferred: done, bytes_total: 100 },
-    };
-    let mut count = PinCount::new(sizes.clone());
-    count.heard(vec![moved(1, 50)]);
-    count.read(kept(&[("f2", true), ("f3", false)]));
-    assert_eq!(count.bytes(), Some(from_scratch(&count)));
-    let steps: Vec<Vec<coven::TransferChange>> = vec![
-        vec![moved(1, 70), moved(4, 10), moved(5, 99)],
-        vec![coven::TransferChange::Reset(
-            [(file(6), coven::TransferProgress { bytes_transferred: 1, bytes_total: 4 })].into(),
-        )],
-        vec![moved(7, 30), moved(7, 60)],
-        vec![coven::TransferChange::Removed { file: file(7), end: coven::TransferEnd::Finished }],
-        vec![coven::TransferChange::Removed { file: file(6), end: coven::TransferEnd::Failed }],
-        vec![moved(6, 100), moved(20, 5), moved(99, 40)],
-    ];
-    for step in steps {
-        count.heard(step);
-        assert_eq!(count.bytes(), Some(from_scratch(&count)));
-    }
-    count.read(kept(&[("f6", true), ("f7", false), ("f20", true)]));
-    assert_eq!(count.bytes(), Some(from_scratch(&count)));
-}
-
-/// A download that failed, was held or was dropped brought none of its file
-/// whole, so the pin counts none of it once the watch says how it ended.
-#[test]
-fn a_download_that_ended_unfinished_counts_none_of_its_file() {
-    let sizes: BTreeMap<String, (coven::FileId, u64)> =
-        [("a".to_string(), (file(1), 400))].into_iter().collect();
-    for end in [coven::TransferEnd::Failed, coven::TransferEnd::Held, coven::TransferEnd::Dropped] {
-        let mut count = PinCount::new(sizes.clone());
-        count.read(kept(&[("a", false)]));
-        count.heard(vec![coven::TransferChange::Updated {
-            file: file(1),
-            progress: coven::TransferProgress { bytes_transferred: 220, bytes_total: 440 },
-        }]);
-        assert_eq!(count.bytes(), Some(200));
-
-        count.heard(vec![coven::TransferChange::Removed { file: file(1), end }]);
-        assert_eq!(count.bytes(), Some(0), "a download that ended {end:?}");
-    }
-}
 
 /// A pin's bytes never fall back as a file lands, even while its query of
 /// kept files lags behind coven's download watch: the file counts its share
@@ -157,6 +11,7 @@ fn a_download_that_ended_unfinished_counts_none_of_its_file() {
 async fn a_pins_bytes_never_fall_back_as_a_file_lands() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let release_id =
         uploaded_release(manager, &temp_dir, "pin-forward", "Pin Forward", false).await;
@@ -186,12 +41,13 @@ async fn a_pins_bytes_never_fall_back_as_a_file_lands() {
     let (bytes_tx, mut bytes) = tokio::sync::mpsc::unbounded_channel();
     let pin = bae_util::test_spawn::task({
         let manager = test.library.manager().clone();
+        let transfers = transfers.clone();
         let release_id = release_id.clone();
         async move {
-            let entry = manager.started_pin_entry_for_test(&release_id).await;
+            let entry = transfers.started_pin_entry_for_test(&release_id).await;
             let plan = pin_plan(&manager, &release_id).await;
-            manager
-                .pin_release_files_with_progress(&release_id, &plan, entry, move |progress| {
+            transfers
+                .pin_release_files_for_test(&release_id, &plan, entry, move |progress| {
                     bytes_tx.send(progress.bytes_done).unwrap();
                 })
                 .await
@@ -206,7 +62,7 @@ async fn a_pins_bytes_never_fall_back_as_a_file_lands() {
     // From here the query of kept files runs no more until the pin ends, so
     // it still says the file isn't kept after coven has the whole copy and
     // ended the download.
-    let reads = manager.pin_reads_hold.hold();
+    let reads = transfers.hold_pin_reads_for_test();
     resume.send(()).unwrap();
     pin.await.unwrap().unwrap();
     drop(reads);
@@ -258,6 +114,7 @@ impl HeardDownloads {
 async fn a_failed_files_bytes_never_count() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let home = connect_test_cloud(&test).await;
     let whole_bytes = vec![1u8; 40_000];
     let failing_bytes = vec![2u8; 200_000];
@@ -269,8 +126,8 @@ async fn a_failed_files_bytes_never_count() {
         &[("1.flac", whole_bytes.as_slice()), ("2.flac", failing_bytes.as_slice())],
     )
     .await;
-    manager.upload_release(&release.id).await.unwrap();
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let mut files = Vec::new();
     for file in release_files(manager, &release.id).await {
         let size = file.file_size;
@@ -305,12 +162,13 @@ async fn a_failed_files_bytes_never_count() {
     let (bytes_tx, mut bytes) = tokio::sync::mpsc::unbounded_channel();
     let pin = bae_util::test_spawn::task({
         let manager = test.library.manager().clone();
+        let transfers = transfers.clone();
         let release_id = release.id.clone();
         async move {
-            let entry = manager.started_pin_entry_for_test(&release_id).await;
+            let entry = transfers.started_pin_entry_for_test(&release_id).await;
             let plan = pin_plan(&manager, &release_id).await;
-            manager
-                .pin_release_files_with_progress(&release_id, &plan, entry, move |progress| {
+            transfers
+                .pin_release_files_for_test(&release_id, &plan, entry, move |progress| {
                     bytes_tx.send(progress.bytes_done).unwrap();
                 })
                 .await
@@ -320,7 +178,7 @@ async fn a_failed_files_bytes_never_count() {
 
     // The failing file's download reaches its hold.
     let share = |moved: coven::TransferProgress| {
-        (failing_size as f64 * crate::file_transfers::fraction(moved)) as u64
+        (failing_size as f64 * bae_transfers::file_progress::fraction(moved)) as u64
     };
     let mut heard = HeardDownloads {
         whole: whole.id(),
@@ -402,6 +260,7 @@ async fn a_failed_files_bytes_never_count() {
 async fn pin_release_counts_audio_and_keeps_cover_evictable() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let file_bytes: &[u8] = b"track-bytes";
     let cover_bytes: &[u8] = b"cover-bytes-are-longer";
@@ -415,8 +274,8 @@ async fn pin_release_counts_audio_and_keeps_cover_evictable() {
     .await;
     store_test_cover(manager, &release.id, cover_bytes).await;
 
-    manager.upload_release(&release.id).await.unwrap();
-    manager.drain_uploads_expecting_work().await.unwrap();
+    transfers.upload_release(&release.id).await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     assert!(
         !file_pinned(manager, bae_records::synced::COVER_BROWSE_NAMESPACE, &release.id).await,
         "upload without pin leaves the cover evictable"
@@ -424,11 +283,11 @@ async fn pin_release_counts_audio_and_keeps_cover_evictable() {
 
     let expected_total = file_bytes.len() as u64;
     let mut progress = Vec::new();
-    manager
-        .pin_release_files_with_progress(
+    transfers
+        .pin_release_files_for_test(
             &release.id,
             &pin_plan(manager, &release.id).await,
-            manager.started_pin_entry_for_test(&release.id).await,
+            transfers.started_pin_entry_for_test(&release.id).await,
             |update| progress.push(update),
         )
         .await

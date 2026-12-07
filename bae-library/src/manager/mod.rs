@@ -17,7 +17,6 @@ use std::sync::Arc;
 use thiserror::Error;
 
 #[cfg(desktop)]
-use crate::save::SaveService;
 use crate::sync::S3ConfigData;
 use bae_diagnostics::{Diagnostics, SyncOperation, TelemetryEvent};
 use bae_records::GallerySource;
@@ -30,8 +29,7 @@ use bae_records::{DbAlbum, DbPerson, DbTrack};
 use bae_records::{NewCover, NewCoverPicture};
 use bae_store::Store;
 use bae_sync_status::SyncStatus;
-use bae_types::release_storage::ReleaseStorageAction;
-use bae_util::task_failure::{caught, Bug, TaskFailed};
+use bae_util::task_failure::{Bug, TaskFailed};
 use coven::ClockRef;
 use coven::IdSourceRef;
 
@@ -46,7 +44,6 @@ pub(crate) mod coven_files;
 mod device_storage;
 #[cfg(desktop)]
 mod document;
-mod downloads;
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 mod fixture;
 mod person_fills;
@@ -67,16 +64,10 @@ pub use fixture::{
 /// and the preset half of it needs the desktop-only encoder in `crate::save`.
 /// Compiling the producers out with the worker is what makes a mobile export call
 /// a compile error rather than a release that sits `Queued` with nothing to run it.
-#[cfg(desktop)]
-mod export;
 mod image;
 mod lifecycle;
-mod locality;
 mod members;
-#[cfg(desktop)]
-mod output;
 mod picture_tiles;
-mod pin;
 mod playback_state;
 #[cfg(desktop)]
 mod records;
@@ -84,38 +75,14 @@ mod release;
 pub use config::LiveSaveChoice;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
 pub use members::{DeviceCutOff, DeviceRemoval};
-#[cfg(desktop)]
-mod save;
-#[cfg(desktop)]
-pub(crate) use save::SaveWindow;
 mod storage;
 mod sync;
 use bae_diagnostics::{
-    cloud_unlock_category, device_only_category, file_read_category, key_category,
-    storage_error_category, storage_setup_category, sync_category,
+    cloud_unlock_category, file_read_category, key_category, storage_error_category,
+    storage_setup_category, sync_category,
 };
 pub use sync::{storage_setup_finishing, storage_setup_share, AccessKeyOutcome};
 mod track;
-mod uploads;
-pub use uploads::{UploadBatchFailure, UploadReceipt, UploadReleasesOutcome};
-
-/// What asked for a release: an edit of it (its records, its metadata, its
-/// deletion), an export, a save, or a transfer of its files.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReleaseWork {
-    Edit,
-    Export,
-    Save,
-    Transfer,
-}
-
-impl LibraryError {
-    /// The refusal of `work` asked of `release_id`, which the library no
-    /// longer holds.
-    pub fn release_missing(release_id: &str, work: ReleaseWork) -> Self {
-        Self::ReleaseMissing { release_id: release_id.to_string(), work }
-    }
-}
 
 #[derive(Error, Debug)]
 pub enum LibraryError {
@@ -140,26 +107,11 @@ pub enum LibraryError {
     /// release before the operation read it.
     #[error("file {file_id} is not part of release {release_id}")]
     FileMissing { release_id: String, file_id: String },
-    /// A release an operation names is not in the library: it was deleted,
-    /// here or on another device, before the operation read it. `work` is
-    /// what asked for it, whose line the refusal shows under: an edit's
-    /// says what it acted on changed meanwhile.
+    /// A release an edit names is not in the library: it was deleted, here
+    /// or on another device, before the edit read it, so what the edit acted
+    /// on changed meanwhile.
     #[error("release {release_id} is not in the library")]
-    ReleaseMissing { release_id: String, work: ReleaseWork },
-    /// The file name pattern a save names its files by can't make a name;
-    /// nothing was written.
-    #[error("the file name pattern can't make a name: {0}")]
-    FilenamePattern(bae_preferences::NamePatternError),
-    /// The folder name pattern a release save names its folder by can't make
-    /// a name; nothing was written.
-    #[error("the folder name pattern can't make a name: {0}")]
-    FolderPattern(bae_preferences::NamePatternError),
-    /// A verbatim release export (reproducing the imported file set) failed.
-    #[error("Export error: {0}")]
-    Export(String),
-    /// A save (rendered output — track or release) failed.
-    #[error("Save error: {0}")]
-    Save(String),
+    ReleaseMissing { release_id: String },
     /// What the person typed failed its invariants (a blank album title, no
     /// album artist, a blank credit name). The editor's typed error, so every
     /// surface reports the same rule rather than its own hand-written sentence.
@@ -192,11 +144,6 @@ pub enum LibraryError {
     /// planned, or the store failed.
     #[error(transparent)]
     Deletion(bae_records::DeletionError),
-    /// A write moving a release's files to the cloud did not commit: no
-    /// storage is set up, the release is gone or holds no files, coven
-    /// refused to move one of its files, or the store failed.
-    #[error(transparent)]
-    StorageMove(bae_transfers::StorageMoveError),
     /// A dismissal of a storage setup that ended undone did not commit: the
     /// operation is no such setup, or the store failed.
     #[error(transparent)]
@@ -230,10 +177,6 @@ pub enum LibraryError {
     /// could not be had. The write wrote nothing.
     #[error(transparent)]
     PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
-    /// Making a release local again failed; coven removed what the call
-    /// made, so the release stays in the cloud.
-    #[error("make release local: {0}")]
-    MoveToThisDevice(#[source] Box<coven::DeviceOnlyError>),
     #[error("Playback error: {0}")]
     Playback(String),
     /// Work asked of a library after it closed; nothing of it started.
@@ -369,8 +312,6 @@ impl bae_util::task_failure::ReportedBug for LibraryError {
             #[cfg(desktop)]
             LibraryError::Import(error) => error.reported_bug(),
             LibraryError::FileRead { error, .. } => error.reported_bug(),
-            LibraryError::MoveToThisDevice(error) => error.reported_bug(),
-            LibraryError::StorageMove(error) => error.reported_bug(),
             LibraryError::SetupDismiss(error) => error.reported_bug(),
             LibraryError::AdminChangeDismiss(error) => error.reported_bug(),
             LibraryError::RefusedInviteDismiss(error) => error.reported_bug(),
@@ -418,24 +359,9 @@ impl LibraryError {
                 C::ChangedMeanwhile
             }
             LibraryError::Edit(reason) => C::InvalidEdit(*reason),
-            LibraryError::ReleaseMissing { work, .. } => match work {
-                ReleaseWork::Edit => C::ChangedMeanwhile,
-                ReleaseWork::Export => C::Export,
-                ReleaseWork::Save => C::Save,
-                // A transfer has no line of its own, so its refusal shows
-                // the internal one.
-                ReleaseWork::Transfer => C::Internal,
-            },
-            LibraryError::FilenamePattern(_) => C::FilenamePatternInvalid,
-            LibraryError::FolderPattern(_) => C::FolderPatternInvalid,
-            LibraryError::Export(_) => C::Export,
-            LibraryError::Save(_) => C::Save,
+            LibraryError::ReleaseMissing { .. } => C::ChangedMeanwhile,
             LibraryError::FileRead { error, .. } => file_read_category(error),
             LibraryError::Tiles(error) => tiles_category(error),
-            LibraryError::MoveToThisDevice(error) => device_only_category(error),
-            LibraryError::StorageMove(error) => {
-                write_error_category(error, storage_move_refusal_category)
-            }
             LibraryError::SetupDismiss(error) => setup_dismiss_category(error),
             LibraryError::AdminChangeDismiss(error) => admin_change_dismiss_category(error),
             LibraryError::RefusedInviteDismiss(error) => refused_invite_dismiss_category(error),
@@ -585,22 +511,6 @@ impl From<bae_records::DeletionError> for LibraryError {
 /// The class a surface words a refused move of a release's files in. No
 /// refusal has a line of its own, so each shows the internal one, and the
 /// error's detail says why the release did not move.
-fn storage_move_refusal_category(
-    _refusal: &bae_transfers::StorageMoveRefusal,
-) -> bae_diagnostics::UiErrorCategory {
-    bae_diagnostics::UiErrorCategory::Internal
-}
-
-/// A move's write that failed in the store is the library's store failure.
-impl From<bae_transfers::StorageMoveError> for LibraryError {
-    fn from(error: bae_transfers::StorageMoveError) -> Self {
-        match error {
-            bae_store::WriteError::Database(error) => Self::Database(error),
-            error => Self::StorageMove(error),
-        }
-    }
-}
-
 /// The class a surface words a refused dismissal of an undone storage setup
 /// in: the sync status offers only the setup that ended undone, so another
 /// is bae's own fault.
@@ -758,12 +668,6 @@ impl From<bae_records::PersonEditError> for LibraryError {
 }
 
 /// A pin's byte counts that make no progress are the store's to explain.
-impl From<bae_transfers::DownloadProgressError> for LibraryError {
-    fn from(error: bae_transfers::DownloadProgressError) -> Self {
-        Self::Storage(error.to_string())
-    }
-}
-
 impl From<TaskFailed> for LibraryError {
     fn from(failed: TaskFailed) -> Self {
         Self::Internal(failed.to_string())
@@ -785,58 +689,6 @@ impl From<bae_import::ImportError> for LibraryError {
         match error {
             bae_import::ImportError::Database(error) => LibraryError::Database(error),
             other => LibraryError::Import(Box::new(other)),
-        }
-    }
-}
-
-/// Tag fields to embed on an exported track file.
-#[cfg(desktop)]
-pub struct SaveTags {
-    pub title: String,
-    /// The track's credits: its own, else the album's. Each is its own
-    /// ARTIST value in the file, joined by nothing.
-    pub artists: bae_types::credits::CreditLine,
-    /// The album's credits, each its own ALBUMARTIST value.
-    pub album_artists: bae_types::credits::CreditLine,
-    pub album: String,
-    /// The year the album first came out.
-    pub album_year: Option<i32>,
-    /// The year this release came out, else the album's: the file's YEAR.
-    pub year: Option<i32>,
-    /// The track's medium among its release's, for a release of several
-    /// mediums. `None` for a release of one, which writes no disc tag.
-    pub disc: Option<u32>,
-}
-
-/// Tag data resolved for one track — everything a filename template or the
-/// tag writer needs, before applying the user's metadata selection. Resolved
-/// from the database alone: no audio or cover read, so the filename-suggestion
-/// path can build it without touching a whole file or the cloud.
-#[cfg(desktop)]
-pub struct ResolvedSaveTags {
-    pub tags: SaveTags,
-    /// The track's number on its side.
-    pub track_number: u32,
-    pub total_tracks: usize,
-}
-
-#[cfg(desktop)]
-impl ResolvedSaveTags {
-    /// The tags a saved copy of a track carries, from what the library
-    /// stores of it.
-    fn of(tags: bae_records::DbTrackTags) -> Self {
-        Self {
-            tags: SaveTags {
-                title: tags.title,
-                artists: bae_records::credits::library_line(&tags.artists),
-                album_artists: bae_records::credits::library_line(&tags.album_people),
-                album: tags.album_title,
-                album_year: tags.album_year,
-                year: bae_records::shown_year(tags.release_year, tags.album_year),
-                disc: tags.disc,
-            },
-            track_number: tags.number,
-            total_tracks: tags.total_tracks,
         }
     }
 }
@@ -875,33 +727,18 @@ pub struct LibraryManager {
     /// sources. The sync-failure path emits through it.
     diagnostics: Diagnostics,
     runtime_handle: tokio::runtime::Handle,
-    /// The manager's own background tasks (queue workers, the sync status,
-    /// pending subscriptions, startup sync), which each hold a clone of it and
-    /// so of the store. [`LibraryManager::close`] ends them all.
-    tasks: service::BackgroundTasks,
-    /// The "Pin for offline" queue: its table, which the Downloads pane and
-    /// the detail views read, and the bytes its active download has moved. A
-    /// single serial worker drains it one release at a time. Shared across
-    /// manager clones; kept, with its pause, as the library opens (a release
-    /// that wasn't fully pinned stays as it was and its entry runs again).
-    downloads: bae_transfers::Downloads,
-    /// The "Export…" and save queue: its table, which the inspector reads, and
-    /// the percent its active output has reached. A single serial worker
-    /// drains it one release at a time. Shared across manager clones; emptied
-    /// as the library opens. An output changes no release state — it only
-    /// reads, and writes to a user directory. Desktop-only: see the `output`
-    /// module.
-    #[cfg(desktop)]
-    outputs: bae_transfers::Outputs,
+    /// The manager's own background tasks (the sync status, pending
+    /// subscriptions, startup sync), which each hold a clone of it and so of
+    /// the store. [`LibraryManager::close`] ends them all.
+    tasks: bae_diagnostics::OwnedTasks,
+    /// The library's transfers, whose download progress the Activity bars
+    /// read, and which [`LibraryManager::close`] closes before the store.
+    transfers: bae_transfers::Transfers,
     /// The tiles of the pictures viewers zoomed, which Clear cache empties.
     tiles: bae_pictures::tile_cache::PictureTiles,
     /// Session cache of provider image responses, keyed by URL. Candidate
     /// preparation and library images own their bytes independently.
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
-    /// Where a test holds each run of a pin's query of which of its
-    /// release's files are kept.
-    #[cfg(test)]
-    pin_reads_hold: Arc<pin::Hold>,
 }
 
 impl std::fmt::Debug for LibraryManager {
@@ -934,6 +771,106 @@ coven::read!(
 "#
 );
 
+// Each release whose storage row's pinned or file count differs from the one
+// probed from its files, or that has no storage row, and each whose listing
+// row is missing or holds a pinned or file count other than its storage
+// row's.
+#[cfg(test)]
+coven::read!(
+    PinDisagreements { disagreement: String },
+    r#"
+    SELECT release.release_id || ': stored '
+               || COALESCE(stored.pinned_count || ' of ' || stored.file_count, 'nothing')
+               || ', listed '
+               || COALESCE(listed.pinned_count || ' of ' || listed.file_count, 'nothing')
+               || ', probed ' || probe.pinned || ' of ' || probe.files AS disagreement
+    FROM @bae_records::records::fragments::ReleaseAlbum AS release
+    LEFT JOIN @bae_records::release_storage::ReleaseStorageCounts AS stored
+        ON stored.release_id = release.release_id
+    LEFT JOIN @bae_views::storage::ListedStorageCounts AS listed
+        ON listed.release_id = release.release_id
+    JOIN (SELECT each.release_id,
+                 (SELECT COUNT(*)
+                  FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+                  WHERE file.release_id = each.release_id) AS files,
+                 (SELECT COUNT(*)
+                  FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+                  WHERE file.release_id = each.release_id
+                    AND EXISTS (SELECT 1 FROM coven_pins AS pin
+                                WHERE pin.file = file.stored_file)) AS pinned
+          FROM @bae_records::records::fragments::ReleaseAlbum AS each) AS probe
+        ON probe.release_id = release.release_id
+    WHERE stored.release_id IS NULL OR stored.pinned_count <> probe.pinned
+       OR stored.file_count <> probe.files
+       OR listed.release_id IS NULL OR listed.pinned_count <> stored.pinned_count
+       OR listed.file_count <> stored.file_count
+"#
+);
+
+// The releases with files whose every file `coven_pins` lists, probed file by
+// file.
+#[cfg(test)]
+coven::read!(
+    ProbedPinnedReleases,
+    r#"
+    SELECT release.release_id
+    FROM @bae_records::records::fragments::ReleaseAlbum AS release
+    WHERE EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+                  WHERE file.release_id = release.release_id)
+      AND NOT EXISTS (SELECT 1
+                      FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+                      WHERE file.release_id = release.release_id
+                        AND NOT EXISTS (SELECT 1 FROM coven_pins AS pin
+                                        WHERE pin.file = file.stored_file))
+"#
+);
+
+// The release `release`'s storage row: its file count, total size, whether it
+// is stored, its pinned and queued counts, and whether its first queued place
+// is the first place coven's queue holds for its files.
+#[cfg(test)]
+coven::read!(
+    StorageRowText(release: String) { row: String },
+    r#"
+    SELECT stored.file_count || ' files, ' || stored.total_size || ' bytes, stored '
+               || stored.stored || ', ' || stored.pinned_count || ' pinned, '
+               || stored.queued_count || ' queued, '
+               || CASE WHEN stored.first_queued_position IS (
+                      SELECT MIN(queued.position)
+                      FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
+                      JOIN coven_upload_queue AS queued ON queued.file = file.stored_file
+                      WHERE file.release_id = stored.release_id)
+                  THEN 'first place as queued' ELSE 'first place not as queued' END AS row
+    FROM @bae_records::release_storage::ReleaseStorageCounts AS stored
+    WHERE stored.release_id = :release
+"#
+);
+
+// The release `release`'s whole size, and the files its failed move names and
+// its move waits for the original of, as its storage row holds them.
+#[cfg(test)]
+coven::read!(
+    StoredSizeAndMove(release: String) { total_size: u64 },
+    r#"
+    SELECT stored.total_size, stored.failed_move_file, stored.missing_original_file
+    FROM @bae_records::release_storage::ReleaseStorageCounts AS stored
+    WHERE stored.release_id = :release
+"#
+);
+
+// How many moves the release `release`'s queued files wait under.
+#[cfg(test)]
+coven::read!(
+    MovesOfRelease(release: String) { moves: i64 },
+    r#"
+    SELECT COUNT(DISTINCT upload.move) AS moves
+    FROM coven_uploads AS upload
+    JOIN @bae_records::records::spread_fragments::ReleaseFileRow AS file
+        ON file.stored_file = upload.file
+    WHERE file.release_id = :release
+"#
+);
+
 #[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
@@ -963,3 +900,47 @@ mod release_edit_draft_tests;
 #[cfg(all(desktop, test))]
 #[path = "release_metadata_tests.rs"]
 mod release_metadata_tests;
+
+#[cfg(test)]
+#[path = "uploads_tests.rs"]
+mod uploads_tests;
+
+#[cfg(test)]
+#[path = "uploads_wait_tests.rs"]
+mod uploads_wait_tests;
+
+#[cfg(test)]
+#[path = "downloads_tests.rs"]
+mod downloads_tests;
+
+#[cfg(test)]
+#[path = "downloads_batch_tests.rs"]
+mod downloads_batch_tests;
+
+#[cfg(test)]
+#[path = "downloads_inspector_tests.rs"]
+mod downloads_inspector_tests;
+
+#[cfg(test)]
+#[path = "locality_tests.rs"]
+mod locality_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "output_tests.rs"]
+mod output_tests;
+
+#[cfg(test)]
+#[path = "pin_transfer_tests.rs"]
+mod pin_transfer_tests;
+
+#[cfg(test)]
+#[path = "pin_tests.rs"]
+mod pin_tests;
+
+#[cfg(test)]
+#[path = "pin_progress_tests.rs"]
+mod pin_progress_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "save_tests.rs"]
+mod save_tests;

@@ -8,14 +8,15 @@ use crate::manager::tests::*;
 async fn a_missing_release_fails_as_the_output_asked_for() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     let preset = manager.save_settings().await.unwrap().last_save_preset.id;
 
-    let saved = manager
+    let saved = transfers
         .enqueue_release_save("missing-release", temp_dir.path().to_path_buf(), &preset)
         .await
         .expect_err("no release to save");
     assert_eq!(saved.category(), bae_diagnostics::UiErrorCategory::Save, "{saved}");
-    let exported = manager
+    let exported = transfers
         .enqueue_export("missing-release", temp_dir.path().to_path_buf())
         .await
         .expect_err("no release to export");

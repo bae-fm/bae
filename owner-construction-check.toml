@@ -444,7 +444,7 @@ task_types = [
     "bae_diagnostics::background::ReportedThread",
     # One running pin of a release, and the progress it reports.
     "bae_transfers::queued_releases::RunningOp",
-    "bae_library::storage::transfer::TransferProgressFeed",
+    "bae_transfers::transfers::pin_transfer::TransferProgressFeed",
     # One scan pass's file reads, and what one finished removal leaves to
     # announce.
     "bae_import::folder_scanner::file_reads::FileReads",
@@ -572,12 +572,12 @@ task_types = [
     "bae_bridge::operation_runtime::AbortOnDrop",
     # A guard that stops one save or one setup call's work when its call is
     # dropped, and one pin's transfer.
-    "bae_library::save::CancelSaveOnDrop",
+    "bae_transfers::transfers::save_encoder::CancelSaveOnDrop",
     "bae_library::manager::sync::CancelSetupOnDrop",
     # One standing call on an open library, which holds the library's session
     # open while the call runs, its close waiting for it.
     "bae_bridge::host::library_sessions::RunningCall",
-    "bae_library::storage::transfer::ReleaseTransfer",
+    "bae_transfers::transfers::pin_transfer::ReleaseTransfer",
     "bae_transfers::queued_releases::Running",
 ]
 
@@ -788,9 +788,9 @@ task_types = [
 "bae-library/src/manager/fixture/playing.rs" = ["LibraryManager::write_resume_point"]
 # The move-to-this-device's task: its running op holds the abort a cancel or a pause
 # uses.
-"bae-library/src/manager/locality.rs" = ["LibraryManager::start_move_to_this_device"]
+"bae-transfers/src/transfers/locality.rs" = ["Transfers::start_move_to_this_device"]
 # An export's task: its running op holds the abort a cancel uses.
-"bae-library/src/manager/output.rs" = ["LibraryManager::run_output_worker"]
+"bae-transfers/src/transfers/output.rs" = ["Transfers::run_output_worker"]
 # The writer thread of an output stream: the stream's handle stops it and
 # joins it when dropped.
 "bae-playback/src/aaudio_output.rs" = ["AAudioOutput::create_stream", "AAudioOutput::new"]
@@ -1033,11 +1033,8 @@ task_types = [
     "join_with_pairing",
     "resume_join",
 ]
-"bae-library/src/manager/service.rs" = [
-    "BackgroundTasks::new",
-    "LibraryManager::open",
-]
-"bae-library/src/storage/transfer.rs" = [
+"bae-library/src/manager/service.rs" = ["LibraryManager::new"]
+"bae-transfers/src/transfers/pin_transfer.rs" = [
     "ReleaseTransfer::new",
     # A pin's task: its running op holds the abort a cancel uses.
     "spawn_transfer",

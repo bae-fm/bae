@@ -5,27 +5,88 @@
 
 use super::output::output_percent;
 use super::*;
-use crate::SaveTrackPlan;
 use bae_records::{ResolvedTrackAudio, TrackForSave};
 use bae_track_audio::track_sources::SourceStream;
 use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
+use std::sync::Arc;
+
+/// Tag fields to embed on an exported track file.
+pub struct SaveTags {
+    pub title: String,
+    /// The track's credits: its own, else the album's. Each is its own
+    /// ARTIST value in the file, joined by nothing.
+    pub artists: bae_types::credits::CreditLine,
+    /// The album's credits, each its own ALBUMARTIST value.
+    pub album_artists: bae_types::credits::CreditLine,
+    pub album: String,
+    /// The year the album first came out.
+    pub album_year: Option<i32>,
+    /// The year this release came out, else the album's: the file's YEAR.
+    pub year: Option<i32>,
+    /// The track's medium among its release's, for a release of several
+    /// mediums. `None` for a release of one, which writes no disc tag.
+    pub disc: Option<u32>,
+}
+
+/// Tag data resolved for one track — everything a filename template or the
+/// tag writer needs, before applying the user's metadata selection. Resolved
+/// from the database alone: no audio or cover read, so the filename-suggestion
+/// path can build it without touching a whole file or the cloud.
+pub struct ResolvedSaveTags {
+    pub tags: SaveTags,
+    /// The track's number on its side.
+    pub track_number: u32,
+    pub total_tracks: usize,
+}
+
+impl ResolvedSaveTags {
+    /// The tags a saved copy of a track carries, from what the library
+    /// stores of it.
+    pub fn of(tags: bae_records::DbTrackTags) -> Self {
+        Self {
+            tags: SaveTags {
+                title: tags.title,
+                artists: bae_records::credits::library_line(&tags.artists),
+                album_artists: bae_records::credits::library_line(&tags.album_people),
+                album: tags.album_title,
+                album_year: tags.album_year,
+                year: bae_records::shown_year(tags.release_year, tags.album_year),
+                disc: tags.disc,
+            },
+            track_number: tags.number,
+            total_tracks: tags.total_tracks,
+        }
+    }
+}
+
+/// One track of a save: its tags, its stored audio, and which of its audio
+/// the saved file carries. Holds no open source; a save opens the files a
+/// plan reads only while that track is being saved.
+pub(crate) struct SaveTrackPlan {
+    pub(super) resolved: ResolvedSaveTags,
+    pub(super) audio: ResolvedTrackAudio,
+    window: SaveWindow,
+    /// The ReplayGain tags the saved file carries; `None` when the save
+    /// writes no loudness tags.
+    pub(super) replay_gain: Option<super::save_encoder::ReplayGainTags>,
+}
 
 /// The save preset of `saving` that `preset_id` names.
 pub(super) fn preset_named(
     saving: &bae_preferences::SaveSettings,
     preset_id: &str,
-) -> Result<bae_preferences::SavePreset, LibraryError> {
+) -> Result<bae_preferences::SavePreset, TransferError> {
     saving
         .presets
         .iter()
         .find(|preset| preset.id == preset_id)
         .cloned()
-        .ok_or_else(|| LibraryError::Save(format!("save preset {preset_id} does not exist")))
+        .ok_or_else(|| TransferError::Save(format!("save preset {preset_id} does not exist")))
 }
 
-impl LibraryManager {
+impl Transfers {
     /// One track's save plan under `window`: its tags and stored audio as
     /// the library's read gave them. No source is opened here; the save opens
     /// the files the plan reads while it saves that track.
@@ -34,7 +95,8 @@ impl LibraryManager {
         window: SaveWindow,
         loudness_tags: bool,
     ) -> SaveTrackPlan {
-        let replay_gain = loudness_tags.then(|| crate::save::ReplayGainTags::of(&track.audio));
+        let replay_gain =
+            loudness_tags.then(|| super::save_encoder::ReplayGainTags::of(&track.audio));
         SaveTrackPlan {
             resolved: ResolvedSaveTags::of(track.tags),
             audio: track.audio,
@@ -51,7 +113,7 @@ impl LibraryManager {
         &self,
         release_id: &str,
         embed_cover: bool,
-    ) -> Result<Option<Vec<u8>>, LibraryError> {
+    ) -> Result<Option<Vec<u8>>, TransferError> {
         if !embed_cover {
             return Ok(None);
         }
@@ -103,15 +165,15 @@ impl LibraryManager {
     /// it (`save_file_name`). The name is the same in every format. Reads no
     /// audio and no cover — only the database — so seeding a save panel never
     /// touches a whole file or the cloud.
-    pub async fn save_track_suggested_name(&self, track_id: &str) -> Result<String, LibraryError> {
-        let pattern = self.save_settings().await?.filename_pattern;
+    pub async fn save_track_suggested_name(&self, track_id: &str) -> Result<String, TransferError> {
+        let pattern = bae_preferences::save_settings(&self.store).await?.filename_pattern;
         let resolved = ResolvedSaveTags::of(self.records.track_tags(track_id).await?);
-        let stem = crate::save::render_save_filename(&pattern, &resolved)
-            .map_err(LibraryError::FilenamePattern)?;
+        let stem = super::save_encoder::render_save_filename(&pattern, &resolved)
+            .map_err(TransferError::FilenamePattern)?;
         // coven's name for a file depends on its extension only when a name
         // is cut to fit; `flac` and `aiff` are the longest, so the stem fits
         // under every format's extension.
-        let name = crate::save::save_file_name(&stem, "flac");
+        let name = super::save_encoder::save_file_name(&stem, "flac");
         Ok(name
             .to_str()
             .and_then(|name| name.strip_suffix(".flac"))
@@ -128,12 +190,12 @@ impl LibraryManager {
         track_id: &str,
         output_path: &Path,
         preset_id: &str,
-    ) -> Result<(), LibraryError> {
-        let saving = self.save_settings().await?;
+    ) -> Result<(), TransferError> {
+        let saving = bae_preferences::save_settings(&self.store).await?;
         let preset = preset_named(&saving, preset_id)?;
-        self.set_last_save_preset(preset.clone()).await?;
+        self.preferences.set_last_save_preset(preset.clone()).await?;
         let read = self.records.track_for_save(track_id).await?;
-        let extras = self.preferences().await?.save_extras;
+        let extras = bae_preferences::preferences(&self.store).await?.save_extras;
         let cover = self.save_cover_image(&read.track.audio.release_id, extras.embed_cover).await?;
         let plan = Self::save_track_plan(
             read.track,
@@ -141,18 +203,18 @@ impl LibraryManager {
             extras.loudness_tags,
         );
         let sources = Self::save_sources([&plan]);
-        SaveService::save_tracks(
+        super::save_encoder::SaveService::save_tracks(
             vec![(plan, output_path.to_path_buf())],
             cover,
             preset.codec,
             &self.files,
             NonZeroUsize::MIN,
-            crate::save::ExistingOutput::Replace,
+            super::save_encoder::ExistingOutput::Replace,
             |file_id: &String, lease: &coven::FileLease| {
                 self.open_save_source(sources[file_id], lease)
             },
             Arc::new(|| {}),
-            self.bugs(),
+            self.diagnostics.bug_sink(),
         )
         .await
         .map_err(|error| self.save_failed(error))
@@ -167,7 +229,7 @@ impl LibraryManager {
         filename_pattern: &bae_preferences::SaveFilenamePattern,
         extras: bae_preferences::SaveExtras,
         staging_dir: &std::path::Path,
-    ) -> Result<(), LibraryError> {
+    ) -> Result<(), TransferError> {
         let tracks = self.records.release_tracks_for_save(release_id).await?;
         let total = tracks.len();
         let cover = self.save_cover_image(release_id, extras.embed_cover).await?;
@@ -187,8 +249,8 @@ impl LibraryManager {
                 SaveWindow { next, is_first_track: index == 0 },
                 extras.loudness_tags,
             );
-            let stem = crate::save::render_save_filename(filename_pattern, &plan.resolved)
-                .map_err(LibraryError::FilenamePattern)?;
+            let stem = super::save_encoder::render_save_filename(filename_pattern, &plan.resolved)
+                .map_err(TransferError::FilenamePattern)?;
             let output_path =
                 unique_output_path(staging_dir, &stem, preset.codec.extension(), &mut used_paths);
             saves.push((plan, output_path));
@@ -197,11 +259,11 @@ impl LibraryManager {
         let sources = Self::save_sources(saves.iter().map(|(plan, _)| plan));
         let saved = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let on_saved = {
-            let manager = self.clone();
+            let owner = self.clone();
             let release_id = release_id.to_string();
             Arc::new(move || {
                 let saved = saved.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-                manager.set_output_progress(&release_id, output_percent(saved, total));
+                owner.set_output_progress(&release_id, output_percent(saved, total));
             })
         };
         // Decoding and encoding are CPU work: save as many tracks at once as
@@ -212,18 +274,18 @@ impl LibraryManager {
             );
             NonZeroUsize::MIN
         });
-        SaveService::save_tracks(
+        super::save_encoder::SaveService::save_tracks(
             saves,
             cover,
             preset.codec,
             &self.files,
             parallelism,
-            crate::save::ExistingOutput::Refuse,
+            super::save_encoder::ExistingOutput::Refuse,
             |file_id: &String, lease: &coven::FileLease| {
                 self.open_save_source(sources[file_id], lease)
             },
             on_saved,
-            self.bugs(),
+            self.diagnostics.bug_sink(),
         )
         .await
         .map_err(|error| self.save_failed(error))
@@ -232,10 +294,12 @@ impl LibraryManager {
     /// A save's failure as the library reports it: a save that could not be
     /// written fails as a save, and work in it that panicked is reported as
     /// a bug.
-    fn save_failed(&self, error: crate::save::SaveError) -> LibraryError {
+    fn save_failed(&self, error: super::save_encoder::SaveError) -> TransferError {
         match error {
-            crate::save::SaveError::Failed(detail) => LibraryError::Save(detail),
-            crate::save::SaveError::Unfinished(failed) => self.bug(failed).into(),
+            super::save_encoder::SaveError::Failed(detail) => TransferError::Save(detail),
+            super::save_encoder::SaveError::Unfinished(failed) => {
+                self.diagnostics.bug(failed).into()
+            }
         }
     }
 }
@@ -245,9 +309,9 @@ impl LibraryManager {
 /// track before it (the `next` track's pregap segments appended here, with its
 /// generated pregap as trailing silence), and the hidden audio before track 1
 /// stays at the start of track 1.
-pub(crate) struct SaveWindow {
-    pub(crate) next: Option<ResolvedTrackAudio>,
-    pub(crate) is_first_track: bool,
+struct SaveWindow {
+    next: Option<ResolvedTrackAudio>,
+    is_first_track: bool,
 }
 
 /// The segments a saved track file decodes, in order, and the silence around
@@ -346,21 +410,21 @@ impl SaveTrackPlan {
     pub(crate) fn decode(
         &self,
         streams: &HashMap<String, bae_audio::sparse_buffer::SharedSparseBuffer>,
-    ) -> Result<StreamDecodeParams, LibraryError> {
+    ) -> Result<StreamDecodeParams, TransferError> {
         let window = self.segments();
         let segments = window
             .segments
             .iter()
             .map(|segment| {
                 let stream = streams.get(&segment.file_id).ok_or_else(|| {
-                    LibraryError::Save(format!(
+                    TransferError::Save(format!(
                         "no audio stream opened for file {}",
                         segment.file_id
                     ))
                 })?;
                 Ok(SegmentDecodeParams::new(stream.clone(), segment.span, 0))
             })
-            .collect::<Result<Vec<_>, LibraryError>>()?;
+            .collect::<Result<Vec<_>, TransferError>>()?;
         Ok(StreamDecodeParams::new(
             segments,
             byte_seekable(&self.audio),
@@ -392,14 +456,10 @@ fn unique_output_path(
     loop {
         let candidate_stem =
             if index == 1 { stem.to_string() } else { format!("{stem} ({index})") };
-        let path = dir.join(crate::save::save_file_name(&candidate_stem, extension));
+        let path = dir.join(super::save_encoder::save_file_name(&candidate_stem, extension));
         if used_paths.insert(path.clone()) {
             return path;
         }
         index += 1;
     }
 }
-
-#[cfg(test)]
-#[path = "save_tests.rs"]
-mod tests;

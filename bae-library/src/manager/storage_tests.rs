@@ -91,6 +91,7 @@ async fn the_listed_queue_counts_follow_every_upload_and_file_write() {
     use rand::{Rng, SeedableRng};
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let mut rng = rand::rngs::StdRng::seed_from_u64(0x9e7e);
     let mut releases: Vec<HarnessRelease> = Vec::new();
@@ -125,7 +126,7 @@ async fn the_listed_queue_counts_follow_every_upload_and_file_write() {
                 let Some(index) = pick(&mut rng, &releases, HarnessStage::Local) else {
                     continue;
                 };
-                manager.upload_release(&releases[index].id).await.unwrap();
+                transfers.upload_release(&releases[index].id).await.unwrap();
                 releases[index].stage = HarnessStage::Attached;
                 "attach"
             }
@@ -133,7 +134,7 @@ async fn the_listed_queue_counts_follow_every_upload_and_file_write() {
                 if !releases.iter().any(|release| release.stage == HarnessStage::Attached) {
                     continue;
                 }
-                manager.drain_uploads_expecting_work().await.unwrap();
+                transfers.drain_uploads_expecting_work().await.unwrap();
                 for release in &mut releases {
                     if release.stage == HarnessStage::Attached {
                         release.stage = HarnessStage::Remote;
@@ -145,7 +146,7 @@ async fn the_listed_queue_counts_follow_every_upload_and_file_write() {
                 let Some(index) = pick(&mut rng, &releases, HarnessStage::Attached) else {
                     continue;
                 };
-                manager.cancel_release_upload(&releases[index].id).await.unwrap();
+                transfers.cancel_release_upload(&releases[index].id).await.unwrap();
                 releases[index].stage = HarnessStage::Local;
                 "cancel upload"
             }
@@ -407,6 +408,7 @@ async fn storage_page_local_filter_matches_local_path() {
 async fn storage_count_matches_filtered_page_total() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let mut inserted_local = None;
     for i in 0..3 {
@@ -421,8 +423,8 @@ async fn storage_count_matches_filtered_page_total() {
         if i == 1 {
             inserted_local = Some(release.id);
         } else {
-            manager.upload_release(&release.id).await.unwrap();
-            manager.drain_uploads_expecting_work().await.unwrap();
+            transfers.upload_release(&release.id).await.unwrap();
+            transfers.drain_uploads_expecting_work().await.unwrap();
         }
     }
 
@@ -739,6 +741,7 @@ async fn storage_page_sort_by_date_added() {
 async fn storage_page_sort_by_storage_state() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let transfers = test.library.transfers();
     connect_test_cloud(&test).await;
     let dir = |name: &str| temp_dir.path().join(name);
 
@@ -755,8 +758,8 @@ async fn storage_page_sort_by_storage_state() {
     .id;
     let pinning =
         uploaded_release(manager, &temp_dir, &dir("pinning"), "Album Title D", false).await;
-    manager.set_downloads_paused(true).await.unwrap();
-    manager.enqueue_pins(vec![pinning.clone()]).await.unwrap();
+    transfers.set_downloads_paused(true).await.unwrap();
+    transfers.enqueue_pins(vec![pinning.clone()]).await.unwrap();
     let uploading = insert_release_with_queued_uploads(
         manager,
         &temp_dir,

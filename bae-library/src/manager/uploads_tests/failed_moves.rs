@@ -20,7 +20,7 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
     )
     .await;
     temp.write("failed-row/a.flac", b"changed after the move");
-    manager.library.manager().drain_uploads_expecting_work().await.unwrap();
+    manager.library.transfers().drain_uploads_expecting_work().await.unwrap();
     let statuses = || async {
         let sort = bae_views::StorageSortCriterion {
             field: bae_views::StorageSortField::Storage,
@@ -42,7 +42,7 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
             (other.id.clone(), StorageRowStatus::OnOneDevice),
         ]
     );
-    manager.library.manager().cancel_release_transition(&release.id).await.unwrap();
+    manager.library.transfers().cancel_release_transition(&release.id).await.unwrap();
     let rested = statuses().await;
     assert_eq!(rested.len(), 2);
     assert!(
@@ -59,12 +59,13 @@ async fn a_failed_move_shows_on_the_storage_row_until_cancelled() {
 async fn a_failed_moves_storage_row_names_the_file_its_pending_record_names() {
     let (manager, temp, release, _file_id) = queued_upload_fixture("failed-file").await;
     let library = manager.library.manager();
+    let transfers = manager.library.transfers();
     let stored = || stored_move_files(library, &release.id);
     assert_eq!(stored().await, (None, None));
     temp.write("failed-file/a.flac", b"changed after the move");
-    library.drain_uploads_expecting_work().await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     assert_eq!(stored().await, (Some("a.flac".to_string()), None));
-    library.cancel_release_transition(&release.id).await.unwrap();
+    transfers.cancel_release_transition(&release.id).await.unwrap();
     assert_eq!(stored().await, (None, None));
 }
 
@@ -76,8 +77,9 @@ async fn a_failed_moves_storage_row_names_the_file_its_pending_record_names() {
 async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves() {
     let (manager, temp, failed, _file_id) = queued_upload_fixture("failed").await;
     let library = manager.library.manager();
+    let transfers = manager.library.transfers();
     temp.write("failed/a.flac", b"changed after the move");
-    library.drain_uploads_expecting_work().await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let first = insert_local_release_with_files(
         library,
         &temp,
@@ -90,12 +92,13 @@ async fn a_release_in_a_failed_move_is_named_and_the_rest_of_the_selection_moves
         insert_local_release_with_files(library, &temp, "last", "Last Album", &[("c.flac", b"c")])
             .await;
 
-    let outcome = library
+    let outcome = transfers
         .upload_releases(&[first.id.clone(), failed.id.clone(), last.id.clone()])
         .await
         .expect("the selection returns each release's outcome");
 
-    let UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome else {
+    let bae_transfers::UploadReleasesOutcome::Partial { receipt: Some(receipt), failure } = outcome
+    else {
         panic!("the other two releases move and the one in a failed move does not");
     };
     assert_eq!(receipt.release_ids, vec![first.id.clone(), last.id.clone()]);
@@ -118,8 +121,9 @@ async fn the_inspector_shows_a_failed_move_and_its_changed_file_until_cancelled(
     use bae_views::storage_inspector::{FileProblem, StorageInspectorTransfer};
     let (manager, temp, release, _file_id) = queued_upload_fixture("failed-inspector").await;
     let library = manager.library.manager();
+    let transfers = manager.library.transfers();
     temp.write("failed-inspector/a.flac", b"changed after the move");
-    library.drain_uploads_expecting_work().await.unwrap();
+    transfers.drain_uploads_expecting_work().await.unwrap();
     let mut inspector = bae_views::LibraryViews::new(library.store.clone())
         .subscribe_storage_inspector(Some(release.id.clone()));
     let failed = crate::manager::tests::rows_until(&mut inspector, |_| true).await;
@@ -134,7 +138,7 @@ async fn the_inspector_shows_a_failed_move_and_its_changed_file_until_cancelled(
         failed.files.iter().map(|file| file.problem).collect::<Vec<_>>(),
         vec![Some(FileProblem::OriginalChanged)]
     );
-    library.cancel_release_transition(&release.id).await.unwrap();
+    transfers.cancel_release_transition(&release.id).await.unwrap();
     let cancelled =
         crate::manager::tests::rows_until(&mut inspector, |value| value.transfers.is_empty()).await;
     assert_eq!(cancelled.files.iter().map(|file| file.problem).collect::<Vec<_>>(), vec![None]);

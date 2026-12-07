@@ -1,4 +1,4 @@
-use crate::SaveTrackPlan;
+use super::save::SaveTrackPlan;
 use bae_audio::sparse_buffer::SharedSparseBuffer;
 use bae_audio::{EncodeFormat, StreamingEncoder};
 use bae_track_audio::track_sources::{run_tracks_over_sources, SourceStream};
@@ -17,9 +17,9 @@ use tracing::{debug, warn};
 /// sanitized title, then to "track". The stem is text: a file takes it through
 /// `save_file_name`. A pattern that can't make a name is refused with its
 /// error.
-pub fn render_save_filename(
+pub(crate) fn render_save_filename(
     pattern: &bae_preferences::SaveFilenamePattern,
-    resolved: &crate::manager::ResolvedSaveTags,
+    resolved: &super::save::ResolvedSaveTags,
 ) -> Result<String, bae_preferences::NamePatternError> {
     use bae_preferences::SaveFilenameValue;
 
@@ -59,7 +59,7 @@ pub fn render_save_filename(
 }
 
 /// A release's data a folder name pattern draws on, from the database alone.
-pub struct SaveFolderTags {
+pub(crate) struct SaveFolderTags {
     /// The album's line as a folder name: no viewer language, so plain names
     /// are joined with ", ".
     pub artist: String,
@@ -82,7 +82,7 @@ pub struct SaveFolderTags {
 /// album, then to "release". The name is text: the folder takes it through
 /// `coven`'s rule for a stored name. A pattern that can't make a name is
 /// refused with its error.
-pub fn render_save_folder_name(
+pub(crate) fn render_save_folder_name(
     pattern: &bae_preferences::SaveFolderPattern,
     tags: &SaveFolderTags,
 ) -> Result<String, bae_preferences::NamePatternError> {
@@ -388,7 +388,7 @@ impl SaveService {
                 ExistingOutput::Replace => std::fs::File::create(&output_path)
                     .map_err(|e| format!("Failed to create track file: {e}"))?,
                 ExistingOutput::Refuse => {
-                    use crate::storage::output_file::{create_new_file, CreateFileError};
+                    use super::output_file::{create_new_file, CreateFileError};
                     let name = Path::new(
                         output_path.file_name().expect("a track's output path names its file"),
                     );
@@ -566,7 +566,7 @@ impl ReplayGainTags {
 fn write_tags(
     path: &Path,
     tag_type: lofty::tag::TagType,
-    tags: &crate::manager::SaveTags,
+    tags: &super::save::SaveTags,
     track_number: Option<u32>,
     total_tracks: u32,
     cover_data: Option<&[u8]>,
@@ -636,5 +636,5 @@ fn write_tags(
 }
 
 #[cfg(test)]
-#[path = "save_tests.rs"]
+#[path = "save_encoder_tests.rs"]
 mod tests;

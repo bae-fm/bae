@@ -244,7 +244,7 @@ pub struct DbReleaseSummary {
     pub file_count: i64,
     pub total_size: u64,
     /// The storage actions the release offers, as SQL decided them.
-    pub actions: crate::DbStorageActions,
+    pub actions: bae_transfers::DbStorageActions,
 }
 
 /// Raw storage-page row: a release summary joined with its parent album summary,
@@ -381,5 +381,5 @@ pub struct DbFileUpload {
 pub struct ReleaseDetailRead {
     pub detail: DbReleaseDetail,
     pub download: Option<bae_transfers::DownloadEntry>,
-    pub actions: crate::DbStorageActions,
+    pub actions: bae_transfers::DbStorageActions,
 }

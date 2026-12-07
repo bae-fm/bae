@@ -24,7 +24,17 @@ bae-schema-manifest = { workspace = true }
 # The store the queues' tables and the transitions live in, and the list
 # windows a queue's pane reads.
 bae-store = { workspace = true }
+# The release files a transfer, an export or a save reads, and their bytes.
 bae-records = { workspace = true }
+# Where a transfer's failure and telemetry are reported, and the tasks the
+# transfers run until the library closes.
+bae-diagnostics = { workspace = true }
+# The decode a save reads a track's stored audio through, and its sources.
+bae-track-audio = { workspace = true }
+# The encoders a save writes each track with.
+bae-audio = { workspace = true }
+# The gain a save's ReplayGain tags state, as playback computes it.
+bae-playback = { workspace = true }
 # The save preset a queued save carries whole.
 bae-preferences = { workspace = true }
 # The storage transition a release's reads show.
@@ -37,8 +47,15 @@ rusqlite = { workspace = true }
 # queues, bound as a JSON list.
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["sync", "rt"] }
+tokio = { workspace = true, features = ["sync", "rt", "macros", "time", "fs"] }
+# The token that closes the transfers' tasks.
+tokio-util = { workspace = true }
 tracing = { workspace = true }
+
+# Saving a release writes its tags, and exporting and saving are the
+# desktop's.
+[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+lofty = { workspace = true }
 
 [dev-dependencies]
 # Test databases with bae's schema and the rows db's fixtures seed them with.
@@ -52,13 +69,18 @@ coven = { workspace = true, features = ["test-utils"] }
 # The ids coven's progress steps name.
 uuid = { workspace = true }
 tokio = { workspace = true, features = ["full", "test-util"] }
+# The whole-buffer encoder and the fixture files the save tests read, and the
+# buffer whose reads a save test makes panic.
+bae-audio = { workspace = true, features = ["test-utils", "test-instrumentation"] }
+# The covers the save tests embed.
+image = { workspace = true, features = ["jpeg", "png"] }
 
 [features]
 default = []
 # The entry a test starts without a worker, the reads a test waits on the
 # whole queue or a release's transition with, and the queue at the sizes the
 # lists' window costs are measured at.
-test-utils = ["bae-store/test-utils"]
+test-utils = ["bae-store/test-utils", "bae-records/test-utils", "bae-util/test-utils"]
 
 [lints]
 workspace = true

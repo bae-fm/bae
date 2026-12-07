@@ -162,7 +162,7 @@ async fn the_upload_queue_names_the_first_wait_that_holds() {
 async fn an_uploads_row_names_only_a_missing_original() {
     let (manager, temp, release, _file_id) = queued_upload_fixture("named").await;
     temp.remove("named/a.flac");
-    assert_eq!(manager.library.manager().drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(manager.library.transfers().drain_uploads_expecting_work().await.unwrap(), 0);
     manager.library.manager().start().unwrap();
     pending_records_until(manager.library.manager(), |records| !records.is_empty()).await;
     let named = Some("a.flac".to_string());
@@ -189,10 +189,11 @@ async fn an_uploads_row_names_only_a_missing_original() {
 async fn a_waiting_moves_storage_row_stores_the_file_its_pending_record_names() {
     let (manager, temp, release, _file_id) = queued_upload_fixture("stored").await;
     let library = manager.library.manager();
-    let stored = || super::tests::stored_move_files(library, &release.id);
+    let transfers = manager.library.transfers();
+    let stored = || super::uploads_tests::stored_move_files(library, &release.id);
     assert_eq!(stored().await, (None, None));
     temp.remove("stored/a.flac");
-    assert_eq!(library.drain_uploads_expecting_work().await.unwrap(), 0);
+    assert_eq!(transfers.drain_uploads_expecting_work().await.unwrap(), 0);
     library.start().unwrap();
     pending_records_until(library, |records| !records.is_empty()).await;
     assert_eq!(
@@ -200,6 +201,6 @@ async fn a_waiting_moves_storage_row_stores_the_file_its_pending_record_names() 
         (None, Some("a.flac".to_string())),
         "a missing original holds the move up without failing it"
     );
-    library.cancel_release_transition(&release.id).await.unwrap();
+    transfers.cancel_release_transition(&release.id).await.unwrap();
     assert_eq!(stored().await, (None, None));
 }

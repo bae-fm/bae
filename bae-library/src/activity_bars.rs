@@ -21,7 +21,9 @@ pub(crate) fn upload_bar(
     rows: &BatchBar<coven::FileId>,
     sent: &BTreeMap<coven::FileId, coven::TransferProgress>,
 ) -> f64 {
-    bar(rows, |file| sent.get(file).map(|progress| crate::file_transfers::fraction(*progress)))
+    bar(rows, |file| {
+        sent.get(file).map(|progress| bae_transfers::file_progress::fraction(*progress))
+    })
 }
 
 /// The fraction of its release that `transfer` has downloaded, if it is a
@@ -104,7 +106,7 @@ impl UploadBarWatch {
                     Err(error) => return Some(Err(error)),
                 },
                 changes = self.uploads.next() => {
-                    crate::file_transfers::apply(&mut self.sent, changes?);
+                    bae_transfers::file_progress::apply(&mut self.sent, changes?);
                 }
             }
             if let Some(rows) = &self.read {

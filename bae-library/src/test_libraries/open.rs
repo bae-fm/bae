@@ -19,6 +19,7 @@ pub async fn start_services_on(
 ) -> Result<OpenLibrary, ServicesStartError> {
     crate::start_library_services(
         crate::LibraryManager::clone(library.manager()),
+        library.transfers().clone(),
         library.store().clone(),
         library.records().clone(),
         library.cover_lists().clone(),

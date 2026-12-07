@@ -39,6 +39,9 @@ struct Parts {
     /// The streams a client outside playback reads a track's stored audio
     /// through.
     track_streams: bae_track_audio::TrackStreams,
+    /// The library's transfers: moves to the cloud, pins, moves to this
+    /// device, exports and saves, and the queues' workers.
+    transfers: bae_transfers::Transfers,
     /// The library's views.
     views: bae_views::LibraryViews,
     playback: PlaybackHandle,
@@ -114,6 +117,7 @@ impl OpenLibrary {
         secrets: bae_preferences::ServerSecrets,
         files: coven::FileBudget,
         track_streams: bae_track_audio::TrackStreams,
+        transfers: bae_transfers::Transfers,
         views: bae_views::LibraryViews,
         playback: PlaybackHandle,
         cast_picker: bae_playback::renderer::CastPicker,
@@ -136,6 +140,7 @@ impl OpenLibrary {
                 secrets,
                 files,
                 track_streams,
+                transfers,
                 views,
                 playback,
                 cast_picker,
@@ -190,6 +195,10 @@ impl OpenLibrary {
 
     pub fn track_streams(&self) -> &bae_track_audio::TrackStreams {
         &self.parts.track_streams
+    }
+
+    pub fn transfers(&self) -> &bae_transfers::Transfers {
+        &self.parts.transfers
     }
 
     pub fn views(&self) -> &bae_views::LibraryViews {

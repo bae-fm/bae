@@ -185,7 +185,7 @@ impl CloudOnlyPlaybackFixture {
         // clears — after this the track resolves cloud-only (no local copy, no
         // pending upload).
         while matches!(
-            library.manager().drain_uploads_for_test().await?,
+            library.transfers().drain_uploads_for_test().await?,
             coven::DrainOutcome::Drained { uploaded, .. } if uploaded > 0
         ) {}
 

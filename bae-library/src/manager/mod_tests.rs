@@ -122,7 +122,7 @@ pub(super) async fn cover_file(manager: &LibraryManager, release_id: &str) -> co
 /// How many of a release's files wait in this device's upload queue: moving
 /// to the cloud from here.
 pub(super) async fn moving_file_count(manager: &LibraryManager, release_id: &str) -> i64 {
-    manager.count_pending_uploads_for_release(release_id).await.unwrap()
+    manager.transfers.count_pending_uploads_for_release(release_id).await.unwrap()
 }
 
 pub(super) async fn album_releases(manager: &LibraryManager, album_id: &str) -> Vec<DbRelease> {
@@ -139,7 +139,7 @@ pub(super) async fn has_pending_uploads(manager: &LibraryManager, release_id: &s
 pub(super) async fn download_queue_now(
     manager: &LibraryManager,
 ) -> bae_transfers::DownloadSnapshot {
-    manager.download_snapshot().await.unwrap()
+    manager.transfers.download_snapshot().await.unwrap()
 }
 
 pub(super) async fn insert_release(manager: &LibraryManager, release: &DbRelease) {
@@ -230,7 +230,7 @@ pub(super) async fn insert_release_with_queued_uploads(
     files: &[(&str, &[u8])],
 ) -> DbRelease {
     let release = insert_local_release_with_files(manager, folder, dir, album_title, files).await;
-    manager.upload_release(&release.id).await.unwrap();
+    manager.transfers.upload_release(&release.id).await.unwrap();
     assert_eq!(
         manager.records.queued_upload_count_for_release_for_test(&release.id).await.unwrap(),
         files.len(),
@@ -318,8 +318,8 @@ pub(super) async fn uploaded_release_with_files(
     pin: bool,
 ) -> String {
     let release = insert_local_release_with_files(manager, folder, dir, album_title, files).await;
-    manager.upload_release(&release.id).await.unwrap();
-    let uploaded = manager.drain_uploads_expecting_work().await.unwrap();
+    manager.transfers.upload_release(&release.id).await.unwrap();
+    let uploaded = manager.transfers.drain_uploads_expecting_work().await.unwrap();
     assert_eq!(uploaded, files.len(), "each release file uploaded");
     if pin {
         pin_directly(manager, &release.id).await;
@@ -338,21 +338,18 @@ pub(super) async fn pin_directly(manager: &LibraryManager, release_id: &str) {
 pub(super) async fn try_pin_directly(
     manager: &LibraryManager,
     release_id: &str,
-) -> Result<bae_transfers::Finished, LibraryError> {
-    let entry = manager.started_pin_entry_for_test(release_id).await;
+) -> Result<bae_transfers::Finished, bae_transfers::TransferError> {
+    let entry = manager.transfers.started_pin_entry_for_test(release_id).await;
     let plan = pin_plan(manager, release_id).await;
-    manager.pin_release_files_with_progress(release_id, &plan, entry, |_| {}).await
+    manager.transfers.pin_release_files_for_test(release_id, &plan, entry, |_| {}).await
 }
 
 /// The plan of a pin of the release, as the download worker reads it.
 pub(super) async fn pin_plan(
     manager: &LibraryManager,
     release_id: &str,
-) -> crate::storage::transfer::PinPlan {
-    let files = manager.find_files_to_pin(release_id).await.unwrap();
-    crate::storage::transfer::ReleaseTransfer::new(manager.clone(), release_id.to_string())
-        .start(files)
-        .unwrap()
+) -> bae_transfers::pin_transfer::PinPlan {
+    manager.transfers.pin_plan_for_test(release_id).await
 }
 
 /// Wait for every file of a release being pinned to be kept whole on this
@@ -380,7 +377,7 @@ pub(super) async fn upload_release_unpaused(
         &[("track.flac", b"track-bytes")],
     )
     .await;
-    manager.upload_release(&release.id).await.unwrap();
+    manager.transfers.upload_release(&release.id).await.unwrap();
     wait_for_landed_upload(manager, &release.id).await;
     if pin {
         pin_directly(manager, &release.id).await;
@@ -813,7 +810,6 @@ pub(super) fn setup_failure_classes_retain_the_actionable_category() {
         (coven::DbError::Bug(bug()).into(), C::Internal),
         (coven::DbError::StoreFailed(bug()).into(), C::Internal),
         (LibraryError::file_read("read a cover", coven::FileReadError::Bug(bug())), C::Internal),
-        (LibraryError::MoveToThisDevice(Box::new(coven::DeviceOnlyError::Bug(bug()))), C::Internal),
     ];
     for (error, expected) in cases {
         assert_eq!(error.category(), expected, "{error}");
