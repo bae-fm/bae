@@ -735,7 +735,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer AnsweredOf(files: String),
+    AnsweredOf(files: String),
     r#"
     SELECT answered.*
     FROM @crate::tables::import_state::verdict_rows::AnsweredFiles(files: (
@@ -748,7 +748,7 @@ coven::read!(
 // A candidate's entry, with whether a verdict is stored for its files as the
 // scan holds them.
 coven::read!(
-    writer CandidateAnswer(key: crate::CandidateKey),
+    CandidateAnswer(key: crate::CandidateKey),
     r#"
     SELECT entry.*, answered.*
     FROM @crate::tables::release_groupings::fragments::EnteredCandidate(key: :key) AS entry

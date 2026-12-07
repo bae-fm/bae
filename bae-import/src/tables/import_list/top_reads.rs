@@ -3,7 +3,7 @@
 
 // [`super::window_reads::NewestFirstWindow`] from the list's top.
 coven::read!(
-    writer NewestFirstTop(
+    NewestFirstTop(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,
@@ -67,7 +67,7 @@ coven::read!(
 
 // [`super::window_reads::OldestFirstWindow`] from the list's top.
 coven::read!(
-    writer OldestFirstTop(
+    OldestFirstTop(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,
@@ -131,7 +131,7 @@ coven::read!(
 
 // [`super::window_reads::PathAscendingWindow`] from the list's top.
 coven::read!(
-    writer PathAscendingTop(
+    PathAscendingTop(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,
@@ -188,7 +188,7 @@ coven::read!(
 
 // [`super::window_reads::PathDescendingWindow`] from the list's top.
 coven::read!(
-    writer PathDescendingTop(
+    PathDescendingTop(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,

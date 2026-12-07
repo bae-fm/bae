@@ -3,7 +3,7 @@ use super::*;
 // Each track the library holds among those the JSON array `ids` names.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer HeldTrackIds(ids: String),
+    HeldTrackIds(ids: String),
     r#"
     SELECT track.id
     FROM tracks AS track
@@ -17,7 +17,7 @@ coven::read!(
 // whose primary release has no track, `album_id` naming it, or for an id of
 // no album and no track.
 coven::read!(
-    writer NamedTrackIds(ids: String) {
+    NamedTrackIds(ids: String) {
         asked_id: Option<String>,
         track_id: Option<String>,
     },
@@ -41,7 +41,7 @@ pub struct UnknownTrackSource(pub String);
 // The track `track`; no row when the library holds no such track.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer OneTrack(track: String),
+    OneTrack(track: String),
     r#"
     SELECT held.*
     FROM @crate::records::browse_fragments::TrackRecord AS held
@@ -51,7 +51,7 @@ coven::read!(
 
 // The ids of the release `release`'s tracks, in its order.
 coven::read!(
-    writer TrackIdsOfRelease(release: String),
+    TrackIdsOfRelease(release: String),
     r#"
     SELECT track.id
     FROM tracks AS track
@@ -64,7 +64,7 @@ coven::read!(
 // order; only `target` when `anchor` is no track of its release, and none
 // when the library holds no track `target`.
 coven::read!(
-    writer TrackIdsBetween(anchor: String, target: String),
+    TrackIdsBetween(anchor: String, target: String),
     r#"
     SELECT picked.id
     FROM (SELECT t.id, t.position
@@ -91,7 +91,7 @@ coven::read!(
 // Every track id in the library, by release, then position and id.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer AllTrackIds,
+    AllTrackIds,
     r#"
     SELECT track.id
     FROM tracks AS track
@@ -101,7 +101,7 @@ coven::read!(
 
 // The release `release`'s tracks, in its order.
 coven::read!(
-    writer TracksOfRelease(release: String),
+    TracksOfRelease(release: String),
     r#"
     SELECT held.*
     FROM @crate::records::browse_fragments::TrackRecord AS held
@@ -256,7 +256,7 @@ impl Records {
 // Each track with its medium, and each medium.
 #[cfg(test)]
 coven::read!(
-    writer TracksAndMediums { id: Option<String>, medium_id: Option<String>, medium: Option<String> },
+    TracksAndMediums { id: Option<String>, medium_id: Option<String>, medium: Option<String> },
     r#"
     SELECT track.id, track.medium_id, NULL AS medium FROM tracks AS track
     UNION ALL
@@ -267,7 +267,7 @@ coven::read!(
 // The tracks that sit on no medium row the library holds.
 #[cfg(test)]
 coven::read!(
-    writer TracksOnMissingMediums,
+    TracksOnMissingMediums,
     r#"
     SELECT track.id FROM tracks AS track
     LEFT JOIN release_mediums AS medium ON medium.id = track.medium_id
@@ -286,7 +286,7 @@ coven::write!(
 // Each track of the release `:release` with its number, in play order.
 #[cfg(test)]
 coven::read!(
-    writer TrackNumbersOfRelease(release: String) { track_number: u32 },
+    TrackNumbersOfRelease(release: String) { track_number: u32 },
     r#"
     SELECT track.id, track.track_number FROM tracks AS track
     WHERE track.release_id = :release ORDER BY track.position

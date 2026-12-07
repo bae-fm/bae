@@ -19,7 +19,7 @@ coven::fragment!(
 // coven reruns it when the device's language changes. Those with no profile
 // yet follow, and member id orders the rest.
 coven::read!(
-    writer CurrentMembersWithProfiles,
+    CurrentMembersWithProfiles,
     r#"
     SELECT member.*
     FROM @crate::profiles::profile::MemberWithProfile AS member
@@ -32,7 +32,7 @@ coven::read!(
 
 // How many people the library has and how many active devices they have.
 coven::read!(
-    writer MemberCounts { members: u32, devices: u32 },
+    MemberCounts { members: u32, devices: u32 },
     r#"
     SELECT count(*) AS members, coalesce(sum(member.active_device_count), 0) AS devices
     FROM @crate::membership::fragments::Member AS member
@@ -44,7 +44,7 @@ coven::read!(
 // removed them, with their profile, none until a device of theirs has written
 // it.
 coven::read!(
-    writer WritingMember { member_id: coven::MemberId },
+    WritingMember { member_id: coven::MemberId },
     r#"
     SELECT own.member_id, profile.*
     FROM (SELECT m.member AS member_id FROM coven_members AS m WHERE m.is_self) AS own
@@ -55,7 +55,7 @@ coven::read!(
 // The profile of this device's person while the library holds them: the name
 // an invite gives its inviter.
 coven::read!(
-    writer InviterProfile,
+    InviterProfile,
     r#"
     SELECT profile.*
     FROM (SELECT m.member AS member_id FROM coven_members AS m
@@ -94,7 +94,7 @@ fn writing_profile_on(
 
 // The current member `:member`.
 coven::read!(
-    writer CurrentMember(member: coven::MemberId),
+    CurrentMember(member: coven::MemberId),
     r#"
     SELECT member.*
     FROM @crate::profiles::profile::MemberWithProfile AS member
@@ -104,7 +104,7 @@ coven::read!(
 
 // The profile of the person `:member`.
 coven::read!(
-    writer ProfileOf(member: coven::MemberId),
+    ProfileOf(member: coven::MemberId),
     r#"
     SELECT profile.*
     FROM @crate::profiles::fragments::ProfileRow AS profile

@@ -93,7 +93,7 @@ pub(super) fn require_watched(
 }
 
 coven::read!(
-    writer WatchedAmong(folders: String),
+    WatchedAmong(folders: String),
     r#"
     SELECT watched.path
     FROM watched_import_folders AS watched
@@ -103,12 +103,12 @@ coven::read!(
 );
 
 coven::read!(
-    writer WatchedRoots,
+    WatchedRoots,
     "SELECT watched.path FROM watched_import_folders AS watched ORDER BY watched.position"
 );
 
 coven::read!(
-    writer IsWatched(path: Vec<u8>) { watched: bool },
+    IsWatched(path: Vec<u8>) { watched: bool },
     "SELECT EXISTS (SELECT 1 FROM watched_import_folders AS stored
                     WHERE stored.path = :path) AS watched"
 );
@@ -116,7 +116,7 @@ coven::read!(
 // The watched folders inside a folder, not the folder itself, in their order:
 // those whose key is in the range of paths below it, from `first` to `past`.
 coven::read!(
-    writer WatchedBelow(first: Vec<u8>, past: Vec<u8>, folder: Vec<u8>, most: i64),
+    WatchedBelow(first: Vec<u8>, past: Vec<u8>, folder: Vec<u8>, most: i64),
     r#"
     SELECT watched.path
     FROM watched_import_folders AS watched

@@ -968,7 +968,7 @@ impl std::fmt::Debug for LibraryManager {
 // behind it while this process holds one, for the tests that wait on them.
 #[cfg(test)]
 coven::read!(
-    writer PendingRecordsInOrder { record: coven::PendingRecord, cause: Option<String> },
+    PendingRecordsInOrder { record: coven::PendingRecord, cause: Option<String> },
     r#"
     SELECT kept.record, kept.cause
     FROM coven_pending AS kept
@@ -979,7 +979,7 @@ coven::read!(
 // How many of the release `release`'s files coven lists no pin for.
 #[cfg(test)]
 coven::read!(
-    writer UnpinnedFiles(release: String) { unpinned: i64 },
+    UnpinnedFiles(release: String) { unpinned: i64 },
     r#"
     SELECT COUNT(*) AS unpinned
     FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file

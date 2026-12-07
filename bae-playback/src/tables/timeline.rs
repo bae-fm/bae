@@ -158,7 +158,7 @@ coven::fragment!(
 // Where playback is: the playing track's line and the preview's, each absent
 // while it is not set.
 coven::read!(
-    writer TimelineLines,
+    TimelineLines,
     r#"
     SELECT library.*, preview.*
     FROM playback_timeline AS line

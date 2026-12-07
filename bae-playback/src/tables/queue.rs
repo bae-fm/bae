@@ -182,7 +182,7 @@ coven::write!(
 // How many of the JSON array `tracks`' ids the library holds, an id named
 // twice counted twice.
 coven::read!(
-    writer HeldTrackCount(tracks: String) { held: i64 },
+    HeldTrackCount(tracks: String) { held: i64 },
     r#"
     SELECT count(*) AS held
     FROM @bae_records::records::track_list::GivenTracks(tracks: :tracks) AS listed
@@ -191,13 +191,13 @@ coven::read!(
 
 // Up Next's lowest place, NULL when it is empty.
 coven::read!(
-    writer UpNextBottom { bottom: Option<i64> },
+    UpNextBottom { bottom: Option<i64> },
     r#"SELECT min(manual.position) AS bottom FROM playback_manual AS manual"#
 );
 
 // The place of Up Next's entry at `offset`, counted from 0.
 coven::read!(
-    writer UpNextPositionAt(offset: i64),
+    UpNextPositionAt(offset: i64),
     r#"
     SELECT manual.position
     FROM playback_manual AS manual
@@ -208,7 +208,7 @@ coven::read!(
 
 // Up Next's first entry.
 coven::read!(
-    writer UpNextFront,
+    UpNextFront,
     r#"
     SELECT manual.entry, manual.track_id, manual.position
     FROM playback_manual AS manual
@@ -436,7 +436,7 @@ coven::fragment!(
 
 // The `playback_queue` row's columns the lane changes read.
 coven::read!(
-    writer QueueState { shuffled: bool },
+    QueueState { shuffled: bool },
     r#"
     SELECT queue.shuffled, queue.next_entry, cursors.*
     FROM playback_queue AS queue
@@ -749,13 +749,13 @@ coven::write!(
 // Every track of the context lane, in each of its orders.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer LaneTracksOrdered,
+    LaneTracksOrdered,
     r#"SELECT lane.track_id FROM playback_context AS lane ORDER BY lane.ordered"#
 );
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer LaneTracksShuffled,
+    LaneTracksShuffled,
     r#"SELECT lane.track_id FROM playback_context AS lane ORDER BY lane.shuffled"#
 );
 
@@ -763,7 +763,7 @@ coven::read!(
 // kind and release, whether it is shuffled, and its cursor.
 #[cfg(test)]
 coven::read!(
-    writer ContextHead { shuffled: Option<bool> },
+    ContextHead { shuffled: Option<bool> },
     r#"
     SELECT queue.source_kind, queue.source_release_id, queue.shuffled, queue.ordered_cursor
     FROM playback_queue AS queue
@@ -773,7 +773,7 @@ coven::read!(
 // Every row of the context lane with its two places, by entry.
 #[cfg(test)]
 coven::read!(
-    writer LaneRows,
+    LaneRows,
     r#"
     SELECT lane.entry, lane.ordered, lane.shuffled
     FROM playback_context AS lane
@@ -785,7 +785,7 @@ coven::read!(
 // deleted track's trigger finds.
 #[cfg(test)]
 coven::read!(
-    writer ContextRowsOfTrack(track: String),
+    ContextRowsOfTrack(track: String),
     r#"
     SELECT lane.track_id
     FROM playback_context AS lane
@@ -795,7 +795,7 @@ coven::read!(
 
 #[cfg(test)]
 coven::read!(
-    writer ManualRowsOfTrack(track: String),
+    ManualRowsOfTrack(track: String),
     r#"
     SELECT manual.track_id
     FROM playback_manual AS manual

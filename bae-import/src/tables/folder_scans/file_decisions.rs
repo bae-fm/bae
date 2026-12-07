@@ -19,7 +19,7 @@ coven::write!(
 );
 
 coven::read!(
-    writer ScannedReadings(content_hash: String) { path: CandidateKey },
+    ScannedReadings(content_hash: String) { path: CandidateKey },
     r#"
     SELECT candidate.watched_folder_path, candidate.path, candidate.source_kind,
            candidate.file_edit_revision
@@ -94,7 +94,7 @@ pub(crate) fn settle_candidate_files(
 }
 
 coven::read!(
-    writer ReleasesReadingFiles(content_hash: String, file_edit_revision: i64),
+    ReleasesReadingFiles(content_hash: String, file_edit_revision: i64),
     r#"
     SELECT release.*
     FROM @crate::tables::folder_scans::fragments::ScanItems(keys: (

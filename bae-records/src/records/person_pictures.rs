@@ -7,7 +7,7 @@ use super::*;
 
 // The picture `picture` when the artist `artist` keeps it; no row otherwise.
 coven::read!(
-    writer KeptPictureOfPerson(artist: String, picture: String) { id: String },
+    KeptPictureOfPerson(artist: String, picture: String) { id: String },
     r#"
     SELECT image.id
     FROM person_images AS image
@@ -143,7 +143,7 @@ impl Records {
 #[cfg(test)]
 // Each picture an artist keeps and whether it is main, in the order kept.
 coven::read!(
-    writer PicturesOf(artist: String) { is_main: bool },
+    PicturesOf(artist: String) { is_main: bool },
     r#"
     SELECT image.id,
            EXISTS (SELECT 1 FROM person_main_pictures AS main

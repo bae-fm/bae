@@ -286,7 +286,7 @@ coven::fragment!(
 // queue pins it, how many of its files are downloading, waiting and kept. No
 // row for a release the library does not hold.
 coven::read!(
-    writer InspectedRelease(release: String) {
+    InspectedRelease(release: String) {
         struct PinCounts { downloading: u32, waiting: u32, kept: u32 }
         pins: json<Option<PinCounts>>,
     },
@@ -320,7 +320,7 @@ coven::read!(
 // carries the record of the move that found its original missing or changed,
 // matched by its path.
 coven::read!(
-    writer InspectedFiles(release: String),
+    InspectedFiles(release: String),
     r#"
     SELECT file.*, download.*, upload.*, upload_record.*, move_record.*
     FROM @bae_records::records::file_fragments::ReleaseFileName AS file

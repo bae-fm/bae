@@ -40,7 +40,7 @@ coven::write!(
 // The album the release `release` is in; no row when the library holds no
 // such release.
 coven::read!(
-    writer AlbumOfRelease(release: String),
+    AlbumOfRelease(release: String),
     r#"
     SELECT release.album_id
     FROM releases AS release
@@ -50,7 +50,7 @@ coven::read!(
 
 // The ids of the album `album`'s releases, in id order.
 coven::read!(
-    writer ReleaseIdsOfAlbum(album: String),
+    ReleaseIdsOfAlbum(album: String),
     r#"
     SELECT release.id
     FROM releases AS release
@@ -63,7 +63,7 @@ coven::read!(
 // ([`AlbumPrimaryRelease`](super::fragments::AlbumPrimaryRelease)), none when
 // it has no release; no row when the library holds no such album.
 coven::read!(
-    writer AlbumPrimaryReleaseId(album: String),
+    AlbumPrimaryReleaseId(album: String),
     r#"
     SELECT @crate::records::fragments::AlbumPrimaryRelease(parent: album) AS lowest
     FROM albums AS album
@@ -183,7 +183,7 @@ impl Records {
 // The artists the album `:album` credits, as written, in list order.
 #[cfg(test)]
 coven::read!(
-    writer AlbumCreditPersonIds(album: String),
+    AlbumCreditPersonIds(album: String),
     r#"
     SELECT credit.person_id FROM album_people AS credit
     WHERE credit.album_id = :album ORDER BY credit.position
@@ -193,7 +193,7 @@ coven::read!(
 // Each album credit's album, artist and place.
 #[cfg(test)]
 coven::read!(
-    writer AlbumCreditPlaces,
+    AlbumCreditPlaces,
     "SELECT credit.album_id, credit.person_id, credit.position FROM album_people AS credit"
 );
 

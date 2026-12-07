@@ -73,7 +73,7 @@ impl LibraryViews {
 // download queue and the storage actions it offers; no row for a release the
 // library does not hold.
 coven::read!(
-    writer ViewedReleaseStorageBand(release: String),
+    ViewedReleaseStorageBand(release: String),
     r#"
     SELECT storage.*, download.*, actions.*
     FROM @bae_records::release_storage::ReleaseBandStorage AS storage

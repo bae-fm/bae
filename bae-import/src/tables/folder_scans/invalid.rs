@@ -177,7 +177,7 @@ impl InvalidColumns {
 // The scan row of the folder that failed validation stored at `key`; no row
 // for no key, or a key of any other folder.
 coven::read!(
-    writer InvalidScan(key: Option<CandidateKey>),
+    InvalidScan(key: Option<CandidateKey>),
     r#"
     SELECT listed.*
     FROM @crate::tables::folder_scans::listed_fragments::ListedScan AS listed
@@ -231,7 +231,7 @@ fn invalid_row_of(row: InvalidScanRow) -> Result<InvalidRow, DbError> {
 // The image files of the folder that failed validation stored at `key`, in
 // the folder's order; no row for no key, or a key of any other folder.
 coven::read!(
-    writer SkippedImages(key: Option<CandidateKey>) {
+    SkippedImages(key: Option<CandidateKey>) {
         relative_path: String,
         absolute_path: Vec<u8>,
         size: i64,
@@ -252,7 +252,7 @@ coven::read!(
 // the whole of it, which is the stretch an audio file of this pane plays; no
 // row for no key, or a key of any other folder.
 coven::read!(
-    writer SkippedOtherFiles(key: Option<CandidateKey>) {
+    SkippedOtherFiles(key: Option<CandidateKey>) {
         relative_path: String,
         absolute_path: Vec<u8>,
         size: i64,

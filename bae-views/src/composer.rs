@@ -332,7 +332,7 @@ impl ListedComposer {
 // the counts of works and releases the list sorts by.
 #[cfg(test)]
 coven::read!(
-    writer ComposerSortCounts { person_id: String, work_count: i64, linked_release_count: i64 },
+    ComposerSortCounts { person_id: String, work_count: i64, linked_release_count: i64 },
     r#"
     SELECT listing.person_id, listing.work_count, listing.linked_release_count
     FROM composer_listing AS listing
@@ -343,7 +343,7 @@ coven::read!(
 // The composer `artist`, as the composer list shows it; no row for an artist
 // the list doesn't show.
 coven::read!(
-    writer ListedComposerById(artist: String),
+    ListedComposerById(artist: String),
     r#"
     SELECT shown.*
     FROM @crate::composer::ListedComposer AS shown
@@ -372,7 +372,7 @@ coven::fragment!(
 
 // The work `work`, as its rows show it, with its cover.
 coven::read!(
-    writer WorkById(work: String),
+    WorkById(work: String),
     r#"
     SELECT work.*, cover.*
     FROM @bae_records::records::browse_fragments::WorkSummary AS work
@@ -406,7 +406,7 @@ coven::fragment!(
 // release's tracks in playing order. A work no track performs gives one row
 // with no track, and a work the library does not hold gives none.
 coven::read!(
-    writer WorkPage(work: String) { tracks: i64 },
+    WorkPage(work: String) { tracks: i64 },
     r#"
     SELECT work.*, cover.*, performed.*,
            COUNT(performed.performed_work_id) OVER () AS tracks
@@ -433,7 +433,7 @@ coven::fragment!(
 
 // The tracks that perform the work `work` from `anchor` to `target` in the order its page lists them.
 coven::read!(
-    writer WorkTrackRange(work: String, anchor: String, target: String),
+    WorkTrackRange(work: String, anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -444,7 +444,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that perform the work `work`, in the order its page lists them.
 coven::read!(
-    writer WorkPickedTracks(work: String, picked: String) { track_id: String },
+    WorkPickedTracks(work: String, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -457,7 +457,7 @@ coven::read!(
 // `limit`, in their order: its parts, then the releases that perform it, each
 // with what it shows and beside how many children of its kind the work has.
 coven::read!(
-    writer WorkChildRows(work: String, offset: i64, limit: i64) { of_kind: i64 },
+    WorkChildRows(work: String, offset: i64, limit: i64) { of_kind: i64 },
     r#"
     SELECT child.*, part.*, part_cover.*, release.*, release_cover.*,
            COUNT(*) OVER (PARTITION BY child.section) AS of_kind
@@ -478,7 +478,7 @@ coven::read!(
 
 // How many children the work `work` has.
 coven::read!(
-    writer WorkChildCount(work: String) { children: i64 },
+    WorkChildCount(work: String) { children: i64 },
     r#"
     SELECT COUNT(*) AS children
     FROM @bae_records::records::browse_fragments::WorkChildren(work: :work) AS child

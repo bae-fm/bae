@@ -35,7 +35,7 @@ pub(super) fn seed_blank_draft_on(
 // The blank draft of a candidate as its views hold it, with its mediums and
 // tracks as JSON arrays in their order.
 coven::read!(
-    writer BlankDraftOf(content_hash: String) {
+    BlankDraftOf(content_hash: String) {
         struct StoredBlankTrack {
             track_id: String,
             medium: u16,

@@ -195,7 +195,7 @@ pub(super) struct PickedResult {
 // The picks of the search `run` as one JSON list, in the order bae stored
 // them, each with the albums its documents named.
 coven::read!(
-    writer SearchPicks(run: i64) { picks: String },
+    SearchPicks(run: i64) { picks: String },
     r#"
     SELECT (SELECT json_group_array(json_object(
                        'release_id', pick.release_id, 'links', pick.links,
@@ -434,7 +434,7 @@ coven::write!(
 );
 
 coven::read!(
-    writer NextSearchPosition(run: i64) { next: i64 },
+    NextSearchPosition(run: i64) { next: i64 },
     r#"
     SELECT COALESCE(MAX(found.position) + 1, 0) AS next
     FROM import_candidate_match AS found
@@ -444,7 +444,7 @@ coven::read!(
 
 // The search of the candidate `key`, with its query's columns.
 coven::read!(
-    writer KeySearch(key: CandidateKey),
+    KeySearch(key: CandidateKey),
     r#"
     SELECT typed.search_run, typed.mode, typed.artist, typed.album, typed.catalog_number,
            typed.barcode
@@ -455,7 +455,7 @@ coven::read!(
 
 // The searches that hold a release `source` returned.
 coven::read!(
-    writer SearchesHoldingSource(source: String) { search_run: i64 },
+    SearchesHoldingSource(source: String) { search_run: i64 },
     r#"
     SELECT DISTINCT found.search_run
     FROM import_candidate_match AS found
@@ -467,7 +467,7 @@ coven::read!(
 // The search of the candidate `key` and the group of its first listing of
 // the release `release_id` from `source`.
 coven::read!(
-    writer SearchFirstListing(key: CandidateKey, source: String, release_id: String),
+    SearchFirstListing(key: CandidateKey, source: String, release_id: String),
     r#"
     SELECT typed.search_run, found.source_group_id
     FROM import_candidate_search AS typed

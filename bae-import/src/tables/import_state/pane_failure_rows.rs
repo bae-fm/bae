@@ -270,7 +270,7 @@ fn category_of(column: &str) -> Result<UiErrorCategory, DbError> {
 
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 coven::read!(
-    writer StoredPaneFailure(content_hash: String),
+    StoredPaneFailure(content_hash: String),
     r#"
     SELECT failure.command, failure.category, failure.detail
     FROM import_candidate_pane_failure AS failure

@@ -122,7 +122,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer FileEditsOf(content_hashes: String),
+    FileEditsOf(content_hashes: String),
     r#"
     SELECT decided.*
     FROM @crate::tables::import_state::file_decision_rows::FileEdits(

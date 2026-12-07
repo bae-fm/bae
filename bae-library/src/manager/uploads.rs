@@ -266,7 +266,7 @@ impl UploadBatchFailure {
 // its move waits for the original of, as its storage row holds them.
 #[cfg(test)]
 coven::read!(
-    writer StoredSizeAndMove(release: String) { total_size: u64 },
+    StoredSizeAndMove(release: String) { total_size: u64 },
     r#"
     SELECT stored.total_size, stored.failed_move_file, stored.missing_original_file
     FROM @bae_records::release_storage::ReleaseStorageCounts AS stored
@@ -277,7 +277,7 @@ coven::read!(
 // How many moves the release `release`'s queued files wait under.
 #[cfg(test)]
 coven::read!(
-    writer MovesOfRelease(release: String) { moves: i64 },
+    MovesOfRelease(release: String) { moves: i64 },
     r#"
     SELECT COUNT(DISTINCT upload.move) AS moves
     FROM coven_uploads AS upload

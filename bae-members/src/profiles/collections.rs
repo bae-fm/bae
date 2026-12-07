@@ -378,7 +378,7 @@ impl Profiles {
 // Every rating the library holds, in the order they were made.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer EveryRating { profile_id: coven::MemberId },
+    EveryRating { profile_id: coven::MemberId },
     r#"
     SELECT rating.profile_id, rating.album_id, rating.track_id, rating.stars
     FROM ratings AS rating
@@ -403,7 +403,7 @@ impl EveryRatingRow {
 // One playlist's entries, in order; `playlist_entries_position` serves the
 // lookup and the order.
 coven::read!(
-    writer EntriesOfPlaylist(playlist: String),
+    EntriesOfPlaylist(playlist: String),
     r#"
     SELECT entry.position_id, entry.track_id
     FROM playlist_entries AS entry
@@ -429,7 +429,7 @@ mod tests;
 
 // The person whose playlist `playlist` is.
 coven::read!(
-    writer PlaylistOwner(playlist: String),
+    PlaylistOwner(playlist: String),
     r#"
     SELECT playlist.profile_id
     FROM playlists AS playlist
@@ -440,7 +440,7 @@ coven::read!(
 // How many of the playlist's entries come before the entry `moved`; no row when
 // the playlist holds no such entry.
 coven::read!(
-    writer EntriesBeforeOwn(playlist: String, moved: String) { before: i64 },
+    EntriesBeforeOwn(playlist: String, moved: String) { before: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM playlist_entries AS other
             WHERE other.playlist_id = :playlist AND other.position < own.position) AS before
@@ -453,7 +453,7 @@ coven::read!(
 // entry `beside`; no row when the playlist holds no entry `beside`, `beside` is
 // `moved`, or the playlist holds no `moved`.
 coven::read!(
-    writer EntriesBeforeBeside(playlist: String, moved: Option<String>, beside: String) {
+    EntriesBeforeBeside(playlist: String, moved: Option<String>, beside: String) {
         before: i64,
     },
     r#"
@@ -471,7 +471,7 @@ coven::read!(
 
 // [`EntriesBeforeBeside`] counting `beside` too, for a place just after it.
 coven::read!(
-    writer EntriesThroughBeside(playlist: String, moved: Option<String>, beside: String) {
+    EntriesThroughBeside(playlist: String, moved: Option<String>, beside: String) {
         before: i64,
     },
     r#"

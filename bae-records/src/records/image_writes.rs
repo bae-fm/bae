@@ -44,7 +44,7 @@ coven::write!(
 
 // The earliest kept picture of the artist `person_id`; no row when it keeps none.
 coven::read!(
-    writer EarliestPersonPicture(artist: String) { id: String },
+    EarliestPersonPicture(artist: String) { id: String },
     r#"
     SELECT image.id
     FROM person_images AS image
@@ -56,7 +56,7 @@ coven::read!(
 
 // The artists among the JSON array `people` that keep a picture.
 coven::read!(
-    writer PeopleKeepingPictures(people: String) { person_id: String },
+    PeopleKeepingPictures(people: String) { person_id: String },
     r#"
     SELECT DISTINCT image.person_id
     FROM person_images AS image
@@ -144,7 +144,7 @@ pub fn delete_person_picture_row(
 // The id of the picture that is the main picture of the artist `artist`; no
 // row when it has none.
 coven::read!(
-    writer MainPictureOfPerson(artist: String) { picture_id: String },
+    MainPictureOfPerson(artist: String) { picture_id: String },
     r#"
     SELECT main.picture_id
     FROM person_main_pictures AS main

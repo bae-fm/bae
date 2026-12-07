@@ -251,19 +251,12 @@ async fn a_storage_setup_ends_the_failed_start_before_it() {
     manager
         .library
         .manager()
-        .store
-        .setup_s3_storage(
-            manager.storage.config(),
-            "test-key".into(),
-            coven::SecretText::new("test-secret".into()),
-            &|_| (),
-        )
+        .save_s3_config(storage_setup::memory_s3_config(&manager), &|_| ())
         .await
         .unwrap();
     let synced = crate::followed::value_matching(&mut values, |value| {
-        // Setup writes storage set up on this device and its finish in one
-        // write, which ends the failed start, and the status reads its rows
-        // after the state it shows.
+        // The setup call ends the failed start as it begins, before the
+        // setup starts sync.
         assert!(
             value.shown().status == bae_sync_status::SyncStatusWord::NotSynced
                 || value.error.is_none(),

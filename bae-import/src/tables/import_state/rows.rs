@@ -30,7 +30,7 @@ struct StoredCandidate<Signals> {
 }
 
 coven::read!(
-    writer StatesOf(candidate: String),
+    StatesOf(candidate: String),
     r#"
     WITH owners AS (
         SELECT stored.content_hash AS content_hash, NULL AS identify_run
@@ -47,7 +47,7 @@ coven::read!(
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer EveryState,
+    EveryState,
     r#"
     WITH owners AS (
         SELECT stored.content_hash AS content_hash, NULL AS identify_run

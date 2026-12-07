@@ -15,7 +15,7 @@ use bae_catalogs::catalog::LookupCatalog;
 // and the signals the form suggests clues from: the run's while one reads the
 // folder, else the candidate's stored ones.
 coven::read!(
-    writer SearchHeadOf(key: crate::CandidateKey) {
+    SearchHeadOf(key: crate::CandidateKey) {
         mode: Option<String>,
         artist: Option<String>,
         album: Option<String>,
@@ -66,7 +66,7 @@ coven::read!(
 // Each catalog's part of the typed search `key` holds, in the catalogs' order,
 // with how many releases it returned.
 coven::read!(
-    writer SearchSourcesOf(key: crate::CandidateKey) {
+    SearchSourcesOf(key: crate::CandidateKey) {
         catalog: String,
         state: String,
         failure: Option<String>,
@@ -90,7 +90,7 @@ coven::read!(
 // The cards of the typed search `key` holds, one row for each pressing row, in
 // the order the pane draws them.
 coven::read!(
-    writer SearchCardRowsOf(key: crate::CandidateKey),
+    SearchCardRowsOf(key: crate::CandidateKey),
     r#"
     WITH typed AS (
         SELECT search.search_run, search.content_hash

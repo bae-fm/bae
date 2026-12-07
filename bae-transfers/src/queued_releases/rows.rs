@@ -56,7 +56,7 @@ coven::fragment!(
 
 // Whether coven says the device has a usable network.
 coven::read!(
-    writer CurrentNetwork,
+    CurrentNetwork,
     r#"
     SELECT network.*
     FROM @crate::queue_counts::NetworkUsable AS network
@@ -68,7 +68,7 @@ coven::read!(
 // no network. It takes the active entry if there is one, else the first
 // queued. A network coven cannot tell about does not hold the queue.
 coven::read!(
-    writer NextDownload,
+    NextDownload,
     r#"
     SELECT network.*, entry.*
     FROM @crate::queue_counts::NetworkUsable AS network
@@ -86,7 +86,7 @@ coven::read!(
 // The entry the export and save worker takes next, unless the queue is paused:
 // the active entry if there is one, else the first queued.
 coven::read!(
-    writer NextOutput,
+    NextOutput,
     r#"
     SELECT entry.*
     FROM @crate::queued_releases::rows::OutputQueueRow AS entry
@@ -100,7 +100,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer DownloadQueueTotals,
+    DownloadQueueTotals,
     r#"
     SELECT counts.*
     FROM @crate::queue_counts::StoredDownloadCounts AS counts
@@ -109,7 +109,7 @@ coven::read!(
 
 // The export and save queue's counts and its pause.
 coven::read!(
-    writer OutputQueueTotals,
+    OutputQueueTotals,
     r#"
     SELECT tally.*, pause.*
     FROM @crate::queued_releases::rows::OutputQueueTally AS tally
@@ -121,7 +121,7 @@ coven::read!(
 // its album's title.
 #[cfg(any(desktop, test, feature = "test-utils"))]
 coven::read!(
-    writer OutputQueueEntries,
+    OutputQueueEntries,
     r#"
     SELECT entry.*, release.*, album.*
     FROM @crate::queued_releases::rows::OutputQueueRow AS entry

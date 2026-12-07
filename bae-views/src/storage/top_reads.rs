@@ -5,7 +5,7 @@
 
 // [`super::window_reads::AllWindowTitle`] from the list's top.
 coven::read!(
-    writer AllTopTitle(
+    AllTopTitle(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -28,7 +28,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowTitleBack`] from the list's top.
 coven::read!(
-    writer AllTopTitleBack(
+    AllTopTitleBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -51,7 +51,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowArtist`] from the list's top.
 coven::read!(
-    writer AllTopArtist(
+    AllTopArtist(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -74,7 +74,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowArtistBack`] from the list's top.
 coven::read!(
-    writer AllTopArtistBack(
+    AllTopArtistBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -97,7 +97,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowMedia`] from the list's top.
 coven::read!(
-    writer AllTopMedia(
+    AllTopMedia(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -120,7 +120,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowMediaBack`] from the list's top.
 coven::read!(
-    writer AllTopMediaBack(
+    AllTopMediaBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -143,7 +143,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowFiles`] from the list's top.
 coven::read!(
-    writer AllTopFiles(
+    AllTopFiles(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -166,7 +166,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowFilesBack`] from the list's top.
 coven::read!(
-    writer AllTopFilesBack(
+    AllTopFilesBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -189,7 +189,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowSize`] from the list's top.
 coven::read!(
-    writer AllTopSize(
+    AllTopSize(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -212,7 +212,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowSizeBack`] from the list's top.
 coven::read!(
-    writer AllTopSizeBack(
+    AllTopSizeBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -235,7 +235,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowStorage`] from the list's top.
 coven::read!(
-    writer AllTopStorage(
+    AllTopStorage(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -258,7 +258,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowStorageBack`] from the list's top.
 coven::read!(
-    writer AllTopStorageBack(
+    AllTopStorageBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -281,7 +281,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowAdded`] from the list's top.
 coven::read!(
-    writer AllTopAdded(
+    AllTopAdded(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -304,7 +304,7 @@ coven::read!(
 
 // [`super::window_reads::AllWindowAddedBack`] from the list's top.
 coven::read!(
-    writer AllTopAddedBack(
+    AllTopAddedBack(
         limit: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -327,7 +327,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowTitle`] from the list's top.
 coven::read!(
-    writer KeptTopTitle(
+    KeptTopTitle(
         stored: i64,
         limit: i64
     ) {
@@ -352,7 +352,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowTitleBack`] from the list's top.
 coven::read!(
-    writer KeptTopTitleBack(
+    KeptTopTitleBack(
         stored: i64,
         limit: i64
     ) {
@@ -377,7 +377,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowArtist`] from the list's top.
 coven::read!(
-    writer KeptTopArtist(
+    KeptTopArtist(
         stored: i64,
         limit: i64
     ) {
@@ -402,7 +402,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowArtistBack`] from the list's top.
 coven::read!(
-    writer KeptTopArtistBack(
+    KeptTopArtistBack(
         stored: i64,
         limit: i64
     ) {
@@ -427,7 +427,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowMedia`] from the list's top.
 coven::read!(
-    writer KeptTopMedia(
+    KeptTopMedia(
         stored: i64,
         limit: i64
     ) {
@@ -452,7 +452,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowMediaBack`] from the list's top.
 coven::read!(
-    writer KeptTopMediaBack(
+    KeptTopMediaBack(
         stored: i64,
         limit: i64
     ) {
@@ -477,7 +477,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowFiles`] from the list's top.
 coven::read!(
-    writer KeptTopFiles(
+    KeptTopFiles(
         stored: i64,
         limit: i64
     ) {
@@ -502,7 +502,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowFilesBack`] from the list's top.
 coven::read!(
-    writer KeptTopFilesBack(
+    KeptTopFilesBack(
         stored: i64,
         limit: i64
     ) {
@@ -527,7 +527,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowSize`] from the list's top.
 coven::read!(
-    writer KeptTopSize(
+    KeptTopSize(
         stored: i64,
         limit: i64
     ) {
@@ -552,7 +552,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowSizeBack`] from the list's top.
 coven::read!(
-    writer KeptTopSizeBack(
+    KeptTopSizeBack(
         stored: i64,
         limit: i64
     ) {
@@ -577,7 +577,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowStorage`] from the list's top.
 coven::read!(
-    writer KeptTopStorage(
+    KeptTopStorage(
         stored: i64,
         limit: i64
     ) {
@@ -602,7 +602,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowStorageBack`] from the list's top.
 coven::read!(
-    writer KeptTopStorageBack(
+    KeptTopStorageBack(
         stored: i64,
         limit: i64
     ) {
@@ -627,7 +627,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowAdded`] from the list's top.
 coven::read!(
-    writer KeptTopAdded(
+    KeptTopAdded(
         stored: i64,
         limit: i64
     ) {
@@ -652,7 +652,7 @@ coven::read!(
 
 // [`super::kept_window_reads::KeptWindowAddedBack`] from the list's top.
 coven::read!(
-    writer KeptTopAddedBack(
+    KeptTopAddedBack(
         stored: i64,
         limit: i64
     ) {

@@ -33,7 +33,7 @@ pub async fn meet_musicbrainz_artist(
 }
 
 coven::read!(
-    writer PersonIdByName(name: String),
+    PersonIdByName(name: String),
     r#"SELECT artist.id FROM people AS artist WHERE artist.name = :name"#
 );
 

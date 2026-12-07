@@ -86,7 +86,7 @@ coven::fragment!(
 
 // The Uploading line's bar: one row.
 coven::read!(
-    writer UploadBarRead(),
+    UploadBarRead(),
     r#"
     SELECT bar.* FROM @crate::activity_bars::UploadBar AS bar
 "#
@@ -94,7 +94,7 @@ coven::read!(
 
 // The bar of the download line of `:kind`: one row.
 coven::read!(
-    writer DownloadBarRead(kind: String),
+    DownloadBarRead(kind: String),
     r#"
     SELECT bar.* FROM @crate::activity_bars::DownloadBar(kind: :kind) AS bar
 "#

@@ -28,7 +28,7 @@ coven::fragment!(
 
 // [`CandidateCoverLink`] of the content `:content_hash`.
 coven::read!(
-    writer CoverLinkOf(content_hash: String),
+    CoverLinkOf(content_hash: String),
     r#"
     SELECT link.*
     FROM @crate::tables::cover_gallery::candidate::CandidateCoverLink AS link
@@ -42,7 +42,7 @@ coven::read!(
 // one its scanned files hold. The candidate's own cover is the one its draft
 // chose.
 coven::read!(
-    writer CandidateGallery(key: crate::CandidateKey) { fetched: Option<bool> },
+    CandidateGallery(key: crate::CandidateKey) { fetched: Option<bool> },
     r#"
     WITH scanned AS (
         SELECT scan.*

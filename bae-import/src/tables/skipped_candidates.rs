@@ -48,7 +48,7 @@ pub(super) fn forget_at_or_below(
 // How many candidates are skipped.
 #[cfg(test)]
 coven::read!(
-    writer SkippedCount { held: i64 },
+    SkippedCount { held: i64 },
     "SELECT COUNT(*) AS held FROM skipped_import_candidates AS skipped"
 );
 
@@ -56,7 +56,7 @@ coven::read!(
 // `:below_past`.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer SkippedBelow(below_first: Vec<u8>, below_past: Vec<u8>),
+    SkippedBelow(below_first: Vec<u8>, below_past: Vec<u8>),
     r#"
     SELECT skipped.candidate_path
     FROM skipped_import_candidates AS skipped

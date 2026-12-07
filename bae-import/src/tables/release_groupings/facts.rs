@@ -15,7 +15,7 @@ pub(crate) enum GroupingFacts {
 // covering its anchor: watched folders never overlap, so at most one does.
 // `bae_folder_relative` refuses NULL, so `CASE` calls it only for an anchor.
 coven::read!(
-    writer GroupingWithWatched(key: crate::CandidateKey),
+    GroupingWithWatched(key: crate::CandidateKey),
     r#"
     SELECT stored.*, watched.*
     FROM @crate::tables::release_groupings::fragments::Groupings(

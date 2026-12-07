@@ -297,7 +297,7 @@ fn record_json(record: Option<MatchRecord>, owner: &str) -> Result<String, DbErr
 }
 
 coven::read!(
-    writer SearchRunMatches(run: i64),
+    SearchRunMatches(run: i64),
     r#"
     SELECT part.position, found.position AS found_position,
         @crate::tables::import_state::match_record::MatchRecord(parent: found) AS record

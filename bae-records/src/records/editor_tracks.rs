@@ -215,7 +215,7 @@ coven::fragment!(
 // of the sheet edits.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer DraftEditorTracks(
+    DraftEditorTracks(
         release: String,
         applied: bool,
         mediums: String,

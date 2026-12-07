@@ -20,7 +20,7 @@ impl LibraryManager {
 // than its storage row's.
 #[cfg(test)]
 coven::read!(
-    writer QueueDisagreements { disagreement: String },
+    QueueDisagreements { disagreement: String },
     r#"
     SELECT release.release_id || ': stored '
                || COALESCE(stored.queued_count || ' from '
@@ -54,7 +54,7 @@ coven::read!(
 // wait, probed file by file.
 #[cfg(test)]
 coven::read!(
-    writer ProbedUploadingReleases,
+    ProbedUploadingReleases,
     r#"
     SELECT file.release_id
     FROM coven_uploads AS upload

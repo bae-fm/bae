@@ -3,7 +3,7 @@
 use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::*;
-use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf};
 
 /// A release's files come back in each order the Storage sheet sorts them
 /// by — name, size, or kind, each forward or backward, ties by name and then
@@ -133,11 +133,11 @@ async fn release_files_are_read_in_each_order_the_storage_sheet_sorts_by() {
 fn plan_of_order(column: ReleaseFileColumn, descending: bool) -> PlanOf {
     use crate::release_files::*;
     match (column, descending) {
-        (ReleaseFileColumn::Name, false) => plan_steps::<ReleaseFilesByNameParams>,
-        (ReleaseFileColumn::Name, true) => plan_steps::<ReleaseFilesByNameBackwardParams>,
-        (ReleaseFileColumn::Size, false) => plan_steps::<ReleaseFilesBySizeParams>,
-        (ReleaseFileColumn::Size, true) => plan_steps::<ReleaseFilesBySizeBackwardParams>,
-        (ReleaseFileColumn::Kind, false) => plan_steps::<ReleaseFilesByKindParams>,
-        (ReleaseFileColumn::Kind, true) => plan_steps::<ReleaseFilesByKindBackwardParams>,
+        (ReleaseFileColumn::Name, false) => ReleaseFilesByName::SQL,
+        (ReleaseFileColumn::Name, true) => ReleaseFilesByNameBackward::SQL,
+        (ReleaseFileColumn::Size, false) => ReleaseFilesBySize::SQL,
+        (ReleaseFileColumn::Size, true) => ReleaseFilesBySizeBackward::SQL,
+        (ReleaseFileColumn::Kind, false) => ReleaseFilesByKind::SQL,
+        (ReleaseFileColumn::Kind, true) => ReleaseFilesByKindBackward::SQL,
     }
 }

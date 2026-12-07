@@ -100,7 +100,7 @@ impl LibraryLanguage {
 
 // The library's languages in the admin's order.
 coven::read!(
-    writer LibraryLanguagesInOrder { code: String },
+    LibraryLanguagesInOrder { code: String },
     r#"
     SELECT language.code AS code
     FROM library_languages AS language

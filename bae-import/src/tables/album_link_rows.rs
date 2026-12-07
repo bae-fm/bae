@@ -121,7 +121,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer KeptForAlbums(albums: String),
+    KeptForAlbums(albums: String),
     r#"
     SELECT kept.*
     FROM @crate::tables::album_link_rows::KeptGroupAlbums(
@@ -219,7 +219,7 @@ impl ImportTables {
 }
 
 coven::read!(
-    writer GroupAlbumLinks(release_group: String),
+    GroupAlbumLinks(release_group: String),
     r#"
     SELECT link.catalog, link.key
     FROM release_group_album_link AS link

@@ -93,7 +93,7 @@ impl KeptLevel {
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer PlaybackLevel,
+    PlaybackLevel,
     r#"
     SELECT kept.*
     FROM @crate::tables::now::KeptLevel AS kept
@@ -690,7 +690,7 @@ coven::fragment!(
 
 // What playback is doing, with the current display of the track the row names.
 coven::read!(
-    writer PlayingNow,
+    PlayingNow,
     r#"
     SELECT playing.*
     FROM @crate::tables::now::PlayingNowRows AS playing
@@ -700,7 +700,7 @@ coven::read!(
 // What the system's media controls show: the library's playing track while the
 // preview player holds nothing, else the stretch of a file it holds.
 coven::read!(
-    writer MediaControlNow,
+    MediaControlNow,
     r#"
     SELECT playing.*, previewed.*
     FROM @crate::tables::now::PlayingNowRows AS playing
@@ -711,7 +711,7 @@ coven::read!(
 // What the preview player holds: no row while it holds nothing, else the
 // stretch of a file it plays or has paused.
 coven::read!(
-    writer PreviewNow,
+    PreviewNow,
     r#"
     SELECT previewed.*
     FROM @crate::tables::now::PreviewedWindow AS previewed
@@ -984,7 +984,7 @@ coven::write!(
 // Whether playback waits on storage, as the row holds it.
 #[cfg(test)]
 coven::read!(
-    writer NowWaitsOnStorage { waits_on_storage: Option<bool> },
+    NowWaitsOnStorage { waits_on_storage: Option<bool> },
     r#"SELECT now.waits_on_storage FROM playback_now AS now"#
 );
 

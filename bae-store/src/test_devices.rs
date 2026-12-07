@@ -167,7 +167,7 @@ fn pass_ends(
 
 // How the device's last sync pass ended, and when sync last finished.
 coven::read!(
-    writer PassEnd { last_pass: Option<coven::LastPass> },
+    PassEnd { last_pass: Option<coven::LastPass> },
     r#"
     SELECT status.last_pass AS last_pass, status.last_synced AS last_synced
     FROM coven_sync_status AS status
@@ -308,19 +308,16 @@ pub async fn settle<F, Fut>(
     }
 }
 
-/// A generated read whose rows two devices compare: it runs on the library's
-/// writer, and its rows print for the comparison. Every such read is one, so
-/// a domain's test fixtures hand out a read of the domain's rows as one, for
-/// another crate's tests to converge on.
+/// A generated read whose rows two devices compare and print for the
+/// comparison. Every such read is one, so a domain's test fixtures hand out a
+/// read of the domain's rows as one, for another crate's tests to converge on.
 pub trait ComparedRead:
-    coven::Read<Handle = sqlive_reads::Writer, Row: std::fmt::Debug + Send + 'static> + Send + 'static
+    coven::Read<Row: std::fmt::Debug + Send + 'static> + Send + 'static
 {
 }
 
 impl<Q> ComparedRead for Q where
-    Q: coven::Read<Handle = sqlive_reads::Writer, Row: std::fmt::Debug + Send + 'static>
-        + Send
-        + 'static
+    Q: coven::Read<Row: std::fmt::Debug + Send + 'static> + Send + 'static
 {
 }
 

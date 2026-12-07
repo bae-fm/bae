@@ -56,7 +56,7 @@ coven::fragment!(
 // catalog links it; no row before any fetch.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ReleaseCoverAnswer(release: String) { linked: bool },
+    ReleaseCoverAnswer(release: String) { linked: bool },
     r#"
     SELECT fetched.linked
     FROM @crate::release_cover_lists::ReleaseCoverFetch AS fetched
@@ -113,7 +113,7 @@ coven::write!(
 // How many fetches and entries the tables keep for the release `:release`.
 #[cfg(test)]
 coven::read!(
-    writer ReleaseCoverRows(release: String) { fetches: i64, entries: i64 },
+    ReleaseCoverRows(release: String) { fetches: i64, entries: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM release_cover_fetch AS fetched
             WHERE fetched.release_id = :release) AS fetches,
@@ -125,7 +125,7 @@ coven::read!(
 // Every release that keeps a fetched list.
 #[cfg(test)]
 coven::read!(
-    writer FetchedReleases { release: String },
+    FetchedReleases { release: String },
     r#"
     SELECT fetched.release_id AS release FROM release_cover_fetch AS fetched
 "#

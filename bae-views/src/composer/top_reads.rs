@@ -6,7 +6,7 @@ use bae_store::list_windows::SortValue;
 
 // [`super::window_reads::ComposerWindowByName`] from the list's top.
 coven::read!(
-    writer ComposerTopByName(
+    ComposerTopByName(
         field_2: Option<String>,
         field_3: Option<String>,
         limit: i64
@@ -43,7 +43,7 @@ coven::read!(
 
 // [`super::window_reads::ComposerWindowByNameDescending`] from the list's top.
 coven::read!(
-    writer ComposerTopByNameDescending(
+    ComposerTopByNameDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         limit: i64
@@ -80,7 +80,7 @@ coven::read!(
 
 // [`super::window_reads::ComposerWindowByWorks`] from the list's top.
 coven::read!(
-    writer ComposerTopByWorks(
+    ComposerTopByWorks(
         field_2: Option<String>,
         field_3: Option<String>,
         limit: i64
@@ -117,7 +117,7 @@ coven::read!(
 
 // [`super::window_reads::ComposerWindowByWorksDescending`] from the list's top.
 coven::read!(
-    writer ComposerTopByWorksDescending(
+    ComposerTopByWorksDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         limit: i64
@@ -154,7 +154,7 @@ coven::read!(
 
 // [`super::window_reads::ComposerWindowByReleases`] from the list's top.
 coven::read!(
-    writer ComposerTopByReleases(
+    ComposerTopByReleases(
         field_2: Option<String>,
         field_3: Option<String>,
         limit: i64
@@ -191,7 +191,7 @@ coven::read!(
 
 // [`super::window_reads::ComposerWindowByReleasesDescending`] from the list's top.
 coven::read!(
-    writer ComposerTopByReleasesDescending(
+    ComposerTopByReleasesDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         limit: i64

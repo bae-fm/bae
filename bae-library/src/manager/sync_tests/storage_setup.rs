@@ -1,7 +1,7 @@
 use super::*;
 
 /// The settings that set S3 storage up on the manager's memory storage.
-fn memory_s3_config(manager: &TestManager) -> crate::sync::S3ConfigData {
+pub(super) fn memory_s3_config(manager: &TestManager) -> crate::sync::S3ConfigData {
     let coven::StorageConfig::S3 { bucket, region, endpoint, profile } = manager.storage.config()
     else {
         panic!("the memory provider uses S3 configuration");

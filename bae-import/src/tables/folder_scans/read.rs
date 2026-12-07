@@ -46,7 +46,7 @@ impl RowSources {
 }
 
 coven::read!(
-    writer ItemsAtKeys(keys: String, grouping_releases: bool),
+    ItemsAtKeys(keys: String, grouping_releases: bool),
     r#"
     SELECT item.*
     FROM @crate::tables::folder_scans::fragments::ScanItems(keys: (
@@ -79,7 +79,7 @@ pub(crate) struct StoredScanItem {
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ItemsUnderRoot(root: Vec<u8>, grouping_releases: bool),
+    ItemsUnderRoot(root: Vec<u8>, grouping_releases: bool),
     r#"
     SELECT item.*
     FROM @crate::tables::folder_scans::fragments::ScanItems(keys: (
@@ -175,7 +175,7 @@ pub(crate) fn load_item_by_key_rows(
 }
 
 coven::read!(
-    writer EntryKind(watched_folder_path: Vec<u8>, path: CandidateKey),
+    EntryKind(watched_folder_path: Vec<u8>, path: CandidateKey),
     r#"
     SELECT candidate.kind
     FROM scan_candidate AS candidate
@@ -239,7 +239,7 @@ impl CoveredFolders {
 }
 
 coven::read!(
-    writer ReadersCovering(
+    ReadersCovering(
         root: Vec<u8>,
         folder: Vec<u8>,
         above: String,

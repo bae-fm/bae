@@ -28,7 +28,7 @@ pub(crate) fn subscribe_playback_track_infos(
 
 // The display of one track; no row for a track the library does not hold.
 coven::read!(
-    writer OneTrackDisplay(track: String),
+    OneTrackDisplay(track: String),
     r#"
     SELECT track.*
     FROM @bae_records::records::track_display::DisplayedTrack AS track

@@ -14,7 +14,7 @@ use crate::{CandidateStanding, ImportError, TriageRuntimeFacts};
 use bae_store::statement_optional;
 
 coven::read!(
-    writer CandidateEntryAt(key: crate::CandidateKey),
+    CandidateEntryAt(key: crate::CandidateKey),
     r#"
     SELECT entry.*
     FROM @crate::tables::release_groupings::fragments::EnteredCandidate(key: :key) AS entry

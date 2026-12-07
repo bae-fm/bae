@@ -41,7 +41,7 @@ coven::fragment!(
 // places from `offset` on, at most `limit`. The statement reads what an album
 // shows only for the albums of the page.
 coven::read!(
-    writer SearchAlbums(pattern: Option<String>, cap: i64, offset: i64, limit: i64),
+    SearchAlbums(pattern: Option<String>, cap: i64, offset: i64, limit: i64),
     r#"
     SELECT shown.*
     FROM (SELECT listed.searched_album_id, listed.searched_title_key
@@ -74,7 +74,7 @@ coven::fragment!(
 // How many albums a search for `pattern` lists: those that hold it, counting
 // at most `cap`. The count needs no order, so it sorts nothing.
 coven::read!(
-    writer SearchAlbumCount(pattern: Option<String>, cap: i64) { albums: u64 },
+    SearchAlbumCount(pattern: Option<String>, cap: i64) { albums: u64 },
     r#"
     SELECT COUNT(*) AS albums
     FROM (SELECT entry.album_id

@@ -42,7 +42,7 @@ impl SavedResume {
 }
 
 coven::read!(
-    writer StoredResume,
+    StoredResume,
     r#"
     SELECT saved.*
     FROM @crate::tables::resume::SavedResume AS saved
@@ -53,7 +53,7 @@ coven::read!(
 // queue repeats, the resume row while one is stored, and how many tracks the
 // context lane holds, played or not.
 coven::read!(
-    writer PlaybackStartRead { context_tracks: u64 },
+    PlaybackStartRead { context_tracks: u64 },
     r#"
     SELECT level.*, queue.*, saved.*,
            (SELECT COUNT(*) FROM playback_context) AS context_tracks

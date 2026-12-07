@@ -5979,14 +5979,14 @@ it has. While Android removes a release's download, its control says so.
   with no storage set up on this device there is nothing to start, so signing
   in again to the recorded storage is the way back instead. A start that breaks on a
   bug is reported as one and shows on the line the same way. Why the start
-  failed is a row of this device's (`sync_start_failure`), kept until a
-  start gets under way, whether a reconnect's or that of a storage setup such
-  as signing in again, and emptied as the library opens, since no attempt
-  outlives the process that made it. coven counts each start of sync in its
-  sync status row, a setup's among them, and that count deletes the row in
-  the transaction that starts sync, so the line never shows a failed start
-  beside sync that runs, even when the new start's passes end the way the
-  last one's did. The row holds the failure's class, and
+  failed is a row of a host table (`sync_start_failure`), whose rows coven
+  keeps in this process's memory, so no attempt outlives the process that
+  made it. bae deletes the row as each attempt to start sync begins: a
+  reconnect's, the start as the library opens, and each storage setup call,
+  which starts sync inside coven, signing in again among them. A failed
+  attempt puts its own row in place of the old one, so the line never shows a
+  failed start beside sync that runs, even when the new start's passes end
+  the way the last one's did. The row holds the failure's class, and
   for a storage failure coven's reason with what that reason names (the
   access a sign-in lacks, a size and its limit), each in a column of its own,
   so the line words it as it words the same failure from a pass. A read
@@ -8138,11 +8138,12 @@ queue opens empty and running.
 
 ### A.11 Sync status (bae-sync-status)
 
-Never synced (§6.4).
+Never synced (§6.4). `sync_start_failure` is a host table: coven keeps its
+row in this process's memory, no migration makes it, and no trigger follows it.
 
 | Table | Holds |
 |---|---|
-| `sync_start_failure` | why this device's last attempt to start sync failed, while it stands, at most one row: the failure's class and, for a storage failure, coven's reason with what it names; emptied as the library opens, and cleared by the trigger that fires as any start gets under way (§6.4) |
+| `sync_start_failure` | why this device's last attempt to start sync failed, while it stands, at most one row: the failure's class and, for a storage failure, coven's reason with what it names; deleted as each attempt to start sync begins (§6.4) |
 
 ### A.12 Catalog image cache (bae-catalogs)
 

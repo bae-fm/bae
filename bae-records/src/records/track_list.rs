@@ -73,7 +73,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer HeldGivenTracks(tracks: &'p str),
+    HeldGivenTracks(tracks: &'p str),
     r#"
     SELECT held.track_id
     FROM @crate::records::track_list::GivenTracks(tracks: :tracks) AS held
@@ -82,7 +82,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer HeldPickedTracks(tracks: &'p str),
+    HeldPickedTracks(tracks: &'p str),
     r#"
     SELECT held.track_id
     FROM @crate::records::track_list::PickedTracks(tracks: :tracks) AS held
@@ -93,7 +93,7 @@ coven::read!(
 // Every id of a picked list in its order, those the library lacks first: they
 // have no place.
 coven::read!(
-    writer NamedPickedTracks(tracks: &'p str) { track_id: String },
+    NamedPickedTracks(tracks: &'p str) { track_id: String },
     r#"
     SELECT named.value AS track_id
     FROM json_each(:tracks) AS named

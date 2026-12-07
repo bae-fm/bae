@@ -148,7 +148,7 @@ coven::fragment!(
 
 // The `preferences` row's settings, the ones every view reads.
 coven::read!(
-    writer PreferencesRead,
+    PreferencesRead,
     r#"
     SELECT preferences.* FROM @crate::row::StoredPreferences AS preferences
 "#
@@ -156,7 +156,7 @@ coven::read!(
 
 // How this device saves, which the Saving settings and the save panel show.
 coven::read!(
-    writer SaveSettingsRead,
+    SaveSettingsRead,
     r#"
     SELECT saving.* FROM @crate::row::StoredSaveSettings AS saving
 "#
@@ -165,7 +165,7 @@ coven::read!(
 // The storage coven's views record, which the Storage settings and what
 // depends on storage show.
 coven::read!(
-    writer StorageRead,
+    StorageRead,
     r#"
     SELECT recorded.* FROM @crate::row::RecordedStorage AS recorded
 "#
@@ -173,7 +173,7 @@ coven::read!(
 
 // The preset `id`, none once no preset has the id.
 coven::read!(
-    writer SavePresetRead(id: String),
+    SavePresetRead(id: String),
     r#"
     SELECT presets.*
     FROM @crate::row::SavePresetsAmong(wanted: (SELECT :id AS id)) AS presets
@@ -183,7 +183,7 @@ coven::read!(
 // Every save preset, with the id of the one a save panel shows chosen when
 // the person has selected `selected`.
 coven::read!(
-    writer SaveChoiceRead(selected: String) { chosen_id: Option<String> },
+    SaveChoiceRead(selected: String) { chosen_id: Option<String> },
     r#"
     SELECT presets.*,
         COALESCE(

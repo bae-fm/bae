@@ -2,39 +2,25 @@
 //! statement for each term a sort can lead with.
 
 use crate::composer::top_reads::{
-    ComposerTopByNameDescendingParams, ComposerTopByNameParams,
-    ComposerTopByReleasesDescendingParams, ComposerTopByReleasesParams,
-    ComposerTopByWorksDescendingParams, ComposerTopByWorksParams,
+    ComposerTopByName, ComposerTopByNameDescending, ComposerTopByReleases,
+    ComposerTopByReleasesDescending, ComposerTopByWorks, ComposerTopByWorksDescending,
 };
 use crate::composer::window_reads::{
-    ComposerWindowByNameDescendingParams, ComposerWindowByNameParams,
-    ComposerWindowByReleasesDescendingParams, ComposerWindowByReleasesParams,
-    ComposerWindowByWorksDescendingParams, ComposerWindowByWorksParams,
+    ComposerWindowByName, ComposerWindowByNameDescending, ComposerWindowByReleases,
+    ComposerWindowByReleasesDescending, ComposerWindowByWorks, ComposerWindowByWorksDescending,
 };
-use bae_store::test_fixtures::query_plan::{plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::PlanOf;
 
 /// Each window statement, the index leading with its first term, and that
 /// term's column.
 const COMPOSER_WINDOWS: [(PlanOf, &str, &str); 6] = [
-    (plan_steps::<ComposerWindowByNameParams>, "idx_composer_listing_name", "name_sort_key"),
+    (ComposerWindowByName::SQL, "idx_composer_listing_name", "name_sort_key"),
+    (ComposerWindowByNameDescending::SQL, "idx_composer_listing_name_back", "sort_name_back"),
+    (ComposerWindowByWorks::SQL, "idx_composer_listing_works", "work_count"),
+    (ComposerWindowByWorksDescending::SQL, "idx_composer_listing_works_back", "sort_works_back"),
+    (ComposerWindowByReleases::SQL, "idx_composer_listing_releases", "linked_release_count"),
     (
-        plan_steps::<ComposerWindowByNameDescendingParams>,
-        "idx_composer_listing_name_back",
-        "sort_name_back",
-    ),
-    (plan_steps::<ComposerWindowByWorksParams>, "idx_composer_listing_works", "work_count"),
-    (
-        plan_steps::<ComposerWindowByWorksDescendingParams>,
-        "idx_composer_listing_works_back",
-        "sort_works_back",
-    ),
-    (
-        plan_steps::<ComposerWindowByReleasesParams>,
-        "idx_composer_listing_releases",
-        "linked_release_count",
-    ),
-    (
-        plan_steps::<ComposerWindowByReleasesDescendingParams>,
+        ComposerWindowByReleasesDescending::SQL,
         "idx_composer_listing_releases_back",
         "sort_releases_back",
     ),
@@ -48,12 +34,12 @@ async fn every_composer_window_seeks_the_index_leading_with_its_first_term() {
 #[tokio::test]
 async fn every_composer_window_from_the_top_reads_the_index_leading_with_its_first_term() {
     crate::tests::assert_tops_read_their_first_term(&[
-        (plan_steps::<ComposerTopByNameParams>, "idx_composer_listing_name"),
-        (plan_steps::<ComposerTopByNameDescendingParams>, "idx_composer_listing_name_back"),
-        (plan_steps::<ComposerTopByWorksParams>, "idx_composer_listing_works"),
-        (plan_steps::<ComposerTopByWorksDescendingParams>, "idx_composer_listing_works_back"),
-        (plan_steps::<ComposerTopByReleasesParams>, "idx_composer_listing_releases"),
-        (plan_steps::<ComposerTopByReleasesDescendingParams>, "idx_composer_listing_releases_back"),
+        (ComposerTopByName::SQL, "idx_composer_listing_name"),
+        (ComposerTopByNameDescending::SQL, "idx_composer_listing_name_back"),
+        (ComposerTopByWorks::SQL, "idx_composer_listing_works"),
+        (ComposerTopByWorksDescending::SQL, "idx_composer_listing_works_back"),
+        (ComposerTopByReleases::SQL, "idx_composer_listing_releases"),
+        (ComposerTopByReleasesDescending::SQL, "idx_composer_listing_releases_back"),
     ])
     .await;
 }

@@ -1,2 +1,2 @@
 [[part]]
-sql = ["src/sync_status.sql"]
+host_tables = ["src/sync_status.sql"]

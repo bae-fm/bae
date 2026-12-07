@@ -108,7 +108,7 @@ coven::fragment!(
 
 // The decisions the person made about one release's sheets.
 coven::read!(
-    writer OneReleaseSheetDecisions(release: String),
+    OneReleaseSheetDecisions(release: String),
     r#"
     SELECT decided.*
     FROM @crate::tables::release_sheet_decisions::ReleaseSheetDecisions(

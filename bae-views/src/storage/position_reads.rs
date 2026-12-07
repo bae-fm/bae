@@ -4,7 +4,7 @@
 
 // The rows before a key in the whole list sorted by album title ascending.
 coven::read!(
-    writer AllBeforeTitle(
+    AllBeforeTitle(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -23,7 +23,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by album title descending.
 coven::read!(
-    writer AllBeforeTitleBack(
+    AllBeforeTitleBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -42,7 +42,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by artist ascending.
 coven::read!(
-    writer AllBeforeArtist(
+    AllBeforeArtist(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -61,7 +61,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by artist descending.
 coven::read!(
-    writer AllBeforeArtistBack(
+    AllBeforeArtistBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -80,7 +80,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by media ascending.
 coven::read!(
-    writer AllBeforeMedia(
+    AllBeforeMedia(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -99,7 +99,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by media descending.
 coven::read!(
-    writer AllBeforeMediaBack(
+    AllBeforeMediaBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -118,7 +118,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by file count ascending.
 coven::read!(
-    writer AllBeforeFiles(
+    AllBeforeFiles(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -137,7 +137,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by file count descending.
 coven::read!(
-    writer AllBeforeFilesBack(
+    AllBeforeFilesBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -156,7 +156,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by size ascending.
 coven::read!(
-    writer AllBeforeSize(
+    AllBeforeSize(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -175,7 +175,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by size descending.
 coven::read!(
-    writer AllBeforeSizeBack(
+    AllBeforeSizeBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -194,7 +194,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by storage ascending.
 coven::read!(
-    writer AllBeforeStorage(
+    AllBeforeStorage(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -213,7 +213,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by storage descending.
 coven::read!(
-    writer AllBeforeStorageBack(
+    AllBeforeStorageBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -232,7 +232,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by date added, oldest first.
 coven::read!(
-    writer AllBeforeAdded(
+    AllBeforeAdded(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -251,7 +251,7 @@ coven::read!(
 
 // The rows before a key in the whole list sorted by date added, newest first.
 coven::read!(
-    writer AllBeforeAddedBack(
+    AllBeforeAddedBack(
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -270,7 +270,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by album title ascending.
 coven::read!(
-    writer KeptBeforeTitle(
+    KeptBeforeTitle(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -291,7 +291,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by album title descending.
 coven::read!(
-    writer KeptBeforeTitleBack(
+    KeptBeforeTitleBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -312,7 +312,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by artist ascending.
 coven::read!(
-    writer KeptBeforeArtist(
+    KeptBeforeArtist(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -333,7 +333,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by artist descending.
 coven::read!(
-    writer KeptBeforeArtistBack(
+    KeptBeforeArtistBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -354,7 +354,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by media ascending.
 coven::read!(
-    writer KeptBeforeMedia(
+    KeptBeforeMedia(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -375,7 +375,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by media descending.
 coven::read!(
-    writer KeptBeforeMediaBack(
+    KeptBeforeMediaBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -396,7 +396,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by file count ascending.
 coven::read!(
-    writer KeptBeforeFiles(
+    KeptBeforeFiles(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -417,7 +417,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by file count descending.
 coven::read!(
-    writer KeptBeforeFilesBack(
+    KeptBeforeFilesBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -438,7 +438,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by size ascending.
 coven::read!(
-    writer KeptBeforeSize(
+    KeptBeforeSize(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -459,7 +459,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by size descending.
 coven::read!(
-    writer KeptBeforeSizeBack(
+    KeptBeforeSizeBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -480,7 +480,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by storage ascending.
 coven::read!(
-    writer KeptBeforeStorage(
+    KeptBeforeStorage(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -501,7 +501,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by storage descending.
 coven::read!(
-    writer KeptBeforeStorageBack(
+    KeptBeforeStorageBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -522,7 +522,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by date added, oldest first.
 coven::read!(
-    writer KeptBeforeAdded(
+    KeptBeforeAdded(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -543,7 +543,7 @@ coven::read!(
 
 // The rows before a key in the Local or Uploaded list sorted by date added, newest first.
 coven::read!(
-    writer KeptBeforeAddedBack(
+    KeptBeforeAddedBack(
         stored: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,

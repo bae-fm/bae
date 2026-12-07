@@ -72,7 +72,7 @@ pub struct DraftLayout {
 // array `honored` of the sides picked for CUE sheets that it gave the sheets,
 // those on which a sheet's first laid track sits.
 coven::read!(
-    writer LaidReleaseLayout(
+    LaidReleaseLayout(
         release: String, applied: bool, mediums: String, places: String, moves: String,
         edits: String
     ) { laid_mediums: String, laid_tracks: String, honored: String },
@@ -113,7 +113,7 @@ coven::read!(
 // The layout an import draft's sheet moves give its tracks, as
 // [`LaidReleaseLayout`] gives its mediums and tracks.
 coven::read!(
-    writer LaidDraftLayout(mediums: String, places: String, carving: String, moves: String) {
+    LaidDraftLayout(mediums: String, places: String, carving: String, moves: String) {
         laid_mediums: String,
         laid_tracks: String
     },

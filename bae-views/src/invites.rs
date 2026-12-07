@@ -87,7 +87,7 @@ coven::fragment!(
 // ended: `coven_operations` lists an invite only once a sharing refusal ends
 // it.
 coven::read!(
-    writer ListedInvites { listed_operation: i64, outcome: Option<coven::InviteOutcome> },
+    ListedInvites { listed_operation: i64, outcome: Option<coven::InviteOutcome> },
     r#"
     SELECT listed.operation AS listed_operation, listed.outcome, open.*
     FROM (
@@ -106,7 +106,7 @@ coven::read!(
 // The open invite whose id, as canonical UUID text, is `:invite`, while it is
 // open.
 coven::read!(
-    writer InviteOfId(invite: String),
+    InviteOfId(invite: String),
     r#"
     SELECT open.*
     FROM @crate::invites::OpenInviteRows AS open
@@ -118,7 +118,7 @@ coven::read!(
 // join request waits for the admin's decision, leaving out the invites whose
 // ids the JSON array `:closed` holds.
 coven::read!(
-    writer FirstWaitingRequest(closed: String),
+    FirstWaitingRequest(closed: String),
     r#"
     SELECT open.*
     FROM @crate::invites::OpenInviteRows AS open

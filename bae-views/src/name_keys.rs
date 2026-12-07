@@ -41,7 +41,7 @@ impl crate::LibraryViews {
 // The albums of the release listing in title key order.
 #[cfg(test)]
 coven::read!(
-    writer ListingAlbumsByTitle,
+    ListingAlbumsByTitle,
     r#"
     SELECT listing.album_id
     FROM release_listing AS listing
@@ -52,7 +52,7 @@ coven::read!(
 // The albums linked to the artist `artist`, in title key order.
 #[cfg(test)]
 coven::read!(
-    writer PersonLinkAlbumsByTitle(artist: String),
+    PersonLinkAlbumsByTitle(artist: String),
     r#"
     SELECT link.album_id
     FROM album_person_link AS link
@@ -66,7 +66,7 @@ coven::read!(
 // collation data the device's keys were written with.
 #[cfg(test)]
 coven::read!(
-    writer KeysOtherThanUndetermined {
+    KeysOtherThanUndetermined {
         stale_titles: i64,
         stale_names: i64,
         stale_links: i64,

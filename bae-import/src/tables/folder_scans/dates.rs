@@ -56,7 +56,7 @@ coven::write!(
 );
 
 coven::read!(
-    writer StoredDiscovery(folder: Vec<u8>) { settled: bool },
+    StoredDiscovery(folder: Vec<u8>) { settled: bool },
     r#"
     SELECT discovery.first_seen_at, discovery.settled, discovery.source_date,
            discovery.source_date_kind

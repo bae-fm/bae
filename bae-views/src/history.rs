@@ -62,7 +62,7 @@ pub struct HistoryCount {
 // joins after the plays are CROSS JOINs, so that SQLite reads the plays first,
 // along their index.
 coven::read!(
-    writer HistoryWindow(from_at: String, from_id: String, limit: i64) { opens_day: bool },
+    HistoryWindow(from_at: String, from_id: String, limit: i64) { opens_day: bool },
     r#"
     SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
            listed_track.*
@@ -79,7 +79,7 @@ coven::read!(
 
 // [`HistoryWindow`] from History's top: the newest plays.
 coven::read!(
-    writer HistoryTop(limit: i64) { opens_day: bool },
+    HistoryTop(limit: i64) { opens_day: bool },
     r#"
     SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
            listed_track.*
@@ -95,7 +95,7 @@ coven::read!(
 
 // [`HistoryWindow`] of the plays of the person `person`.
 coven::read!(
-    writer MemberHistoryWindow(member: coven::MemberId, from_at: String, from_id: String, limit: i64)
+    MemberHistoryWindow(member: coven::MemberId, from_at: String, from_id: String, limit: i64)
         { opens_day: bool },
     r#"
     SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
@@ -114,7 +114,7 @@ coven::read!(
 
 // [`MemberHistoryWindow`] from History's top: the person's newest plays.
 coven::read!(
-    writer MemberHistoryTop(member: coven::MemberId, limit: i64)
+    MemberHistoryTop(member: coven::MemberId, limit: i64)
         { opens_day: bool },
     r#"
     SELECT play.started_at, play.id, play.played_on, play.opens_day, member.*,
@@ -135,7 +135,7 @@ coven::read!(
 // first and the others by name in the device's language, each marked when
 // `person` names them; and `person`'s name, NULL when no profile has the id.
 coven::read!(
-    writer HistoryTotals(member: Option<coven::MemberId>) {
+    HistoryTotals(member: Option<coven::MemberId>) {
         plays: u64,
         members: json<Vec<crate::history::HistoryMember>>,
         shown_name: Option<String>
@@ -167,7 +167,7 @@ coven::read!(
 
 // How many plays of History come before the place (`at`, `id`).
 coven::read!(
-    writer PlaysBefore(at: String, id: String) { plays: u64 },
+    PlaysBefore(at: String, id: String) { plays: u64 },
     r#"
     SELECT COUNT(*) AS plays
     FROM @bae_members::profiles::fragments::PlayPlace AS play
@@ -177,7 +177,7 @@ coven::read!(
 
 // [`PlaysBefore`] among the plays of the person `person`.
 coven::read!(
-    writer MemberPlaysBefore(member: coven::MemberId, at: String, id: String) { plays: u64 },
+    MemberPlaysBefore(member: coven::MemberId, at: String, id: String) { plays: u64 },
     r#"
     SELECT COUNT(*) AS plays
     FROM @bae_members::profiles::fragments::PlayPlace AS play
@@ -189,7 +189,7 @@ coven::read!(
 // play when History ends before it. SQLite reads the offset -1 of an empty
 // list as 0, where there is no row.
 coven::read!(
-    writer PlayAt(index: i64),
+    PlayAt(index: i64),
     r#"
     SELECT play.started_at, play.id
     FROM @bae_members::profiles::fragments::PlayPlace AS play
@@ -202,7 +202,7 @@ coven::read!(
 
 // [`PlayAt`] among the plays of the person `person`.
 coven::read!(
-    writer MemberPlayAt(member: coven::MemberId, index: i64),
+    MemberPlayAt(member: coven::MemberId, index: i64),
     r#"
     SELECT play.started_at, play.id
     FROM @bae_members::profiles::fragments::PlayPlace AS play
@@ -240,7 +240,7 @@ coven::fragment!(
 
 // The tracks of History from `anchor` to `target` in its order.
 coven::read!(
-    writer HistoryTrackRange(anchor: String, target: String),
+    HistoryTrackRange(anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -251,7 +251,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that History lists, in its order.
 coven::read!(
-    writer HistoryPickedTracks(picked: String) { track_id: String },
+    HistoryPickedTracks(picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -262,7 +262,7 @@ coven::read!(
 
 // The tracks of the person `person`'s History from `anchor` to `target` in its order.
 coven::read!(
-    writer MemberHistoryTrackRange(member: coven::MemberId, anchor: String, target: String),
+    MemberHistoryTrackRange(member: coven::MemberId, anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -273,7 +273,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the person `person`'s History lists, in its order.
 coven::read!(
-    writer MemberHistoryPickedTracks(member: coven::MemberId, picked: String) { track_id: String },
+    MemberHistoryPickedTracks(member: coven::MemberId, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

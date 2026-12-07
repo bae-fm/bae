@@ -7,19 +7,19 @@ use bae_store::Store;
 
 // How many pins coven holds on the file `:file`.
 coven::read!(
-    writer PinsOfFile(file: String) { pins: i64 },
+    PinsOfFile(file: String) { pins: i64 },
     "SELECT COUNT(*) AS pins FROM coven_pins AS pin WHERE pin.file = :file"
 );
 
 // Whether coven records the file `:file`.
 coven::read!(
-    writer CovenFileHeld(file: String) { held: bool },
+    CovenFileHeld(file: String) { held: bool },
     "SELECT EXISTS (SELECT 1 FROM coven_files AS stored WHERE stored.id = :file) AS held"
 );
 
 // How many work links and role credits the track `:track` holds.
 coven::read!(
-    writer TrackLinks(track: String) { works: i64, roles: i64 },
+    TrackLinks(track: String) { works: i64, roles: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM track_works AS link WHERE link.track_id = :track) AS works,
            (SELECT COUNT(*) FROM track_person_roles AS role WHERE role.track_id = :track) AS roles
@@ -27,29 +27,26 @@ coven::read!(
 );
 
 // Every release's id.
-coven::read!(
-    writer EveryRelease,
-    "SELECT release.id FROM releases AS release ORDER BY release.id"
-);
+coven::read!(EveryRelease, "SELECT release.id FROM releases AS release ORDER BY release.id");
 
 // Every album's id.
-coven::read!(writer EveryAlbum, "SELECT album.id FROM albums AS album ORDER BY album.id");
+coven::read!(EveryAlbum, "SELECT album.id FROM albums AS album ORDER BY album.id");
 
 // Every track's id, with its release.
 coven::read!(
-    writer EveryTrack,
+    EveryTrack,
     "SELECT track.id, track.release_id FROM tracks AS track ORDER BY track.id"
 );
 
 // Every work's id.
-coven::read!(writer EveryWork, "SELECT work.id FROM works AS work");
+coven::read!(EveryWork, "SELECT work.id FROM works AS work");
 
 // How many tracks the library holds.
-coven::read!(writer TrackCount { tracks: u64 }, "SELECT COUNT(*) AS tracks FROM tracks AS track");
+coven::read!(TrackCount { tracks: u64 }, "SELECT COUNT(*) AS tracks FROM tracks AS track");
 
 // A release of the album with the lowest id.
 coven::read!(
-    writer FirstAlbumRelease,
+    FirstAlbumRelease,
     r#"
     SELECT release.id
     FROM releases AS release
@@ -60,7 +57,7 @@ coven::read!(
 
 // The album `album`'s releases and their places among its releases.
 coven::read!(
-    writer AlbumReleaseOrders(album: String),
+    AlbumReleaseOrders(album: String),
     r#"
     SELECT release.id, release.album_order
     FROM releases AS release
@@ -70,14 +67,14 @@ coven::read!(
 
 // Every release file with its release and the coven file it names.
 coven::read!(
-    writer EveryReleaseFile,
+    EveryReleaseFile,
     "SELECT file.id, file.release_id, file.file FROM release_files AS file ORDER BY file.id"
 );
 
 // Each release file's coven file, and the hash and place coven records for
 // it.
 coven::read!(
-    writer ReleaseFilesStored,
+    ReleaseFilesStored,
     r#"
     SELECT file.id, file.file, stored.hash, stored.coordinates
     FROM release_files AS file
@@ -87,7 +84,7 @@ coven::read!(
 
 // Each release file that coven records, with its coven file and its place.
 coven::read!(
-    writer ReleaseFilesPlaced,
+    ReleaseFilesPlaced,
     r#"
     SELECT file.id, file.file, stored.coordinates
     FROM release_files AS file
@@ -98,7 +95,7 @@ coven::read!(
 // The coven files of the release `release`: its files and its cover's copies
 // and original.
 coven::read!(
-    writer CovenFilesOfRelease(release: String) { file: String },
+    CovenFilesOfRelease(release: String) { file: String },
     r#"
     SELECT file.file AS file FROM release_files AS file WHERE file.release_id = :release
     UNION ALL
@@ -113,14 +110,14 @@ coven::read!(
 
 // Each release's cover's browse copy.
 coven::read!(
-    writer CoverBrowseFiles,
+    CoverBrowseFiles,
     "SELECT cover.id, cover.browse_file FROM covers AS cover ORDER BY cover.id"
 );
 
 // Each release's cover's browse copy, and the hash and place coven records
 // for it.
 coven::read!(
-    writer CoverBrowseCopies,
+    CoverBrowseCopies,
     r#"
     SELECT cover.id, cover.browse_file, stored.hash, stored.coordinates
     FROM covers AS cover
@@ -130,7 +127,7 @@ coven::read!(
 
 // Each release's media rows.
 coven::read!(
-    writer EveryReleaseMedia,
+    EveryReleaseMedia,
     r#"
     SELECT media.id, media.release_id, media.position, media.medium, media.count
     FROM release_media AS media
@@ -139,20 +136,20 @@ coven::read!(
 
 // Each release's catalog records.
 coven::read!(
-    writer EveryCatalogRecord,
+    EveryCatalogRecord,
     "SELECT record.id, record.release_id, record.catalog FROM release_records AS record"
 );
 
 // Each artist merge, by absorbed artist: the absorbed artist and the artist
 // it was merged into.
 coven::read!(
-    writer EveryPersonMerge,
+    EveryPersonMerge,
     "SELECT merge.id, merge.into_person_id FROM person_merges AS merge ORDER BY merge.id"
 );
 
 // Each audio segment's scrub points.
 coven::read!(
-    writer EveryScrubPoints,
+    EveryScrubPoints,
     r#"
     SELECT scrubbed.audio_format_segment_id, scrubbed.points
     FROM audio_segment_scrub_points AS scrubbed

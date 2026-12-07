@@ -43,7 +43,7 @@ coven::fragment!(
 // The language this device orders names in, and the collation data its keys
 // were written with.
 coven::read!(
-    writer NameSortState { data_version: u32 },
+    NameSortState { data_version: u32 },
     r#"
     SELECT sort.language, sort.data_version
     FROM name_sort AS sort

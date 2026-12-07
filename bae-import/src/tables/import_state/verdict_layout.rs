@@ -75,7 +75,7 @@ impl VerdictLayout {
 
 // The text lines of the signals the candidate `content_hash` stored, in order.
 coven::read!(
-    writer CandidateTextLines(content_hash: String),
+    CandidateTextLines(content_hash: String),
     r#"
     SELECT line.text, line.origin
     FROM import_candidate_signals AS signals
@@ -87,7 +87,7 @@ coven::read!(
 
 // The barcodes of the signals the candidate `content_hash` stored, in order.
 coven::read!(
-    writer CandidateBarcodes(content_hash: String),
+    CandidateBarcodes(content_hash: String),
     r#"
     SELECT listed.value, listed.origin_path
     FROM import_candidate_signals AS signals
@@ -99,7 +99,7 @@ coven::read!(
 
 // The text lines of the signals the run `run` stored, in order.
 coven::read!(
-    writer RunTextLines(run: i64),
+    RunTextLines(run: i64),
     r#"
     SELECT line.text, line.origin
     FROM import_candidate_signals AS signals
@@ -111,7 +111,7 @@ coven::read!(
 
 // The barcodes of the signals the run `run` stored, in order.
 coven::read!(
-    writer RunBarcodes(run: i64),
+    RunBarcodes(run: i64),
     r#"
     SELECT listed.value, listed.origin_path
     FROM import_candidate_signals AS signals
@@ -124,7 +124,7 @@ coven::read!(
 // The catalog numbers the candidate `content_hash`'s lookup choices
 // discounted.
 coven::read!(
-    writer DiscountedCatalogs(content_hash: String),
+    DiscountedCatalogs(content_hash: String),
     r#"
     SELECT discounted.value
     FROM import_candidate_discounted_catalog AS discounted
@@ -199,7 +199,7 @@ pub(super) fn verdict_text_on(
 }
 
 coven::read!(
-    writer VerdictOf(content_hash: Option<String>, run: Option<i64>)
+    VerdictOf(content_hash: Option<String>, run: Option<i64>)
         { verdict_id: crate::tables::import_state::verdict_rows::VerdictId },
     r#"
     SELECT verdict.verdict_id AS verdict_id, state.*

@@ -198,23 +198,23 @@ coven::write!(
 
 // The highest place in each order, NULL when its lane is empty.
 coven::read!(
-    writer UpNextTop { top: Option<i64> },
+    UpNextTop { top: Option<i64> },
     r#"SELECT max(manual.position) AS top FROM playback_manual AS manual"#
 );
 
 coven::read!(
-    writer OrderedTop { top: Option<i64> },
+    OrderedTop { top: Option<i64> },
     r#"SELECT max(lane.ordered) AS top FROM playback_context AS lane"#
 );
 
 coven::read!(
-    writer ShuffledTop { top: Option<i64> },
+    ShuffledTop { top: Option<i64> },
     r#"SELECT max(lane.shuffled) AS top FROM playback_context AS lane"#
 );
 
 // The row `entry`'s place in each order, and its track.
 coven::read!(
-    writer UpNextEntryPlace(entry: i64),
+    UpNextEntryPlace(entry: i64),
     r#"
     SELECT manual.position AS place, manual.track_id
     FROM playback_manual AS manual
@@ -223,7 +223,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer OrderedEntryPlace(entry: i64),
+    OrderedEntryPlace(entry: i64),
     r#"
     SELECT lane.ordered AS place, lane.track_id
     FROM playback_context AS lane
@@ -232,7 +232,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ShuffledEntryPlace(entry: i64),
+    ShuffledEntryPlace(entry: i64),
     r#"
     SELECT lane.shuffled AS place, lane.track_id
     FROM playback_context AS lane
@@ -243,7 +243,7 @@ coven::read!(
 // The entry at `offset`, counted from 0, among Up Next's rows other than
 // `moved`.
 coven::read!(
-    writer UpNextEntryAt(moved: i64, offset: i64),
+    UpNextEntryAt(moved: i64, offset: i64),
     r#"
     SELECT manual.entry
     FROM playback_manual AS manual

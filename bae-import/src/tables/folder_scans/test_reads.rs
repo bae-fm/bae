@@ -4,7 +4,7 @@
 // by name.
 #[cfg(test)]
 coven::read!(
-    writer CandidateDates,
+    CandidateDates,
     r#"
     SELECT candidate.name, discovery.first_seen_at, discovery.source_date,
            discovery.source_date_kind
@@ -17,7 +17,7 @@ coven::read!(
 // Every folder a scan found, as its text, in the order of its bytes.
 #[cfg(test)]
 coven::read!(
-    writer DiscoveredFolders { folder: String },
+    DiscoveredFolders { folder: String },
     r#"
     SELECT coven_path_text(discovery.folder) AS folder
     FROM folder_discovery AS discovery
@@ -28,7 +28,7 @@ coven::read!(
 // Every folder that holds a sidecar, as its text, in the order of its bytes.
 #[cfg(test)]
 coven::read!(
-    writer SidecarFolders { folder: String },
+    SidecarFolders { folder: String },
     r#"
     SELECT coven_path_text(sidecar.folder) AS folder
     FROM scan_sidecar AS sidecar
@@ -39,7 +39,7 @@ coven::read!(
 // The generation of the entry at `path`.
 #[cfg(test)]
 coven::read!(
-    writer EntryGeneration(path: crate::CandidateKey),
+    EntryGeneration(path: crate::CandidateKey),
     r#"
     SELECT candidate.generation
     FROM scan_candidate AS candidate
@@ -51,7 +51,7 @@ coven::read!(
 // candidate at `candidate_path` under the root `root` holds.
 #[cfg(test)]
 coven::read!(
-    writer TagReadingCounts(root: Vec<u8>, candidate_path: crate::CandidateKey) {
+    TagReadingCounts(root: Vec<u8>, candidate_path: crate::CandidateKey) {
         readings: i64,
         facts: i64
     },
@@ -70,7 +70,7 @@ coven::read!(
 // Every root, by its path's bytes, with how its last scan ended.
 #[cfg(test)]
 coven::read!(
-    writer EveryRoot,
+    EveryRoot,
     r#"
     SELECT root.watched_folder_path, root.generation, root.status, root.detail,
            root.unwatched_directory, root.unwatched_cause
@@ -83,7 +83,7 @@ coven::read!(
 // `content_hash`.
 #[cfg(test)]
 coven::read!(
-    writer BlankCover(content_hash: String),
+    BlankCover(content_hash: String),
     r#"
     SELECT candidate.blank_cover_file
     FROM scan_candidate AS candidate
@@ -95,7 +95,7 @@ coven::read!(
 // `content_hash`, in play order.
 #[cfg(test)]
 coven::read!(
-    writer StoredCandidateUnits(content_hash: String) {
+    StoredCandidateUnits(content_hash: String) {
         slice_index: Option<u32>,
         duration_ms: u64,
         start_sample: Option<u64>,
@@ -118,6 +118,6 @@ coven::read!(
 // How many folders are recorded as found.
 #[cfg(test)]
 coven::read!(
-    writer DiscoveryCount { held: i64 },
+    DiscoveryCount { held: i64 },
     "SELECT COUNT(*) AS held FROM folder_discovery AS found"
 );

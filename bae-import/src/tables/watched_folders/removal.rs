@@ -9,7 +9,7 @@ coven::write!(
 
 // The candidates the scans hold under the watched folder `root`.
 coven::read!(
-    writer RootCandidates(root: Vec<u8>) { path: CandidateKey },
+    RootCandidates(root: Vec<u8>) { path: CandidateKey },
     r#"
     SELECT candidate.path
     FROM @crate::tables::folder_scans::row_fragments::HeldCandidates AS candidate

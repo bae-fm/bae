@@ -4,7 +4,7 @@
 
 // A page of the flat grid sorted first by title ascending.
 coven::read!(
-    writer FlatPageTitle(
+    FlatPageTitle(
         first: String,
         second: String,
         third: String,
@@ -32,7 +32,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by title descending.
 coven::read!(
-    writer FlatPageTitleBack(
+    FlatPageTitleBack(
         first: String,
         second: String,
         third: String,
@@ -60,7 +60,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by artist ascending.
 coven::read!(
-    writer FlatPageArtist(
+    FlatPageArtist(
         first: String,
         second: String,
         third: String,
@@ -88,7 +88,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by artist descending.
 coven::read!(
-    writer FlatPageArtistBack(
+    FlatPageArtistBack(
         first: String,
         second: String,
         third: String,
@@ -116,7 +116,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by year ascending.
 coven::read!(
-    writer FlatPageYear(
+    FlatPageYear(
         first: String,
         second: String,
         third: String,
@@ -144,7 +144,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by year descending.
 coven::read!(
-    writer FlatPageYearBack(
+    FlatPageYearBack(
         first: String,
         second: String,
         third: String,
@@ -172,7 +172,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by date added, oldest first.
 coven::read!(
-    writer FlatPageAdded(
+    FlatPageAdded(
         first: String,
         second: String,
         third: String,
@@ -200,7 +200,7 @@ coven::read!(
 
 // A page of the flat grid sorted first by date added, newest first.
 coven::read!(
-    writer FlatPageAddedBack(
+    FlatPageAddedBack(
         first: String,
         second: String,
         third: String,

@@ -55,7 +55,7 @@ coven::fragment!(
 // The cards of a person's section at or after a key of its order, at most
 // `limit`, each with its key.
 coven::read!(
-    writer PersonAlbumWindow(
+    PersonAlbumWindow(
         artist: String,
         role: Option<String>,
         role_words: Option<String>,
@@ -81,7 +81,7 @@ coven::read!(
 
 // [`PersonAlbumWindow`] from the section's top.
 coven::read!(
-    writer PersonAlbumTop(
+    PersonAlbumTop(
         artist: String,
         role: Option<String>,
         role_words: Option<String>,
@@ -102,7 +102,7 @@ coven::read!(
 
 // How many albums a person's section lists.
 coven::read!(
-    writer PersonAlbumCount(artist: String, role: Option<String>, role_words: Option<String>) { entries: i64 },
+    PersonAlbumCount(artist: String, role: Option<String>, role_words: Option<String>) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @crate::album::card::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
@@ -112,7 +112,7 @@ coven::read!(
 
 // How many albums of a person's section come before a key of its order.
 coven::read!(
-    writer PersonAlbumsBefore(
+    PersonAlbumsBefore(
         artist: String,
         role: Option<String>,
         role_words: Option<String>,
@@ -132,7 +132,7 @@ coven::read!(
 // The key of the album at the place `index` of a person's section, or of its
 // last when the section ends before it.
 coven::read!(
-    writer PersonAlbumKeyAt(
+    PersonAlbumKeyAt(
         artist: String,
         role: Option<String>,
         role_words: Option<String>,
@@ -156,7 +156,7 @@ coven::read!(
 // The card of the album `album`, as the album grid lists it; no row for an
 // album the grid doesn't list.
 coven::read!(
-    writer ListedAlbumCard(album: String),
+    ListedAlbumCard(album: String),
     r#"
     SELECT card.*
     FROM album_listing AS listing

@@ -6,7 +6,7 @@ use super::*;
 // or failed, which the person can cancel. A release's files are staged or
 // moved in one write, so they share one move.
 coven::read!(
-    writer ReleaseMoves(release: String) { move_id: coven::MoveId },
+    ReleaseMoves(release: String) { move_id: coven::MoveId },
     r#"
     SELECT DISTINCT moves.move AS move_id
     FROM coven_moves AS moves

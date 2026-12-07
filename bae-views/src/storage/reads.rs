@@ -7,7 +7,7 @@
 // all of them allow, whether Cancel is the only action one of them offers, and
 // whether it is the only one of them. Each is reached by its id.
 coven::read!(
-    writer SelectedStorageReleases(selected: String, stored: Option<i64>, search: Option<String>) {
+    SelectedStorageReleases(selected: String, stored: Option<i64>, search: Option<String>) {
         every_can_upload: bool,
         every_can_pin: bool,
         every_can_unpin: bool,
@@ -41,7 +41,7 @@ coven::read!(
 // release `from` to the release `to`, both included, in its order; the one it
 // shows when it shows only one of the two, and none when it shows neither.
 coven::read!(
-    writer StorageBetween(
+    StorageBetween(
         sort: String,
         stored: Option<i64>,
         search: Option<String>,
@@ -71,7 +71,7 @@ coven::read!(
 
 // Every release the list under a filter and a search shows.
 coven::read!(
-    writer StorageIds(stored: Option<i64>, search: Option<String>),
+    StorageIds(stored: Option<i64>, search: Option<String>),
     r#"
     SELECT entry.release_id
     FROM release_listing AS entry
@@ -85,7 +85,7 @@ coven::read!(
 // What holds the upload queue back, in a row while the queue holds a file and
 // none otherwise.
 coven::read!(
-    writer StorageUploadQueue,
+    StorageUploadQueue,
     r#"
     SELECT held.*
     FROM @bae_records::records::queued_uploads::UploadQueueHeld AS held
@@ -96,7 +96,7 @@ coven::read!(
 // What holds the download queue back and the release it runs, in a row while
 // the queue holds an entry waiting or running and none otherwise.
 coven::read!(
-    writer StorageDownloadQueue,
+    StorageDownloadQueue,
     r#"
     SELECT work.*
     FROM @bae_transfers::queue_counts::DownloadQueueWork AS work
@@ -107,7 +107,7 @@ coven::read!(
 // What holds the export and save queue back and the release it runs, in a row
 // while the queue holds an entry waiting or running and none otherwise.
 coven::read!(
-    writer StorageOutputQueue,
+    StorageOutputQueue,
     r#"
     SELECT work.*
     FROM @bae_transfers::queue_counts::OutputQueueWork AS work

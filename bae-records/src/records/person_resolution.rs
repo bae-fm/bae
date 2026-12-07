@@ -379,7 +379,7 @@ pub async fn resolved_in_an_empty_library(credits: &[DbPerson]) -> Vec<String> {
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer CreditUnderTest(name: String, musicbrainz: Option<String>, discogs: Option<String>),
+    CreditUnderTest(name: String, musicbrainz: Option<String>, discogs: Option<String>),
     r#"
     SELECT answer.*
     FROM @crate::records::credit_rule::CreditAnswers(credits: (

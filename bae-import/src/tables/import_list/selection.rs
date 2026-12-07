@@ -21,7 +21,7 @@ use crate::{CandidateAction, CandidateKey, ImportListOpening, ImportListViewChan
 // release; otherwise it counts none. A selection offering nothing, such as one
 // whose keys name no row, gives one row with no command.
 coven::read!(
-    writer Selection(keys: String, commands: String) {
+    Selection(keys: String, commands: String) {
         rows: i64, single_item: Option<String>, single_key: Option<crate::CandidateKey>,
         command: Option<i64>, offering: Option<i64>, enabled: Option<bool>
     },
@@ -109,7 +109,7 @@ pub(super) fn selection_params(keys: &[CandidateKey]) -> SelectionParams {
 // shows, in its order, each with its item and its folder's name; and, when
 // `acting` names a command's flag, only those that offer the command.
 coven::read!(
-    writer Selected(
+    Selected(
         list_order: String, tab: Option<String>, filter: Option<String>,
         filter_text: Option<String>, folds_only: bool, folded: String,
         opened: Option<crate::CandidateKey>, keys: String, acting: Option<String>
@@ -139,7 +139,7 @@ coven::read!(
 
 // Every release the list shows, in its order.
 coven::read!(
-    writer ShownKeys(
+    ShownKeys(
         list_order: String,
         tab: Option<String>,
         filter: Option<String>,
@@ -165,7 +165,7 @@ coven::read!(
 // `last`, both included, in the list's order: those whose places are between
 // the two ends' places, which are one place when the list shows one end alone.
 coven::read!(
-    writer KeysBetween(
+    KeysBetween(
         list_order: String,
         tab: Option<String>,
         filter: Option<String>,
@@ -198,7 +198,7 @@ coven::read!(
 // Where the release at `key` sits in the list's order; no row when the list
 // does not show it.
 coven::read!(
-    writer ShownPosition(
+    ShownPosition(
         list_order: String, tab: Option<String>, filter: Option<String>,
         filter_text: Option<String>, folds_only: bool, folded: String,
         opened: Option<crate::CandidateKey>, key: crate::CandidateKey
@@ -220,7 +220,7 @@ coven::read!(
 // place of the first of them the list shows, none when it shows none; and
 // those it doesn't show, in their order.
 coven::read!(
-    writer Opening(
+    Opening(
         list_order: String, tab: Option<String>, filter: Option<String>,
         filter_text: Option<String>, folds_only: bool, folded: String,
         opened: Option<crate::CandidateKey>, keys: String
@@ -250,7 +250,7 @@ coven::read!(
 // hid: in the view's tab and kept by its filters, shown under the folds
 // `folded_before` and in a group the folds `folded` fold shut.
 coven::read!(
-    writer HiddenByFolds(
+    HiddenByFolds(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,

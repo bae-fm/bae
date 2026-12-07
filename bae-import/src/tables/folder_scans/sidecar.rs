@@ -109,7 +109,7 @@ pub(super) fn sidecar_of(row: Sidecars) -> Result<FolderSidecar, DbError> {
 }
 
 coven::read!(
-    writer SidecarAt(folder: Vec<u8>),
+    SidecarAt(folder: Vec<u8>),
     r#"
     SELECT sidecar.*
     FROM @crate::tables::folder_scans::fragments::Sidecars AS sidecar
@@ -315,7 +315,7 @@ coven::write!(
 // The scanned folder entries that hold one of the files `paths` names, a JSON
 // array of their paths' bytes in hex.
 coven::read!(
-    writer EntriesHoldingFiles(paths: String) { candidate_path: CandidateKey },
+    EntriesHoldingFiles(paths: String) { candidate_path: CandidateKey },
     r#"
     SELECT DISTINCT file.candidate_path
     FROM scan_candidate_file AS file
@@ -331,7 +331,7 @@ coven::read!(
 // `folder`, and the folders whose sidecar holds one of the files `paths`
 // names.
 coven::read!(
-    writer FolderAndSidecarsHolding(folder: Vec<u8>, paths: String) { folder: Vec<u8> },
+    FolderAndSidecarsHolding(folder: Vec<u8>, paths: String) { folder: Vec<u8> },
     r#"
     SELECT :folder AS folder
     UNION
@@ -344,7 +344,7 @@ coven::read!(
 
 // The folders whose sidecar holds one of the files `paths` names.
 coven::read!(
-    writer SidecarsHolding(paths: String),
+    SidecarsHolding(paths: String),
     r#"
     SELECT DISTINCT sidecar.folder
     FROM scan_sidecar_file AS sidecar
@@ -356,7 +356,7 @@ coven::read!(
 // The sidecars under the root `root` that the scan `generation` did not
 // write.
 coven::read!(
-    writer OtherGenerationSidecars(root: Vec<u8>, generation: i64),
+    OtherGenerationSidecars(root: Vec<u8>, generation: i64),
     r#"
     SELECT sidecar.folder
     FROM scan_sidecar AS sidecar
@@ -368,12 +368,12 @@ coven::read!(
 // The sidecars at or below `folder` under the root `root` that the scan
 // `generation` did not write.
 coven::read!(
-    writer OtherGenerationSidecarsUnder(
+    OtherGenerationSidecarsUnder(
         folder: Vec<u8>,
         below_first: Vec<u8>,
         below_past: Vec<u8>,
         root: Vec<u8>,
-        generation: i64
+        generation: i64,
     ),
     r#"
     SELECT sidecar.folder

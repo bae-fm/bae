@@ -107,7 +107,7 @@ coven::fragment!(
 // playing order and how such a surface numbers it: one row with no track for a
 // release with none, and no row for a release the library does not hold.
 coven::read!(
-    writer ServedAlbum(release: String),
+    ServedAlbum(release: String),
     r#"
     SELECT served.*, numbered.*, song.*
     FROM @crate::records::served::ServedRelease AS served
@@ -130,7 +130,7 @@ coven::read!(
 // it and its release as an album; no row for a track the library does not
 // hold.
 coven::read!(
-    writer ServedSong(track: String),
+    ServedSong(track: String),
     r#"
     SELECT served.*, numbered.*, song.*
     FROM @crate::records::served::ServedTrack AS song

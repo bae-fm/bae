@@ -20,7 +20,7 @@ use bae_records::records::{
 // form shows ([`EditedHead`](bae_records::records::release::EditedHead)); no
 // row once the library holds no such release.
 coven::read!(
-    writer EditorHead(release: String, relinked: bool, form_records: String, edits: String),
+    EditorHead(release: String, relinked: bool, form_records: String, edits: String),
     r#"
     SELECT head.*
     FROM @bae_records::records::release::EditedHead(
@@ -33,7 +33,7 @@ coven::read!(
 // form whose tracks name no artist of their own, `track_people` the empty JSON
 // array); no row when the form names no album artist.
 coven::read!(
-    writer EditorAlbumArtists(album_people: String, track_people: String),
+    EditorAlbumArtists(album_people: String, track_people: String),
     r#"
     SELECT artist.*
     FROM @crate::tables::release_edit::person_fields::FormPersonFields(
@@ -45,9 +45,16 @@ coven::read!(
 // The form's tracks in place order as the form lays them out
 // ([`FormDraftTrackRows`]); no row when the release has no track.
 coven::read!(
-    writer EditorTracks(
-        release: String, applied: bool, mediums: String, places: String, moves: String,
-        edits: String, album_people: String, track_people: String, form_tracks: String
+    EditorTracks(
+        release: String,
+        applied: bool,
+        mediums: String,
+        places: String,
+        moves: String,
+        edits: String,
+        album_people: String,
+        track_people: String,
+        form_tracks: String,
     ),
     r#"
     SELECT track.*
@@ -64,9 +71,12 @@ coven::read!(
 // The album a save of the form files the release under
 // ([`FiledAlbum`](super::draft::FiledAlbum)).
 coven::read!(
-    writer EditorFiledAlbum(
-        release: String, pick_kind: String, pick_album: Option<String>, linked: bool,
-        records: String
+    EditorFiledAlbum(
+        release: String,
+        pick_kind: String,
+        pick_album: Option<String>,
+        linked: bool,
+        records: String,
     ),
     r#"
     SELECT filed.*
@@ -79,7 +89,7 @@ coven::read!(
 // The names of the audio files a save of the form reads before it writes, one
 // row each in name order; no row when it reads none.
 coven::read!(
-    writer EditorFilesToRead(release: String, edits: String),
+    EditorFilesToRead(release: String, edits: String),
     r#"
     SELECT named.*
     FROM @bae_records::records::sheet_files::SheetFilesToRead(

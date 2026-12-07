@@ -54,7 +54,7 @@ pub const SEARCH_RESULT_LIMIT: usize = 50;
 // The title of the work `work`.
 #[cfg(test)]
 coven::read!(
-    writer WorkTitle(work: String),
+    WorkTitle(work: String),
     r#"
     SELECT work.title
     FROM @bae_records::records::browse_fragments::WorkSummary AS work
@@ -67,12 +67,7 @@ coven::read!(
 // there are of each.
 #[cfg(test)]
 coven::read!(
-    writer StaleSearchKeys {
-        stale_tracks: i64,
-        tracks: i64,
-        stale_works: i64,
-        works: i64,
-    },
+    StaleSearchKeys { stale_tracks: i64, tracks: i64, stale_works: i64, works: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM track_search_entry AS entry
             JOIN @bae_records::records::spread_fragments::TrackRow AS track

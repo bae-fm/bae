@@ -93,3 +93,18 @@ fn a_test_part_without_sql_is_refused_by_name() {
         .to_string();
     assert!(error.contains("EMPTY"), "{error}");
 }
+
+#[test]
+fn a_part_of_host_tables_alone_declares_them() {
+    let rust = crate_schema("bae-records", "[[part]]\nhost_tables = [\"src/held.sql\"]\n").unwrap();
+    assert!(
+        rust.contains(".host_tables(&[\ninclude_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", \"src/held.sql\")),\n])"),
+        "{rust}"
+    );
+}
+
+#[test]
+fn a_part_without_sql_or_host_tables_is_refused() {
+    let error = crate_schema("bae-records", "[[part]]\nsql = []\n").unwrap_err().to_string();
+    assert!(error.contains("[[part]] number 1"), "{error}");
+}

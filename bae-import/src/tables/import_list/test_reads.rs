@@ -5,7 +5,7 @@
 // over the placement.
 #[cfg(test)]
 coven::read!(
-    writer PlacedCounts { held: i64 },
+    PlacedCounts { held: i64 },
     r#"
     SELECT placed.tab, placed.item, placed.pending_entry, COUNT(*) AS held
     FROM import_list_placement AS placed
@@ -17,7 +17,7 @@ coven::read!(
 // The counts kept beside the placement, in order.
 #[cfg(test)]
 coven::read!(
-    writer StoredCounts,
+    StoredCounts,
     r#"
     SELECT kept.tab, kept.item, kept.pending_entry, kept.count
     FROM import_list_count AS kept
@@ -29,11 +29,7 @@ coven::read!(
 // in the order of `StoredGroupCounts`.
 #[cfg(test)]
 coven::read!(
-    writer PlacedGroupCounts {
-        watched: String,
-        group_text: String,
-        held: i64
-    },
+    PlacedGroupCounts { watched: String, group_text: String, held: i64 },
     r#"
     SELECT coven_path_text(placed.watched_folder_path) AS watched,
         coven_path_text(placed.group_folder) AS group_text, placed.pending_entry,
@@ -48,7 +44,7 @@ coven::read!(
 // The group counts kept beside the placement, in order.
 #[cfg(test)]
 coven::read!(
-    writer StoredGroupCounts { watched: String, group_text: String },
+    StoredGroupCounts { watched: String, group_text: String },
     r#"
     SELECT coven_path_text(kept.watched_folder_path) AS watched,
         coven_path_text(kept.group_folder) AS group_text, kept.pending_entry, kept.count
@@ -60,7 +56,7 @@ coven::read!(
 // Every row of the search index, by its placement row's number.
 #[cfg(test)]
 coven::read!(
-    writer IndexedText { title: Option<String>, artists: Option<String> },
+    IndexedText { title: Option<String>, artists: Option<String> },
     r#"
     SELECT indexed.rowid AS entry, indexed.title, indexed.artists
     FROM import_list_search AS indexed
@@ -72,7 +68,7 @@ coven::read!(
 // by its number.
 #[cfg(test)]
 coven::read!(
-    writer PlacedText,
+    PlacedText,
     r#"
     SELECT placed.entry, placed.filter_title, placed.filter_people
     FROM import_list_placement AS placed
@@ -85,7 +81,7 @@ coven::read!(
 // reads as one release.
 #[cfg(test)]
 coven::read!(
-    writer UnjudgedHeaders { folder: String },
+    UnjudgedHeaders { folder: String },
     r#"
     SELECT coven_path_text(header.key) AS folder
     FROM import_list_placement AS header
@@ -96,7 +92,7 @@ coven::read!(
 // The key of each placement row that does not sort under its group's header.
 #[cfg(test)]
 coven::read!(
-    writer MisplacedRows { folder: String },
+    MisplacedRows { folder: String },
     r#"
     SELECT coven_path_text(placed.key) AS folder
     FROM import_list_placement AS placed
@@ -110,7 +106,7 @@ coven::read!(
 // Every placement row as it stands.
 #[cfg(test)]
 coven::read!(
-    writer EveryPlacement {
+    EveryPlacement {
         watched: String,
         key_text: String,
         unit_date: Option<i64>,
@@ -131,7 +127,7 @@ coven::read!(
 // The tab, title and artists of every candidate's placement row.
 #[cfg(test)]
 coven::read!(
-    writer CandidatePlacements,
+    CandidatePlacements,
     r#"
     SELECT placed.tab, placed.shown_title, placed.shown_people
     FROM import_list_placement AS placed
@@ -150,7 +146,7 @@ coven::write!(
 // by its number.
 #[cfg(test)]
 coven::read!(
-    writer EveryPlacementStanding { key: Vec<u8> },
+    EveryPlacementStanding { key: Vec<u8> },
     r#"
     SELECT placed.entry, placed.item, placed.key, placed.tab, placed.pending_state,
         placed.pending_entry, placed.needs_you_reason, placed.error_detail, placed.own_date,

@@ -4,7 +4,7 @@
 
 // The window of the Local or Uploaded list sorted by album title ascending.
 coven::read!(
-    writer KeptWindowTitle(
+    KeptWindowTitle(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -36,7 +36,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by album title descending.
 coven::read!(
-    writer KeptWindowTitleBack(
+    KeptWindowTitleBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -68,7 +68,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by artist ascending.
 coven::read!(
-    writer KeptWindowArtist(
+    KeptWindowArtist(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -100,7 +100,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by artist descending.
 coven::read!(
-    writer KeptWindowArtistBack(
+    KeptWindowArtistBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -132,7 +132,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by media ascending.
 coven::read!(
-    writer KeptWindowMedia(
+    KeptWindowMedia(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -164,7 +164,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by media descending.
 coven::read!(
-    writer KeptWindowMediaBack(
+    KeptWindowMediaBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -196,7 +196,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by file count ascending.
 coven::read!(
-    writer KeptWindowFiles(
+    KeptWindowFiles(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -228,7 +228,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by file count descending.
 coven::read!(
-    writer KeptWindowFilesBack(
+    KeptWindowFilesBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -260,7 +260,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by size ascending.
 coven::read!(
-    writer KeptWindowSize(
+    KeptWindowSize(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -292,7 +292,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by size descending.
 coven::read!(
-    writer KeptWindowSizeBack(
+    KeptWindowSizeBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -324,7 +324,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by storage ascending.
 coven::read!(
-    writer KeptWindowStorage(
+    KeptWindowStorage(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -356,7 +356,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by storage descending.
 coven::read!(
-    writer KeptWindowStorageBack(
+    KeptWindowStorageBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -388,7 +388,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by date added, oldest first.
 coven::read!(
-    writer KeptWindowAdded(
+    KeptWindowAdded(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -420,7 +420,7 @@ coven::read!(
 
 // The window of the Local or Uploaded list sorted by date added, newest first.
 coven::read!(
-    writer KeptWindowAddedBack(
+    KeptWindowAddedBack(
         stored: i64,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,

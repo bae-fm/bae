@@ -93,7 +93,7 @@ coven::fragment!(
 // The storage columns of the release `:release` that the album page reads.
 #[cfg(test)]
 coven::read!(
-    writer ShownStorage(release: String),
+    ShownStorage(release: String),
     r#"
     SELECT storage.*
     FROM @crate::release_storage::ReleaseBandStorage AS storage
@@ -123,7 +123,7 @@ pub(crate) async fn shown_other_device_for_test(
 // names as alone holding one of its audio files.
 #[cfg(test)]
 coven::read!(
-    writer AudioElsewhereDevice(release: String) {
+    AudioElsewhereDevice(release: String) {
         audio_elsewhere_device: Option<coven::DeviceId>,
     },
     r#"

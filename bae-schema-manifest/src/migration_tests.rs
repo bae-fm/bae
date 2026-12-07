@@ -112,3 +112,19 @@ fn a_part_naming_an_undeclared_function_is_refused_by_name() {
     let error = migration(&|path| read(&files, path), true).unwrap_err().to_string();
     assert!(error.contains("MISSING"), "{error}");
 }
+
+#[test]
+fn a_host_table_is_declared_beside_the_migration_and_no_part_of_its_sql() {
+    let mut files = library();
+    files.insert(
+        PathBuf::from("bae-b/schema.toml"),
+        "[[part]]\nsql = [\"c.sql\"]\nhost_tables = [\"h.sql\"]\n".to_owned(),
+    );
+    files.insert(PathBuf::from("bae-b/h.sql"), "CREATE TABLE h (id TEXT PRIMARY KEY);".to_owned());
+    let desktop = migration(&|path| read(&files, path), true).unwrap();
+    assert_eq!(desktop.host_tables, ["CREATE TABLE h (id TEXT PRIMARY KEY);"]);
+    assert_eq!(desktop.sql.len(), 3);
+    assert!(desktop.files.contains(&PathBuf::from("bae-b/h.sql")));
+    let phone = migration(&|path| read(&files, path), false).unwrap();
+    assert!(phone.host_tables.is_empty(), "{:?}", phone.host_tables);
+}

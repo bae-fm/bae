@@ -10,7 +10,7 @@ use bae_store::{statement_row, statement_rows};
 
 // Whether the library holds the release `release`.
 coven::read!(
-    writer ReleaseHeld(release: String) { held: bool },
+    ReleaseHeld(release: String) { held: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM @bae_records::records::fragments::ReleaseAlbum AS release
                    WHERE release.release_id = :release) AS held
@@ -19,7 +19,7 @@ coven::read!(
 
 // The coven files of a release's files, in their ids' order.
 coven::read!(
-    writer FilesOfRelease(release: String) { file: coven::FileId },
+    FilesOfRelease(release: String) { file: coven::FileId },
     r#"
     SELECT stored.stored_file AS file
     FROM @bae_records::records::spread_fragments::ReleaseFileRow AS stored

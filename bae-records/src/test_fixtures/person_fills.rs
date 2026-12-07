@@ -5,7 +5,7 @@ use crate::records::person_edit::LanguageText;
 
 // What the person `person` shows as keeps in each language, in tag order.
 coven::read!(
-    writer FilledTextsOf(person: String),
+    FilledTextsOf(person: String),
     r#"
     SELECT text.*
     FROM @crate::records::person_edit::ShownPersonText AS text
@@ -17,7 +17,7 @@ coven::read!(
 // The people at the other end of the memberships of `person`, each as the
 // person it shows as: with `as_band`, its members, else its bands.
 coven::read!(
-    writer FilledBandsOf(person: String, as_band: bool),
+    FilledBandsOf(person: String, as_band: bool),
     r#"
     SELECT entry.*
     FROM @crate::records::person_members::PersonMembershipEntry(artist: :person, as_band: :as_band) AS entry

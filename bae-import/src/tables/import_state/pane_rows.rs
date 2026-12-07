@@ -316,7 +316,7 @@ impl ImportTables {
 
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 coven::read!(
-    writer DraftColumns(content_hash: String) { draft_blank: bool, draft_valid: bool },
+    DraftColumns(content_hash: String) { draft_blank: bool, draft_valid: bool },
     r#"
     SELECT edit.draft_blank, edit.draft_valid
     FROM import_candidate_edit AS edit
@@ -325,7 +325,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer DraftRowHeld(content_hash: String) { held: bool },
+    DraftRowHeld(content_hash: String) { held: bool },
     r#"
     SELECT EXISTS (
         SELECT 1 FROM import_candidate_edit AS edit WHERE edit.content_hash = :content_hash

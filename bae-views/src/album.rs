@@ -247,7 +247,7 @@ fn album_rows(rows: Vec<DbAlbumAppearance>) -> crate::ListRows {
 
 // The track `track` of the release `release`, as playback shows a track.
 coven::read!(
-    writer ReleaseTrack(release: String, track: String),
+    ReleaseTrack(release: String, track: String),
     r#"
     SELECT shown_track.*
     FROM @bae_records::records::spread_fragments::TrackRow AS track
@@ -282,7 +282,7 @@ pub struct AlbumCounts {
 // places from `offset` on, in playing order, at most `limit`. A release holds
 // one track at each position, so the position tells every two tracks apart.
 coven::read!(
-    writer AlbumTrackPage(album: String, offset: i64, limit: i64),
+    AlbumTrackPage(album: String, offset: i64, limit: i64),
     r#"
     SELECT shown_track.*
     FROM @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
@@ -299,7 +299,7 @@ coven::read!(
 
 // How many tracks the album `album` lists: its primary release's.
 coven::read!(
-    writer AlbumTrackCount(album: String) { tracks: u64 },
+    AlbumTrackCount(album: String) { tracks: u64 },
     r#"
     SELECT COUNT(*) AS tracks
     FROM @bae_records::records::fragments::PrimaryReleaseOfAlbum AS chosen
@@ -324,7 +324,7 @@ mod stacked_sort_tests;
 // Every coven file and where coven keeps it.
 #[cfg(test)]
 coven::read!(
-    writer EveryCovenFile,
+    EveryCovenFile,
     r#"
     SELECT stored.id, stored.coordinates
     FROM coven_files AS stored

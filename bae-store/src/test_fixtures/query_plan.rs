@@ -8,7 +8,7 @@ use crate::ReadContext;
 /// with the statement's parameters, in plan order.
 pub async fn query_plan<Q>(store: &crate::Store, statement: Q) -> Vec<String>
 where
-    Q: coven::Read<Handle = sqlive_reads::Writer> + Send + 'static,
+    Q: coven::Read + Send + 'static,
 {
     store.read(move |sql| Ok(plan_of(&sql, &statement)?)).await.expect("SQLite plans the statement")
 }
@@ -38,7 +38,7 @@ pub fn plan_steps_of<S: coven::Statement>(
     statement: &S,
 ) -> rusqlite::Result<Vec<PlanStep>> {
     sql.sql.query(
-        &format!("EXPLAIN QUERY PLAN {}", S::SQL),
+        &format!("EXPLAIN QUERY PLAN {}", coven::Statement::sql(statement)),
         statement.params().as_slice(),
         plan_step,
     )
@@ -61,7 +61,7 @@ impl PlanStep {
 /// statement's parameters, in plan order.
 pub async fn query_plan_steps<Q>(store: &crate::Store, statement: Q) -> Vec<PlanStep>
 where
-    Q: coven::Read<Handle = sqlive_reads::Writer> + Send + 'static,
+    Q: coven::Read + Send + 'static,
 {
     store
         .read(move |sql| Ok(plan_steps_of(&sql, &statement)?))
@@ -69,12 +69,11 @@ where
         .expect("SQLite plans the statement")
 }
 
-/// The steps of SQLite's plan for the generated statement `Q` on `sql`, in
-/// plan order, with its parameters unbound, for a statement whose plan no
-/// bound value changes. A test that checks a list of statements of different
-/// types holds each as `plan_steps::<Q>`.
-pub fn plan_steps<Q: coven::Statement>(sql: &ReadContext<'_>) -> rusqlite::Result<Vec<PlanStep>> {
-    let explain = format!("EXPLAIN QUERY PLAN {}", <Q as coven::Statement>::SQL);
+/// The steps of SQLite's plan for the generated statement `plan_of` on
+/// `sql`, in plan order, with its parameters unbound, for a statement whose
+/// plan no bound value changes.
+fn plan_steps(sql: &ReadContext<'_>, plan_of: PlanOf) -> rusqlite::Result<Vec<PlanStep>> {
+    let explain = format!("EXPLAIN QUERY PLAN {plan_of}");
     let unbound: &[(&str, &dyn rusqlite::ToSql)] = &[];
     sql.sql.query(&explain, unbound, plan_step)
 }
@@ -88,17 +87,18 @@ pub async fn unbound_plan(store: &crate::Store, plan_of: PlanOf) -> Vec<String> 
 /// Each step of SQLite's plan for the statement `plan_of` names, on `store`,
 /// with its parameters unbound, in plan order.
 pub async fn unbound_plan_steps(store: &crate::Store, plan_of: PlanOf) -> Vec<PlanStep> {
-    store.read(move |sql| Ok(plan_of(&sql)?)).await.expect("SQLite plans the statement")
+    store.read(move |sql| Ok(plan_steps(&sql, plan_of)?)).await.expect("SQLite plans the statement")
 }
 
-/// [`plan_steps`] of one statement type, as a list of statements of
-/// different types holds it.
-pub type PlanOf = for<'a, 'b> fn(&'a ReadContext<'b>) -> rusqlite::Result<Vec<PlanStep>>;
+/// The SQL of a generated statement with one SQL text, `Foo::SQL` for the
+/// statement `Foo`, whose plan a test reads with its parameters unbound.
+pub type PlanOf = &'static str;
 
 /// [`plan_of`] on a bare library a test opened on `conn`
 /// (`Schema::open_bare_library`).
 pub fn plan_on<S: coven::Statement>(conn: &rusqlite::Connection, statement: &S) -> Vec<String> {
-    let mut explain = conn.prepare(&format!("EXPLAIN QUERY PLAN {}", S::SQL)).unwrap();
+    let mut explain =
+        conn.prepare(&format!("EXPLAIN QUERY PLAN {}", coven::Statement::sql(statement))).unwrap();
     explain
         .query_map(statement.params().as_slice(), |row| row.get(3))
         .unwrap()
@@ -136,7 +136,8 @@ pub fn opens_index<S: coven::Statement>(
     let root: i64 = conn
         .query_row("SELECT rootpage FROM sqlite_schema WHERE name = ?", [index], |row| row.get(0))
         .unwrap();
-    let mut explain = conn.prepare(&format!("EXPLAIN {}", S::SQL)).unwrap();
+    let mut explain =
+        conn.prepare(&format!("EXPLAIN {}", coven::Statement::sql(statement))).unwrap();
     let program: Vec<(String, i64)> = explain
         .query_map(statement.params().as_slice(), |row| Ok((row.get(1)?, row.get(3)?)))
         .unwrap()

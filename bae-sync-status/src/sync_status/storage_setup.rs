@@ -91,7 +91,7 @@ impl SetupRow {
 }
 
 coven::read!(
-    writer LibraryStorageSetup,
+    LibraryStorageSetup,
     r#"
     SELECT current.*
     FROM @crate::sync_status::fragments::StorageSetup AS current
@@ -101,7 +101,7 @@ coven::read!(
 // How the storage setup `operation` ended; no row when it is no setup or it
 // left the list.
 coven::read!(
-    writer SetupOutcome(operation: i64) {
+    SetupOutcome(operation: i64) {
         outcome: Option<coven::StorageSetupOutcome>,
     },
     r#"
@@ -113,7 +113,7 @@ coven::read!(
 
 // Every storage setup that ended, with how.
 coven::read!(
-    writer EndedSetups {
+    EndedSetups {
         outcome: Option<coven::StorageSetupOutcome>,
     },
     r#"
@@ -232,7 +232,7 @@ impl SyncStatus {
 // The storage setups `coven_operations` lists, oldest first.
 #[cfg(test)]
 coven::read!(
-    writer ListedSetups,
+    ListedSetups,
     r#"
     SELECT setup.operation
     FROM coven_operations AS setup

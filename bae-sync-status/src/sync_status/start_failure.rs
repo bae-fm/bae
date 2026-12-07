@@ -5,9 +5,8 @@
 use super::fragments::StartFailure;
 use super::*;
 use bae_diagnostics::{UiError, UiErrorCategory, UiErrorClass};
-use bae_store::WriteContext;
-use bae_store::WriteStatements;
 use coven::{DropboxAccess, OAuthAccess, StorageFailure};
+use rusqlite::types::Value;
 
 /// Why a failed start could not be recorded.
 #[derive(Debug, thiserror::Error)]
@@ -42,18 +41,24 @@ struct FailureColumns {
     limit_bytes: Option<i64>,
 }
 
+/// The host table that holds the failed start, and its one row's key.
+const TABLE: &str = "sync_start_failure";
+const SINGLETON: Value = Value::Integer(1);
+
 impl FailureColumns {
-    /// Keep these columns with `detail` as the failed start that stands.
-    fn keep(&self, sql: &WriteContext<'_>, detail: &str) -> rusqlite::Result<()> {
-        sql.run(&KeepStartFailureParams {
-            category: self.category,
-            storage_failure: self.storage_failure,
-            required_access: self.required_access,
-            size_bytes: self.size_bytes,
-            limit_bytes: self.limit_bytes,
-            detail,
-        })?;
-        Ok(())
+    /// The row of these columns with `detail`, in the table's column order.
+    fn row(&self, detail: String) -> Vec<Value> {
+        let text = |value: Option<&'static str>| value.map_or(Value::Null, |v| v.to_owned().into());
+        let integer = |value: Option<i64>| value.map_or(Value::Null, Value::Integer);
+        vec![
+            SINGLETON,
+            self.category.to_owned().into(),
+            text(self.storage_failure),
+            text(self.required_access),
+            integer(self.size_bytes),
+            integer(self.limit_bytes),
+            detail.into(),
+        ]
     }
 
     fn plain(category: &'static str) -> Self {
@@ -226,8 +231,8 @@ fn access_name(access: OAuthAccess) -> &'static str {
     }
 }
 
-/// A stored value that names no class: the table's CHECKs keep this from
-/// happening, so it is a damaged row.
+/// A stored value that names no class: bae puts only the rows
+/// `FailureColumns` builds, so it is a bug.
 fn unnamed(column: &str, value: &str) -> DbError {
     DbError::unreadable(format!("sync_start_failure.{column}"), value)
 }
@@ -319,28 +324,6 @@ impl StartFailure {
     }
 }
 
-coven::write!(
-    KeepStartFailure(
-        category: &'static str,
-        storage_failure: Option<&'static str>,
-        required_access: Option<&'static str>,
-        size_bytes: Option<i64>,
-        limit_bytes: Option<i64>,
-        detail: &'p str,
-    ),
-    r#"
-    INSERT INTO sync_start_failure (
-        singleton, category, storage_failure, required_access, size_bytes, limit_bytes, detail)
-    VALUES (1, :category, :storage_failure, :required_access, :size_bytes, :limit_bytes, :detail)
-    ON CONFLICT (singleton) DO UPDATE SET
-        category = excluded.category, storage_failure = excluded.storage_failure,
-        required_access = excluded.required_access, size_bytes = excluded.size_bytes,
-        limit_bytes = excluded.limit_bytes, detail = excluded.detail
-"#
-);
-
-coven::write!(DeleteStartFailure, r#"DELETE FROM sync_start_failure"#);
-
 impl SyncStatus {
     /// Record why starting sync failed.
     pub async fn record_sync_start_failure(
@@ -348,24 +331,19 @@ impl SyncStatus {
         failure: UiError,
     ) -> Result<(), StartFailureRecordError> {
         let UiError::Diagnostic { category, detail } = failure;
-        let columns = FailureColumns::of(&category)?;
+        let row = FailureColumns::of(&category)?.row(detail);
         self.store
-            .call(move |sql| {
-                columns.keep(sql, &detail)?;
-                Ok(())
+            .change_host_tables(move |rows| {
+                rows.put(TABLE, row);
             })
             .await?;
         Ok(())
     }
 
-    /// Record that no failed start stands any more.
+    /// Record that no failed start stands any more, as an attempt to start
+    /// sync begins.
     pub async fn clear_sync_start_failure(&self) -> Result<(), DbError> {
-        self.store
-            .call(|sql| {
-                sql.run(&DeleteStartFailureParams {})?;
-                Ok(())
-            })
-            .await
+        self.store.change_host_tables(|rows| rows.delete(TABLE, &[SINGLETON])).await
     }
 }
 

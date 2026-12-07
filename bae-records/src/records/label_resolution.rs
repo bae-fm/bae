@@ -178,7 +178,7 @@ impl LabelColumns {
 // The labels that the labels holding the Discogs id `catalog_id`, or whose
 // id is `identity`, show as, in id order.
 coven::read!(
-    writer LabelsHoldingDiscogsId(catalog_id: String, identity: Option<String>),
+    LabelsHoldingDiscogsId(catalog_id: String, identity: Option<String>),
     r#"
     SELECT held.*
     FROM @crate::records::label_resolution::LabelColumns AS held
@@ -194,7 +194,7 @@ coven::read!(
 // The labels that the labels holding the MusicBrainz id `catalog_id`, or
 // whose id is `identity`, show as, in id order.
 coven::read!(
-    writer LabelsHoldingMusicBrainzId(catalog_id: String, identity: Option<String>),
+    LabelsHoldingMusicBrainzId(catalog_id: String, identity: Option<String>),
     r#"
     SELECT held.*
     FROM @crate::records::label_resolution::LabelColumns AS held
@@ -210,7 +210,7 @@ coven::read!(
 // The label `label`, which a test reads.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer OneLabel(label: String),
+    OneLabel(label: String),
     r#"
     SELECT held.*
     FROM @crate::records::label_resolution::LabelColumns AS held
@@ -221,7 +221,7 @@ coven::read!(
 // The name and id of each label the release `release` names, as each shows,
 // in the release's order.
 coven::read!(
-    writer LabelsNamedBy(release: String),
+    LabelsNamedBy(release: String),
     r#"
     SELECT shown.name, shown.id
     FROM release_labels AS named
@@ -234,7 +234,7 @@ coven::read!(
 
 // The labels no merge absorbed whose name key is `key`, in id order.
 coven::read!(
-    writer UnmergedLabelsKeyed(key: String),
+    UnmergedLabelsKeyed(key: String),
     r#"
     SELECT held.*
     FROM @crate::records::label_resolution::LabelColumns AS held
@@ -551,22 +551,16 @@ fn name_instead(rows: &mut [(Option<String>, Option<&str>)], from: &str, to: &st
 
 // The id of each label, with its Discogs id.
 #[cfg(test)]
-coven::read!(
-    writer LabelIds,
-    "SELECT label.id, label.discogs_label_id FROM labels AS label"
-);
+coven::read!(LabelIds, "SELECT label.id, label.discogs_label_id FROM labels AS label");
 
 // The label each release label row places, if any.
 #[cfg(test)]
-coven::read!(
-    writer PlacedLabels,
-    "SELECT placed.id, placed.label_id FROM release_labels AS placed"
-);
+coven::read!(PlacedLabels, "SELECT placed.id, placed.label_id FROM release_labels AS placed");
 
 // The label the release `:release`'s label row names.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer LabelOfRelease(release: String),
+    LabelOfRelease(release: String),
     r#"
     SELECT placed.label_id FROM release_labels AS placed
     WHERE placed.release_id = :release
@@ -577,7 +571,7 @@ coven::read!(
 // with its number, in list order.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer PlacedLabelsOfRelease(release: String),
+    PlacedLabelsOfRelease(release: String),
     r#"
     SELECT placed.label_id, placed.catalog_number FROM release_labels AS placed
     WHERE placed.release_id = :release ORDER BY placed.position
@@ -586,7 +580,7 @@ coven::read!(
 
 // How many labels the library holds.
 #[cfg(test)]
-coven::read!(writer LabelCount { labels: i64 }, "SELECT COUNT(*) AS labels FROM labels AS label");
+coven::read!(LabelCount { labels: i64 }, "SELECT COUNT(*) AS labels FROM labels AS label");
 
 #[cfg(test)]
 #[path = "label_resolution_tests.rs"]

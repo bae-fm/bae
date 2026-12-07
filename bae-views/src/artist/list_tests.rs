@@ -2,23 +2,15 @@
 //! statement for each term a sort can lead with.
 
 use super::*;
-use bae_store::test_fixtures::query_plan::{plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::PlanOf;
 
 /// Each window statement, the index leading with its first term, and that
 /// term's column.
 const ARTIST_WINDOWS: [(PlanOf, &str, &str); 4] = [
-    (plan_steps::<ArtistWindowByNameParams>, "idx_artist_listing_name", "name_sort_key"),
-    (
-        plan_steps::<ArtistWindowByNameDescendingParams>,
-        "idx_artist_listing_name_back",
-        "sort_name_back",
-    ),
-    (plan_steps::<ArtistWindowByAlbumsParams>, "idx_artist_listing_albums", "album_count"),
-    (
-        plan_steps::<ArtistWindowByAlbumsDescendingParams>,
-        "idx_artist_listing_albums_back",
-        "sort_albums_back",
-    ),
+    (ArtistWindowByName::SQL, "idx_artist_listing_name", "name_sort_key"),
+    (ArtistWindowByNameDescending::SQL, "idx_artist_listing_name_back", "sort_name_back"),
+    (ArtistWindowByAlbums::SQL, "idx_artist_listing_albums", "album_count"),
+    (ArtistWindowByAlbumsDescending::SQL, "idx_artist_listing_albums_back", "sort_albums_back"),
 ];
 
 #[tokio::test]
@@ -29,10 +21,10 @@ async fn every_artist_window_seeks_the_index_leading_with_its_first_term() {
 #[tokio::test]
 async fn every_artist_window_from_the_top_reads_the_index_leading_with_its_first_term() {
     crate::tests::assert_tops_read_their_first_term(&[
-        (plan_steps::<ArtistTopByNameParams>, "idx_artist_listing_name"),
-        (plan_steps::<ArtistTopByNameDescendingParams>, "idx_artist_listing_name_back"),
-        (plan_steps::<ArtistTopByAlbumsParams>, "idx_artist_listing_albums"),
-        (plan_steps::<ArtistTopByAlbumsDescendingParams>, "idx_artist_listing_albums_back"),
+        (ArtistTopByName::SQL, "idx_artist_listing_name"),
+        (ArtistTopByNameDescending::SQL, "idx_artist_listing_name_back"),
+        (ArtistTopByAlbums::SQL, "idx_artist_listing_albums"),
+        (ArtistTopByAlbumsDescending::SQL, "idx_artist_listing_albums_back"),
     ])
     .await;
 }

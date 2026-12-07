@@ -36,7 +36,7 @@ coven::fragment!(
 // Each watched folder's status, in the order the folders are listed (their
 // `position`, by its index).
 coven::read!(
-    writer FolderScanStatuses,
+    FolderScanStatuses,
     r#"
     SELECT shown.*
     FROM @crate::tables::folder_scans::progress::WatchedScanStatus AS shown
@@ -50,7 +50,7 @@ coven::read!(
 // raised alerts `raised` names, a JSON array of each one's folder path in hex,
 // kind and detail. One row with no alert when none is owed.
 coven::read!(
-    writer FolderScanAlerts(raised: String) { has_problem: bool, scanning: bool },
+    FolderScanAlerts(raised: String) { has_problem: bool, scanning: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM folder_scan_status AS folder
                    WHERE folder.status IN ('failed', 'unwatched')) AS has_problem,
@@ -256,7 +256,7 @@ fn hold_root_scan_on(
 // What the folder scan coordinator holds of each root's scan.
 #[cfg(test)]
 coven::read!(
-    writer HeldRootScanRows {
+    HeldRootScanRows {
         watched_folder_path: Vec<u8>,
         state: String,
         error: Option<String>,
@@ -301,7 +301,7 @@ fn held_root_scans_of(rows: Vec<HeldRootScanRowsRow>) -> Result<HeldRootScans, D
 // root. `volume` is never NULL on a root, so a NULL one is a folder with
 // none.
 coven::read!(
-    writer StoredFolderScans,
+    StoredFolderScans,
     r#"
     SELECT watched.*, roots.status, roots.detail, roots.unwatched_directory,
         roots.unwatched_cause, roots.volume
@@ -369,7 +369,7 @@ pub(super) fn stored_outcome(
 // with how many folders its scan's current generation has stored, which the
 // query counts through the index on `scan_candidate`.
 coven::read!(
-    writer ScanningFolders { watched_folder_path: Vec<u8>, found: i64 },
+    ScanningFolders { watched_folder_path: Vec<u8>, found: i64 },
     r#"
     SELECT folder.watched_folder_path,
            (SELECT COUNT(*) FROM scan_candidate AS candidate

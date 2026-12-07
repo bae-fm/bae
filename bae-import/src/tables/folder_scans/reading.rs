@@ -11,7 +11,7 @@ use std::path::Component;
 // The scanned entries at or below a folder that a reread of it did not stamp
 // with its generation.
 coven::read!(
-    writer FolderOtherGenerationEntries(
+    FolderOtherGenerationEntries(
         root: Vec<u8>,
         generation: i64,
         folder: Vec<u8>,

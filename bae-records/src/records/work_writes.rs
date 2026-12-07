@@ -227,7 +227,7 @@ pub fn insert_track_person_role_row(
 // credit, in list order.
 #[cfg(test)]
 coven::read!(
-    writer WorkCreditRoles,
+    WorkCreditRoles,
     r#"
     SELECT credit.role, credit.role_words, credit.qualifiers
     FROM work_people AS credit ORDER BY credit.position
@@ -236,4 +236,7 @@ coven::read!(
 
 // The roles the writing roles view names.
 #[cfg(test)]
-coven::read!(writer WritingRoles { role: String }, "SELECT writing.role FROM writing_credit_roles AS writing");
+coven::read!(
+    WritingRoles { role: String },
+    "SELECT writing.role FROM writing_credit_roles AS writing"
+);

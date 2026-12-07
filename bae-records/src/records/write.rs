@@ -439,7 +439,7 @@ pub fn insert_release_medium_row(
 // The position and id of each of the release `release`'s mediums, in order.
 #[cfg(desktop)]
 coven::read!(
-    writer MediumsHeldBy(release: String) { position: u16 },
+    MediumsHeldBy(release: String) { position: u16 },
     r#"
     SELECT medium.position, medium.id
     FROM release_mediums AS medium

@@ -45,13 +45,13 @@ impl MembershipCredit {
 
 // The members of the band `band`.
 coven::read!(
-    writer MemberIdsOfBand(band: String) { member_id: String },
+    MemberIdsOfBand(band: String) { member_id: String },
     "SELECT membership.member_id FROM person_members AS membership WHERE membership.band_id = :band"
 );
 
 // The bands the artist `member` is a member of.
 coven::read!(
-    writer BandIdsOfMember(member: String) { band_id: String },
+    BandIdsOfMember(member: String) { band_id: String },
     "SELECT membership.band_id FROM person_members AS membership WHERE membership.member_id = :member"
 );
 
@@ -217,7 +217,7 @@ pub(super) fn store_memberships_on(
 #[cfg(test)]
 // The entries of the memberships of `artist`: with `as_band`, its members.
 coven::read!(
-    writer EntriesOf(artist: String, as_band: bool) { name: String },
+    EntriesOf(artist: String, as_band: bool) { name: String },
     r#"
     SELECT entry.*, named.name
     FROM @crate::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
@@ -228,7 +228,7 @@ coven::read!(
 
 // How many artists the library holds, which a test counts.
 #[cfg(test)]
-coven::read!(writer PeopleCount { people: i64 }, "SELECT COUNT(*) AS people FROM people AS person");
+coven::read!(PeopleCount { people: i64 }, "SELECT COUNT(*) AS people FROM people AS person");
 
 #[cfg(test)]
 #[path = "person_members_tests.rs"]

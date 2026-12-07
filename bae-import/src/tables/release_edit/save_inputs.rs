@@ -32,7 +32,7 @@ coven::fragment!(
 // What a save of a form of the release `release` starts from. No row for a
 // release the library does not hold.
 coven::read!(
-    writer SaveInputs(release: String, unedited: String, relinked: bool, records: String, edits: String),
+    SaveInputs(release: String, unedited: String, relinked: bool, records: String, edits: String),
     r#"
     SELECT shown.*, save.*, decided.*, kept.*
     FROM @bae_records::records::release_edit_rows::EditorRelease(

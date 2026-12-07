@@ -75,7 +75,7 @@ coven::fragment!(
 // The run each key shows, with the cards it published: one row for each
 // pressing row of its cards.
 coven::read!(
-    writer RuntimeOf(key: crate::CandidateKey),
+    RuntimeOf(key: crate::CandidateKey),
     r#"
     SELECT runtime.*, cards.*
     FROM @crate::tables::import_state::run_rows::RuntimeRows(
@@ -90,7 +90,7 @@ coven::read!(
 
 #[cfg(test)]
 coven::read!(
-    writer EveryRuntime,
+    EveryRuntime,
     r#"
     WITH keys AS (
         SELECT standing.candidate_key AS candidate_key FROM import_candidate_standing AS standing
@@ -110,7 +110,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer RunSignals(key: crate::CandidateKey, run: i64),
+    RunSignals(key: crate::CandidateKey, run: i64),
     r#"
     WITH owners AS (
         SELECT NULL AS content_hash, run.identify_run AS identify_run
@@ -268,7 +268,7 @@ pub(crate) fn store_release_run_on(
 }
 
 coven::read!(
-    writer StandingNamesRun(candidate_key: CandidateKey, run: i64) { named: bool },
+    StandingNamesRun(candidate_key: CandidateKey, run: i64) { named: bool },
     r#"
     SELECT EXISTS (
         SELECT 1

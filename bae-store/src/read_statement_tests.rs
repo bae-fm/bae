@@ -1,8 +1,7 @@
 use crate::{statement_optional, statement_row, DbError, Schema, SchemaPart};
 use bae_util::test_channels::HANG_GUARD;
 use coven::{Read, Returning, Statement};
-use sqlive_reads::{CompiledStatement, Writer};
-use std::sync::LazyLock;
+use std::sync::OnceLock;
 
 static LIBRARY: &[&[SchemaPart]] = &[&[crate::NOTES_TABLE]];
 
@@ -14,18 +13,14 @@ fn footprint_of(sql: &str) -> Vec<u8> {
     probe.compiled_footprint(sql).unwrap().expect("sqlive analyzes the read").encode()
 }
 
-/// `Read` for a statement written here. Its footprint is built as the tests
-/// run, so `compiled` ships it and the constant stays empty.
+/// `Read` for a statement written here, whose footprint is built the first
+/// time a test runs it.
 macro_rules! read_with_built_footprint {
     ($statement:ident) => {
         impl Read for $statement {
-            type Handle = Writer;
-            const FOOTPRINT: &'static [u8] = &[];
-
-            fn compiled() -> CompiledStatement<Writer> {
-                static FOOTPRINT: LazyLock<Vec<u8>> =
-                    LazyLock::new(|| footprint_of($statement::SQL));
-                CompiledStatement::new(Self::SQL, &FOOTPRINT)
+            fn footprint(&self) -> &'static [u8] {
+                static FOOTPRINT: OnceLock<Vec<u8>> = OnceLock::new();
+                FOOTPRINT.get_or_init(|| footprint_of(self.sql()))
             }
         }
     };
@@ -49,7 +44,9 @@ impl From<&Topic> for Bodies {
 }
 
 impl Statement for Bodies {
-    const SQL: &'static str = "SELECT n.body FROM notes AS n WHERE n.topic = :topic ORDER BY n.id";
+    fn sql(&self) -> &'static str {
+        "SELECT n.body FROM notes AS n WHERE n.topic = :topic ORDER BY n.id"
+    }
 
     fn params(&self) -> Vec<(&'static str, &dyn rusqlite::ToSql)> {
         vec![(":topic", &self.topic)]
@@ -78,7 +75,9 @@ impl From<&Topic> for Count {
 }
 
 impl Statement for Count {
-    const SQL: &'static str = "SELECT COUNT(*) AS notes FROM notes AS n WHERE n.topic = :topic";
+    fn sql(&self) -> &'static str {
+        "SELECT COUNT(*) AS notes FROM notes AS n WHERE n.topic = :topic"
+    }
 
     fn params(&self) -> Vec<(&'static str, &dyn rusqlite::ToSql)> {
         vec![(":topic", &self.topic)]
@@ -106,7 +105,9 @@ impl From<&Topic> for Failing {
 }
 
 impl Statement for Failing {
-    const SQL: &'static str = "SELECT 1 AS body";
+    fn sql(&self) -> &'static str {
+        "SELECT 1 AS body"
+    }
 
     fn params(&self) -> Vec<(&'static str, &dyn rusqlite::ToSql)> {
         Vec::new()

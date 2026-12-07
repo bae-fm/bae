@@ -145,7 +145,7 @@ impl Store {
     /// Every row of the generated statement `statement`, read once.
     pub async fn read_rows<Q>(&self, statement: Q) -> Result<Vec<Q::Row>, DbError>
     where
-        Q: coven::Read<Handle = sqlive_reads::Writer> + Send + 'static,
+        Q: coven::Read + Send + 'static,
         Q::Row: Send + 'static,
     {
         self.read(move |sql| Ok(statement_rows(&sql, &statement)?)).await
@@ -154,7 +154,7 @@ impl Store {
     /// The one row of the generated statement `statement`, read once.
     pub async fn read_row<Q>(&self, statement: Q) -> Result<Q::Row, DbError>
     where
-        Q: coven::Read<Handle = sqlive_reads::Writer> + Send + 'static,
+        Q: coven::Read + Send + 'static,
         Q::Row: Send + 'static,
     {
         self.read(move |sql| statement_row(&sql, &statement)).await
@@ -200,6 +200,19 @@ impl Store {
         self.write(f).await
     }
 
+    /// Change the rows of the schema's host tables with `edit`, all at once:
+    /// a read takes every change or none, and each live query that read a row
+    /// it changes runs again. Nothing is written to the library's file.
+    pub async fn change_host_tables<R>(
+        &self,
+        edit: impl FnOnce(&mut coven::HostTableRows<'_, '_>) -> R + Send + 'static,
+    ) -> Result<R, DbError>
+    where
+        R: Send + 'static,
+    {
+        Ok(self.reported(self.inner.handle.change_host_tables(edit).await)?)
+    }
+
     /// Run a bulk write: SQL that changes device-local tables alone, run
     /// without coven's pre-update hook, so SQLite empties a table in one step
     /// and fills one at its own speed. After it commits, every live query
@@ -224,7 +237,7 @@ impl Store {
     /// query; any other number of rows is an error.
     pub fn subscribe_row<Q>(&self, statement: Q) -> coven::LiveQuery<Q::Row, DbError>
     where
-        Q: coven::Read<Handle = sqlive_reads::Writer> + Send + Sync + 'static,
+        Q: coven::Read + Send + Sync + 'static,
         Q::Row: Clone + PartialEq + Send + 'static,
     {
         self.subscribe(statement).process(exactly_one::<Q, _>)
@@ -234,7 +247,7 @@ impl Store {
     /// that returns at most one, as a live query; a second row is an error.
     pub fn subscribe_optional<Q>(&self, statement: Q) -> coven::LiveQuery<Option<Q::Row>, DbError>
     where
-        Q: coven::Read<Handle = sqlive_reads::Writer> + Send + Sync + 'static,
+        Q: coven::Read + Send + Sync + 'static,
         Q::Row: Clone + PartialEq + Send + 'static,
     {
         self.subscribe(statement).process(at_most_one::<Q, _>)

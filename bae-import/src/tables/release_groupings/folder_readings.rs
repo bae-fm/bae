@@ -28,7 +28,7 @@ coven::write!(
 
 // The grouping anchored at the folder `anchor`.
 coven::read!(
-    writer AnchoredGrouping(anchor: Vec<u8>) { key: CandidateKey },
+    AnchoredGrouping(anchor: Vec<u8>) { key: CandidateKey },
     r#"
     SELECT grouping.key
     FROM release_grouping AS grouping
@@ -39,7 +39,7 @@ coven::read!(
 // Whether two releases or more are read from the folder `folder` under the
 // watched folder `root`, or from folders below it.
 coven::read!(
-    writer FolderReadingCombinable(root: Vec<u8>, folder: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
+    FolderReadingCombinable(root: Vec<u8>, folder: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
         combinable: bool
     },
     r#"
@@ -56,7 +56,7 @@ coven::read!(
 // Whether the release read from the folder `folder` under the watched folder
 // `root` is a grouping's.
 coven::read!(
-    writer FolderReadingSeparable(root: Vec<u8>, folder: Vec<u8>) { separable: bool },
+    FolderReadingSeparable(root: Vec<u8>, folder: Vec<u8>) { separable: bool },
     r#"
     SELECT EXISTS (
         SELECT 1
@@ -70,7 +70,7 @@ coven::read!(
 // The releases read from the folder `folder` under the watched folder `root`,
 // or from folders below it.
 coven::read!(
-    writer ScannedReleasesAtOrBelow(root: Vec<u8>, folder: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
+    ScannedReleasesAtOrBelow(root: Vec<u8>, folder: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
         path: CandidateKey
     },
     r#"

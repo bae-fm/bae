@@ -75,7 +75,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer CreditCandidatesOfCredits(credits: String),
+    CreditCandidatesOfCredits(credits: String),
     r#"
     SELECT candidate.*
     FROM @crate::records::credit_candidates::CreditCandidates(credits: (

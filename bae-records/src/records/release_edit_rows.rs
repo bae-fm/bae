@@ -50,7 +50,7 @@ coven::fragment!(
 
 // One release as its editor opens on it.
 coven::read!(
-    writer OneEditorRelease(release: String, unedited: String),
+    OneEditorRelease(release: String, unedited: String),
     r#"
     SELECT shown.*
     FROM @crate::records::release_edit_rows::EditorRelease(
@@ -403,7 +403,7 @@ impl ReleaseSaveRows {
 // The audio of one release's tracks.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer OneReleaseAudio(release: String),
+    OneReleaseAudio(release: String),
     r#"
     SELECT audio.*
     FROM @crate::records::release_edit_rows::ReleaseAudio(release: :release) AS audio

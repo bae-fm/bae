@@ -106,7 +106,7 @@ pub struct RecordsChange {
 // Whether the library holds the album `album`.
 #[cfg(desktop)]
 coven::read!(
-    writer AlbumHeld(album: String) { held: bool },
+    AlbumHeld(album: String) { held: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM albums AS album WHERE album.id = :album) AS held
 "#
@@ -116,7 +116,7 @@ coven::read!(
 // name it names, if any.
 #[cfg(any(desktop, test, feature = "test-utils"))]
 coven::read!(
-    writer AlbumCreditRows(album: String) { position: u32 },
+    AlbumCreditRows(album: String) { position: u32 },
     r#"
     SELECT credit.person_id, credit.position, credit.join_phrase,
            credit_name.name_key, credit_name.name
@@ -247,7 +247,7 @@ pub fn album_records_name_on(
 // the JSON array `records` ([`records_json`]), leaving out the releases of the
 // JSON array `excluding`.
 coven::read!(
-    writer AlbumRecordsNameOfJson(records: String, excluding: String),
+    AlbumRecordsNameOfJson(records: String, excluding: String),
     r#"
     SELECT named.*
     FROM @crate::records::fragments::AlbumRecordsName(
@@ -263,7 +263,7 @@ coven::read!(
 // of the JSON array `checks`, each a `[release_id, catalog, group_id]`, in
 // its order.
 coven::read!(
-    writer LibraryStatusOfJson(checks: String),
+    LibraryStatusOfJson(checks: String),
     r#"
     SELECT status.*
     FROM @crate::records::fragments::LibraryStatusRows(checks: (
@@ -301,7 +301,7 @@ pub fn records_target_album_on(
 // the JSON array `records` ([`records_json`]).
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer RecordsTargetAlbumOfJson(release: String, records: String),
+    RecordsTargetAlbumOfJson(release: String, records: String),
     r#"
     SELECT filed.*
     FROM @crate::records::fragments::FiledByRecords(
@@ -402,7 +402,7 @@ pub(super) struct StoredAlbumMatch {
 
 // The id of each release record.
 #[cfg(test)]
-coven::read!(writer ReleaseRecordIds, "SELECT record.id FROM release_records AS record");
+coven::read!(ReleaseRecordIds, "SELECT record.id FROM release_records AS record");
 
 #[cfg(test)]
 #[path = "release_records_tests.rs"]

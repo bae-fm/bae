@@ -89,7 +89,7 @@ fn require_import_commit_guard(
 }
 
 coven::read!(
-    writer AlbumHeld(album_id: String) { held: bool },
+    AlbumHeld(album_id: String) { held: bool },
     r#"
     SELECT EXISTS (
         SELECT 1
@@ -238,7 +238,7 @@ pub(crate) struct CommittingCandidate {
 }
 
 coven::read!(
-    writer CandidateRevisions(content_hash: String),
+    CandidateRevisions(content_hash: String),
     r#"
     SELECT state.edit_revision, state.metadata_revision
     FROM import_candidate_state AS state

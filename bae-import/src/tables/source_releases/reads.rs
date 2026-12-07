@@ -1,7 +1,7 @@
 //! The statements that read stored catalog releases.
 
 coven::read!(
-    writer ReleasesWithKeptAlbums(releases: String) { at: Option<i64> },
+    ReleasesWithKeptAlbums(releases: String) { at: Option<i64> },
     r#"
     SELECT wanted.key AS at, release.*, kept.*
     FROM json_each(:releases) AS wanted

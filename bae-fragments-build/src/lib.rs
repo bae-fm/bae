@@ -212,10 +212,10 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
-/// The setup the compiler runs: coven's, then the migration's SQL with the
-/// functions and collations it names.
+/// The setup the compiler runs: coven's with the migration's host tables,
+/// then the migration's SQL with the functions and collations it names.
 fn setup_of(migration: &Migration) -> Setup {
-    let mut setup = coven_schema::compiler_setup();
+    let mut setup = coven_setup(migration);
     setup.sql.extend(migration.sql.iter().cloned());
     setup.functions.extend(migration.functions.iter().map(|function| Function {
         name: function.name.clone(),
@@ -224,6 +224,13 @@ fn setup_of(migration: &Migration) -> Setup {
     }));
     setup.collations.extend(migration.collations.iter().cloned());
     setup
+}
+
+/// coven's share of the setup the compiler runs: coven's objects and the
+/// migration's host tables, which every store makes beside them.
+pub(crate) fn coven_setup(migration: &Migration) -> Setup {
+    let host_tables: Vec<&str> = migration.host_tables.iter().map(String::as_str).collect();
+    coven_schema::compiler_setup(&host_tables)
 }
 
 /// Each call of the crate that reads a table of a domain whose homes don't hold

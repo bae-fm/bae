@@ -118,7 +118,7 @@ coven::fragment!(
 
 // One track's audio; no row for a track the library does not hold.
 coven::read!(
-    writer OneTrackAudio(track: String),
+    OneTrackAudio(track: String),
     r#"
     SELECT audio.*
     FROM @crate::records::track_audio::TrackAudio AS audio
@@ -128,7 +128,7 @@ coven::read!(
 
 // One track's tags; no row for a track the library does not hold.
 coven::read!(
-    writer OneTrackTags(track: String),
+    OneTrackTags(track: String),
     r#"
     SELECT tags.*
     FROM @crate::records::track_audio::TrackTags(
@@ -149,7 +149,7 @@ coven::read!(
 // One track's audio and tags, then the audio and tags of the track after it
 // on its release; no row for a track the library does not hold.
 coven::read!(
-    writer TrackAndNextForSave(track: String),
+    TrackAndNextForSave(track: String),
     r#"
     SELECT audio.*, tags.*
     FROM @crate::records::track_audio::TrackAudio AS audio
@@ -180,7 +180,7 @@ coven::read!(
 
 // The audio and tags of every track of one release, in playing order.
 coven::read!(
-    writer ReleaseForSave(release: String),
+    ReleaseForSave(release: String),
     r#"
     SELECT audio.*, tags.*
     FROM @crate::records::track_audio::TrackAudio AS audio

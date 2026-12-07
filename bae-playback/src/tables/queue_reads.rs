@@ -160,7 +160,7 @@ coven::fragment!(
 
 // The first row of the session's up-next list: the track that plays next.
 coven::read!(
-    writer QueueFront(limit: i64),
+    QueueFront(limit: i64),
     r#"
     SELECT front.*
     FROM @crate::tables::queue_reads::SessionUpNext(limit: :limit) AS front
@@ -170,7 +170,7 @@ coven::read!(
 // The context lane's track after the playing one, while the lane reads in its
 // own order and Up Next is empty; no row otherwise.
 coven::read!(
-    writer NextInOrder,
+    NextInOrder,
     r#"
     SELECT later.track_id
     FROM playback_queue AS queue
@@ -185,7 +185,7 @@ coven::read!(
 // The queue's status as its screens show it: one row, with the head's shuffle
 // and what the context lane plays from, the flags, and how the queue repeats.
 coven::read!(
-    writer CurrentQueueStatus,
+    CurrentQueueStatus,
     r#"
     SELECT head.*, flags.*, queued.*
     FROM @crate::tables::queue_reads::QueueHead AS head
@@ -196,7 +196,7 @@ coven::read!(
 
 // Up Next as its screens show it: a row for each entry, in order.
 coven::read!(
-    writer UpNextItems,
+    UpNextItems,
     r#"
     SELECT item.*
     FROM @crate::tables::queue_reads::QueueItems(
@@ -208,7 +208,7 @@ coven::read!(
 
 // The session's up-next list, each row with its track.
 coven::read!(
-    writer SessionUpNextItems(limit: i64),
+    SessionUpNextItems(limit: i64),
     r#"
     SELECT item.*
     FROM @crate::tables::queue_reads::QueueItems(
@@ -244,7 +244,7 @@ coven::fragment!(
 
 // The tracks of Up Next from `anchor` to `target` in the order it plays them.
 coven::read!(
-    writer UpNextTrackRange(anchor: String, target: String),
+    UpNextTrackRange(anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -255,7 +255,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that Up Next holds, in the order it plays them.
 coven::read!(
-    writer UpNextPickedTracks(picked: String) { track_id: String },
+    UpNextPickedTracks(picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -266,7 +266,7 @@ coven::read!(
 
 // The tracks after the playing one from `anchor` to `target` in the queue's order.
 coven::read!(
-    writer UpcomingTrackRange(anchor: String, target: String),
+    UpcomingTrackRange(anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -277,7 +277,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that come after the playing one, in the queue's order.
 coven::read!(
-    writer UpcomingPickedTracks(picked: String) { track_id: String },
+    UpcomingPickedTracks(picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

@@ -25,7 +25,7 @@ coven::fragment!(
 
 // Every artist the artist list shows, in name order, ties going by id.
 coven::read!(
-    writer EveryServedArtist,
+    EveryServedArtist,
     r#"
     SELECT served.*
     FROM artist_listing AS listing
@@ -40,7 +40,7 @@ coven::read!(
 // only artists whose credits show an album, and every album holds a release
 // (§2.1), so no row means the list doesn't show the artist.
 coven::read!(
-    writer ServedArtistReleases(artist: String),
+    ServedArtistReleases(artist: String),
     r#"
     SELECT served.*, release.*
     FROM @crate::served::ServedArtist AS served
@@ -61,7 +61,7 @@ coven::read!(
 // Ties go by when each release was added, then by id. The statement reads
 // what a release shows only for the releases of the page.
 coven::read!(
-    writer ServedAlbumList(order: String, low: i64, high: i64, offset: i64, limit: i64),
+    ServedAlbumList(order: String, low: i64, high: i64, offset: i64, limit: i64),
     r#"
     SELECT release.*
     FROM (SELECT held.served_release_id
@@ -157,14 +157,14 @@ coven::fragment!(
 // places are those any kind lists, and the row of each place holds each
 // kind's row at that place, none for a kind that lists fewer.
 coven::read!(
-    writer ServedSearch(
+    ServedSearch(
         pattern: Option<String>,
         artist_offset: i64,
         artist_limit: i64,
         album_offset: i64,
         album_limit: i64,
         song_offset: i64,
-        song_limit: i64
+        song_limit: i64,
     ),
     r#"
     SELECT artist.*, album.*, song.*

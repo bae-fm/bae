@@ -122,7 +122,7 @@ impl ScanItemWrite {
 }
 
 coven::read!(
-    writer RootGeneration(watched_folder_path: Vec<u8>),
+    RootGeneration(watched_folder_path: Vec<u8>),
     r#"
     SELECT root.generation
     FROM folder_scan_roots AS root
@@ -210,7 +210,7 @@ fn generation_column(generation: u64) -> Result<i64, DbError> {
 }
 
 coven::read!(
-    writer ScanDirectories(watched_folder_path: Vec<u8>),
+    ScanDirectories(watched_folder_path: Vec<u8>),
     r#"
     SELECT recorded.path, recorded.modified_at
     FROM folder_scan_directory AS recorded

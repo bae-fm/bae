@@ -28,7 +28,7 @@ coven::fragment!(
 // credits and the release's credit and work lists; no row for a release the
 // library does not hold.
 coven::read!(
-    writer ViewedReleaseDetails(release: String),
+    ViewedReleaseDetails(release: String),
     r#"
     SELECT pressing.*, album.*, detailed.*, sections.*
     FROM @bae_records::records::release_detail::ReleasePressing AS pressing
@@ -48,7 +48,7 @@ coven::read!(
 // The credit and work lists of the track `track`; no row for a track the
 // library does not hold.
 coven::read!(
-    writer ViewedTrackCredits(track: String),
+    ViewedTrackCredits(track: String),
     r#"
     SELECT sections.*
     FROM @bae_records::records::work_fragments::TrackSections(

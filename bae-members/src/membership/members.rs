@@ -24,7 +24,7 @@ impl Membership {
 
 // The name of this device's own registration.
 coven::read!(
-    writer ThisDeviceName,
+    ThisDeviceName,
     r#"
     SELECT own.name
     FROM coven_devices AS own

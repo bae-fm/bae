@@ -19,7 +19,7 @@ use bae_store::statement_optional;
 use bae_util::content_type::ContentType;
 
 coven::read!(
-    writer TagSnapshotAt(key: crate::CandidateKey),
+    TagSnapshotAt(key: crate::CandidateKey),
     r#"
     SELECT tags.*
     FROM @crate::tables::folder_scans::fragments::TagSnapshot(
@@ -28,7 +28,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer EntryTagSnapshotAt(key: crate::CandidateKey),
+    EntryTagSnapshotAt(key: crate::CandidateKey),
     r#"
     SELECT entry.*, tags.*
     FROM @crate::tables::release_groupings::fragments::EnteredCandidate(key: :key) AS entry
@@ -130,7 +130,7 @@ coven::write!(
 
 // The audio files the candidate at `candidate_path` holds, in play order.
 coven::read!(
-    writer CandidateAudioFiles(watched_folder_path: Vec<u8>, candidate_path: CandidateKey),
+    CandidateAudioFiles(watched_folder_path: Vec<u8>, candidate_path: CandidateKey),
     r#"
     SELECT file.relative_path, file.size
     FROM scan_candidate_file AS file
@@ -489,7 +489,7 @@ impl StoredSnapshot {
 }
 
 coven::read!(
-    writer StoredEmbeddedPicture(candidate_path: CandidateKey, hash: String),
+    StoredEmbeddedPicture(candidate_path: CandidateKey, hash: String),
     r#"
     SELECT picture.content_type, picture.data
     FROM scan_candidate_embedded_picture AS picture
@@ -516,7 +516,7 @@ pub(crate) fn stored_embedded_picture(
 }
 
 coven::read!(
-    writer StoredPictureHeld(content_hash: String, hash: String) { held: bool },
+    StoredPictureHeld(content_hash: String, hash: String) { held: bool },
     r#"
     SELECT EXISTS (
         SELECT 1

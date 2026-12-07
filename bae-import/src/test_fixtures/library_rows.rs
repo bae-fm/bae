@@ -5,7 +5,7 @@
 // order.
 #[cfg(test)]
 coven::read!(
-    writer EveryReleaseRecord { record: String },
+    EveryReleaseRecord { record: String },
     r#"
     SELECT json_extract(held.value, '$.catalog') || ' ' || json_extract(held.value, '$.key')
         AS record
@@ -19,7 +19,7 @@ coven::read!(
 // coordinates, as this device holds them.
 #[cfg(test)]
 coven::read!(
-    writer ReleaseFilesStored { hash: Option<String> },
+    ReleaseFilesStored { hash: Option<String> },
     r#"
     SELECT file.file_id, file.stored_file, hex(stored.hash) AS hash, stored.coordinates
     FROM @bae_records::records::spread_fragments::ReleaseFileRow AS file
@@ -30,7 +30,7 @@ coven::read!(
 // The names of the composers of the work `:work`, joined in credit order.
 #[cfg(test)]
 coven::read!(
-    writer WorkComposers(work: String) { composers: Option<String> },
+    WorkComposers(work: String) { composers: Option<String> },
     r#"
     SELECT work.composers
     FROM @bae_records::records::browse_fragments::WorkSummary AS work
@@ -41,7 +41,7 @@ coven::read!(
 // The tracks that perform the work `:work`, in id order.
 #[cfg(test)]
 coven::read!(
-    writer TracksPerforming(work: String),
+    TracksPerforming(work: String),
     r#"
     SELECT link.track_id
     FROM @bae_records::records::browse_fragments::TrackWorkLink AS link
@@ -53,7 +53,7 @@ coven::read!(
 // How many release role credits have the id `:role`.
 #[cfg(test)]
 coven::read!(
-    writer ReleaseRoleCount(role: String) { held: i64 },
+    ReleaseRoleCount(role: String) { held: i64 },
     r#"
     SELECT COUNT(*) AS held
     FROM @bae_records::records::browse_fragments::ReleaseRoleCredit AS role
@@ -64,7 +64,7 @@ coven::read!(
 // How many track role credits have the id `:role`.
 #[cfg(test)]
 coven::read!(
-    writer TrackRoleCount(role: String) { held: i64 },
+    TrackRoleCount(role: String) { held: i64 },
     r#"
     SELECT COUNT(*) AS held
     FROM @bae_records::records::browse_fragments::TrackRoleCredit AS role
@@ -76,7 +76,7 @@ coven::read!(
 // library holds.
 #[cfg(test)]
 coven::read!(
-    writer LibraryCounts {
+    LibraryCounts {
         albums: i64,
         releases: i64,
         release_files: i64,

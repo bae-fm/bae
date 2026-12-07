@@ -106,7 +106,7 @@ impl AlbumRatingsShown {
 // [`AlbumRatingsShown`]'s row, whose plan a test reads.
 #[cfg(test)]
 coven::read!(
-    writer AlbumRatingsRead(album: String),
+    AlbumRatingsRead(album: String),
     r#"
     SELECT ratings.*
     FROM @crate::profiles::fragments::AlbumRatingsShown(album: :album) AS ratings

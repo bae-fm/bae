@@ -124,7 +124,7 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
 // among all of its release's mediums, so the fragment places every track of
 // the named tracks' releases.
 coven::read!(
-    writer NamedTrackPlaces(tracks: String),
+    NamedTrackPlaces(tracks: String),
     r#"
     SELECT place.*
     FROM json_each(:tracks) AS wanted
@@ -192,7 +192,7 @@ fn side_of_columns(kind: &str, ordinal: i64) -> Result<TrackSide, String> {
 // Where each place the JSON array `places` gives sits, in their order, on the
 // mediums the JSON array `mediums` gives, which no table holds.
 coven::read!(
-    writer GivenSidePlaces(mediums: String, places: String) { side_kind: String, side_ordinal: i64 },
+    GivenSidePlaces(mediums: String, places: String) { side_kind: String, side_ordinal: i64 },
     r#"
     WITH placed AS (
         SELECT place.*

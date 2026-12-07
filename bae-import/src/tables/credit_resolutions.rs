@@ -19,7 +19,7 @@ use bae_store::{statement_rows, WriteStatements};
 pub mod row_fragments;
 
 coven::read!(
-    writer DueCredit { held: bool },
+    DueCredit { held: bool },
     r#"
     SELECT DISTINCT due.name_key, due.musicbrainz_artist_id, due.discogs_artist_id,
            (EXISTS (SELECT 1
@@ -37,7 +37,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ChangedCreditAnswer(credits: String),
+    ChangedCreditAnswer(credits: String),
     r#"
     SELECT fresh.*
     FROM @bae_records::records::credit_rule::CreditAnswers(credits: (
@@ -78,7 +78,7 @@ coven::write!(
 );
 
 coven::read!(
-    writer CreditAnswerId(name_key: Option<String>, musicbrainz: Option<String>, discogs: Option<String>),
+    CreditAnswerId(name_key: Option<String>, musicbrainz: Option<String>, discogs: Option<String>),
     r#"
     SELECT r.id
     FROM import_credit_resolution AS r
@@ -172,7 +172,7 @@ pub(crate) fn answer_due_credits(sql: &bae_store::CommitContext<'_>) -> Result<(
 // ids, under the first of its names.
 #[cfg(test)]
 coven::read!(
-    writer HeldCreditNames { name: String },
+    HeldCreditNames { name: String },
     r#"
     SELECT MIN(held.name) AS name, held.musicbrainz_artist_id, held.discogs_artist_id
     FROM @crate::tables::import_state::row_fragments::DraftCreditRows AS held
@@ -184,7 +184,7 @@ coven::read!(
 // Every stored answer, with its artist as JSON.
 #[cfg(test)]
 coven::read!(
-    writer EveryCreditAnswer { artist: Option<String> },
+    EveryCreditAnswer { artist: Option<String> },
     r#"
     SELECT answer.name_key, answer.musicbrainz_artist_id, answer.discogs_artist_id,
            answer.artist
@@ -195,7 +195,7 @@ coven::read!(
 // How many credits wait for an answer.
 #[cfg(test)]
 coven::read!(
-    writer DueCreditCount { waiting: i64 },
+    DueCreditCount { waiting: i64 },
     r#"SELECT COUNT(*) AS waiting FROM import_credit_resolution_due AS due"#
 );
 

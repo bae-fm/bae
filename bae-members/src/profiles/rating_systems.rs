@@ -138,7 +138,7 @@ coven::fragment!(
 // The library's rating systems, and whether the member using this device may
 // change them.
 coven::read!(
-    writer RatingSystemsToChange,
+    RatingSystemsToChange,
     r#"
     SELECT library.*, viewer.*
     FROM @crate::profiles::rating_systems::LibraryRatingSystems AS library

@@ -6,7 +6,7 @@
 use super::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
-use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 
@@ -138,13 +138,11 @@ async fn a_search_counts_its_albums_live() {
 #[tokio::test]
 async fn a_search_reads_its_albums_in_order_from_the_title_index() {
     let (db, _tmp) = crate::tests::library().await;
-    let reads: [(&str, &str, PlanOf); 2] = [
-        ("page", SearchAlbums::SQL, plan_steps::<SearchAlbumsParams>),
-        ("count", SearchAlbumCount::SQL, plan_steps::<SearchAlbumCountParams>),
-    ];
-    for (what, statement, plan_of) in reads {
+    let reads: [(&str, PlanOf); 2] =
+        [("page", SearchAlbums::SQL), ("count", SearchAlbumCount::SQL)];
+    for (what, statement) in reads {
         assert!(!statement.contains("bae_name_key"), "{what}: {statement}");
-        let steps = unbound_plan_steps(&db, plan_of).await;
+        let steps = unbound_plan_steps(&db, statement).await;
         if what != "count" {
             assert!(
                 steps.iter().any(|step| step

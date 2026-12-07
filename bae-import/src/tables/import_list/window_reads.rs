@@ -9,7 +9,7 @@
 
 // The window of the list newest first.
 coven::read!(
-    writer NewestFirstWindow(
+    NewestFirstWindow(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,
@@ -138,7 +138,7 @@ coven::read!(
 
 // The window of the list oldest first.
 coven::read!(
-    writer OldestFirstWindow(
+    OldestFirstWindow(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,
@@ -267,7 +267,7 @@ coven::read!(
 
 // The window of the list by folder, A to Z.
 coven::read!(
-    writer PathAscendingWindow(
+    PathAscendingWindow(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,
@@ -360,7 +360,7 @@ coven::read!(
 
 // The window of the list by folder, Z to A.
 coven::read!(
-    writer PathDescendingWindow(
+    PathDescendingWindow(
         tab: String,
         filter: Option<String>,
         filter_text: Option<String>,

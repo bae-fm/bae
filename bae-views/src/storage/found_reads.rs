@@ -6,7 +6,7 @@
 // first key on, in the sort's order, each with its key and its row. The
 // subquery picks the window's releases, so only their rows are read.
 coven::read!(
-    writer FoundWindow(
+    FoundWindow(
         sort: String,
         search: Option<String>,
         stored: Option<i64>,
@@ -49,7 +49,7 @@ coven::read!(
 
 // [`FoundWindow`] from the list's top.
 coven::read!(
-    writer FoundTop(
+    FoundTop(
         sort: String,
         search: Option<String>,
         stored: Option<i64>,
@@ -84,7 +84,7 @@ coven::read!(
 
 // How many releases of the list a search narrows come before the row at a key.
 coven::read!(
-    writer FoundBefore(
+    FoundBefore(
         sort: String,
         search: Option<String>,
         stored: Option<i64>,
@@ -113,7 +113,7 @@ coven::read!(
 // it ends before it; no row for an empty list, since SQLite reads its offset
 // of -1 as 0.
 coven::read!(
-    writer FoundKeyAt(sort: String, search: Option<String>, stored: Option<i64>, position: i64) {
+    FoundKeyAt(sort: String, search: Option<String>, stored: Option<i64>, position: i64) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -143,7 +143,7 @@ coven::read!(
 // How many releases a search finds under a filter or none, and their files'
 // total size.
 coven::read!(
-    writer FoundTotals(search: Option<String>, stored: Option<i64>) { found: u64, total_size: u64 },
+    FoundTotals(search: Option<String>, stored: Option<i64>) { found: u64, total_size: u64 },
     r#"
     SELECT COUNT(*) AS found, COALESCE(SUM(entry.total_size), 0) AS total_size
     FROM release_listing AS entry

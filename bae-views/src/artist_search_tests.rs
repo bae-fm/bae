@@ -3,15 +3,15 @@
 //! finds reruns them.
 
 use super::{
-    ArtistSearchBeforeParams, ArtistSearchCountParams, ArtistSearchKeyAtParams,
-    ArtistSearchRequest, ArtistSearchWindowParams,
+    ArtistSearchBefore, ArtistSearchCount, ArtistSearchKeyAt, ArtistSearchRequest,
+    ArtistSearchWindow,
 };
 use crate::LibrarySearchQuery;
 use crate::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::write_person_image;
 use bae_records::test_fixtures::{credit, test_records};
-use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 
@@ -278,10 +278,10 @@ async fn the_picker_folds_case_past_ascii() {
 async fn artist_search_reads_scan_no_artists() {
     let (db, _tmp) = seeded().await;
     let reads: [PlanOf; 4] = [
-        plan_steps::<ArtistSearchWindowParams>,
-        plan_steps::<ArtistSearchBeforeParams>,
-        plan_steps::<ArtistSearchKeyAtParams>,
-        plan_steps::<ArtistSearchCountParams>,
+        ArtistSearchWindow::SQL,
+        ArtistSearchBefore::SQL,
+        ArtistSearchKeyAt::SQL,
+        ArtistSearchCount::SQL,
     ];
     for plan_of in reads {
         let steps = unbound_plan_steps(&db, plan_of).await;

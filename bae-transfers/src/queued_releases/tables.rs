@@ -271,7 +271,7 @@ pub struct ReleasesQueued {
 
 // The kind of the download queue's entry for `release`.
 coven::read!(
-    writer QueuedDownloadKind(release: String),
+    QueuedDownloadKind(release: String),
     r#"
     SELECT queued.kind
     FROM download_queue AS queued
@@ -282,7 +282,7 @@ coven::read!(
 // The releases of the JSON array `releases` the library no longer holds, in
 // the array's order.
 coven::read!(
-    writer MissingReleases(releases: String) { release_id: String },
+    MissingReleases(releases: String) { release_id: String },
     r#"
     SELECT requested.value AS release_id
     FROM json_each(:releases) AS requested
@@ -295,7 +295,7 @@ coven::read!(
 
 // Whether the queue `queue` is paused.
 coven::read!(
-    writer QueuePaused(queue: String) { paused: bool },
+    QueuePaused(queue: String) { paused: bool },
     r#"
     SELECT queues.paused
     FROM release_queues AS queues
@@ -512,7 +512,7 @@ pub mod bulk {
 // The download queue's releases, in the order queued.
 #[cfg(test)]
 coven::read!(
-    writer DownloadQueueOrder,
+    DownloadQueueOrder,
     r#"
     SELECT queued.release_id
     FROM download_queue AS queued
@@ -523,7 +523,7 @@ coven::read!(
 // The download batch's rows, each a release and its kind, in kind order.
 #[cfg(test)]
 coven::read!(
-    writer DownloadBatchRows,
+    DownloadBatchRows,
     r#"
     SELECT batch.kind, batch.release_id
     FROM download_batch AS batch

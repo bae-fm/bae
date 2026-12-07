@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::tables::tests::*;
-use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan, PlanOf};
+use bae_store::test_fixtures::query_plan::{query_plan_steps, unbound_plan, PlanOf};
 /// Play `RELEASE_A` from `start`, returning the entry playing.
 async fn play(db: &Store, start: ReleaseStart) -> crate::QueueEntry {
     match PlaybackQueueTables::new(db.clone())
@@ -353,18 +353,18 @@ async fn the_queue_reads_are_planned_on_the_indexes() {
     use super::queue_upcoming::*;
     let (db, _tmp, _tracks) = release_db(3).await;
     let ordered: [PlanOf; 5] = [
-        plan_steps::<WindowTopOrderedParams>,
-        plan_steps::<WindowFromOrderedParams>,
-        plan_steps::<CountOrderedParams>,
-        plan_steps::<CountBeforeOrderedParams>,
-        plan_steps::<LastPlaceOfFirstOrderedParams>,
+        WindowTopOrdered::SQL,
+        WindowFromOrdered::SQL,
+        CountOrdered::SQL,
+        CountBeforeOrdered::SQL,
+        LastPlaceOfFirstOrdered::SQL,
     ];
     let shuffled: [PlanOf; 5] = [
-        plan_steps::<WindowTopShuffledParams>,
-        plan_steps::<WindowFromShuffledParams>,
-        plan_steps::<CountShuffledParams>,
-        plan_steps::<CountBeforeShuffledParams>,
-        plan_steps::<LastPlaceOfFirstShuffledParams>,
+        WindowTopShuffled::SQL,
+        WindowFromShuffled::SQL,
+        CountShuffled::SQL,
+        CountBeforeShuffled::SQL,
+        LastPlaceOfFirstShuffled::SQL,
     ];
     for (column, index, reads) in [("ordered", 1, ordered), ("shuffled", 2, shuffled)] {
         for (at, read) in reads.into_iter().enumerate() {
@@ -380,12 +380,19 @@ async fn the_queue_reads_are_planned_on_the_indexes() {
             }
         }
     }
-    let by_tracks: [(PlanOf, &str); 2] = [
-        (plan_steps::<ContextRowsOfTrackParams>, "playback_context_track"),
-        (plan_steps::<ManualRowsOfTrackParams>, "playback_manual_track"),
+    let track = || "a track".to_owned();
+    let by_tracks = [
+        (
+            query_plan_steps(&db, ContextRowsOfTrackParams { track: track() }).await,
+            "playback_context_track",
+        ),
+        (
+            query_plan_steps(&db, ManualRowsOfTrackParams { track: track() }).await,
+            "playback_manual_track",
+        ),
     ];
-    for (by_track, index) in by_tracks {
-        let by_track = plan(&db, by_track).await;
+    for (steps, index) in by_tracks {
+        let by_track = steps.into_iter().map(|step| step.detail).collect::<Vec<_>>().join(" | ");
         assert!(by_track.contains(&format!("USING COVERING INDEX {index}")), "{by_track}");
     }
 }
@@ -397,7 +404,7 @@ async fn the_queue_reads_are_planned_on_the_indexes() {
 #[tokio::test]
 async fn the_session_up_next_list_is_planned_on_the_indexes() {
     let (db, _tmp, _tracks) = release_db(3).await;
-    let rows = plan(&db, plan_steps::<super::queue_reads::SessionUpNextItemsParams>).await;
+    let rows = plan(&db, super::queue_reads::SessionUpNextItems::SQL).await;
     for walk in [
         "SCAN manual USING INDEX sqlite_autoindex_playback_manual_1",
         "SEARCH lane USING INDEX sqlite_autoindex_playback_context_1 (ordered>?)",
@@ -415,10 +422,10 @@ async fn the_session_up_next_list_is_planned_on_the_indexes() {
 async fn the_track_displays_are_planned_on_the_tracks_key() {
     let (db, _tmp, _tracks) = release_db(3).await;
     let reads: [PlanOf; 4] = [
-        plan_steps::<super::track_display::OneTrackDisplayParams>,
-        plan_steps::<super::now::PlayingNowParams>,
-        plan_steps::<super::queue_reads::UpNextItemsParams>,
-        plan_steps::<super::queue_reads::SessionUpNextItemsParams>,
+        super::track_display::OneTrackDisplay::SQL,
+        super::now::PlayingNow::SQL,
+        super::queue_reads::UpNextItems::SQL,
+        super::queue_reads::SessionUpNextItems::SQL,
     ];
     for read in reads {
         let plan = plan(&db, read).await;

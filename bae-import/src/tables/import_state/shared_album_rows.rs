@@ -13,7 +13,7 @@ use bae_identify::{AlbumLink, SharedAlbum};
 // catalog order. No row unless the offered rows are at least two pressings on
 // one card, and each catalog that files them files them under one album.
 coven::read!(
-    writer SharedAlbumOf(content_hash: String) {
+    SharedAlbumOf(content_hash: String) {
         part: String,
         catalog: Option<String>,
         key: Option<String>

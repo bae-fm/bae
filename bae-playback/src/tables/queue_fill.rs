@@ -239,7 +239,7 @@ coven::write!(
 
 // The release that holds the track `track`.
 coven::read!(
-    writer ReleaseOfTrack(track: String),
+    ReleaseOfTrack(track: String),
     r#"
     SELECT track.release_id
     FROM @bae_records::records::spread_fragments::TrackRow AS track
@@ -249,7 +249,7 @@ coven::read!(
 
 // Whether the release `release` holds any track.
 coven::read!(
-    writer ReleaseHasTracks(release: String) { has_tracks: bool },
+    ReleaseHasTracks(release: String) { has_tracks: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::TrackRow AS track
                    WHERE track.release_id = :release) AS has_tracks
@@ -258,7 +258,7 @@ coven::read!(
 
 // Whether the release `release` holds the track `track`.
 coven::read!(
-    writer TrackOnRelease(track: String, release: String) { on_release: bool },
+    TrackOnRelease(track: String, release: String) { on_release: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::TrackRow AS track
                    WHERE track.track_id = :track AND track.release_id = :release)
@@ -269,7 +269,7 @@ coven::read!(
 // The releases of the JSON array `releases` that hold a track, in the array's
 // order.
 coven::read!(
-    writer PlayableReleases(releases: String) { release_id: String },
+    PlayableReleases(releases: String) { release_id: String },
     r#"
     SELECT given.value AS release_id
     FROM json_each(:releases) AS given
@@ -283,7 +283,7 @@ coven::read!(
 // The releases of the JSON array `releases` that hold no track, in the array's
 // order.
 coven::read!(
-    writer TracklessReleases(releases: String) { release_id: String },
+    TracklessReleases(releases: String) { release_id: String },
     r#"
     SELECT given.value AS release_id
     FROM json_each(:releases) AS given
@@ -297,7 +297,7 @@ coven::read!(
 // The tracks of the JSON array `tracks` the library lacks, in the array's
 // order.
 coven::read!(
-    writer MissingTracks(tracks: String) { track_id: String },
+    MissingTracks(tracks: String) { track_id: String },
     r#"
     SELECT given.value AS track_id
     FROM json_each(:tracks) AS given
@@ -310,7 +310,7 @@ coven::read!(
 
 // Whether the library holds the track `track`.
 coven::read!(
-    writer TrackHeld(track: String) { held: bool },
+    TrackHeld(track: String) { held: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::TrackRow AS track
                    WHERE track.track_id = :track) AS held
@@ -319,7 +319,7 @@ coven::read!(
 
 // Whether the library holds any track of the JSON array `tracks`.
 coven::read!(
-    writer AnyTrackHeld(tracks: String) { held: bool },
+    AnyTrackHeld(tracks: String) { held: bool },
     r#"
     SELECT EXISTS (SELECT 1
                    FROM @bae_records::records::track_list::GivenTracks(tracks: :tracks) AS listed)
@@ -330,7 +330,7 @@ coven::read!(
 // How many of the JSON array `tracks`' ids up to the index `index` the
 // library holds.
 coven::read!(
-    writer HeldThrough(tracks: String, index: i64) { held: i64 },
+    HeldThrough(tracks: String, index: i64) { held: i64 },
     r#"
     SELECT count(*) AS held
     FROM json_each(:tracks) AS given
@@ -342,7 +342,7 @@ coven::read!(
 
 // Whether the library holds any track.
 coven::read!(
-    writer LibraryHasTracks { has_tracks: bool },
+    LibraryHasTracks { has_tracks: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM @bae_records::records::spread_fragments::TrackRow AS track)
                AS has_tracks
@@ -351,7 +351,7 @@ coven::read!(
 
 // The place in the lane's own order of the row a shuffled lane plays first.
 coven::read!(
-    writer FirstShuffledOrdered,
+    FirstShuffledOrdered,
     r#"
     SELECT lane.ordered
     FROM playback_context AS lane
@@ -361,7 +361,7 @@ coven::read!(
 
 // The place in the lane's own order of the track `track`'s row.
 coven::read!(
-    writer OrderedOfTrack(track: String),
+    OrderedOfTrack(track: String),
     r#"
     SELECT lane.ordered
     FROM playback_context AS lane

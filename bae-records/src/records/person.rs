@@ -5,7 +5,7 @@ use super::*;
 // library holds no such track.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ShownCreditsOfTrack(track: String),
+    ShownCreditsOfTrack(track: String),
     r#"
     SELECT @crate::records::credit_fragments::TrackCredits(parent: track) AS shown
     FROM tracks AS track
@@ -16,7 +16,7 @@ coven::read!(
 // The artist `artist`'s row; no row when the library holds no such artist.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer OnePerson(artist: String),
+    OnePerson(artist: String),
     r#"
     SELECT artist.*
     FROM @crate::records::browse_fragments::PersonRecord AS artist
@@ -85,4 +85,4 @@ impl Records {
 
 // The id of each artist.
 #[cfg(test)]
-coven::read!(writer PersonIds, "SELECT artist.id FROM people AS artist");
+coven::read!(PersonIds, "SELECT artist.id FROM people AS artist");

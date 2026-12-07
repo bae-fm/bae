@@ -236,11 +236,15 @@ impl LibraryManager {
     /// Dropping the call, as leaving a setup's screen does, cancels the
     /// setup: coven runs a dropped setup to its end, with nobody waiting
     /// for it. A setup past its point of no return finishes anyway.
+    ///
+    /// A setup starts sync inside coven, so the failed start before it ends
+    /// as the setup begins.
     async fn heard_setup<T>(
         &self,
         setup: impl std::future::Future<Output = Result<T, coven::StorageSetupError>>,
     ) -> Result<T, LibraryError> {
         self.sync_status.acknowledge_storage_setups().await?;
+        self.sync_status.clear_sync_start_failure().await?;
         let mut dropped = CancelSetupOnDrop { store: &self.store, returned: false };
         let result = setup.await;
         dropped.returned = true;
@@ -265,8 +269,10 @@ impl LibraryManager {
     /// Start coven's sync loop with the store keys this session unlocked. Its
     /// first pass connects, and a pass that can't reach storage backs off and
     /// retries like any other; starting fails only when the session lacks a
-    /// store key or custody can't be read.
+    /// store key or custody can't be read. The failed start before it ends as
+    /// it begins, so no running sync shows beside it.
     pub async fn attach_and_start_sync(&self) -> Result<(), LibraryError> {
+        self.sync_status.clear_sync_start_failure().await?;
         self.store.start_sync().await?;
         Ok(())
     }
@@ -348,7 +354,8 @@ impl LibraryManager {
     /// separates them: it is true only while a loop is running.
     ///
     /// A start that fails becomes this retry's recorded sync-status error, so
-    /// the status line shows why the retry didn't take; it is cleared the moment a retry is under way. A library
+    /// the status line shows why the retry didn't take; the start clears the
+    /// one before it as it begins. A library
     /// with no storage set up has nothing to start: coven's start does
     /// nothing and its retry answers that sync is stopped. A setup past its
     /// point of no return commits its provider only once sync's connection
@@ -361,7 +368,6 @@ impl LibraryManager {
                 return Err(error);
             }
         }
-        self.sync_status.clear_sync_start_failure().await?;
         drop(self.retry_now().await?);
         Ok(())
     }
@@ -398,7 +404,7 @@ impl Drop for CancelSetupOnDrop<'_> {
 // The outcome of each storage setup coven lists.
 #[cfg(test)]
 coven::read!(
-    writer StorageSetupOutcomes { outcome: Option<coven::StorageSetupOutcome> },
+    StorageSetupOutcomes { outcome: Option<coven::StorageSetupOutcome> },
     r#"
     SELECT operation.outcome
     FROM coven_operations AS operation

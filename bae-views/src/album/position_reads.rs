@@ -4,7 +4,7 @@
 
 // The rows before a key in the flat grid sorted first by title ascending.
 coven::read!(
-    writer FlatBeforeTitle(
+    FlatBeforeTitle(
         first: String,
         second: String,
         third: String,
@@ -34,7 +34,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by title descending.
 coven::read!(
-    writer FlatBeforeTitleBack(
+    FlatBeforeTitleBack(
         first: String,
         second: String,
         third: String,
@@ -64,7 +64,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by artist ascending.
 coven::read!(
-    writer FlatBeforeArtist(
+    FlatBeforeArtist(
         first: String,
         second: String,
         third: String,
@@ -94,7 +94,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by artist descending.
 coven::read!(
-    writer FlatBeforeArtistBack(
+    FlatBeforeArtistBack(
         first: String,
         second: String,
         third: String,
@@ -124,7 +124,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by year ascending.
 coven::read!(
-    writer FlatBeforeYear(
+    FlatBeforeYear(
         first: String,
         second: String,
         third: String,
@@ -154,7 +154,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by year descending.
 coven::read!(
-    writer FlatBeforeYearBack(
+    FlatBeforeYearBack(
         first: String,
         second: String,
         third: String,
@@ -184,7 +184,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by date added, oldest first.
 coven::read!(
-    writer FlatBeforeAdded(
+    FlatBeforeAdded(
         first: String,
         second: String,
         third: String,
@@ -214,7 +214,7 @@ coven::read!(
 
 // The rows before a key in the flat grid sorted first by date added, newest first.
 coven::read!(
-    writer FlatBeforeAddedBack(
+    FlatBeforeAddedBack(
         first: String,
         second: String,
         third: String,
@@ -244,7 +244,7 @@ coven::read!(
 
 // The rows before a key in the grid grouped by artist sorted first by the artists ascending.
 coven::read!(
-    writer GroupedBeforeArtist(
+    GroupedBeforeArtist(
         first: String,
         second: String,
         third: String,
@@ -274,7 +274,7 @@ coven::read!(
 
 // The rows before a key in the grid grouped by artist sorted first by the artists descending.
 coven::read!(
-    writer GroupedBeforeArtistBack(
+    GroupedBeforeArtistBack(
         first: String,
         second: String,
         third: String,

@@ -124,7 +124,7 @@ coven::write!(
 // into it earlier, each with the name of `from`, which their credits that link
 // none print.
 coven::read!(
-    writer PeopleShownAs(from: String) {
+    PeopleShownAs(from: String) {
         person_id: String,
         name: String,
         name_key: String,
@@ -300,14 +300,14 @@ pub(crate) fn merge_label_on(
 // by absorbed id.
 #[cfg(test)]
 coven::read!(
-    writer LabelMergeRows,
+    LabelMergeRows,
     "SELECT merge.id, merge.into_label_id FROM label_merges AS merge ORDER BY merge.id"
 );
 
 // Each merged artist and the survivor of its merges, by merged id.
 #[cfg(test)]
 coven::read!(
-    writer MergedPersonSurvivors { person_id: String, survivor_id: String },
+    MergedPersonSurvivors { person_id: String, survivor_id: String },
     r#"
     SELECT survivor.person_id, survivor.survivor_id
     FROM merged_person_survivors AS survivor ORDER BY survivor.person_id
@@ -317,7 +317,7 @@ coven::read!(
 // Each merged label and the survivor of its merges, by merged id.
 #[cfg(test)]
 coven::read!(
-    writer MergedLabelSurvivors { label_id: String, survivor_id: String },
+    MergedLabelSurvivors { label_id: String, survivor_id: String },
     r#"
     SELECT survivor.label_id, survivor.survivor_id
     FROM merged_label_survivors AS survivor ORDER BY survivor.label_id
@@ -327,7 +327,7 @@ coven::read!(
 // Each label and the label it shows as, by label id.
 #[cfg(test)]
 coven::read!(
-    writer LabelsShownAs,
+    LabelsShownAs,
     r#"
     SELECT shown.label_id, shown.shown_label_id
     FROM label_shown_as AS shown ORDER BY shown.label_id
@@ -337,14 +337,14 @@ coven::read!(
 // How many artist merge rows the library holds.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer PersonMergeCount { merges: i64 },
+    PersonMergeCount { merges: i64 },
     "SELECT COUNT(*) AS merges FROM person_merges AS merge"
 );
 
 // How many artists hold the Discogs id `:discogs`.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ArtistsHoldingDiscogsId(discogs: String) { holding: i64 },
+    ArtistsHoldingDiscogsId(discogs: String) { holding: i64 },
     r#"
     SELECT COUNT(*) AS holding FROM people AS artist
     WHERE artist.discogs_artist_id = :discogs

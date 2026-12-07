@@ -47,7 +47,7 @@ pub struct PlaylistEntries {
 // The playlist `playlist` as its page head shows it; no row when the library
 // holds no such playlist, or `playlist` names none.
 coven::read!(
-    writer PlaylistPageHead(playlist: Option<String>),
+    PlaylistPageHead(playlist: Option<String>),
     r#"
     SELECT playlist.*
     FROM @bae_members::profiles::playlist_fragments::ListedPlaylist AS playlist
@@ -58,7 +58,7 @@ coven::read!(
 // The entries of the playlist `playlist`, one row each in its order. The read reads no playlist row: a playlist the
 // library lacks has no entries.
 coven::read!(
-    writer PlaylistPageEntries(playlist: Option<String>),
+    PlaylistPageEntries(playlist: Option<String>),
     r#"
     SELECT paged.*
     FROM @bae_members::profiles::playlist_fragments::PagedEntries(playlist: :playlist) AS paged
@@ -70,7 +70,7 @@ coven::read!(
 // the sidebar's list. The read reads `name_sort`, so coven reruns it when the
 // device's language changes.
 coven::read!(
-    writer SidebarPlaylists,
+    SidebarPlaylists,
     r#"
     SELECT counted.*, playlist.*
     FROM @bae_members::profiles::playlist_fragments::PlaylistCount AS counted
@@ -83,7 +83,7 @@ coven::read!(
 // The person's own playlists, by name in the device's language, then id: where
 // Add to playlist can put a track.
 coven::read!(
-    writer PlaylistAddTargets,
+    PlaylistAddTargets,
     r#"
     SELECT counted.*, playlist.*
     FROM @bae_members::profiles::playlist_fragments::OwnPlaylistCount AS counted
@@ -96,7 +96,7 @@ coven::read!(
 
 // Whether the person can make a playlist.
 coven::read!(
-    writer CanCreatePlaylist,
+    CanCreatePlaylist,
     r#"
     SELECT viewer.*
     FROM @bae_members::profiles::playlist_fragments::OwnProfileExists AS viewer
@@ -115,7 +115,7 @@ coven::fragment!(
 
 // The tracks of the playlist `playlist` from `anchor` to `target` in the order its page lists them.
 coven::read!(
-    writer PlaylistTrackRange(playlist: Option<String>, anchor: String, target: String),
+    PlaylistTrackRange(playlist: Option<String>, anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -126,7 +126,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the playlist `playlist` lists, in its order.
 coven::read!(
-    writer PlaylistPickedTracks(playlist: Option<String>, picked: String) { track_id: String },
+    PlaylistPickedTracks(playlist: Option<String>, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(

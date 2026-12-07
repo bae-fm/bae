@@ -11,7 +11,7 @@ pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
 
 // The name coven gives the circle `circle`.
 coven::read!(
-    writer CircleName(circle: coven::CircleId),
+    CircleName(circle: coven::CircleId),
     "SELECT circle.name FROM coven_circles AS circle WHERE circle.circle = :circle"
 );
 

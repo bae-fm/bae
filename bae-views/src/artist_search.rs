@@ -63,7 +63,7 @@ coven::fragment!(
 // name the text matched, if it matched one.
 // The subquery picks the window's artists, so only their rows are read.
 coven::read!(
-    writer ArtistSearchWindow(
+    ArtistSearchWindow(
         text: String,
         pattern: String,
         excluding: Option<String>,
@@ -111,7 +111,7 @@ coven::read!(
 
 // [`ArtistSearchWindow`] from the top of what the text finds.
 coven::read!(
-    writer ArtistSearchTop(
+    ArtistSearchTop(
         text: String,
         pattern: String,
         excluding: Option<String>,
@@ -154,7 +154,7 @@ coven::read!(
 
 // How many of the artists the text finds come before the row at a key.
 coven::read!(
-    writer ArtistSearchBefore(
+    ArtistSearchBefore(
         text: String,
         pattern: String,
         excluding: Option<String>,
@@ -174,7 +174,7 @@ coven::read!(
 // one when it finds fewer; no row when it finds none, since SQLite reads its
 // offset of -1 as 0.
 coven::read!(
-    writer ArtistSearchKeyAt(
+    ArtistSearchKeyAt(
         text: String,
         pattern: String,
         excluding: Option<String>,
@@ -197,7 +197,7 @@ coven::read!(
 
 // How many artists the text finds.
 coven::read!(
-    writer ArtistSearchCount(text: String, pattern: String, excluding: Option<String>) {
+    ArtistSearchCount(text: String, pattern: String, excluding: Option<String>) {
         artists: u64
     },
     r#"

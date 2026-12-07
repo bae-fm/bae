@@ -115,7 +115,7 @@ pub(super) fn store_release_link(
 // The release link of the candidate `content_hash`; no row for one linked to
 // nothing.
 coven::read!(
-    writer LinkOfCandidate(content_hash: String),
+    LinkOfCandidate(content_hash: String),
     r#"
     SELECT link.*
     FROM @crate::tables::import_state::listed_fragments::ListedLink AS link

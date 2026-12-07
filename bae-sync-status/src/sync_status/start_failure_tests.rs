@@ -104,32 +104,3 @@ async fn a_class_no_start_fails_in_is_refused() {
         assert_eq!(read_back(&db).await, Some(failure(C::KeyringLocked)));
     }
 }
-
-/// The table's CHECKs keep each column to the reason that uses it, and the
-/// storage reason to one a start can fail with.
-#[tokio::test]
-async fn a_row_whose_columns_disagree_is_refused() {
-    let (db, _tmp) = temp_db(crate::test_fixtures::TEST_SCHEMA).await;
-    for (category, storage_failure, required_access, size_bytes, limit_bytes) in [
-        // A storage failure with no reason.
-        ("storage", None, None, None, None),
-        // A reason on a class that isn't storage.
-        ("keyring", Some("network"), None, None, None),
-        // An access failure naming no access.
-        ("storage", Some("access_not_granted"), None, None, None),
-        // An access on a reason that names none.
-        ("storage", Some("network"), Some("one_drive"), None, None),
-        // A size without its limit.
-        ("storage", Some("copy_too_large"), None, Some(10), None),
-        // A size on a class that isn't storage.
-        ("internal", None, None, Some(10), Some(5)),
-        // coven's storage bug as a storage reason: it is kept as internal.
-        ("storage", Some("bug"), None, None, None),
-    ] {
-        let columns =
-            FailureColumns { category, storage_failure, required_access, size_bytes, limit_bytes };
-        let described = format!("{columns:?}");
-        let inserted = db.call(move |sql| Ok(columns.keep(sql, "detail")?)).await;
-        assert!(inserted.is_err(), "{described} was kept");
-    }
-}

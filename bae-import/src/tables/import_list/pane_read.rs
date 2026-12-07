@@ -168,7 +168,7 @@ coven::fragment!(
 "#);
 
 coven::read!(
-    writer PaneHead(key: Option<crate::CandidateKey>),
+    PaneHead(key: Option<crate::CandidateKey>),
     r#"
     SELECT head.*
     FROM @crate::tables::import_list::pane_read::PaneHeadRows(
@@ -179,7 +179,7 @@ coven::read!(
 // The summary of the draft of the candidate at `key`; no row for a key the
 // list lists as no candidate, or one this device imported a release from.
 coven::read!(
-    writer PaneSummary(key: Option<crate::CandidateKey>),
+    PaneSummary(key: Option<crate::CandidateKey>),
     r#"
     SELECT summary.*
     FROM @crate::tables::import_list::pane_read::PaneSummaryRows(
@@ -190,7 +190,7 @@ coven::read!(
 // The draft's album artists, each with how it stands to the library; no row
 // when the draft names none, or for a candidate that holds no draft.
 coven::read!(
-    writer PaneAlbumArtists(key: Option<crate::CandidateKey>),
+    PaneAlbumArtists(key: Option<crate::CandidateKey>),
     r#"
     WITH drafting(candidate_key) AS (
         SELECT drafting.drafting_key
@@ -208,7 +208,7 @@ coven::read!(
 // player plays its stretch of audio; no row for a candidate that holds no
 // draft.
 coven::read!(
-    writer PaneTracks(key: Option<crate::CandidateKey>) {
+    PaneTracks(key: Option<crate::CandidateKey>) {
         track_sheet: Option<String>,
         track_artists: Option<String>,
         names_artist: bool,
@@ -246,7 +246,7 @@ coven::read!(
 // The files of the candidate's folder that no track of its draft plays from,
 // in the folder's order; no row for a candidate that holds no draft.
 coven::read!(
-    writer PaneUnplayedFiles(key: Option<crate::CandidateKey>),
+    PaneUnplayedFiles(key: Option<crate::CandidateKey>),
     r#"
     WITH drafting(candidate_key) AS (
         SELECT drafting.drafting_key
@@ -263,7 +263,7 @@ coven::read!(
 // candidate the list lists, whether it holds a draft or this device imported a
 // release from it.
 coven::read!(
-    writer PaneImages(key: Option<crate::CandidateKey>),
+    PaneImages(key: Option<crate::CandidateKey>),
     r#"
     WITH listed(candidate_key) AS (
         SELECT listed.listed_pane_key
@@ -281,7 +281,7 @@ coven::read!(
 // The library album an import of the candidate's draft files under; no row for
 // a candidate that holds no draft.
 coven::read!(
-    writer PaneFiledAlbum(key: Option<crate::CandidateKey>),
+    PaneFiledAlbum(key: Option<crate::CandidateKey>),
     r#"
     WITH drafting(candidate_key) AS (
         SELECT drafting.drafting_key
@@ -296,7 +296,7 @@ coven::read!(
 // The audio files no track of the candidate's draft reads, in the folder's
 // order; no row for a candidate that holds no draft.
 coven::read!(
-    writer PaneLeftOut(key: Option<crate::CandidateKey>) { left_out_count: i64 },
+    PaneLeftOut(key: Option<crate::CandidateKey>) { left_out_count: i64 },
     r#"
     WITH drafting(candidate_key) AS (
         SELECT drafting.drafting_key

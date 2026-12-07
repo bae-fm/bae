@@ -205,7 +205,7 @@ coven::fragment!(
 
 // The tracks the search `pattern` finds from `anchor` to `target` in the order its results list them.
 coven::read!(
-    writer FoundTrackRange(pattern: Option<String>, anchor: String, target: String),
+    FoundTrackRange(pattern: Option<String>, anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -216,7 +216,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the search `pattern` finds, in the order its results list them.
 coven::read!(
-    writer FoundPickedTracks(pattern: Option<String>, picked: String) { track_id: String },
+    FoundPickedTracks(pattern: Option<String>, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -263,7 +263,7 @@ coven::fragment!(
 // from 1 to `limit`, and 1 for a `limit` of 0. `found`: whether any kind has a
 // match, through the conditions that list each kind.
 coven::read!(
-    writer LibrarySearch(pattern: Option<String>, places: String, limit: i64) { found: bool },
+    LibrarySearch(pattern: Option<String>, places: String, limit: i64) { found: bool },
     r#"
     SELECT (EXISTS (SELECT 1
                     FROM @bae_records::records::fragments::AlbumRow AS held
@@ -302,7 +302,7 @@ coven::read!(
 // track it finds in title order, and failing that, the first track of the
 // first album it finds, in title order, whose primary release has one.
 coven::read!(
-    writer TopPlayable(pattern: Option<String>) {
+    TopPlayable(pattern: Option<String>) {
         release_id: String,
         track_id: String
     },

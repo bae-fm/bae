@@ -8,7 +8,7 @@ use bae_util::timestamp::StoredTimestamp as _;
 
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 coven::read!(
-    writer StoredFailure(content_hash: String),
+    StoredFailure(content_hash: String),
     r#"
     SELECT failure.error, failure.failed_at
     FROM import_candidate_failure AS failure
@@ -17,7 +17,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer CandidateEditRevision(content_hash: String),
+    CandidateEditRevision(content_hash: String),
     r#"
     SELECT state.edit_revision
     FROM import_candidate_state AS state

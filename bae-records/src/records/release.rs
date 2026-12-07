@@ -592,7 +592,7 @@ pub fn edited_release_of(head: EditedHead) -> Result<EditedRelease, DbError> {
 // How many rows the connection's writes have changed since it opened, the
 // triggers' writes included.
 #[cfg(any(test, feature = "test-utils"))]
-coven::read!(writer TotalChanges { changes: i64 }, "SELECT total_changes() AS changes");
+coven::read!(TotalChanges { changes: i64 }, "SELECT total_changes() AS changes");
 
 // A release row of the album `:album_id`, first in its album.
 #[cfg(test)]

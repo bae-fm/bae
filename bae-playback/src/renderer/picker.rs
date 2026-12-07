@@ -50,7 +50,7 @@ impl FromSql for RendererKind {
 // receiver discovery found, by name in the device's language, then id. No rows
 // when it lists nothing.
 coven::read!(
-    writer PickerList {
+    PickerList {
         id: Option<String>,
         name: Option<String>,
         kind: Option<RendererKind>,
@@ -84,7 +84,7 @@ coven::read!(
 // Whether the picker lists nothing: no receiver playback is cast to and none
 // discovery found. The apps show a spinner while it does.
 coven::read!(
-    writer PickerListsNothing { lists_nothing: bool },
+    PickerListsNothing { lists_nothing: bool },
     r#"
     SELECT NOT EXISTS (SELECT 1 FROM @crate::tables::now::Casting AS casting)
            AND NOT EXISTS (SELECT 1 FROM cast_receiver) AS lists_nothing

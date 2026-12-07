@@ -8,7 +8,7 @@ use crate::cover_art::{CoverChoice, CoverRefusal, PreparedCover};
 use crate::CoverSelection;
 
 coven::read!(
-    writer CoverFile(content_hash: String, file_id: String) { supported: bool },
+    CoverFile(content_hash: String, file_id: String) { supported: bool },
     r#"
     SELECT file.role, bae_supported_cover(file.relative_path) AS supported
     FROM scan_candidate AS candidate

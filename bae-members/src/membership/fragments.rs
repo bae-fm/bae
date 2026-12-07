@@ -53,7 +53,7 @@ coven::fragment!(
 
 // The members who remain in the library, in member-id order.
 coven::read!(
-    writer CurrentMembers,
+    CurrentMembers,
     r#"
     SELECT member.*
     FROM @crate::membership::fragments::Member AS member

@@ -10,7 +10,7 @@ use super::*;
 // id breaking a tie), and the coven file of its cover's browse copy; no row
 // for a release the library does not hold.
 coven::read!(
-    writer OneReleaseWithFiles(release: String) {
+    OneReleaseWithFiles(release: String) {
         files: String,
         cover_file: Option<coven::FileId>,
     },
@@ -33,7 +33,7 @@ coven::read!(
 // The file `file` of the release `release`; no row when the release has no
 // such file.
 coven::read!(
-    writer FileOfRelease(release: String, file: String),
+    FileOfRelease(release: String, file: String),
     r#"
     SELECT listed.*
     FROM @crate::records::file_fragments::FileDocuments(
@@ -45,7 +45,7 @@ coven::read!(
 
 // The release file `file`, of whichever release holds it.
 coven::read!(
-    writer ReleaseFileById(file: String),
+    ReleaseFileById(file: String),
     r#"
     SELECT record.*
     FROM @crate::records::file_fragments::ReleaseFileRecord AS record

@@ -7,7 +7,7 @@ use super::*;
 // How many releases the library holds and their files' total size, from the
 // stored totals' two rows.
 coven::read!(
-    writer AllStorageTotals { release_count: Option<u64>, total_size: Option<u64> },
+    AllStorageTotals { release_count: Option<u64>, total_size: Option<u64> },
     r#"
     SELECT SUM(held.release_count) AS release_count, SUM(held.total_size) AS total_size
     FROM storage_totals AS held
@@ -17,7 +17,7 @@ coven::read!(
 // How many releases hold the `stored` value `stored` and their files' total
 // size, from its stored totals.
 coven::read!(
-    writer KeptStorageTotals(stored: i64) { release_count: u64, total_size: u64 },
+    KeptStorageTotals(stored: i64) { release_count: u64, total_size: u64 },
     r#"
     SELECT held.release_count, held.total_size
     FROM storage_totals AS held
@@ -53,7 +53,7 @@ pub(crate) fn storage_totals_of(rows: Vec<StoredTotals>) -> Result<(u64, u64), D
 // those this device holds, and those only the cloud holds.
 #[cfg(test)]
 coven::read!(
-    writer StoredTotalsAll { releases: u64, size: u64 },
+    StoredTotalsAll { releases: u64, size: u64 },
     r#"
     SELECT COUNT(*) AS releases, COALESCE(SUM(kept.total_size), 0) AS size
     FROM @bae_records::release_storage::ReleaseStorage AS kept
@@ -62,7 +62,7 @@ coven::read!(
 
 #[cfg(test)]
 coven::read!(
-    writer StoredTotalsLocal { releases: u64, size: u64 },
+    StoredTotalsLocal { releases: u64, size: u64 },
     r#"
     SELECT COUNT(*) AS releases, COALESCE(SUM(kept.total_size), 0) AS size
     FROM @bae_records::release_storage::ReleaseStorage AS kept
@@ -72,7 +72,7 @@ coven::read!(
 
 #[cfg(test)]
 coven::read!(
-    writer StoredTotalsRemote { releases: u64, size: u64 },
+    StoredTotalsRemote { releases: u64, size: u64 },
     r#"
     SELECT COUNT(*) AS releases, COALESCE(SUM(kept.total_size), 0) AS size
     FROM @bae_records::release_storage::ReleaseStorage AS kept

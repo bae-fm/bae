@@ -126,7 +126,7 @@ coven::fragment!(
 "#);
 
 coven::read!(
-    writer ListedCandidates,
+    ListedCandidates,
     r#"
     SELECT listed.*
     FROM @crate::tables::import_list::listed_candidates::ListedCandidateRows(keys: (
@@ -138,7 +138,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ListedCandidateOf(key: crate::CandidateKey),
+    ListedCandidateOf(key: crate::CandidateKey),
     r#"
     SELECT listed.*
     FROM @crate::tables::import_list::listed_candidates::ListedCandidateRows(

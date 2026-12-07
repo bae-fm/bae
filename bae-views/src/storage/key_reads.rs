@@ -5,7 +5,7 @@
 
 // The key at a position of the whole list sorted by album title ascending.
 coven::read!(
-    writer AllKeyAtTitle(
+    AllKeyAtTitle(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -26,7 +26,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by album title descending.
 coven::read!(
-    writer AllKeyAtTitleBack(
+    AllKeyAtTitleBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -47,7 +47,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by artist ascending.
 coven::read!(
-    writer AllKeyAtArtist(
+    AllKeyAtArtist(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -68,7 +68,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by artist descending.
 coven::read!(
-    writer AllKeyAtArtistBack(
+    AllKeyAtArtistBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -89,7 +89,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by media ascending.
 coven::read!(
-    writer AllKeyAtMedia(
+    AllKeyAtMedia(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -110,7 +110,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by media descending.
 coven::read!(
-    writer AllKeyAtMediaBack(
+    AllKeyAtMediaBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -131,7 +131,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by file count ascending.
 coven::read!(
-    writer AllKeyAtFiles(
+    AllKeyAtFiles(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -152,7 +152,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by file count descending.
 coven::read!(
-    writer AllKeyAtFilesBack(
+    AllKeyAtFilesBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -173,7 +173,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by size ascending.
 coven::read!(
-    writer AllKeyAtSize(
+    AllKeyAtSize(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -194,7 +194,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by size descending.
 coven::read!(
-    writer AllKeyAtSizeBack(
+    AllKeyAtSizeBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -215,7 +215,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by storage ascending.
 coven::read!(
-    writer AllKeyAtStorage(
+    AllKeyAtStorage(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -236,7 +236,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by storage descending.
 coven::read!(
-    writer AllKeyAtStorageBack(
+    AllKeyAtStorageBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -257,7 +257,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by date added, oldest first.
 coven::read!(
-    writer AllKeyAtAdded(
+    AllKeyAtAdded(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -278,7 +278,7 @@ coven::read!(
 
 // The key at a position of the whole list sorted by date added, newest first.
 coven::read!(
-    writer AllKeyAtAddedBack(
+    AllKeyAtAddedBack(
         position: i64
     ) {
         key_0: bae_store::list_windows::SortValue,
@@ -299,7 +299,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by album title ascending.
 coven::read!(
-    writer KeptKeyAtTitle(
+    KeptKeyAtTitle(
         stored: i64,
         position: i64
     ) {
@@ -322,7 +322,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by album title descending.
 coven::read!(
-    writer KeptKeyAtTitleBack(
+    KeptKeyAtTitleBack(
         stored: i64,
         position: i64
     ) {
@@ -345,7 +345,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by artist ascending.
 coven::read!(
-    writer KeptKeyAtArtist(
+    KeptKeyAtArtist(
         stored: i64,
         position: i64
     ) {
@@ -368,7 +368,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by artist descending.
 coven::read!(
-    writer KeptKeyAtArtistBack(
+    KeptKeyAtArtistBack(
         stored: i64,
         position: i64
     ) {
@@ -391,7 +391,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by media ascending.
 coven::read!(
-    writer KeptKeyAtMedia(
+    KeptKeyAtMedia(
         stored: i64,
         position: i64
     ) {
@@ -414,7 +414,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by media descending.
 coven::read!(
-    writer KeptKeyAtMediaBack(
+    KeptKeyAtMediaBack(
         stored: i64,
         position: i64
     ) {
@@ -437,7 +437,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by file count ascending.
 coven::read!(
-    writer KeptKeyAtFiles(
+    KeptKeyAtFiles(
         stored: i64,
         position: i64
     ) {
@@ -460,7 +460,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by file count descending.
 coven::read!(
-    writer KeptKeyAtFilesBack(
+    KeptKeyAtFilesBack(
         stored: i64,
         position: i64
     ) {
@@ -483,7 +483,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by size ascending.
 coven::read!(
-    writer KeptKeyAtSize(
+    KeptKeyAtSize(
         stored: i64,
         position: i64
     ) {
@@ -506,7 +506,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by size descending.
 coven::read!(
-    writer KeptKeyAtSizeBack(
+    KeptKeyAtSizeBack(
         stored: i64,
         position: i64
     ) {
@@ -529,7 +529,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by storage ascending.
 coven::read!(
-    writer KeptKeyAtStorage(
+    KeptKeyAtStorage(
         stored: i64,
         position: i64
     ) {
@@ -552,7 +552,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by storage descending.
 coven::read!(
-    writer KeptKeyAtStorageBack(
+    KeptKeyAtStorageBack(
         stored: i64,
         position: i64
     ) {
@@ -575,7 +575,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by date added, oldest first.
 coven::read!(
-    writer KeptKeyAtAdded(
+    KeptKeyAtAdded(
         stored: i64,
         position: i64
     ) {
@@ -598,7 +598,7 @@ coven::read!(
 
 // The key at a position of the Local or Uploaded list sorted by date added, newest first.
 coven::read!(
-    writer KeptKeyAtAddedBack(
+    KeptKeyAtAddedBack(
         stored: i64,
         position: i64
     ) {

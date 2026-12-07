@@ -69,7 +69,7 @@ coven::fragment!(
 
 // A place's admin changes, and whether it has one.
 coven::read!(
-    writer PlaceAdminChanges(place: &'static str, member: Option<coven::MemberId>) {
+    PlaceAdminChanges(place: &'static str, member: Option<coven::MemberId>) {
         place_has_change: bool
     },
     r#"
@@ -345,7 +345,7 @@ impl Membership {
 // Whether `coven_operations` lists the invite `operation`, which it does only
 // once a sharing refusal ended it.
 coven::read!(
-    writer RefusedInvite(operation: i64) { refused: bool },
+    RefusedInvite(operation: i64) { refused: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM coven_operations AS invite
                    WHERE invite.operation = :operation AND invite.kind = 'Invite') AS refused

@@ -272,7 +272,7 @@ impl Drop for Held {
 // row's.
 #[cfg(test)]
 coven::read!(
-    writer PinDisagreements { disagreement: String },
+    PinDisagreements { disagreement: String },
     r#"
     SELECT release.release_id || ': stored '
                || COALESCE(stored.pinned_count || ' of ' || stored.file_count, 'nothing')
@@ -306,7 +306,7 @@ coven::read!(
 // file.
 #[cfg(test)]
 coven::read!(
-    writer ProbedPinnedReleases,
+    ProbedPinnedReleases,
     r#"
     SELECT release.release_id
     FROM @bae_records::records::fragments::ReleaseAlbum AS release
@@ -325,7 +325,7 @@ coven::read!(
 // is the first place coven's queue holds for its files.
 #[cfg(test)]
 coven::read!(
-    writer StorageRowText(release: String) { row: String },
+    StorageRowText(release: String) { row: String },
     r#"
     SELECT stored.file_count || ' files, ' || stored.total_size || ' bytes, stored '
                || stored.stored || ', ' || stored.pinned_count || ' pinned, '

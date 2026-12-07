@@ -14,7 +14,7 @@ fn context_entry(entry: i64, track_id: String) -> QueueEntry {
 // The context lane's first entry after the place `cursor`, in each order; none
 // without a cursor.
 coven::read!(
-    writer OrderedAfter(cursor: Option<i64>),
+    OrderedAfter(cursor: Option<i64>),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -25,7 +25,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ShuffledAfter(cursor: Option<i64>),
+    ShuffledAfter(cursor: Option<i64>),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -37,7 +37,7 @@ coven::read!(
 
 // The context lane's first entry, in each order.
 coven::read!(
-    writer OrderedFirst,
+    OrderedFirst,
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -47,7 +47,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ShuffledFirst,
+    ShuffledFirst,
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -58,7 +58,7 @@ coven::read!(
 
 // The context lane's entry at the place `place`, in each order.
 coven::read!(
-    writer OrderedAt(place: i64),
+    OrderedAt(place: i64),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -67,7 +67,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ShuffledAt(place: i64),
+    ShuffledAt(place: i64),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -77,7 +77,7 @@ coven::read!(
 
 // The context lane's last entry before the place `place`, in each order.
 coven::read!(
-    writer OrderedBefore(place: i64),
+    OrderedBefore(place: i64),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -88,7 +88,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ShuffledBefore(place: i64),
+    ShuffledBefore(place: i64),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -100,7 +100,7 @@ coven::read!(
 
 // The context lane's last entry at or before the place `place`, in each order.
 coven::read!(
-    writer OrderedThrough(place: i64),
+    OrderedThrough(place: i64),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane
@@ -111,7 +111,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ShuffledThrough(place: i64),
+    ShuffledThrough(place: i64),
     r#"
     SELECT lane.entry, lane.track_id
     FROM playback_context AS lane

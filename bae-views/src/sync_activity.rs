@@ -127,7 +127,7 @@ coven::fragment!(
 
 // The activity indicator: sync's state and the transfers' movement, one row.
 coven::read!(
-    writer SyncIndicatorRead,
+    SyncIndicatorRead,
     r#"
     SELECT current.*, movement.*
     FROM @bae_sync_status::sync_status::fragments::CurrentSyncStatus AS current
@@ -138,7 +138,7 @@ coven::read!(
 // The Uploading line, while its batch holds a release, with what holds the
 // upload queue.
 coven::read!(
-    writer UploadingLine,
+    UploadingLine,
     r#"
     SELECT batch.*, held.*
     FROM @crate::sync_activity::UploadBatchCounts AS batch
@@ -150,7 +150,7 @@ coven::read!(
 // The Pinning or the Moving to this device line, by `:kind`, while its batch
 // holds a release, with what holds the download queue.
 coven::read!(
-    writer DownloadLine(kind: String),
+    DownloadLine(kind: String),
     r#"
     SELECT batch.*, held.*
     FROM @crate::sync_activity::DownloadBatchCounts(kind: :kind) AS batch

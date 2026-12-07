@@ -4,7 +4,7 @@ use bae_store::statement_rows;
 // Whether the cover of the release `:release` waits in this device's upload
 // queue.
 coven::read!(
-    writer CoverQueued(release: String) { queued: bool },
+    CoverQueued(release: String) { queued: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM covers AS cover
                    JOIN coven_uploads AS upload ON upload.file = cover.browse_file
@@ -15,7 +15,7 @@ coven::read!(
 // The labels of the release `:release`, each with the label it shows as.
 #[cfg(test)]
 coven::read!(
-    writer ShownLabels(release: String),
+    ShownLabels(release: String),
     r#"
     SELECT @crate::records::pressing_columns::ReleaseLabels(parent: rel) AS labels
     FROM releases AS rel
@@ -36,7 +36,7 @@ coven::read!(
 // How many of the files waiting in this device's upload queue release files
 // reference.
 coven::read!(
-    writer QueuedReleaseFileCount { queued: i64 },
+    QueuedReleaseFileCount { queued: i64 },
     r#"
     SELECT COUNT(*) AS queued FROM coven_uploads AS upload
     JOIN release_files AS file ON file.file = upload.file
@@ -46,7 +46,7 @@ coven::read!(
 // How many of the files waiting in this device's upload queue covers
 // reference.
 coven::read!(
-    writer QueuedCoverCount { queued: i64 },
+    QueuedCoverCount { queued: i64 },
     r#"
     SELECT COUNT(*) AS queued FROM coven_uploads AS upload
     JOIN covers AS cover ON cover.browse_file = upload.file
@@ -56,7 +56,7 @@ coven::read!(
 // The release `:release`'s own files and its cover that wait in this
 // device's upload queue, each with its table.
 coven::read!(
-    writer QueuedUploadsOfRelease(release: String) { queued_table: String, queued_id: String },
+    QueuedUploadsOfRelease(release: String) { queued_table: String, queued_id: String },
     r#"
     SELECT 'release_files' AS queued_table, file.id AS queued_id
     FROM release_files AS file
@@ -72,14 +72,14 @@ coven::read!(
 
 // The works the MusicBrainz work `:work` identifies.
 coven::read!(
-    writer WorksIdentifiedAs(work: String),
+    WorksIdentifiedAs(work: String),
     "SELECT work.id FROM works AS work WHERE work.musicbrainz_work_id = :work"
 );
 
 // The releases whose tracks perform a work the MusicBrainz work `:work`
 // identifies, in id order.
 coven::read!(
-    writer ReleasesPerformingWork(work: String),
+    ReleasesPerformingWork(work: String),
     r#"
     SELECT DISTINCT track.release_id
     FROM track_works AS link
@@ -92,7 +92,7 @@ coven::read!(
 
 // The tracks of the release `:release` in play order.
 coven::read!(
-    writer TracksInOrder(release: String),
+    TracksInOrder(release: String),
     r#"
     SELECT track.id, track.title FROM tracks AS track
     WHERE track.release_id = :release ORDER BY track.position
@@ -102,7 +102,7 @@ coven::read!(
 // The artists credited on the track `:track` in a role, in order: each its
 // MusicBrainz id, else its name.
 coven::read!(
-    writer RoleArtistsOfTrack(track: String) { source: String },
+    RoleArtistsOfTrack(track: String) { source: String },
     r#"
     SELECT COALESCE(artist.musicbrainz_artist_id, artist.name) AS source
     FROM track_person_roles AS role
@@ -113,7 +113,7 @@ coven::read!(
 
 // The MusicBrainz ids of the works the track `:track` performs, in order.
 coven::read!(
-    writer WorkSourcesOfTrack(track: String) { musicbrainz_work_id: String },
+    WorkSourcesOfTrack(track: String) { musicbrainz_work_id: String },
     r#"
     SELECT work.musicbrainz_work_id FROM track_works AS link
     JOIN works AS work ON work.id = link.work_id
@@ -124,7 +124,7 @@ coven::read!(
 // Each track of the release `:release` in play order, with the original
 // name of the file its main audio segment reads.
 coven::read!(
-    writer CommittedTrackFiles(release: String),
+    CommittedTrackFiles(release: String),
     r#"
     SELECT track.title, file.original_filename
     FROM tracks AS track
@@ -140,7 +140,7 @@ coven::read!(
 // The track `:track`'s own credits in list order, each with the other
 // printed name it names, if any.
 coven::read!(
-    writer TrackCreditRows(track: String) { position: u32 },
+    TrackCreditRows(track: String) { position: u32 },
     r#"
     SELECT credit.person_id, credit.position, credit.join_phrase,
            credit_name.name_key, credit_name.name
@@ -156,7 +156,7 @@ coven::read!(
 // The title of the album `:album`.
 #[cfg(test)]
 coven::read!(
-    writer TitleOfAlbum(album: String),
+    TitleOfAlbum(album: String),
     "SELECT album.title FROM albums AS album WHERE album.id = :album"
 );
 

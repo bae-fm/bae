@@ -228,7 +228,7 @@ impl RuntimeFactColumns {
 
 // Where the candidate `candidate_key` stands.
 coven::read!(
-    writer CandidateStanding(candidate_key: CandidateKey),
+    CandidateStanding(candidate_key: CandidateKey),
     r#"
     SELECT standing.*
     FROM @crate::tables::import_state::fragments::Standing(
@@ -250,7 +250,7 @@ pub(crate) fn load_standing_on(
 // of `admitted`, both 0 with no batch open, which stores no count row; and how
 // many candidates an import holds, whatever step it has reached.
 coven::read!(
-    writer ImportCountsRead { identified: u32, admitted: u32, imports_in_flight: u32 },
+    ImportCountsRead { identified: u32, admitted: u32, imports_in_flight: u32 },
     r#"
     SELECT COALESCE(batch.ended, 0) AS identified,
            COALESCE(batch.admitted, 0) AS admitted,
@@ -353,7 +353,7 @@ fn count_on(
 
 // Whether every identification the batch admitted has ended.
 coven::read!(
-    writer IdentificationBatchOver { over: bool },
+    IdentificationBatchOver { over: bool },
     r#"
     SELECT count.ended = count.admitted AS over
     FROM import_identification_count AS count
@@ -794,7 +794,7 @@ impl ImportTables {
 // Where every candidate something is running for stands.
 #[cfg(test)]
 coven::read!(
-    writer EveryStanding,
+    EveryStanding,
     r#"
     SELECT standing.*
     FROM @crate::tables::import_state::fragments::Standing(

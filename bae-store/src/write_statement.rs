@@ -38,11 +38,11 @@ macro_rules! write_statements {
     ($($context:ident),+) => {$(
         impl WriteStatements for $context<'_> {
             fn run<Q: Write>(&self, statement: &Q) -> rusqlite::Result<usize> {
-                self.sql.execute(Q::SQL, statement.params().as_slice())
+                self.sql.execute(statement.sql(), statement.params().as_slice())
             }
 
             fn returning<Q: WriteReturning>(&self, statement: &Q) -> rusqlite::Result<Vec<Q::Row>> {
-                self.sql.query(Q::SQL, statement.params().as_slice(), Q::read)
+                self.sql.query(statement.sql(), statement.params().as_slice(), Q::read)
             }
         }
     )+};

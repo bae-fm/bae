@@ -1,5 +1,5 @@
-//! bae's schema as data: each crate's `schema.toml` names its SQL files, SQL
-//! functions, collations and hooks, and bae-library's names the crates whose
+//! bae's schema as data: each crate's `schema.toml` names its SQL files, host
+//! tables, SQL functions, collations and hooks, and bae-library's names the crates whose
 //! parts make the migration. A crate's `build.rs` calls [`emit_crate`] or
 //! [`emit_library`], which write the Rust the crate includes from `OUT_DIR`:
 //! `SCHEMA_PARTS` and the function and collation statics, or `SCHEMA`.
@@ -111,7 +111,13 @@ struct Synced {
 #[serde(deny_unknown_fields)]
 struct Part {
     /// The SQL files, relative to the crate root, in the order they run.
+    #[serde(default)]
     sql: Vec<String>,
+    /// The files, relative to the crate root, that each declare one of the
+    /// part's host tables: a table whose rows the process keeps in memory,
+    /// which no migration makes.
+    #[serde(default)]
+    host_tables: Vec<String>,
     /// The Rust paths of the statics of the functions the SQL names.
     #[serde(default)]
     functions: Vec<String>,
@@ -227,17 +233,23 @@ fn write_parts(
     for (index, part) in manifest.parts.iter().enumerate() {
         let number = index + 1;
         let part_name = format!("{file}: [[part]] number {number}");
-        if part.sql.is_empty() {
-            return Err(ManifestError(format!("{part_name}: `sql` names no file")));
+        if part.sql.is_empty() && part.host_tables.is_empty() {
+            return Err(ManifestError(format!(
+                "{part_name}: `sql` and `host_tables` name no file"
+            )));
         }
         parts.push_str(&format!("{store}::SchemaPart::new(&[\n"));
         for sql in &part.sql {
-            push_line(
-                &mut parts,
-                format!("include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {sql:?})),"),
-            );
+            push_line(&mut parts, crate_file_text(sql));
         }
         push_line(&mut parts, format!("], {})", fingerprint_text(&part_piece_file(number))));
+        if !part.host_tables.is_empty() {
+            parts.push_str(".host_tables(&[\n");
+            for declaration in &part.host_tables {
+                push_line(&mut parts, crate_file_text(declaration));
+            }
+            parts.push_str("])\n");
+        }
         for (method, kind, references) in [
             ("functions", "FUNCTIONS", &part.functions),
             ("collations", "COLLATIONS", &part.collations),
@@ -294,6 +306,11 @@ fn write_parts(
     Ok(())
 }
 
+/// The text of the crate's file at `path`, as an `include_str!` and a comma.
+fn crate_file_text(path: &str) -> String {
+    format!("include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {path:?})),")
+}
+
 /// The name of the static that the Rust path `path` names: its last segment,
 /// which the `schema.toml` that declares the static gives as `static`.
 pub(crate) fn last_segment(path: &str) -> &str {
@@ -348,10 +365,7 @@ fn write_test_part(
         format!("pub const {static_name}: {store}::SchemaPart = {store}::SchemaPart::new(&["),
     );
     for sql in sql {
-        push_line(
-            out,
-            format!("include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/\", {sql:?})),"),
-        );
+        push_line(out, crate_file_text(sql));
     }
     push_line(out, format!("], {});", fingerprint_text(&test_part_piece_file(static_name))));
     Ok(())

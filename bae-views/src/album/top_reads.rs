@@ -4,7 +4,7 @@
 
 // [`super::window_reads::FlatWindowTitle`] from the grid's top.
 coven::read!(
-    writer FlatTopTitle(
+    FlatTopTitle(
         first: String,
         second: String,
         third: String,
@@ -39,7 +39,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowTitleBack`] from the grid's top.
 coven::read!(
-    writer FlatTopTitleBack(
+    FlatTopTitleBack(
         first: String,
         second: String,
         third: String,
@@ -74,7 +74,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowArtist`] from the grid's top.
 coven::read!(
-    writer FlatTopArtist(
+    FlatTopArtist(
         first: String,
         second: String,
         third: String,
@@ -109,7 +109,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowArtistBack`] from the grid's top.
 coven::read!(
-    writer FlatTopArtistBack(
+    FlatTopArtistBack(
         first: String,
         second: String,
         third: String,
@@ -144,7 +144,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowYear`] from the grid's top.
 coven::read!(
-    writer FlatTopYear(
+    FlatTopYear(
         first: String,
         second: String,
         third: String,
@@ -179,7 +179,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowYearBack`] from the grid's top.
 coven::read!(
-    writer FlatTopYearBack(
+    FlatTopYearBack(
         first: String,
         second: String,
         third: String,
@@ -214,7 +214,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowAdded`] from the grid's top.
 coven::read!(
-    writer FlatTopAdded(
+    FlatTopAdded(
         first: String,
         second: String,
         third: String,
@@ -249,7 +249,7 @@ coven::read!(
 
 // [`super::window_reads::FlatWindowAddedBack`] from the grid's top.
 coven::read!(
-    writer FlatTopAddedBack(
+    FlatTopAddedBack(
         first: String,
         second: String,
         third: String,
@@ -284,7 +284,7 @@ coven::read!(
 
 // [`super::window_reads::GroupedWindowArtist`] from the grid's top.
 coven::read!(
-    writer GroupedTopArtist(
+    GroupedTopArtist(
         first: String,
         second: String,
         third: String,
@@ -323,7 +323,7 @@ coven::read!(
 
 // [`super::window_reads::GroupedWindowArtistBack`] from the grid's top.
 coven::read!(
-    writer GroupedTopArtistBack(
+    GroupedTopArtistBack(
         first: String,
         second: String,
         third: String,

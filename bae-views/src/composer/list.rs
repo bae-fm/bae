@@ -66,7 +66,7 @@ impl ListSortField for ComposerSortField {
 // The composer list's rows at the places from `offset`, at most `limit` of
 // them, for each first term.
 coven::read!(
-    writer ComposerRowsByName(field_2: Option<String>, field_3: Option<String>, offset: i64, limit: i64),
+    ComposerRowsByName(field_2: Option<String>, field_3: Option<String>, offset: i64, limit: i64),
     r#"
     SELECT shown.*
     FROM composer_listing AS listing
@@ -83,7 +83,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerRowsByNameDescending(
+    ComposerRowsByNameDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         offset: i64,
@@ -105,7 +105,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerRowsByWorks(field_2: Option<String>, field_3: Option<String>, offset: i64, limit: i64),
+    ComposerRowsByWorks(field_2: Option<String>, field_3: Option<String>, offset: i64, limit: i64),
     r#"
     SELECT shown.*
     FROM composer_listing AS listing
@@ -122,7 +122,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerRowsByWorksDescending(
+    ComposerRowsByWorksDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         offset: i64,
@@ -144,7 +144,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerRowsByReleases(
+    ComposerRowsByReleases(
         field_2: Option<String>,
         field_3: Option<String>,
         offset: i64,
@@ -166,7 +166,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerRowsByReleasesDescending(
+    ComposerRowsByReleasesDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         offset: i64,
@@ -189,7 +189,7 @@ coven::read!(
 
 // How many composers come before the row at a key, for each first term.
 coven::read!(
-    writer ComposerBeforeByName(
+    ComposerBeforeByName(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -215,7 +215,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerBeforeByNameDescending(
+    ComposerBeforeByNameDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -241,7 +241,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerBeforeByWorks(
+    ComposerBeforeByWorks(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -267,7 +267,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerBeforeByWorksDescending(
+    ComposerBeforeByWorksDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -293,7 +293,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerBeforeByReleases(
+    ComposerBeforeByReleases(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -319,7 +319,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerBeforeByReleasesDescending(
+    ComposerBeforeByReleasesDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -348,7 +348,7 @@ coven::read!(
 // ends before it, for each first term. SQLite reads the offset -1 of an empty
 // list as 0, where there is no row.
 coven::read!(
-    writer ComposerKeyAtByName(
+    ComposerKeyAtByName(
         field_2: Option<String>,
         field_3: Option<String>,
         index: i64
@@ -382,7 +382,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerKeyAtByNameDescending(
+    ComposerKeyAtByNameDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         index: i64
@@ -416,7 +416,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerKeyAtByWorks(
+    ComposerKeyAtByWorks(
         field_2: Option<String>,
         field_3: Option<String>,
         index: i64
@@ -450,7 +450,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerKeyAtByWorksDescending(
+    ComposerKeyAtByWorksDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         index: i64
@@ -484,7 +484,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerKeyAtByReleases(
+    ComposerKeyAtByReleases(
         field_2: Option<String>,
         field_3: Option<String>,
         index: i64
@@ -518,7 +518,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerKeyAtByReleasesDescending(
+    ComposerKeyAtByReleasesDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         index: i64
@@ -553,7 +553,7 @@ coven::read!(
 
 // How many composers the list has.
 coven::read!(
-    writer ComposerListLength { entries: i64 },
+    ComposerListLength { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM composer_listing AS listing

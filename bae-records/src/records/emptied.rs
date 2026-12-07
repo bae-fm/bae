@@ -35,7 +35,7 @@ coven::fragment!(
 // The works the releases the JSON array `releases` names perform
 // ([`PerformedWorks`]).
 coven::read!(
-    writer PerformedWorksOfReleases(releases: String),
+    PerformedWorksOfReleases(releases: String),
     r#"
     SELECT work.id
     FROM @crate::records::emptied::PerformedWorks(releases: :releases) AS work
@@ -44,7 +44,7 @@ coven::read!(
 
 // The albums of the releases the JSON array `releases` names, each once.
 coven::read!(
-    writer AlbumsOfReleases(releases: String),
+    AlbumsOfReleases(releases: String),
     r#"
     SELECT DISTINCT release.album_id
     FROM releases AS release
@@ -56,7 +56,7 @@ coven::read!(
 // through their album, tracks and roles, and that the works they perform
 // credit ([`PerformedWorks`]).
 coven::read!(
-    writer CreditedByReleases(releases: String) { person_id: String },
+    CreditedByReleases(releases: String) { person_id: String },
     r#"
     SELECT album_credit.person_id
     FROM album_people AS album_credit
@@ -87,7 +87,7 @@ coven::read!(
 // The artists the album `album`'s credits name.
 #[cfg(desktop)]
 coven::read!(
-    writer PeopleOfAlbum(album: String),
+    PeopleOfAlbum(album: String),
     r#"
     SELECT credit.person_id
     FROM album_people AS credit
@@ -208,14 +208,14 @@ impl Emptiable {
 // Whether the library holds the work `:id`.
 #[cfg(test)]
 coven::read!(
-    writer WorkIdHeld(id: String) { held: bool },
+    WorkIdHeld(id: String) { held: bool },
     "SELECT EXISTS (SELECT 1 FROM works AS work WHERE work.id = :id) AS held"
 );
 
 // Whether the library holds the artist `:id`.
 #[cfg(test)]
 coven::read!(
-    writer PersonIdHeld(id: String) { held: bool },
+    PersonIdHeld(id: String) { held: bool },
     "SELECT EXISTS (SELECT 1 FROM people AS artist WHERE artist.id = :id) AS held"
 );
 

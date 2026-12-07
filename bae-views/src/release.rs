@@ -67,7 +67,7 @@ coven::fragment!(
 // [`ViewedRelease`] of the release `release`; no row for a release the
 // library does not hold.
 coven::read!(
-    writer ViewedReleaseDetail(release: String),
+    ViewedReleaseDetail(release: String),
     r#"
     SELECT viewed.*
     FROM @crate::release::ViewedRelease AS viewed

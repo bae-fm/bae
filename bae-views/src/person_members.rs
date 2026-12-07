@@ -43,7 +43,7 @@ pub struct PersonMember {
 // The people of a membership section from a key of its order on, at most
 // `limit`, each with its key: the name's sort key, then the artist's id.
 coven::read!(
-    writer PersonMemberWindow(
+    PersonMemberWindow(
         artist: String,
         as_band: bool,
         order_key_0: SortValue,
@@ -66,7 +66,7 @@ coven::read!(
 
 // [`PersonMemberWindow`] from the section's top.
 coven::read!(
-    writer PersonMemberTop(artist: String, as_band: bool, limit: i64)
+    PersonMemberTop(artist: String, as_band: bool, limit: i64)
         { order_key_0: SortValue, order_key_1: SortValue },
     r#"
     SELECT entry.entry_sort_key AS order_key_0, entry.entry_person AS order_key_1,
@@ -83,7 +83,7 @@ coven::read!(
 
 // How many people a membership section lists.
 coven::read!(
-    writer PersonMemberCount(artist: String, as_band: bool) { entries: i64 },
+    PersonMemberCount(artist: String, as_band: bool) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
@@ -92,7 +92,7 @@ coven::read!(
 
 // How many people of a membership section come before a key of its order.
 coven::read!(
-    writer PersonMembersBefore(
+    PersonMembersBefore(
         artist: String,
         as_band: bool,
         order_key_0: SortValue,
@@ -108,7 +108,7 @@ coven::read!(
 // The key of the person at the place `index` of a membership section, or of
 // its last when the section ends before it.
 coven::read!(
-    writer PersonMemberKeyAt(artist: String, as_band: bool, index: i64)
+    PersonMemberKeyAt(artist: String, as_band: bool, index: i64)
         { order_key_0: SortValue, order_key_1: SortValue },
     r#"
     SELECT entry.entry_sort_key AS order_key_0, entry.entry_person AS order_key_1

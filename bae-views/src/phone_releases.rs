@@ -96,7 +96,7 @@ coven::fragment!(
 // The window of the list from the key `key_0` to `key_3` on, at most `limit`
 // rows.
 coven::read!(
-    writer PhoneReleaseWindow(
+    PhoneReleaseWindow(
         pinned: Option<i64>,
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
@@ -128,7 +128,7 @@ coven::read!(
 
 // [`PhoneReleaseWindow`] from the list's top.
 coven::read!(
-    writer PhoneReleaseTop(pinned: Option<i64>, limit: i64) {
+    PhoneReleaseTop(pinned: Option<i64>, limit: i64) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -150,7 +150,7 @@ coven::read!(
 
 // How many releases of the list come before the key.
 coven::read!(
-    writer PhoneReleasesBefore(
+    PhoneReleasesBefore(
         pinned: Option<i64>,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -173,7 +173,7 @@ coven::read!(
 // before it. SQLite reads the offset -1 of an empty list as 0, where there is
 // no row.
 coven::read!(
-    writer PhoneReleaseKeyAt(pinned: Option<i64>, position: i64) {
+    PhoneReleaseKeyAt(pinned: Option<i64>, position: i64) {
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
         key_2: bae_store::list_windows::SortValue,
@@ -196,7 +196,7 @@ coven::read!(
 // How many releases the list under a filter shows and their files' total
 // size.
 coven::read!(
-    writer PhoneReleaseTotals(pinned: Option<i64>) { releases: u64, total_size: u64 },
+    PhoneReleaseTotals(pinned: Option<i64>) { releases: u64, total_size: u64 },
     r#"
     SELECT COUNT(*) AS releases, COALESCE(SUM(listed.phone_total_size), 0) AS total_size
     FROM @crate::phone_releases::PhoneListing AS listed

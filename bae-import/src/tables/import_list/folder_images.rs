@@ -51,7 +51,7 @@ pub struct FolderImagesSnapshot {
 // file ids before and after it, wrapping around the ends. The lightbox shows
 // the image `:focus` names while the folder holds it, else the first.
 coven::read!(
-    writer LightboxImages(key: crate::CandidateKey, focus: Option<String>) {
+    LightboxImages(key: crate::CandidateKey, focus: Option<String>) {
         struct LightboxImage { id: String, name: String, path: hex, size: u64, modified_at_ns: i64 }
         struct LightboxAround { previous: String, next: String }
         struct LightboxFocus { image: LightboxImage, neighbors: Option<LightboxAround> }

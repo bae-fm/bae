@@ -12,7 +12,7 @@
 // choices are the sides of the mediums the form lays the release out on
 // ([`BaseMediums`](super::layout_fragments::BaseMediums)).
 coven::read!(
-    writer EditorFileRows(release: String, applied: bool, mediums: String, edits: String),
+    EditorFileRows(release: String, applied: bool, mediums: String, edits: String),
     r#"
     WITH gone AS MATERIALIZED (
         SELECT dropped.*
@@ -99,7 +99,7 @@ coven::read!(
 // the release's files in a format the gallery shows
 // ([`ShowableImageTypes`](super::file_fragments::ShowableImageTypes)).
 coven::read!(
-    writer EditorImageRows(release: String),
+    EditorImageRows(release: String),
     r#"
     SELECT image.*
     FROM @crate::records::file_fragments::FileDocuments(

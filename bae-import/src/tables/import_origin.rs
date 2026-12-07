@@ -67,7 +67,7 @@ pub(super) fn imported_release_on(
 }
 
 coven::read!(
-    writer OriginOf(content_hash: String),
+    OriginOf(content_hash: String),
     r#"
     SELECT origin.*
     FROM @crate::tables::import_origin::fragments::ReleaseOrigin AS origin

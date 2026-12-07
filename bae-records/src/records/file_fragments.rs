@@ -265,7 +265,7 @@ coven::fragment!(
 // cover can be made from.
 #[cfg(test)]
 coven::read!(
-    writer ShownImageTypes,
+    ShownImageTypes,
     r#"
     SELECT shown.*
     FROM @crate::records::file_fragments::ShowableImageTypes AS shown

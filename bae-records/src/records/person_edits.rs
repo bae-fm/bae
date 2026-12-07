@@ -63,7 +63,7 @@ pub enum KeptName {
 // name's key, sort name and source, and the artist it shows as; no row when the
 // library holds no such artist.
 coven::read!(
-    writer PersonToEdit(artist: String) {
+    PersonToEdit(artist: String) {
         id: String,
         name: String,
         name_key: String,
@@ -220,7 +220,7 @@ impl Records {
 
 // The artist `artist`'s name and the catalog ids it holds.
 coven::read!(
-    writer ArtistRecords(artist: String) {
+    ArtistRecords(artist: String) {
         name: String,
         discogs_artist_id: Option<String>,
         musicbrainz_artist_id: Option<String>,

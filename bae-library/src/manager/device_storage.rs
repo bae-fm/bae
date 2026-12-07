@@ -56,7 +56,7 @@ pub enum StorageKind {
 // archives that resets kept, NULL while there is none; and every part's bytes
 // together.
 coven::read!(
-    writer DeviceStorageSums(audio: &'static str) {
+    DeviceStorageSums(audio: &'static str) {
         audio_budget: Option<u64>,
         pinned: u64,
         cache: u64,
@@ -181,7 +181,7 @@ impl LibraryManager {
 // The bytes of the catalog image cache's rows.
 #[cfg(all(test, desktop))]
 coven::read!(
-    writer CachedImageTotal { bytes: u64 },
+    CachedImageTotal { bytes: u64 },
     r#"
     SELECT COALESCE(SUM(image.bytes), 0) AS bytes
     FROM @bae_catalogs::remote_image::cached_rows::CachedImageBytes AS image

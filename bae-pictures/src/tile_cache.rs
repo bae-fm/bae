@@ -416,7 +416,7 @@ fn folder_for(identity: &str) -> String {
 
 // The pyramid a folder's row describes.
 coven::read!(
-    writer KeptPyramid(folder: String) { width: u32, height: u32 },
+    KeptPyramid(folder: String) { width: u32, height: u32 },
     r#"
     SELECT tiles.width, tiles.height, tiles.format
     FROM cached_tiles AS tiles
@@ -507,7 +507,7 @@ fn forget_all(sql: &WriteContext<'_>) -> Result<(), DbError> {
 // How many folders' rows the cache holds, and the sum of their bytes.
 #[cfg(all(test, libvips))]
 coven::read!(
-    writer HeldTiles { rows: u64, bytes: u64 },
+    HeldTiles { rows: u64, bytes: u64 },
     r#"
     SELECT COUNT(*) AS rows, COALESCE(SUM(tiles.bytes), 0) AS bytes
     FROM cached_tiles AS tiles

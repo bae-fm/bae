@@ -8,7 +8,7 @@ use crate::UploadProgress;
 // queue.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ReleaseQueuedFileCount(release: String) { queued: i64 },
+    ReleaseQueuedFileCount(release: String) { queued: i64 },
     r#"
     SELECT COUNT(*) AS queued FROM release_files AS f
     JOIN coven_uploads AS upload ON upload.file = f.file
@@ -20,7 +20,7 @@ coven::read!(
 // queue.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ReleaseHasQueuedFile(release: String) { queued: bool },
+    ReleaseHasQueuedFile(release: String) { queued: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM release_files AS f
                    JOIN coven_uploads AS upload ON upload.file = f.file
@@ -31,7 +31,7 @@ coven::read!(
 // Whether the release file `:file` waits in this device's upload queue.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer ReleaseFileQueued(file: String) { queued: bool },
+    ReleaseFileQueued(file: String) { queued: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM release_files AS f
                    JOIN coven_uploads AS upload ON upload.file = f.file
@@ -167,7 +167,7 @@ fn release_upload(
 // the bytes of its files stored of its whole size; and whether the person
 // paused uploads. One row per upload in flight is read.
 coven::read!(
-    writer SendingUploads {
+    SendingUploads {
         files: json<Vec<crate::models::DbSendingFile>>,
         releases: json<Vec<crate::models::DbSendingRelease>>,
         paused: bool

@@ -1,13 +1,15 @@
--- The sync status's table. Part of the schema coven applies as host migration 1.
+-- The sync status's host table: coven keeps its row in this process's memory,
+-- and no migration makes it.
 
 -- Why this device's last attempt to start sync failed, while it stands: a
 -- start that failed before coven's loop ran, such as a keychain locked for
--- the session, which coven's own status can't name. Written when starting
--- fails; deleted when a reconnect's start returns, and by the trigger below
--- as any start gets under way, a storage setup's among them. The sync status
--- shows it beside coven's. Emptied as the library opens: no attempt outlives
--- the process that made it. Never synced.
-CREATE TABLE IF NOT EXISTS sync_start_failure (
+-- the session, which coven's own status can't name. Put when starting fails,
+-- and deleted as any attempt to start sync begins: a reconnect's, the one as
+-- the library opens, and a storage setup's. The sync status shows it beside
+-- coven's. The process keeps it, so no attempt outlives the process that made
+-- it, and it never syncs. coven checks none of the table's constraints on the
+-- row bae puts: they state what the row always holds.
+CREATE TABLE sync_start_failure (
     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
     -- The failure's class, as the status line words it: one of the classes
     -- coven's sync errors map to, or `internal` for a start that panicked.
@@ -51,16 +53,3 @@ CREATE TABLE IF NOT EXISTS sync_start_failure (
     )),
     CHECK ((limit_bytes IS NOT NULL) = (size_bytes IS NOT NULL))
 ) STRICT;
-
--- A start that got under way ends the failed start before it, in the
--- transaction that starts it: coven counts every start of sync in its sync
--- status row, a setup's among them, even one whose passes end the way the
--- last one did. A setup starts sync inside coven, so no start of bae's
--- returns to clear the row, and a status that says sync runs never shows
--- beside a start that failed before.
-CREATE TRIGGER IF NOT EXISTS sync_start_failure_ended
-AFTER UPDATE OF starts ON coven_sync_status
-WHEN NEW.starts IS NOT OLD.starts
-BEGIN
-    DELETE FROM sync_start_failure;
-END;

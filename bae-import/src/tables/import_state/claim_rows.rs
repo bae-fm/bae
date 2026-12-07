@@ -121,7 +121,7 @@ pub(super) fn store_claims_on(sql: &WriteContext<'_>, content_hash: &str) -> Res
 // The candidates whose link, or one of its partners, claims one of the
 // releases `releases` names, a JSON array of `[catalog, release id]` pairs.
 coven::read!(
-    writer LinksClaimingReleases(releases: String) { content_hash: String },
+    LinksClaimingReleases(releases: String) { content_hash: String },
     r#"
     WITH stored (catalog, release_id) AS (
         SELECT wanted.value ->> 0, wanted.value ->> 1 FROM json_each(:releases) AS wanted)
@@ -163,7 +163,7 @@ pub(crate) fn store_claims_of_releases_on(
 // The candidates whose link claims a release that has one of `albums` among
 // its own albums.
 coven::read!(
-    writer LinksClaimingAlbums(albums: String) { content_hash: String },
+    LinksClaimingAlbums(albums: String) { content_hash: String },
     r#"
     WITH changed (catalog, key) AS (
         SELECT changed_album.value ->> 0, changed_album.value ->> 1
@@ -277,7 +277,7 @@ impl ImportTables {
 // which tests read.
 #[cfg(test)]
 coven::read!(
-    writer OfferedCoversOf(content_hash: String),
+    OfferedCoversOf(content_hash: String),
     r#"
     SELECT offered.*
     FROM @crate::tables::import_state::row_fragments::OfferedCovers AS offered

@@ -16,7 +16,7 @@ use bae_store::{at_most_one, statement_optional};
 // the library's rating system for albums with the ratings it shows; no row for
 // an album the library does not hold or that has no releases.
 coven::read!(
-    writer AlbumHeadOf(album: String),
+    AlbumHeadOf(album: String),
     r#"
     SELECT summary.*, ratings.*
     FROM @bae_records::records::fragments::AlbumSummary AS summary
@@ -33,7 +33,7 @@ coven::read!(
 // `track` and `chosen` name nothing when empty); no row for an album the
 // library does not hold or that has no releases.
 coven::read!(
-    writer AlbumReleaseChoicesOf(album: String, chosen: String, track: String),
+    AlbumReleaseChoicesOf(album: String, chosen: String, track: String),
     r#"
     SELECT ordered.*, choice.*, shown.*, counted.*
     FROM @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
@@ -52,7 +52,7 @@ coven::read!(
 // beside the album's compilation flag; no row for an album the library does not hold or
 // that has no releases.
 coven::read!(
-    writer AlbumTrackListOf(album: String, chosen: String, track: String),
+    AlbumTrackListOf(album: String, chosen: String, track: String),
     r#"
     SELECT list.*, facts.*
     FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
@@ -73,7 +73,7 @@ coven::read!(
 // audio is; no row for an album the library does not hold or that has no
 // releases.
 coven::read!(
-    writer AlbumReleaseOf(album: String, chosen: String, track: String),
+    AlbumReleaseOf(album: String, chosen: String, track: String),
     r#"
     SELECT release.*, facts.*, storage.*
     FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
@@ -92,7 +92,7 @@ coven::read!(
 // The tracks, by side, of the release `release`, each with the rating it shows,
 // beside its album's compilation flag; no row for a release the library does not hold.
 coven::read!(
-    writer ReleaseTrackListOf(release: String),
+    ReleaseTrackListOf(release: String),
     r#"
     SELECT list.*, facts.*
     FROM @bae_records::records::release_detail::ReleaseTrackList(

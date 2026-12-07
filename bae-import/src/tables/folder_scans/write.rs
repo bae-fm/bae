@@ -132,7 +132,7 @@ coven::write!(
 );
 
 coven::read!(
-    writer OtherGenerationEntries(watched_folder_path: Vec<u8>, generation: i64) {
+    OtherGenerationEntries(watched_folder_path: Vec<u8>, generation: i64) {
         path: CandidateKey
     },
     r#"

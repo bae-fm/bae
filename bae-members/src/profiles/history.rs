@@ -98,11 +98,7 @@ impl Profiles {
 // Every play the library holds, newest first.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer EveryPlay {
-        played_ms: u64,
-        profile_id: coven::MemberId,
-        audience: coven::Audience,
-    },
+    EveryPlay { played_ms: u64, profile_id: coven::MemberId, audience: coven::Audience },
     r#"
     SELECT play.id, play.track_id, play.started_at, play.played_ms, play.profile_id,
            play.audience, play.played_on

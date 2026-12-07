@@ -19,7 +19,7 @@ fn step_columns(step: CatalogApplyStep) -> (&'static str, Catalog) {
 
 // The step of the apply `:apply`, while it waits on a read.
 coven::read!(
-    writer StepOfApply(apply: String),
+    StepOfApply(apply: String),
     r#"
     SELECT waiting.step, waiting.catalog
     FROM import_catalog_apply_step AS waiting

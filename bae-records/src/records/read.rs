@@ -2,7 +2,7 @@ use super::*;
 
 // The album `album`; no row when the library holds no such album.
 coven::read!(
-    writer OneAlbum(album: String),
+    OneAlbum(album: String),
     r#"
     SELECT album.*
     FROM @crate::records::browse_fragments::AlbumRecord AS album
@@ -22,7 +22,7 @@ pub fn find_album_by_id_on(
 // ([`AlbumCredits`](super::fragments::AlbumCredits)); no row when the library
 // holds no such album.
 coven::read!(
-    writer CreditsOfAlbum(album: String),
+    CreditsOfAlbum(album: String),
     r#"
     SELECT @crate::records::fragments::AlbumCredits(parent: album) AS listed
     FROM albums AS album
@@ -214,7 +214,7 @@ impl ReleaseColumns {
 
 // The release `release`; no row when the library holds no such release.
 coven::read!(
-    writer OneRelease(release: String),
+    OneRelease(release: String),
     r#"
     SELECT held.*
     FROM @crate::records::read::ReleaseColumns AS held
@@ -232,7 +232,7 @@ pub fn find_release_by_id_on(
 
 // The releases of the album `album`, in album order.
 coven::read!(
-    writer ReleasesOfAlbum(album: String),
+    ReleasesOfAlbum(album: String),
     r#"
     SELECT held.*
     FROM @crate::records::read::ReleaseColumns AS held
@@ -252,7 +252,7 @@ pub fn get_releases_for_album_on(
 
 // One release's catalog records.
 coven::read!(
-    writer OneReleaseRecords(release: String),
+    OneReleaseRecords(release: String),
     r#"
     SELECT listed.*
     FROM @crate::records::fragments::ReleaseRecords AS listed
@@ -322,7 +322,7 @@ fn record_of(record: StoredRecord) -> Result<bae_catalogs::records::ReleaseRecor
 // The release `release`'s mediums, in order.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer MediumsOfRelease(release: String) {
+    MediumsOfRelease(release: String) {
         position: std::num::NonZeroU16,
         side_count: std::num::NonZeroU8,
     },

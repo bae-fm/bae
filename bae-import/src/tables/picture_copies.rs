@@ -96,11 +96,11 @@ coven::write!(
 // version, with the copy at `step` it keeps of it, if any: with no step the
 // copy matches nothing.
 coven::read!(
-    writer FolderPictureOwner(
+    FolderPictureOwner(
         source_path: Vec<u8>,
         source_size: i64,
         modified_at_ns: i64,
-        step: Option<i64>
+        step: Option<i64>,
     ),
     r#"
     SELECT file.watched_folder_path, file.candidate_path, file.volume, kept.format, kept.bytes
@@ -121,7 +121,7 @@ coven::read!(
 // `hash`, with the copy at `step` it keeps of it, if any: with no step the
 // copy matches nothing.
 coven::read!(
-    writer EmbeddedPictureOwner(hash: String, step: Option<i64>, candidate: crate::CandidateKey),
+    EmbeddedPictureOwner(hash: String, step: Option<i64>, candidate: crate::CandidateKey),
     r#"
     SELECT candidate.watched_folder_path, candidate.path AS candidate_path, candidate.volume,
            kept.format, kept.bytes
@@ -297,7 +297,7 @@ impl ImportTables {
 // `:watched_folder_path` keeps.
 #[cfg(test)]
 coven::read!(
-    writer CopiesOfCandidate(watched_folder_path: Vec<u8>, candidate_path: Vec<u8>) {
+    CopiesOfCandidate(watched_folder_path: Vec<u8>, candidate_path: Vec<u8>) {
         copies: u64
     },
     r#"

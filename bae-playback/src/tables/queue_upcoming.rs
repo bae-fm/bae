@@ -37,7 +37,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer WindowTopOrdered(limit: i64),
+    WindowTopOrdered(limit: i64),
     r#"
     SELECT lane.ordered, lane.entry, queued_track.*
     FROM playback_context AS lane
@@ -51,7 +51,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer WindowFromOrdered(from: i64, limit: i64),
+    WindowFromOrdered(from: i64, limit: i64),
     r#"
     SELECT lane.ordered, lane.entry, queued_track.*
     FROM playback_context AS lane
@@ -66,7 +66,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer WindowTopShuffled(limit: i64),
+    WindowTopShuffled(limit: i64),
     r#"
     SELECT lane.shuffled, lane.entry, queued_track.*
     FROM playback_context AS lane
@@ -80,7 +80,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer WindowFromShuffled(from: i64, limit: i64),
+    WindowFromShuffled(from: i64, limit: i64),
     r#"
     SELECT lane.shuffled, lane.entry, queued_track.*
     FROM playback_context AS lane
@@ -95,7 +95,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer CountOrdered { count: u64 },
+    CountOrdered { count: u64 },
     r#"
     SELECT COUNT(*) AS count
     FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
@@ -103,7 +103,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer CountBeforeOrdered(place: i64) { count: u64 },
+    CountBeforeOrdered(place: i64) { count: u64 },
     r#"
     SELECT COUNT(*) AS count
     FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
@@ -114,7 +114,7 @@ coven::read!(
 // The place of the last of the first `:count` upcoming rows, NULL when there
 // are none.
 coven::read!(
-    writer LastPlaceOfFirstOrdered(count: i64) { place: Option<i64> },
+    LastPlaceOfFirstOrdered(count: i64) { place: Option<i64> },
     r#"
     SELECT MAX(first.place) AS place
     FROM (SELECT upcoming.*
@@ -125,7 +125,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer CountShuffled { count: u64 },
+    CountShuffled { count: u64 },
     r#"
     SELECT COUNT(*) AS count
     FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
@@ -133,7 +133,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer CountBeforeShuffled(place: i64) { count: u64 },
+    CountBeforeShuffled(place: i64) { count: u64 },
     r#"
     SELECT COUNT(*) AS count
     FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
@@ -144,7 +144,7 @@ coven::read!(
 // The place of the last of the first `:count` upcoming rows, NULL when there
 // are none.
 coven::read!(
-    writer LastPlaceOfFirstShuffled(count: i64) { place: Option<i64> },
+    LastPlaceOfFirstShuffled(count: i64) { place: Option<i64> },
     r#"
     SELECT MAX(first.place) AS place
     FROM (SELECT upcoming.*
@@ -157,7 +157,7 @@ coven::read!(
 // The entry that a row moved to place `:offset` of the upcoming list goes
 // before: the entry there once the moved row `:moved` is left out.
 coven::read!(
-    writer EntryAtPlaceOrdered(moved: i64, offset: i64),
+    EntryAtPlaceOrdered(moved: i64, offset: i64),
     r#"
     SELECT upcoming.*
     FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
@@ -168,7 +168,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer EntryAtPlaceShuffled(moved: i64, offset: i64),
+    EntryAtPlaceShuffled(moved: i64, offset: i64),
     r#"
     SELECT upcoming.*
     FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming

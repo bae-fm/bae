@@ -210,7 +210,7 @@ coven::fragment!(
 // most `limit`, each with its key. The order is the page's index's: its terms
 // after the artist, which end with terms that tell every row of a page apart.
 coven::read!(
-    writer ComposerPageWindow(
+    ComposerPageWindow(
         artist: String,
         max_section: i64,
         order_key_0: SortValue,
@@ -271,7 +271,7 @@ coven::fragment!(
 
 // The tracks of the composer `artist`'s track credits from `anchor` to `target` in the order its page lists them.
 coven::read!(
-    writer ComposerCreditTrackRange(artist: String, anchor: String, target: String),
+    ComposerCreditTrackRange(artist: String, anchor: String, target: String),
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::TrackRangeIn(
@@ -282,7 +282,7 @@ coven::read!(
 
 // The tracks of the JSON array `picked` that the composer `artist`'s page credits, in the order it lists them.
 coven::read!(
-    writer ComposerCreditPickedTracks(artist: String, picked: String) { track_id: String },
+    ComposerCreditPickedTracks(artist: String, picked: String) { track_id: String },
     r#"
     SELECT shown.track_id
     FROM @bae_records::records::track_list::PickedTracksIn(
@@ -293,7 +293,7 @@ coven::read!(
 
 // [`ComposerPageWindow`] from the page's top.
 coven::read!(
-    writer ComposerPageTop(
+    ComposerPageTop(
         artist: String,
         max_section: i64,
         limit: i64
@@ -324,7 +324,7 @@ coven::read!(
 // The rows of the composer `artist`'s page at the places from `offset`, at
 // most `limit`.
 coven::read!(
-    writer ComposerPageRows(artist: String, max_section: i64, offset: i64, limit: i64),
+    ComposerPageRows(artist: String, max_section: i64, offset: i64, limit: i64),
     r#"
     SELECT shown.*
     FROM composer_detail_row AS listing
@@ -342,7 +342,7 @@ coven::read!(
 // How many rows the composer `artist`'s page lists, and how many of them are
 // works, not the parts beneath a work.
 coven::read!(
-    writer ComposerPageLength(artist: String, max_section: i64) { entries: i64, works: i64 },
+    ComposerPageLength(artist: String, max_section: i64) { entries: i64, works: i64 },
     r#"
     SELECT COUNT(*) AS entries,
            COALESCE(SUM(listing.section = 0 AND listing.place = 0), 0) AS works
@@ -357,7 +357,7 @@ coven::read!(
 // How many rows of the composer `artist`'s page come before a key of its
 // order.
 coven::read!(
-    writer ComposerPageRowsBefore(
+    ComposerPageRowsBefore(
         artist: String,
         max_section: i64,
         order_key_0: SortValue,
@@ -386,7 +386,7 @@ coven::read!(
 // of its last row when the page ends before it. SQLite reads the offset -1 of
 // an empty page as 0, where there is no row.
 coven::read!(
-    writer ComposerPageKeyAt(artist: String, max_section: i64, index: i64) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue, order_key_3: SortValue, order_key_4: SortValue, order_key_5: SortValue, order_key_6: SortValue, order_key_7: SortValue, order_key_8: SortValue },
+    ComposerPageKeyAt(artist: String, max_section: i64, index: i64) { order_key_0: SortValue, order_key_1: SortValue, order_key_2: SortValue, order_key_3: SortValue, order_key_4: SortValue, order_key_5: SortValue, order_key_6: SortValue, order_key_7: SortValue, order_key_8: SortValue },
     r#"
     SELECT listing.section AS order_key_0,
            listing.group_title_sort_key AS order_key_1,

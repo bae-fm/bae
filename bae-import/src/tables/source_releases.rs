@@ -348,7 +348,7 @@ pub(crate) fn load_source_releases_on<S: bae_store::WriterRead>(
 
 // Whether a candidate's row names the release `release_id` of `catalog`.
 coven::read!(
-    writer NamedRelease(catalog: String, release_id: String) { named: bool },
+    NamedRelease(catalog: String, release_id: String) { named: bool },
     r#"
     SELECT EXISTS (
         SELECT 1
@@ -360,7 +360,7 @@ coven::read!(
 
 // Whether the release `release_id` of `catalog` is stored.
 coven::read!(
-    writer HeldRelease(catalog: String, release_id: String) { stored: bool },
+    HeldRelease(catalog: String, release_id: String) { stored: bool },
     r#"
     SELECT EXISTS (
         SELECT 1
@@ -374,7 +374,7 @@ coven::read!(
 // barcodes are stored under it.
 #[cfg(test)]
 coven::read!(
-    writer StoredReleaseRows(catalog: String, release_id: String) {
+    StoredReleaseRows(catalog: String, release_id: String) {
         stored: bool,
         barcodes: i64
     },
@@ -390,7 +390,7 @@ coven::read!(
 // The documents the stored release `release_id` of `catalog` lists as
 // unfetched.
 coven::read!(
-    writer StoredUnfetched(catalog: String, release_id: String),
+    StoredUnfetched(catalog: String, release_id: String),
     r#"
     SELECT unfetched.document, unfetched.key
     FROM source_release_unfetched AS unfetched

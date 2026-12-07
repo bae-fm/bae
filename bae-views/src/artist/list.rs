@@ -52,7 +52,7 @@ impl ListSortField for ArtistSortField {
 // first term, each beside its twin that reads from the list's top. Each term is returned ahead of the row, so coven reruns a full
 // window only for a write at or before its last row.
 coven::read!(
-    writer ArtistWindowByName(
+    ArtistWindowByName(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -93,7 +93,7 @@ coven::read!(
 
 // The list's first rows, at most `limit` of them, for each first term.
 coven::read!(
-    writer ArtistTopByName(
+    ArtistTopByName(
         field_2: Option<String>,
         limit: i64
     ) {
@@ -122,7 +122,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistWindowByNameDescending(
+    ArtistWindowByNameDescending(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -163,7 +163,7 @@ coven::read!(
 
 // [`ArtistWindowByNameDescending`] from the list's top.
 coven::read!(
-    writer ArtistTopByNameDescending(
+    ArtistTopByNameDescending(
         field_2: Option<String>,
         limit: i64
     ) {
@@ -192,7 +192,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistWindowByAlbums(
+    ArtistWindowByAlbums(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -233,7 +233,7 @@ coven::read!(
 
 // [`ArtistWindowByAlbums`] from the list's top.
 coven::read!(
-    writer ArtistTopByAlbums(
+    ArtistTopByAlbums(
         field_2: Option<String>,
         limit: i64
     ) {
@@ -262,7 +262,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistWindowByAlbumsDescending(
+    ArtistWindowByAlbumsDescending(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -303,7 +303,7 @@ coven::read!(
 
 // [`ArtistWindowByAlbumsDescending`] from the list's top.
 coven::read!(
-    writer ArtistTopByAlbumsDescending(
+    ArtistTopByAlbumsDescending(
         field_2: Option<String>,
         limit: i64
     ) {
@@ -333,7 +333,7 @@ coven::read!(
 
 // How many artists come before the row at a key, for each first term.
 coven::read!(
-    writer ArtistBeforeByName(
+    ArtistBeforeByName(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -354,7 +354,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistBeforeByNameDescending(
+    ArtistBeforeByNameDescending(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -375,7 +375,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistBeforeByAlbums(
+    ArtistBeforeByAlbums(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -396,7 +396,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistBeforeByAlbumsDescending(
+    ArtistBeforeByAlbumsDescending(
         field_2: Option<String>,
         key_1: SortValue,
         key_2: SortValue,
@@ -420,7 +420,7 @@ coven::read!(
 // ends before it, for each first term. SQLite reads the offset -1 of an empty
 // list as 0, where there is no row.
 coven::read!(
-    writer ArtistKeyAtByName(
+    ArtistKeyAtByName(
         field_2: Option<String>,
         index: i64
     ) {
@@ -447,7 +447,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistKeyAtByNameDescending(
+    ArtistKeyAtByNameDescending(
         field_2: Option<String>,
         index: i64
     ) {
@@ -474,7 +474,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistKeyAtByAlbums(
+    ArtistKeyAtByAlbums(
         field_2: Option<String>,
         index: i64
     ) {
@@ -501,7 +501,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ArtistKeyAtByAlbumsDescending(
+    ArtistKeyAtByAlbumsDescending(
         field_2: Option<String>,
         index: i64
     ) {
@@ -529,7 +529,7 @@ coven::read!(
 
 // How many artists the list has.
 coven::read!(
-    writer ArtistListLength { entries: i64 },
+    ArtistListLength { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM artist_listing AS listing

@@ -23,7 +23,7 @@ coven::fragment!(
 // ahead of any `*`, which no column of a spread can be: the order is read from
 // the table.
 coven::read!(
-    writer DownloadWindow(from: i64, limit: i64),
+    DownloadWindow(from: i64, limit: i64),
     r#"
     SELECT queued.position, entry.*, release.*, album.*
     FROM download_queue AS queued
@@ -41,7 +41,7 @@ coven::read!(
 
 // [`DownloadWindow`] from the list's top.
 coven::read!(
-    writer DownloadTop(limit: i64),
+    DownloadTop(limit: i64),
     r#"
     SELECT queued.position, entry.*, release.*, album.*
     FROM download_queue AS queued
@@ -58,7 +58,7 @@ coven::read!(
 
 // How many entries the downloads list has.
 coven::read!(
-    writer DownloadListLength { entries: u64 },
+    DownloadListLength { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @crate::queued_releases::download_list::DownloadQueuePlace AS entry
@@ -67,7 +67,7 @@ coven::read!(
 
 // How many entries come before the place `position`.
 coven::read!(
-    writer DownloadsBefore(position: i64) { entries: u64 },
+    DownloadsBefore(position: i64) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @crate::queued_releases::download_list::DownloadQueuePlace AS entry
@@ -79,7 +79,7 @@ coven::read!(
 // last entry when the list ends before it. SQLite reads the offset -1 of an
 // empty list as 0, where there is no row.
 coven::read!(
-    writer DownloadPlaceAt(index: i64),
+    DownloadPlaceAt(index: i64),
     r#"
     SELECT entry.*
     FROM @crate::queued_releases::download_list::DownloadQueuePlace AS entry

@@ -508,7 +508,7 @@ pub enum OtherDeviceError {
 // The device `device` as coven registers it: its name, its state, whether a
 // member removed its person from the library, and whether it is this device.
 coven::read!(
-    writer OtherDeviceRegistration(device: coven::DeviceId) {
+    OtherDeviceRegistration(device: coven::DeviceId) {
         state: coven::DeviceState,
         removed: bool,
         is_self: bool,
@@ -553,7 +553,7 @@ fn other_device(name: String, state: coven::DeviceState, member_removed: bool) -
 // Each device coven registers, with its name and state.
 #[cfg(test)]
 coven::read!(
-    writer RegisteredDevices { device: coven::DeviceId, state: coven::DeviceState },
+    RegisteredDevices { device: coven::DeviceId, state: coven::DeviceState },
     "SELECT registered.device, registered.name, registered.state FROM coven_devices AS registered"
 );
 
@@ -561,7 +561,7 @@ coven::read!(
 // with its name.
 #[cfg(test)]
 coven::read!(
-    writer DeviceWhereSelf(is_self: bool) { device: coven::DeviceId },
+    DeviceWhereSelf(is_self: bool) { device: coven::DeviceId },
     r#"
     SELECT registered.device, registered.name FROM coven_devices AS registered
     WHERE registered.is_self = :is_self

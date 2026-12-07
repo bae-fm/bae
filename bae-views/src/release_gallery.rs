@@ -137,7 +137,7 @@ pub struct ReleaseGallerySnapshot {
 //
 // Each entry names whether it is the release's saved cover.
 coven::read!(
-    writer ReleaseGalleryRead(release: String, catalogs: bool) {
+    ReleaseGalleryRead(release: String, catalogs: bool) {
         cover: Option<String>,
         files: Option<String>,
         file_count: i64,

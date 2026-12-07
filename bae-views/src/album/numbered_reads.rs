@@ -7,7 +7,7 @@
 // artist `section` when that group holds one, else its first card. No row when
 // the grid shows no card of the album.
 coven::read!(
-    writer FlatAlbumPlaceRead(
+    FlatAlbumPlaceRead(
         first: String,
         second: String,
         third: String,
@@ -34,7 +34,7 @@ coven::read!(
 // first card. With no card of the first end's album the albums are the second
 // end's alone, and with no card of the second end's there are none.
 coven::read!(
-    writer FlatAlbumsBetween(
+    FlatAlbumsBetween(
         first: String,
         second: String,
         third: String,
@@ -70,7 +70,7 @@ coven::read!(
 // The albums of `albums`, a JSON array of ids, that the flat grid lists,
 // each once at its first card, in the grid's order.
 coven::read!(
-    writer FlatAlbumsInOrder(first: String, second: String, third: String, fourth: String, albums: String),
+    FlatAlbumsInOrder(first: String, second: String, third: String, fourth: String, albums: String),
     r#"
     WITH listed AS (
              SELECT numbered.album_id, min(numbered.position) AS position
@@ -90,7 +90,7 @@ coven::read!(
 // artist `section` when that group holds one, else its first card. No row when
 // the grid shows no card of the album.
 coven::read!(
-    writer GroupedAlbumPlaceRead(
+    GroupedAlbumPlaceRead(
         first: String,
         second: String,
         third: String,
@@ -116,7 +116,7 @@ coven::read!(
 // first card. With no card of the first end's album the albums are the second
 // end's alone, and with no card of the second end's there are none.
 coven::read!(
-    writer GroupedAlbumsBetween(
+    GroupedAlbumsBetween(
         first: String,
         second: String,
         third: String,
@@ -152,7 +152,7 @@ coven::read!(
 // The albums of `albums`, a JSON array of ids, that the grid grouped by artist lists,
 // each once at its first card, in the grid's order.
 coven::read!(
-    writer GroupedAlbumsInOrder(
+    GroupedAlbumsInOrder(
         first: String,
         second: String,
         third: String,
@@ -177,7 +177,7 @@ coven::read!(
 // Every album, in the flat grid's order.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer EveryAlbum(first: String, second: String, third: String, fourth: String),
+    EveryAlbum(first: String, second: String, third: String, fourth: String),
     r#"
     SELECT album.*
     FROM @crate::album::order_fragments::FlatAlbumCards(

@@ -37,7 +37,7 @@ pub fn linked_records(artist: &DbPerson) -> Vec<LinkedRecord> {
 
 // The artists, each as it shows, that link the record `record` in MusicBrainz.
 coven::read!(
-    writer MusicBrainzHolders(record: String) { shown_person_id: String },
+    MusicBrainzHolders(record: String) { shown_person_id: String },
     r#"
     SELECT DISTINCT shown.shown_person_id
     FROM people AS artist
@@ -48,7 +48,7 @@ coven::read!(
 
 // The artists, each as it shows, that link the record `record` in Discogs.
 coven::read!(
-    writer DiscogsHolders(record: String) { shown_person_id: String },
+    DiscogsHolders(record: String) { shown_person_id: String },
     r#"
     SELECT DISTINCT shown.shown_person_id
     FROM people AS artist

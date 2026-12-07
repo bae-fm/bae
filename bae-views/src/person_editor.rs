@@ -40,7 +40,7 @@ pub struct EditLanguage {
 // in it, `several` is whether the library has more than one, and no row for
 // an artist the library doesn't hold.
 coven::read!(
-    writer PersonEditTextRow(artist: String, chosen: Option<String>)
+    PersonEditTextRow(artist: String, chosen: Option<String>)
         { selected: bool, several: bool },
     r#"
     SELECT language.*, shown.*, named.*,

@@ -22,7 +22,7 @@ pub struct LibraryPicture {
 // The format of one release's cover copies and the coven files of both; no
 // row for a release with no cover.
 coven::read!(
-    writer OneCoverCopies(release: String) {
+    OneCoverCopies(release: String) {
         browse_file: coven::FileId,
         large_file: coven::FileId,
     },
@@ -36,7 +36,7 @@ coven::read!(
 // The format and coven file of one artist's image; no row for an artist with
 // no image.
 coven::read!(
-    writer OnePersonPicture(artist: String) {
+    OnePersonPicture(artist: String) {
         file: coven::FileId,
     },
     r#"
@@ -49,7 +49,7 @@ coven::read!(
 
 // One release's cover's version; no row for a release with no cover.
 coven::read!(
-    writer OneCoverVersion(release: String),
+    OneCoverVersion(release: String),
     r#"
     SELECT cover.*
     FROM @crate::records::files::CoverVersion AS cover
@@ -405,7 +405,7 @@ impl Records {
 // The releases whose own files are queued, in upload queue order.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer UploadingReleases,
+    UploadingReleases,
     r#"
     SELECT queued.release_id
     FROM @crate::release_storage::QueuedReleases AS queued
@@ -417,7 +417,7 @@ coven::read!(
 // with the path of each one's original on this device (`coven_user_files`
 // lists only those), NULL where it has none.
 coven::read!(
-    writer AudioAndSheetOriginals(release: String) { original_path: Option<Vec<u8>> },
+    AudioAndSheetOriginals(release: String) { original_path: Option<Vec<u8>> },
     r#"
     SELECT record.*, original.path AS original_path
     FROM @crate::records::file_fragments::ReleaseFileRecord AS record
@@ -483,7 +483,7 @@ coven::fragment!(
 // The format and coven file of one kept picture; no row for a picture the
 // library doesn't keep.
 coven::read!(
-    writer OneKeptPersonPicture(picture: String) {
+    OneKeptPersonPicture(picture: String) {
         file: coven::FileId,
     },
     r#"
@@ -503,7 +503,7 @@ impl PersonImageVersion {
 // The coven file the release `release`'s cover is read from, its browse
 // copy; no row when the release has no cover.
 coven::read!(
-    writer CoverFile(release: String) { browse_file: coven::FileId },
+    CoverFile(release: String) { browse_file: coven::FileId },
     r#"
     SELECT cover.browse_file
     FROM covers AS cover
@@ -514,7 +514,7 @@ coven::read!(
 // The coven file of the artist `artist`'s image; no row when the artist has
 // no image.
 coven::read!(
-    writer PersonImageFile(artist: String) { file: coven::FileId },
+    PersonImageFile(artist: String) { file: coven::FileId },
     r#"
     SELECT image.file
     FROM person_main_pictures AS main
@@ -526,7 +526,7 @@ coven::read!(
 // What the release `release`'s cover is made from and the coven file that
 // holds it; no row when the release has no cover.
 coven::read!(
-    writer CoverPictureOfRelease(release: String) { file: Option<coven::FileId> },
+    CoverPictureOfRelease(release: String) { file: Option<coven::FileId> },
     r#"
     SELECT cover.source_file, cover.embedded_picture,
            COALESCE(image.file, picture.original_file, cover.original_file) AS file
@@ -542,7 +542,7 @@ coven::read!(
 // has no cover.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer CoverOriginal(release: String) { original_file: Option<coven::FileId> },
+    CoverOriginal(release: String) { original_file: Option<coven::FileId> },
     r#"
     SELECT cover.original_file
     FROM covers AS cover
@@ -555,7 +555,7 @@ coven::read!(
 // the release's own pictures.
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer CoverCatalogImage(release: String) {
+    CoverCatalogImage(release: String) {
         original_catalog: Option<String>,
         original_url: Option<String>,
     },
@@ -569,7 +569,7 @@ coven::read!(
 // The coven file of the release file `file`'s preview; no row when it has
 // none.
 coven::read!(
-    writer PreviewOfFile(file: String) { file: coven::FileId },
+    PreviewOfFile(file: String) { file: coven::FileId },
     r#"
     SELECT preview.file
     FROM release_file_previews AS preview
@@ -580,7 +580,7 @@ coven::read!(
 // The coven files of the embedded picture `picture`'s original and preview;
 // no row when there is no such picture.
 coven::read!(
-    writer EmbeddedPictureFiles(picture: String) {
+    EmbeddedPictureFiles(picture: String) {
         original_file: coven::FileId,
         preview_file: coven::FileId
     },
@@ -594,7 +594,7 @@ coven::read!(
 // The id of the embedded picture of the release `release` that holds the
 // bytes `hash` names; no row when it has none.
 coven::read!(
-    writer EmbeddedPictureOfHash(release: String, hash: String) { id: String },
+    EmbeddedPictureOfHash(release: String, hash: String) { id: String },
     r#"
     SELECT picture.id
     FROM release_embedded_pictures AS picture
@@ -628,7 +628,7 @@ pub fn image_file_on<Q: bae_store::WriterRead>(
 // Whether this device keeps each of the release `:release`'s files whole, as
 // `coven_pins` says.
 coven::read!(
-    writer ReleaseFilesKeptRead(release: String) { kept: bool },
+    ReleaseFilesKeptRead(release: String) { kept: bool },
     r#"
     SELECT f.id, pin.file IS NOT NULL AS kept
     FROM release_files AS f
@@ -668,7 +668,7 @@ impl Records {
 
 // Each coven file this device knows.
 #[cfg(test)]
-coven::read!(writer CovenFileIds, "SELECT stored.id FROM coven_files AS stored");
+coven::read!(CovenFileIds, "SELECT stored.id FROM coven_files AS stored");
 
 /// The coven files of one embedded picture.
 #[derive(Debug, Clone)]

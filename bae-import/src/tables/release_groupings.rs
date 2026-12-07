@@ -139,7 +139,7 @@ impl GroupingChanges {
 // How many groupings and grouping members are stored.
 #[cfg(test)]
 coven::read!(
-    writer GroupingRowCounts { groupings: i64, members: i64 },
+    GroupingRowCounts { groupings: i64, members: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM release_grouping AS grouping) AS groupings,
         (SELECT COUNT(*) FROM release_grouping_member AS member) AS members
@@ -147,7 +147,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer GroupingsAtOrBelow(root: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
+    GroupingsAtOrBelow(root: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>) {
         key: CandidateKey,
         listed: bool
     },
@@ -173,7 +173,7 @@ coven::read!(
 // The groupings that take in one of the releases `touched` names, or sit in
 // one of the folders `sidecars` names, each a JSON array of bytes in hex.
 coven::read!(
-    writer GroupingsTouched(touched: String, sidecars: String) { key: CandidateKey },
+    GroupingsTouched(touched: String, sidecars: String) { key: CandidateKey },
     r#"
     SELECT member.grouping_key AS key
     FROM release_grouping_member AS member
@@ -188,7 +188,7 @@ coven::read!(
 
 // The releases the grouping `key` takes in, in order.
 coven::read!(
-    writer GroupingMembers(key: CandidateKey) { member_key: CandidateKey },
+    GroupingMembers(key: CandidateKey) { member_key: CandidateKey },
     r#"
     SELECT member.member_key
     FROM release_grouping_member AS member
@@ -200,7 +200,7 @@ coven::read!(
 // The folder the grouping `key` sits in, and whether it reads that folder's
 // files.
 coven::read!(
-    writer GroupingSeat(key: CandidateKey) { reads_parent_files: bool },
+    GroupingSeat(key: CandidateKey) { reads_parent_files: bool },
     r#"
     SELECT grouping.parent_folder, grouping.reads_parent_files
     FROM release_grouping AS grouping
@@ -210,7 +210,7 @@ coven::read!(
 
 // The blocked groupings but `key` that sit in the folder `folder`.
 coven::read!(
-    writer BlockedInFolder(folder: Vec<u8>, key: CandidateKey) { key: CandidateKey },
+    BlockedInFolder(folder: Vec<u8>, key: CandidateKey) { key: CandidateKey },
     r#"
     SELECT grouping.key
     FROM release_grouping AS grouping
@@ -222,7 +222,7 @@ coven::read!(
 
 // Why the grouping `key` cannot be worked on, as its columns say.
 coven::read!(
-    writer StoredGroupingBlock(key: CandidateKey),
+    StoredGroupingBlock(key: CandidateKey),
     r#"
     SELECT grouping.blocked, grouping.blocked_subject, grouping.blocked_holder
     FROM release_grouping AS grouping
@@ -233,7 +233,7 @@ coven::read!(
 // Whether a scanned release, or a release this device imported, reads the
 // files that hash to `content_hash`.
 coven::read!(
-    writer ContentInUse(content_hash: String) { in_use: bool },
+    ContentInUse(content_hash: String) { in_use: bool },
     r#"
     SELECT EXISTS (SELECT 1
                    FROM @crate::tables::folder_scans::row_fragments::HeldCandidates AS held
@@ -506,7 +506,7 @@ impl ParentFiles {
 // The other release reading the files of the folder `folder` that a grouping
 // sits in, by its name, found by the index of each folder's one reader.
 coven::read!(
-    writer ParentFilesReader(folder: Vec<u8>, key: CandidateKey) { reader: String },
+    ParentFilesReader(folder: Vec<u8>, key: CandidateKey) { reader: String },
     r#"
     SELECT COALESCE(candidate.name, coven_path_text(other.key)) AS reader
     FROM release_grouping AS other
@@ -518,7 +518,7 @@ coven::read!(
 
 // Whether a grouping but `key` sits in the folder `folder`.
 coven::read!(
-    writer FolderContested(folder: Vec<u8>, key: CandidateKey) { contested: bool },
+    FolderContested(folder: Vec<u8>, key: CandidateKey) { contested: bool },
     r#"
     SELECT EXISTS (
         SELECT 1

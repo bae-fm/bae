@@ -8,7 +8,7 @@ use crate::CandidateKey;
 // each pressing row of its cards.
 #[cfg(test)]
 coven::read!(
-    writer VerdictCardsOf(content_hash: String),
+    VerdictCardsOf(content_hash: String),
     r#"
     SELECT facts.*, cards.*
     FROM @crate::tables::import_state::card_fragments::VerdictFacts(
@@ -44,7 +44,7 @@ impl crate::tables::ImportTables {
 // valid.
 #[cfg(test)]
 coven::read!(
-    writer StoredDraftFlags(content_hash: String) { draft_blank: bool, draft_valid: bool },
+    StoredDraftFlags(content_hash: String) { draft_blank: bool, draft_valid: bool },
     r#"
     SELECT edit.draft_blank, edit.draft_valid
     FROM import_candidate_edit AS edit
@@ -55,7 +55,7 @@ coven::read!(
 // The run that the search of `:key` is on.
 #[cfg(test)]
 coven::read!(
-    writer SearchRunOf(key: CandidateKey),
+    SearchRunOf(key: CandidateKey),
     r#"
     SELECT search.search_run
     FROM import_candidate_search AS search
@@ -66,7 +66,7 @@ coven::read!(
 // Every release of the search `:run`, in list order.
 #[cfg(test)]
 coven::read!(
-    writer SearchLayout(run: i64),
+    SearchLayout(run: i64),
     r#"
     SELECT found.release_id, found.pressing, found.card, found.record_order
     FROM import_candidate_match AS found
@@ -81,7 +81,7 @@ coven::read!(
 // row that names it, as `release_id links catalog:key`, by release.
 #[cfg(test)]
 coven::read!(
-    writer SearchAlbumLinks(run: i64) { line: String },
+    SearchAlbumLinks(run: i64) { line: String },
     r#"
     SELECT found.release_id || ' ' || found.album_links || ' '
                || COALESCE(link.catalog || ':' || link.key, '') AS line
@@ -96,7 +96,7 @@ coven::read!(
 // order.
 #[cfg(test)]
 coven::read!(
-    writer SearchCardText(run: i64) { line: String },
+    SearchCardText(run: i64) { line: String },
     r#"
     SELECT named.card || ' ' || named.kind || ' ' || named.ordinal || ' ' || named.text AS line
     FROM import_candidate_card_text AS named
@@ -110,7 +110,7 @@ coven::read!(
 // catalogs`, in order.
 #[cfg(test)]
 coven::read!(
-    writer SearchRowStatements(run: i64) { line: String },
+    SearchRowStatements(run: i64) { line: String },
     r#"
     SELECT stated.pressing || ' ' || stated.fact || ' ' || stated.line || ' '
                || stated.ordinal || ' ' || stated.value || ' ' || stated.catalogs AS line
@@ -126,7 +126,7 @@ coven::read!(
 // which listing it is in.
 #[cfg(test)]
 coven::read!(
-    writer VerdictMatches(content_hash: String) { agrees_catalog: i64 },
+    VerdictMatches(content_hash: String) { agrees_catalog: i64 },
     r#"
     SELECT found.release_id, found.agrees_catalog, found.card, found.record_order,
         found.listing
@@ -141,7 +141,7 @@ coven::read!(
 // fact value`, in order.
 #[cfg(test)]
 coven::read!(
-    writer VerdictRowStatements(content_hash: String) { line: String },
+    VerdictRowStatements(content_hash: String) { line: String },
     r#"
     SELECT stated.listing || ' ' || stated.pressing || ' ' || stated.fact || ' '
                || stated.value AS line
@@ -157,7 +157,7 @@ coven::read!(
 // out, as `release_id pressing card record_order`, in the ledger's order.
 #[cfg(test)]
 coven::read!(
-    writer LedgerLayout(content_hash: String) { line: String },
+    LedgerLayout(content_hash: String) { line: String },
     r#"
     SELECT found.release_id || ' ' || lookup.pressing || ' ' || lookup.card || ' '
                || lookup.record_order AS line
@@ -174,7 +174,7 @@ coven::read!(
 // `card kind ordinal text`, in order.
 #[cfg(test)]
 coven::read!(
-    writer LedgerCardText(content_hash: String) { line: String },
+    LedgerCardText(content_hash: String) { line: String },
     r#"
     SELECT named.card || ' ' || named.kind || ' ' || named.ordinal || ' ' || named.text AS line
     FROM import_candidate_card_text AS named
@@ -189,7 +189,7 @@ coven::read!(
 // fact line ordinal value catalogs`, in order.
 #[cfg(test)]
 coven::read!(
-    writer LedgerRowStatements(content_hash: String) { line: String },
+    LedgerRowStatements(content_hash: String) { line: String },
     r#"
     SELECT stated.pressing || ' ' || stated.fact || ' ' || stated.line || ' '
                || stated.ordinal || ' ' || stated.value || ' ' || stated.catalogs AS line
@@ -204,7 +204,7 @@ coven::read!(
 // How many candidate states `:content_hash` has.
 #[cfg(test)]
 coven::read!(
-    writer CandidateStateCount(content_hash: String) { held: i64 },
+    CandidateStateCount(content_hash: String) { held: i64 },
     r#"
     SELECT COUNT(*) AS held
     FROM import_candidate_state AS state
@@ -217,7 +217,7 @@ coven::read!(
 // they name.
 #[cfg(test)]
 coven::read!(
-    writer RunRowCounts(run: i64) { table_name: String, held: i64 },
+    RunRowCounts(run: i64) { table_name: String, held: i64 },
     r#"
     SELECT 'import_candidate_verdict' AS table_name, COUNT(*) AS held
     FROM import_candidate_verdict AS verdict WHERE verdict.identify_run = :run
@@ -266,7 +266,7 @@ coven::read!(
 // it and the run of its verdict.
 #[cfg(test)]
 coven::read!(
-    writer AskingCells,
+    AskingCells,
     r#"
     SELECT cell.answer, cell.asked_by, verdict.identify_run
     FROM import_candidate_lookup AS cell
@@ -278,7 +278,7 @@ coven::read!(
 // What every identification batch row counts: the folders ended and the rows.
 #[cfg(test)]
 coven::read!(
-    writer BatchTotals { ended: u32, batches: u32 },
+    BatchTotals { ended: u32, batches: u32 },
     r#"
     SELECT COALESCE(SUM(batch.ended), 0) AS ended, COUNT(*) AS batches
     FROM import_identification_batch AS batch
@@ -288,7 +288,7 @@ coven::read!(
 // How many candidates wait for, run or write an identification.
 #[cfg(test)]
 coven::read!(
-    writer IdentificationsInFlight { held: u32 },
+    IdentificationsInFlight { held: u32 },
     r#"
     SELECT COUNT(*) AS held
     FROM import_candidate_standing AS standing
@@ -299,7 +299,7 @@ coven::read!(
 // How many stored releases the catalog `:source` returned.
 #[cfg(test)]
 coven::read!(
-    writer MatchesFrom(source: String) { held: i64 },
+    MatchesFrom(source: String) { held: i64 },
     r#"
     SELECT COUNT(*) AS held
     FROM import_candidate_match AS found
@@ -312,7 +312,7 @@ coven::read!(
 // others by their content hash.
 #[cfg(test)]
 coven::read!(
-    writer SpentRowCounts(content_hash: String) { table_name: String, held: i64 },
+    SpentRowCounts(content_hash: String) { table_name: String, held: i64 },
     r#"
     SELECT 'import_candidate_match' AS table_name, COUNT(*) AS held
     FROM import_candidate_match AS owned
@@ -381,7 +381,7 @@ coven::read!(
 // How many draft and cover rows `:content_hash` has.
 #[cfg(test)]
 coven::read!(
-    writer DraftRowCounts(content_hash: String) { edits: i64, covers: i64 },
+    DraftRowCounts(content_hash: String) { edits: i64, covers: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM import_candidate_edit AS edit
             WHERE edit.content_hash = :content_hash) AS edits,
@@ -403,7 +403,7 @@ pub(crate) async fn draft_rows(db: &bae_store::Store, hash: &str) -> DraftRowCou
 // `:release_id` of `:source`.
 #[cfg(test)]
 coven::read!(
-    writer ClaimedByLink(source: String, release_id: String) { claimed: bool },
+    ClaimedByLink(source: String, release_id: String) { claimed: bool },
     r#"
     SELECT EXISTS (SELECT 1 FROM import_candidate_release_link AS link
                    WHERE link.source = :source AND link.release_id = :release_id)
@@ -416,7 +416,7 @@ coven::read!(
 // How many candidate folders and candidate states are stored.
 #[cfg(test)]
 coven::read!(
-    writer FolderStateCounts { folders: i64, states: i64 },
+    FolderStateCounts { folders: i64, states: i64 },
     r#"
     SELECT (SELECT COUNT(*) FROM import_candidate_folder AS folder) AS folders,
         (SELECT COUNT(*) FROM import_candidate_state AS state) AS states
@@ -426,14 +426,14 @@ coven::read!(
 // How many releases are stored for any verdict or search.
 #[cfg(test)]
 coven::read!(
-    writer MatchCount { held: i64 },
+    MatchCount { held: i64 },
     "SELECT COUNT(*) AS held FROM import_candidate_match AS found"
 );
 
 // Every candidate's recorded import failure, by content hash.
 #[cfg(test)]
 coven::read!(
-    writer EveryImportFailure,
+    EveryImportFailure,
     r#"
     SELECT failure.content_hash, failure.error, failure.failed_at
     FROM import_candidate_failure AS failure
@@ -450,7 +450,7 @@ pub(crate) async fn every_import_failure(db: &bae_store::Store) -> Vec<EveryImpo
 // Every candidate's failed pane command, by content hash.
 #[cfg(test)]
 coven::read!(
-    writer EveryPaneFailure,
+    EveryPaneFailure,
     r#"
     SELECT failed.content_hash, failed.command, failed.category, failed.detail
     FROM import_candidate_pane_failure AS failed

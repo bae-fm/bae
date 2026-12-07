@@ -40,7 +40,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer LookupChoicesOf(content_hash: String),
+    LookupChoicesOf(content_hash: String),
     r#"
     SELECT choices.*
     FROM @crate::tables::import_state::lookup_choice_rows::LookupChoiceRow AS choices
@@ -213,7 +213,7 @@ pub(super) fn replace_lookup_choices_on(
 
 #[cfg(any(test, feature = "test-utils"))]
 coven::read!(
-    writer LookupChoicesOfCandidate(key: crate::CandidateKey),
+    LookupChoicesOfCandidate(key: crate::CandidateKey),
     r#"
     SELECT choices.*
     FROM @crate::tables::import_state::current_owner::CurrentOwner(

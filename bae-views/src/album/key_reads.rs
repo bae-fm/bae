@@ -5,7 +5,7 @@
 
 // The key at a position of the flat grid sorted first by title ascending.
 coven::read!(
-    writer FlatKeyAtTitle(
+    FlatKeyAtTitle(
         first: String,
         second: String,
         third: String,
@@ -37,7 +37,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by title descending.
 coven::read!(
-    writer FlatKeyAtTitleBack(
+    FlatKeyAtTitleBack(
         first: String,
         second: String,
         third: String,
@@ -69,7 +69,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by artist ascending.
 coven::read!(
-    writer FlatKeyAtArtist(
+    FlatKeyAtArtist(
         first: String,
         second: String,
         third: String,
@@ -101,7 +101,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by artist descending.
 coven::read!(
-    writer FlatKeyAtArtistBack(
+    FlatKeyAtArtistBack(
         first: String,
         second: String,
         third: String,
@@ -133,7 +133,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by year ascending.
 coven::read!(
-    writer FlatKeyAtYear(
+    FlatKeyAtYear(
         first: String,
         second: String,
         third: String,
@@ -165,7 +165,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by year descending.
 coven::read!(
-    writer FlatKeyAtYearBack(
+    FlatKeyAtYearBack(
         first: String,
         second: String,
         third: String,
@@ -197,7 +197,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by date added, oldest first.
 coven::read!(
-    writer FlatKeyAtAdded(
+    FlatKeyAtAdded(
         first: String,
         second: String,
         third: String,
@@ -229,7 +229,7 @@ coven::read!(
 
 // The key at a position of the flat grid sorted first by date added, newest first.
 coven::read!(
-    writer FlatKeyAtAddedBack(
+    FlatKeyAtAddedBack(
         first: String,
         second: String,
         third: String,
@@ -261,7 +261,7 @@ coven::read!(
 
 // The key at a position of the grid grouped by artist sorted first by the artists ascending.
 coven::read!(
-    writer GroupedKeyAtArtist(
+    GroupedKeyAtArtist(
         first: String,
         second: String,
         third: String,
@@ -293,7 +293,7 @@ coven::read!(
 
 // The key at a position of the grid grouped by artist sorted first by the artists descending.
 coven::read!(
-    writer GroupedKeyAtArtistBack(
+    GroupedKeyAtArtistBack(
         first: String,
         second: String,
         third: String,

@@ -62,9 +62,6 @@ impl LibraryManager {
         // pinned stays as it was and its entry runs again. The library opens
         // with the export queue empty and running, before the workers start.
         store.call(bae_transfers::tables::clear_transfers_on).await?;
-        // Nor does an attempt to start sync: a failed start stands only in
-        // the process that made it.
-        sync_status.clear_sync_start_failure().await?;
         let manager = LibraryManager {
             #[cfg(desktop)]
             catalogs,

@@ -47,7 +47,7 @@ pub struct ReleaseFilesSnapshot {
 // files gives one row with no file, and a release the library does not hold
 // gives none.
 coven::read!(
-    writer ReleaseFilesByName(release: String),
+    ReleaseFilesByName(release: String),
     r#"
     SELECT held.*, file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
@@ -59,7 +59,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ReleaseFilesByNameBackward(release: String),
+    ReleaseFilesByNameBackward(release: String),
     r#"
     SELECT held.*, file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
@@ -71,7 +71,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ReleaseFilesBySize(release: String),
+    ReleaseFilesBySize(release: String),
     r#"
     SELECT held.*, file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
@@ -83,7 +83,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ReleaseFilesBySizeBackward(release: String),
+    ReleaseFilesBySizeBackward(release: String),
     r#"
     SELECT held.*, file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
@@ -95,7 +95,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ReleaseFilesByKind(release: String),
+    ReleaseFilesByKind(release: String),
     r#"
     SELECT held.*, file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
@@ -107,7 +107,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ReleaseFilesByKindBackward(release: String),
+    ReleaseFilesByKindBackward(release: String),
     r#"
     SELECT held.*, file.*
     FROM @bae_records::records::fragments::ReleaseAlbum AS held

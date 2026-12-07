@@ -5,7 +5,7 @@
 /// Run the generated write `statement` on `conn`, and return how many rows
 /// it changed.
 pub fn run<Q: coven::Write>(conn: &rusqlite::Connection, statement: &Q) -> rusqlite::Result<usize> {
-    conn.execute(<Q as coven::Statement>::SQL, statement.params().as_slice())
+    conn.execute(coven::Statement::sql(statement), statement.params().as_slice())
 }
 
 /// Every row the generated read `statement` returns on `conn`.
@@ -13,14 +13,14 @@ pub fn rows<Q: coven::Read>(
     conn: &rusqlite::Connection,
     statement: &Q,
 ) -> rusqlite::Result<Vec<Q::Row>> {
-    let mut prepared = conn.prepare(<Q as coven::Statement>::SQL)?;
+    let mut prepared = conn.prepare(coven::Statement::sql(statement))?;
     let rows = prepared.query_map(statement.params().as_slice(), Q::read)?;
     rows.collect()
 }
 
 /// The one row the generated read `statement` returns on `conn`.
 pub fn row<Q: coven::Read>(conn: &rusqlite::Connection, statement: &Q) -> rusqlite::Result<Q::Row> {
-    conn.query_row(<Q as coven::Statement>::SQL, statement.params().as_slice(), Q::read)
+    conn.query_row(coven::Statement::sql(statement), statement.params().as_slice(), Q::read)
 }
 
 /// Turn off `conn`'s foreign key checks, for a domain's test that writes a

@@ -15,21 +15,30 @@ pub(crate) struct Compiled {
 }
 
 /// How much of a setup is coven's: the setup lists coven's texts, functions
-/// and collations before the migration's.
+/// and collations before the migration's. coven's texts make the migration's
+/// host tables too, whose pieces go in the pieces of the parts that declare
+/// them, so `alone` and `objects` are coven's setup and the pieces of its
+/// texts with no host table.
 struct CovenShare {
     sql: usize,
     functions: usize,
     collations: usize,
+    alone: Setup,
+    objects: Vec<SchemaFingerprint>,
 }
 
 impl CovenShare {
-    fn of_coven() -> Self {
-        let setup = coven_schema::compiler_setup();
-        Self {
-            sql: setup.sql.len(),
-            functions: setup.functions.len(),
-            collations: setup.collations.len(),
-        }
+    fn of() -> Result<Self, String> {
+        let alone = coven_schema::compiler_setup(&[]);
+        let objects = pieces_after(&Setup { sql: Vec::new(), ..alone.clone() }, &alone.sql)
+            .map_err(|error| format!("coven's setup: {error}"))?;
+        Ok(Self {
+            sql: alone.sql.len(),
+            functions: alone.functions.len(),
+            collations: alone.collations.len(),
+            alone,
+            objects,
+        })
     }
 }
 
@@ -51,21 +60,29 @@ fn base(pieces: &SetupPieces, coven: &CovenShare) -> Result<SchemaFingerprint, S
         std::iter::once(&pieces.before)
             .chain(&pieces.functions[..coven.functions])
             .chain(&pieces.collations[..coven.collations])
-            .chain(&pieces.sql[..coven.sql]),
+            .chain(&coven.objects),
         "coven's setup",
     )
 }
 
-/// The piece of `part`: its SQL texts' pieces and the pieces of the functions
-/// and collations it names.
+/// The piece of `part`: its host tables' and SQL texts' pieces and the pieces
+/// of the functions and collations it names.
 fn part_piece(
     part: &MigrationPart,
     device: &Compiled,
     coven: &CovenShare,
 ) -> Result<SchemaFingerprint, String> {
     let pieces = &device.output.pieces;
-    let mut parts: Vec<&SchemaFingerprint> =
-        pieces.sql[coven.sql + part.sql.start..coven.sql + part.sql.end].iter().collect();
+    let declarations = &device.migration.host_tables[part.host_tables.clone()];
+    let host_tables = if declarations.is_empty() {
+        Vec::new()
+    } else {
+        pieces_after(&coven.alone, declarations).map_err(|error| {
+            format!("{} part {}'s host tables: {error}", part.crate_name, part.number)
+        })?
+    };
+    let mut parts: Vec<&SchemaFingerprint> = host_tables.iter().collect();
+    parts.extend(&pieces.sql[coven.sql + part.sql.start..coven.sql + part.sql.end]);
     for name in &part.functions {
         let position = device
             .migration
@@ -92,7 +109,7 @@ fn part_piece(
 /// crate's parts and test parts and of its view part, and the base when the
 /// crate is bae-store.
 pub(crate) fn files(crate_name: &str, device: &Compiled) -> Result<Vec<(String, String)>, String> {
-    let coven = CovenShare::of_coven();
+    let coven = CovenShare::of()?;
     let mut files = Vec::new();
     if crate_name == "bae-store" {
         let base = base(&device.output.pieces, &coven)?;

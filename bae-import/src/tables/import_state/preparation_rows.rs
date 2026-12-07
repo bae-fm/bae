@@ -131,7 +131,7 @@ coven::fragment!(
 );
 
 coven::read!(
-    writer PreparationOf(content_hash: String),
+    PreparationOf(content_hash: String),
     r#"
     SELECT preparation.*
     FROM @crate::tables::import_state::preparation_rows::Preparation(
@@ -140,7 +140,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer LeftOutAudioOf(key: crate::CandidateKey),
+    LeftOutAudioOf(key: crate::CandidateKey),
     r#"
     SELECT unread.*
     FROM @crate::tables::import_list::fragments::LeftOutAudio AS unread
@@ -150,7 +150,7 @@ coven::read!(
 
 // The first draft track that plays no audio unit of the folder, if any.
 coven::read!(
-    writer DraftTrackWithoutUnit(key: crate::CandidateKey),
+    DraftTrackWithoutUnit(key: crate::CandidateKey),
     r#"
     SELECT played.*
     FROM @crate::tables::import_list::fragments::DraftUnits AS played
@@ -271,7 +271,7 @@ coven::write!(
 );
 
 coven::read!(
-    writer CandidateStateHeld(content_hash: String) { held: bool },
+    CandidateStateHeld(content_hash: String) { held: bool },
     r#"
     SELECT EXISTS (
         SELECT 1 FROM import_candidate_state AS state WHERE state.content_hash = :content_hash

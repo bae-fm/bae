@@ -88,7 +88,7 @@ coven::fragment!(
 "#);
 
 coven::read!(
-    writer IdentifyStateOf(key: crate::CandidateKey),
+    IdentifyStateOf(key: crate::CandidateKey),
     r#"
     SELECT identify.*
     FROM @crate::tables::import_state::identify_state_rows::IdentifyStateRows(
@@ -99,7 +99,7 @@ coven::read!(
 // The cards of the owner the key shows the identify state of, one row for each
 // pressing row, in the order the pane draws them.
 coven::read!(
-    writer CandidateCardRows(key: crate::CandidateKey),
+    CandidateCardRows(key: crate::CandidateKey),
     r#"
     WITH owners AS (
         SELECT shown.shown_content_hash AS content_hash, shown.shown_run AS identify_run

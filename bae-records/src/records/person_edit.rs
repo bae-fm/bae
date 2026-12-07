@@ -237,7 +237,7 @@ impl LanguageText {
 // test reads.
 #[cfg(test)]
 coven::read!(
-    writer NameSourceOfArtist(artist: String) { name_source: Option<String> },
+    NameSourceOfArtist(artist: String) { name_source: Option<String> },
     "SELECT name_source FROM people WHERE id = :artist"
 );
 
@@ -245,7 +245,7 @@ coven::read!(
 // see whether a write rewrote them.
 #[cfg(test)]
 coven::read!(
-    writer LinkIdsOfPerson(artist: String),
+    LinkIdsOfPerson(artist: String),
     r#"
     SELECT link.id FROM person_links AS link
     WHERE link.person_id = :artist
@@ -257,7 +257,7 @@ coven::read!(
 // which a test reads.
 #[cfg(test)]
 coven::read!(
-    writer TextsOfPerson(artist: String),
+    TextsOfPerson(artist: String),
     r#"
     SELECT text.*
     FROM @crate::records::person_edit::ShownPersonText AS text
@@ -352,7 +352,7 @@ fn checked(texts: Vec<LanguageTextEdit>) -> Result<Vec<LanguageTextEdit>, Person
 // What the artist `artist` shows as keeps in the language `language`; no row
 // when it keeps nothing in it.
 coven::read!(
-    writer TextInLanguage(artist: String, language: String),
+    TextInLanguage(artist: String, language: String),
     r#"
     SELECT text.*
     FROM @crate::records::person_edit::ShownPersonText AS text

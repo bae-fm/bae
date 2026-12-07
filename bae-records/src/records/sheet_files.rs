@@ -133,7 +133,7 @@ fn track_changes_of(
 // What the edits `edits` do to the tracks of the release `release`.
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 coven::read!(
-    writer OneSheetChanges(release: String, edits: String),
+    OneSheetChanges(release: String, edits: String),
     r#"
     SELECT changes.*
     FROM @crate::records::release_edit_rows::SheetChanges(

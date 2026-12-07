@@ -1,6 +1,6 @@
 //! bae's store as every handle opens it: its page cache, the schema it
-//! migrates to, and the synced tables, collations and SQL functions the
-//! schema's parts declare.
+//! migrates to, and the synced tables, host tables, collations and SQL
+//! functions the schema's parts declare.
 
 pub(crate) mod text;
 
@@ -34,7 +34,7 @@ pub type FirstWrite = fn(&crate::MemberContext<'_>) -> rusqlite::Result<()>;
 pub type BeforeCommit = fn(&crate::CommitContext<'_>) -> Result<(), coven::DbError>;
 
 /// One domain's share of the schema: its SQL files, which run in the order
-/// given, the SQL functions and collations those files name, the synced
+/// given, the declarations of its host tables, the SQL functions and collations those files name, the synced
 /// tables and namespaces of its tables, its write in the library's first
 /// write, its write for a member's device as it registers, and its function
 /// before each commit.
@@ -42,6 +42,7 @@ pub type BeforeCommit = fn(&crate::CommitContext<'_>) -> Result<(), coven::DbErr
 pub struct SchemaPart {
     sql: &'static [&'static str],
     fingerprint: &'static str,
+    host_tables: &'static [&'static str],
     functions: &'static [&'static SchemaFunction],
     collations: &'static [&'static SchemaCollation],
     synced_tables: fn() -> Vec<coven::SyncedTable>,
@@ -67,6 +68,7 @@ impl SchemaPart {
         Self {
             sql,
             fingerprint,
+            host_tables: &[],
             functions: &[],
             collations: &[],
             synced_tables: no_synced_tables,
@@ -75,6 +77,14 @@ impl SchemaPart {
             joining_write: None,
             before_commit: None,
         }
+    }
+
+    /// This part's host tables, each declared by one `CREATE TABLE`: tables
+    /// whose rows the process keeps in memory for facts that last only as
+    /// long as it does, which every connection reads and no SQL writes.
+    pub const fn host_tables(mut self, declarations: &'static [&'static str]) -> Self {
+        self.host_tables = declarations;
+        self
     }
 
     /// The SQL functions this part's SQL names.
@@ -228,6 +238,11 @@ impl Schema {
         parts
     }
 
+    /// The declarations of the parts' host tables, in part order.
+    pub fn host_tables(self) -> Vec<&'static str> {
+        self.parts().flat_map(|part| part.host_tables.iter().copied()).collect()
+    }
+
     /// The SQL functions the parts name, each once however many parts list it.
     pub fn functions(self) -> Vec<&'static SchemaFunction> {
         let mut functions: Vec<&'static SchemaFunction> = Vec::new();
@@ -360,7 +375,7 @@ impl Schema {
 }
 
 /// bae's store as every handle opens it: its page cache size, and the synced
-/// tables, namespaces, migrations, collations, SQL functions, writes for a
+/// tables, host tables, namespaces, migrations, collations, SQL functions, writes for a
 /// member's device and functions before each commit `schema`'s parts
 /// declare.
 pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::CovenBuilder {
@@ -370,6 +385,7 @@ pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::C
             ..Default::default()
         })
         .synced_tables(schema.synced_tables())
+        .host_tables(&schema.host_tables())
         .namespaces(schema.namespaces())
         .migrations(schema.migrations())
         .compiled_schema(&schema.fingerprints());
@@ -402,9 +418,9 @@ pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::C
 impl Schema {
     /// Open the library on `conn`, a fresh connection the caller opened, in
     /// memory or on a database file of its own, outside coven. The function registers the schema's functions
-    /// and collations, has coven make every object the app's SQL reads and
-    /// register its own SQL functions there, with device 1 as this device,
-    /// and runs the schema's statements in order. The function is a
+    /// and collations, has coven make every object the app's SQL reads, the
+    /// schema's host tables as ordinary tables among them, and register its
+    /// own SQL functions there, with device 1 as this device, and runs the schema's statements in order. The function is a
     /// `test-utils` item, so every crate's tests open a bare library through
     /// this one place.
     pub fn open_bare_library(self, conn: &rusqlite::Connection) {
@@ -415,7 +431,7 @@ impl Schema {
             conn.create_collation(collation.name, collation.compare)
                 .unwrap_or_else(|error| panic!("{} registers: {error}", collation.name));
         }
-        coven::make_readable_objects(conn, coven::DeviceId(1))
+        coven::make_readable_objects(conn, coven::DeviceId(1), &self.host_tables())
             .expect("coven makes its readable objects on the bare library");
         for statement in self.sql() {
             conn.execute_batch(statement).expect("the bare library's schema applies");

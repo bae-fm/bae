@@ -122,7 +122,7 @@ pub use track_audio::{DbTrackTags, TrackForSave, TrackSaveRead};
 // Four disc names, in the natural order bae's schema names.
 #[cfg(test)]
 coven::read!(
-    writer NaturallyOrderedNames { name: String },
+    NaturallyOrderedNames { name: String },
     r#"
     SELECT listed.column1 AS name
     FROM (VALUES ('Disc 10'), ('disc 2'), ('Disc 2'), ('Disc 1')) AS listed

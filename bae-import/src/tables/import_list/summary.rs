@@ -37,7 +37,7 @@ impl TabCounts {
 // Whether bae watches any folder, and whether Found has any group: a group's
 // header is a placement row of its own, which the counts count.
 coven::read!(
-    writer Summary { has_watched_folders: bool, has_groups: bool },
+    Summary { has_watched_folders: bool, has_groups: bool },
     r#"
     SELECT EXISTS (
                SELECT 1 FROM @crate::tables::watched_folders::fragments::WatchedFolderRows
@@ -53,7 +53,7 @@ coven::read!(
 // and the others each hold those in their states. The person cannot choose an
 // entry that holds no releases.
 coven::read!(
-    writer FilterEntries(entries: String, all: String) {
+    FilterEntries(entries: String, all: String) {
         entry: Option<String>, count: i64, selectable: bool
     },
     r#"
@@ -87,7 +87,7 @@ coven::read!(
 // while no entry narrows it, which the group counts are searched by. Only
 // Found has groups.
 coven::read!(
-    writer KeptCount(
+    KeptCount(
         tab: String, filter: Option<String>, entries: String, folds_only: bool, folded: String
     ) { rows: i64, shown: Option<i64> },
     r#"
@@ -134,7 +134,7 @@ coven::fragment!(
 // rows its search finds, which are read once: the kept releases outside the
 // groups it folds shut, and the headers of the groups holding a kept release.
 coven::read!(
-    writer SearchCount(
+    SearchCount(
         tab: String, filter: Option<String>, filter_text: String, folds_only: bool,
         folded: String
     ) { rows: i64, shown: i64 },
@@ -298,7 +298,7 @@ fn count_of(
 // and how many items sit before it among its tab's, in the list's order with
 // the filters cleared and its group opened.
 coven::read!(
-    writer Revealed(
+    Revealed(
         list_order: String, tab: Option<String>, filter: Option<String>,
         filter_text: Option<String>, folds_only: bool, folded: String,
         opened: Option<crate::CandidateKey>
@@ -377,7 +377,7 @@ pub(super) fn reveal(
 // The first candidate being identified, Found's first, in the order each
 // read names, every tab's rows unfiltered and no group folded.
 coven::read!(
-    writer NewestFirstIdentifying { key: crate::CandidateKey },
+    NewestFirstIdentifying { key: crate::CandidateKey },
     r#"
     SELECT p.key
     FROM @crate::tables::import_state::listed_fragments::ListedStanding AS st
@@ -393,7 +393,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer OldestFirstIdentifying { key: crate::CandidateKey },
+    OldestFirstIdentifying { key: crate::CandidateKey },
     r#"
     SELECT p.key
     FROM @crate::tables::import_state::listed_fragments::ListedStanding AS st
@@ -409,7 +409,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer PathAscendingIdentifying { key: crate::CandidateKey },
+    PathAscendingIdentifying { key: crate::CandidateKey },
     r#"
     SELECT p.key
     FROM @crate::tables::import_state::listed_fragments::ListedStanding AS st
@@ -424,7 +424,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer PathDescendingIdentifying { key: crate::CandidateKey },
+    PathDescendingIdentifying { key: crate::CandidateKey },
     r#"
     SELECT p.key
     FROM @crate::tables::import_state::listed_fragments::ListedStanding AS st

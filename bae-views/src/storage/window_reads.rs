@@ -4,7 +4,7 @@
 
 // The window of the whole list sorted by album title ascending.
 coven::read!(
-    writer AllWindowTitle(
+    AllWindowTitle(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -34,7 +34,7 @@ coven::read!(
 
 // The window of the whole list sorted by album title descending.
 coven::read!(
-    writer AllWindowTitleBack(
+    AllWindowTitleBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -64,7 +64,7 @@ coven::read!(
 
 // The window of the whole list sorted by artist ascending.
 coven::read!(
-    writer AllWindowArtist(
+    AllWindowArtist(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -94,7 +94,7 @@ coven::read!(
 
 // The window of the whole list sorted by artist descending.
 coven::read!(
-    writer AllWindowArtistBack(
+    AllWindowArtistBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -124,7 +124,7 @@ coven::read!(
 
 // The window of the whole list sorted by media ascending.
 coven::read!(
-    writer AllWindowMedia(
+    AllWindowMedia(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -154,7 +154,7 @@ coven::read!(
 
 // The window of the whole list sorted by media descending.
 coven::read!(
-    writer AllWindowMediaBack(
+    AllWindowMediaBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -184,7 +184,7 @@ coven::read!(
 
 // The window of the whole list sorted by file count ascending.
 coven::read!(
-    writer AllWindowFiles(
+    AllWindowFiles(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -214,7 +214,7 @@ coven::read!(
 
 // The window of the whole list sorted by file count descending.
 coven::read!(
-    writer AllWindowFilesBack(
+    AllWindowFilesBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -244,7 +244,7 @@ coven::read!(
 
 // The window of the whole list sorted by size ascending.
 coven::read!(
-    writer AllWindowSize(
+    AllWindowSize(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -274,7 +274,7 @@ coven::read!(
 
 // The window of the whole list sorted by size descending.
 coven::read!(
-    writer AllWindowSizeBack(
+    AllWindowSizeBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -304,7 +304,7 @@ coven::read!(
 
 // The window of the whole list sorted by storage ascending.
 coven::read!(
-    writer AllWindowStorage(
+    AllWindowStorage(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -334,7 +334,7 @@ coven::read!(
 
 // The window of the whole list sorted by storage descending.
 coven::read!(
-    writer AllWindowStorageBack(
+    AllWindowStorageBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -364,7 +364,7 @@ coven::read!(
 
 // The window of the whole list sorted by date added, oldest first.
 coven::read!(
-    writer AllWindowAdded(
+    AllWindowAdded(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,
@@ -394,7 +394,7 @@ coven::read!(
 
 // The window of the whole list sorted by date added, newest first.
 coven::read!(
-    writer AllWindowAddedBack(
+    AllWindowAddedBack(
         limit: i64,
         key_0: bae_store::list_windows::SortValue,
         key_1: bae_store::list_windows::SortValue,

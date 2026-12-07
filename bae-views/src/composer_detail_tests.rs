@@ -10,7 +10,7 @@ use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::live_query::top_window;
-use bae_store::test_fixtures::query_plan::{plan_steps, unbound_plan_steps, PlanOf, PlanStep};
+use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf, PlanStep};
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRoleKind, CreditedAs};
 
@@ -327,8 +327,8 @@ async fn a_composer_page_window_seeks_the_pages_index_and_builds_no_whole_table(
     let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
     write_page(&db).await;
     let reads: [PlanOf; 2] = [
-        plan_steps::<crate::composer_detail::ComposerPageWindowParams>,
-        plan_steps::<crate::composer_detail::ComposerPageTopParams>,
+        crate::composer_detail::ComposerPageWindow::SQL,
+        crate::composer_detail::ComposerPageTop::SQL,
     ];
     for plan_of in reads {
         let steps = unbound_plan_steps(&db, plan_of).await;

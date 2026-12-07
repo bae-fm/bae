@@ -393,7 +393,7 @@ coven::fragment!(
 // The title of the album that holds the release `release`.
 #[cfg(test)]
 coven::read!(
-    writer AlbumTitleOfRelease(release: String),
+    AlbumTitleOfRelease(release: String),
     r#"
     SELECT album.title
     FROM @bae_records::records::fragments::ReleaseAlbum AS release
@@ -407,7 +407,7 @@ coven::read!(
 // is the key of `title` in the language this device orders names in.
 #[cfg(test)]
 coven::read!(
-    writer ListingTitleKeyIs(album: String, title: String) { current: bool },
+    ListingTitleKeyIs(album: String, title: String) { current: bool },
     r#"
     SELECT listing.album_title_sort_key = bae_name_key(:title, sort.language) AS current
     FROM release_listing AS listing
@@ -420,7 +420,7 @@ coven::read!(
 // row.
 #[cfg(test)]
 coven::read!(
-    writer ListedAlbum(release: String) { album_id: Option<String> },
+    ListedAlbum(release: String) { album_id: Option<String> },
     r#"
     SELECT (SELECT listing.album_id FROM release_listing AS listing
             WHERE listing.release_id = :release) AS album_id
@@ -430,7 +430,7 @@ coven::read!(
 // The release `release`'s listing row's media columns.
 #[cfg(test)]
 coven::read!(
-    writer ListedMedia(release: String) { media_empty: bool },
+    ListedMedia(release: String) { media_empty: bool },
     r#"
     SELECT listing.media_empty, listing.media_key
     FROM release_listing AS listing

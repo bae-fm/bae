@@ -26,6 +26,8 @@ pub struct MigrationPart {
     pub number: usize,
     /// The indexes in `Migration::sql` of the part's SQL texts.
     pub sql: std::ops::Range<usize>,
+    /// The indexes in `Migration::host_tables` of the part's host tables.
+    pub host_tables: std::ops::Range<usize>,
     /// The names of the functions the part names.
     pub functions: Vec<String>,
     /// The names of the collations the part names.
@@ -53,6 +55,10 @@ pub struct Migration {
     pub functions: Vec<DeclaredFunction>,
     /// The names of the collations the crates declare.
     pub collations: Vec<String>,
+    /// The texts that declare the crates' host tables, in crate order: tables
+    /// whose rows the process keeps in memory, which the migration doesn't
+    /// make.
+    pub host_tables: Vec<String>,
     /// Every file the migration was read from, relative to the workspace.
     pub files: Vec<PathBuf>,
     /// The crates' parts in the order they run.
@@ -98,6 +104,7 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
         sql: Vec::new(),
         functions: Vec::new(),
         collations: Vec::new(),
+        host_tables: Vec::new(),
         files: vec![PathBuf::from("bae-library/schema.toml")],
         parts: Vec::new(),
         test_parts: Vec::new(),
@@ -134,10 +141,17 @@ pub fn migration(reader: Reader<'_>, desktop: bool) -> Result<Migration, Manifes
                 migration.sql.push(reader(&path)?);
                 migration.files.push(path);
             }
+            let first_host_table = migration.host_tables.len();
+            for file in &part.host_tables {
+                let path = PathBuf::from(name).join(file);
+                migration.host_tables.push(reader(&path)?);
+                migration.files.push(path);
+            }
             migration.parts.push(MigrationPart {
                 crate_name: (*name).clone(),
                 number: index + 1,
                 sql: first..migration.sql.len(),
+                host_tables: first_host_table..migration.host_tables.len(),
                 functions: names.functions(&part.functions)?,
                 collations: names.collations(&part.collations)?,
             });

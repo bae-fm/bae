@@ -123,7 +123,7 @@ const WORK_ROWS_SHOWN: u64 = 5;
 // The pictures kept for the artist `artist` shows as, in the order they were
 // kept.
 coven::read!(
-    writer PersonPictures(artist: String),
+    PersonPictures(artist: String),
     r#"
     SELECT kept.*
     FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
@@ -138,7 +138,7 @@ coven::read!(
 // The picture `picture` kept for the artist `artist` shows as; no row when
 // the artist keeps no such picture.
 coven::read!(
-    writer PersonPicture(artist: String, picture: String),
+    PersonPicture(artist: String, picture: String),
     r#"
     SELECT kept.*
     FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
@@ -152,7 +152,7 @@ coven::read!(
 
 // How many pictures are kept for the artist `artist` shows as.
 coven::read!(
-    writer PersonPicturesCount(artist: String) { pictures: i64 },
+    PersonPicturesCount(artist: String) { pictures: i64 },
     r#"
     SELECT COUNT(*) AS pictures
     FROM @bae_records::records::person_pictures::KeptPersonPicture AS kept
@@ -166,7 +166,7 @@ coven::read!(
 // For each address in the JSON list `urls`, in its order, whether a picture
 // kept for the artist `artist` copies the source picture at it.
 coven::read!(
-    writer SourcePicturesKept(artist: String, urls: String) { kept: bool },
+    SourcePicturesKept(artist: String, urls: String) { kept: bool },
     r#"
     SELECT EXISTS (
                SELECT 1
@@ -192,7 +192,7 @@ pub struct KeptPersonPictures {
 // How many rows of the Works list of the artist `artist` shows as cover its
 // first `works` works with the parts beneath them, in the list's order.
 coven::read!(
-    writer PersonWorksWindow(artist: String, works: i64) { entries: i64 },
+    PersonWorksWindow(artist: String, works: i64) { entries: i64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM composer_detail_row AS listing
@@ -214,7 +214,7 @@ coven::read!(
 // primary subtag, else the library's first. No row when the person keeps
 // nothing in it.
 coven::read!(
-    writer PersonShownTextRow(artist: String, device: String),
+    PersonShownTextRow(artist: String, device: String),
     r#"
     SELECT shown.*
     FROM @bae_records::records::person_edit::ShownPersonText AS shown
@@ -252,7 +252,7 @@ pub struct PersonShownText {
 // any artist the library holds, each with its other printed names and the
 // version of its picture; no row for an artist the library doesn't hold.
 coven::read!(
-    writer PersonHeadRow(artist: String, also: Option<String>),
+    PersonHeadRow(artist: String, also: Option<String>),
     r#"
     SELECT artist.*, names.*, image.*
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked
@@ -338,7 +338,7 @@ pub struct SectionEntry {
 // The sections of the page of the artist `artist` shows as, in the page's
 // order.
 coven::read!(
-    writer PersonSections(artist: String),
+    PersonSections(artist: String),
     r#"
     SELECT section.*
     FROM @bae_records::records::browse_fragments::ShownPerson AS asked

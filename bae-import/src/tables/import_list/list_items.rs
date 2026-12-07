@@ -237,7 +237,7 @@ coven::fragment!(
 
 // How many items of the list newest first sit before the one at a key.
 coven::read!(
-    writer NewestFirstPosition(
+    NewestFirstPosition(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>,
         order_key_0: bae_store::list_windows::SortValue,
@@ -303,7 +303,7 @@ coven::read!(
 // The key of the item of the list newest first at `position`, read by offset, then
 // that of its last item: the first row is the one a jump takes.
 coven::read!(
-    writer NewestFirstKeyAt(
+    NewestFirstKeyAt(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>, position: i64
     ) {
@@ -354,7 +354,7 @@ coven::read!(
 
 // How many items of the list oldest first sit before the one at a key.
 coven::read!(
-    writer OldestFirstPosition(
+    OldestFirstPosition(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>,
         order_key_0: bae_store::list_windows::SortValue,
@@ -420,7 +420,7 @@ coven::read!(
 // The key of the item of the list oldest first at `position`, read by offset, then
 // that of its last item: the first row is the one a jump takes.
 coven::read!(
-    writer OldestFirstKeyAt(
+    OldestFirstKeyAt(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>, position: i64
     ) {
@@ -471,7 +471,7 @@ coven::read!(
 
 // How many items of the list by folder, A to Z sit before the one at a key.
 coven::read!(
-    writer PathAscendingPosition(
+    PathAscendingPosition(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>,
         order_key_0: bae_store::list_windows::SortValue,
@@ -522,7 +522,7 @@ coven::read!(
 // The key of the item of the list by folder, A to Z at `position`, read by offset, then
 // that of its last item: the first row is the one a jump takes.
 coven::read!(
-    writer PathAscendingKeyAt(
+    PathAscendingKeyAt(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>, position: i64
     ) {
@@ -565,7 +565,7 @@ coven::read!(
 
 // How many items of the list by folder, Z to A sit before the one at a key.
 coven::read!(
-    writer PathDescendingPosition(
+    PathDescendingPosition(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>,
         order_key_0: bae_store::list_windows::SortValue,
@@ -616,7 +616,7 @@ coven::read!(
 // The key of the item of the list by folder, Z to A at `position`, read by offset, then
 // that of its last item: the first row is the one a jump takes.
 coven::read!(
-    writer PathDescendingKeyAt(
+    PathDescendingKeyAt(
         tab: Option<String>, filter: Option<String>, filter_text: Option<String>,
         folds_only: bool, folded: String, opened: Option<crate::CandidateKey>, position: i64
     ) {

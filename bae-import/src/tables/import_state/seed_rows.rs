@@ -129,7 +129,7 @@ coven::write!(
 
 // The candidates whose files were found at the folder `root` or below it.
 coven::read!(
-    writer CandidatesFoundAtOrBelow(root: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>),
+    CandidatesFoundAtOrBelow(root: Vec<u8>, below_first: Vec<u8>, below_past: Vec<u8>),
     r#"
     SELECT DISTINCT found.content_hash
     FROM import_candidate_folder AS found

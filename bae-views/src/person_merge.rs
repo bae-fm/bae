@@ -70,7 +70,7 @@ pub struct MergePreview {
 // (no holder): each section either has, once, with what the two list counted
 // once, in the page's order.
 coven::read!(
-    writer MergeSections(first: String, second: String) {
+    MergeSections(first: String, second: String) {
         holder: Option<String>,
         kind: String,
         role: Option<String>,

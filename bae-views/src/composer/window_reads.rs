@@ -7,7 +7,7 @@ use bae_store::list_windows::SortValue;
 // first term. Each term is returned ahead of the row, so coven reruns a full
 // window only for a write at or before its last row.
 coven::read!(
-    writer ComposerWindowByName(
+    ComposerWindowByName(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -58,7 +58,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerWindowByNameDescending(
+    ComposerWindowByNameDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -109,7 +109,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerWindowByWorks(
+    ComposerWindowByWorks(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -160,7 +160,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerWindowByWorksDescending(
+    ComposerWindowByWorksDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -211,7 +211,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerWindowByReleases(
+    ComposerWindowByReleases(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,
@@ -262,7 +262,7 @@ coven::read!(
 );
 
 coven::read!(
-    writer ComposerWindowByReleasesDescending(
+    ComposerWindowByReleasesDescending(
         field_2: Option<String>,
         field_3: Option<String>,
         key_1: SortValue,

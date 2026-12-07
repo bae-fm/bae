@@ -88,7 +88,7 @@ pub(super) fn settle_credit_name_beside(
 // The key of the artist `artist`'s own name; no row when the library holds
 // no such artist.
 coven::read!(
-    writer OwnNameKey(artist: String),
+    OwnNameKey(artist: String),
     r#"
     SELECT artist.name_key
     FROM people AS artist
@@ -251,7 +251,7 @@ fn change_credit_names_on(
 // artist itself and the artists merged into it, each with its spelling: the
 // artist's own row first.
 coven::read!(
-    writer HoldersOfCreditName(shown: String, key: String) { person_id: String, name: String },
+    HoldersOfCreditName(shown: String, key: String) { person_id: String, name: String },
     r#"
     SELECT credit_name.person_id, credit_name.name
     FROM person_shown_as AS shown
@@ -411,7 +411,7 @@ impl PersonOtherNames {
 // [`PersonOtherNames`] of the artist `artist`, which a test reads.
 #[cfg(test)]
 coven::read!(
-    writer OtherNamesOfPerson(artist: String),
+    OtherNamesOfPerson(artist: String),
     r#"
     SELECT listed.*
     FROM @crate::records::person_credit_names::PersonOtherNames AS listed
@@ -517,14 +517,14 @@ impl Records {
 // How many printed names the artists hold.
 #[cfg(test)]
 coven::read!(
-    writer CreditNameCount { names: i64 },
+    CreditNameCount { names: i64 },
     "SELECT COUNT(*) AS names FROM person_credits AS credit_name"
 );
 
 // The printed name each work, release role and track role credit names.
 #[cfg(test)]
 coven::read!(
-    writer RoleCreditKeys { place: i64, credit_key: Option<String> },
+    RoleCreditKeys { place: i64, credit_key: Option<String> },
     r#"
     SELECT 1 AS place, credit.credit_key FROM work_people AS credit
     UNION ALL
