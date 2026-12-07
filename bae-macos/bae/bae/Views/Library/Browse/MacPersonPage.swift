@@ -91,8 +91,14 @@ struct MacPersonPage: View {
                         spacing: 0,
                         pinnedViews: [.sectionHeaders]
                     ) {
+                        // The bio follows the header closer than a section
+                        // does.
                         header(head)
-                            .padding(.bottom, ThemeSpace.edge)
+                            .padding(
+                                .bottom,
+                                reader.shownText?.bio == nil
+                                    ? ThemeSpace.section : ThemeSpace.edge
+                            )
                         bio
                         ForEach(
                             Array((reader.sections ?? []).enumerated()),
