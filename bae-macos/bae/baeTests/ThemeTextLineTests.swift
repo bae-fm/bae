@@ -86,7 +86,8 @@ struct ThemeTextLineTests {
     }
 
     /// Each role with the baseline Chrome gives it, read from a picture of a
-    /// page that sets an "H" in the role's font and line height.
+    /// page that sets an "H" in the role's font and line height. For the mono
+    /// role the page loads SF Mono as the boards do.
     @Test(
         "each role's baseline is where the boards' browser puts it",
         arguments: [

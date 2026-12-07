@@ -132,23 +132,23 @@ extension ThemeText {
         fileprivate func boardBaseline(in line: CGFloat) -> CGFloat {
             let pixelsPerPoint: CGFloat = 2
             let font = boardFont
-            let ascent = (font.ascender * pixelsPerPoint).rounded()
-            let descent = (-font.descender * pixelsPerPoint).rounded()
+            let ascent = (font.ascent * pixelsPerPoint).rounded()
+            let descent = (font.descent * pixelsPerPoint).rounded()
             let spare = line * pixelsPerPoint - ascent - descent
             return ((spare / 2).rounded(.down) + ascent) / pixelsPerPoint
         }
 
-        /// The font the boards' browser draws the role in. Chrome has no
-        /// `ui-monospace` and macOS installs no "SF Mono" for it to find, so
-        /// the boards' monospaced stack comes out as Menlo, whose ascent and
-        /// descent are not those of the system's monospaced font.
-        private var boardFont: NSFont {
-            guard monospaced else { return nsFont }
-            guard let menlo = NSFont(name: "Menlo-Regular", size: macOSSize)
-            else {
-                preconditionFailure("macOS ships Menlo")
+        /// The ascent and descent, in points, of the font the boards draw
+        /// the role in. Monospaced text is SF Mono there, loaded from the
+        /// font files in Terminal.app, which give an ascent of 1950 and a
+        /// descent of 494 of their 2048 units to the em. The system's
+        /// monospaced font, which the app draws in, has another ascent and
+        /// descent.
+        private var boardFont: (ascent: CGFloat, descent: CGFloat) {
+            guard monospaced else {
+                return (nsFont.ascender, -nsFont.descender)
             }
-            return menlo
+            return (macOSSize * 1950 / 2048, macOSSize * 494 / 2048)
         }
 
         /// One line of the role's font as SwiftUI lays it out with no line
