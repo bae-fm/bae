@@ -245,14 +245,13 @@ coven::fragment!(
                              WHERE shown.candidate_key = keys.candidate_key)
                      FROM @crate::tables::folder_scans::row_fragments::CandidateFiles AS g
                      WHERE g.candidate_key = keys.candidate_key),
-            track_reads: (SELECT NULL, read.row_sheet_id
-                          FROM @crate::tables::import_list::part_fragments::PaneTrackRows(
-                              keys: (SELECT * FROM keys)) AS read
-                          UNION ALL
-                          SELECT offered.file_id, NULL
+            audio_reads: (SELECT offered.file_id
                           FROM @crate::tables::folder_scans::row_fragments::CandidateUnits
                               AS offered
-                          WHERE offered.candidate_key = keys.candidate_key)) AS free)
+                          WHERE offered.candidate_key = keys.candidate_key),
+            carving_sheets: (SELECT read.row_sheet_id
+                             FROM @crate::tables::import_list::part_fragments::PaneTrackRows(
+                                 keys: (SELECT * FROM keys)) AS read)) AS free)
 "#);
 
 // How many tracks the draft of the one candidate `keys` names holds, how many

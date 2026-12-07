@@ -964,6 +964,9 @@ CREATE TABLE IF NOT EXISTS audio_format_segments (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_audio_format_segments_format_id ON audio_format_segments (audio_format_id);
+-- The segments that read a file: a release's files ask it of each of them,
+-- and deleting a file takes its segments with it.
+CREATE INDEX IF NOT EXISTS idx_audio_format_segments_file_id ON audio_format_segments (file_id);
 
 -- A track's audio has one body, the span from its INDEX 01 on, and at most
 -- one pregap before it, which can lie in the file before the body's (§2.2).

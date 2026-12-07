@@ -16,26 +16,30 @@ coven::fragment!(
 );
 
 // The files of `listed` that a Files list shows. `listed.showable_image` is
-// true for each file the gallery shows as an image, and `track_reads` names
-// the audio file each track's segment reads and the CUE sheet that carves a
-// track, either NULL. The list leaves out the files a track plays from (a
-// file a track reads and a sheet that carves a track) and the images the
-// gallery shows. Every other file is listed: a sheet that carves no track, an
+// true for each file the gallery shows as an image, `audio_reads` names the
+// audio file each track's segment reads, and `carving_sheets` the CUE sheet
+// that carves each track a sheet carves. The list leaves out the files a track
+// plays from (a file a track reads and a sheet that carves a track) and the
+// images the gallery shows. Every other file is listed: a sheet that carves no track, an
 // audio file no track reads, and an image in a format bae cannot show. The
 // import pane supplies the scan's rows and the library its own, so both list
-// a release's files by this one rule.
+// a release's files by this one rule. The two relations are apart so that
+// SQLite can look each file up by an index, rather than build a union of both
+// again for each file.
 coven::fragment!(
     UnplayedFiles
     with listed(file_id TEXT, showable_image INTEGER),
-         track_reads(audio_file_id TEXT, sheet_file_id TEXT)
+         audio_reads(file_id TEXT),
+         carving_sheets(file_id TEXT)
     { file_id: String },
     r#"
     SELECT listed.file_id
     FROM listed
     WHERE NOT listed.showable_image
-      AND NOT EXISTS (SELECT 1 FROM track_reads AS taken
-                      WHERE taken.audio_file_id = listed.file_id
-                         OR taken.sheet_file_id = listed.file_id)
+      AND NOT EXISTS (SELECT 1 FROM audio_reads AS heard
+                      WHERE heard.file_id = listed.file_id)
+      AND NOT EXISTS (SELECT 1 FROM carving_sheets AS cut
+                      WHERE cut.file_id = listed.file_id)
 "#
 );
 
@@ -154,18 +158,18 @@ coven::fragment!(
                          SELECT shown.content_type
                          FROM @crate::records::file_fragments::ShowableImageTypes AS shown)
                      FROM files AS image),
-            track_reads: (SELECT segment.file_id, NULL FROM segments AS segment
-                          UNION ALL
-                          SELECT NULL, cut.sheet_file_id FROM carved AS cut)) AS free)
+            audio_reads: (SELECT segment.file_id FROM segments AS segment),
+            carving_sheets: (SELECT cut.sheet_file_id FROM carved AS cut)) AS free)
     SELECT f.document_file_id AS listed_file_id, f.original_filename AS listed_name,
            f.content_type IN (
                SELECT shown.content_type
                FROM @crate::records::file_fragments::ShowableImageTypes AS shown) AS showable,
-           f.document_file_id IN (SELECT file_id FROM unplayed) AS in_files,
+           free.file_id IS NOT NULL AS in_files,
            f.file_size AS listed_size, f.file_json,
            (SELECT replaced.sheet FROM sheets AS replaced
             WHERE replaced.file_id = f.document_file_id) AS sheet_without_tracks
     FROM @crate::records::file_fragments::FileDocuments(files: (SELECT * FROM files)) AS f
+    LEFT JOIN unplayed AS free ON free.file_id = f.document_file_id
 "#
 );
 
