@@ -85,9 +85,13 @@ struct MacPersonMerge: View {
             }
         }
         .onAppear {
-            search = LiveSearchResults(open: { [reads, personId] text in
+            let search = LiveSearchResults(open: { [reads, personId] text in
                 reads.mergeFinder(personId, text)
             })
+            // The field finds what it holds from the start, as it does after
+            // each change.
+            search.search(text)
+            self.search = search
         }
         .onChange(of: text) { _, text in search?.search(text) }
         .onDisappear { search?.close() }
