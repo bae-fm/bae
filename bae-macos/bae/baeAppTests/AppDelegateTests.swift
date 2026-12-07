@@ -213,12 +213,24 @@ struct AppDelegateTests {
         #expect(!delegate.validateMenuItem(try MenuLookup.item(menu, action)))
     }
 
-    /// Cmd+, pressed while the test host is in front reaches the menu's
-    /// Settings item, which stays disabled and opens no window.
+    /// Cmd+, sent to the Settings item of the app's menu, as AppKit sends a
+    /// key press while an inert host is in front, finds the item disabled
+    /// and opens no window. The app-hosted tests' own host builds the
+    /// services, so the item here sends its action to an inert delegate.
     @Test("Cmd+, in an inert host opens no Settings window")
     func inertHostIgnoresSettingsKey() throws {
-        let delegate = try #require(NSApp.delegate as? AppDelegate)
-        #expect(delegate.applicationServices == nil)
+        let delegate = AppDelegate(runtime: .testHost)
+        let settings = try #require(
+            try MenuLookup
+                .item(
+                    try #require(NSApp.mainMenu),
+                    "showSettingsWindow:"
+                )
+                .copy() as? NSMenuItem
+        )
+        settings.target = delegate
+        let menu = NSMenu(title: "")
+        menu.addItem(settings)
         let press = try #require(
             NSEvent.keyEvent(
                 with: .keyDown,
@@ -234,8 +246,7 @@ struct AppDelegateTests {
             )
         )
 
-        autoreleasepool { NSApp.sendEvent(press) }
-
+        #expect(!menu.performKeyEquivalent(with: press))
         #expect(delegate.settingsWindow == nil)
     }
 }
