@@ -91,7 +91,6 @@ struct SubsonicSettingsContent: View {
                             )
                         )
                     }
-                    .settingsNoticeRow()
                 }
                 networkRow
                 portRow
