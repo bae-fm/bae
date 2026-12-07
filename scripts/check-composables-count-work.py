@@ -18,8 +18,10 @@ refuses what the tracer cannot count:
   `countsViewMeasure(this)` and `countsViewLayout(this)`, from its
   `onMeasure` and `onLayout`.
 - Code passes an action to `onSizeChanged`, `onGloballyPositioned` or
-  `onPlaced` only through `countsOnSizeChanged`, `countsOnGloballyPositioned`
-  or `countsOnPlaced`, which count each run of the action.
+  `onPlaced` only through a wrapper of fm.bae.app.ui.work that counts each
+  run of the action: `countsOnSizeChanged` or `countsOnGloballyPositioned`.
+  No code uses `onPlaced` yet, so its wrapper, `countsOnPlaced`, comes with
+  the first code that needs it.
 
 The check reads the tracked Kotlin files there, or the files named as
 arguments.
@@ -352,7 +354,8 @@ def problems_in(
             found.append(
                 (
                     token.line,
-                    f"`{token.text}` runs an action that nothing counts; use `{counted}`",
+                    f"`{token.text}` runs an action that nothing counts; use "
+                    f"`{counted}` from fm.bae.app.ui.work, which counts each run",
                 )
             )
     return found, keys

@@ -9,7 +9,6 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -40,16 +39,6 @@ fun Modifier.countsOnGloballyPositioned(
     action: (LayoutCoordinates) -> Unit,
 ): Modifier =
     onGloballyPositioned {
-        WorkCounter.running?.calledBack(name)
-        action(it)
-    }
-
-/** [onPlaced], with each run of [action] counted under [name], the composable that passes it. */
-fun Modifier.countsOnPlaced(
-    name: String,
-    action: (LayoutCoordinates) -> Unit,
-): Modifier =
-    onPlaced {
         WorkCounter.running?.calledBack(name)
         action(it)
     }

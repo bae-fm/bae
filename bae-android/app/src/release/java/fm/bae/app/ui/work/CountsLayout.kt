@@ -4,7 +4,6 @@ import android.view.View
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 
@@ -25,12 +24,6 @@ fun Modifier.countsOnGloballyPositioned(
     name: String,
     action: (LayoutCoordinates) -> Unit,
 ): Modifier = onGloballyPositioned(action)
-
-@Suppress("UnusedParameter")
-fun Modifier.countsOnPlaced(
-    name: String,
-    action: (LayoutCoordinates) -> Unit,
-): Modifier = onPlaced(action)
 
 @Suppress("UnusedParameter")
 internal fun countsViewMeasure(view: View) = Unit

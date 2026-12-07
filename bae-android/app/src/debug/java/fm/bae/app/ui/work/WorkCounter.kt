@@ -12,7 +12,7 @@ import androidx.compose.runtime.InternalComposeTracingApi
  *   Compose's composition tracer reports;
  * - each measure, placement and intrinsic question of a composable's root node, which [countsLayout] reports;
  * - each `onMeasure` and `onLayout` of one of our View classes, which [countsViewMeasure] and [countsViewLayout] report;
- * - each run of an action our code passes to `onSizeChanged`, `onGloballyPositioned` or `onPlaced`;
+ * - each run of an action our code passes to `onSizeChanged` or `onGloballyPositioned`;
  * - the layout frames: the frames of Compose's clock, read through [frameTime], in which a counted node or View
  *   measured or placed.
  *
