@@ -112,6 +112,9 @@
 .bae-i-sheet { width: 100%; display: flex; flex-direction: column; background: var(--background); border-radius: var(--radius-panel); overflow: hidden; }
 /* A full-height sheet: from under the 62-point status bar to the screen's foot and sides, with only its top corners rounded. */
 .bae-i-sheet-full { height: calc(100% - 62px); border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+/* A partial-height sheet's grabber, bar and content: laid out 402 points wide and drawn into the 386 between the sheet's insets, as iOS draws them. `zoom` rather than a transform, which would keep a long-pressed row under the sheet's dim. */
+.bae-i-sheet-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bae-i-sheet-body-scaled { zoom: calc(386 / 402); }
 /* A dimmed sheet: the scrim over all of it at z-index 3, under a long-pressed track row and its menu. */
 .bae-i-sheet-dimmed { position: relative; }
 .bae-i-sheet-dimmed::after { content: ""; position: absolute; inset: 0; z-index: 3; background: var(--scrim); }

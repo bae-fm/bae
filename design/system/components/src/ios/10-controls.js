@@ -168,18 +168,19 @@
         }))));
   }
 
-  // A sheet from the foot of the screen over a dimmed screen, with its grabber, its `title` between Cancel and its action (`action`), and its content. A sheet with a `height` stops that far up the screen; one with none is full height, from under the status bar to the screen's foot and sides. A sheet that only shows something has `done`: Done at the end and no Cancel. `dimmed` dims the sheet under a long-pressed track row in it, which `IosTrackRow` raises over the dim with its menu.
+  // A sheet from the foot of the screen over a dimmed screen, with its grabber, its `title` between Cancel and its action (`action`), and its content. A sheet with a `height` stops that far up the screen; one with none is full height, from under the status bar to the screen's foot and sides. iOS lays a partial-height sheet out as wide as the screen and draws it scaled into the width it floats at, so its grabber, bar and content draw at 386/402 of their size; a full-height sheet draws at its own size. A sheet that only shows something has `done`: Done at the end and no Cancel. `dimmed` dims the sheet under a long-pressed track row in it, which `IosTrackRow` raises over the dim with its menu.
   function IosSheet(props) {
     var full = !props.height;
     return h('div', { className: cx('bae-i-scrim bae-i-scrim-sheet', full && 'bae-i-scrim-sheet-full', props.aboveKeyboard && 'bae-i-scrim-sheet-above') },
       h('div', { role: 'dialog', 'aria-label': props.title, className: cx('bae-i-sheet', full && 'bae-i-sheet-full', props.dimmed && 'bae-i-sheet-dimmed'), style: full ? null : { height: Number(props.height) } },
-        h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
-        h('div', { className: 'bae-i-sheet-bar' },
-          props.done ? h('span') : h('button', { type: 'button', className: 'bae-i-sheet-cancel' }, props.cancel || 'Cancel'),
-          h('h2', { className: 'bae-i-sheet-title' }, props.title),
-          props.done ? h('button', { type: 'button', className: 'bae-i-sheet-action' }, 'Done')
-            : props.action ? h('button', { type: 'button', className: 'bae-i-sheet-action', disabled: !!props.actionOff }, props.action) : h('span')),
-        h('div', { className: 'bae-i-sheet-content' }, props.children)));
+        h('div', { className: cx('bae-i-sheet-body', !full && 'bae-i-sheet-body-scaled') },
+          h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
+          h('div', { className: 'bae-i-sheet-bar' },
+            props.done ? h('span') : h('button', { type: 'button', className: 'bae-i-sheet-cancel' }, props.cancel || 'Cancel'),
+            h('h2', { className: 'bae-i-sheet-title' }, props.title),
+            props.done ? h('button', { type: 'button', className: 'bae-i-sheet-action' }, 'Done')
+              : props.action ? h('button', { type: 'button', className: 'bae-i-sheet-action', disabled: !!props.actionOff }, props.action) : h('span')),
+          h('div', { className: 'bae-i-sheet-content' }, props.children))));
   }
 
   // A step of a flow that fills the screen: its `title` and the `text` under it, centred in the space, over its content (the children); `top` sets them at the top, aligned to the start.
