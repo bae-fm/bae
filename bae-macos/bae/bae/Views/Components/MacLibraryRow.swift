@@ -2,7 +2,8 @@ import BaeKit
 import SwiftUI
 
 /// One row of a library list: a cover, a title over a second line, and an
-/// optional trailing label. Search's results, the artist and composer lists,
+/// optional trailing label. A row with no second line centres its title on
+/// the cover. Search's results, the artist and composer lists,
 /// and a composer's or work's page all draw it.
 ///
 /// The row is padded 8pt. `bleed` is for a row on a page: the fill reaches
@@ -169,12 +170,23 @@ struct MacLibraryRow: View {
                             .fixedSize()
                     }
                 }
-                StableOptionalText(
-                    text: subtitle,
-                    role: .detail,
-                    foreground: .secondary,
-                    lineLimit: 1
-                )
+                // A credit's empty second line holds its height; a row with
+                // a cover and no second line centres its title on the cover,
+                // as its ✕ or › is.
+                if credit {
+                    StableOptionalText(
+                        text: subtitle,
+                        role: .detail,
+                        foreground: .secondary,
+                        lineLimit: 1
+                    )
+                }
+                else if let subtitle, !subtitle.isEmpty {
+                    Text(verbatim: subtitle)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
             }
         }
     }
