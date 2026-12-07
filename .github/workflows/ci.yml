@@ -93,7 +93,13 @@ jobs:
     - name: Run the tests in the started bae (baeAppTests)
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       timeout-minutes: 30
-      run: bae-macos/test.sh --bundle baeAppTests
+      # GitHub's macOS images turn on Reduce Motion and Reduce Transparency.
+      # These tests watch the app move and read its pictures, so they run as
+      # on a Mac with both off.
+      run: |
+        defaults write com.apple.universalaccess reduceMotion -bool false
+        defaults write com.apple.universalaccess reduceTransparency -bool false
+        bae-macos/test.sh --bundle baeAppTests
 
     # The log does not say why a UI test's app stopped; the bundle holds its
     # crash report and screenshots.
