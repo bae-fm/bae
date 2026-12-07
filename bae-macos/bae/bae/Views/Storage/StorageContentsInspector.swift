@@ -54,7 +54,7 @@ struct StorageContentsInspector: View {
             else if let inspector {
                 VStack(spacing: 0) {
                     StorageTransferControls(items: inspector.transfers)
-                    fileList(inspector.files)
+                    fileList(inspector)
                     if let selectedFile {
                         Divider()
                         MacFileDetails(file: selectedFile) {
@@ -84,20 +84,20 @@ struct StorageContentsInspector: View {
         }
     }
 
-    private func fileList(_ rows: [BridgeStorageInspectorFile]) -> some View {
+    private func fileList(_ inspector: BridgeStorageInspector) -> some View {
         Group {
-            if rows.isEmpty {
-                MacContentUnavailable(title: "No files")
-            }
-            else {
+            if inspector.hasFiles {
                 AccentSelectionList(
-                    rows: rows,
+                    rows: inspector.files,
                     id: \.id,
                     selection: $selectedFileId
                 ) { row in
                     MacFileRow(row: row)
                 }
                 .accessibilityIdentifier("storage-inspector-files")
+            }
+            else {
+                MacContentUnavailable(title: "No files")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -739,6 +739,7 @@ extension PreviewData {
         }
         return BridgeStorageInspector(
             transfers: transfers,
+            hasFiles: row.release.fileCount > 0,
             files: files.map {
                 inspectorFile($0, upload: upload, download: pin($0))
             }

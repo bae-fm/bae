@@ -286,6 +286,7 @@ async fn the_inspectors_read_holds_the_releases_own_entries() {
         panic!("only RELEASE_A's download is queued: {:?}", read.transfers);
     };
     assert_eq!(operation.op.release_id, RELEASE_A);
+    assert!(!read.has_files, "RELEASE_A has no files");
 }
 
 /// The inspector's file details read the one file they show by its id, and
@@ -325,6 +326,7 @@ async fn a_queued_move_to_this_device_marks_each_file() {
 
     let mut live = crate::LibraryViews::new(db).subscribe_storage_inspector(Some(RELEASE_A.into()));
     let inspector = live.next_inline().await.unwrap().result.unwrap().unwrap();
+    assert!(inspector.has_files);
     assert_eq!(
         inspector.files.iter().map(|file| file.download).collect::<Vec<_>>(),
         vec![

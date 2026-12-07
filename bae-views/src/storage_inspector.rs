@@ -17,6 +17,9 @@ pub struct StorageInspector {
     /// The release's entry in each transfer queue that holds one: downloads,
     /// then exports, then uploads.
     pub transfers: Vec<StorageInspectorTransfer>,
+    /// Whether the release has a file, by the file count its storage row
+    /// keeps.
+    pub has_files: bool,
     pub files: Vec<StorageInspectorFile>,
 }
 
@@ -136,6 +139,7 @@ impl StorageInspector {
             ])
         });
         let upload = upload.map(ReleaseUpload::from_raw);
+        let has_files = release.file_count > 0;
         Self {
             transfers: storage_inspector_transfers(
                 &release_id,
@@ -145,6 +149,7 @@ impl StorageInspector {
                 failed_move,
                 pins,
             ),
+            has_files,
             files,
         }
     }

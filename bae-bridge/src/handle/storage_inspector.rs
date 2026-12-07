@@ -2,12 +2,14 @@
 
 impl crate::types::BridgeStorageInspector {
     pub(crate) fn from_core(inspector: bae_views::storage_inspector::StorageInspector) -> Self {
-        let bae_views::storage_inspector::StorageInspector { transfers, files } = inspector;
+        let bae_views::storage_inspector::StorageInspector { transfers, has_files, files } =
+            inspector;
         Self {
             transfers: transfers
                 .into_iter()
                 .map(crate::types::BridgeStorageInspectorTransfer::from_core)
                 .collect(),
+            has_files,
             files: files
                 .into_iter()
                 .map(crate::types::BridgeStorageInspectorFile::from_core)
