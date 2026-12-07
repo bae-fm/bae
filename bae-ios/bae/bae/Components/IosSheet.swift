@@ -106,7 +106,11 @@ struct IosSheet<Content: View>: View {
     /// The home indicator's area under the content of a sheet at a drawn
     /// height: none while the area there is another's, such as a keyboard's.
     private var indicatorBelow: CGFloat {
-        guard height != nil, bottomInset == IosSheetWindow.key?.indicator else {
+        // Layout rounds the inset it measures to a fraction of a point off
+        // the window's.
+        guard height != nil, let window = IosSheetWindow.key,
+            abs(bottomInset - window.indicator) < 1
+        else {
             return 0
         }
         return bottomInset
