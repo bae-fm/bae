@@ -1,6 +1,7 @@
 //! The release detail: its track artists, its files and its number among its
 //! album's releases.
 
+use crate::test_details::{read_details, runs_in, Runs};
 use crate::*;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -229,24 +230,12 @@ async fn a_release_lists_its_credits_by_role_and_artist_with_the_tracks_each_cov
 
 /// A credit row of Details: its role, its names and the first and last track
 /// of each run it covers.
-type CreditRowRead = (CreditedAs, Vec<String>, Vec<(String, String)>);
-
-/// The release's Details, as its read answers them.
-async fn details_of(db: &bae_store::Store, release: &str) -> crate::album_detail::ReleaseDetails {
-    crate::LibraryViews::new(db.clone())
-        .subscribe_release_details(Some(release.to_string()))
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .expect("the library holds the release")
-}
+type CreditRowRead = (CreditedAs, Vec<String>, Runs);
 
 /// The credit rows of the release's Details, section after section.
 async fn credit_rows(db: &bae_store::Store, release: &str) -> Vec<CreditRowRead> {
-    use crate::album_detail::{CoveredTracks, CreditsSection};
-    details_of(db, release)
+    use crate::album_detail::CreditsSection;
+    read_details(db, release)
         .await
         .credit_sections
         .into_iter()
@@ -257,13 +246,7 @@ async fn credit_rows(db: &bae_store::Store, release: &str) -> Vec<CreditRowRead>
             CreditsSection::Works { .. } => Vec::new(),
         })
         .map(|credit| {
-            let runs = match credit.tracks {
-                None => Vec::new(),
-                Some(CoveredTracks::One(track)) => vec![(track.clone(), track)],
-                Some(CoveredTracks::Runs(runs)) => {
-                    runs.into_iter().map(|run| (run.first, run.last)).collect()
-                }
-            };
+            let runs = credit.tracks.as_ref().map(runs_in).unwrap_or_default();
             (credit.role, credit.people.into_iter().map(|person| person.name).collect(), runs)
         })
         .collect()

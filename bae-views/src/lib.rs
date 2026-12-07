@@ -147,6 +147,9 @@ mod person_page_tests;
 mod tests;
 
 #[cfg(test)]
+mod test_details;
+
+#[cfg(test)]
 mod test_people;
 
 #[cfg(test)]

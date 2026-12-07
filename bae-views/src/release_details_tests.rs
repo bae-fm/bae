@@ -6,14 +6,12 @@ use crate::album_detail::{
     CoveredTracks, CreditsSection, DetailsCredit, DetailsWork, NameLink, PersonLink,
     ReleaseDetails, ReleaseFact, ReleaseSection, WorksHeading,
 };
+use crate::test_details::{read_details, runs_in, Runs};
 use bae_catalogs::catalog::Catalog;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_store::test_fixtures::temp_db;
 use bae_types::credit_role::{CreditRole, CreditRoleKind, CreditedAs};
 use bae_types::pressing::{MediaCount, Medium, ReleaseArea, ReleaseLabel, ReleaseStatus};
-
-/// The first and last position text of each run of a row's tracks.
-type Runs = Vec<(String, String)>;
 
 fn id(number: u32) -> String {
     format!("00000000-0000-4000-8000-{number:012}")
@@ -71,19 +69,7 @@ async fn next<P: Clone + PartialEq + Send + 'static>(
 }
 
 async fn details_of(db: &bae_store::Store) -> ReleaseDetails {
-    let views = crate::LibraryViews::new(db.clone());
-    let mut live = views.subscribe_release_details(Some(release()));
-    next(&mut live).await.expect("the release's details")
-}
-
-/// The runs of `tracks`, a single track as the run of itself.
-fn runs_in(tracks: &CoveredTracks) -> Runs {
-    match tracks {
-        CoveredTracks::One(position) => vec![(position.clone(), position.clone())],
-        CoveredTracks::Runs(runs) => {
-            runs.iter().map(|run| (run.first.clone(), run.last.clone())).collect()
-        }
-    }
+    read_details(db, &release()).await
 }
 
 fn runs_of(credit: &DetailsCredit) -> Option<Runs> {
