@@ -154,7 +154,7 @@ final class LibraryHeadingNSView: NSView {
                 top: (line.height - back.height) / 2,
                 size: back
             )
-            leading = back.width + ThemeSpace.related
+            leading = back.width + ThemeSpace.group
         }
         else {
             self.back.frame = .zero
