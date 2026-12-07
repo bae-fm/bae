@@ -7721,6 +7721,14 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **Build tool.** A build tool runs while bae builds, and no running app
   calls it.
 
+These crates break the interface rules, and the table's rows say how:
+bae-automation (MCP's tools), bae-subsonic, bae-cast and bae-desktop call the
+apps' library service, `AppServices` in bae-app, in place of the domains;
+bae-cast's session server runs bae-subsonic's router to serve its receivers;
+and bae-bridge takes the Subsonic server's status types from bae-subsonic.
+bae-library also does domain work for the library manager beside its
+composition root work.
+
 | Crate | Kind | Holds |
 |---|---|---|
 | bae-app | composition root, and interface: the apps' library service | the composition root: the bootstrap that opens a library and builds every long-lived part of it once, `AppServices`, the one owner of the opened library every surface calls, which passes each call on to the part that answers it, and the live reads the screens pull over the library and its views |
