@@ -65,7 +65,6 @@ private struct IosDetailsRowView: View {
 
     var body: some View {
         content
-            .themeText(.body)
             .padding(.vertical, ThemeSpace.related)
             .padding(.horizontal, ThemeSpace.edge)
             .frame(maxWidth: .infinity, alignment: .leading)
