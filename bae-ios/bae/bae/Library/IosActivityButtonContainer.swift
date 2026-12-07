@@ -32,7 +32,7 @@ struct IosActivityButtonContainer: View {
                     close: { isSheetShown = false }
                 )
             }
-            .presentationDetents([.drawn(Self.sheetHeight), .large])
+            .iosSheetDetents(drawn: Self.sheetHeight, orLarge: true)
         }
     }
 

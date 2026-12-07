@@ -75,7 +75,7 @@ struct WelcomeHome: View {
                 actions
                     .padding(.vertical, ThemeSpace.section)
             }
-            .presentationDetents([.drawn(Self.addLibraryHeight)])
+            .iosSheetDetents(drawn: Self.addLibraryHeight)
         }
         .confirmationDialog(
             Text("Discard the unfinished join?"),

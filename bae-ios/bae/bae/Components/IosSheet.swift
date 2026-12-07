@@ -139,14 +139,54 @@ struct IosSheet<Content: View>: View {
     }
 }
 
-extension PresentationDetent {
-    /// The detent of a sheet that its board draws `height` points tall. On
-    /// the boards' screen, 402 points wide with a home indicator 34 high,
-    /// the system adds the indicator to a detent's height and draws a
-    /// partial-height sheet 8 points in from each side, scaled down to the
-    /// 386 left, so the detent asks for less than the board draws.
-    static func drawn(_ height: CGFloat) -> PresentationDetent {
-        .height(height * 402 / 386 - 34)
+extension View {
+    /// Presents a sheet at the height its board draws it, `height` points,
+    /// and, with `orLarge`, at the large detent when the person drags it up.
+    func iosSheetDetents(drawn height: CGFloat, orLarge: Bool = false) -> some View {
+        modifier(IosSheetDrawnDetents(height: height, orLarge: orLarge))
+    }
+}
+
+/// What the system does to a partial-height sheet depends on the screen: it
+/// adds the home indicator's area to the detent's height, and draws the
+/// sheet in from each side, scaled down to the width left. The detent
+/// therefore comes from the width and the area the sheet finds itself with.
+private struct IosSheetDrawnDetents: ViewModifier {
+    let height: CGFloat
+    let orLarge: Bool
+
+    /// The sheet's width before the system scales it, and the height of the
+    /// home indicator's area.
+    private struct Room: Equatable {
+        var width: CGFloat
+        var below: CGFloat
+    }
+
+    @State
+    private var room: Room?
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                // The keyboard is no part of the home indicator's area.
+                Color.clear
+                    .ignoresSafeArea(.keyboard)
+                    .onGeometryChange(for: Room.self) { proxy in
+                        Room(width: proxy.size.width, below: proxy.safeAreaInsets.bottom)
+                    } action: { measured in
+                        room = measured
+                    }
+            }
+            .presentationDetents(orLarge ? [detent, .large] : [detent])
+    }
+
+    private var detent: PresentationDetent {
+        // Until the sheet has a size, ask for the board's height as it is.
+        guard let room, room.width > 2 * ThemeSpace.related else {
+            return .height(height)
+        }
+        let scale = (room.width - 2 * ThemeSpace.related) / room.width
+        return .height(height / scale - room.below)
     }
 }
 
