@@ -49,6 +49,7 @@ targetTemplates:
           - AccessibilityTree.swift
           - HangGuard.swift
           - NSScreen+ShotDisplayNumber.swift
+          - PersonInput.swift
           - ShotDisplay.swift
           - ShotDisplaySerial.swift
           - ShotLog.swift
@@ -77,6 +78,8 @@ targetTemplates:
         SWIFT_VERSION: "6.2"
         CODE_SIGN_ENTITLEMENTS: ""
         GENERATE_INFOPLIST_FILE: YES
+        # Drops the person's input before the first test.
+        INFOPLIST_KEY_NSPrincipalClass: IgnoresThePersonsInput
 targets:
   bae:
     type: application
@@ -322,6 +325,7 @@ targets:
           - AccessibilityTree.swift
           - HangGuard.swift
           - NSScreen+ShotDisplayNumber.swift
+          - PersonInput.swift
           - ShotDisplay.swift
           - ShotDisplaySerial.swift
           - ShotLog.swift
@@ -361,6 +365,7 @@ targets:
       - path: baeAppTests
         includes:
           - AppOpensItsLibrary.swift
+          - IgnoresThePersonsInput.swift
           - GridWindow*.swift
           - HostedInput.swift
           - MotionRecording*.swift
@@ -375,6 +380,7 @@ targets:
       - path: baeAppTests
         includes:
           - AppOpensItsLibrary.swift
+          - IgnoresThePersonsInput.swift
           - GridWindow*.swift
           - HostedInput.swift
           - MotionRecording*.swift
@@ -390,6 +396,7 @@ targets:
       - path: baeAppTests
         includes:
           - AppOpensItsLibrary.swift
+          - IgnoresThePersonsInput.swift
           - GridMotionChecks*.swift
           - GridWindow*.swift
           - HostedInput.swift
@@ -407,6 +414,7 @@ targets:
       - path: baeAppTests
         includes:
           - AppOpensItsLibrary.swift
+          - IgnoresThePersonsInput.swift
           - GridMotionChecks*.swift
           - GridWindow*.swift
           - HostedInput.swift

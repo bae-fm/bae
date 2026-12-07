@@ -8,7 +8,9 @@ import XCTest
 /// seconds. The run's first test would spend that time otherwise, past the
 /// limit that every window test has. The test bundle names this class as its
 /// principal class (`INFOPLIST_KEY_NSPrincipalClass` in project.yml), so
-/// XCTest creates it as the bundle loads.
+/// XCTest creates it as the bundle loads. It also drops what the person does
+/// at the Mac, as `IgnoresThePersonsInput` does for the other app-hosted
+/// bundles.
 @objc(AppOpensItsLibrary)
 final class AppOpensItsLibrary: NSObject, XCTestObservation {
     /// How long the app has to open its library.
@@ -16,6 +18,7 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
 
     override init() {
         super.init()
+        MainActor.assumeIsolated { PersonInput.ignore() }
         XCTestObservationCenter.shared.addTestObserver(self)
     }
 
