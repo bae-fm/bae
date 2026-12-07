@@ -92,9 +92,6 @@ internal class AndroidProgressBarView(
         for (child in listOf(rest, filled, crossing, stop)) child.visibility = INVISIBLE
     }
 
-    /** Whether the moving piece crosses the track now, played by the render thread. */
-    internal val isCrossing: Boolean get() = crossing.isLooping
-
     /** Reports the bar to a screen reader as a progress bar of a percent. */
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)

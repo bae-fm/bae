@@ -43,7 +43,7 @@ class AndroidProgressBarViewTest {
     fun aMovingBarCrossesAndAsksForNoFrame() {
         setTestAnimatorScale(1f)
         val (_, bar) = shownMoving()
-        assertTrue("the piece crosses", bar.isCrossing)
+        assertTrue("the piece crosses", bar.crossing.isLooping)
         assertNoFrameAsked()
     }
 
@@ -52,15 +52,15 @@ class AndroidProgressBarViewTest {
     fun theCrossingRestsWhileAnimationsAreOff() {
         setTestAnimatorScale(0f)
         val (_, bar) = shownMoving()
-        assertFalse("the piece rests", bar.isCrossing)
+        assertFalse("the piece rests", bar.crossing.isLooping)
 
         setTestAnimatorScale(1f)
         idle()
-        assertTrue("the piece crosses once animations are on", bar.isCrossing)
+        assertTrue("the piece crosses once animations are on", bar.crossing.isLooping)
 
         setTestAnimatorScale(0f)
         idle()
-        assertFalse("the piece rests again", bar.isCrossing)
+        assertFalse("the piece rests again", bar.crossing.isLooping)
     }
 
     @Test
@@ -70,17 +70,17 @@ class AndroidProgressBarViewTest {
         val (frame, bar) = shownMoving()
 
         bar.visibility = View.GONE
-        assertFalse("a hidden bar's piece rests", bar.isCrossing)
+        assertFalse("a hidden bar's piece rests", bar.crossing.isLooping)
         bar.visibility = View.VISIBLE
-        assertTrue("a shown bar's piece crosses again", bar.isCrossing)
+        assertTrue("a shown bar's piece crosses again", bar.crossing.isLooping)
 
         bar.showFraction(0.5f)
-        assertFalse("a bar that counts has no crossing", bar.isCrossing)
+        assertFalse("a bar that counts has no crossing", bar.crossing.isLooping)
         bar.showMoving()
-        assertTrue("the piece crosses again", bar.isCrossing)
+        assertTrue("the piece crosses again", bar.crossing.isLooping)
 
         frame.removeView(bar)
-        assertFalse("a removed bar's piece rests", bar.isCrossing)
+        assertFalse("a removed bar's piece rests", bar.crossing.isLooping)
     }
 
     /** A new fraction moves the filled part and the rest of the track, and asks for no layout. */
@@ -153,6 +153,9 @@ class AndroidProgressBarViewTest {
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(FIRST_FRAMES)
+
+    /** The bar's crossing: the one looping drawing in it. */
+    private val AndroidProgressBarView.crossing: LoopingVectorView get() = loopingViews(this).single()
 
     private companion object {
         const val BAR_WIDTH = 200
