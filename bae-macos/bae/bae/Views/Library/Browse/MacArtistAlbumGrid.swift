@@ -20,6 +20,13 @@ struct MacArtistAlbumGrid: View {
 
     private static var minimumTile: CGFloat { 140 }
 
+    /// The widest a tile grows while a row holds `columns` tiles: the
+    /// row's width just short of fitting one more tile, shared out.
+    static func widestTile(columns: Int) -> CGFloat {
+        let count = CGFloat(columns)
+        return ((count + 1) * minimumTile + ThemeSpace.group) / count
+    }
+
     /// How many tiles a row of `width` holds.
     static func columns(in width: CGFloat) -> Int {
         max(
@@ -54,7 +61,12 @@ struct MacArtistAlbumGrid: View {
             ForEach(0..<positions, id: \.self) { index in
                 Group {
                     if let entry = entry(index) {
-                        MacArtistAlbumTile(entry: entry) {
+                        MacArtistAlbumTile(
+                            entry: entry,
+                            // The side changes only with the column count, so
+                            // a resize within one count decodes nothing anew.
+                            coverDecodeSide: Self.widestTile(columns: columns)
+                        ) {
                             uiStore.navigateToAlbum(entry.album.id)
                         }
                     }

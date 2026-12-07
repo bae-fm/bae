@@ -6,6 +6,9 @@ import SwiftUI
 /// show dimmed, and the card still opens the album.
 struct MacArtistAlbumTile: View {
     let entry: BridgeAlbumAppearance
+    /// The side the cover is decoded at: at least the side the tile draws
+    /// it, so the cover is only ever scaled down.
+    let coverDecodeSide: CGFloat
     let onTap: () -> Void
 
     private var album: BridgeAlbum { entry.album }
@@ -24,7 +27,7 @@ struct MacArtistAlbumTile: View {
             VStack(alignment: .leading, spacing: ThemeSpace.compact) {
                 Artwork(
                     imageRef: album.cover,
-                    pointSize: 140,
+                    pointSize: coverDecodeSide,
                     cornerRadius: nil,
                     dimmed: entry.primaryReleaseUnplayable
                 )

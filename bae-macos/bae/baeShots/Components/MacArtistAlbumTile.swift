@@ -47,6 +47,7 @@ extension ShotScene {
     ) -> some View {
         MacArtistAlbumTile(
             entry: artistAlbum(title, year, unplayable: unplayable),
+            coverDecodeSide: tileWidth,
             onTap: {}
         )
         .frame(width: tileWidth)
