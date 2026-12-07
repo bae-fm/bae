@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Waits, notices and errors" height=300 -->
+<!-- @dsCard section="iOS" group="Waits, notices and errors" height=250 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosErrorDetails</title></head>
@@ -12,8 +12,7 @@
   var track = { trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, elapsed: '1:42', duration: '5:03' };
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Default', h('div', { style: { width: 300 } }, h(B.IosErrorDetails, { details: 'The sign-in settings file is missing.\nOAuthConfig: missing client id' }))),
-    W('Long lines', h('div', { style: { width: 300 } }, h(B.IosErrorDetails, { details: 'The library database could not be opened.\nstore: open /var/mobile/Containers/Data/Application/Library/library.sqlite: disk I/O error' })))));
+    W('Default', h('div', { style: { width: 300 } }, h(B.IosErrorDetails, { details: 'The library database could not be opened.\nstore: open /var/mobile/Containers/Data/Application/Library/library.sqlite: disk I/O error' })))));
 </script>
 </body>
 </html>
