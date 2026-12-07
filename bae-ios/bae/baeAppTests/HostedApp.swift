@@ -10,10 +10,15 @@ import XCTest
 /// the app's root view installs for the screens it shows.
 @MainActor
 enum HostedApp {
-    /// The launch's holder, which the app keeps for a UI test's launch.
+    /// What the started app shows, which its delegate made as it launched.
     static var holder: AppSessionHolder {
-        guard let holder = AppSessionHolder.underTest else {
-            preconditionFailure("the scheme starts bae as a UI test's launch")
+        // The application's delegate is SwiftUI's, which passes on the
+        // messages the app's own delegate answers.
+        guard let delegate = UIApplication.shared.delegate as? NSObject,
+            let answer = delegate.perform(#selector(AppDelegate.sessionHolder)),
+            let holder = answer.takeUnretainedValue() as? AppSessionHolder
+        else {
+            preconditionFailure("the started bae's delegate gives its session holder")
         }
         return holder
     }

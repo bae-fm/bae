@@ -3,7 +3,8 @@ import XCTest
 /// A drag down that starts on one of the full player's sliders stays the
 /// slider's, and leaves the player open. Which of the player's recognizers
 /// takes a touch is UIKit's to decide from the touch itself, which only the
-/// OS's input makes, so these tests launch the app and drag with it.
+/// OS's input makes, so these tests launch the app and drag with it: the
+/// person kept them as XCUITests beside the launch tests (2026-12-07).
 final class FullPlayerSliderDragTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false

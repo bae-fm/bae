@@ -23,16 +23,16 @@ struct IosRowLongPress: UIViewRepresentable {
     let moved: () -> Void
 
     func makeUIView(context: Context) -> RowView {
-        let view = RowView()
+        let view = RowView(opened: opened)
         view.press.minimumPressDuration = Self.duration
         view.press.addTarget(context.coordinator, action: #selector(Coordinator.pressed))
         view.press.delegate = context.coordinator
-        view.coordinator = context.coordinator
         context.coordinator.view = view
         return view
     }
 
     func updateUIView(_ view: RowView, context: Context) {
+        view.opened = opened
         context.coordinator.update(self)
     }
 
@@ -48,19 +48,24 @@ struct IosRowLongPress: UIViewRepresentable {
     /// the row's scroll view, or on its window outside a scroll view.
     final class RowView: UIView {
         let press = RowPress()
-        weak var coordinator: Coordinator?
+        /// What opening the row's menu runs, with the row's frame on the
+        /// screen.
+        var opened: (CGRect) -> Void
 
-        override init(frame: CGRect) {
-            super.init(frame: frame)
+        init(opened: @escaping (CGRect) -> Void) {
+            self.opened = opened
+            super.init(frame: .zero)
             press.row = self
         }
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { nil }
 
-        /// Opens the row's menu as a press that has held does.
+        /// Opens the row's menu, as a press that has held does.
         func open() {
-            coordinator?.open()
+            let frame = convert(bounds, to: nil)
+            logger.debug("A long press opens the menu of the row at \(frame)")
+            opened(frame)
         }
 
         override func didMoveToWindow() {
@@ -141,21 +146,14 @@ struct IosRowLongPress: UIViewRepresentable {
             self.parent = parent
         }
 
-        /// Runs `opened` with the row's frame on the screen.
-        func open() {
-            guard let view else { return }
-            let frame = view.convert(view.bounds, to: nil)
-            logger.debug("A long press opens the menu of the row at \(frame)")
-            parent.opened(frame)
-        }
-
         @objc
         func pressed(_ press: UILongPressGestureRecognizer) {
+            guard let view else { return }
             switch press.state {
             case .began:
                 start = press.location(in: nil)
                 moving = false
-                open()
+                view.open()
             case .changed:
                 let point = press.location(in: nil)
                 if hypot(point.x - start.x, point.y - start.y) > IosRowLongPress.moveDistance {

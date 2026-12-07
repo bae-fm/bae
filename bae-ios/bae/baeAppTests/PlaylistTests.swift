@@ -1,7 +1,7 @@
 import XCTest
 
-/// The person's playlists: the fixture's Night Drive and Old Road, each of
-/// which one test changes, and a playlist a test makes.
+/// The person's playlists: the fixture's Night Drive and Playlist To Edit,
+/// each of which one test changes, and a playlist a test makes.
 final class PlaylistTests: XCTestCase {
     /// Opens Playlists from the person's menu.
     @MainActor
@@ -27,23 +27,23 @@ final class PlaylistTests: XCTestCase {
         try await screen.tap(.button("New playlist"))
         let done = try await screen.element(.button("Done"))
         XCTAssertFalse(done.isEnabled)
-        try await screen.type("Road Songs", into: .field("Name"))
+        try await screen.type("Made Playlist", into: .field("Name"))
         try await screen.wait(for: "Done to turn on") {
             screen.find(.button("Done"))?.isEnabled == true
         }
         try await screen.tap(.button("Done"))
         _ = try await screen.element(.button("Playlist options"))
-        _ = try await screen.element(.text("Road Songs"))
+        _ = try await screen.element(.text("Made Playlist"))
 
         try await screen.tap(.button("Playlists"))
         try await screen.tap(.button("Albums"))
         try await screen.tap(.button("Low Tide Hours, Mara Quill"))
         try await screen.openMenu(ofRow: .button(containing: "Harbor Lights"))
         try await screen.tap(.button("Add to playlist…"))
-        try await screen.tap(.button(starting: "Road Songs"))
+        try await screen.tap(.button(starting: "Made Playlist"))
         try await screen.gone(.text("Add to playlist"))
         try await screen.tap(.button("Albums"))
-        try await openPlaylist(screen, named: "Road Songs")
+        try await openPlaylist(screen, named: "Made Playlist")
         _ = try await screen.element(.button(starting: "Harbor Lights"))
     }
 
@@ -52,7 +52,7 @@ final class PlaylistTests: XCTestCase {
     @MainActor
     func testEditRenamesThePlaylistAndDeleteReturnsToPlaylists() async throws {
         let screen = try await HostedScreen.library(for: self)
-        try await openPlaylist(screen, named: "Old Road")
+        try await openPlaylist(screen, named: "Playlist To Edit")
 
         try await screen.tap(.button("Playlist options"))
         try await screen.tap(.button("Edit playlist…"))

@@ -112,13 +112,13 @@ fi
 # every run of that scheme. The tests read it, and each test that changes it
 # changes only what no other test reads:
 # - 16 albums by each of Ivo Dane and Mara Quill, enough to scroll the
-#   grouped grid under Ivo Dane's heading and Mara Quill's page under its
-#   bar, added first, so the newest-first grid shows the others on top;
+#   grouped grid under Ivo Dane's heading, added first, so the
+#   newest-first grid shows the others on top;
 # - Paper Lanterns and Low Tide Hours, which the grid, Search and the album
 #   page read;
-# - Spare Room, which the album page's test deletes;
-# - the playlists Night Drive, whose entries a test moves, and Old Road, which
-#   a test renames and deletes;
+# - Album To Delete, which the album page's test deletes;
+# - the playlists Night Drive, whose entries a test moves, and Playlist To
+#   Edit, which a test renames and deletes;
 # - the playing album, added last, five tracks of 20 s of silence paused at
 #   the start of the first, whose queue's last three tracks a test changes.
 if [[ "$ACTION" != build-for-testing && "$SCHEME" == bae ]]; then
@@ -143,7 +143,7 @@ albums = [
 ] + [
     album("Paper Lanterns", "The Cold Assassins", ["First Light", "Lantern Song"]),
     album("Low Tide Hours", "Mara Quill", ["Harbor Lights", "Second Floor"]),
-    album("Spare Room", "Ola Fern", ["Window Seat"]),
+    album("Album To Delete", "Third Artist", ["Only Track"]),
 ]
 playlists = [
     {
@@ -154,7 +154,7 @@ playlists = [
         ],
     },
     {
-        "name": "Old Road",
+        "name": "Playlist To Edit",
         "tracks": [{"album": "Low Tide Hours", "track": "Harbor Lights"}],
     },
 ]
@@ -176,7 +176,7 @@ fixture = {
     "playlists": playlists,
     "playing": {
         "title": "Album Title",
-        "artists": ["Tide Choir"],
+        "artists": ["Playing Artist"],
         "track_files": track_files,
         "track": 1,
         "position_ms": 0,
@@ -185,6 +185,16 @@ fixture = {
 with open(f"{root}/library.json", "w") as file:
     json.dump(fixture, file)
 PYTHON
+    # SwiftUI builds a screen's accessibility elements, which baeAppTests
+    # read the screens through, only while the device asks apps for them,
+    # as it does while an assistive technology runs. No XCUITest drives the
+    # hosted run, so turn on the simulator's setting for it first. Apple
+    # documents no such setting: the person allowed this one, for these
+    # tests, as an exception to the rule against undocumented defaults
+    # (2026-12-07).
+    xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
+    xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
+        ApplicationAccessibilityEnabled -bool true
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     # The run reads only the products folder, through the scheme's test plan,

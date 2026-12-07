@@ -96,17 +96,24 @@ extension HostedScreen {
     /// Pulls the full player's card `down` points, one step of `step` points
     /// at each idle of the main run loop, and lets go (`IosPullToClose`).
     func pullFullPlayer(_ down: CGFloat, step: CGFloat = 4) async throws {
+        let card = try fullPlayerCard()
+        for at in stride(from: step, through: down, by: step) {
+            card.follow(at)
+            try await nextFrame()
+        }
+        card.release(thrown: down)
+    }
+
+    /// The full player's card, which closes on a pull down
+    /// (`IosPullToClose`).
+    private func fullPlayerCard() throws -> IosPullToCloseController {
         guard
             let card = views(of: UIView.self).lazy
                 .compactMap({ $0.next as? IosPullToCloseController }).first
         else {
             throw NothingToDrive(description: "no card here closes on a pull")
         }
-        for at in stride(from: step, through: down, by: step) {
-            card.follow(at)
-            try await nextFrame()
-        }
-        card.release(thrown: down)
+        return card
     }
 
     /// Scrolls the scroll view under the middle of the screen `points` down

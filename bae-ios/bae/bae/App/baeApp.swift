@@ -14,11 +14,19 @@ private let logger = Logger.bae("BaeApp")
 
 @main
 struct BaeApp: App {
-    /// What the app shows, from the launch through each library it opens.
-    @State
-    private var holder: AppSessionHolder
+    /// The app's delegate, which makes what the app shows as it launches.
+    @UIApplicationDelegateAdaptor
+    private var delegate: AppDelegate
 
-    init() {
+    var body: some Scene {
+        WindowGroup {
+            ContentView(holder: delegate.holder)
+                .appAppearance()
+        }
+    }
+
+    /// What the app shows, from the launch through each library it opens.
+    static func makeHolder() -> AppSessionHolder {
         // Telemetry first, from compiled-in values only, so the sink exists for
         // every later launch step. The host and the keychain hold it from here.
         let bugReports = BugReports(CoreBugReporter())
@@ -38,24 +46,15 @@ struct BaeApp: App {
             BaeLogger.flushLaunchLog()
         }
         let environment = ProcessInfo.processInfo.environment
-        _holder = State(
-            initialValue: AppSessionHolder(
-                launch: Self.launch(
-                    diagnostics: diagnostics,
-                    environment: environment
-                ),
-                environment: environment,
+        return AppSessionHolder(
+            launch: launch(
                 diagnostics: diagnostics,
-                bugReports: bugReports
-            )
+                environment: environment
+            ),
+            environment: environment,
+            diagnostics: diagnostics,
+            bugReports: bugReports
         )
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            ContentView(holder: holder)
-                .appAppearance()
-        }
     }
 
     /// Bring up crash reporting, bae's directory and the host, stopping at

@@ -83,10 +83,6 @@ struct HostedQuery: CustomStringConvertible {
         HostedQuery(kind: .toggle, label: .exactly(words))
     }
 
-    static func any(_ words: String) -> HostedQuery {
-        HostedQuery(kind: .any, label: .exactly(words))
-    }
-
     static func any(starting words: String) -> HostedQuery {
         HostedQuery(kind: .any, label: .starting(words))
     }

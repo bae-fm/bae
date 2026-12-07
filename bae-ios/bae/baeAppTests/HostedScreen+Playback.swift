@@ -5,7 +5,7 @@ import XCTest
 /// each 20 seconds of silence.
 enum FixturePlaying {
     static let album = "Album Title"
-    static let artist = "Tide Choir"
+    static let artist = "Playing Artist"
     static let tracks = [
         "First Track", "Second Track", "Third Track", "Fourth Track", "Fifth Track",
     ]

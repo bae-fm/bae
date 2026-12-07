@@ -43,13 +43,13 @@ final class AlbumPageTests: XCTestCase {
     /// grid. The album is the fixture's one that no other test reads.
     @MainActor
     func testDeleteAlbumAsksThenReturnsToTheGridWithoutIt() async throws {
-        let screen = try await openAlbum("Spare Room", by: "Ola Fern")
+        let screen = try await openAlbum("Album To Delete", by: "Third Artist")
         try await screen.tap(.button("Album options"))
         try await screen.tap(.button("Delete album…"))
         _ = try await screen.element(.text("Delete this album?"))
         try await screen.tap(.button("Delete"))
         _ = try await screen.element(.button("Low Tide Hours, Mara Quill"))
-        try await screen.gone(.button("Spare Room, Ola Fern"))
+        try await screen.gone(.button("Album To Delete, Third Artist"))
     }
 
     @MainActor
