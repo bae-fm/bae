@@ -211,7 +211,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.set-aside-closed",
-            height: 305,
+            height: 293,
             state: try PreviewData.searchStatePressingBoard(
                 setAsideEurope: true,
                 narrowedOutCount: 3
@@ -219,7 +219,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.set-aside-shown",
-            height: 335,
+            height: 323,
             state: try PreviewData.searchStatePressingBoard(
                 setAsideEurope: true,
                 narrowedOutCount: 1
@@ -228,7 +228,7 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.sole-match-no-tracks",
-            height: 303,
+            height: 291,
             state: try PreviewData.searchStatePressingBoard(
                 setAsideEurope: false,
                 folderCheck: .sourceTracksUnknown
