@@ -160,18 +160,18 @@ struct FastValueGlideTests {
         layers.show(
             spans: [
                 BridgeTrackSpan(start: 0, end: 0.6),
-                BridgeTrackSpan(start: 0.8, end: 0.9),
+                BridgeTrackSpan(start: 0.75, end: 0.875),
             ],
             arrival: .pushed
         )
         let appeared = try #require(
-            spanLayers().first { $0.frame.minX == 80 }
+            spanLayers().first { $0.frame.minX == 75 }
         )
         #expect(
             glides(on: appeared).isEmpty,
             "a stretch that appears shows at once"
         )
-        #expect(appeared.frame.width == 10)
+        #expect(appeared.frame.width == 12.5)
     }
 }
 
