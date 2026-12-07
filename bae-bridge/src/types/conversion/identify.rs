@@ -549,10 +549,11 @@ mirror_enum! {
 }
 
 fn failure_lines_of(lines: bae_identify::FailureLines) -> crate::types::BridgeFailureLines {
-    let bae_identify::FailureLines { all, pick_failures, missing_searches } = lines;
+    // A screen names catalogs; `all` is the whole list, which no app shows.
+    let bae_identify::FailureLines { all: _, catalogs, pick_catalogs, missing_searches } = lines;
     crate::types::BridgeFailureLines {
-        all: catalog_failure_lines(&all),
-        pick_failures: pick_failures.map(|failures| catalog_failure_lines(&failures)),
+        all: catalogs.into_iter().map(catalog_failure).collect(),
+        pick_failures: pick_catalogs.map(|lines| lines.into_iter().map(catalog_failure).collect()),
         missing_searches: missing_searches
             .into_iter()
             .map(|search| crate::types::BridgeMissingSearch {
@@ -563,16 +564,13 @@ fn failure_lines_of(lines: bae_identify::FailureLines) -> crate::types::BridgeFa
     }
 }
 
-fn catalog_failure_lines(
-    failures: &[bae_identify::IdentifyFailure],
-) -> Vec<crate::types::BridgeCatalogFailure> {
-    bae_identify::catalog_failures(failures)
-        .into_iter()
-        .map(|line| crate::types::BridgeCatalogFailure {
-            source: BridgeCatalog::from_core(line.source),
-            failure: BridgeLookupFailure::from_core(line.failure),
-        })
-        .collect()
+fn catalog_failure(
+    line: bae_catalogs::search::SourceFailure,
+) -> crate::types::BridgeCatalogFailure {
+    crate::types::BridgeCatalogFailure {
+        source: BridgeCatalog::from_core(line.source),
+        failure: BridgeLookupFailure::from_core(line.failure),
+    }
 }
 
 /// Key library statuses by release id, which each status carries.

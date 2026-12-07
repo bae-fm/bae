@@ -67,8 +67,37 @@ pub(super) fn store_failures(
 #[derive(serde::Deserialize)]
 pub(super) struct StoredFailureLines {
     all: Vec<StoredFailure>,
-    pick_failures: Option<Vec<StoredFailure>>,
+    catalogs: Vec<StoredCatalogFailure>,
+    pick_catalogs: Option<Vec<StoredCatalogFailure>>,
     missing_searches: Vec<StoredMissingSearch>,
+}
+
+/// One line of [`StoredFailureLines::catalogs`] or
+/// [`StoredFailureLines::pick_catalogs`].
+#[derive(serde::Deserialize)]
+struct StoredCatalogFailure {
+    catalog: String,
+    failure: String,
+    status: Option<i64>,
+}
+
+/// The lines of one block of a [`failure_lines_sql`] column that name
+/// catalogs.
+fn catalog_failures_of_block(
+    block: Vec<StoredCatalogFailure>,
+) -> Result<Vec<SourceFailure>, DbError> {
+    block
+        .into_iter()
+        .map(|StoredCatalogFailure { catalog, failure, status }| {
+            Ok(SourceFailure {
+                source: catalog.parse().map_err(|_unknown: String| {
+                    DbError::unreadable("a verdict failure's catalog", &catalog)
+                })?,
+                failure: failure_of(Some(failure), status)?
+                    .expect("a stored failure names how it failed"),
+            })
+        })
+        .collect()
 }
 
 /// One lookup of [`StoredFailureLines::missing_searches`].
@@ -90,10 +119,11 @@ pub(super) fn failure_lines_of(
     stored: StoredFailureLines,
 ) -> Result<bae_identify::FailureLines, DbError> {
     use bae_identify::LookupStep;
-    let StoredFailureLines { all, pick_failures, missing_searches } = stored;
+    let StoredFailureLines { all, catalogs, pick_catalogs, missing_searches } = stored;
     Ok(bae_identify::FailureLines {
         all: failures_of_block(all)?,
-        pick_failures: pick_failures.map(failures_of_block).transpose()?,
+        catalogs: catalog_failures_of_block(catalogs)?,
+        pick_catalogs: pick_catalogs.map(catalog_failures_of_block).transpose()?,
         missing_searches: missing_searches
             .into_iter()
             .map(|StoredMissingSearch { lookup, catalog }| {

@@ -217,19 +217,40 @@ coven::fragment!(
             cell.failure = failure.failure AND cell.failure_status IS
             failure.failure_status
     ))
-    )), 'pick_failures', json(NULLIF((
-    SELECT json_group_array(json_object('lookup', failure.lookup, 'catalog',
-        failure.catalog, 'failure', failure.failure, 'status',
-        failure.failure_status) ORDER BY failure.position)
-    FROM import_candidate_verdict_failure AS failure
-        WHERE failure.verdict_id = verdict.verdict_id AND (NOT EXISTS (
-        SELECT 1
-        FROM import_candidate_lookup AS cell
-        WHERE cell.verdict_id = failure.verdict_id AND cell.step = failure.lookup
-            AND cell.catalog IS failure.catalog AND cell.answer = 'failed' AND
-            cell.failure = failure.failure AND cell.failure_status IS
-            failure.failure_status
-    ) AND failure.lookup = 'cover')
+    )), 'catalogs', json((
+    SELECT json_group_array(json_object('catalog', line.catalog, 'failure',
+        line.failure, 'status', line.status) ORDER BY line.first)
+        FROM (
+        SELECT COALESCE(failure.catalog, 'musicbrainz') AS catalog, failure.failure,
+            failure.failure_status AS status, MIN(failure.position) AS first
+        FROM import_candidate_verdict_failure AS failure
+            WHERE failure.verdict_id = verdict.verdict_id AND NOT EXISTS (
+            SELECT 1
+            FROM import_candidate_lookup AS cell
+            WHERE cell.verdict_id = failure.verdict_id AND cell.step =
+                failure.lookup AND cell.catalog IS failure.catalog AND cell.answer =
+                'failed' AND cell.failure = failure.failure AND cell.failure_status
+                IS failure.failure_status
+        )
+        GROUP BY COALESCE(failure.catalog, 'musicbrainz'), failure.failure
+    ) AS line
+    )), 'pick_catalogs', json(NULLIF((
+    SELECT json_group_array(json_object('catalog', line.catalog, 'failure',
+        line.failure, 'status', line.status) ORDER BY line.first)
+        FROM (
+        SELECT COALESCE(failure.catalog, 'musicbrainz') AS catalog, failure.failure,
+            failure.failure_status AS status, MIN(failure.position) AS first
+        FROM import_candidate_verdict_failure AS failure
+            WHERE failure.verdict_id = verdict.verdict_id AND NOT EXISTS (
+            SELECT 1
+            FROM import_candidate_lookup AS cell
+            WHERE cell.verdict_id = failure.verdict_id AND cell.step =
+                failure.lookup AND cell.catalog IS failure.catalog AND cell.answer =
+                'failed' AND cell.failure = failure.failure AND cell.failure_status
+                IS failure.failure_status
+        ) AND failure.lookup = 'cover'
+        GROUP BY COALESCE(failure.catalog, 'musicbrainz'), failure.failure
+    ) AS line
     ), '[]')), 'missing_searches', json((
     SELECT json_group_array(json_object('lookup', missing.lookup, 'catalog',
         missing.catalog) ORDER BY missing.first)

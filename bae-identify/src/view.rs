@@ -19,6 +19,7 @@ use crate::release_group::{group_formed_rows, group_results, ReleaseGroup, State
 use crate::signals::{ArtworkScan, DiscIdSignal};
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::search::MetadataResult;
+use bae_catalogs::search::SourceFailure;
 use bae_catalogs::LookupFailure;
 
 /// The cards a ledger cell that found releases carries: the album cards the
@@ -324,21 +325,24 @@ pub struct VerdictCards {
     pub failure_lines: Option<FailureLines>,
 }
 
-/// The failures of a failed verdict that no cell of its ledger shows, in the
-/// blocks of lines a screen draws them in: every one, in the order the run
-/// met them, for a page
-/// that offers no releases; and for a page that offers releases, the
-/// fetches of the release the run picked, and each lookup whose results the
-/// list is missing.
+/// The failures of a failed verdict that no cell of its ledger shows: each of
+/// them, and the blocks of lines a screen draws them in. A page that offers
+/// no releases names each catalog; a page that offers releases names the
+/// catalogs that failed the fetches of the release the run picked, and each
+/// lookup whose results the list is missing.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FailureLines {
     /// Every one, in the order the run met them. The list holds at least one
     /// failure.
     pub all: Vec<super::IdentifyFailure>,
-    /// The failed fetches of the release the run picked: its cover. They
-    /// leave no results missing from the list, and they are why the run did
-    /// not apply its pick. `None` when no fetch of the picked release failed.
-    pub pick_failures: Option<Vec<super::IdentifyFailure>>,
+    /// Each catalog among them, once for each way it failed, in the order the
+    /// run first met it.
+    pub catalogs: Vec<SourceFailure>,
+    /// The same for the failed fetches of the release the run picked: its
+    /// cover. They leave no results missing from the list, and they are why
+    /// the run did not apply its pick. `None` when no fetch of the picked
+    /// release failed.
+    pub pick_catalogs: Option<Vec<SourceFailure>>,
     /// Each lookup among the other failures, once, in the order the run first
     /// met it.
     pub missing_searches: Vec<MissingSearch>,

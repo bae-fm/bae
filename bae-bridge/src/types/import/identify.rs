@@ -84,6 +84,18 @@ pub fn bridge_lookup_failure_key(failure: BridgeLookupFailure) -> String {
     .to_string()
 }
 
+/// Localization key for the line that names a catalog (`{catalog}`) and says
+/// how it failed. The line states no HTTP status.
+#[uniffi::export]
+pub fn bridge_catalog_failure_key(failure: BridgeLookupFailure) -> String {
+    match failure {
+        BridgeLookupFailure::Network => "core.lookup.catalog_failure.network",
+        BridgeLookupFailure::Provider { .. } => "core.lookup.catalog_failure.provider",
+        BridgeLookupFailure::Timeout => "core.lookup.catalog_failure.timeout",
+    }
+    .to_string()
+}
+
 /// Why a run did not ask about a value. Mirrors
 /// `bae_identify::NotAskedReason`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -394,8 +406,8 @@ pub struct BridgeCandidateCards {
 /// `bae_identify::FailureLines`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeFailureLines {
-    /// Each catalog that failed, once for each reason, in the order the run
-    /// met them: the lines of a page that offers no releases, which the page
+    /// Each catalog that failed, once for each way it failed, in the order the
+    /// run met them: the lines of a page that offers no releases, which the page
     /// draws with one Retry. The list holds at least one failure.
     pub all: Vec<BridgeCatalogFailure>,
     /// The failed fetches of the release the run picked, which say why bae

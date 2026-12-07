@@ -21,21 +21,12 @@ extension BridgeLookupFailure {
 }
 
 extension BridgeCatalogFailure {
-    /// The sentence that names the catalog that did not answer, and why.
+    /// The localized sentence that names the catalog and says how it failed,
+    /// under the key core gives it.
     var line: String {
-        let catalog = bridgeCatalogName(catalog: source)
-        switch failure {
-        case .timeout:
-            return String(localized: "\(catalog) did not answer in time.")
-        case .network:
-            return String(localized: "Could not reach \(catalog).")
-        case .provider(let status):
-            guard let status else {
-                return String(localized: "\(catalog) returned an error.")
-            }
-            return String(
-                localized: "\(catalog) returned an error (\(String(status)))."
-            )
-        }
+        localizedCoreString(
+            bridgeCatalogFailureKey(failure: failure),
+            bridgeCatalogName(catalog: source)
+        )
     }
 }

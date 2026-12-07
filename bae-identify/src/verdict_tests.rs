@@ -7,6 +7,7 @@ use crate::state::{
 use crate::state::{LookupState, ProviderLookup, ValueLookup};
 use crate::view::{BarcodeStepView, LookupView};
 use crate::CatalogProgress;
+use bae_catalogs::catalog::Catalog;
 use bae_catalogs::catalog::LookupCatalog;
 
 fn mk_result(release_id: &str) -> MetadataResult {
@@ -430,27 +431,4 @@ fn a_failure_names_the_releases_its_findings_hold() {
         vec!["rel-1"]
     );
     assert_eq!(verdict.findings(), Some(&one_disc_id_match()));
-}
-
-#[test]
-fn failure_lines_name_each_catalog_once_for_each_reason() {
-    let timeout = |source| SourceFailure { source, failure: LookupFailure::Timeout };
-    let failures = [
-        IdentifyFailure::DiscId(LookupFailure::Timeout),
-        IdentifyFailure::Barcode(timeout(Catalog::Discogs)),
-        IdentifyFailure::Isrc(LookupFailure::Timeout),
-        IdentifyFailure::Search(timeout(Catalog::MusicBrainz)),
-        IdentifyFailure::Cover(SourceFailure {
-            source: Catalog::Discogs,
-            failure: LookupFailure::Network,
-        }),
-    ];
-    assert_eq!(
-        catalog_failures(&failures),
-        vec![
-            timeout(Catalog::MusicBrainz),
-            timeout(Catalog::Discogs),
-            SourceFailure { source: Catalog::Discogs, failure: LookupFailure::Network },
-        ]
-    );
 }

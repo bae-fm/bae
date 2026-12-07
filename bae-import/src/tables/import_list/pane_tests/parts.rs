@@ -473,8 +473,9 @@ async fn a_verdict_whose_cells_show_every_failure_has_no_failure_lines() {
 }
 
 /// A failed verdict with no ledger has no cell that shows a failure, so the
-/// pane shows each failure in a line of its own. Below the offered releases,
-/// the pane lists the picked release's failed fetches separately, then names
+/// pane names each catalog once for each way it failed. Below the offered
+/// releases, the pane names the catalogs that failed the picked release's
+/// fetches, then names
 /// each other failed lookup once as a search with missing results, in the
 /// order the run first hit each one.
 #[tokio::test]
@@ -520,7 +521,20 @@ async fn the_pane_says_every_failure_of_a_verdict_with_no_ledger() {
         );
     };
     assert_eq!(failure_lines.all, failures);
-    assert_eq!(failure_lines.pick_failures, Some(vec![cover]));
+    let line = |source, failure| SourceFailure { source, failure };
+    assert_eq!(
+        failure_lines.catalogs,
+        vec![
+            line(Catalog::Discogs, LookupFailure::Network),
+            line(Catalog::MusicBrainz, LookupFailure::Network),
+            line(Catalog::MusicBrainz, LookupFailure::Timeout),
+            line(Catalog::Discogs, LookupFailure::Timeout),
+        ]
+    );
+    assert_eq!(
+        failure_lines.pick_catalogs,
+        Some(vec![line(Catalog::MusicBrainz, LookupFailure::Network)])
+    );
     let missing = |step, catalog| MissingSearch { step, catalog };
     assert_eq!(
         failure_lines.missing_searches,
@@ -568,7 +582,7 @@ async fn a_verdict_with_no_failed_fetch_of_its_pick_has_no_pick_failures() {
         );
     };
     assert_eq!(failure_lines.all, failures);
-    assert_eq!(failure_lines.pick_failures, None);
+    assert_eq!(failure_lines.pick_catalogs, None);
 }
 
 /// The candidate's picker offers the covers the linked release states, each
