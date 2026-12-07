@@ -8,7 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.playback.TimelineLine
-import fm.bae.fastvalues.GLIDE_NANOS
+import fm.bae.fastvalues.GLIDE_MILLIS
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
@@ -295,10 +295,10 @@ class PlaybackProgressViewTest {
         val grown = listOf(BridgeTrackSpan(0.0, 0.30), BridgeTrackSpan(0.5, 0.75))
         buffered.write(KEY, BridgeTrackBuffered(grown))
         assertEquals(listOf(0 to 0.25, 500 to 0.75), held(view))
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofNanos(GLIDE_NANOS / 2))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(GLIDE_MILLIS / 2))
         val partway = held(view).first().second
         assertTrue("partway along: $partway", partway > 0.25 && partway < 0.30)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofNanos(GLIDE_NANOS / 2) + FRAME)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(GLIDE_MILLIS / 2) + FRAME)
         assertEquals(listOf(0 to 0.30, 500 to 0.75), held(view))
 
         view.follow(line(10_000))

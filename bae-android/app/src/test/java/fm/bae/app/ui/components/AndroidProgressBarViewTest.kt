@@ -12,7 +12,7 @@ import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.setTestBatterySaver
 import fm.bae.fastvalues.FastValueArrival
-import fm.bae.fastvalues.GLIDE_NANOS
+import fm.bae.fastvalues.GLIDE_MILLIS
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -188,9 +188,9 @@ class AndroidProgressBarViewTest {
         bar.showFraction(0.75f, FastValueArrival.PUSHED)
         assertEquals(50f, filled.translationX + filled.width, 0.01f)
 
-        // The glide starts at its first frame, which comes after the push, so by half time it is past its start
-        // and at most halfway.
-        main.idleFor(Duration.ofNanos(GLIDE_NANOS / 2))
+        // Each frame runs at or after the time its pixel is due, so by half time the end is past its start and at
+        // most halfway.
+        main.idleFor(Duration.ofMillis(GLIDE_MILLIS / 2))
         val reached = filled.translationX + filled.width
         assertTrue("partway along: $reached", reached > 50f && reached <= 100f)
 
@@ -200,7 +200,7 @@ class AndroidProgressBarViewTest {
         main.idleFor(FRAME)
         val after = filled.translationX + filled.width
         assertTrue("the end moves back from where it had got to: $after", after <= reached && after > 40f)
-        main.idleFor(Duration.ofNanos(GLIDE_NANOS) + FRAME)
+        main.idleFor(Duration.ofMillis(GLIDE_MILLIS) + FRAME)
         assertEquals(40f, filled.translationX + filled.width, 0.01f)
         assertFalse(bar.isLayoutRequested)
     }
