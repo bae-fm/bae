@@ -156,7 +156,11 @@ struct MacPersonMerge: View {
             message: Text("Which name does the page keep?"),
             width: 480
         ) {
-            VStack(alignment: .leading, spacing: ThemeSpace.group) {
+            // The board's sheet body keeps the same gap between its parts.
+            VStack(
+                alignment: .leading,
+                spacing: ThemeSpace.related + ThemeSpace.line
+            ) {
                 MergePreview(
                     preview: preview,
                     keptName: keepsOtherName ? otherName : name
