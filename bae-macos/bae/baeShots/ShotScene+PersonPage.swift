@@ -464,7 +464,7 @@ extension ShotScene {
             head: BridgePersonHead(
                 personId: person.name,
                 name: person.name,
-                picture: cover(person.name),
+                picture: person.hasPicture ? cover(person.name) : nil,
                 alsoCreditedAs: edit == .otherNames
                     ? [BridgeCreditName(key: "m-quill", name: "M. Quill")]
                     : nil,

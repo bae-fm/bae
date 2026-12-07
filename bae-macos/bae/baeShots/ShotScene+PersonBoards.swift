@@ -66,6 +66,8 @@ struct BoardPerson {
     let composer: Bool
     let list: [String]
     let sections: [Section]
+    /// Whether bae has a picture of the person.
+    var hasPicture = true
 }
 
 extension BoardPerson {
@@ -229,7 +231,8 @@ extension BoardPerson {
                 count: 1,
                 tiles: [Tile("Low Tide Hours", "Mara Quill", 1992)]
             ),
-        ]
+        ],
+        hasPicture: false
     )
 
     static let ada = BoardPerson(
