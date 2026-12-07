@@ -78,7 +78,7 @@ struct MergePreview: View {
         .padding(.vertical, ThemeSpace.related)
         .frame(
             maxWidth: .infinity,
-            maxHeight: .infinity,
+            maxHeight: wide ? nil : .infinity,
             alignment: .topLeading
         )
         .background(
