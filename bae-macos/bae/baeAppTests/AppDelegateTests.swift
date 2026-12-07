@@ -220,13 +220,10 @@ struct AppDelegateTests {
     @Test("Cmd+, in an inert host opens no Settings window")
     func inertHostIgnoresSettingsKey() throws {
         let delegate = AppDelegate(runtime: .testHost)
+        let appMenu = try #require(NSApp.mainMenu)
         let settings = try #require(
-            try MenuLookup
-                .item(
-                    try #require(NSApp.mainMenu),
-                    "showSettingsWindow:"
-                )
-                .copy() as? NSMenuItem
+            try MenuLookup.item(appMenu, "showSettingsWindow:").copy()
+                as? NSMenuItem
         )
         settings.target = delegate
         let menu = NSMenu(title: "")
