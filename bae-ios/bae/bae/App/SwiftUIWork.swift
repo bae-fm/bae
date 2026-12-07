@@ -1,10 +1,8 @@
-import BaeKit
-import OSLog
 import SwiftUI
 
-/// Work that SwiftUI does for a screen, which a UI test counts to learn that
+/// Work that SwiftUI does for a screen, which a test counts to learn that
 /// a scroll or a drag reached no SwiftUI view.
-enum SwiftUIWork: String {
+enum SwiftUIWork {
     /// The body of an artist's section in the grouped album grid ran.
     case gridSection
     /// The body of the full player's screen ran.
@@ -15,20 +13,26 @@ enum SwiftUIWork: String {
     case personBarTitle
 }
 
-/// Logs each run of a `SwiftUIWork` to the UI test's log file, which the test
-/// reads back. A view's body calls `did` first thing, on the log the app puts
-/// in the environment of a UI test's launch; any other launch has none.
-struct SwiftUIWorkLog {
-    private let logger = Logger.bae("SwiftUIWork")
+/// Counts each run of a `SwiftUIWork`, for a test that hosts a screen with
+/// a log of its own in the screen's environment and reads the counts back.
+/// A view's body calls `did` first thing; the app's own screens have no log.
+@MainActor
+final class SwiftUIWorkLog {
+    private var runs: [SwiftUIWork: Int] = [:]
 
     /// Records that `work` ran once.
     func did(_ work: SwiftUIWork) {
-        logger.debug(work.rawValue)
+        runs[work, default: 0] += 1
+    }
+
+    /// How many times `work` has run.
+    func count(_ work: SwiftUIWork) -> Int {
+        runs[work, default: 0]
     }
 }
 
 extension EnvironmentValues {
-    /// Where a view's body records that it ran; nil outside a UI test.
+    /// Where a view's body records that it ran; nil outside a test.
     @Entry
     var swiftUIWork: SwiftUIWorkLog?
 }

@@ -147,17 +147,30 @@ final class IosSwipeBackAnchor: UIView, UIGestureRecognizerDelegate {
         let moved = max(0, swipe.translation(in: screen).x * direction)
         switch swipe.state {
         case .changed:
-            screen.transform = CGAffineTransform(translationX: moved * direction, y: 0)
+            follow(moved)
         case .ended:
-            screen.transform = .identity
-            let thrown = swipe.thrownTranslation(in: screen).x * direction
-            if moved > screen.bounds.width / 3 || thrown > screen.bounds.width / 2 {
-                back()
-            }
+            release(moved: moved, thrown: swipe.thrownTranslation(in: screen).x * direction)
         case .cancelled, .failed:
             screen.transform = .identity
         default:
             break
+        }
+    }
+
+    /// Moves the screen `moved` points toward its trailing edge, under a
+    /// finger that has moved that far.
+    func follow(_ moved: CGFloat) {
+        screen?.transform = CGAffineTransform(translationX: moved * direction, y: 0)
+    }
+
+    /// Puts the screen back in place, and goes back when the swipe that let
+    /// go had moved it past a third of its width (`moved`), or would throw
+    /// it past half (`thrown`).
+    func release(moved: CGFloat, thrown: CGFloat) {
+        guard let screen else { return }
+        screen.transform = .identity
+        if moved > screen.bounds.width / 3 || thrown > screen.bounds.width / 2 {
+            back()
         }
     }
 }

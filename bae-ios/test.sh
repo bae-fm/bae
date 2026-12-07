@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Runs the iOS app's tests on an iOS simulator: with no names, every test of
-# the UI tests (baeUITests), which launch the app as it ships, and of BaeKit's
-# view tests (baeKitTests), which launch no app; with names, only the named
-# Swift test types (`Type` or `Type/test`) of one bundle, baeUITests unless
-# `--bundle` names another. Fails when a name ran no tests: xcodebuild passes a
-# filter that matches nothing, such as a file name.
+# the hosted tests (baeAppTests), which run inside the started app on the
+# library this script writes, of the UI tests (baeUITests), which launch the
+# app as it ships, and of BaeKit's view tests (baeKitTests), which launch no
+# app; with names, only the named Swift test types (`Type` or `Type/test`) of
+# one bundle, baeUITests unless `--bundle` names another. Fails when a name ran
+# no tests: xcodebuild passes a filter that matches nothing, such as a file
+# name.
 #
 # `--build-only` compiles the app and its tests for the generic simulator
 # destination and runs nothing: `.app-build`'s `ios-tests` step.
@@ -27,7 +29,7 @@
 # declared under bae-ios/bae/baeShots through `--run-only` (`.app-build`'s
 # `test ios:shots` line). The `bae` scheme never builds either.
 #
-# Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeAppTests|baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -42,17 +44,19 @@ fi
 BUNDLE_NAME=baeUITests
 if [[ "${1:-}" == "--bundle" ]]; then
     case "${2:-}" in
+    baeAppTests) BUNDLE_NAME=baeAppTests ;;
     baeUITests) ;;
     baeKitTests) BUNDLE_NAME=baeKitTests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeUITests, baeKitTests or baeShots" >&2
+        echo "--bundle takes baeAppTests, baeUITests, baeKitTests or baeShots" >&2
         exit 2
         ;;
     esac
     shift 2
 fi
-# The `bae` scheme tests baeUITests and baeKitTests, and `baeShots` the shots'.
+# The `bae` scheme tests baeAppTests, baeUITests and baeKitTests, and
+# `baeShots` the shots'.
 SCHEME=bae
 [[ "$BUNDLE_NAME" == baeShots ]] && SCHEME=baeShots
 
@@ -102,6 +106,85 @@ if [[ "$ACTION" != test-without-building ]]; then
     # The xcframework's simulator slice is arm64 only (build-ios.sh), and a
     # generic destination builds every simulator architecture.
     xcodebuild_tests -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build-for-testing
+fi
+# The library the app that hosts baeAppTests opens, at the path the `bae`
+# scheme's test environment names (bae-ios/bae/project.yml), written before
+# every run of that scheme. The tests read it, and each test that changes it
+# changes only what no other test reads:
+# - 16 albums by each of Ivo Dane and Mara Quill, enough to scroll the
+#   grouped grid under Ivo Dane's heading and Mara Quill's page under its
+#   bar, added first, so the newest-first grid shows the others on top;
+# - Paper Lanterns and Low Tide Hours, which the grid, Search and the album
+#   page read;
+# - Spare Room, which the album page's test deletes;
+# - the playlists Night Drive, whose entries a test moves, and Old Road, which
+#   a test renames and deletes;
+# - the playing album, added last, five tracks of 20 s of silence paused at
+#   the start of the first, whose queue's last three tracks a test changes.
+if [[ "$ACTION" != build-for-testing && "$SCHEME" == bae ]]; then
+    rm -rf /tmp/bae-ios-app-tests
+    mkdir -p /tmp/bae-ios-app-tests
+    python3 - /tmp/bae-ios-app-tests <<'PYTHON'
+import json
+import sys
+import wave
+
+root = sys.argv[1]
+
+
+def album(title, artist, tracks):
+    return {"title": title, "artists": [artist], "tracks": tracks}
+
+
+albums = [
+    album(f"Album {number}", artist, ["Track 1", "Track 2"])
+    for artist in ["Ivo Dane", "Mara Quill"]
+    for number in range(1, 17)
+] + [
+    album("Paper Lanterns", "The Cold Assassins", ["First Light", "Lantern Song"]),
+    album("Low Tide Hours", "Mara Quill", ["Harbor Lights", "Second Floor"]),
+    album("Spare Room", "Ola Fern", ["Window Seat"]),
+]
+playlists = [
+    {
+        "name": "Night Drive",
+        "tracks": [
+            {"album": "Low Tide Hours", "track": "Harbor Lights"},
+            {"album": "Low Tide Hours", "track": "Second Floor"},
+        ],
+    },
+    {
+        "name": "Old Road",
+        "tracks": [{"album": "Low Tide Hours", "track": "Harbor Lights"}],
+    },
+]
+track_files = []
+for number, title in enumerate(
+    ["First Track", "Second Track", "Third Track", "Fourth Track", "Fifth Track"],
+    start=1,
+):
+    # Silent CD audio: 44.1 kHz, 16 bits, two channels.
+    path = f"{root}/{number:02d}.wav"
+    with wave.open(path, "wb") as file:
+        file.setnchannels(2)
+        file.setsampwidth(2)
+        file.setframerate(44100)
+        file.writeframes(bytes(20 * 44100 * 4))
+    track_files.append({"title": title, "file": path})
+fixture = {
+    "albums": albums,
+    "playlists": playlists,
+    "playing": {
+        "title": "Album Title",
+        "artists": ["Tide Choir"],
+        "track_files": track_files,
+        "track": 1,
+        "position_ms": 0,
+    },
+}
+with open(f"{root}/library.json", "w") as file:
+    json.dump(fixture, file)
+PYTHON
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     # The run reads only the products folder, through the scheme's test plan,

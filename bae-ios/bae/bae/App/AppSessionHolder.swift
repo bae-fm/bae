@@ -95,6 +95,12 @@ final class AppSessionHolder {
     @ObservationIgnored
     private let environment: [String: String]
 
+    #if DEBUG
+    /// The holder of a UI test's launch, whose open library the app's hosted
+    /// tests (baeAppTests) show their screens over; nil in any other launch.
+    private(set) static var underTest: AppSessionHolder?
+    #endif
+
     init(
         launch: AppLaunch,
         environment: [String: String],
@@ -122,6 +128,11 @@ final class AppSessionHolder {
             launchProblems = .none
             screen = .failed(failure)
         }
+        #if DEBUG
+        if AppRuntime.isUITesting(environment: environment) {
+            Self.underTest = self
+        }
+        #endif
     }
 
     /// The host a ready launch brought up. Only a ready launch shows a

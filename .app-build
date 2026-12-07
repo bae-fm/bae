@@ -77,6 +77,7 @@ needs mac:app-short macos-app-tests
 needs mac:app-library-change macos-app-tests
 needs ios ios-tests
 needs ios:kit ios-tests
+needs ios:app ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
 # The tests that drive the app over the real core load the bridge built for
@@ -105,6 +106,9 @@ sources mac:app-library-change bae-macos/bae/baeAppLibraryChangeTests
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
 sources ios:kit bae-ios/bae/baeKitTests
+# The tests of how the screens answer input run inside the started app, which
+# the `test ios` line does not start.
+sources ios:app bae-ios/bae/baeAppTests
 # The shots' UI test is in its own scheme, baeShots, which the `test ios`
 # line does not run.
 sources ios:shots bae-ios/bae/baeShots
@@ -219,15 +223,19 @@ opens-windows mac:app mac:app-playing mac:app-closing mac:app-library-change mac
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
 test ios ./bae-ios/test.sh --run-only {class}
 test ios:kit ./bae-ios/test.sh --run-only --bundle baeKitTests {class}
+test ios:app ./bae-ios/test.sh --run-only --bundle baeAppTests {class}
 test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}
 test android:core ./bae-android/test-class.sh {class}
 # An iPhone UI test launches the app (3 to 13 s, which includes the idle wait
-# after XCTest's automation session sets up) and then taps through its screens:
-# the 32 tests ran 7.6 to 36 s in app builds once they checked that an
-# element shows before they waited for it. A step is the launch or one tap's
-# idle wait, up to 7 s.
+# after XCTest's automation session sets up) and then taps through its screens.
+# A step is the launch or one tap's idle wait, up to 7 s.
 test-time ios 45s 15s
+# A hosted test shows a screen over the library the started app opened, then
+# sends input and reads the screen after each event, with no launch: the 33
+# tests ran 0.1 to 3.3 s in an app build, the longest the playlist tests,
+# which wait for several sheets to open and close.
+test-time ios:app 6s
 # A view test of BaeKit launches no app: it puts a view in a window and reads
 # its layers, with no wait.
 test-time ios:kit 5s 3s
@@ -267,6 +275,7 @@ cores test mac:app-library-change 2
 cores test mac:ui 2
 cores test ios 2
 cores test ios:kit 2
+cores test ios:app 2
 cores test ios:shots 2
 cores test android 2
 cores test android:core 2

@@ -70,21 +70,32 @@ final class IosPullToCloseController: UIViewController, UIGestureRecognizerDeleg
 
     @objc
     private func pulled(_ pull: UIPanGestureRecognizer) {
-        let down = max(0, pull.translation(in: view).y)
         switch pull.state {
         case .changed:
-            host.view.transform = CGAffineTransform(translationX: 0, y: down)
+            follow(max(0, pull.translation(in: view).y))
         case .ended:
-            if pull.thrownTranslation(in: view).y > Self.closingPull {
-                close()
-            }
-            else {
-                settle()
-            }
+            release(thrown: pull.thrownTranslation(in: view).y)
         case .cancelled, .failed:
             settle()
         default:
             break
+        }
+    }
+
+    /// Moves the card `down` points, under a finger that has pulled that
+    /// far.
+    func follow(_ down: CGFloat) {
+        host.view.transform = CGAffineTransform(translationX: 0, y: down)
+    }
+
+    /// Closes the card when the pull that let go would throw it past
+    /// `closingPull` (`thrown`), and otherwise puts it back.
+    func release(thrown: CGFloat) {
+        if thrown > Self.closingPull {
+            close()
+        }
+        else {
+            settle()
         }
     }
 

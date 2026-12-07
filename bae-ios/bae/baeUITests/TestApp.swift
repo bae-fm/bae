@@ -1,59 +1,24 @@
 import XCTest
 
-/// The state a UI test opens the app's library on, as bae-library's
-/// `LibraryFixture` reads it. The app writes it straight into the library's
-/// tables as it opens the library, before any of its services starts.
-struct LibraryFixture {
-    /// One album, as the grid lists it. Its tracks play nothing.
-    struct Album: Encodable {
-        let title: String
-        /// Who the album is credited to, in credit order.
-        let artists: [String]
-        let tracks: [String]
-    }
-
-    /// The album playback is on as the app opens, added after `albums`: one
-    /// WAV file of silent CD audio for each of `tracks`, which the launch
-    /// writes.
-    struct Playing {
-        let title: String
-        let artists: [String]
-        let tracks: [PlayingTrack]
-        /// The number of the track playback is on, from 1.
-        let track: Int
-        /// How far into that track playback is.
-        let positionMs: Int
-    }
-
-    /// One track of the playing album, and how long its file plays.
-    struct PlayingTrack {
+/// The album playback is on as the app opens its library, which holds no
+/// other: one WAV file of silent CD audio for each of `tracks`, which the
+/// launch writes. bae-library's `LibraryFixture` reads it, and the app writes
+/// it straight into the library's tables as it opens the library, before any
+/// of its services starts.
+struct PlayingFixture {
+    /// One track of the album, and how long its file plays.
+    struct Track {
         let title: String
         let seconds: Int
     }
 
-    /// One of the person's own private playlists, holding `tracks` in
-    /// order.
-    struct Playlist: Encodable {
-        let name: String
-        let tracks: [PlaylistTrack]
-    }
-
-    /// The track titled `track` on the album titled `album`.
-    struct PlaylistTrack: Encodable {
-        let album: String
-        let track: String
-    }
-
-    /// The library's albums in the order they were added, so the last is
-    /// newest.
-    var albums: [Album] = []
-    var playing: Playing?
-    /// The playlists, in the order they were made.
-    var playlists: [Playlist] = []
-
-    var isEmpty: Bool {
-        albums.isEmpty && playing == nil && playlists.isEmpty
-    }
+    let title: String
+    let artists: [String]
+    let tracks: [Track]
+    /// The number of the track playback is on, from 1.
+    let track: Int
+    /// How far into that track playback is.
+    let positionMs: Int
 }
 
 /// A fixture as the app reads it, with the playing album's files at their
@@ -72,40 +37,47 @@ private struct EncodedFixture: Encodable {
         let file: String
     }
 
-    let albums: [LibraryFixture.Album]
-    let playing: Playing?
-    let playlists: [LibraryFixture.Playlist]
+    private enum CodingKeys: String, CodingKey {
+        case albums, playing, playlists
+    }
 
-    /// `fixture` with the playing album's track files written in `root`.
-    init(_ fixture: LibraryFixture, under root: URL) throws {
-        albums = fixture.albums
-        playlists = fixture.playlists
-        playing = try fixture.playing.map { playing in
-            Playing(
-                title: playing.title,
-                artists: playing.artists,
-                trackFiles: try playing.tracks.enumerated()
-                    .map { index, track in
-                        let file = root.appendingPathComponent(
-                            String(format: "%02d.wav", index + 1)
-                        )
-                        try SilentCDAudio.wav(seconds: track.seconds).write(to: file)
-                        return TrackFile(title: track.title, file: file.path)
-                    },
-                track: playing.track,
-                positionMs: playing.positionMs
-            )
-        }
+    let playing: Playing
+
+    /// `fixture` with its track files written in `root`.
+    init(_ fixture: PlayingFixture, under root: URL) throws {
+        playing = Playing(
+            title: fixture.title,
+            artists: fixture.artists,
+            trackFiles: try fixture.tracks.enumerated()
+                .map { index, track in
+                    let file = root.appendingPathComponent(
+                        String(format: "%02d.wav", index + 1)
+                    )
+                    try SilentCDAudio.wav(seconds: track.seconds).write(to: file)
+                    return TrackFile(title: track.title, file: file.path)
+                },
+            track: fixture.track,
+            positionMs: fixture.positionMs
+        )
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var keyed = encoder.container(keyedBy: CodingKeys.self)
+        // The library holds the playing album and nothing else.
+        try keyed.encode([String](), forKey: .albums)
+        try keyed.encode(playing, forKey: .playing)
+        try keyed.encode([String](), forKey: .playlists)
     }
 }
 
 extension XCTestCase {
     /// Launch the app on a library of its own, in a fresh temporary bae
-    /// directory with its keys in an in-memory keychain, holding the state
-    /// `library` names, and return once the library screen shows.
+    /// directory with its keys in an in-memory keychain, holding `playing`
+    /// alone when given and otherwise nothing, and return once the library
+    /// screen shows.
     @MainActor
-    func launchApp(library: LibraryFixture = LibraryFixture()) throws -> XCUIApplication {
-        let app = try startApp(createsLibrary: true, library: library)
+    func launchApp(playing: PlayingFixture? = nil) throws -> XCUIApplication {
+        let app = try startApp(createsLibrary: true, playing: playing)
         // The library screen's bar shows More once the library is open.
         guard app.buttons["More"].appears(timeout: 30) else {
             throw LibraryDidNotOpen()
@@ -113,20 +85,18 @@ extension XCTestCase {
         return app
     }
 
-    /// Launch the app on an album of four tracks, paused at the start of the
+    /// Launch the app on an album of two tracks, paused at the start of the
     /// first.
     @MainActor
     func launchPlaying() throws -> XCUIApplication {
         try launchApp(
-            library: LibraryFixture(
-                playing: LibraryFixture.Playing(
-                    title: "Album Title",
-                    artists: ["Artist Name"],
-                    tracks: ["First Track", "Second Track", "Third Track", "Fourth Track"]
-                        .map { LibraryFixture.PlayingTrack(title: $0, seconds: 20) },
-                    track: 1,
-                    positionMs: 0
-                )
+            playing: PlayingFixture(
+                title: "Album Title",
+                artists: ["Artist Name"],
+                tracks: ["First Track", "Second Track"]
+                    .map { PlayingFixture.Track(title: $0, seconds: 20) },
+                track: 1,
+                positionMs: 0
             )
         )
     }
@@ -135,13 +105,13 @@ extension XCTestCase {
     /// bae directory with its keys in an in-memory keychain.
     @MainActor
     func launchAppWithNoLibrary() throws -> XCUIApplication {
-        try startApp(createsLibrary: false, library: LibraryFixture())
+        try startApp(createsLibrary: false, playing: nil)
     }
 
     @MainActor
     private func startApp(
         createsLibrary: Bool,
-        library: LibraryFixture
+        playing: PlayingFixture?
     ) throws -> XCUIApplication {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -162,11 +132,11 @@ extension XCTestCase {
         // failed, prints into the job log.
         let appLog = root.appendingPathComponent("app.log")
         app.launchEnvironment["BAE_UI_TESTING_LOG"] = appLog.path
-        if !library.isEmpty {
+        if let playing {
             let fixture = root.appendingPathComponent("library.json")
             let encoder = JSONEncoder()
             encoder.keyEncodingStrategy = .convertToSnakeCase
-            try encoder.encode(EncodedFixture(library, under: root)).write(to: fixture)
+            try encoder.encode(EncodedFixture(playing, under: root)).write(to: fixture)
             app.launchEnvironment["BAE_UI_TESTING_LIBRARY_FIXTURE"] = fixture.path
         }
         app.launch()
@@ -205,48 +175,12 @@ extension XCTestCase {
     }
 }
 
-extension XCTestCase {
-    /// Wait until `condition` holds, failing the test with `description`
-    /// once 30 seconds pass without it.
-    @MainActor
-    func wait(until condition: @escaping () -> Bool, _ description: String) {
-        // A predicate expectation checks first about a second after it
-        // starts, so a condition that already holds returns at once.
-        if condition() { return }
-        let holds = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in condition() },
-            object: nil
-        )
-        holds.expectationDescription = description
-        XCTAssertEqual(XCTWaiter().wait(for: [holds], timeout: 30), .completed, description)
-    }
-}
-
-extension XCUIApplication {
-    /// How many times SwiftUI has done the work the app calls `work`
-    /// (`SwiftUIWork`) since the app launched, as the app's log says. A
-    /// gesture's events reach the app before XCTest returns from the
-    /// gesture, so a read right after it counts all of it.
-    func swiftUIWork(_ work: String) throws -> Int {
-        let path = try XCTUnwrap(launchEnvironment["BAE_UI_TESTING_LOG"])
-        let text = try String(contentsOfFile: path, encoding: .utf8)
-        let line = " debug [SwiftUIWork] \(work)"
-        return text.split(separator: "\n").filter { $0.hasSuffix(line) }.count
-    }
-}
-
 extension XCUIElement {
     /// Whether the element shows, waiting up to `timeout` seconds for it
     /// only when it does not show yet: `waitForExistence` takes about a
     /// second before its first check, even for an element already there.
     func appears(timeout: TimeInterval) -> Bool {
         exists || waitForExistence(timeout: timeout)
-    }
-
-    /// Whether the element is gone, waiting up to `timeout` seconds for it
-    /// only when it still shows.
-    func disappears(timeout: TimeInterval) -> Bool {
-        !exists || waitForNonExistence(timeout: timeout)
     }
 }
 
@@ -255,23 +189,6 @@ extension XCUIElementQuery {
     /// its title then its subtitle.
     func starting(with words: String) -> XCUIElement {
         matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
-    }
-
-    /// The element whose name holds `words`, such as a track's row, which
-    /// reads its number, its title and its length.
-    func containing(_ words: String) -> XCUIElement {
-        matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-    }
-}
-
-extension XCUIApplication {
-    /// Open the track menu of the track row that reads `title`, with a long
-    /// press, and return once the row exists.
-    @MainActor
-    func openTrackMenu(of title: String) {
-        let row = buttons.containing(title)
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        row.press(forDuration: 1.0)
     }
 }
 

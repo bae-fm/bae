@@ -17,8 +17,6 @@ struct BaeApp: App {
     /// What the app shows, from the launch through each library it opens.
     @State
     private var holder: AppSessionHolder
-    /// Where views record their bodies' runs, for a UI test's launch.
-    private let swiftUIWork: SwiftUIWorkLog?
 
     init() {
         // Telemetry first, from compiled-in values only, so the sink exists for
@@ -40,12 +38,6 @@ struct BaeApp: App {
             BaeLogger.flushLaunchLog()
         }
         let environment = ProcessInfo.processInfo.environment
-        #if DEBUG
-        swiftUIWork =
-            AppRuntime.isUITesting(environment: environment) ? SwiftUIWorkLog() : nil
-        #else
-        swiftUIWork = nil
-        #endif
         _holder = State(
             initialValue: AppSessionHolder(
                 launch: Self.launch(
@@ -63,7 +55,6 @@ struct BaeApp: App {
         WindowGroup {
             ContentView(holder: holder)
                 .appAppearance()
-                .environment(\.swiftUIWork, swiftUIWork)
         }
     }
 
