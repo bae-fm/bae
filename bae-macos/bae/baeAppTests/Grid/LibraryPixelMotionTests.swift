@@ -112,7 +112,8 @@ struct LibraryPixelMotionTests {
             let found = GridMotionChecks.loneShadow(
                 recording.frames().filter { $0.time >= time },
                 x: x,
-                within: rest.visible
+                slot: slot,
+                visible: rest.visible
             )
             #expect(
                 found.isEmpty,

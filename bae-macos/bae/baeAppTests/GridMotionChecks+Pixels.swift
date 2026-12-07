@@ -436,21 +436,27 @@ extension GridMotionChecks {
         return (found, overlaps)
     }
 
-    /// No picture shows a panel's shadow with nothing drawn over it: down the
-    /// column `x` of the grid's visible area, no 100 rows in a row are darker
-    /// than the page at the window's left margin. A card's shadow is shorter,
-    /// and the panel and every cover of the fixture are lighter than the
-    /// page. No picture at all is a problem. Spec: "A detail's panel and its
-    /// shadow appear in the same frame."
+    /// No picture shows a panel's shadow with nothing drawn over it. The
+    /// shadow draws only outside the panel (`AlbumGridShadowView`), so a
+    /// shadow alone shows as a band darker than the page just beside the
+    /// slot's right edge, at rows where the panel's column `x` shows the
+    /// page. A row counts when the band, 4 points right of `slot`, is darker
+    /// than the page at the window's left margin and column `x` matches the
+    /// page there. A run of 80 such rows is a lone shadow: the gap between a
+    /// panel's bottom and the next row of cards, where a shown panel's
+    /// shadow also falls, is shorter. No picture at all is a problem. Spec: "A detail's panel and its shadow
+    /// appear in the same frame."
     static func loneShadow(
         _ frames: [MotionRecording.Frame],
         x: Int,
-        within visible: CGRect
+        slot: CGRect,
+        visible: CGRect
     ) -> [String] {
         if frames.isEmpty { return ["there is no picture"] }
         func light(_ colour: [UInt8]) -> Int {
             colour.reduce(0) { $0 + Int($1) }
         }
+        let edge = Int(slot.maxX) + 4
         return frames.compactMap { frame in
             let time = String(format: "%.3f", frame.time)
             guard let pixels = frame.pixels() else {
@@ -459,10 +465,14 @@ extension GridMotionChecks {
             var run = 0
             for y in Int(visible.minY)..<min(Int(visible.maxY), pixels.height) {
                 let page = pixels.colour(x: 8, y: y)
-                run =
-                    light(pixels.colour(x: x, y: y)) < light(page) - 12
-                    ? run + 1 : 0
-                if run == 100 {
+                let shadowed =
+                    light(pixels.colour(x: edge, y: y)) < light(page) - 12
+                let empty = MotionRecording.Pixels.similar(
+                    pixels.colour(x: x, y: y),
+                    page
+                )
+                run = shadowed && empty ? run + 1 : 0
+                if run == 80 {
                     frame.attach(named: "lone panel shadow")
                     return "\(time): a shadow with no panel down to row \(y)"
                 }
