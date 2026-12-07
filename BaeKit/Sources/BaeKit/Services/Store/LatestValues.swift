@@ -29,7 +29,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     private enum Backing {
         case unfed
         case fixed
-        case fed(FastValueStream)
+        case fed
     }
 
     private struct Held {
@@ -138,7 +138,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
             guard case .unfed = held.backing else {
                 preconditionFailure("a \(Value.self) stream is fed twice")
             }
-            held.backing = .fed(stream)
+            held.backing = .fed
         }
         return LatestFeed(
             pulls: ScreenSubscription(
