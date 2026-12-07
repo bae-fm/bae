@@ -43,7 +43,7 @@ mod listed;
 mod listed_candidates;
 mod mapping_rows;
 mod pane;
-mod placement;
+pub mod placement;
 mod read;
 mod search;
 mod selection;

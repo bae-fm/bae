@@ -124,6 +124,22 @@ coven::read!(
 "#
 );
 
+// Every row of the placement as `Placement` states it, with its paths as text.
+#[cfg(test)]
+coven::read!(
+    writer EveryPlacementStated {
+        watched: String,
+        key_text: String,
+        placement_listed_row: Option<String>
+    },
+    r#"
+    SELECT coven_path_text(placed.placement_watched_folder) AS watched,
+        placed.placement_kind, coven_path_text(placed.placement_key) AS key_text,
+        placed.placement_listed_row
+    FROM @crate::tables::import_list::placement::Placement AS placed
+"#
+);
+
 // The tab, title and artists of every candidate's placement row.
 #[cfg(test)]
 coven::read!(

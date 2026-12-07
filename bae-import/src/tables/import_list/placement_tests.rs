@@ -2,7 +2,7 @@
 //! rows a test expects, and what a write did to the placement. The tests of
 //! each file that keeps the placement read through them: each write to a
 //! table the placement is kept from moves exactly the placement rows it
-//! should, in that write.
+//! should, in that write. `Placement`'s test is here too.
 
 use crate::tables::import_list::tests::*;
 use bae_util::timestamp::StoredTimestamp as _;
@@ -225,4 +225,37 @@ impl Library {
 /// The moves `rows` name, as a test spells them.
 pub(crate) fn moves<const N: usize>(rows: [(Item, Option<Placed>); N]) -> Moved {
     rows.into_iter().collect()
+}
+
+/// `Placement` states each row with its key, watched folder and kind, and the
+/// `ListedRow` of each release and each folder that failed validation, which
+/// holds what failed only for the folder; a group's header states none.
+#[tokio::test]
+async fn the_placement_fragment_states_each_row() {
+    let lib = Library::new().await;
+    lib.run(lib.scan("Box") + lib.scan_as("Box/Disc 1", "invalid")).await;
+    let rows = lib
+        .db
+        .read_rows(crate::tables::import_list::test_reads::EveryPlacementStatedParams {})
+        .await
+        .unwrap();
+    let stated: BTreeMap<_, _> = rows
+        .into_iter()
+        .map(|row| {
+            let invalid = row.placement_listed_row.map(|document| {
+                let listed: serde_json::Value = serde_json::from_str(&document).unwrap();
+                !listed["invalid"].is_null()
+            });
+            ((row.watched, row.placement_kind.as_str().to_owned(), row.key_text), invalid)
+        })
+        .collect();
+    let item = |(watched, kind, key): Item| (watched, kind.to_owned(), key);
+    assert_eq!(
+        stated,
+        BTreeMap::from([
+            (item(lib.group("Box")), None),
+            (item(lib.release("Box")), Some(false)),
+            (item(lib.invalid("Box/Disc 1")), Some(true)),
+        ])
+    );
 }
