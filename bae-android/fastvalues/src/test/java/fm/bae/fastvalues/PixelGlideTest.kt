@@ -3,11 +3,13 @@ package fm.bae.fastvalues
 import android.os.Looper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowChoreographer
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
@@ -16,6 +18,16 @@ class PixelGlideTest {
     private val looper = shadowOf(Looper.getMainLooper())
     private val moves = mutableListOf<Float>()
     private val glide = PixelGlide({ moves += it })
+
+    /**
+     * Frames come on the looper's clock, as a display paces them. Unpaced, Robolectric runs each frame as soon
+     * as one is asked for and moves the clock on a frame, so a whole glide runs within one idle.
+     */
+    @Before
+    fun paceFrames() {
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+    }
 
     @Test
     fun aPushedValueMovesTheEdgeOnlyAtEachNewPixelAndStopsAtItsTarget() {
