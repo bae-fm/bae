@@ -4,7 +4,6 @@ import android.app.Application
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -85,10 +84,5 @@ class LogoTest {
     }
 
     /** The logo's floating pieces, the views that draw the sheep and the word while the logo floats. */
-    private fun pieces(): List<LoopingVectorView> =
-        compose.runOnIdle { views(compose.activity.findViewById(android.R.id.content)).filterIsInstance<LoopingVectorView>() }
-
-    private fun views(view: View): List<View> =
-        listOf(view) +
-            ((view as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { views(group.getChildAt(it)) } } ?: emptyList())
+    private fun pieces(): List<LoopingVectorView> = compose.runOnIdle { loopingViews(compose.activity.findViewById(android.R.id.content)) }
 }

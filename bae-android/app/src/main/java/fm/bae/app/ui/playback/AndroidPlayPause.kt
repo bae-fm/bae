@@ -1,5 +1,6 @@
 package fm.bae.app.ui.playback
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -13,35 +14,49 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
+import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.components.AndroidIconButton
 
 /** How far the arc sits outside the glyph, on each side. */
 private val arcClearance = 8.dp
 
 /**
- * Play/pause toggle, its glyph [iconSize], which differs between the bar and
- * the expanded player. While core loads a track it shows pause, and a press
+ * The play/pause control's two sizes: its glyph in the bar and in the full player, and the drawing of the arc around
+ * it, whose viewport is the control's box in dp so that the arc's stroke is 2.5dp at both.
+ */
+internal enum class PlayPauseSize(
+    val glyph: Dp,
+    @param:DrawableRes val arc: Int,
+) {
+    BAR(ThemeIcon.large, R.drawable.storage_wait_arc_bar),
+    FULL(ThemeIcon.androidTransportPlay, R.drawable.storage_wait_arc_full),
+    ;
+
+    /** The control's box: the glyph with room around it, so the arc turns clear of it. */
+    val box: Dp get() = glyph + arcClearance * 2
+}
+
+/**
+ * Play/pause toggle at [size], which differs between the bar and the
+ * expanded player. While core loads a track it shows pause, and a press
  * makes the track start paused when it finishes loading. While
  * [waitsOnStorage] is true, an arc turns around it.
  */
 @Composable
 fun AndroidPlayPause(
     isPlaying: Boolean,
-    iconSize: Dp,
+    size: PlayPauseSize,
     waitsOnStorage: Boolean,
     onToggle: () -> Unit,
 ) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
     val waiting = stringResource(R.string.downloading_the_track)
-    val box = iconSize + arcClearance * 2
     Box(contentAlignment = Alignment.Center) {
         // Under the button, so the button takes every press.
         if (waitsOnStorage) {
-            val arc =
-                checkNotNull(StorageWaitArcSize.entries.firstOrNull { it.box == box }) { "no storage wait arc is $box" }
             AndroidView(
-                modifier = Modifier.size(arc.box),
-                factory = { context -> StorageWaitArcView(context, arc) },
+                modifier = Modifier.size(size.box),
+                factory = { context -> StorageWaitArcView(context, size.arc) },
                 update = { arc -> arc.style(color = accent, label = waiting) },
             )
         }
@@ -50,8 +65,8 @@ fun AndroidPlayPause(
             icon = if (isPlaying) SymbolIcons.Pause else SymbolIcons.PlayArrow,
             contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
             onClick = onToggle,
-            modifier = Modifier.size(box),
-            glyph = iconSize,
+            modifier = Modifier.size(size.box),
+            glyph = size.glyph,
         )
     }
 }

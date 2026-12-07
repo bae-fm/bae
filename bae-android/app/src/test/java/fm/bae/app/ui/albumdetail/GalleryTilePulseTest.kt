@@ -2,8 +2,6 @@ package fm.bae.app.ui.albumdetail
 
 import android.app.Application
 import android.os.Looper
-import android.view.View
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import builds.shots.setTestAnimatorScale
@@ -14,6 +12,7 @@ import fm.bae.app.shots.boardGallery
 import fm.bae.app.shots.galleryStore
 import fm.bae.app.ui.components.LoopingVectorView
 import fm.bae.app.ui.components.assertNoFrameAsked
+import fm.bae.app.ui.components.loopingViews
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,14 +58,10 @@ class GalleryTilePulseTest {
     /** The one loading tile's view. */
     private fun tile(): LoopingVectorView =
         compose.runOnIdle {
-            val tiles = views(compose.activity.findViewById(android.R.id.content)).filterIsInstance<LoopingVectorView>()
+            val tiles = loopingViews(compose.activity.findViewById(android.R.id.content))
             assertEquals("one tile loads", 1, tiles.size)
             tiles.single()
         }
-
-    private fun views(view: View): List<View> =
-        listOf(view) +
-            ((view as? ViewGroup)?.let { group -> (0 until group.childCount).flatMap { views(group.getChildAt(it)) } } ?: emptyList())
 
     private companion object {
         const val SETTLE_MILLIS = 100L

@@ -1,8 +1,10 @@
 package fm.bae.app.ui.playback
 
 import android.app.Activity
+import android.content.Context
 import android.os.Looper
 import android.widget.FrameLayout
+import androidx.test.core.app.ApplicationProvider
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.ui.components.assertNoFrameAsked
@@ -26,7 +28,7 @@ class StorageWaitArcViewTest {
     @Test
     fun theArcTurnsWhileItIsShown() {
         setTestAnimatorScale(1f)
-        val (frame, arc) = shown(StorageWaitArcSize.BAR)
+        val (frame, arc) = shown(PlayPauseSize.BAR)
         assertEquals("waiting", arc.contentDescription)
         assertTrue("the arc turns", arc.isTurning)
         assertTrue("the arc's drawing loops", arc.isLooping)
@@ -40,27 +42,31 @@ class StorageWaitArcViewTest {
     @Test
     fun theArcHoldsStillWhileAnimationsAreOff() {
         setTestAnimatorScale(0f)
-        val (_, arc) = shown(StorageWaitArcSize.FULL)
+        val (_, arc) = shown(PlayPauseSize.FULL)
         assertTrue("the arc is out to turn", arc.isTurning)
         assertFalse("the arc's drawing rests", arc.isLooping)
     }
 
-    /** Each size's drawing is as large as its box, so its 2.5dp stroke is 2.5dp on screen. */
+    /** The bar's arc drawing is as large as the bar's box, so its 2.5dp stroke is 2.5dp on screen. */
     @Test
-    fun eachSizesDrawingIsItsBox() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val density = activity.resources.displayMetrics.density
-        for (size in StorageWaitArcSize.entries) {
-            val drawing = checkNotNull(activity.getDrawable(size.loop))
-            assertEquals(size.name, Math.round(size.box.value * density), drawing.intrinsicWidth)
-            assertEquals(size.name, Math.round(size.box.value * density), drawing.intrinsicHeight)
-        }
+    fun theBarsArcIsItsBox() = assertArcIsItsBox(PlayPauseSize.BAR)
+
+    /** The full player's arc drawing is as large as its box. */
+    @Test
+    fun theFullPlayersArcIsItsBox() = assertArcIsItsBox(PlayPauseSize.FULL)
+
+    private fun assertArcIsItsBox(size: PlayPauseSize) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val box = Math.round(size.box.value * context.resources.displayMetrics.density)
+        val drawing = checkNotNull(context.getDrawable(size.arc))
+        assertEquals(box, drawing.intrinsicWidth)
+        assertEquals(box, drawing.intrinsicHeight)
     }
 
-    private fun shown(size: StorageWaitArcSize): Pair<FrameLayout, StorageWaitArcView> {
+    private fun shown(size: PlayPauseSize): Pair<FrameLayout, StorageWaitArcView> {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val frame = FrameLayout(activity).also { activity.setContentView(it) }
-        val arc = StorageWaitArcView(activity, size)
+        val arc = StorageWaitArcView(activity, size.arc)
         arc.style(color = 0, label = "waiting")
         frame.addView(arc)
         // The window attaches its views on its first frame.

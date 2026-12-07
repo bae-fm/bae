@@ -48,7 +48,7 @@ internal fun AndroidTransport(
         if (full) Spacer(modifier = Modifier.width(ThemeSpace.section))
         AndroidPlayPause(
             isPlaying = isPlaying,
-            iconSize = if (full) ThemeIcon.androidTransportPlay else ThemeIcon.large,
+            size = if (full) PlayPauseSize.FULL else PlayPauseSize.BAR,
             waitsOnStorage = waitsOnStorage,
             onToggle = onPlayPause,
         )

@@ -3,7 +3,9 @@ package fm.bae.app.ui.components
 import android.app.Activity
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.core.view.children
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.R
@@ -61,14 +63,6 @@ class LoopingVectorViewTest {
         assertFalse("a removed drawing rests", view.isLooping)
     }
 
-    @Test
-    fun aDrawingThatMustNotMoveRests() {
-        setTestAnimatorScale(1f)
-        val (_, view) = shown()
-        view.moves = false
-        assertFalse(view.isLooping)
-    }
-
     /** A looping drawing, the gallery's loading tile, in a window, after the window's first frames. */
     private fun shown(): Pair<FrameLayout, LoopingVectorView> {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -94,3 +88,10 @@ internal fun assertNoFrameAsked() {
     looper.idleFor(Duration.ofMillis(100))
     assertEquals("the main thread has no work waiting", Duration.ZERO, looper.nextScheduledTaskTime)
 }
+
+/** The looping drawings under [view], such as a screen's content. */
+internal fun loopingViews(view: View): List<LoopingVectorView> =
+    generateSequence(listOf(view)) { level -> level.flatMap { (it as? ViewGroup)?.children?.toList() ?: emptyList() }.ifEmpty { null } }
+        .flatten()
+        .filterIsInstance<LoopingVectorView>()
+        .toList()

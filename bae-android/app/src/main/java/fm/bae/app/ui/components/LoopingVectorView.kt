@@ -20,7 +20,7 @@ private const val SCALE_RECHECK_MS = 100L
 
 /**
  * A drawing that loops as an [AnimatedVectorDrawable] ([loop]), which Android's render thread plays: the app runs
- * nothing on each frame while it loops. It loops while it is in a window and shown, while [moves] and while the
+ * nothing on each frame while it loops. It loops while it is in a window and shown and while the
  * system's animator scale is above zero, at the speed that scale sets; otherwise it rests at the drawing's own pose.
  *
  * The view draws one copy of the drawing for each of its [Layer]s, in order. With [fill] each copy fills the view;
@@ -53,14 +53,6 @@ internal open class LoopingVectorView(
     internal var isLooping = false
         private set
 
-    /** Whether the drawing may loop; when false it rests. */
-    var moves = true
-        set(value) {
-            if (field == value) return
-            field = value
-            watch()
-        }
-
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
@@ -84,12 +76,11 @@ internal open class LoopingVectorView(
         super.onDetachedFromWindow()
     }
 
-    /** Watches the animator scale while the drawing may loop, and puts it at rest when it may not. */
+    /** Watches the animator scale while the drawing is shown, and puts it at rest when it is not. */
     private fun watch() {
-        val wanted = shown && moves
-        if (wanted && stopObserving == null) {
+        if (shown && stopObserving == null) {
             stopObserving = observeAndroidAnimatorScale(context, ::onScale)
-        } else if (!wanted && stopObserving != null) {
+        } else if (!shown && stopObserving != null) {
             stopObserving?.invoke()
             stopObserving = null
             onScale(0f)
@@ -153,9 +144,12 @@ internal open class LoopingVectorView(
     /** Each copy's bounds: the whole view with [fill], else the drawing's shape fitted to the view's middle. */
     private fun placeDrawables() {
         val first = drawables.firstOrNull() ?: return
-        if (fill || first.intrinsicWidth <= 0 || first.intrinsicHeight <= 0) {
+        if (fill) {
             bounds.set(0, 0, width, height)
         } else {
+            check(first.intrinsicWidth > 0 && first.intrinsicHeight > 0) {
+                "the looping drawing has no size of its own"
+            }
             val fit = minOf(width.toFloat() / first.intrinsicWidth, height.toFloat() / first.intrinsicHeight)
             val drawnWidth = (first.intrinsicWidth * fit).roundToInt()
             val drawnHeight = (first.intrinsicHeight * fit).roundToInt()
