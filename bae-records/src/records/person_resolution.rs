@@ -231,7 +231,7 @@ pub struct PersonCredits<'a> {
 impl PersonCredits<'_> {
     /// The credits resolved, a picked artist the library no longer holds as
     /// `gone` says.
-    pub fn resolve_on<Q: bae_store::WriterRead>(
+    pub fn resolve_on<Q: bae_store::ReadStatements>(
         &self,
         sql: &Q,
         gone: GonePicked,
@@ -266,7 +266,7 @@ pub enum GonePicked {
 /// Within one write a credit that no id places meets the new artists this
 /// write already decided on, so two credits printing one name become one new
 /// artist.
-pub(crate) fn resolve_people_on<Q: bae_store::WriterRead>(
+pub(crate) fn resolve_people_on<Q: bae_store::ReadStatements>(
     sql: &Q,
     credits: &[DbPerson],
     picked: &HashSet<String>,
@@ -394,7 +394,7 @@ coven::read!(
 /// artist when they name none. Tests read the rule's answers through it.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn credit_people_checked_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     credit: &bae_catalogs::credits::ArtistCredit,
 ) -> Result<Option<crate::ExistingPerson>, DbError> {
     let request = CreditUnderTestParams {

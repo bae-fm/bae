@@ -163,7 +163,7 @@ pub struct LaidRelease {
 
 /// The layout `layout` asks for, as the library holds the release now.
 pub fn laid_out_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     layout: &LibraryLayout,
 ) -> Result<LaidRelease, DbError> {
     let statement = LaidReleaseLayoutParams {
@@ -190,7 +190,7 @@ pub fn laid_out_on(
 
 /// The layout an import draft's sheet moves give its tracks.
 pub fn draft_laid_out_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     layout: &DraftLayout,
 ) -> Result<ReleaseLayout, DbError> {
     let statement = LaidDraftLayoutParams {

@@ -165,7 +165,7 @@ coven::read!(
 /// Found's releases it holds.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn filter_entries(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
 ) -> Result<Vec<PendingFilterEntry>, DbError> {
     filter_entries_of(statement_rows(sql, &filter_entries_params())?)
 }
@@ -204,7 +204,7 @@ fn entry_list(filters: &[PendingFilter]) -> String {
 /// The summary a surface shows beside the list's rows: whether bae watches
 /// any folder, and whether Found has any group.
 #[cfg(any(test, feature = "test-utils"))]
-pub(super) fn summary(sql: &impl bae_store::WriterRead) -> Result<ImportQueueSummary, DbError> {
+pub(super) fn summary(sql: &impl bae_store::ReadStatements) -> Result<ImportQueueSummary, DbError> {
     Ok(summary_of(statement_row(sql, &SummaryParams {})?))
 }
 
@@ -244,7 +244,7 @@ impl CountStatement {
 /// tab bar's count of its tab.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn count(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
 ) -> Result<ImportListCount, DbError> {
     match CountStatement::of(request) {
@@ -338,7 +338,7 @@ pub(super) fn reveal_params(request: &ImportListRequest, key: &CandidateKey) -> 
 /// group opened and the list's order and other folds kept, and where it sits
 /// there. `None` for a candidate no tab lists.
 pub(super) fn reveal(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
     key: &CandidateKey,
 ) -> Result<Option<ImportListReveal>, DbError> {
@@ -442,7 +442,7 @@ coven::read!(
 /// The first candidate being identified in the order `order` runs, every
 /// tab's rows unfiltered, Found's first: `None` for none.
 pub(super) fn first_identifying(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     order: crate::ImportListOrder,
 ) -> Result<Option<CandidateKey>, DbError> {
     use crate::ImportListOrder as Order;

@@ -351,7 +351,7 @@ impl ImportTables {
 /// displays its stored artwork and metadata: operations enforce
 /// actionability before reading or changing source files.
 pub(crate) fn load_candidate_file_tag_snapshot(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     candidate_path: &CandidateKey,
 ) -> Result<Option<DbCandidateFileTagSnapshot>, DbError> {
     let request = EntryTagSnapshotAtParams { key: candidate_path.clone() };
@@ -371,7 +371,7 @@ pub(crate) fn load_candidate_file_tag_snapshot(
 /// The file-tag reading stored for one scanned candidate, whatever the scan
 /// row around it says. The candidate's own shape is the caller's to check.
 pub(crate) fn load_file_tag_snapshot(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     candidate_path: &CandidateKey,
 ) -> Result<Option<FileTagSnapshot>, DbError> {
     let request = TagSnapshotAtParams { key: candidate_path.clone() };
@@ -500,7 +500,7 @@ coven::read!(
 /// The picture the candidate's tag snapshot stored under `hash`, or `None`
 /// when it stored none.
 pub(crate) fn stored_embedded_picture(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     candidate_path: &CandidateKey,
     hash: &str,
 ) -> Result<Option<EmbeddedPictureFact>, DbError> {
@@ -531,7 +531,7 @@ coven::read!(
 /// Whether a scan of the files that hash to `content_hash` stored an embedded
 /// picture under `hash`.
 pub(super) fn embedded_picture_held(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
     hash: &str,
 ) -> Result<bool, DbError> {

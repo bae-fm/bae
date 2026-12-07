@@ -6,7 +6,7 @@
 use super::queue::{locate_on, queue_row_on, row_key, QueueCursors};
 use super::*;
 use crate::{QueueEntryId, QueueLane};
-use bae_store::{statement_optional, statement_row, WriteStatements, WriterRead};
+use bae_store::{statement_optional, statement_row, ReadStatements, WriteStatements};
 
 /// An order a lane's rows have places in: Up Next's one order, or one of the
 /// context lane's two.
@@ -29,7 +29,7 @@ impl LaneOrder {
     }
 
     /// The highest place in the order, `None` when its lane is empty.
-    pub(super) fn top_on(self, sql: &impl WriterRead) -> Result<Option<i64>, DbError> {
+    pub(super) fn top_on(self, sql: &impl ReadStatements) -> Result<Option<i64>, DbError> {
         Ok(match self {
             Self::UpNext => statement_row(sql, &UpNextTopParams {})?.top,
             Self::Ordered => statement_row(sql, &OrderedTopParams {})?.top,
@@ -41,7 +41,7 @@ impl LaneOrder {
     /// holds no such row.
     pub(super) fn entry_on(
         self,
-        sql: &impl WriterRead,
+        sql: &impl ReadStatements,
         entry: i64,
     ) -> Result<Option<(i64, String)>, DbError> {
         Ok(match self {
@@ -56,7 +56,7 @@ impl LaneOrder {
 
     /// The playing row's place in the order, read in `sql`; Up Next has no
     /// playing row. A context lane read here holds entries, so it has one.
-    fn cursor_on(self, sql: &impl WriterRead) -> Result<Option<i64>, DbError> {
+    fn cursor_on(self, sql: &impl ReadStatements) -> Result<Option<i64>, DbError> {
         let place: fn(&QueueCursors) -> i64 = match self {
             Self::UpNext => return Ok(None),
             Self::Ordered => |cursors| cursors.ordered,

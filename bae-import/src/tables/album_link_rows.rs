@@ -147,7 +147,7 @@ pub(super) fn group_albums_of(kept: KeptGroupAlbums) -> Result<Vec<GroupAlbum>, 
 
 /// Every album kept for any of `albums`, as [`KeptGroupAlbums`] lists them,
 /// in one statement.
-pub(super) fn kept_group_albums_on<S: bae_store::WriterRead>(
+pub(super) fn kept_group_albums_on<S: bae_store::ReadStatements>(
     sql: &S,
     albums: &[MetadataRef],
 ) -> Result<Vec<GroupAlbum>, DbError> {

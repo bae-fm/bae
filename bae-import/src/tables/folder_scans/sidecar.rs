@@ -119,7 +119,7 @@ coven::read!(
 
 /// The sidecar stored for `folder`.
 pub(crate) fn load_sidecar(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     folder: &Path,
 ) -> Result<Option<FolderSidecar>, DbError> {
     let request = SidecarAtParams { folder: coven::path_bytes(folder) };

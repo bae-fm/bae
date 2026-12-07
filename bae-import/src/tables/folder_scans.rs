@@ -133,7 +133,7 @@ coven::read!(
 /// The generation `watched_folder_path` was last scanned under, `None` for a
 /// root never scanned.
 pub(super) fn root_generation_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     watched_folder_path: &Path,
 ) -> Result<Option<i64>, DbError> {
     let root = RootGenerationParams { watched_folder_path: coven::path_bytes(watched_folder_path) };

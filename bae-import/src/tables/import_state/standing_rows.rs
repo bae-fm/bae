@@ -239,7 +239,7 @@ coven::read!(
 /// Where `candidate_key` stands, as its row says, inside a write or outside
 /// one; nothing running when it has no row.
 pub(crate) fn load_standing_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     candidate_key: &CandidateKey,
 ) -> Result<StoredStanding, DbError> {
     let stored = CandidateStandingParams { candidate_key: candidate_key.clone() };
@@ -262,7 +262,7 @@ coven::read!(
 );
 
 #[cfg(any(test, feature = "test-utils"))]
-fn load_import_counts_on(sql: &impl bae_store::WriterRead) -> Result<ImportCounts, DbError> {
+fn load_import_counts_on(sql: &impl bae_store::ReadStatements) -> Result<ImportCounts, DbError> {
     Ok(import_counts_of(bae_store::statement_row(sql, &ImportCountsReadParams {})?))
 }
 

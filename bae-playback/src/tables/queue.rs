@@ -13,7 +13,7 @@ use super::queue_order::{reorder_on, shift_on, LaneOrder};
 use super::queue_steps;
 use super::*;
 use crate::{QueueEntry, QueueEntryId, QueueLane, RepeatMode};
-use bae_store::{statement_optional, statement_row, WriteStatements, WriterRead};
+use bae_store::{statement_optional, statement_row, ReadStatements, WriteStatements};
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
 
 /// The lane an entry id names and the entry number of its row there.
@@ -452,7 +452,7 @@ impl QueueStateRow {
     }
 }
 
-pub(super) fn queue_row_on(sql: &impl WriterRead) -> Result<QueueStateRow, DbError> {
+pub(super) fn queue_row_on(sql: &impl ReadStatements) -> Result<QueueStateRow, DbError> {
     statement_row(sql, &QueueStateParams {})
 }
 

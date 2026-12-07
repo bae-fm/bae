@@ -452,7 +452,7 @@ coven::read!(
 /// order.
 #[cfg(desktop)]
 pub(super) fn mediums_held_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Vec<(u16, String)>, DbError> {
     let statement = MediumsHeldByParams { release: release_id.to_owned() };

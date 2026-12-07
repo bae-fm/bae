@@ -28,7 +28,7 @@ coven::read!(
 /// save stores with the cover holds it, `None` when the save stores none. Every scan of these files holds the same paths, so any of them
 /// answers. A catalog's image names nothing the scan holds.
 pub(crate) fn cover_refusal(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
     cover: &PreparedCover,
     in_saved_snapshot: Option<bool>,

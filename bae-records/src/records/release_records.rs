@@ -229,7 +229,7 @@ pub(super) fn set_records_on(
 /// releases `excluding`, as
 /// [`AlbumRecordsName`](super::fragments::AlbumRecordsName) names it.
 pub fn album_records_name_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     records: &[bae_catalogs::records::ReleaseRecord],
     excluding: &[String],
 ) -> Result<Option<String>, DbError> {
@@ -280,7 +280,7 @@ coven::read!(
 /// when the library holds no such release.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn records_target_album_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
     records: &[bae_catalogs::records::ReleaseRecord],
 ) -> Result<Option<RecordsTargetAlbum>, DbError> {
@@ -353,7 +353,7 @@ pub fn records_json(records: &[bae_catalogs::records::ReleaseRecord]) -> String 
 /// JSON array, and [`LibraryStatusOfJson`] returns one row for each check, in
 /// check order.
 fn check_releases_in_library_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     checks: &[LibraryCheck],
 ) -> Result<Vec<LibraryStatus>, DbError> {
     let checks = serde_json::Value::Array(

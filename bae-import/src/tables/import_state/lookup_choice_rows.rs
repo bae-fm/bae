@@ -76,7 +76,7 @@ impl LookupChoiceRow {
 /// What the candidate `content_hash` decided its identification asks about:
 /// the default when it has decided nothing.
 fn load_lookup_choices_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<LookupChoices, DbError> {
     let request = LookupChoicesOfParams { content_hash: content_hash.to_string() };

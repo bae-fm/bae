@@ -182,7 +182,7 @@ coven::read!(
 /// `moved`, moved to `offset` among them, goes before; `None` when the offset
 /// is past their end.
 pub(super) fn upcoming_entry_at_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     shuffled: bool,
     moved: i64,
     offset: i64,
@@ -316,7 +316,7 @@ pub fn subscribe_upcoming_position(
 /// The key of the upcoming track at `position`, or of the last one when the
 /// lane ends before it, read on `sql`; `None` when nothing is upcoming.
 pub(super) fn upcoming_key_at_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     shuffled: bool,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {

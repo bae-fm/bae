@@ -146,7 +146,7 @@ impl CatalogLibrary<DbPerson> for IdHolders {
 }
 
 /// Read the library artists each of `credits` can name, positionally.
-pub(super) fn candidates_on<Q: bae_store::WriterRead>(
+pub(super) fn candidates_on<Q: bae_store::ReadStatements>(
     sql: &Q,
     credits: Vec<LookedUpCredit<'_>>,
 ) -> Result<Vec<Candidates>, DbError> {

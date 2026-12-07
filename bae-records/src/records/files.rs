@@ -603,7 +603,7 @@ coven::read!(
 );
 
 /// The coven file one image row names (a cover's browse copy), or `None` when there is no such row.
-pub fn image_file_on<Q: bae_store::WriterRead>(
+pub fn image_file_on<Q: bae_store::ReadStatements>(
     sql: &Q,
     image_type: &LibraryImageType,
     id: &str,

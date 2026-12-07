@@ -218,7 +218,7 @@ coven::read!(
 /// given mediums and one place on each side of the numbered ones, so a
 /// release in a catalog and one in the library name their sides alike.
 pub(super) fn side_headings_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     mediums: &[bae_types::mediums::ReleaseMedium],
     numbered: &[u32],
 ) -> Result<Vec<bae_types::mediums::SideHeading>, DbError> {

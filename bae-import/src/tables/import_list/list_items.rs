@@ -901,7 +901,7 @@ impl KeyAtStatement {
     /// item when the list ends before it; `None` for a list with no items.
     pub(super) fn read(
         &self,
-        sql: &impl bae_store::WriterRead,
+        sql: &impl bae_store::ReadStatements,
     ) -> Result<Option<OrderKey>, DbError> {
         macro_rules! first_key {
             ($params:ident, [$($column:ident)*]) => {

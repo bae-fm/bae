@@ -99,7 +99,7 @@ impl super::file_fragments::ReleaseFileName {
 /// The release file `file_id`, of whichever release holds it; `None` when the
 /// library holds no such file.
 pub fn release_file_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     file_id: &str,
 ) -> Result<Option<DbFile>, DbError> {
     let statement = ReleaseFileByIdParams { file: file_id.to_owned() };
@@ -123,7 +123,7 @@ pub struct ReleaseWithFiles {
 /// The release `release_id` with its files; `None` when the library holds no
 /// such release.
 pub(super) fn release_with_files_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Option<ReleaseWithFiles>, DbError> {
     let statement = OneReleaseWithFilesParams { release: release_id.to_owned() };

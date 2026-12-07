@@ -474,7 +474,7 @@ pub fn draft_release_edit_row_of(row: DraftEditorTrackRows) -> Result<DbReleaseE
 /// release order.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn draft_release_edit_tracks_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     layout: &super::layout::LibraryLayout,
 ) -> Result<Vec<DbReleaseEditRow>, DbError> {
     let params = DraftEditorTracksParams {

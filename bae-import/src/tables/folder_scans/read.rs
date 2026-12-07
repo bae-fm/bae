@@ -58,7 +58,7 @@ coven::read!(
 
 /// The rows of the entries at `keys`, in key order.
 fn rows_at_keys<'a>(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     keys: impl Iterator<Item = &'a CandidateKey>,
     sources: RowSources,
 ) -> Result<Vec<CandidateRow>, DbError> {
@@ -96,7 +96,7 @@ coven::read!(
 /// them.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn load_items(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     watched_folder_path: &Path,
     sources: RowSources,
 ) -> Result<FinishRead<Vec<StoredScanItem>>, DbError> {
@@ -143,7 +143,7 @@ pub(super) fn check_generations(
 /// The entry at `entry_key`, and the root it is under. Watched roots never
 /// overlap and keys are absolute paths, so at most one root holds it.
 pub(crate) fn load_item_by_key(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     entry_key: &CandidateKey,
     sources: RowSources,
 ) -> Result<Option<(PathBuf, StoredScanItem)>, DbError> {
@@ -151,7 +151,7 @@ pub(crate) fn load_item_by_key(
 }
 
 pub(crate) fn load_item_by_key_rows(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     entry_key: &CandidateKey,
     sources: RowSources,
 ) -> Result<Option<FinishRead<(PathBuf, StoredScanItem)>>, DbError> {
@@ -186,7 +186,7 @@ coven::read!(
 /// Whether a valid or invalid entry, rather than a tentative one or none, is
 /// stored at `path`.
 pub(crate) fn settled_entry_is_stored(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     watched_folder_path: &Path,
     path: &CandidateKey,
 ) -> Result<bool, DbError> {
@@ -265,7 +265,7 @@ coven::read!(
 /// it returns, whatever else the root holds: see
 /// [`super::fragments::FolderReaders`].
 pub(crate) fn entries_reading(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     watched_folder_path: &Path,
     coverage: &Coverage,
     readers: Readers<'_>,

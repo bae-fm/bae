@@ -133,7 +133,7 @@ const ALL: i64 = -1;
 /// folders' key. Watched folders never overlap, so the ancestors of one
 /// folder name at most one.
 pub(super) fn watched_folder_among_on<'a>(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     folders: impl Iterator<Item = &'a Path>,
 ) -> Result<Option<PathBuf>, DbError> {
     let request = WatchedAmongParams { folders: path_column::hex_list(folders) };
@@ -141,7 +141,9 @@ pub(super) fn watched_folder_among_on<'a>(
 }
 
 /// Every watched root, as stored, in the order they were added.
-pub(super) fn watched_roots_on(sql: &impl bae_store::WriterRead) -> Result<Vec<PathBuf>, DbError> {
+pub(super) fn watched_roots_on(
+    sql: &impl bae_store::ReadStatements,
+) -> Result<Vec<PathBuf>, DbError> {
     statement_rows(sql, &WatchedRootsParams {})?
         .into_iter()
         .map(|row| path_column::decode(row.path))
@@ -151,7 +153,7 @@ pub(super) fn watched_roots_on(sql: &impl bae_store::WriterRead) -> Result<Vec<P
 /// Every watched folder, in the order they were added. A stored root that
 /// is not canonical fails the read.
 pub(super) fn watched_folders_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
 ) -> Result<Vec<crate::WatchedFolder>, DbError> {
     watched_roots_on(sql)?
         .into_iter()
@@ -165,7 +167,7 @@ pub(super) fn watched_folders_on(
 
 /// Whether `folder`, spelled as the store keys it, is a watched folder, read
 /// by the watched folders' key.
-fn is_watched_on(sql: &impl bae_store::WriterRead, folder: &Path) -> Result<bool, DbError> {
+fn is_watched_on(sql: &impl bae_store::ReadStatements, folder: &Path) -> Result<bool, DbError> {
     let request = IsWatchedParams { path: coven::path_bytes(folder) };
     Ok(statement_row(sql, &request)?.watched)
 }
@@ -176,7 +178,7 @@ fn is_watched_on(sql: &impl bae_store::WriterRead, folder: &Path) -> Result<bool
 /// folders' key and finds the folders below it in the range of paths below
 /// it.
 fn overlapping_watched_folder_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     folder: &Path,
 ) -> Result<Option<PathBuf>, DbError> {
     if let Some(above) = watched_folder_among_on(sql, folder.ancestors().skip(1))? {
@@ -188,7 +190,7 @@ fn overlapping_watched_folder_on(
 /// The watched folders inside `folder`, not `folder` itself, in their order:
 /// the first `most` of them, or all where `most` is [`ALL`].
 fn watched_folders_below_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     folder: &Path,
     most: i64,
 ) -> Result<Vec<PathBuf>, DbError> {

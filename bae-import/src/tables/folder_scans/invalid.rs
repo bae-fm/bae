@@ -190,7 +190,7 @@ coven::read!(
 /// roots never overlap and keys are absolute paths, so at most one root
 /// holds it.
 pub(crate) fn load_invalid_row(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     key: &CandidateKey,
 ) -> Result<Option<InvalidRow>, DbError> {
     let request = InvalidScanParams { key: Some(key.clone()) };

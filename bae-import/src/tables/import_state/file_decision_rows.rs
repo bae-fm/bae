@@ -262,7 +262,7 @@ impl ImportTables {
 /// compute a content hash, so each emitted row performs one indexed lookup
 /// instead of rereading the whole table.
 pub(crate) fn load_candidate_file_edits_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<FinishRead<CandidateFileEdits>, DbError> {
     let request = file_edits_of(&[content_hash.to_string()])?;

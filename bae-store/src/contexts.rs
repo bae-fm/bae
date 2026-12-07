@@ -1,6 +1,6 @@
 //! The contexts bae's reads and writes run in. Each one holds one of coven's
 //! and runs only the statements bae's build generated (`read!`, `write!`),
-//! through [`WriterRead`](crate::WriterRead) and
+//! through [`ReadStatements`](crate::ReadStatements) and
 //! [`WriteStatements`](crate::WriteStatements); a write's context also runs
 //! coven's own steps, each by its name. No context takes SQL text, so no
 //! code outside bae-store can run a statement its build did not compile.

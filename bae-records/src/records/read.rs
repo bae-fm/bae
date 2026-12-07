@@ -11,7 +11,7 @@ coven::read!(
 );
 
 pub fn find_album_by_id_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     album_id: &str,
 ) -> Result<Option<DbAlbum>, DbError> {
     let statement = OneAlbumParams { album: album_id.to_owned() };
@@ -34,7 +34,7 @@ coven::read!(
 /// a list naming one artist twice gives it twice. None for an album the
 /// library does not hold.
 pub fn get_people_for_album_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     album_id: &str,
 ) -> Result<Vec<LibraryCredit>, DbError> {
     let statement = CreditsOfAlbumParams { album: album_id.to_owned() };
@@ -223,7 +223,7 @@ coven::read!(
 );
 
 pub fn find_release_by_id_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Option<DbRelease>, DbError> {
     let statement = OneReleaseParams { release: release_id.to_owned() };
@@ -243,7 +243,7 @@ coven::read!(
 );
 
 pub fn get_releases_for_album_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     album_id: &str,
 ) -> Result<Vec<DbRelease>, DbError> {
     let statement = ReleasesOfAlbumParams { album: album_id.to_owned() };
@@ -284,7 +284,7 @@ pub fn records_of_json(json: &str) -> Result<Vec<bae_catalogs::records::ReleaseR
 /// Every catalog's description of a release, in the order surfaces list
 /// catalogs: none for a release the library does not hold.
 pub fn get_release_records_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Vec<bae_catalogs::records::ReleaseRecord>, DbError> {
     let statement = OneReleaseRecordsParams { release: release_id.to_owned() };
@@ -338,7 +338,7 @@ coven::read!(
 /// A release's mediums, in order.
 #[cfg(any(test, feature = "test-utils"))]
 pub fn release_mediums_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Vec<DbReleaseMedium>, DbError> {
     let statement = MediumsOfReleaseParams { release: release_id.to_owned() };

@@ -443,11 +443,11 @@ impl PreferencesRow {
     }
 }
 
-fn preferences_on(sql: &impl bae_store::WriterRead) -> Result<Preferences, DbError> {
+fn preferences_on(sql: &impl bae_store::ReadStatements) -> Result<Preferences, DbError> {
     preferences_of(statement_row(sql, &PreferencesReadParams {})?.preferences)
 }
 
-fn save_settings_on(sql: &impl bae_store::WriterRead) -> Result<SaveSettings, DbError> {
+fn save_settings_on(sql: &impl bae_store::ReadStatements) -> Result<SaveSettings, DbError> {
     save_settings_of(statement_row(sql, &SaveSettingsReadParams {})?.saving)
 }
 

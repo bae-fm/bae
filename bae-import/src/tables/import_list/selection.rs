@@ -65,7 +65,7 @@ coven::read!(
 /// stays in the offers.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn selection(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     keys: &[CandidateKey],
 ) -> Result<SelectionSummary, DbError> {
     selection_of(statement_rows(sql, &selection_params(keys))?)
@@ -303,7 +303,7 @@ macro_rules! shown_params {
 /// The rows at `keys` the list `request` shows, in its order, and, when the
 /// caller names a command in `acting`, only the rows that offer it.
 pub(super) fn selected(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
     keys: &[CandidateKey],
     acting: Option<CandidateAction>,
@@ -336,7 +336,7 @@ pub(super) fn selected(
 
 /// Every release the list `request` shows, loaded by a surface or not.
 fn shown_keys(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
 ) -> Result<Vec<CandidateKey>, DbError> {
     let params = shown_params!(ShownKeysParams, request);
@@ -346,7 +346,7 @@ fn shown_keys(
 /// The releases the list `request` shows from the release `from` to the
 /// release `to`.
 fn keys_between(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
     from: &CandidateKey,
     to: &CandidateKey,
@@ -358,7 +358,7 @@ fn keys_between(
 /// Where the release at `key` sits in the list `request` shows; `None` when
 /// the list does not show it.
 pub(super) fn position_of(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
     key: &CandidateKey,
 ) -> Result<Option<u64>, DbError> {
@@ -375,7 +375,7 @@ pub(super) fn position_of(
 /// same view: the list keeps the person's place, and the keys a fold hid
 /// leave the selection.
 pub(super) fn view_change(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     before: &ImportListRequest,
     after: &ImportListRequest,
     keys: &[CandidateKey],
@@ -396,7 +396,7 @@ pub(super) fn view_change(
 /// it shows, or its top when it shows none; and the keys it doesn't show,
 /// which leave the selection.
 fn opening(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     request: &ImportListRequest,
     keys: &[CandidateKey],
 ) -> Result<ImportListViewChange, DbError> {
@@ -416,7 +416,7 @@ fn opening(
 /// The keys of `keys` whose rows the list `before` showed and the list
 /// `after` doesn't: what a fold hid. The two requests show the same view.
 fn hidden_by(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     before: &ImportListRequest,
     after: &ImportListRequest,
     keys: &[CandidateKey],

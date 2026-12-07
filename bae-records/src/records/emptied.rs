@@ -145,7 +145,7 @@ impl Emptiable {
     /// What removing or rewriting the rows of `release_ids` may empty: their
     /// albums, the works their tracks perform (and the works those are parts
     /// of), and every artist their album, tracks, roles and works credit.
-    pub(super) fn of_releases<Q: bae_store::WriterRead>(
+    pub(super) fn of_releases<Q: bae_store::ReadStatements>(
         conn: &Q,
         release_ids: &[&str],
     ) -> Result<Self, DbError> {
@@ -175,7 +175,7 @@ impl Emptiable {
     /// write lands a release in or edits beside the releases it removes.
     /// Only a release edit's save does, and that is desktop's.
     #[cfg(desktop)]
-    pub(super) fn including_album<Q: bae_store::WriterRead>(
+    pub(super) fn including_album<Q: bae_store::ReadStatements>(
         mut self,
         conn: &Q,
         album_id: &str,

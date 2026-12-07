@@ -164,7 +164,7 @@ impl TrackList {
     /// only those the library holds, as `reading` says.
     pub fn ordered_on(
         &self,
-        sql: &impl bae_store::WriterRead,
+        sql: &impl bae_store::ReadStatements,
         reading: TrackReading,
     ) -> Result<Vec<String>, DbError> {
         let ids = self.ids_json();
@@ -198,7 +198,7 @@ impl TrackList {
     /// the app shows nothing of them.
     pub fn ordered_leaving_out_missing_picks(
         &self,
-        sql: &impl bae_store::WriterRead,
+        sql: &impl bae_store::ReadStatements,
     ) -> Result<Vec<String>, DbError> {
         let reading = match self {
             Self::Given(_) => TrackReading::Named,

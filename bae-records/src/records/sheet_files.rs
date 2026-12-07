@@ -144,7 +144,7 @@ coven::read!(
 /// What the edits `edits` do to the tracks of the release `release_id`.
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub fn sheet_track_changes_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
     edits: &SheetEdits,
 ) -> Result<SheetTrackChanges, DbError> {

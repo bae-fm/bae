@@ -13,7 +13,7 @@ use std::sync::Arc;
 use bae_diagnostics::Diagnostics;
 use bae_store::query::to_i64;
 use bae_store::WriteContext;
-use bae_store::{statement_optional, DbError, Store, WriteStatements, WriterRead};
+use bae_store::{statement_optional, DbError, ReadStatements, Store, WriteStatements};
 use tracing::{debug, warn};
 
 use crate::tiles::{cut_tiles, tile_path, Pyramid};
@@ -426,7 +426,7 @@ coven::read!(
 
 /// The pyramid `folder`'s row describes, read in `sql`; none when there is no
 /// row.
-fn pyramid_on(sql: &impl WriterRead, folder: String) -> Result<Option<Pyramid>, DbError> {
+fn pyramid_on(sql: &impl ReadStatements, folder: String) -> Result<Option<Pyramid>, DbError> {
     statement_optional(sql, &KeptPyramidParams { folder })?
         .map(|row| {
             let format = CopyFormat::from_stored_name(&row.format)

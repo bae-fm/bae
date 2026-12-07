@@ -208,7 +208,7 @@ impl EditorRelease {
 /// The release `release_id` as its editor opens on it; `None` when the
 /// library holds no such release.
 pub fn editor_release_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Option<EditorRelease>, DbError> {
     let statement =
@@ -239,7 +239,7 @@ impl EditorReleaseFacts {
 /// The rows of the release `release_id` an edit of its metadata writes over;
 /// `None` when the library holds no such release.
 pub fn release_to_edit_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     release_id: &str,
 ) -> Result<Option<ReleaseToEdit>, DbError> {
     editor_release_on(sql, release_id)?.map(|row| Ok(row.decoded()?.to_edit())).transpose()

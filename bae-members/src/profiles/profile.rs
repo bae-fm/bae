@@ -75,7 +75,7 @@ pub(super) struct Writer {
 }
 
 /// Who this device writes as; `None` until its registration has applied.
-pub(super) fn writer_on(sql: &impl bae_store::WriterRead) -> Result<Option<Writer>, DbError> {
+pub(super) fn writer_on(sql: &impl bae_store::ReadStatements) -> Result<Option<Writer>, DbError> {
     Ok(statement_optional(sql, &WritingMemberParams {})?.map(|row| Writer {
         member: row.member_id,
         profile: row.profile.map(ProfileRow::into_profile),
@@ -84,7 +84,7 @@ pub(super) fn writer_on(sql: &impl bae_store::WriterRead) -> Result<Option<Write
 
 /// The profile this device writes as, or why it has none.
 fn writing_profile_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
 ) -> Result<Result<Profile, ProfileError>, DbError> {
     Ok(match writer_on(sql)? {
         None => Err(ProfileError::NotRegistered),
@@ -291,7 +291,7 @@ impl Profiles {
 /// for the caller to report. The one place that decides it, so an invite
 /// names its inviter as the person is named everywhere else.
 pub(crate) fn name_this_member_goes_by(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
 ) -> Result<Option<String>, DbError> {
     Ok(statement_optional(sql, &InviterProfileParams {})?
         .map(|row| row.profile.into_profile().name))

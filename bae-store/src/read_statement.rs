@@ -11,7 +11,7 @@ use coven::Read;
 /// A context that runs generated reads: a read's, a write's, a bulk write's or
 /// a schema hook's. Only bae-store's contexts are ones, and each runs only
 /// generated reads.
-pub trait WriterRead: sealed::Context {
+pub trait ReadStatements: sealed::Context {
     /// Every row `statement` returns, run with the footprint bae's build
     /// compiled for it.
     fn rows_of<Q: Read>(&self, statement: &Q) -> rusqlite::Result<Vec<Q::Row>>;
@@ -22,13 +22,13 @@ mod sealed {
     pub trait Context {}
 }
 
-/// [`WriterRead`] for each of bae-store's contexts, through the coven context
+/// [`ReadStatements`] for each of bae-store's contexts, through the coven context
 /// it holds.
-macro_rules! writer_reads {
+macro_rules! read_statements {
     ($($context:ident),+) => {$(
         impl sealed::Context for $context<'_> {}
 
-        impl WriterRead for $context<'_> {
+        impl ReadStatements for $context<'_> {
             fn rows_of<Q: Read>(
                 &self,
                 statement: &Q,
@@ -39,14 +39,21 @@ macro_rules! writer_reads {
     )+};
 }
 
-writer_reads!(ReadContext, WriteContext, BulkContext, CommitContext, JoiningContext, MemberContext);
+read_statements!(
+    ReadContext,
+    WriteContext,
+    BulkContext,
+    CommitContext,
+    JoiningContext,
+    MemberContext
+);
 
 /// Every row `statement` returns on `sql`, run with the footprint bae's build
 /// compiled for it, so a live query's first run builds none. It fails with
 /// SQLite's own error, which a caller that answers coven and one that answers
 /// the store both take.
 pub fn statement_rows<Q: Read>(
-    sql: &impl WriterRead,
+    sql: &impl ReadStatements,
     statement: &Q,
 ) -> rusqlite::Result<Vec<Q::Row>> {
     sql.rows_of(statement)
@@ -55,7 +62,7 @@ pub fn statement_rows<Q: Read>(
 /// The row `statement` returns on `sql`, for a statement that returns at most
 /// one; a second row is an error.
 pub fn statement_optional<Q: Read>(
-    sql: &impl WriterRead,
+    sql: &impl ReadStatements,
     statement: &Q,
 ) -> Result<Option<Q::Row>, DbError> {
     at_most_one::<Q, _>(statement_rows(sql, statement)?)
@@ -74,7 +81,7 @@ pub fn at_most_one<Q, Row>(rows: Vec<Row>) -> Result<Option<Row>, DbError> {
 
 /// The row `statement` returns on `sql`, for a statement that returns exactly
 /// one; any other number of rows is an error.
-pub fn statement_row<Q: Read>(sql: &impl WriterRead, statement: &Q) -> Result<Q::Row, DbError> {
+pub fn statement_row<Q: Read>(sql: &impl ReadStatements, statement: &Q) -> Result<Q::Row, DbError> {
     exactly_one::<Q, _>(statement_rows(sql, statement)?)
 }
 

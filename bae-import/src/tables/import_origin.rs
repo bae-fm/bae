@@ -59,7 +59,7 @@ pub(super) fn record_on(
 /// The release this device imported from the files hashed `content_hash`,
 /// if it imported one.
 pub(super) fn imported_release_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Option<String>, DbError> {
     let request = OriginOfParams { content_hash: content_hash.to_string() };

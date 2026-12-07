@@ -163,7 +163,7 @@ coven::read!(
 /// [`PreparationOf`] on the connection the caller holds, a read's or a
 /// write's; `None` for a hash no candidate holds state under.
 pub(super) fn load_preparation_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Option<CandidatePreparationRead>, DbError> {
     let request = PreparationOfParams { content_hash: content_hash.to_string() };

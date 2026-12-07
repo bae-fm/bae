@@ -269,7 +269,7 @@ fn mapping_file_columns(file: &AudioFile) -> (&str, &str, Option<&str>, Option<i
 /// holds a state row and no import of it.
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 fn stored_for_test_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<crate::preparations::CandidatePreparation, DbError> {
     match super::preparation_rows::load_preparation_on(sql, content_hash)? {
@@ -337,7 +337,7 @@ coven::read!(
 /// Whether the draft of `candidate` is blank and whether it would import, as
 /// its row stores them beside its fields, in the write that stored them.
 fn load_draft_columns_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     candidate: OneCandidate<'_>,
 ) -> Result<(bool, bool), DbError> {
     let OneCandidate::Hash(content_hash) = candidate;
@@ -349,7 +349,7 @@ fn load_draft_columns_on(
 
 /// Whether the candidate `content_hash` holds a draft row.
 pub(super) fn has_draft_row_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<bool, DbError> {
     let draft = DraftRowHeldParams { content_hash: content_hash.to_owned() };

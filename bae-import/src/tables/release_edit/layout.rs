@@ -12,7 +12,7 @@ use bae_types::mediums::MediumSide;
 
 /// The layout a save of `form` writes over the release's tracks.
 pub fn release_edit_layout_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     form: &ReleaseEditForm,
 ) -> Result<LaidRelease, DbError> {
     let params = FormParams::of(form)?;

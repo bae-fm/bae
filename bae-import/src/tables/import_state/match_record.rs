@@ -312,7 +312,7 @@ coven::read!(
 /// The releases of the search `run`, under its catalog parts in their order,
 /// each part's in the order it returned them.
 pub(super) fn load_search_run_matches_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     run: i64,
 ) -> Result<Vec<MatchRow>, DbError> {
     let name = format!("search {run}");

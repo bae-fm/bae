@@ -121,7 +121,7 @@ pub(super) fn save_resume_on(
 }
 
 /// Whether a resume row is stored.
-pub(super) fn resume_stored_on(sql: &impl bae_store::WriterRead) -> Result<bool, DbError> {
+pub(super) fn resume_stored_on(sql: &impl bae_store::ReadStatements) -> Result<bool, DbError> {
     Ok(statement_optional(sql, &StoredResumeParams {})?.is_some())
 }
 

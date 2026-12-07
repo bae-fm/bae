@@ -243,7 +243,7 @@ pub(crate) fn claimed_records_of_json(json: &str) -> Result<Vec<ReleaseRecord>, 
 /// The stored records the link of the candidate `content_hash` claims; none
 /// for a candidate with no link.
 fn load_claimed_records_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Vec<ReleaseRecord>, DbError> {
     match load_release_link_on(sql, content_hash)? {

@@ -535,7 +535,7 @@ coven::read!(
 /// a folder with a sidecar, only the one already reading it may. Files still
 /// downloading are read by no release until the download ends.
 fn parent_files_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     key: &CandidateKey,
     folder: Option<&Path>,
     reading: bool,
@@ -678,7 +678,7 @@ fn set_grouping_skipped_on(
 
 /// Why grouping `key`'s release cannot be worked on, when something says so.
 pub(super) fn load_block_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     key: &CandidateKey,
 ) -> Result<Option<GroupingBlock>, DbError> {
     let columns =

@@ -66,7 +66,7 @@ coven::read!(
 
 /// The artists among `people` that keep a picture.
 pub(super) fn people_keeping_pictures<'a>(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     people: impl Iterator<Item = &'a str>,
 ) -> Result<Vec<String>, DbError> {
     let people = serde_json::to_string(&people.collect::<Vec<_>>())
@@ -79,7 +79,7 @@ pub(super) fn people_keeping_pictures<'a>(
 
 /// Whether the artist `artist` keeps a picture.
 pub(super) fn keeps_person_picture(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     artist: &str,
 ) -> Result<bool, DbError> {
     Ok(!people_keeping_pictures(sql, std::iter::once(artist))?.is_empty())

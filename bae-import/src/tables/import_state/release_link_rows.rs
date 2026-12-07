@@ -127,7 +127,7 @@ coven::read!(
 /// [`super::listed_fragments::ListedLink`] gives it; `None` for one linked to
 /// nothing.
 pub(super) fn load_release_link_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     content_hash: &str,
 ) -> Result<Option<super::listed_fragments::ListedLink>, DbError> {
     let request = LinkOfCandidateParams { content_hash: content_hash.to_string() };

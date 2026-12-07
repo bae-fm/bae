@@ -78,7 +78,7 @@ pub(crate) fn every_state_of(
 /// one-to-one rows that share its content hash joined onto it, and its
 /// matches, in position order, nested in it as one JSON array.
 pub(crate) fn load_states_rows_on(
-    sql: &impl bae_store::WriterRead,
+    sql: &impl bae_store::ReadStatements,
     only: CandidateRows<'_>,
 ) -> Result<FinishRead<HashMap<String, DbImportCandidateState>>, DbError> {
     let rows: Vec<(CurrentState, Option<SignalTextPool>)> = match only {

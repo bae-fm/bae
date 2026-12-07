@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::{QueueEntry, QueueEntryId};
-use bae_store::{statement_optional, WriterRead};
+use bae_store::{statement_optional, ReadStatements};
 
 /// A context lane row as a queue entry.
 fn context_entry(entry: i64, track_id: String) -> QueueEntry {
@@ -125,7 +125,7 @@ coven::read!(
 /// order when `shuffled` says so, else in its own; none without a cursor or a
 /// later entry.
 pub(super) fn after_on(
-    sql: &impl WriterRead,
+    sql: &impl ReadStatements,
     shuffled: bool,
     cursor: Option<i64>,
 ) -> Result<Option<QueueEntry>, DbError> {
@@ -141,7 +141,7 @@ pub(super) fn after_on(
 /// The context lane's first entry in the order `shuffled` names; none when the
 /// lane is empty.
 pub(super) fn first_on(
-    sql: &impl WriterRead,
+    sql: &impl ReadStatements,
     shuffled: bool,
 ) -> Result<Option<QueueEntry>, DbError> {
     Ok(if shuffled {
@@ -155,7 +155,7 @@ pub(super) fn first_on(
 
 /// The context lane's entry at `place` in the order `shuffled` names.
 pub(super) fn at_on(
-    sql: &impl WriterRead,
+    sql: &impl ReadStatements,
     shuffled: bool,
     place: i64,
 ) -> Result<Option<QueueEntry>, DbError> {
@@ -171,7 +171,7 @@ pub(super) fn at_on(
 /// The context lane's last entry before `place` in the order `shuffled`
 /// names, or at it too when `through` says so.
 pub(super) fn before_on(
-    sql: &impl WriterRead,
+    sql: &impl ReadStatements,
     shuffled: bool,
     place: i64,
     through: bool,
