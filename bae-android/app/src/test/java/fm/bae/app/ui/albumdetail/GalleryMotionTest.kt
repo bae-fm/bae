@@ -2,6 +2,7 @@ package fm.bae.app.ui.albumdetail
 
 import android.app.Application
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -48,6 +49,9 @@ class GalleryMotionTest {
         settle(clockStopped)
         val before = recompositionCount()
         outside.intValue++
+        // Written outside a composition: with the clock stopped and nothing on screen asking Compose for frames,
+        // nothing else tells the runtime of the write.
+        Snapshot.sendApplyNotifications()
         settle(clockStopped)
         assertTrue("the count sees a recomposition", recompositionCount() > before)
     }
