@@ -21,8 +21,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
-/** A downloading picture's tile pulses as an animated vector the render thread plays, and rests while animations are off. */
+/**
+ * A downloading picture's tile pulses as an animated vector the render thread plays, and rests while animations are off.
+ * The test runs under native graphics, the only mode in which a window becomes visible and tells its views they
+ * are shown.
+ */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class GalleryTilePulseTest {

@@ -18,12 +18,17 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 
 /**
  * A looping drawing starts its animated vector while it is shown in a window and the system's animations are on,
  * and asks the main thread for no frame while it loops: the render thread plays it.
+ *
+ * The test runs under native graphics, the only mode in which a window becomes visible and tells its views they
+ * are shown.
  */
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class LoopingVectorViewTest {

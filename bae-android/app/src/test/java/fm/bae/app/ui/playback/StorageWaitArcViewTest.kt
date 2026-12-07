@@ -17,8 +17,11 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 
+// A window becomes visible, and tells its views they are shown, only under native graphics.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class StorageWaitArcViewTest {
