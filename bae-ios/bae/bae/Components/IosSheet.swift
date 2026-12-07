@@ -35,12 +35,13 @@ struct IosSheet<Content: View>: View {
     @Environment(\.dismiss)
     private var dismiss
 
-    /// The bottom safe area under the content, which is the keyboard's while
-    /// one is up, and the home indicator's own height.
+    /// The bottom safe area under the content: the home indicator's, or the
+    /// keyboard's while one is up.
     @State
     private var bottomInset: CGFloat = 0
-    @State
-    private var indicatorInset: CGFloat = 0
+
+    /// The most a home indicator's area is high; a keyboard's is far higher.
+    private static var tallestIndicatorArea: CGFloat { 34 }
 
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
@@ -75,20 +76,13 @@ struct IosSheet<Content: View>: View {
         } action: { inset in
             bottomInset = inset
         }
-        .background {
-            Color.clear
-                .ignoresSafeArea(.keyboard)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.safeAreaInsets.bottom
-                } action: { inset in
-                    indicatorInset = inset
-                }
-        }
         // VoiceOver frames the sheet by its whole box, the home indicator's
         // area included, as the board does; a keyboard ends the box.
         .contentShape(
             .accessibility,
-            IosSheetBox(below: bottomInset > indicatorInset ? 0 : bottomInset)
+            IosSheetBox(
+                below: bottomInset > Self.tallestIndicatorArea ? 0 : bottomInset
+            )
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
