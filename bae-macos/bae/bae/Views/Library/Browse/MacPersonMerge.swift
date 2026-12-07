@@ -31,12 +31,13 @@ struct MacPersonMerge: View {
     @State
     private var merging: Task<Void, Never>?
 
-    /// The sheet for the person `personId` names; `text` and `pickedId` set
-    /// where the person has got to, for a shot.
+    /// The sheet for the person `personId` names; `text`, `selectedId` and
+    /// `pickedId` set where the person has got to, for a shot.
     init(
         personId: String,
         personName: String,
         text: String = "",
+        selectedId: String? = nil,
         pickedId: String? = nil,
         onClose: @escaping () -> Void
     ) {
@@ -45,7 +46,7 @@ struct MacPersonMerge: View {
         self.onClose = onClose
         _text = State(initialValue: text)
         _pickedId = State(initialValue: pickedId)
-        _selectedId = State(initialValue: pickedId)
+        _selectedId = State(initialValue: pickedId ?? selectedId)
     }
 
     var body: some View {

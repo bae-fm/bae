@@ -835,6 +835,7 @@ extension ShotScene {
                     personId: name,
                     personName: name,
                     text: "Mara",
+                    selectedId: "Mara Quil",
                     onClose: {}
                 )
             }
