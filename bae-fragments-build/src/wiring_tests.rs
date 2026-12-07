@@ -4,11 +4,10 @@
 use super::read_file;
 use std::path::{Path, PathBuf};
 
-/// The crates of the library's schema: bae-store, and every crate
-/// bae-library's `schema.toml` lists.
+/// The crates of the library's schema: every crate bae-library's
+/// `schema.toml` lists.
 fn schema_crates(root: &Path) -> Vec<String> {
-    let members = bae_schema_manifest::members(&|path| read_file(&root.join(path))).unwrap();
-    std::iter::once("bae-store".to_owned()).chain(members.crates).collect()
+    bae_schema_manifest::members(&|path| read_file(&root.join(path))).unwrap().crates
 }
 
 fn workspace_root() -> PathBuf {
