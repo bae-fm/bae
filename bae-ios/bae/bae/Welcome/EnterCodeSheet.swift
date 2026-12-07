@@ -27,8 +27,15 @@ struct EnterCodeSheet: View {
         form.codeInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 400 }
+
     var body: some View {
-        IosSheet(Text("Enter code"), end: action) {
+        IosSheet(
+            Text("Enter code"),
+            end: action,
+            height: IosSheetHeight(points: Self.height, aboveKeyboard: true)
+        ) {
             ScrollView {
                 IosSection(note: Text("Enter your restore code, or an invite to a library.")) {
                     IosList {

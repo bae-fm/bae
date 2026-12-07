@@ -9,6 +9,9 @@ struct S3KeySheet: View {
     var form: BootstrapCodeForm
     let onCancel: () -> Void
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 400 }
+
     /// The width of the fields' titles, which "Secret access key" needs.
     private static var titleWidth: CGFloat { 150 }
 
@@ -16,7 +19,8 @@ struct S3KeySheet: View {
         IosSheet(
             Text("S3 key"),
             end: .action(Text("Add"), off: !form.ready) { form.start() },
-            onCancel: onCancel
+            onCancel: onCancel,
+            height: IosSheetHeight(points: Self.height, aboveKeyboard: true)
         ) {
             ScrollView {
                 IosSection(note: Text("Enter your credentials for your S3 storage.")) {

@@ -96,7 +96,6 @@ struct LibrariesScreenContainer: View {
         .failureAlert($filesRemain)
         .sheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
-                .presentationDetents([.medium, .large])
         }
         .task { await list() }
         .onDisappear {

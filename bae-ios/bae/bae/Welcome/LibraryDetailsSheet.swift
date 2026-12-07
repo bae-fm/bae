@@ -23,8 +23,15 @@ struct LibraryDetailsSheet: View {
         return nil
     }
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 520 }
+
     var body: some View {
-        IosSheet(Text(verbatim: library.title), end: .done) {
+        IosSheet(
+            Text(verbatim: library.title),
+            end: .done,
+            height: IosSheetHeight(points: Self.height, orLarge: true)
+        ) {
             ScrollView {
                 IosSection {
                     IosList {

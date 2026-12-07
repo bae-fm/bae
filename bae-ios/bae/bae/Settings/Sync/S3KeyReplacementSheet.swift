@@ -33,7 +33,7 @@ struct S3KeyReplacementSheet: View {
     }
 
     /// The sheet's height, as the board draws it.
-    static let height: CGFloat = 400
+    private static var height: CGFloat { 400 }
 
     var body: some View {
         IosSheet(
@@ -41,7 +41,8 @@ struct S3KeyReplacementSheet: View {
             end: .action(Text("Save"), off: !canSave) {
                 replacement.save(accessKey: keyId, secretKey: secret, sync: sync)
             },
-            onCancel: replacement.cancel
+            onCancel: replacement.cancel,
+            height: IosSheetHeight(points: Self.height, aboveKeyboard: true)
         ) {
             ScrollView {
                 IosS3KeyFields(

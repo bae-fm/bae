@@ -326,8 +326,15 @@ private struct ShownReceiver: Identifiable {
 private struct ReceiverDetailsSheet: View {
     let receiver: BridgeCastReceiver
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 420 }
+
     var body: some View {
-        IosSheet(Text(verbatim: receiver.name), end: .done) {
+        IosSheet(
+            Text(verbatim: receiver.name),
+            end: .done,
+            height: IosSheetHeight(points: Self.height)
+        ) {
             ScrollView {
                 IosSection {
                     IosList {
@@ -340,6 +347,5 @@ private struct ReceiverDetailsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
     }
 }

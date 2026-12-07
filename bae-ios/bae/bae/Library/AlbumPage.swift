@@ -103,11 +103,17 @@ private struct UnplayableSheet: View, Identifiable {
 
     nonisolated var id: String { line }
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 437 }
+
     var body: some View {
-        IosSheet(Text("Not on this device"), end: .done) {
+        IosSheet(
+            Text("Not on this device"),
+            end: .done,
+            height: IosSheetHeight(points: Self.height)
+        ) {
             IosNote(Text(verbatim: line))
         }
-        .presentationDetents([.medium])
     }
 }
 

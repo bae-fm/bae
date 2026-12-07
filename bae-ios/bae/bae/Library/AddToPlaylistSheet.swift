@@ -21,8 +21,15 @@ struct AddToPlaylistSheet: View, Identifiable {
     @State
     private var creating = false
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 480 }
+
     var body: some View {
-        IosSheet(Text("Add to playlist"), end: .cancel) {
+        IosSheet(
+            Text("Add to playlist"),
+            end: .cancel,
+            height: IosSheetHeight(points: Self.height, orLarge: true)
+        ) {
             ScrollView {
                 VStack(spacing: 0) {
                     IosSection {
@@ -40,7 +47,6 @@ struct AddToPlaylistSheet: View, Identifiable {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
         .sheet(isPresented: $creating) {
             let writes = library.playlistWrites
             let trackId = trackId

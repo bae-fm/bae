@@ -68,7 +68,6 @@ struct WelcomeHome: View {
         .failureAlert($shownError)
         .sheet(item: $details) { library in
             LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
-                .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $addingLibrary) {
             IosSheet(

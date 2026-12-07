@@ -1,5 +1,6 @@
 import BaeKit
 import SwiftUI
+import UIKit
 
 /// How an `IosSheet`'s bar ends.
 enum IosSheetEnd {
@@ -17,12 +18,13 @@ enum IosSheetEnd {
 }
 
 /// The height an `IosSheet`'s board draws it at, `points`; with `orLarge` the
-/// person can also drag the sheet up to the large detent. Only for a sheet
-/// with no text field: the detent changes once the sheet has a size, and a
-/// change under a keyboard leaves the sheet behind it.
+/// person can also drag the sheet up to the large detent. `aboveKeyboard` is
+/// for a sheet that opens with the keyboard up, whose board draws it above
+/// the keyboard: it takes no large detent, which the keyboard would pick.
 struct IosSheetHeight {
     let points: CGFloat
     var orLarge = false
+    var aboveKeyboard = false
 }
 
 /// The content of a sheet up from the foot of the screen, which the system's
@@ -46,8 +48,10 @@ struct IosSheet<Content: View>: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    /// The bottom safe area under the content: the home indicator's, or the
+    /// keyboard's while one is up.
     @State
-    private var room: IosSheetRoom?
+    private var bottomInset: CGFloat = 0
 
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
@@ -79,24 +83,30 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
-        .onGeometryChange(for: IosSheetRoom.self) { proxy in
-            IosSheetRoom(width: proxy.size.width, below: proxy.safeAreaInsets.bottom)
-        } action: { measured in
-            room = measured
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.safeAreaInsets.bottom
+        } action: { inset in
+            bottomInset = inset
         }
-        // VoiceOver frames a sheet at a drawn height by its whole box, the
-        // home indicator's area included, as the board does. Such a sheet
-        // has no text field, so no keyboard is in that area.
-        .contentShape(
-            .accessibility,
-            IosSheetBox(below: height == nil ? 0 : room?.below ?? 0)
-        )
+        // VoiceOver frames a sheet at a drawn height by its whole box, as
+        // the board does: the home indicator's area included, and a
+        // keyboard's not.
+        .contentShape(.accessibility, IosSheetBox(below: indicatorBelow))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
-        .modifier(IosSheetDrawnDetents(height: height, room: room))
+        .modifier(IosSheetDrawnDetents(height: height))
+    }
+
+    /// The home indicator's area under the content of a sheet at a drawn
+    /// height: none while the area there is another's, such as a keyboard's.
+    private var indicatorBelow: CGFloat {
+        guard height != nil, bottomInset == IosSheetWindow.key?.indicator else {
+            return 0
+        }
+        return bottomInset
     }
 
     /// Cancel, the title and the action; the title and Done; or Cancel and
@@ -156,31 +166,46 @@ struct IosSheet<Content: View>: View {
     }
 }
 
-/// A sheet's width before the system scales it, and the height of the area
-/// under its content.
-private struct IosSheetRoom: Equatable {
-    var width: CGFloat
-    var below: CGFloat
+/// The window a sheet comes up over, whose measures are known before the
+/// sheet appears: its width, and the height of its home indicator's area.
+@MainActor
+private struct IosSheetWindow {
+    let width: CGFloat
+    let indicator: CGFloat
+
+    static var key: IosSheetWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+            .map { window in
+                IosSheetWindow(
+                    width: window.bounds.width,
+                    indicator: window.safeAreaInsets.bottom
+                )
+            }
+    }
 }
 
 /// The detents of a sheet with a drawn `height`, and none of its own for a
-/// sheet without one. What the system does to a partial-height sheet depends
-/// on the screen: it adds the home indicator's area to the detent's height,
-/// and from iOS 26 draws the sheet in from each side, scaled down to the
-/// width left. The detent therefore comes from the width and the area the
-/// sheet finds itself with.
+/// sheet without one. The system makes a partial-height sheet taller than its
+/// detent, by the home indicator's area or, above a keyboard, by a little
+/// less, and from iOS 26 draws it in from each side, scaled down to the width
+/// left. The detent asks for what makes the sheet drawn as tall as its board.
+/// It is the same from the moment the sheet appears: a detent that changed
+/// under a keyboard would leave the sheet behind it.
 private struct IosSheetDrawnDetents: ViewModifier {
     let height: IosSheetHeight?
-    let room: IosSheetRoom?
 
-    /// How far in from each side the system draws a partial-height sheet:
-    /// 8 points from iOS 26, and none before it.
-    private static var systemInset: CGFloat {
+    /// How far in from each side the system draws a partial-height sheet,
+    /// and how much taller than its detent it makes one above a keyboard:
+    /// measured from iOS 26. Before it the sheet is edge to edge, and above
+    /// a keyboard as tall as its detent.
+    private static var system: (sideInset: CGFloat, aboveKeyboard: CGFloat) {
         if #available(iOS 26, *) {
-            8
+            (8, 29)
         }
         else {
-            0
+            (0, 0)
         }
     }
 
@@ -196,12 +221,13 @@ private struct IosSheetDrawnDetents: ViewModifier {
     }
 
     private func detent(_ height: IosSheetHeight) -> PresentationDetent {
-        // Until the sheet has a size, ask for the board's height as it is.
-        guard let room, room.width > 2 * Self.systemInset else {
+        // An app with no window shows no sheet.
+        guard let window = IosSheetWindow.key else {
             return .height(height.points)
         }
-        let scale = (room.width - 2 * Self.systemInset) / room.width
-        return .height(height.points / scale - room.below)
+        let scale = (window.width - 2 * Self.system.sideInset) / window.width
+        let added = height.aboveKeyboard ? Self.system.aboveKeyboard : window.indicator
+        return .height(height.points / scale - added)
     }
 }
 

@@ -42,10 +42,14 @@ struct PlaylistSheet: View {
         _sharing = State(initialValue: sharing)
     }
 
+    /// The sheet's height, as the board draws it.
+    private static var height: CGFloat { 420 }
+
     var body: some View {
         IosSheet(
             title,
-            end: .action(Text("Done"), off: enteredNameIsBlank(text: name) || saving, run: done)
+            end: .action(Text("Done"), off: enteredNameIsBlank(text: name) || saving, run: done),
+            height: IosSheetHeight(points: Self.height, orLarge: true)
         ) {
             ScrollView {
                 VStack(spacing: 0) {
@@ -73,7 +77,6 @@ struct PlaylistSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
     }
 
     private func done() {

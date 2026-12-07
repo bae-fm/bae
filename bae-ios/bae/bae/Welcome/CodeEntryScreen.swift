@@ -85,7 +85,6 @@ struct CodeEntryScreen<Background: View>: View {
                     )
                 ) {
                     sheet
-                        .presentationDetents([.medium, .large])
                         .failureAlert($cameraFailure)
                 }
             }
@@ -263,7 +262,6 @@ struct RestoreOverScreen: View {
                     )
                 ) {
                     S3KeySheet(form: form) { form.clearReading() }
-                        .presentationDetents([.medium, .large])
                 }
             }
         }
