@@ -17,11 +17,19 @@ extension InsetCell {
     /// of that height, so the frame moves down on screen by the difference,
     /// rounded to a whole point: a shift of 0.09 points moved the title's
     /// ink by half a point, which the board does not have.
+    ///
+    /// With no vertical inset the frame is a box of one line, taller than the
+    /// line, and the line sits in its middle.
     fileprivate func inset(_ rect: NSRect, in view: NSView) -> NSRect {
         var inset = rect.insetBy(dx: insets.width, dy: insets.height)
         if let font {
             let line = font.ascender - font.descender + font.leading
-            let down = (line.rounded(.up) - line).rounded()
+            var down = (line.rounded(.up) - line).rounded()
+            if insets.height == 0 {
+                let spare = max(0, inset.height - line.rounded(.up))
+                down += spare / 2
+                inset.size.height -= spare
+            }
             inset.origin.y += view.isFlipped ? down : -down
         }
         return inset
