@@ -46,7 +46,6 @@ func makeAlbumPage(
             album: makeBridgeAlbum(
                 id: albumId,
                 title: title,
-                releaseIds: releases.map(\.id),
                 primaryReleaseId: releases[0].id
             ),
             rating: rating

@@ -41,7 +41,6 @@ async fn each_read_of_the_album_page_is_one_statement() {
         .expect("the album has releases");
     assert_eq!(log.take().len(), 1);
 
-    assert_eq!(head.album.release_ids.len(), 3, "the album has three releases");
     assert_eq!(head.album.primary_release_id, RELEASE_Z);
     assert_eq!(choices.releases.len(), 3);
     assert!(choices.shows_release_choices, "an album of three releases offers a choice");

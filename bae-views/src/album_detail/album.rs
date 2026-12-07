@@ -167,8 +167,6 @@ pub struct AlbumSummary {
     pub year: Option<i32>,
     pub is_compilation: bool,
     pub artist_line: bae_types::credits::CreditLine,
-    /// The album's releases in album order.
-    pub release_ids: Vec<String>,
     /// The album's lowest-ordered release: the one whose cover it shows and
     /// that plays by default.
     pub primary_release_id: String,
@@ -190,7 +188,6 @@ impl AlbumSummary {
             year: raw.year,
             is_compilation: raw.is_compilation,
             artist_line: raw.artist_line,
-            release_ids: raw.release_ids,
             primary_release_id,
             cover,
         }

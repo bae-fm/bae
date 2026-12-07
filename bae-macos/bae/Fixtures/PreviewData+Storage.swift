@@ -440,7 +440,6 @@ extension PreviewData {
                 year: year,
                 isCompilation: false,
                 artistLine: .named(artist),
-                releaseIds: [releaseId],
                 primaryReleaseId: releaseId,
                 cover: nil
             ),

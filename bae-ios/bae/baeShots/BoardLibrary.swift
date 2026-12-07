@@ -175,7 +175,6 @@ enum BoardLibrary {
             year: year,
             isCompilation: false,
             artistLine: .named(artist),
-            releaseIds: [id("\(title) release")],
             primaryReleaseId: id("\(title) release"),
             cover: cover ? BoardArtwork.ref(title) : nil
         )

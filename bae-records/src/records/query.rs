@@ -8,7 +8,6 @@ pub struct AlbumSummaryRow {
     pub(super) year: Option<i32>,
     pub(super) is_compilation: bool,
     pub(super) album_credits: String,
-    pub(super) release_ids_json: String,
     pub(super) primary_release_id: String,
     pub(super) primary_cover_version: Option<String>,
 }
@@ -29,16 +28,12 @@ impl AlbumSummaryRow {
         self,
         credits: &[crate::credits::LibraryCredit],
     ) -> Result<DbAlbumSummary, DbError> {
-        let release_ids = serde_json::from_str(&self.release_ids_json).map_err(|error| {
-            DbError::unreadable_json("release_ids_json", &self.release_ids_json, error)
-        })?;
         Ok(DbAlbumSummary {
             id: self.id,
             title: self.title,
             year: self.year,
             is_compilation: self.is_compilation,
             artist_line: crate::credits::library_line(credits),
-            release_ids,
             primary_release_id: self.primary_release_id,
             cover_version: self.primary_cover_version,
         })

@@ -101,7 +101,6 @@ object PreviewData {
             year = year,
             isCompilation = false,
             artistLine = creditLineNamed(artistNames),
-            releaseIds = listOf("rel-$id"),
             primaryReleaseId = "rel-$id",
             cover = cover,
         )

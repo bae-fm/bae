@@ -386,7 +386,6 @@ mirror_struct! {
         year,
         is_compilation,
         artist_line: (crate::types::BridgeCreditLine),
-        release_ids,
         primary_release_id,
         cover: (opt crate::types::BridgeImageRef),
     },

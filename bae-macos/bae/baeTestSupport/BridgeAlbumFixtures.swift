@@ -8,7 +8,6 @@ func makeBridgeAlbum(
     title: String = "Album Title",
     year: Int32? = 2024,
     artistNames: String = "Artist Name",
-    releaseIds: [String]? = nil,
     primaryReleaseId: String = "release-1",
     cover: BridgeImageRef? = nil
 ) -> BridgeAlbum {
@@ -18,7 +17,6 @@ func makeBridgeAlbum(
         year: year,
         isCompilation: false,
         artistLine: .named(artistNames),
-        releaseIds: releaseIds ?? [primaryReleaseId],
         primaryReleaseId: primaryReleaseId,
         cover: cover
     )

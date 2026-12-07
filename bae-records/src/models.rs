@@ -215,9 +215,9 @@ pub struct DbAlbum {
     pub created_at: UtcDateTime,
 }
 
-/// Raw album-summary aggregate: artist names, release IDs and the primary
-/// release joined in SQL to avoid N+1 lookups, which the library's views
-/// resolve into the display-ready album summary.
+/// Raw album-summary aggregate: artist names and the primary release joined in
+/// SQL to avoid N+1 lookups, which the library's views resolve into the
+/// display-ready album summary.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbAlbumSummary {
     pub id: String,
@@ -225,8 +225,6 @@ pub struct DbAlbumSummary {
     pub year: Option<i32>,
     pub is_compilation: bool,
     pub artist_line: bae_types::credits::CreditLine,
-    /// The album's releases in album order.
-    pub release_ids: Vec<String>,
     /// The album's lowest-ordered release.
     pub primary_release_id: String,
     /// The version of that release's cover; `None` when it has none.

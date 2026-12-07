@@ -22,7 +22,6 @@ extension ShotScene {
                     year: 1992,
                     isCompilation: false,
                     artistLine: .named("Mara Quill"),
-                    releaseIds: [],
                     primaryReleaseId: "rel-store-1",
                     cover: cover("Low Tide Hours")
                 )

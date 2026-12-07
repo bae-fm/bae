@@ -439,7 +439,7 @@ async fn storage_page_orders_album_aggregate_columns_inside_aggregates() {
         row.album.artist_line.plain_text(),
         "Artist Name Primary, Artist Name First, Artist Name Second"
     );
-    assert_eq!(row.album.release_ids, vec![RELEASE_Z, RELEASE_A, RELEASE_B]);
+    assert_eq!(row.album.primary_release_id, RELEASE_Z);
 }
 
 /// How many rows the library's tables, the listings' triggers included,

@@ -349,7 +349,7 @@ fn library_search_finds_rows_applied_from_another_device() {
 }
 
 #[tokio::test]
-async fn album_summary_orders_artist_names_and_release_ids_inside_aggregates() {
+async fn album_summary_orders_artist_names_and_releases_inside_aggregates() {
     let (db, _tmp) = aggregate_db(crate::TEST_SCHEMA).await;
     // The one album in the fixture, read the way the library page reads it.
     let summary = crate::LibraryViews::new(db.clone())
@@ -363,7 +363,7 @@ async fn album_summary_orders_artist_names_and_release_ids_inside_aggregates() {
         summary.artist_line.plain_text(),
         "Artist Name Primary, Artist Name First, Artist Name Second"
     );
-    assert_eq!(summary.release_ids, vec![RELEASE_Z, RELEASE_A, RELEASE_B]);
+    assert_eq!(summary.primary_release_id, RELEASE_Z);
 }
 
 const ALBUM_PERCENT: &str = "7e9948c4-f2d0-4a73-8e5c-a885eda086ff";

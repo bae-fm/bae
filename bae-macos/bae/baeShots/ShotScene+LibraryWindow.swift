@@ -197,7 +197,6 @@ extension ShotScene {
                     year: Int32(album.2),
                     isCompilation: false,
                     artistLine: .named(album.1),
-                    releaseIds: ["rel-board-\(index)"],
                     primaryReleaseId: "rel-board-\(index)",
                     cover: cover(album.0)
                 ),

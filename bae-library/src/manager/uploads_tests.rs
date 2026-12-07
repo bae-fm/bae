@@ -518,7 +518,7 @@ async fn check_release_surfaces(manager: &LibraryManager, release: &DbRelease) {
     let views = bae_views::LibraryViews::new(manager.store.clone());
     let page = views.get_album_page(&[], 0, 10).await.unwrap();
     assert_eq!(page.len(), 1);
-    assert_eq!(page[0].release_ids, vec![release.id.clone()]);
+    assert_eq!(page[0].primary_release_id, release.id);
     assert_eq!(views.get_album_count().await.unwrap(), 1);
 
     // Album detail carries the release.

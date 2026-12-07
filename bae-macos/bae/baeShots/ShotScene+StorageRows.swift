@@ -208,7 +208,6 @@ extension ShotScene {
                 year: nil,
                 isCompilation: false,
                 artistLine: .named(row.artist),
-                releaseIds: [releaseId],
                 primaryReleaseId: releaseId,
                 cover: nil
             ),

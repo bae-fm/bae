@@ -63,7 +63,6 @@ extension ShotScene {
             year: year,
             isCompilation: false,
             artistLine: .named(artist),
-            releaseIds: [],
             primaryReleaseId: title,
             cover: cover(title)
         )

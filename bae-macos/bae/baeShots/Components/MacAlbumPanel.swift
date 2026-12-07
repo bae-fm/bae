@@ -133,7 +133,6 @@ extension ShotScene {
                     playability: playability
                 )
             }
-        detail.album.releaseIds = releases.map(\.id)
         detail.album.year = year
         detail.album.cover = covered ? cover("Low Tide Hours") : nil
         detail.releases = releases

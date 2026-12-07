@@ -247,7 +247,6 @@
                         album.artist,
                         personId: "artist-\(album.id)"
                     ),
-                    releaseIds: releaseIds,
                     primaryReleaseId: releaseIds[0],
                     cover: nil,
                 ),

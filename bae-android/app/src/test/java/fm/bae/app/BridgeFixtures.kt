@@ -80,7 +80,6 @@ object BridgeFixtures {
         id: String,
         title: String = "Album Title",
         primaryReleaseId: String = "rel-$id",
-        releaseIds: List<String> = listOf(primaryReleaseId),
     ): BridgeAlbum =
         BridgeAlbum(
             id = id,
@@ -88,7 +87,6 @@ object BridgeFixtures {
             year = null,
             isCompilation = false,
             artistLine = creditLineNamed("Artist Name"),
-            releaseIds = releaseIds,
             primaryReleaseId = primaryReleaseId,
             cover = null,
         )

@@ -306,8 +306,6 @@ pub struct BridgeAlbum {
     /// The album's credit line: each credit's printed name, with the join its
     /// source prints after it. The apps word it in the viewer's language.
     pub artist_line: BridgeCreditLine,
-    /// All release IDs for this album, in album order
-    pub release_ids: Vec<String>,
     /// The album's primary release, its lowest-ordered one: it provides the
     /// album's cover art and is the default playback target.
     /// `set_album_primary_release` orders another release first.
