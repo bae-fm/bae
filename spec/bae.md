@@ -6583,14 +6583,16 @@ While the keyboard is open on a phone, it covers the mini player, and on
 iOS screen readers skip the mini player until the keyboard closes.
 While the full player is open on iOS, screen readers skip the library and the
 screens pushed over it, and read only the full player and the sheets over it.
-On a Mac, the seek bar shows which ranges of the current track its file's
-buffer holds. bae maps each buffered byte range to the track's timeline using
+The seek bar of the Mac's now-playing bar and of Android's now-playing bar
+shows which ranges of the current track its file's buffer holds, as a lighter
+stretch under the played part. bae maps each buffered byte range to the track's timeline using
 its first and last bytes and its scrub points (§3.7), and spreads the bytes
 between two points evenly over the time between them. The bar updates as
 chunks arrive, before and after the first sound. bae stops showing any
 range the buffer drops, including more than a window behind the playhead,
-until the buffer gets it again. The bar shows no buffered ranges for a track a receiver plays (§7.7) or a track of
-unknown length. The full player on Android and iOS shows no buffered ranges.
+until the buffer gets it again. The bar shows no buffered ranges for a track
+a receiver plays (§7.7) or a track of unknown length. The full player on
+Android and iOS shows no buffered ranges.
 
 While the person drags a seek bar, on every platform and in every bar (the
 now-playing bar, the full player, the import preview's), the position time it
