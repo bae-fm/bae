@@ -30,6 +30,11 @@ struct IosNotice: View {
     @Environment(\.colorScheme)
     private var colorScheme
 
+    /// The height of one line of the title, which the glyph sits in the
+    /// middle of.
+    @ScaledMetric(relativeTo: ThemeText.body.iOSStyle)
+    private var titleLine = ThemeText.body.iOSLine
+
     init(
         _ title: Text,
         subtitle: Text? = nil,
@@ -104,39 +109,48 @@ struct IosNotice: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// The tone's glyph, and beside it the words with Dismiss, over the
+    /// buttons.
     private var row: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-            if subtitle != nil && onDismiss != nil {
-                // The sort that puts Dismiss after the subtitle holds
-                // within the title's row alone. A notice with no subtitle
-                // keeps no container of its own, so a button that holds it
-                // takes its title as the button's label.
-                lead.accessibilityElement(children: .contain)
+        HStack(alignment: .top, spacing: ThemeSpace.related) {
+            if tone.symbol != nil {
+                StatusGlyph(tone)
+                    .themeIcon(.large)
+                    .fontWeight(.semibold)
+                    .frame(height: titleLine)
             }
-            else {
-                lead
-            }
-            if primary != nil || secondary != nil {
-                HStack(spacing: ThemeSpace.edge) {
-                    if let secondary {
-                        IosButton(
-                            secondary.label,
-                            kind: .plain,
-                            off: secondary.off,
-                            action: secondary.action
-                        )
-                    }
-                    if let primary {
-                        IosButton(
-                            primary.label,
-                            kind: .plain,
-                            off: primary.off,
-                            action: primary.action
-                        )
-                    }
+            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                if subtitle != nil && onDismiss != nil {
+                    // The sort that puts Dismiss after the subtitle holds
+                    // within the title's row alone. A notice with no
+                    // subtitle keeps no container of its own, so a button
+                    // that holds it takes its title as the button's label.
+                    lead.accessibilityElement(children: .contain)
                 }
-                .padding(.top, ThemeSpace.compact)
-                .padding(.leading, ThemeSize.lead + ThemeSpace.group)
+                else {
+                    lead
+                }
+                if primary != nil || secondary != nil {
+                    HStack(spacing: ThemeSpace.edge) {
+                        if let secondary {
+                            IosButton(
+                                secondary.label,
+                                kind: .plain,
+                                off: secondary.off,
+                                action: secondary.action
+                            )
+                        }
+                        if let primary {
+                            IosButton(
+                                primary.label,
+                                kind: .plain,
+                                off: primary.off,
+                                action: primary.action
+                            )
+                        }
+                    }
+                    .padding(.top, ThemeSpace.compact)
+                }
             }
         }
         .multilineTextAlignment(.leading)
@@ -166,12 +180,10 @@ struct IosNotice: View {
         }
     }
 
-    /// The glyph, the title with the subtitle under it, and Dismiss.
+    /// The title with the subtitle under it, and Dismiss level with the
+    /// title's top.
     private var lead: some View {
-        HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
-            StatusGlyph(tone)
-                .themeIcon(.medium)
-                .frame(width: ThemeSize.lead)
+        HStack(alignment: .top, spacing: ThemeSpace.group) {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 title.themeText(.body)
                 if let subtitle {
@@ -186,6 +198,11 @@ struct IosNotice: View {
                     Image(systemName: "xmark")
                         .themeIcon(.small)
                         .foregroundStyle(Theme.textSecondary)
+                        .frame(
+                            width: ThemeIcon.small.size,
+                            height: ThemeIcon.small.size
+                        )
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Dismiss"))
