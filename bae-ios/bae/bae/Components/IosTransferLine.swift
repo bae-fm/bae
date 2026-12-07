@@ -47,6 +47,10 @@ struct IosTransferLine: View {
                                 .accessibilityLabel(Text(verbatim: spokenWords))
                         }
                     }
+                    // VoiceOver reads the words before Pause, which stands
+                    // taller than their text and would otherwise come first.
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(1)
                 if let pause {
                     Button(action: pause.action) {
                         Image(systemName: pause.paused ? "play.fill" : "pause.fill")
@@ -71,6 +75,8 @@ struct IosTransferLine: View {
                     }
                 }
         }
+        // The sort priority orders the line's own elements.
+        .accessibilityElement(children: .contain)
     }
 
     /// The label, the count and the chevron, as tall as Pause beside them.
