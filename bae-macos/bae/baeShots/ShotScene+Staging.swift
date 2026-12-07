@@ -248,11 +248,12 @@ private struct PlacedPopover<Content: View>: View {
 }
 
 /// The Settings window as the app draws it, `SettingsWindowLayout`, on the
-/// pane `tab`, with `page` as that pane, and the sync state the sidebar's
-/// badges read.
+/// pane `tab`, with `page` as that pane, and the sync and Subsonic states the
+/// sidebar's badges read.
 struct SettingsWindowShot<Page: View>: View {
     let shown: BridgeSyncShown
     let undoneSetup: BridgeUndoneStorageSetup?
+    let subsonic: SubsonicStore
     let page: Page
 
     /// The pane the window is on, as the person left it.
@@ -263,10 +264,12 @@ struct SettingsWindowShot<Page: View>: View {
         tab: SettingsTab = .library,
         shown: BridgeSyncShown = .fixtureSynced,
         undoneSetup: BridgeUndoneStorageSetup? = nil,
+        subsonic: SubsonicStore = SubsonicStore(),
         page: Page
     ) {
         self.shown = shown
         self.undoneSetup = undoneSetup
+        self.subsonic = subsonic
         self.page = page
         let navigation = SettingsNavigation()
         navigation.selectedTab = tab
@@ -277,7 +280,7 @@ struct SettingsWindowShot<Page: View>: View {
         SettingsWindowLayout(navigation: navigation) { page }
             .environment(DownloadStore())
             .environment(OutboxStore(uploadsPaused: false))
-            .environment(SubsonicStore())
+            .environment(subsonic)
             .environment(
                 SyncStatusStore(
                     snapshot: BridgeSyncStatusSnapshot(

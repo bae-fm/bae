@@ -288,23 +288,7 @@ extension SubsonicSettingsContent {
             connectNote
         } control: {
             MacPopUpButton("Available on", selection: networkChoice) {
-                MacPopUpOption(
-                    "This Mac only",
-                    value: NetworkChoice.thisMachine
-                )
-                if !view.networks.isEmpty {
-                    MacMenuItem.divider
-                    for network in view.networks {
-                        let name = names.name(of: network.interface)
-                        MacPopUpOption(
-                            verbatim: networkTitle(network, name: name),
-                            value: NetworkChoice.interface(network.interface),
-                            closedTitle: name
-                        )
-                    }
-                }
-                MacMenuItem.divider
-                MacPopUpOption("Every network", value: NetworkChoice.every)
+                networkOptions
             }
             .fixedSize()
         }
@@ -312,21 +296,43 @@ extension SubsonicSettingsContent {
 
     // MARK: The network
 
-    fileprivate enum NetworkChoice: Hashable {
+    enum NetworkChoice: Hashable {
         case thisMachine
         case interface(String)
         case every
     }
 
+    /// What the Available on menu lists.
+    @MacPopUpBuilder<NetworkChoice>
+    var networkOptions: [MacPopUpEntry<NetworkChoice>] {
+        MacPopUpOption("This Mac only", value: NetworkChoice.thisMachine)
+        if !view.networks.isEmpty {
+            MacMenuItem.divider
+            for network in view.networks {
+                let name = names.name(of: network.interface)
+                MacPopUpOption(
+                    verbatim: networkTitle(network, name: name),
+                    value: NetworkChoice.interface(network.interface),
+                    closedTitle: name
+                )
+            }
+        }
+        MacMenuItem.divider
+        MacPopUpOption("Every network", value: NetworkChoice.every)
+    }
+
+    /// The option the person set.
+    var chosenNetwork: NetworkChoice {
+        switch config.network {
+        case .thisMachine: .thisMachine
+        case .interface(let interface): .interface(interface)
+        case .every: .every
+        }
+    }
+
     private var networkChoice: Binding<NetworkChoice> {
         Binding(
-            get: {
-                switch config.network {
-                case .thisMachine: .thisMachine
-                case .interface(let interface): .interface(interface)
-                case .every: .every
-                }
-            },
+            get: { chosenNetwork },
             set: { choice in
                 let network: BridgeSubsonicNetwork =
                     switch choice {

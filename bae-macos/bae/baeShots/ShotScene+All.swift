@@ -18,6 +18,7 @@ extension ShotScene {
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
         + personMenuScenes + personPageScenes + castingScenes
         + settingsPlaybackScenes + settingsAppearanceScenes
+        + subsonicSettingsScenes
         + peopleScenes + albumCoverScenes + albumLightboxScenes + playbackScenes
         + albumEditorScenes + pickedTracksScenes
         + albumRatingScenes + albumMoreDetailScenes + albumCreditsScenes
