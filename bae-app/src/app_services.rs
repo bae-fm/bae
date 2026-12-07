@@ -679,22 +679,22 @@ impl AppServices {
     delegate_async!(playback, playback_save_state => save_state() -> ());
 
     /// The coven file `file`'s bytes, `size` long, read into a buffer from the start;
-    /// see [`LibraryManager::open_release_file_stream`].
+    /// see [`bae_track_audio::TrackStreams::open_release_file_stream`].
     pub async fn open_release_file_stream(
         &self,
         file: coven::FileId,
         size: u64,
     ) -> bae_audio::sparse_buffer::SharedSparseBuffer {
-        self.library.manager().open_release_file_stream(file, size).await
+        self.library.track_streams().open_release_file_stream(file, size).await
     }
 
     /// `audio`'s stream, open for one decode start to finish; see
-    /// [`LibraryManager::open_track_decode`].
+    /// [`bae_track_audio::TrackStreams::open_track_decode`].
     pub async fn open_track_decode(
         &self,
         audio: &bae_records::ResolvedTrackAudio,
-    ) -> Result<bae_library::TrackDecode, bae_library::LibraryError> {
-        self.library.manager().open_track_decode(audio).await
+    ) -> Result<bae_track_audio::TrackDecode, coven::LeaseTooLarge> {
+        self.library.track_streams().open_track_decode(audio).await
     }
 
     // The sync status, each value read from its tables in one go.

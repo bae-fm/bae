@@ -24,8 +24,8 @@ fn a_track_decode_whose_read_panics_fails_with_its_bug() {
     buffer.panic_reads();
     let reports = Arc::new(bae_diagnostics::RecordingBugReporter::default());
     let decode = TrackDecode::new(
-        bae_track_audio::StreamDecodeParams::new(
-            vec![bae_track_audio::SegmentDecodeParams::new(
+        crate::StreamDecodeParams::new(
+            vec![crate::SegmentDecodeParams::new(
                 buffer,
                 bae_records::SegmentSpan::whole_file(),
                 0,

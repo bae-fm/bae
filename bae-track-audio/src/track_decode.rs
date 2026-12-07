@@ -3,7 +3,7 @@ use std::sync::Arc;
 /// One track's stored audio, open for a single decode into a
 /// [`DecodedSink`](bae_audio::DecodedSink).
 pub struct TrackDecode {
-    decode: bae_track_audio::StreamDecodeParams,
+    decode: crate::StreamDecodeParams,
     sample_rate: u32,
     channels: u32,
     /// The library's, which a read of the decode that panicked is reported
@@ -13,7 +13,7 @@ pub struct TrackDecode {
 
 impl TrackDecode {
     pub(crate) fn new(
-        decode: bae_track_audio::StreamDecodeParams,
+        decode: crate::StreamDecodeParams,
         sample_rate: u32,
         channels: u32,
         diagnostics: bae_diagnostics::Diagnostics,

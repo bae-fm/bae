@@ -81,7 +81,6 @@ mod preview;
 mod queue_commands;
 mod renderer;
 mod seek;
-mod segment_start;
 mod sides;
 mod slot;
 mod starvation;
@@ -99,11 +98,10 @@ pub use api::{
     QueueEditError, SetVolumeError,
 };
 use api::{PlayReply, QueueEditReply};
-use bae_track_audio::{SegmentDecodeParams, StreamDecodeParams};
+use bae_track_audio::{stream_decode, PreparedAudioSegment, StreamDecodeParams};
 use file_buffers::{prepare_track_for_playback, FileBuffers};
 use library_follow::LibraryFollow;
 use renderer::{ObservedStatus, RemoteConnect, RemoteEnd, Renderer};
-use segment_start::segment_start;
 use sides::{side_boundary_between, SideBoundary, SidePauseDecision};
 pub use sides::{PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackTrackInfo};
 use slot::{LoadGeneration, PausePhase, PlayIntent, PlayTarget, PlaybackSlot, TrackPhase};
@@ -117,6 +115,12 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 mod command_kind_tests;
+
+/// Where a decode inside one of a track's segments starts, checked by what
+/// playback plays.
+#[cfg(test)]
+#[path = "segment_start_tests.rs"]
+mod segment_start_tests;
 
 #[cfg(test)]
 mod queue_commands_tests;
@@ -240,107 +244,6 @@ impl PlaybackPreparedTrack {
             ),
             main.buffer.subscribe_held(),
         ))
-    }
-}
-
-/// `resolved`'s stream decoded once from its first sample, as playback decodes
-/// the track from its start: the silence a CUE `PREGAP` generates, then each
-/// segment, pregap included, starting where playback starts it (an MP3 from
-/// the stream's start or a stored scrub point). Each segment reads through
-/// the buffer `buffer_of` gives it.
-pub fn track_stream_decode(
-    resolved: &ResolvedTrackAudio,
-    mut buffer_of: impl FnMut(&bae_records::ResolvedTrackAudioSegment) -> SharedSparseBuffer,
-) -> StreamDecodeParams {
-    let segments: Vec<PreparedAudioSegment> = resolved
-        .segments
-        .iter()
-        .map(|segment| PreparedAudioSegment::of(segment, buffer_of(segment)))
-        .collect();
-    stream_decode(&segments, &resolved.content_type, resolved.generated_pregap_frames(), 0, true)
-}
-
-/// Decoder windows for a track's stream from `offset` samples in, over its
-/// `segments` of a `content_type` file, after `generated_pregap_frames` of
-/// silence a CUE `PREGAP` generates. Without `include_pregap` the silence and
-/// the stored pregap segment are left out, and `offset` counts from INDEX 01.
-fn stream_decode(
-    segments: &[PreparedAudioSegment],
-    content_type: &bae_util::content_type::ContentType,
-    generated_pregap_frames: u64,
-    offset: u64,
-    include_pregap: bool,
-) -> StreamDecodeParams {
-    let mut remaining_offset = offset;
-    let leading_silence_frames =
-        if include_pregap { generated_pregap_frames.saturating_sub(offset) } else { 0 };
-    if include_pregap {
-        remaining_offset = remaining_offset.saturating_sub(generated_pregap_frames);
-    }
-
-    let mut windows = Vec::new();
-    for segment in segments {
-        if !include_pregap && segment.role == DbAudioSegmentRole::AudioPregap {
-            continue;
-        }
-        let segment_len =
-            segment.span.end_sample.map(|end| end.saturating_sub(segment.span.start_sample));
-        if let Some(len) = segment_len {
-            if remaining_offset >= len {
-                remaining_offset -= len;
-                continue;
-            }
-        }
-        windows.push(segment.decode_params(remaining_offset, content_type));
-        remaining_offset = 0;
-    }
-
-    StreamDecodeParams::new(
-        windows,
-        bae_audio::byte_jump_keeps_place(content_type),
-        leading_silence_frames,
-        0,
-    )
-}
-
-#[derive(Clone)]
-struct PreparedAudioSegment {
-    role: DbAudioSegmentRole,
-    file_id: String,
-    buffer: SharedSparseBuffer,
-    /// Where this segment sits inside its backing file, in samples and bytes.
-    span: bae_records::SegmentSpan,
-    /// The frames a decode inside this segment starts at.
-    scrub_points: bae_records::ScrubPoints,
-}
-
-impl PreparedAudioSegment {
-    /// `segment`, its bytes read through `buffer`.
-    fn of(segment: &bae_records::ResolvedTrackAudioSegment, buffer: SharedSparseBuffer) -> Self {
-        Self {
-            role: segment.role.clone(),
-            file_id: segment.file_id.clone(),
-            buffer,
-            span: segment.span,
-            scrub_points: segment.scrub_points.clone(),
-        }
-    }
-
-    /// This segment's decoder window, starting `offset` samples in, in a file
-    /// of `content_type`, from where [`segment_start`] says.
-    fn decode_params(
-        &self,
-        offset: u64,
-        content_type: &bae_util::content_type::ContentType,
-    ) -> SegmentDecodeParams {
-        let start = segment_start(
-            content_type,
-            &self.scrub_points,
-            self.span.start_sample,
-            offset,
-            &self.file_id,
-        );
-        SegmentDecodeParams::with_start(self.buffer.clone(), self.span, offset, start)
     }
 }
 

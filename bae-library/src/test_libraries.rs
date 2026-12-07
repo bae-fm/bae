@@ -169,6 +169,16 @@ impl TestLibrary {
     }
 
     /// The library's records.
+    /// The streams a client outside playback reads a track's stored audio
+    /// through, as the open library builds them.
+    pub fn track_streams(&self) -> bae_track_audio::TrackStreams {
+        bae_track_audio::TrackStreams::new(
+            self.records.clone(),
+            self.store.test_sources().files().clone(),
+            self.diagnostics.clone(),
+        )
+    }
+
     pub fn records(&self) -> &bae_records::Records {
         &self.records
     }

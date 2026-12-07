@@ -111,6 +111,8 @@ pub async fn start_library_services(
     let views = bae_views::LibraryViews::new(store.clone());
     let secrets = bae_preferences::ServerSecrets::new(store.clone(), diagnostics.clone());
     let opened_files = files.clone();
+    let track_streams =
+        bae_track_audio::TrackStreams::new(records.clone(), files.clone(), diagnostics.clone());
     // Every stored name key is of the collation data this build orders names
     // by, before anything lists or writes a name.
     records.settle_name_keys().await?;
@@ -195,6 +197,7 @@ pub async fn start_library_services(
             sync_status,
             secrets,
             opened_files,
+            track_streams,
             views,
             playback,
             cast_picker,
@@ -215,6 +218,7 @@ pub async fn start_library_services(
         sync_status,
         secrets,
         opened_files,
+        track_streams,
         views,
         playback,
         cast_picker,

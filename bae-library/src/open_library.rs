@@ -36,6 +36,9 @@ struct Parts {
     /// The installation's budget of open files, which every read of the
     /// library's files takes its places from.
     files: coven::FileBudget,
+    /// The streams a client outside playback reads a track's stored audio
+    /// through.
+    track_streams: bae_track_audio::TrackStreams,
     /// The library's views.
     views: bae_views::LibraryViews,
     playback: PlaybackHandle,
@@ -106,6 +109,7 @@ impl OpenLibrary {
         sync_status: bae_sync_status::SyncStatus,
         secrets: bae_preferences::ServerSecrets,
         files: coven::FileBudget,
+        track_streams: bae_track_audio::TrackStreams,
         views: bae_views::LibraryViews,
         playback: PlaybackHandle,
         cast_picker: bae_playback::renderer::CastPicker,
@@ -126,6 +130,7 @@ impl OpenLibrary {
                 sync_status,
                 secrets,
                 files,
+                track_streams,
                 views,
                 playback,
                 cast_picker,
@@ -174,6 +179,10 @@ impl OpenLibrary {
 
     pub fn files(&self) -> &coven::FileBudget {
         &self.parts.files
+    }
+
+    pub fn track_streams(&self) -> &bae_track_audio::TrackStreams {
+        &self.parts.track_streams
     }
 
     pub fn views(&self) -> &bae_views::LibraryViews {

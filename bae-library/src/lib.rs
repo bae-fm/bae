@@ -25,7 +25,6 @@ pub mod storage;
 pub mod sync;
 #[cfg(all(desktop, any(test, feature = "test-utils")))]
 pub mod test_libraries;
-mod track_decode;
 mod upload_progress;
 mod upload_throughput;
 pub use activity_bars::{
@@ -44,7 +43,6 @@ pub use bootstrap::{
 };
 pub use closing_step::ClosingStep;
 pub use library_standing::{closed_library_standing, LibraryStanding, StandingState};
-pub use track_decode::TrackDecode;
 
 pub use bae_store::StorageSetupSteps;
 pub use detail::{DetailSnapshot, LiveDetail};
