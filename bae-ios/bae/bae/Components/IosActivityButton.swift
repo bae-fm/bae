@@ -37,7 +37,10 @@ struct IosActivityButton: View {
     var body: some View {
         if state.isShown {
             Button(action: action) {
-                Color.clear
+                // The marks, unseen, give the button their width: a clear
+                // colour would take all the width the bar has to spare.
+                marks
+                    .hidden()
                     .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
                     .contentShape(.rect)
             }
@@ -46,29 +49,33 @@ struct IosActivityButton: View {
             // What the button shows is drawn over it, so a spinner is its
             // own element beside the button, as the board lists it.
             .overlay {
-                HStack(spacing: ThemeSpace.inline) {
-                    switch state.queue {
-                    case .moving:
-                        IosSpinner()
-                    case .paused:
-                        Image(systemName: "pause.fill")
-                            .themeIcon(.large)
-                            .accessibilityHidden(true)
-                    case nil:
-                        EmptyView()
-                    }
-                    if state.needsAttention {
-                        StatusGlyph(.warning)
-                            .themeIcon(.large)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .allowsHitTesting(false)
+                marks.allowsHitTesting(false)
             }
             // The button and its spinner read together, before the bar's
             // other buttons, as the board lists them; read by position, the
             // spinner would come after them.
             .accessibilityElement(children: .contain)
+        }
+    }
+
+    /// The queue's mark and the warning mark, side by side.
+    private var marks: some View {
+        HStack(spacing: ThemeSpace.inline) {
+            switch state.queue {
+            case .moving:
+                IosSpinner()
+            case .paused:
+                Image(systemName: "pause.fill")
+                    .themeIcon(.large)
+                    .accessibilityHidden(true)
+            case nil:
+                EmptyView()
+            }
+            if state.needsAttention {
+                StatusGlyph(.warning)
+                    .themeIcon(.large)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }
