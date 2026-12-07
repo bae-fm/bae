@@ -183,18 +183,19 @@ impl LibraryViews {
 
     /// Follow which of the releases `initial` names the Storage Manager list
     /// under `filter` and `search` holds, wherever in it they sit, with the
-    /// storage actions every one of them allows. A selected
-    /// release the list no longer holds is absent, so the inspector never
-    /// shows, and the storage actions never act on, a release the list
-    /// doesn't. The caller changes the selected ids through the request
+    /// storage actions every one of them allows; `None` when it holds none of
+    /// them. The caller changes the selected ids through the request
     /// handle, and the same query reads them again.
     pub fn subscribe_storage_selection(
         &self,
         filter: StorageFilter,
         search: &str,
         initial: BTreeSet<String>,
-    ) -> coven::ReconfigurableLiveQuery<BTreeSet<String>, DbStorageSelection, bae_store::DbError>
-    {
+    ) -> coven::ReconfigurableLiveQuery<
+        BTreeSet<String>,
+        Option<crate::HeldStorageSelection>,
+        bae_store::DbError,
+    > {
         let scope = StorageScope::new(filter, search);
         self.store
             .subscribe_reconfigurable(initial, move |selected| {
@@ -240,12 +241,6 @@ impl LibraryViews {
     }
 }
 
-/// What the Storage Manager's selection read returns: the ids of the selected
-/// releases the list holds, what all of them allow, and the one release the
-/// list holds among them when it holds exactly one.
-pub type DbStorageSelection =
-    (Vec<String>, crate::DbStorageActionFlags, Option<crate::StorageSoleRelease>);
-
 /// How many releases the Storage Manager list holds, their files' total size,
 /// and whether a search narrows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,20 +272,13 @@ pub fn resolve_storage_window(read: WindowRead<DbStorageRow>) -> crate::ListWind
     })
 }
 
-/// The selected releases the Storage Manager list holds, the
-/// storage actions every one of them allows, and whether Cancel is the only
-/// action one of them offers.
+/// The selection read's answer for the releases `asked`: what the list holds
+/// of them.
 pub fn resolve_storage_selection(
     asked: &BTreeSet<String>,
-    (selected, actions, sole): DbStorageSelection,
+    held: Option<crate::HeldStorageSelection>,
 ) -> crate::StorageSelection {
-    crate::StorageSelection {
-        asked: asked.iter().cloned().collect(),
-        sole,
-        selected,
-        selection_actions: actions.list(),
-        cancel_only: actions.cancel_only,
-    }
+    crate::StorageSelection { asked: asked.iter().cloned().collect(), held }
 }
 
 /// A queue that works through one release at a time, as its read gives it.
@@ -341,26 +329,31 @@ fn storage_selection_read(
     Ok(SelectedStorageReleasesParams { selected, stored, search })
 }
 
-/// The ids of the selected releases the list holds, in order; what every one
-/// of them allows; and the one release among them, with its album's title,
-/// when the list holds exactly one.
-fn storage_selection_of(found: Vec<SelectedStorageReleasesRow>) -> DbStorageSelection {
+/// The selected releases the list holds, by release id; what every one of
+/// them allows; and the one release among them, with its album's title, when
+/// the list holds exactly one. `None` when it holds none.
+fn storage_selection_of(
+    found: Vec<SelectedStorageReleasesRow>,
+) -> Option<crate::HeldStorageSelection> {
     // Every row holds the same aggregates over all of them.
-    let actions = found.first().map_or_else(crate::DbStorageActionFlags::none, |row| {
-        crate::DbStorageActionFlags {
-            upload: row.every_can_upload,
-            pin: row.every_can_pin,
-            unpin: row.every_can_unpin,
-            move_to_this_device: row.every_can_move_to_this_device,
-            cancel_only: row.any_cancel_only,
-        }
+    let first = found.first()?;
+    let actions = crate::DbStorageActionFlags {
+        upload: first.every_can_upload,
+        pin: first.every_can_pin,
+        unpin: first.every_can_unpin,
+        move_to_this_device: first.every_can_move_to_this_device,
+        cancel_only: first.any_cancel_only,
+    };
+    let sole = first.sole.then(|| crate::StorageSoleRelease {
+        release_id: first.release_id.clone(),
+        album_title: first.title.clone(),
     });
-    let sole = found.first().filter(|row| row.sole).map(|row| crate::StorageSoleRelease {
-        release_id: row.release_id.clone(),
-        album_title: row.title.clone(),
-    });
-    let selected = found.into_iter().map(|row| row.release_id).collect();
-    (selected, actions, sole)
+    Some(crate::HeldStorageSelection {
+        release_ids: found.into_iter().map(|row| row.release_id).collect(),
+        sole,
+        actions: actions.list(),
+        cancel_only: actions.cancel_only,
+    })
 }
 
 /// The releases `list` shows from the release `from` to the release `to`,

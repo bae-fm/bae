@@ -462,8 +462,8 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
     let shown = crate::storage_list::storage_rows(&window);
     assert_eq!(counts.next().await.unwrap().rows, 2);
     assert_eq!(shown.len(), 1);
-    let queued = next_selection_with(&selection, |value| value.selected.len() == 2).await;
-    let selected_ids = queued.selected.iter().cloned().collect::<std::collections::BTreeSet<_>>();
+    let queued = next_held_with(&selection, 2).await;
+    let selected_ids = queued.release_ids.into_iter().collect::<std::collections::BTreeSet<_>>();
     assert_eq!(
         selected_ids, selected,
         "a selected release outside every window is still in the list"
@@ -476,14 +476,26 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
             .expect("the count follows the uploads")
             .unwrap();
         if counted.rows == 0 {
-            let value = next_selection_with(&selection, |value| value.selected.is_empty()).await;
-            assert!(
-                value.selected.is_empty(),
-                "an uploaded release is no longer in the Local list"
-            );
+            // The wait ends only on an answer that holds none of them: an
+            // uploaded release is no longer in the Local list.
+            next_selection_with(&selection, |value| value.held.is_none()).await;
             break;
         }
     }
+}
+
+/// Wait for the next value of `selection` in which the list holds `count` of
+/// the selected releases, and return what it holds.
+async fn next_held_with(
+    selection: &bae_app::live_reads::LiveStorageSelection,
+    count: usize,
+) -> bae_views::HeldStorageSelection {
+    next_selection_with(selection, |value| {
+        value.held.as_ref().is_some_and(|held| held.release_ids.len() == count)
+    })
+    .await
+    .held
+    .expect("the accepted value holds releases")
 }
 
 /// Wait for the next value of `selection` that `holds` accepts, and return
@@ -538,14 +550,14 @@ async fn a_selection_is_offered_the_actions_all_its_releases_allow() {
     select(&[&pinned, &unpinned]);
 
     use bae_types::release_storage::ReleaseStorageAction::{MoveToThisDevice, Pin};
-    let both = next_selection_with(&selection, |value| value.selected.len() == 2).await;
+    let both = next_held_with(&selection, 2).await;
     assert_eq!(
-        both.selection_actions,
+        both.actions,
         [MoveToThisDevice],
         "a pinned and an unpinned release share only detaching their audio"
     );
 
     select(&[&unpinned]);
-    let one = next_selection_with(&selection, |value| value.selected.len() == 1).await;
-    assert_eq!(one.selection_actions, [Pin, MoveToThisDevice]);
+    let one = next_held_with(&selection, 1).await;
+    assert_eq!(one.actions, [Pin, MoveToThisDevice]);
 }

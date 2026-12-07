@@ -18,8 +18,7 @@ pub struct DbStorageActionFlags {
 }
 
 impl DbStorageActionFlags {
-    /// The actions offered, in the order the screens list them; none for a
-    /// selection of no releases.
+    /// The actions offered, in the order the screens list them.
     pub fn list(&self) -> Vec<ReleaseStorageAction> {
         [
             (self.upload, ReleaseStorageAction::Upload),
@@ -30,17 +29,6 @@ impl DbStorageActionFlags {
         .into_iter()
         .filter_map(|(offered, action)| offered.then_some(action))
         .collect()
-    }
-
-    /// No action: what a selection of no releases allows.
-    pub(crate) fn none() -> Self {
-        Self {
-            upload: false,
-            pin: false,
-            unpin: false,
-            move_to_this_device: false,
-            cancel_only: false,
-        }
     }
 }
 

@@ -21,10 +21,10 @@ public final class StorageManagerStore {
     /// The export and save queue, by its read's last answer: `nil` while it
     /// holds no work, and until the read answers.
     public private(set) var outputQueue: BridgeReleaseQueueRun?
-    /// Core's last answer for the selection: the id of each selected release
-    /// the list holds, wherever in the list it sits, the storage actions
-    /// every one of them allows, and whether Cancel is the only action one of
-    /// them offers.
+    /// Core's last answer for the selection: which selected releases the list
+    /// holds, wherever in the list they sit, with the storage actions every
+    /// one of them allows, and whether Cancel is the only action one of them
+    /// offers.
     private var answer: BridgeStorageSelection?
 
     @ObservationIgnored
@@ -184,7 +184,7 @@ public final class StorageManagerStore {
     /// when it holds exactly one; `nil` for none or several. Nothing showing
     /// it shows a release the list doesn't.
     public var soleRelease: String? {
-        answer?.sole?.releaseId
+        answer?.held?.sole?.releaseId
     }
 
     /// The releases the list, as core reads it now, shows from the release

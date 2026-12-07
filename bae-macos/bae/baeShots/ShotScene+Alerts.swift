@@ -351,10 +351,12 @@ extension ShotScene {
                 selections: [
                     pinned: BridgeStorageSelection(
                         asked: pinned.sorted(),
-                        selected: selected,
-                        sole: nil,
-                        selectionActions: [],
-                        cancelOnly: false
+                        held: BridgeHeldStorageSelection(
+                            releaseIds: selected,
+                            sole: nil,
+                            actions: [],
+                            cancelOnly: false
+                        )
                     )
                 ],
                 queues: boardStorageQueues(pinning: "rel-row-6")

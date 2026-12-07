@@ -251,17 +251,19 @@ async fn a_selection_with_a_release_mid_upload_offers_only_cancelling() {
             .subscribe_storage_selection(bae_views::StorageFilter::All, "", asked.clone());
         let value = live.next_inline().await.expect("the query stays open").result.unwrap();
         bae_views::storage::resolve_storage_selection(&asked, value)
+            .held
+            .expect("the list holds the release")
     };
 
     let queued = selection(test.library.manager().clone(), release.id.clone()).await;
-    assert_eq!(queued.selected.len(), 1);
-    assert!(queued.selection_actions.is_empty());
+    assert_eq!(queued.release_ids.len(), 1);
+    assert!(queued.actions.is_empty());
     assert!(queued.cancel_only, "files wait to upload: the selection offers only Cancel");
 
     manager.drain_uploads_expecting_work().await.unwrap();
     let uploaded = selection(test.library.manager().clone(), release.id.clone()).await;
     assert!(uploaded
-        .selection_actions
+        .actions
         .contains(&bae_types::release_storage::ReleaseStorageAction::MoveToThisDevice));
     assert!(!uploaded.cancel_only);
 }

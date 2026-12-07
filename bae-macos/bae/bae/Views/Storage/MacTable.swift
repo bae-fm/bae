@@ -519,8 +519,9 @@ extension MacTable.Coordinator {
 
         // Right-click acts on the selection when the clicked row is part of it,
         // otherwise on just that row (and selects it).
-        let targets = menuTargets(forClicked: clicked)
-        guard !targets.releaseIds.isEmpty else { return entries }
+        guard let targets = menuTargets(forClicked: clicked) else {
+            return entries
+        }
         let releaseIds = targets.releaseIds
 
         // A release mid-transition (uploading, pinning, or becoming local) can't
@@ -572,23 +573,26 @@ extension MacTable.Coordinator {
     }
 
     /// If the clicked release is in the selection, act on the releases core
-    /// answered for it, with the storage actions core says they all allow;
-    /// otherwise act on and select that release, with its own, from the row
-    /// the table draws at the clicked position.
+    /// answered for it, with the storage actions core says they all allow,
+    /// and on nothing when core says the list holds none of them; otherwise
+    /// act on and select that release, with its own, from the row the table
+    /// draws at the clicked position.
     private func menuTargets(
         forClicked clicked: BridgeStorageRow
-    ) -> MenuTargets {
+    ) -> MenuTargets? {
         if let answer = storageManagerStore.answered(
             for: selection.wrappedValue
         ),
             selection.wrappedValue.contains(clicked.id)
         {
-            return MenuTargets(
-                releaseIds: answer.selected,
-                actions: answer.selectionActions,
-                cancelOnly: answer.cancelOnly,
-                soleTitle: answer.sole?.albumTitle
-            )
+            return answer.held.map { held in
+                MenuTargets(
+                    releaseIds: held.releaseIds,
+                    actions: held.actions,
+                    cancelOnly: held.cancelOnly,
+                    soleTitle: held.sole?.albumTitle
+                )
+            }
         }
         select([clicked.id])
         anchorId = clicked.id

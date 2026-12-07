@@ -622,23 +622,19 @@ extension PreviewData {
             "no answer in `selections` for the releases \(ids)"
         )
         guard let row = rows.first(where: { ids.contains($0.id) }) else {
-            return BridgeStorageSelection(
-                asked: Array(ids),
-                selected: [],
-                sole: nil,
-                selectionActions: [],
-                cancelOnly: false
-            )
+            return BridgeStorageSelection(asked: Array(ids), held: nil)
         }
         return BridgeStorageSelection(
             asked: [row.id],
-            selected: [row.id],
-            sole: BridgeStorageSoleRelease(
-                releaseId: row.id,
-                albumTitle: row.album.title
-            ),
-            selectionActions: row.release.storageActions,
-            cancelOnly: row.release.transitioning
+            held: BridgeHeldStorageSelection(
+                releaseIds: [row.id],
+                sole: BridgeStorageSoleRelease(
+                    releaseId: row.id,
+                    albumTitle: row.album.title
+                ),
+                actions: row.release.storageActions,
+                cancelOnly: row.release.transitioning
+            )
         )
     }
 

@@ -72,7 +72,9 @@ pub use search::{
     LibrarySearchQuery, LibrarySearchSnapshot, LiveLibrarySearch, SEARCH_RESULT_LIMIT,
 };
 pub use storage_actions::{DbStorageActionFlags, DbStorageActions};
-pub use storage_browse::{ReleaseQueueRun, StorageSelection, StorageSoleRelease, UploadQueueRun};
+pub use storage_browse::{
+    HeldStorageSelection, ReleaseQueueRun, StorageSelection, StorageSoleRelease, UploadQueueRun,
+};
 pub use sync_activity::{DownloadQueueActivity, SyncIndicator, TransferBatch, UploadQueueActivity};
 
 pub use album::AlbumCounts;

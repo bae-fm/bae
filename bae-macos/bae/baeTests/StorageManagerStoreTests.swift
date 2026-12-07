@@ -195,7 +195,7 @@ struct StorageManagerStoreTests {
         try await Wait.until { store.answered(for: selected) != nil }
 
         #expect(
-            store.answered(for: selected)?.selectionActions
+            store.answered(for: selected)?.held?.actions
                 == commonActions(of: [rows[0], rows[1]])
         )
         #expect(
@@ -305,10 +305,7 @@ extension BridgeStorageSelection {
     /// Core's answer for a selection of no releases.
     fileprivate static let nothing = BridgeStorageSelection(
         asked: [],
-        selected: [],
-        sole: nil,
-        selectionActions: [],
-        cancelOnly: false
+        held: nil
     )
 
     /// Core's answer when the list holds every release in `rows`: core
@@ -321,10 +318,12 @@ extension BridgeStorageSelection {
     ) -> BridgeStorageSelection {
         BridgeStorageSelection(
             asked: rows.map(\.id),
-            selected: rows.map(\.id),
-            sole: sole,
-            selectionActions: actions,
-            cancelOnly: false
+            held: BridgeHeldStorageSelection(
+                releaseIds: rows.map(\.id),
+                sole: sole,
+                actions: actions,
+                cancelOnly: false
+            )
         )
     }
 }

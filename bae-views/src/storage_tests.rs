@@ -761,11 +761,13 @@ async fn a_storage_selection_answers_which_releases_the_list_holds() {
     };
 
     let both = answer(StorageFilter::All, ids(&[RELEASE_EARLY, RELEASE_LATE])).await;
-    assert_eq!(both.selected.len(), 2);
+    let both = both.held.expect("the list holds the asked releases");
+    assert_eq!(both.release_ids.len(), 2);
     assert_eq!(both.sole, None, "two held releases have no sole one");
 
     let one = answer(StorageFilter::All, ids(&[RELEASE_EARLY])).await;
-    let sole = one.sole.expect("the list holds one of the asked releases");
+    let sole =
+        one.held.and_then(|held| held.sole).expect("the list holds one of the asked releases");
     assert_eq!(sole.release_id, RELEASE_EARLY);
     let title = db
         .read_row(crate::storage::AlbumTitleOfReleaseParams { release: RELEASE_EARLY.into() })
@@ -776,14 +778,13 @@ async fn a_storage_selection_answers_which_releases_the_list_holds() {
 
     let unknown = answer(StorageFilter::All, ids(&[RELEASE_LATE, "no-such-release"])).await;
     assert_eq!(
-        unknown.sole.map(|sole| sole.release_id).as_deref(),
+        unknown.held.and_then(|held| held.sole).map(|sole| sole.release_id).as_deref(),
         Some(RELEASE_LATE),
         "the sole release leaves out an asked release the list does not show"
     );
 
     let filtered_out = answer(StorageFilter::Remote, ids(&[RELEASE_EARLY])).await;
-    assert_eq!(filtered_out.sole, None);
-    assert!(filtered_out.selected.is_empty());
+    assert_eq!(filtered_out.held, None);
 }
 
 /// A range selected with Shift and Select All take their releases from SQL:
