@@ -55,7 +55,6 @@ thiserror = { workspace = true }
 url = { workspace = true }
 uuid = { workspace = true, features = ["v4", "v5"] }
 time = { workspace = true }
-hex = { workspace = true }
 async-trait = { workspace = true }
 tokio-util = { workspace = true, features = ["io"] }
 rand = { workspace = true }
@@ -76,6 +75,8 @@ bae-identify = { workspace = true }
 lofty = { workspace = true }
 
 [dev-dependencies]
+# The uploader a cover test names, as hex.
+hex = { workspace = true }
 # The open-file limit the import open-files test lowers, and the CPU time the
 # playback CPU test reads.
 libc = { workspace = true }

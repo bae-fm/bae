@@ -24,11 +24,15 @@ async fn release_memory_keeps_the_library_readable_and_writable() {
 async fn removal_releases_custody_and_preferences() {
     let (test, _temp) = setup_test_manager().await;
     let manager = test.library.manager();
-    manager.ensure_mcp_token().await.unwrap();
+    let secrets = bae_preferences::ServerSecrets::new(
+        manager.store.clone(),
+        bae_diagnostics::Diagnostics::noop(),
+    );
+    secrets.ensure_mcp_token().await.unwrap();
     manager.set_mcp_config(bae_preferences::McpConfig::disabled_default()).await.unwrap();
     manager.app_dir.save_active_library(manager.store.store_id()).unwrap();
     manager.remove_library(&test.installation, &|_| ()).await.unwrap();
-    assert!(manager.get_mcp_token().await.is_err());
+    assert!(secrets.mcp_token().await.is_err());
     assert!(!manager.app_dir.has_registered_library(manager.store.store_id()));
     assert!(test.installation.stores().await.unwrap().is_empty());
     assert!(manager.app_dir.active_library_id().unwrap().is_none());

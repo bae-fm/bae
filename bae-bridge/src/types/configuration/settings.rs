@@ -489,6 +489,14 @@ impl From<bae_preferences::PreferencesError> for BridgeError {
     }
 }
 
+/// A server's secret that could not be read or stored, in the class core
+/// gave it.
+impl From<bae_preferences::SecretError> for BridgeError {
+    fn from(error: bae_preferences::SecretError) -> Self {
+        BridgeError::categorized(error.category(), error)
+    }
+}
+
 /// A failed read or write of bae's directory, in the class core gave it.
 impl From<bae_app_dir::AppDirError> for BridgeError {
     fn from(error: bae_app_dir::AppDirError) -> Self {

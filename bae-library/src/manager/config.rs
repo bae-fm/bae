@@ -479,28 +479,6 @@ impl LibraryManager {
         .await
     }
 
-    /// The MCP bearer token, read from the keychain on a blocking thread.
-    pub async fn get_mcp_token(&self) -> Result<Option<String>, LibraryError> {
-        self.host_secret(crate::keys::MCP_BEARER_TOKEN).await
-    }
-
-    /// The MCP bearer token, generated and stored the first time it is asked
-    /// for.
-    pub async fn ensure_mcp_token(&self) -> Result<String, LibraryError> {
-        match self.get_mcp_token().await? {
-            Some(token) => Ok(token),
-            None => {
-                let token = super::generate_mcp_token();
-                self.set_mcp_token(token.clone()).await?;
-                Ok(token)
-            }
-        }
-    }
-
-    pub async fn set_mcp_token(&self, token: String) -> Result<(), LibraryError> {
-        self.set_host_secret(crate::keys::MCP_BEARER_TOKEN, token).await
-    }
-
     /// Switch the Subsonic server on or off: what the person wants. It stays
     /// as set whether or not the server can run, which the server reports.
     pub async fn set_subsonic_enabled(
@@ -548,38 +526,6 @@ impl LibraryManager {
             Ok(())
         })
         .await
-    }
-
-    pub async fn get_subsonic_password(&self) -> Result<Option<String>, LibraryError> {
-        self.host_secret(crate::keys::SUBSONIC_PASSWORD).await
-    }
-
-    pub async fn set_subsonic_password(&self, password: String) -> Result<(), LibraryError> {
-        self.set_host_secret(crate::keys::SUBSONIC_PASSWORD, password).await
-    }
-
-    /// A host secret, read from the keychain on a blocking thread: a keychain
-    /// call can wait on the system, and on a prompt.
-    pub(super) async fn host_secret(
-        &self,
-        name: &'static str,
-    ) -> Result<Option<String>, LibraryError> {
-        let store = self.store.clone();
-        let secret = self
-            .diagnostics
-            .blocking("read a host secret", move || store.host_secret(name))
-            .await?;
-        Ok(secret?)
-    }
-
-    /// Store a host secret in the keychain on a blocking thread.
-    async fn set_host_secret(&self, name: &'static str, value: String) -> Result<(), LibraryError> {
-        let store = self.store.clone();
-        let stored = self
-            .diagnostics
-            .blocking("store a host secret", move || store.set_host_secret(name, &value))
-            .await?;
-        Ok(stored?)
     }
 }
 

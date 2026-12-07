@@ -99,35 +99,6 @@ async fn mcp_config_rejects_port_zero_and_persists_valid_config() {
     assert_eq!(manager.preferences().await.unwrap().mcp, valid);
 }
 
-#[tokio::test]
-async fn mcp_token_is_keyring_backed_and_sets_target() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    assert!(manager.get_mcp_token().await.unwrap().is_none());
-
-    let token = manager.ensure_mcp_token().await.unwrap();
-    assert_eq!(token.len(), 64);
-    assert!(token.chars().all(|ch| ch.is_ascii_hexdigit()));
-    assert_eq!(manager.ensure_mcp_token().await.unwrap(), token);
-
-    let replacement = "a".repeat(64);
-    manager.set_mcp_token(replacement.clone()).await.unwrap();
-    assert_eq!(manager.get_mcp_token().await.unwrap().as_deref(), Some(replacement.as_str()));
-}
-
-#[tokio::test]
-async fn subsonic_password_is_keyring_backed() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    assert!(manager.get_subsonic_password().await.unwrap().is_none());
-
-    manager.set_subsonic_password("s3cret".to_string()).await.unwrap();
-    assert_eq!(manager.get_subsonic_password().await.unwrap().as_deref(), Some("s3cret"));
-
-    manager.set_subsonic_password("rotated".to_string()).await.unwrap();
-    assert_eq!(manager.get_subsonic_password().await.unwrap().as_deref(), Some("rotated"));
-}
-
 /// Each Subsonic setting is stored on its own and as set, so a setting saved
 /// after another never writes the other back, and nothing is refused for
 /// what the server can't run on.

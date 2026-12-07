@@ -34,6 +34,9 @@ bae-diagnostics = { workspace = true }
 bae-util = { workspace = true }
 # The store's id, its transfer limits, and its read and write contexts.
 coven = { workspace = true }
+# The MCP server's bearer token, random bytes written as hex.
+hex = { workspace = true }
+rand = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }

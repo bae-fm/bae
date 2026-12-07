@@ -221,11 +221,9 @@ impl AppServices {
     delegate_async!(manager, preferences => preferences() -> Result<bae_preferences::Preferences, bae_store::DbError>);
     delegate_sync!(manager, library_path => library_path() -> std::path::PathBuf);
     delegate_sync!(store, store_id => store_id() -> coven::StoreId);
-    delegate_async!(manager, ensure_mcp_token => ensure_mcp_token() -> Result<String, bae_library::LibraryError>);
-    delegate_async!(manager, set_mcp_token => set_mcp_token(token: String) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(secrets, ensure_mcp_token => ensure_mcp_token() -> Result<String, bae_preferences::SecretError>);
+    delegate_async!(secrets, set_mcp_token => set_mcp_token(token: String) -> Result<(), bae_preferences::SecretError>);
     delegate_async!(manager, set_mcp_config => set_mcp_config(config: bae_preferences::McpConfig) -> Result<(), bae_preferences::PreferencesError>);
-    delegate_async!(manager, get_subsonic_password => get_subsonic_password() -> Result<Option<String>, bae_library::LibraryError>);
-    delegate_async!(manager, set_subsonic_password => set_subsonic_password(password: String) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, set_subsonic_enabled => set_subsonic_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(manager, set_subsonic_port => set_subsonic_port(port: u32) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(manager, set_subsonic_username => set_subsonic_username(username: String) -> Result<(), bae_preferences::PreferencesError>);

@@ -9,7 +9,6 @@ pub mod dev_reset;
 mod file_transfers;
 #[cfg(any(test, feature = "test-utils"))]
 pub mod followed;
-pub mod keys;
 pub mod library_name;
 mod library_standing;
 mod local_lifecycle;

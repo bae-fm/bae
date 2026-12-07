@@ -16,6 +16,8 @@ use tokio::runtime::Handle;
 
 pub struct DesktopServices {
     manager: LibraryManager,
+    /// The servers' secrets, which a password change writes.
+    secrets: bae_preferences::ServerSecrets,
     mcp_controller: McpServerController,
     subsonic_controller: SubsonicServerController,
 }
@@ -36,13 +38,13 @@ impl DesktopServices {
     /// a config change is reported to `diagnostics`.
     pub async fn start(library: OpenLibrary, runtime: Handle, diagnostics: Diagnostics) -> Self {
         let automation = Automation::new(library.clone());
-        let token_manager = library.manager().clone();
+        let token_secrets = library.secrets().clone();
         let controller = McpServerController::new(
             automation,
             Arc::new(move || {
-                let token_manager = token_manager.clone();
+                let token_secrets = token_secrets.clone();
                 Box::pin(async move {
-                    token_manager.ensure_mcp_token().await.map_err(|e| e.to_string())
+                    token_secrets.ensure_mcp_token().await.map_err(|e| e.to_string())
                 })
             }),
             diagnostics.clone(),
@@ -51,13 +53,13 @@ impl DesktopServices {
         // The Subsonic server's runtime credential is the config username plus
         // the keyring password; the provider supplies the password, and the
         // username rides on each applied `SubsonicConfig`.
-        let password_manager = library.manager().clone();
+        let password_secrets = library.secrets().clone();
         let subsonic_controller = SubsonicServerController::new(
             library.clone(),
             Arc::new(move || {
-                let password_manager = password_manager.clone();
+                let password_secrets = password_secrets.clone();
                 Box::pin(async move {
-                    password_manager.get_subsonic_password().await.map_err(|e| e.to_string())
+                    password_secrets.subsonic_password().await.map_err(|e| e.to_string())
                 })
             }),
             Arc::new(bae_subsonic::machine_addresses),
@@ -147,7 +149,12 @@ impl DesktopServices {
             |_| {},
         ));
 
-        Self { manager: library.manager().clone(), mcp_controller: controller, subsonic_controller }
+        Self {
+            manager: library.manager().clone(),
+            secrets: library.secrets().clone(),
+            mcp_controller: controller,
+            subsonic_controller,
+        }
     }
 
     pub async fn mcp_server_status(&self) -> ServerStatus {
@@ -197,8 +204,8 @@ impl DesktopServices {
     pub async fn set_subsonic_password(
         &self,
         password: &str,
-    ) -> Result<(), bae_library::LibraryError> {
-        self.manager.set_subsonic_password(password.to_string()).await?;
+    ) -> Result<(), bae_preferences::SecretError> {
+        self.secrets.set_subsonic_password(password.to_string()).await?;
         self.subsonic_controller.password_changed().await;
         Ok(())
     }

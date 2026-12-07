@@ -15,6 +15,7 @@ mod name_pattern;
 mod presentation;
 mod row;
 mod save;
+mod secrets;
 mod server;
 
 pub use catalog_availability::{
@@ -35,6 +36,7 @@ pub use save::{
     Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern, SaveFilenameValue,
     SaveFolderPattern, SaveFolderValue, SaveFormat, SavePreset,
 };
+pub use secrets::{generate_mcp_token, SecretError, ServerSecrets};
 pub use server::{
     McpConfig, SubsonicConfig, SubsonicCredential, SubsonicNetwork, MCP_DEFAULT_PORT,
     SUBSONIC_DEFAULT_PORT,

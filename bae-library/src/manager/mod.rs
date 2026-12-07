@@ -950,14 +950,6 @@ pub struct LibraryManager {
     pin_reads_hold: Arc<pin::Hold>,
 }
 
-pub fn generate_mcp_token() -> String {
-    use rand::RngCore;
-
-    let mut bytes = [0u8; 32];
-    rand::rng().fill_bytes(&mut bytes);
-    hex::encode(bytes)
-}
-
 impl std::fmt::Debug for LibraryManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("LibraryManager").field("store", &self.store).finish_non_exhaustive()

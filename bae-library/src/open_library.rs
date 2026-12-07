@@ -31,6 +31,8 @@ struct Parts {
     membership: bae_members::Membership,
     /// The library's sync status.
     sync_status: bae_sync_status::SyncStatus,
+    /// The MCP and Subsonic servers' secrets in this device's keychain.
+    secrets: bae_preferences::ServerSecrets,
     /// The library's views.
     views: bae_views::LibraryViews,
     playback: PlaybackHandle,
@@ -99,6 +101,7 @@ impl OpenLibrary {
         profiles: bae_members::Profiles,
         membership: bae_members::Membership,
         sync_status: bae_sync_status::SyncStatus,
+        secrets: bae_preferences::ServerSecrets,
         views: bae_views::LibraryViews,
         playback: PlaybackHandle,
         cast_picker: bae_playback::renderer::CastPicker,
@@ -117,6 +120,7 @@ impl OpenLibrary {
                 profiles,
                 membership,
                 sync_status,
+                secrets,
                 views,
                 playback,
                 cast_picker,
@@ -157,6 +161,10 @@ impl OpenLibrary {
 
     pub fn sync_status(&self) -> &bae_sync_status::SyncStatus {
         &self.parts.sync_status
+    }
+
+    pub fn secrets(&self) -> &bae_preferences::ServerSecrets {
+        &self.parts.secrets
     }
 
     pub fn views(&self) -> &bae_views::LibraryViews {
