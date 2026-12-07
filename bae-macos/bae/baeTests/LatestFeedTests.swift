@@ -137,9 +137,15 @@ struct LatestFeedTests {
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
             .feedTransfers(from: handle) { _ in }
+        // A first view tells the test when the stream holds the value.
+        let arrived = Shown()
+        let first = ValueFollowing<BridgeUploadTransfer> {
+            arrived.values.append(($0, $1))
+        }
+        first.follow(stream.only)
         let sending = BridgeUploadTransfer(bar: nil, throughputBps: 9)
         handle.stream.push(Data(), .uploadTotal(transfer: sending))
-        try await Wait.until { stream.only.holdsValue }
+        try await Wait.until { arrived.last == sending }
 
         let shown = Shown()
         let following = ValueFollowing<BridgeUploadTransfer> {
@@ -153,6 +159,7 @@ struct LatestFeedTests {
         try await Wait.until { shown.values.count == 2 }
         #expect(shown.last == nil)
 
+        first.stop()
         following.stop()
         for feed in feeds { feed.cancel() }
     }
