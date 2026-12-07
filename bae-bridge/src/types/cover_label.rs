@@ -77,17 +77,3 @@ pub fn bridge_cover_image_type_key(image_type: BridgeCoverImageType) -> String {
     let word = image_type.into_core().key();
     format!("core.cover.image_type.{word}")
 }
-
-/// What a release's gallery slot is called: the surface words the cover; a
-/// file is called by its original filename.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeGalleryLabel {
-    Cover,
-    File { name: String },
-}
-
-mirror_enum! {
-    BridgeGalleryLabel = bae_views::album_detail::GalleryLabel,
-    from_core: pub(crate) fn,
-    variants: { Cover, File { name } },
-}

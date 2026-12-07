@@ -100,6 +100,7 @@ extension ShotScene {
                 unplayableLine: bridgeReleasePlayabilityLine(
                     playability: playability
                 ),
+                showsTransferLines: false,
                 downloadStatus: download,
                 moveToThisDevice: move
             )

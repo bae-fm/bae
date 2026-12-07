@@ -7,16 +7,16 @@ use tracing::info;
 use crate::types::BridgeServerStatus;
 use crate::types::{
     BridgeAlbum, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeAlbumSearchResult,
-    BridgeAlbumTrackList, BridgeArtistSummary, BridgeComposerSummary, BridgeError, BridgeFile,
-    BridgeGalleryItem, BridgeGallerySource, BridgeList, BridgePagedList, BridgePreviewTarget,
-    BridgeRelease, BridgeReleaseRoleSummary, BridgeReleaseSummary, BridgeRepeatMode,
-    BridgeSaveSyncConfig, BridgeSearchResults, BridgeSortCriterion, BridgeStorageFilter,
-    BridgeStorageRow, BridgeStorageRowStatus, BridgeStoreKeyState, BridgeTrack, BridgeTrackGroup,
+    BridgeAlbumTrackList, BridgeArtistSummary, BridgeComposerSummary, BridgeError,
+    BridgeGallerySource, BridgeList, BridgePagedList, BridgePreviewTarget, BridgeRelease,
+    BridgeReleaseRoleSummary, BridgeReleaseSummary, BridgeRepeatMode, BridgeSaveSyncConfig,
+    BridgeSearchResults, BridgeSortCriterion, BridgeStorageFilter, BridgeStorageRow,
+    BridgeStorageRowStatus, BridgeStoreKeyState, BridgeTrack, BridgeTrackGroup,
     BridgeTrackRoleSummary, BridgeUploadReleasesOutcome, BridgeWorkDetail,
     BridgeWorkReleaseSummary, BridgeWorkSummary,
 };
 #[cfg(desktop)]
-use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome};
+use crate::types::{BridgeCoverSelection, BridgeDiscogsSaveOutcome, BridgeFile};
 
 #[derive(uniffi::Object)]
 pub struct AppHandle {

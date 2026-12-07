@@ -1,6 +1,6 @@
 use super::{
-    BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeGalleryLabel, BridgeLookupCatalog,
-    BridgeMediaCount, BridgeReleaseName, BridgeReleasePlayability,
+    BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeLookupCatalog, BridgeMediaCount,
+    BridgeReleaseName, BridgeReleasePlayability,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -815,16 +815,6 @@ mirror_enum! {
         ReleaseFile { file_id },
         EmbeddedPicture { picture_id },
     },
-}
-
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeGalleryItem {
-    /// Stable list/ForEach identity only: `"cover"` for the cover slot, else the
-    /// release-file id. The fetch id lives in `source`.
-    pub id: String,
-    pub label: BridgeGalleryLabel,
-    /// Which byte source to read this slot from.
-    pub source: BridgeGallerySource,
 }
 
 #[derive(Debug, Clone, uniffi::Enum)]

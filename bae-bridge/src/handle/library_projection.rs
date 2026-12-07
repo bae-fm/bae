@@ -17,6 +17,8 @@ mirror_enum! {
     },
 }
 
+// Gated on the target: only the desktop's file reads answer files.
+#[cfg(desktop)]
 impl BridgeFile {
     pub(crate) fn from_core(f: bae_views::album_detail::FileDetail) -> Self {
         let bae_views::album_detail::FileDetail {
@@ -42,16 +44,6 @@ impl BridgeFile {
                 .map(|audio| crate::types::BridgeAudioFormat::from_core(audio.format)),
         }
     }
-}
-
-mirror_struct! {
-    BridgeGalleryItem = bae_views::album_detail::GalleryItem,
-    from_core: pub(super) fn,
-    fields: {
-        id,
-        label: (crate::types::BridgeGalleryLabel),
-        source: (crate::types::BridgeGallerySource),
-    },
 }
 
 impl BridgeTrack {
