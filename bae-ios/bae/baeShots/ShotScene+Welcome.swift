@@ -300,7 +300,7 @@ extension ShotScene {
             let form = shot.codeForm(reading: BoardWelcome.s3RestoreCode)
             form.acceptCode(BoardWelcome.restoreCode)
             form.accessKey = "AKIA4EXAMPLE"
-            return shot.codeEntry(form)
+            return shot.codeEntry(form, isDrawn: { $0.windowHoldsFocus })
         },
     ]
 

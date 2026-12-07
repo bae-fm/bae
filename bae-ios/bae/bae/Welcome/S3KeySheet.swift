@@ -2,12 +2,16 @@ import BaeKit
 import SwiftUI
 
 /// The sheet that asks for the S3 key a restore needs when its code holds
-/// none, over the access key's two fields: Cancel goes back (`onCancel`),
-/// and Add, off until both fields hold something, starts the restore.
+/// none, over the access key's two fields, the keyboard up for the first one
+/// left to fill: Cancel goes back (`onCancel`), and Add, off until both
+/// fields hold something, starts the restore.
 struct S3KeySheet: View {
     @Bindable
     var form: BootstrapCodeForm
     let onCancel: () -> Void
+
+    @FocusState
+    private var focus: IosS3KeyField?
 
     /// The sheet's height, as the board draws it.
     private static var height: CGFloat { 400 }
@@ -31,6 +35,7 @@ struct S3KeySheet: View {
                             title: Text("Access key ID"),
                             titleWidth: Self.titleWidth
                         )
+                        .focused($focus, equals: .id)
                         IosTextField(
                             text: $form.secretKey,
                             placeholder: Text(verbatim: ""),
@@ -38,6 +43,7 @@ struct S3KeySheet: View {
                             titleWidth: Self.titleWidth,
                             kind: .secret
                         )
+                        .focused($focus, equals: .secret)
                     }
                 }
                 if let error = form.error {
@@ -46,5 +52,7 @@ struct S3KeySheet: View {
                 }
             }
         }
+        // The caret starts in the first field left to fill.
+        .onAppear { focus = form.accessKey.isEmpty ? .id : .secret }
     }
 }
