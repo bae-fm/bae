@@ -15,7 +15,9 @@ use bae_records::test_fixtures::{
     credit, delete_release, test_records, PERSON_A, PERSON_B, PERSON_C,
 };
 use bae_records::DbPerson;
-use bae_store::test_fixtures::query_plan::{sql_of, unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{
+    sql_of, unbound_plan_steps, unbound_plan_steps_on, PlanOf,
+};
 use bae_store::test_fixtures::temp_db;
 use bae_store::{ListWindow, WindowRead};
 use bae_util::test_channels::HANG_GUARD;
@@ -844,9 +846,10 @@ fn grouped_top(sort: GroupedSort) -> PlanOf {
 /// from the top) on `index`, the index that leads with its first sort's
 /// column, and sorts only the rows that tie on it: the plan never sorts the
 /// whole grid.
-async fn seeks_its_window_through(plan_of: PlanOf, read: &str, index: &str) {
-    let (db, _tmp) = library().await;
-    let steps = unbound_plan_steps(&db, plan_of).await;
+fn seeks_its_window_through(plan_of: PlanOf, read: &str, index: &str) {
+    let conn = rusqlite::Connection::open_in_memory().unwrap();
+    crate::TEST_SCHEMA.open_bare_library(&conn);
+    let steps = unbound_plan_steps_on(&conn, plan_of);
     let own: Vec<&str> =
         steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
     assert_eq!(
@@ -863,9 +866,9 @@ async fn seeks_its_window_through(plan_of: PlanOf, read: &str, index: &str) {
 macro_rules! seeks_its_window_through_its_index {
     ($($name:ident: $plan_of:expr, $read:literal, $index:literal;)*) => {
         $(
-            #[tokio::test]
-            async fn $name() {
-                seeks_its_window_through($plan_of, $read, $index).await;
+            #[test]
+            fn $name() {
+                seeks_its_window_through($plan_of, $read, $index);
             }
         )*
     };

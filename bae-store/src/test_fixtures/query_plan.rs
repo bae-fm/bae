@@ -100,6 +100,19 @@ pub fn sql_of<S: coven::Statement>(statement: &S) -> PlanOf {
     statement.sql()
 }
 
+/// Each step of SQLite's plan for the statement `plan_of` names on `conn`, a
+/// bare library a test opened (`Schema::open_bare_library`), with its
+/// parameters unbound, in plan order.
+pub fn unbound_plan_steps_on(conn: &rusqlite::Connection, plan_of: PlanOf) -> Vec<PlanStep> {
+    let mut explain = conn.prepare(&format!("EXPLAIN QUERY PLAN {plan_of}")).unwrap();
+    let mut rows = explain.raw_query();
+    let mut steps = Vec::new();
+    while let Some(row) = rows.next().unwrap() {
+        steps.push(plan_step(row).unwrap());
+    }
+    steps
+}
+
 /// [`plan_of`] on a bare library a test opened on `conn`
 /// (`Schema::open_bare_library`).
 pub fn plan_on<S: coven::Statement>(conn: &rusqlite::Connection, statement: &S) -> Vec<String> {
