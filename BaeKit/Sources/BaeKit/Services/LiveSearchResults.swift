@@ -64,28 +64,30 @@ where Row.ID: Sendable {
 
     /// Follow `text`: once typing pauses, its list replaces the one shown.
     public func search(_ text: String) {
-        pending?.cancel()
-        generation += 1
-        let current = generation
-        let clock = clock
-        pending = Task { [weak self] in
-            do {
-                try await clock.sleep(for: .milliseconds(200))
-            }
-            catch {
-                return
-            }
-            await self?.read(text, generation: current)
-        }
+        start(text, after: .milliseconds(200))
     }
 
     /// Show `text`'s list as soon as its query answers: the picker opened
     /// with `text`, which nobody is typing.
     public func show(_ text: String) {
+        start(text, after: .zero)
+    }
+
+    /// Read `text`'s list after `wait`, unless another text comes first.
+    private func start(_ text: String, after wait: Duration) {
         pending?.cancel()
         generation += 1
         let current = generation
+        let clock = clock
         pending = Task { [weak self] in
+            if wait > .zero {
+                do {
+                    try await clock.sleep(for: wait)
+                }
+                catch {
+                    return
+                }
+            }
             await self?.read(text, generation: current)
         }
     }
