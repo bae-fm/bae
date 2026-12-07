@@ -233,7 +233,6 @@ enum BoardPerson {
                         workId: BoardLibrary.id(work.title),
                         title: work.title,
                         composerNames: composer,
-                        linkedReleaseCount: 1,
                         representativeCover: BoardArtwork.ref("Low Tide Hours")
                     ),
                     part: work.part,

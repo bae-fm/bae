@@ -302,12 +302,11 @@ fn work_detail_rows_of(
 }
 
 // Each artist the composer list shows (`composer_listing`), with how many
-// works it is credited on and how many releases perform them, and its image's
-// version.
+// works it is credited on, and its image's version.
 coven::fragment!(
     ListedComposer,
     r#"
-    SELECT listing.person_id AS listed_id, listing.work_count, listing.linked_release_count, artist.*, image.*
+    SELECT listing.person_id AS listed_id, listing.work_count, artist.*, image.*
     FROM composer_listing AS listing
     JOIN @bae_records::records::browse_fragments::PersonRecord AS artist
       ON artist.person_id = listing.person_id
@@ -325,10 +324,21 @@ impl ListedComposer {
             image: bae_records::person_image_ref(&artist.id, version),
             artist,
             work_count: self.work_count,
-            linked_release_count: self.linked_release_count,
         })
     }
 }
+
+// Each artist the composer list shows, in name order, ties going by id, with
+// the counts of works and releases the list sorts by.
+#[cfg(test)]
+coven::read!(
+    writer ComposerSortCounts { person_id: String, work_count: i64, linked_release_count: i64 },
+    r#"
+    SELECT listing.person_id, listing.work_count, listing.linked_release_count
+    FROM composer_listing AS listing
+    ORDER BY listing.name_sort_key, listing.person_id
+"#
+);
 
 // The composer `artist`, as the composer list shows it; no row for an artist
 // the list doesn't show.
@@ -490,7 +500,6 @@ pub(crate) fn work_summary(
         work: summarized.work,
         representative_cover,
         composer_names: summarized.composer_names,
-        linked_release_count: summarized.linked_release_count,
     })
 }
 

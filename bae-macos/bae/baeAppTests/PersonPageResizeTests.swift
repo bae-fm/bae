@@ -46,7 +46,6 @@ struct PersonPageResizeTests {
                             workId: "work-\(index)",
                             title: "Work Title \(index + 1)",
                             composerNames: "Person Name",
-                            linkedReleaseCount: 1,
                             representativeCover: nil
                         ),
                         part: false,

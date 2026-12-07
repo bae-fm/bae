@@ -265,7 +265,6 @@ object BridgeFixtures {
             personId = personId,
             name = name,
             countLine = BridgeCountLabel(key = "core.library.work_count", count = 1uL),
-            linkedReleaseCount = 1L,
             image = null,
         )
 
@@ -277,7 +276,6 @@ object BridgeFixtures {
             workId = workId,
             title = title,
             composerNames = "Composer Name",
-            linkedReleaseCount = 1L,
             representativeCover = null,
         )
 

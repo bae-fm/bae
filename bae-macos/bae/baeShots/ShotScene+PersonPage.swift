@@ -552,7 +552,6 @@ extension ShotScene {
                         workId: "work-\(index)",
                         title: work.title,
                         composerNames: work.composers ?? person.name,
-                        linkedReleaseCount: 1,
                         representativeCover: cover(work.art)
                     ),
                     part: work.part,
@@ -726,7 +725,6 @@ extension ShotScene {
                 key: "core.library.work_count",
                 count: 1
             ),
-            linkedReleaseCount: 1,
             image: cover(name)
         )
     }

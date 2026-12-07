@@ -423,7 +423,6 @@ fn composer_detail_row_conversion_carries_its_heading_and_part() {
                     created_at,
                 },
                 composer_names: Some("Composer Name A".to_string()),
-                linked_release_count: 1,
                 representative_cover: None,
             },
             part: true,
@@ -454,7 +453,6 @@ fn work_detail_conversion_preserves_work_release_rows() {
             created_at,
         },
         composer_names: Some("Composer Name A".to_string()),
-        linked_release_count: 1,
         representative_cover: None,
     };
     let detail = WorkDetail {

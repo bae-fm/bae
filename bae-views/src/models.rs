@@ -68,7 +68,6 @@ pub struct DbComposerSummary {
     /// The artist's image, at the version its row read; `None` when it has none.
     pub image: Option<bae_records::ImageRef>,
     pub work_count: i64,
-    pub linked_release_count: i64,
 }
 
 /// Raw artist-summary aggregate: the artist row plus the number of distinct
@@ -124,7 +123,6 @@ pub struct DbWorkSummary {
     /// release performs the work.
     pub representative_cover: Option<bae_records::ImageRef>,
     pub composer_names: Option<String>,
-    pub linked_release_count: i64,
 }
 
 /// One row of a composer's page (`composer_detail_row`): its number, whether

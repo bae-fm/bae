@@ -410,7 +410,6 @@ impl BridgeComposerSummary {
             image,
             // Read as the count line above.
             work_count: _,
-            linked_release_count,
         } = s;
         let bae_records::DbPerson {
             id: person_id,
@@ -426,7 +425,6 @@ impl BridgeComposerSummary {
             person_id,
             name,
             count_line,
-            linked_release_count,
             image: image.map(crate::types::BridgeImageRef::from_core),
         }
     }
@@ -458,12 +456,7 @@ impl BridgeArtistSummary {
 
 impl BridgeWorkSummary {
     pub(crate) fn from_core(s: bae_views::DbWorkSummary) -> Self {
-        let bae_views::DbWorkSummary {
-            work,
-            representative_cover,
-            composer_names,
-            linked_release_count,
-        } = s;
+        let bae_views::DbWorkSummary { work, representative_cover, composer_names } = s;
         let bae_records::DbWork {
             id: work_id,
             title,
@@ -479,7 +472,6 @@ impl BridgeWorkSummary {
             work_id,
             title,
             composer_names,
-            linked_release_count,
             representative_cover: representative_cover.map(crate::types::BridgeImageRef::from_core),
         }
     }

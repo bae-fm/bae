@@ -36,7 +36,6 @@ extension LibraryModeScrollTests {
                         key: "core.library.work_count",
                         count: 1
                     ),
-                    linkedReleaseCount: 1,
                     image: nil
                 )
             }

@@ -1353,9 +1353,10 @@ that none of the works they wrote links: a release's credit is linked when a
 track of the release performs a work they wrote, a track's when the track
 performs one. An artist who produced, engineered or performed and wrote
 nothing is not on the list. A merged artist's works and credits count under
-the artist it shows as. Each row counts the artist's works, the releases a
-track of which performs one of them, and the unlinked writing credits; the
-list sorts by name, works or releases, ties going by name, then id. A
+the artist it shows as. For each artist on the list, bae stores how many works
+it wrote, how many releases have a track that performs one of them, and how
+many unlinked writing credits it has; the list sorts by name, works or
+releases, ties going by name, then id. A
 composer's row on a Mac, and a composer's search result on a Mac, show no count; the Works heading of the
 composer's page carries it. On Android and iOS a composer's row and search result show the
 work count (*1 work*).

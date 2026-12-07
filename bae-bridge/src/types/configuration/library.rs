@@ -67,7 +67,6 @@ pub struct BridgeComposerSummary {
     pub name: String,
     /// The line under its name: how many works it is credited on.
     pub count_line: BridgeCountLabel,
-    pub linked_release_count: i64,
     pub image: Option<BridgeImageRef>,
 }
 
@@ -76,7 +75,6 @@ pub struct BridgeWorkSummary {
     pub work_id: String,
     pub title: String,
     pub composer_names: Option<String>,
-    pub linked_release_count: i64,
     pub representative_cover: Option<BridgeImageRef>,
 }
 

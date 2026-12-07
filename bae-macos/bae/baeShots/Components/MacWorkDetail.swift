@@ -21,7 +21,6 @@ extension ShotScene {
                         workId: "work-suite",
                         title: "Low Tide Suite",
                         composerNames: nil,
-                        linkedReleaseCount: 1,
                         representativeCover: nil
                     ),
                     childWorks: [],

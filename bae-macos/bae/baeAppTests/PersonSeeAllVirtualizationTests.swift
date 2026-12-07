@@ -84,7 +84,6 @@ struct PersonSeeAllVirtualizationTests {
                         workId: "work-\(index)",
                         title: "Work Title \(index + 1)",
                         composerNames: "Composer Name",
-                        linkedReleaseCount: 1,
                         representativeCover: BridgeImageRef(
                             id: "cover-\(index)",
                             version: "1",

@@ -211,19 +211,14 @@ fn listed_releases() -> RecordsFixture {
         .tracks(LISTED_RELEASE_TWO, &[(LISTED_TRACK_TWO, "Track Title Two")])
 }
 
-/// The composer list by name: each composer's id and its work, linked release
-/// and unlinked credit counts.
+/// The composer list by name: each composer's id and its work and linked
+/// release counts.
 async fn listed_composers(db: &Store) -> Vec<(String, i64, i64)> {
-    let sort = [ComposerSortCriterion {
-        field: ComposerSortField::Name,
-        direction: SortDirection::Ascending,
-    }];
-    crate::LibraryViews::new(db.clone())
-        .get_composer_page(&sort, 0, 50)
+    db.read_rows(crate::composer::ComposerSortCountsParams {})
         .await
         .unwrap()
         .into_iter()
-        .map(|composer| (composer.artist.id, composer.work_count, composer.linked_release_count))
+        .map(|composer| (composer.person_id, composer.work_count, composer.linked_release_count))
         .collect()
 }
 

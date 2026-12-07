@@ -215,7 +215,6 @@ object PreviewData {
             workId = workId,
             title = title,
             composerNames = "Composer Name",
-            linkedReleaseCount = 2L,
             representativeCover = null,
         )
 

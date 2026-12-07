@@ -64,41 +64,6 @@ func makeAlbumPage(
     )
 }
 
-@Suite("SearchResults")
-struct SearchResultsTests {
-    @Test("work results carry linked release count")
-    func workResultsCarryLinkedReleaseCount() {
-        let results = SearchResults(
-            bridge: BridgeSearchResults(
-                albums: [],
-                artists: [],
-                tracks: [],
-                composers: [],
-                works: [
-                    BridgeWorkSummary(
-                        workId: "work-child-a",
-                        title: "Work Title A",
-                        composerNames: "Composer Name A",
-                        linkedReleaseCount: 1,
-                        representativeCover: nil
-                    )
-                ],
-                found: true,
-                sectionCounts: BridgeSearchSectionCounts(
-                    albums: 0,
-                    artists: 0,
-                    tracks: 0,
-                    composers: 0,
-                    works: 1
-                )
-            ),
-            query: "work"
-        )
-
-        #expect(results.works.first?.linkedReleaseCount == 1)
-    }
-}
-
 // MARK: - Release and album values
 
 @Suite("ReleaseSummary")

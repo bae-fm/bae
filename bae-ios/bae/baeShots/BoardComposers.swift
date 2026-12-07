@@ -85,7 +85,6 @@ enum BoardComposers {
             personId: BoardLibrary.id(name),
             name: name,
             countLine: BridgeCountLabel(key: "core.library.work_count", count: UInt64(works)),
-            linkedReleaseCount: Int64(works),
             image: BoardArtwork.ref(name, type: .artist)
         )
     }
@@ -95,7 +94,6 @@ enum BoardComposers {
             workId: BoardLibrary.id(title),
             title: title,
             composerNames: "Ada Lindqvist",
-            linkedReleaseCount: 2,
             representativeCover: BoardArtwork.ref(cover)
         )
     }

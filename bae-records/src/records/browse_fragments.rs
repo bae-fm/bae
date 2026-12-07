@@ -61,23 +61,18 @@ coven::fragment!(
 );
 
 // Each work as a row shows it: its own fields, its composers' names in credit
-// order, how many releases perform it, and the release whose cover it shows.
-// That release is the first of those performing it in the order of
-// [`WorkPerformances`]: the first album's primary release when it
-// performs the work, otherwise its first release in album order that does.
+// order, and the release whose cover it shows. That release is the first of
+// those performing it in the order of [`WorkPerformances`]: the first album's
+// primary release when it performs the work, otherwise its first release in
+// album order that does.
 coven::fragment!(
     WorkSummary {
-        linked_release_count: i64,
         representative_release_id: Option<String>,
     },
     r#"
     SELECT work.id AS work_id, work.title, work.disambiguation, work.work_type,
            work.musicbrainz_work_id, work.created_at,
            @crate::records::credit_fragments::WorkComposerNames(parent: work) AS composers,
-           (SELECT COUNT(DISTINCT performing.release_id)
-            FROM track_works AS linked
-            JOIN tracks AS performing ON performing.id = linked.track_id
-            WHERE linked.work_id = work.id) AS linked_release_count,
            (SELECT shown.release_id
             FROM @crate::records::browse_fragments::WorkPerformances AS shown
             WHERE shown.work_id = work.id
@@ -93,7 +88,6 @@ pub struct SummarizedWork {
     /// The composers' names joined in credit order; `None` for a work with
     /// none.
     pub composer_names: Option<String>,
-    pub linked_release_count: i64,
     /// The release whose cover the work shows; `None` when no release
     /// performs it.
     pub representative_release_id: Option<String>,
@@ -113,7 +107,6 @@ impl WorkSummary {
                 created_at,
             },
             composer_names: self.composers.into_names(),
-            linked_release_count: self.linked_release_count,
             representative_release_id: self.representative_release_id,
         })
     }

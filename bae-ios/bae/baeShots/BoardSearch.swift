@@ -33,7 +33,6 @@ enum BoardSearch {
                 workId: BoardLibrary.id("Low Tide Suite"),
                 title: "Low Tide Suite",
                 composerNames: "Ada Lindqvist",
-                linkedReleaseCount: 2,
                 representativeCover: BoardArtwork.ref("Blue Room Sessions")
             )
         ],

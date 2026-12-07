@@ -123,7 +123,6 @@ extension ShotScene {
             workId: "work-suite",
             title: "Low Tide Suite",
             composerNames: "Ada Lindqvist",
-            linkedReleaseCount: 2,
             representativeCover: cover("Blue Room Sessions")
         ),
         childWorks: ["I. Ebb", "II. Slack Water", "III. Flood"]
@@ -132,7 +131,6 @@ extension ShotScene {
                     workId: "work-\(title)",
                     title: title,
                     composerNames: "Ada Lindqvist",
-                    linkedReleaseCount: 1,
                     representativeCover: cover("Blue Room Sessions")
                 )
             },
