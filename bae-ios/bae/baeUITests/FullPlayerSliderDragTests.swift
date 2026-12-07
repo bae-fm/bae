@@ -7,35 +7,42 @@ import XCTest
 /// class launches the app and opens the player once: each drag leaves the
 /// player open, as the next test needs it.
 final class FullPlayerSliderDragTests: XCTestCase {
+    /// The class's launch: the app with its full player open, or why the
+    /// launch failed, which each test throws.
+    private enum Launch {
+        case opened(LaunchedApp, player: XCUIElement)
+        case failed(any Error)
+    }
+
     @MainActor
-    private static var launched: LaunchedApp?
-    @MainActor
-    private static var player: XCUIElement?
-    /// Why the class could not launch the app or open the player, which each
-    /// test throws.
-    @MainActor
-    private static var launchFailure: (any Error)?
+    private static var launch: Launch?
 
     override static func setUp() {
         super.setUp()
         MainActor.assumeIsolated {
             do {
                 let launched = try LaunchedApp.start(createsLibrary: true, playing: .twoTracks)
-                self.launched = launched
-                player = try launched.libraryOpened().openFullPlayer()
+                do {
+                    let player = try launched.libraryOpened().openFullPlayer()
+                    launch = .opened(launched, player: player)
+                }
+                catch {
+                    end(launched)
+                    launch = .failed(error)
+                }
             }
             catch {
-                launchFailure = error
+                launch = .failed(error)
             }
         }
     }
 
     override static func tearDown() {
         MainActor.assumeIsolated {
-            try? launched?.end()
-            launched = nil
-            player = nil
-            launchFailure = nil
+            if case .opened(let launched, _) = launch {
+                end(launched)
+            }
+            launch = nil
         }
         super.tearDown()
     }
@@ -58,10 +65,8 @@ final class FullPlayerSliderDragTests: XCTestCase {
     /// that the player stays open.
     @MainActor
     private func assertADragDownKeepsThePlayerOpen(from label: String) throws {
-        if let failure = Self.launchFailure { throw failure }
-        let launched = try XCTUnwrap(Self.launched, "the class launched the app")
+        let (launched, player) = try Self.opened()
         addTeardownBlock { [self] in try attachLog(of: launched) }
-        let player = try XCTUnwrap(Self.player, "the class opened the full player")
         let slider = player.descendants(matching: .any)[label]
         XCTAssertTrue(slider.appears(timeout: 30))
         let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -70,5 +75,30 @@ final class FullPlayerSliderDragTests: XCTestCase {
             thenDragTo: start.withOffset(CGVector(dx: 0, dy: 300))
         )
         XCTAssertTrue(player.exists)
+    }
+
+    /// Ends `launched`, and says so in the run's log when its folder stays:
+    /// no test runs then to fail on it.
+    @MainActor
+    private static func end(_ launched: LaunchedApp) {
+        do {
+            try launched.end()
+        }
+        catch {
+            print("---- the slider drags' app ended, but its folder stays: \(error) ----")
+        }
+    }
+
+    /// The app and its open full player, or the launch's failure.
+    @MainActor
+    private static func opened() throws -> (LaunchedApp, XCUIElement) {
+        switch launch {
+        case .opened(let launched, let player):
+            return (launched, player)
+        case .failed(let error):
+            throw error
+        case nil:
+            preconditionFailure("the class's setUp launched the app")
+        }
     }
 }
