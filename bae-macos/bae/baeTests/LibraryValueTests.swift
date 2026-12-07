@@ -72,7 +72,6 @@ struct ReleaseSummaryTests {
     func fromListRow() {
         let summary = ReleaseSummary(
             from: makeBridgeReleaseSummary(
-                storageState: .inStorage(pinned: true),
                 totalSize: 200,
                 cover: BridgeImageRef(
                     id: "release-1",
@@ -82,7 +81,6 @@ struct ReleaseSummaryTests {
             )
         )
 
-        #expect(summary.storageState == .inStorage(pinned: true))
         #expect(summary.totalSize == 200)
         #expect(
             summary.cover

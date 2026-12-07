@@ -16,13 +16,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
     public let media: [BridgeMediaCount]
     /// The same media as core words them: "2×CD", "Vinyl".
     public let mediaTerms: [BridgeFactTerm]
-    /// Where its files are, and whether this device keeps them offline.
-    public let storageState: BridgeReleaseStorageState
-    /// Storage transitions the user can take right now, pre-computed by core
-    /// from the release's state and whether the library syncs. The Storage
-    /// Manager row context menu renders these and never re-derives
-    /// availability.
-    public let storageActions: [BridgeReleaseStorageAction]
     public let fileCount: Int64
     public let totalSize: UInt64
     /// Reference to this release's own cover image (id + content version), or
@@ -33,10 +26,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
     /// What of the release waits in this device's upload queue; `nil` when
     /// nothing does.
     public let upload: BridgeReleaseUpload?
-    /// Whether an upload or a download that holds the release is under way:
-    /// the release then offers only cancelling, and `storageActions` is
-    /// empty.
-    public let transitioning: Bool
 
     /// The media in the current locale's words: "2×CD", "Vinyl".
     public var mediaText: String {
@@ -53,12 +42,9 @@ public struct ReleaseSummary: Identifiable, Sendable {
         id = bridge.id
         media = bridge.media
         mediaTerms = bridge.mediaTerms
-        storageState = bridge.storageState
-        storageActions = bridge.storageActions
         fileCount = bridge.fileCount
         totalSize = bridge.totalSize
         cover = bridge.cover
         upload = bridge.upload
-        transitioning = bridge.transitioning
     }
 }

@@ -309,16 +309,13 @@ extension PreviewData {
 
     // MARK: - Storage table rows
 
-    /// A release summary in a chosen storage state, built through the wire
-    /// type so `ReleaseSummary`'s real projection runs. `transitioning` seeds a
-    /// download that holds the release.
+    /// A release summary, built through the wire type so `ReleaseSummary`'s
+    /// real projection runs.
     @MainActor
     static func storageRelease(
         id: String = "rel-store-1",
         albumId: String = "album-store-1",
         media: [BridgeMediaCount] = PreviewData.media(.cd),
-        storageState: BridgeReleaseStorageState = .inStorage(pinned: false),
-        transitioning: Bool = false,
         upload: BridgeReleaseUpload? = nil,
         fileCount: Int64 = 12,
         totalSize: UInt64 = 367_000_000,
@@ -330,10 +327,10 @@ extension PreviewData {
                 albumId: albumId,
                 media: media,
                 mediaTerms: bridgeMediaTerms(media: media),
-                storageState: storageState,
+                storageState: .inStorage(pinned: false),
                 storageActions: [],
                 upload: upload,
-                transitioning: upload != nil || transitioning,
+                transitioning: upload != nil,
                 fileCount: fileCount,
                 totalSize: totalSize,
                 cover: cover

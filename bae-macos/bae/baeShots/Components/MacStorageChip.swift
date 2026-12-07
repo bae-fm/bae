@@ -168,20 +168,14 @@ extension ShotScene {
 
     private static func pinningChip() -> MacStorageChip {
         chip(
-            PreviewData.storageRelease(
-                id: chipPinningId,
-                transitioning: true
-            ),
+            PreviewData.storageRelease(id: chipPinningId),
             status: .pinning(step: .running)
         )
     }
 
     private static func movingChip(long: Bool = false) -> MacStorageChip {
         chip(
-            PreviewData.storageRelease(
-                id: chipMovingId,
-                transitioning: true
-            ),
+            PreviewData.storageRelease(id: chipMovingId),
             status: .movingToThisDevice(step: .running),
             long: long
         )
