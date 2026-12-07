@@ -138,4 +138,24 @@ struct ArtistSearchResultsTests {
         #expect(search.list == nil, "the first text's list is gone")
         search.close()
     }
+
+    @MainActor
+    @Test(
+        "a text the picker opens with shows its list without waiting for a pause"
+    )
+    func openingTextShowsAtOnce() async throws {
+        let clock = ManualClock()
+        let search = ArtistSearchResults(
+            open: { _ in
+                .fixed([artist("artist-1")], answers: UnansweredCount())
+            },
+            clock: clock
+        )
+
+        search.show("Artist")
+        try await Wait.until { search.list != nil }
+
+        #expect(search.list?.row(at: 0)?.id == "artist-1")
+        search.close()
+    }
 }

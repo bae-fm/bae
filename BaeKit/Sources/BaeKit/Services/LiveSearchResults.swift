@@ -79,6 +79,17 @@ where Row.ID: Sendable {
         }
     }
 
+    /// Show `text`'s list as soon as its query answers: the picker opened
+    /// with `text`, which nobody is typing.
+    public func show(_ text: String) {
+        pending?.cancel()
+        generation += 1
+        let current = generation
+        pending = Task { [weak self] in
+            await self?.read(text, generation: current)
+        }
+    }
+
     private func read(_ text: String, generation current: Int) async {
         let next = PaginatedList<Row>(
             queries: opener(text),
