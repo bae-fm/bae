@@ -243,7 +243,11 @@ struct AppDelegateTests {
             )
         )
 
-        #expect(!menu.performKeyEquivalent(with: press))
+        // AppKit counts the press as handled whether or not the item was
+        // enabled, so the test reads the item and the window instead.
+        _ = menu.performKeyEquivalent(with: press)
+
+        #expect(!settings.isEnabled)
         #expect(delegate.settingsWindow == nil)
     }
 }
