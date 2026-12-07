@@ -87,10 +87,19 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
                 + Text(Image(systemName: "chevron.down"))
                 .font(ThemeIcon.badge.font)
                 .foregroundStyle(Theme.textSecondary)
+                .baselineOffset(chevronLift)
         }
         .fixedSize()
         .accessibilityLabel(Text(criterion.field.displayName))
         .help("Change sort field")
+    }
+
+    /// Raises the chevron from the middle of its own font's capitals to the
+    /// middle of the field name's, where the board centers it.
+    private var chevronLift: CGFloat {
+        let name = ThemeText.strong.nsFont.capHeight
+        let chevron = NSFont.systemFont(ofSize: ThemeIcon.badge.size).capHeight
+        return (name - chevron) / 2
     }
 
     private var directionAction: String {
