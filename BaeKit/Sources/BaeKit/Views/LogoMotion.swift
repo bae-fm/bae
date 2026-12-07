@@ -218,7 +218,7 @@ public enum LogoMotion {
             didSet { if delay != oldValue { setNeedsLayout() } }
         }
 
-        init(content: some View, rise: CGFloat, delay: Double) {
+        public init(content: some View, rise: CGFloat, delay: Double) {
             hosting = UIHostingController(rootView: AnyView(content))
             self.rise = rise
             self.delay = delay

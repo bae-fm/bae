@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Runs the iOS app's UI tests (baeUITests) on an iOS simulator: with no names,
-# every test; with names, only the named Swift test types (`Type` or
-# `Type/test`). The UI tests launch the app as it ships. Fails when a name ran
-# no tests: xcodebuild passes a filter that matches nothing, such as a file
-# name.
+# Runs the iOS app's tests on an iOS simulator: with no names, every test of
+# the UI tests (baeUITests), which launch the app as it ships, and of BaeKit's
+# view tests (baeKitTests), which launch no app; with names, only the named
+# Swift test types (`Type` or `Type/test`) of one bundle, baeUITests unless
+# `--bundle` names another. Fails when a name ran no tests: xcodebuild passes a
+# filter that matches nothing, such as a file name.
 #
 # `--build-only` compiles the app and its tests for the generic simulator
 # destination and runs nothing: `.app-build`'s `ios-tests` step.
@@ -26,7 +27,7 @@
 # declared under bae-ios/bae/baeShots through `--run-only` (`.app-build`'s
 # `test ios:shots` line). The `bae` scheme never builds either.
 #
-# Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeUITests|baeShots] [<Type>[/<test>] ...]
+# Usage: bae-ios/test.sh [--build-only | --run-only] [--bundle baeUITests|baeKitTests|baeShots] [<Type>[/<test>] ...]
 set -euo pipefail
 
 ACTION=test
@@ -42,15 +43,16 @@ BUNDLE_NAME=baeUITests
 if [[ "${1:-}" == "--bundle" ]]; then
     case "${2:-}" in
     baeUITests) ;;
+    baeKitTests) BUNDLE_NAME=baeKitTests ;;
     baeShots) BUNDLE_NAME=baeShots ;;
     *)
-        echo "--bundle takes baeUITests or baeShots" >&2
+        echo "--bundle takes baeUITests, baeKitTests or baeShots" >&2
         exit 2
         ;;
     esac
     shift 2
 fi
-# Each bundle is its own scheme's test bundle.
+# The `bae` scheme tests baeUITests and baeKitTests, and `baeShots` the shots'.
 SCHEME=bae
 [[ "$BUNDLE_NAME" == baeShots ]] && SCHEME=baeShots
 

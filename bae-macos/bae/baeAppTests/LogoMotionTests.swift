@@ -121,6 +121,24 @@ struct LogoMotionTests {
         }
     }
 
+    @Test(
+        "A piece floats again when it comes back to a window",
+        arguments: Piece.allCases
+    )
+    func floatsAgainInAWindow(_ piece: Piece) async throws {
+        try await withPieces { pieces in
+            let layer = try Self.layer(of: piece, in: pieces)
+            let view = pieces[piece == .sheep ? 0 : 1]
+            let parent = try #require(view.superview)
+            view.removeFromSuperview()
+            #expect(layer.animation(forKey: LogoMotion.riseKey) == nil)
+            #expect(layer.animation(forKey: LogoMotion.tiltKey) == nil)
+            parent.addSubview(view)
+            _ = try Self.animation(LogoMotion.riseKey, on: layer)
+            _ = try Self.animation(LogoMotion.tiltKey, on: layer)
+        }
+    }
+
     @Test("With Reduce Motion the logo holds still")
     func reduceMotionHoldsStill() async throws {
         try await withPieces(reduceMotion: true) { pieces in

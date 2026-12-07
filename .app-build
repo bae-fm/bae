@@ -76,6 +76,7 @@ needs mac:app-closing macos-app-tests
 needs mac:app-short macos-app-tests
 needs mac:app-library-change macos-app-tests
 needs ios ios-tests
+needs ios:kit ios-tests
 needs ios:shots ios-shots-tests
 needs android android-bridge android
 # The folders where builds looks for a test class to find its lane.
@@ -99,6 +100,7 @@ sources mac:app-library-change bae-macos/bae/baeAppLibraryChangeTests
 # The UI tests are in baeUITests, which the `test mac` line does not run either.
 sources mac:ui bae-macos/bae/baeUITests
 sources ios bae-ios
+sources ios:kit bae-ios/bae/baeKitTests
 # The shots' UI test is in its own scheme, baeShots, which the `test ios`
 # line does not run.
 sources ios:shots bae-ios/bae/baeShots
@@ -208,6 +210,7 @@ opens-windows mac:app mac:app-playing mac:app-closing mac:app-library-change mac
 # component's (design/system/components/IosScreen). CI's runner has it too.
 simulator ios com.apple.CoreSimulator.SimDeviceType.iPhone-17
 test ios ./bae-ios/test.sh --run-only {class}
+test ios:kit ./bae-ios/test.sh --run-only --bundle baeKitTests {class}
 test ios:shots ./bae-ios/test.sh --run-only --bundle baeShots {class}
 test android ./bae-android/test-class.sh {class}
 # An iPhone UI test launches the app (3 to 13 s, which includes the idle wait
@@ -216,6 +219,9 @@ test android ./bae-android/test-class.sh {class}
 # element shows before they waited for it. A step is the launch or one tap's
 # idle wait, up to 7 s.
 test-time ios 45s 15s
+# A view test of BaeKit launches no app: it puts a view in a window and reads
+# its layers, with no wait.
+test-time ios:kit 5s 3s
 
 # The cores each kind of job books (builds help, CORES): 1, 2 or 4. A step that
 # compiles books 4, a test run 2, and shots 1 for each device, except iOS shots, 2 for each
@@ -250,6 +256,7 @@ cores test mac:app-short 2
 cores test mac:app-library-change 2
 cores test mac:ui 2
 cores test ios 2
+cores test ios:kit 2
 cores test ios:shots 2
 cores test android 2
 cores shots mac 1
