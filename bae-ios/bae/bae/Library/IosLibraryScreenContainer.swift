@@ -51,9 +51,9 @@ struct IosLibraryScreenContainer: View {
     }
 }
 
-/// The library screen's More menu: the view's sort fields under Sort by,
-/// Descending, Group by artist on Albums, Shuffle library, Libraries and
-/// Settings.
+/// The library screen's More menu: the view's sort fields, Descending and
+/// Group by artist on Albums in one group, then Shuffle library, Libraries
+/// and Settings.
 private struct LibraryMoreMenu: View {
     @Bindable
     var browse: LibraryBrowse
@@ -64,9 +64,7 @@ private struct LibraryMoreMenu: View {
     private var open
 
     var body: some View {
-        Section("Sort by") {
-            sortFields
-        }
+        sortFields
         switch browse.view {
         case .albums:
             Toggle("Descending", isOn: $browse.albumSort.direction.isDescending)
@@ -90,37 +88,39 @@ private struct LibraryMoreMenu: View {
         }
     }
 
+    /// A toggle for each field rather than an inline picker, which the menu
+    /// draws as a group of its own, with a divider before Descending.
     @ViewBuilder
     private var sortFields: some View {
         switch browse.view {
         case .albums:
-            Picker(selection: $browse.albumSort.field) {
-                Text("Title").tag(BridgeSortField.title)
-                Text("Artist").tag(BridgeSortField.artist)
-                Text("Year").tag(BridgeSortField.year)
-                Text("Date added").tag(BridgeSortField.dateAdded)
-            } label: {
-                EmptyView()
-            }
-            .pickerStyle(.inline)
+            sortField("Title", .title, in: $browse.albumSort.field)
+            sortField("Artist", .artist, in: $browse.albumSort.field)
+            sortField("Year", .year, in: $browse.albumSort.field)
+            sortField("Date added", .dateAdded, in: $browse.albumSort.field)
         case .artists:
-            Picker(selection: $browse.artistSort.field) {
-                Text("Name").tag(BridgeArtistSortField.name)
-                Text("Albums").tag(BridgeArtistSortField.albumCount)
-            } label: {
-                EmptyView()
-            }
-            .pickerStyle(.inline)
+            sortField("Name", .name, in: $browse.artistSort.field)
+            sortField("Albums", .albumCount, in: $browse.artistSort.field)
         case .composers:
-            Picker(selection: $browse.composerSort.field) {
-                Text("Name").tag(BridgeComposerSortField.name)
-                Text("Works").tag(BridgeComposerSortField.workCount)
-                Text("Releases").tag(BridgeComposerSortField.linkedReleaseCount)
-            } label: {
-                EmptyView()
-            }
-            .pickerStyle(.inline)
+            sortField("Name", .name, in: $browse.composerSort.field)
+            sortField("Works", .workCount, in: $browse.composerSort.field)
+            sortField("Releases", .linkedReleaseCount, in: $browse.composerSort.field)
         }
+    }
+
+    /// `field`'s row, checked while `selection` holds it. A tap picks it.
+    private func sortField<Field: Equatable>(
+        _ title: LocalizedStringKey,
+        _ field: Field,
+        in selection: Binding<Field>
+    ) -> some View {
+        Toggle(
+            title,
+            isOn: Binding(
+                get: { selection.wrappedValue == field },
+                set: { _ in selection.wrappedValue = field }
+            )
+        )
     }
 }
 
