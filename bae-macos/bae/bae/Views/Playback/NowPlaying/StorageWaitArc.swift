@@ -3,12 +3,15 @@ import BaeKit
 import SwiftUI
 
 /// An arc turning around the play/pause control while `waits` is true: the
-/// now-playing value's `waitsOnStorage` flag.
+/// now-playing value's `waitsOnStorage` flag. The arc stands still at its
+/// first angle while the environment's `clockNow` stops time, as in a shot.
 struct StorageWaitArc: NSViewRepresentable {
     @Environment(\.accentChoice)
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
 
     /// Whether the loading track's load waits on storage.
     let waits: Bool
@@ -27,12 +30,13 @@ struct StorageWaitArc: NSViewRepresentable {
 
     private func apply(to view: StorageWaitArcNSView) {
         view.color = NSColor(accent.color(in: colorScheme))
-        view.show(waits)
+        view.show(waits, turning: clockNow == nil)
     }
 }
 
-/// The arc itself: a quarter of a circle inside the view's bounds, turning
-/// once a second while shown, hidden while the load waits on nothing.
+/// The arc itself: a quarter of a circle inside the view's bounds, from the
+/// right to the top when it stands still, turning once a second while shown
+/// and turning, hidden while the load waits on nothing.
 final class StorageWaitArcNSView: NSView {
     private static let strokeWidth: CGFloat = 2.5
     private static let turnKey = "turn"
@@ -81,18 +85,23 @@ final class StorageWaitArcNSView: NSView {
         )
     }
 
-    func show(_ waits: Bool) {
+    /// Whether the arc turns now.
+    var isTurning: Bool { arc.animation(forKey: Self.turnKey) != nil }
+
+    /// Shows the arc while `waits`, turning it when `turning`.
+    func show(_ waits: Bool, turning: Bool) {
         isHidden = !waits
-        if waits, arc.animation(forKey: Self.turnKey) == nil {
+        guard waits, turning else {
+            arc.removeAnimation(forKey: Self.turnKey)
+            return
+        }
+        if !isTurning {
             let turn = CABasicAnimation(keyPath: "transform.rotation.z")
             turn.fromValue = 0
             turn.toValue = -2 * Double.pi
             turn.duration = 1
             turn.repeatCount = .infinity
             arc.add(turn, forKey: Self.turnKey)
-        }
-        else if !waits {
-            arc.removeAnimation(forKey: Self.turnKey)
         }
     }
 }

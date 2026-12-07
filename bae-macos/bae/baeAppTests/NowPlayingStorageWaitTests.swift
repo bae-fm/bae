@@ -7,7 +7,7 @@ import Testing
 
 /// The seek bar stays in the now-playing bar while a track loads, drawing
 /// the parts of the track whose bytes are here, and an arc turns around Play
-/// while the load waits on storage.
+/// while the load waits on storage, standing still in a shot.
 @MainActor
 @Suite("Now-playing storage wait")
 struct NowPlayingStorageWaitTests {
@@ -26,11 +26,31 @@ struct NowPlayingStorageWaitTests {
                 descendants.compactMap { $0 as? StorageWaitArcNSView }.first
             )
             #expect(!arc.isHidden)
+            #expect(arc.isTurning)
             #expect(arc.accessibilityLabel() == "Downloading the track…")
             let slider = try #require(
                 descendants.compactMap { $0 as? SeekSlider }.first
             )
             #expect(slider.bar.spans == held)
+        }
+    }
+
+    @Test("a shot's fixed clock holds the arc still")
+    func fixedClockHoldsTheArc() async throws {
+        let size = NSSize(width: 1_100, height: 120)
+        try await AppHostedView.open(
+            bar(held: [])
+                .environment(\.clockNow, ShotClock.now)
+                .frame(width: size.width, height: size.height),
+            size: size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let arc = try #require(
+                SnapshotTestSupport.descendants(of: host)
+                    .compactMap { $0 as? StorageWaitArcNSView }.first
+            )
+            #expect(!arc.isHidden)
+            #expect(!arc.isTurning)
         }
     }
 
