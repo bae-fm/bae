@@ -44,7 +44,7 @@ internal enum class PlayPauseSize(
  * [waitsOnStorage] is true, an arc turns around it.
  */
 @Composable
-fun AndroidPlayPause(
+internal fun AndroidPlayPause(
     isPlaying: Boolean,
     size: PlayPauseSize,
     waitsOnStorage: Boolean,
