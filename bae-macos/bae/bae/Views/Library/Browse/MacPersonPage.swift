@@ -92,7 +92,7 @@ struct MacPersonPage: View {
                         pinnedViews: [.sectionHeaders]
                     ) {
                         header(head)
-                            .padding(.bottom, ThemeSpace.section)
+                            .padding(.bottom, ThemeSpace.edge)
                         bio
                         ForEach(
                             Array((reader.sections ?? []).enumerated()),
@@ -140,7 +140,6 @@ struct MacPersonPage: View {
                     .accessibilityElement(children: .contain)
                     .accessibilitySortPriority(1)
                 }
-                .padding(.trailing, ThemeSpace.edge)
                 .accessibilityElement(children: .contain)
                 .collapsesLibraryHeading()
             }
@@ -148,7 +147,7 @@ struct MacPersonPage: View {
     }
 
     private func header(_ head: BridgePersonHead) -> some View {
-        HStack(spacing: ThemeSpace.edge) {
+        HStack(spacing: ThemeSpace.section) {
             Artwork(
                 imageRef: head.picture,
                 pointSize: Self.pictureSize,
@@ -156,10 +155,11 @@ struct MacPersonPage: View {
             )
             .frame(width: Self.pictureSize, height: Self.pictureSize)
             .clipShape(Circle())
-            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            VStack(alignment: .leading, spacing: ThemeSpace.line) {
                 Text(head.name)
                     .themeText(.title)
                     .lineLimit(2)
+                    .padding(.bottom, ThemeSpace.inline)
                 if let names = head.alsoCreditedAs {
                     Text(
                         "Also credited as \(ListFormatter.localizedString(byJoining: names.map(\.name)))"
