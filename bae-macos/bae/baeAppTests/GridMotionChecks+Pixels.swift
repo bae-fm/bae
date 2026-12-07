@@ -551,6 +551,7 @@ extension GridMotionChecks {
             )
             let ends = Double(run.upperBound)
             if ends > bottom + 2 {
+                change.attach(sight.frame, named: "panel below its slot")
                 return
                     "\(sight.at): the panel is drawn to \(run.upperBound), below its slot's bottom at \(Int(bottom))"
             }
@@ -567,6 +568,7 @@ extension GridMotionChecks {
                 })
                 .max(), ends > row + 2
             {
+                change.attach(sight.frame, named: "panel over the row below")
                 return
                     "\(sight.at): the panel is drawn to \(run.upperBound), over the first row of cards below it, which starts at \(Int(row))"
             }

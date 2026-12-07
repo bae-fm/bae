@@ -80,7 +80,8 @@ struct RecordedChange {
 
     /// What one picture shows of the detail's panel.
     struct PanelSight {
-        /// The picture's time since the first, for a message.
+        /// The picture, and its time since the first, for a message.
+        let frame: MotionRecording.Frame
         let at: String
         /// The last pass before the picture, and its detail's slot.
         let pass: MotionRecording.Pass
@@ -116,12 +117,53 @@ struct RecordedChange {
                 }
             }
             return PanelSight(
+                frame: frame,
                 at: "t=\(Int((frame.time - first) * 1000))ms",
                 pass: pass,
                 slot: slot,
                 run: run
             )
         }
+    }
+
+    /// Attaches the picture `frame`, named for `problem`, and beside it the
+    /// change's record from 150 ms before the picture to 50 ms after: each
+    /// pass's time, its detail slots' frames and opacities, and the times of
+    /// the pictures, so a failure on another host shows which pass the
+    /// picture draws.
+    func attach(_ frame: MotionRecording.Frame, named problem: String) {
+        frame.attach(named: problem)
+        let span = (frame.time - 0.15)...(frame.time + 0.05)
+        func rect(_ frame: CGRect) -> String {
+            "x \(Int(frame.minX)) y \(Int(frame.minY)) to \(Int(frame.maxX)), \(Int(frame.maxY))"
+        }
+        let passLines = ([before].compactMap { $0 } + passes)
+            .filter { span.contains($0.time) }
+            .map { pass in
+                let details = pass.slots.filter { $0.key.hasPrefix("detail") }
+                    .sorted { $0.key < $1.key }
+                    .map { key, slot in
+                        "\(key) \(rect(slot)) opacity \(String(format: "%.2f", pass.opacities[key] ?? 1))"
+                    }
+                return (
+                    pass.time,
+                    "pass \(String(format: "%.4f", pass.time)): \(details.isEmpty ? "no detail" : details.joined(separator: "; "))"
+                )
+            }
+        let pictureLines = frames.filter { span.contains($0.time) }
+            .map { picture in
+                (
+                    picture.time,
+                    "picture \(String(format: "%.4f", picture.time))\(picture.time == frame.time ? " (this one)" : "")"
+                )
+            }
+        let text = (passLines + pictureLines).sorted { $0.0 < $1.0 }
+            .map(\.1).joined(separator: "\n")
+        Attachment.record(
+            Data(text.utf8),
+            named:
+                "\(problem) t=\(String(format: "%.3f", frame.time)) passes.txt"
+        )
     }
 }
 
