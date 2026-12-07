@@ -9,18 +9,6 @@
         /// the seeded `releaseDetails` agree on release ids. Ordered a-01..a-23,
         /// matching `albumDetailList`.
         static let albums: [BridgeAlbum] = albumDetailList.map(\.album)
-
-        /// The URL a fixture's catalog page address names. Core hands the app
-        /// parsed addresses, and each fixture address is a literal that
-        /// parses.
-        static func web(_ address: String) -> URL {
-            guard let url = URL(string: address) else {
-                preconditionFailure(
-                    "the fixture address \(address) does not parse"
-                )
-            }
-            return url
-        }
     }
 
     extension BridgeDurationClock {

@@ -123,7 +123,6 @@
 
         /// The fixture's tracks, and the sides or discs they are grouped by.
         private static func makeTrackLayout(
-            album: AlbumFixture,
             fixture: ReleaseFixture,
         ) -> (tracks: [BridgeTrack], groups: [BridgeTrackGroup]) {
             switch fixture.tracks {
@@ -157,10 +156,7 @@
             id: String,
             fixture: ReleaseFixture,
         ) -> (release: BridgeRelease, groups: [BridgeTrackGroup]) {
-            let (tracks, groups) = makeTrackLayout(
-                album: album,
-                fixture: fixture
-            )
+            let (tracks, groups) = makeTrackLayout(fixture: fixture)
             let year = fixture.year ?? album.year
             let facts = BridgePressingFacts(
                 area: fixture.identifiers?.area,
@@ -697,29 +693,5 @@
                 media: [BridgeMediaCount(medium: .cd, count: 1)]
             ),
         ]
-    }
-
-    extension PreviewData {
-        /// A release every catalog describes: what a MusicBrainz release with
-        /// a full set of url-rels seeds.
-        static var releaseRecordsEveryCatalog: [BridgeReleaseRecord] {
-            bridgeCatalogs()
-                .map { catalog in
-                    record(
-                        catalog,
-                        "key-1"
-                    )
-                }
-        }
-
-        static func record(
-            _ catalog: BridgeCatalog,
-            _ key: String
-        ) -> BridgeReleaseRecord {
-            BridgeReleaseRecord(
-                catalog: catalog,
-                url: PreviewData.web("https://example.test/\(key)")
-            )
-        }
     }
 #endif
