@@ -8,6 +8,9 @@ import SwiftUI
 struct CatalogApplyStepLine: View {
     /// Where the line reads the apply's step; `nil` while no apply runs.
     let apply: (any CatalogApplySource)?
+    /// The space above and below the line while it shows a step; a line with
+    /// no step takes none.
+    var space = EdgeInsets()
 
     var body: some View {
         SubscriptionReader(
@@ -15,19 +18,23 @@ struct CatalogApplyStepLine: View {
             subscribe: { apply?.stepValues() },
             // The reader draws nil before the first value, and the
             // subscription's own nil says no apply waits on a read.
-            content: { step in Self.line(step ?? nil) }
+            content: { step in Self.line(step ?? nil, space: space) }
         )
     }
 
     /// The line for `step`: its title over the bar, or nothing, with no
     /// height, while there is no step.
-    private static func line(_ step: BridgeCatalogApplyStep?) -> some View {
+    private static func line(
+        _ step: BridgeCatalogApplyStep?,
+        space: EdgeInsets
+    ) -> some View {
         MacProgress(
             title: step?.title ?? "",
             bar: ProgressTrackBar(progress: step?.fraction)
         )
         .frame(height: step == nil ? 0 : nil, alignment: .top)
         .clipped()
+        .padding(step == nil ? EdgeInsets() : space)
         .opacity(step == nil ? 0 : 1)
         .accessibilityHidden(step == nil)
     }

@@ -7,6 +7,12 @@ import SwiftUI
 struct MacPressingRow: View {
     /// The inset from the row's box to its text.
     static let horizontalPadding = ThemeSpace.related
+    /// How far a line under the cells starts into their row's bottom padding:
+    /// the padding itself and a line space of the cells, as the board draws
+    /// it.
+    private static let stepLift = -(ThemeSpace.compact + ThemeSpace.line)
+    /// The space under that line: its own and the row's bottom padding.
+    private static let stepDrop = ThemeSpace.related + ThemeSpace.compact
 
     let pressing: Pressing
     let isImporting: Bool
@@ -36,8 +42,16 @@ struct MacPressingRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             resultButton
-            CatalogApplyStepLine(apply: followedApply)
-                .padding(.horizontal, Self.horizontalPadding)
+            CatalogApplyStepLine(
+                apply: followedApply,
+                space: EdgeInsets(
+                    top: Self.stepLift,
+                    leading: 0,
+                    bottom: Self.stepDrop,
+                    trailing: 0
+                )
+            )
+            .padding(.horizontal, Self.horizontalPadding)
             unattendedLine
             failureLine
         }
@@ -91,9 +105,7 @@ struct MacPressingRow: View {
     }
 
     /// The run's own pick being read in full on this row, kept in the
-    /// layout with no height while there is none. The words start a line
-    /// space into the cells' row, over the button's bottom padding, and keep
-    /// that padding under them, as the board draws them.
+    /// layout with no height while there is none.
     private var unattendedLine: some View {
         Text(
             "Reading the release in full…",
@@ -103,14 +115,10 @@ struct MacPressingRow: View {
         .themeText(.body)
         .foregroundStyle(Theme.textSecondary)
         .padding(.horizontal, Self.horizontalPadding)
-        .padding(.bottom, ThemeSpace.related + ThemeSpace.compact)
+        .padding(.bottom, Self.stepDrop)
         .frame(height: isReadingUnattended ? nil : 0, alignment: .top)
         .clipped()
-        .padding(
-            .top,
-            isReadingUnattended
-                ? -(ThemeSpace.compact + ThemeSpace.line) : 0
-        )
+        .padding(.top, isReadingUnattended ? Self.stepLift : 0)
         .opacity(isReadingUnattended ? 1 : 0)
         .accessibilityHidden(!isReadingUnattended)
     }
