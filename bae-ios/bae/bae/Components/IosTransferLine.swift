@@ -59,7 +59,6 @@ struct IosTransferLine: View {
                     .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
                 }
             }
-            .themeText(.body)
             IosFollowingBar(source: bar, thickness: Self.thickness, name: label) { $0 }
                 .frame(height: Self.thickness)
                 .padding(.top, ThemeSpace.compact)
@@ -90,6 +89,8 @@ struct IosTransferLine: View {
                 IosChevron()
             }
         }
+        // The style pads each line to its line height, inside the row's.
+        .themeText(.body)
         .frame(minHeight: pause == nil ? ThemeSize.lead : ThemeSize.hitTarget)
     }
 
