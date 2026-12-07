@@ -38,6 +38,7 @@ coven::read!(
     JOIN @bae_records::records::fragments::DetailedAlbum AS detailed
       ON detailed.detailed_album_id = viewed.album_id
     JOIN @bae_records::records::work_fragments::ReleaseSections(
+        release: :release,
         pages: (SELECT page.person_id, page.page, page.picture
                 FROM @crate::release_details::PersonPages AS page)) AS sections
       ON sections.sections_release_id = viewed.detail_release_id

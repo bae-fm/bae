@@ -35,18 +35,18 @@ coven::fragment!(
 // them, and none when they are every track: a work performed only through its
 // parts has none. Its composers are [`WorkComposerPeople`].
 coven::fragment!(
-    ReleaseWorks on releases with pages(person_id TEXT, page TEXT, picture TEXT) { work_rows: String },
+    ReleaseWorks(release: String) with pages(person_id TEXT, page TEXT, picture TEXT)
+    { work_rows: String },
     r#"
-    WITH RECURSIVE shown AS (SELECT @parent.id AS id),
-    own_mediums AS (
+    WITH RECURSIVE own_mediums AS (
         SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
         FROM release_mediums AS medium
-        WHERE medium.release_id = (SELECT id FROM shown)),
+        WHERE medium.release_id = :release),
     own_places AS (
         SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
                held.stated_length_ms, held.position
         FROM tracks AS held
-        WHERE held.release_id = (SELECT id FROM shown)),
+        WHERE held.release_id = :release),
     placed AS (
         SELECT place.track_id AS id, place.position, place.number, place.side_kind,
                place.side_ordinal
@@ -57,7 +57,7 @@ coven::fragment!(
         SELECT performed.work_id, track.id AS track_id, track.position AS track_position
         FROM tracks AS track
         JOIN track_works AS performed ON performed.track_id = track.id
-        WHERE track.release_id = (SELECT id FROM shown)),
+        WHERE track.release_id = :release),
     listed(work_id) AS (
         SELECT work_id FROM performed
         UNION
@@ -92,18 +92,16 @@ coven::fragment!(
                'work_id', work.id, 'title', work.title, 'depth', tree.depth,
                'composers', json(@crate::records::work_fragments::WorkComposerPeople(
                    parent: work, pages: (SELECT * FROM pages))),
-               'tracks', json(CASE
-                   WHEN (SELECT COUNT(DISTINCT own.track_id) FROM performed AS own
-                         WHERE own.work_id = work.id) = (SELECT COUNT(*) FROM placed)
-                   THEN '[]'
-                   ELSE (SELECT covering.places
-                         FROM @crate::records::place_fragments::CoveredPlaces(
-                             placed: (SELECT * FROM placed),
-                             covered: (SELECT own.track_id FROM performed AS own
-                                       WHERE own.work_id = work.id)) AS covering)
-               END)) ORDER BY tree.sort_path), '[]') AS work_rows
+               'tracks', json(CASE WHEN covering.covers_all THEN '[]'
+                                   ELSE COALESCE(covering.places, '[]') END))
+               ORDER BY tree.sort_path), '[]') AS work_rows
     FROM tree
     JOIN works AS work ON work.id = tree.work_id
+    LEFT JOIN @crate::records::place_fragments::CoveredPlaces(
+        placed: (SELECT * FROM placed),
+        covered: (SELECT performed.work_id, performed.track_id, performed.track_position
+                  FROM performed)) AS covering
+      ON covering.grouping = work.id
 "#
 );
 
@@ -128,18 +126,19 @@ coven::fragment!(
 // and its work rows ([`ReleaseWorks`]), each artist with the page `pages`
 // gives it.
 coven::fragment!(
-    ReleaseSections with pages(person_id TEXT, page TEXT, picture TEXT) {
+    ReleaseSections(release: String) with pages(person_id TEXT, page TEXT, picture TEXT) {
         sections_release_id: String,
         credit_rows: String,
         work_rows: String,
     },
     r#"
-    SELECT rel.id AS sections_release_id,
-           @crate::records::credit_fragments::ReleaseCredits(
-               parent: rel, pages: (SELECT * FROM pages)) AS credit_rows,
-           @crate::records::work_fragments::ReleaseWorks(
-               parent: rel, pages: (SELECT * FROM pages)) AS work_rows
+    SELECT rel.id AS sections_release_id, credited.credit_rows, worked.work_rows
     FROM releases AS rel
+    JOIN @crate::records::credit_fragments::ReleaseCredits(
+        release: :release, pages: (SELECT * FROM pages)) AS credited ON 1
+    JOIN @crate::records::work_fragments::ReleaseWorks(
+        release: :release, pages: (SELECT * FROM pages)) AS worked ON 1
+    WHERE rel.id = :release
 "#
 );
 
@@ -206,8 +205,8 @@ impl ReleaseSections {
         bae_store::DbError,
     > {
         Ok((
-            super::details_rows::details_credits_of_json(&self.credit_rows.credit_rows)?,
-            super::details_rows::details_works_of_json(&self.work_rows.work_rows)?,
+            super::details_rows::details_credits_of_json(&self.credit_rows)?,
+            super::details_rows::details_works_of_json(&self.work_rows)?,
         ))
     }
 }

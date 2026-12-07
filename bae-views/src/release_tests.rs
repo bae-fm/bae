@@ -631,10 +631,10 @@ async fn long_release(count: u32) -> (bae_store::Store, bae_util::test_files::Te
     (db, tmp)
 }
 
-/// Reading a long release's detail takes work in proportion to its tracks and
-/// files. The bound is a few times the steps the read takes on 40 tracks, and
-/// far under what a read that goes over every file once for each of them
-/// takes.
+/// Reading a long release's detail and its Details takes work in proportion
+/// to its tracks and files. Each bound is a few times the steps the read takes
+/// on 40 tracks, and far under what a read that goes over every file or
+/// credit once for each of them takes.
 #[tokio::test]
 async fn a_long_release_reads_in_proportion_to_its_length() {
     let (db, _tmp) = long_release(40).await;
@@ -643,7 +643,14 @@ async fn a_long_release_reads_in_proportion_to_its_length() {
 
     work.take();
     views.find_release_detail(MANY_CREDITS_RELEASE).await.unwrap().unwrap();
-    let steps = work.take().app_read_steps;
+    let detail_steps = work.take().app_read_steps;
 
-    assert!(steps < 150_000, "the detail took {steps} steps");
+    let mut details = views.subscribe_release_details(Some(MANY_CREDITS_RELEASE.to_string()));
+    details.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
+    let details_steps = work.take().app_read_steps;
+
+    assert!(
+        detail_steps < 150_000 && details_steps < 250_000,
+        "the detail took {detail_steps} steps and Details took {details_steps}"
+    );
 }

@@ -79,15 +79,18 @@ impl WorkComposerNames {
     }
 }
 
-// The credits a release's detail lists, each with the release it is on: the
-// release's own (`part` 0), each track's own, and the credits in a role other
+// The credits the details of the releases `of_releases` names list, each with
+// the release it is on: the release's own (`part` 0), each track's own, and the credits in a role other
 // than a writing one (a work's writing credits are its composers, named with
 // the work) of the works each track performs (`part` 1). `kind` is 0 for a
 // track's own credits and 1 for a work's, and `track_position` and the two
 // positions are the credit's places in the order a release lists them. Each
-// names the artist it shows after merges and the name it prints.
+// names the artist it shows after merges and the name it prints. Each part
+// starts from `of_releases`, so SQLite reads only those releases' credits.
 coven::fragment!(
-    ReleaseCreditLines {
+    ReleaseCreditLines
+    with of_releases(id TEXT)
+    {
         release_id: String,
         part: i64,
         track_id: Option<String>,
@@ -108,7 +111,8 @@ coven::fragment!(
            0 AS second_position, credit.id AS credit_id, shown.id AS person_id,
            COALESCE(printed.name, shown.name) AS printed, credit.role AS role,
            credit.role_words AS role_words, credit.qualifiers AS qualifiers
-    FROM release_person_roles AS credit
+    FROM of_releases
+    JOIN release_person_roles AS credit ON credit.release_id = of_releases.id
     JOIN people AS shown
       ON shown.id = (SELECT shown_person_id FROM person_shown_as
                      WHERE person_id = credit.person_id)
@@ -118,8 +122,9 @@ coven::fragment!(
     SELECT track.release_id, 1, credit.track_id, track.position, 0, credit.position, 0,
            credit.id, shown.id, COALESCE(printed.name, shown.name), credit.role,
            credit.role_words, credit.qualifiers
-    FROM track_person_roles AS credit
-    JOIN tracks AS track ON track.id = credit.track_id
+    FROM of_releases
+    JOIN tracks AS track ON track.release_id = of_releases.id
+    JOIN track_person_roles AS credit ON credit.track_id = track.id
     JOIN people AS shown
       ON shown.id = (SELECT shown_person_id FROM person_shown_as
                      WHERE person_id = credit.person_id)
@@ -129,9 +134,10 @@ coven::fragment!(
     SELECT track.release_id, 1, performed.track_id, track.position, 1, performed.position,
            credit.position, credit.id, shown.id, COALESCE(printed.name, shown.name),
            credit.role, credit.role_words, credit.qualifiers
-    FROM work_people AS credit
-    JOIN track_works AS performed ON performed.work_id = credit.work_id
-    JOIN tracks AS track ON track.id = performed.track_id
+    FROM of_releases
+    JOIN tracks AS track ON track.release_id = of_releases.id
+    JOIN track_works AS performed ON performed.track_id = track.id
+    JOIN work_people AS credit ON credit.work_id = performed.work_id
     JOIN people AS shown
       ON shown.id = (SELECT shown_person_id FROM person_shown_as
                      WHERE person_id = credit.person_id)
@@ -174,24 +180,21 @@ coven::fragment!(
                                                        person_id ORDER BY ord) AS held_printed
         FROM ordered),
     held AS (
-        SELECT n.role, n.role_words, n.qualifiers, n.person_id, MIN(n.ord) AS ord,
-               MIN(n.held_printed) AS printed,
-               (SELECT page.page FROM pages AS page WHERE page.person_id = n.person_id) AS page,
-               (SELECT page.picture FROM pages AS page WHERE page.person_id = n.person_id) AS picture,
-               CASE WHEN MAX(n.track_id IS NULL) = 1
-                      OR COUNT(DISTINCT n.track_id) = (SELECT COUNT(*) FROM placed)
-                    THEN NULL
-                    ELSE (SELECT covering.places
-                          FROM @crate::records::place_fragments::CoveredPlaces(
-                              placed: (SELECT * FROM placed),
-                              covered: (SELECT same.track_id FROM named AS same
-                                        WHERE same.role = n.role
-                                          AND same.role_words IS n.role_words
-                                          AND same.qualifiers = n.qualifiers
-                                          AND same.person_id = n.person_id)) AS covering)
-               END AS tracks
-        FROM named AS n
-        GROUP BY n.role, n.role_words, n.qualifiers, n.person_id),
+        SELECT covering.grouping ->> 0 AS role, covering.grouping ->> 1 AS role_words,
+               covering.grouping ->> 2 AS qualifiers, covering.grouping ->> 3 AS person_id,
+               covering.first_order AS ord, covering.grouping ->> 4 AS printed,
+               (SELECT page.page FROM pages AS page
+                WHERE page.person_id = covering.grouping ->> 3) AS page,
+               (SELECT page.picture FROM pages AS page
+                WHERE page.person_id = covering.grouping ->> 3) AS picture,
+               CASE WHEN covering.names_none OR covering.covers_all THEN NULL
+                    ELSE covering.places END AS tracks
+        FROM @crate::records::place_fragments::CoveredPlaces(
+            placed: (SELECT * FROM placed),
+            covered: (SELECT json_array(named.role, named.role_words, named.qualifiers,
+                                        named.person_id, named.held_printed),
+                             named.track_id, named.ord
+                      FROM named)) AS covering),
     grouped AS (
         SELECT role, role_words, qualifiers, MIN(ord) AS first_ord,
                json_group_array(json_object('id', person_id, 'name', printed, 'page', page, 'picture', picture)
@@ -216,26 +219,27 @@ coven::fragment!(
 // the works it performs, each work in the order the track performs it
 // ([`ReleaseCreditLines`]). The pages of the artists are `pages`'.
 coven::fragment!(
-    ReleaseCredits on releases with pages(person_id TEXT, page TEXT, picture TEXT) { credit_rows: String },
+    ReleaseCredits(release: String) with pages(person_id TEXT, page TEXT, picture TEXT)
+    { credit_rows: String },
     r#"
-    WITH shown AS (SELECT @parent.id AS id),
-    own_mediums AS (
+    WITH own_mediums AS (
         SELECT medium.id, medium.release_id, medium.position, medium.medium, medium.side_count
         FROM release_mediums AS medium
-        WHERE medium.release_id = (SELECT id FROM shown)),
+        WHERE medium.release_id = :release),
     own_places AS (
         SELECT held.id, held.release_id, held.medium_id, held.side, held.track_number,
                held.stated_length_ms, held.position
         FROM tracks AS held
-        WHERE held.release_id = (SELECT id FROM shown))
+        WHERE held.release_id = :release)
     SELECT COALESCE(MAX(grouped.credit_rows), '[]') AS credit_rows
     FROM @crate::records::credit_fragments::GroupedCredits(
         lines: (SELECT line.part, line.track_id, line.track_position, line.kind,
                        line.first_position, line.second_position, line.credit_id,
                        line.person_id, line.printed, line.role, line.role_words,
                        line.qualifiers
-                FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
-                WHERE line.release_id = (SELECT id FROM shown)),
+                FROM @crate::records::credit_fragments::ReleaseCreditLines(
+                    of_releases: (SELECT rel.id FROM releases AS rel
+                                  WHERE rel.id = :release)) AS line),
         placed: (SELECT place.track_id, place.position, place.number, place.side_kind,
                         place.side_ordinal
                  FROM @crate::records::place_fragments::TrackPlaces(
@@ -259,9 +263,9 @@ coven::fragment!(
                        line.first_position, line.second_position, line.credit_id,
                        line.person_id, line.printed, line.role, line.role_words,
                        line.qualifiers
-                FROM @crate::records::credit_fragments::ReleaseCreditLines AS line
-                WHERE line.release_id = (SELECT release_id FROM shown)
-                  AND (line.track_id IS NULL OR line.track_id = (SELECT id FROM shown))
+                FROM @crate::records::credit_fragments::ReleaseCreditLines(
+                    of_releases: (SELECT release_id FROM shown)) AS line
+                WHERE (line.track_id IS NULL OR line.track_id = (SELECT id FROM shown))
                   AND line.role IN (SELECT sections.role FROM credit_role_sections AS sections
                                     WHERE sections.section <> 'other')),
         placed: (SELECT NULL, NULL, NULL, NULL, NULL WHERE 0),

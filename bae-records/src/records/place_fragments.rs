@@ -176,26 +176,61 @@ coven::fragment!(
 "#
 );
 
-// The places of the tracks `covered` names, as a JSON array in playing order:
-// each with its side's kind and ordinal and its number, which
+// What each `grouping` of `covered` covers among the tracks `placed` holds: a
+// row for each grouping. `covered` names a track the grouping covers, or none,
+// with where the row that says so comes in the caller's order. `places` is a
+// JSON array of the covered tracks in playing order, each once: its side's
+// kind and ordinal and its number, which
 // [`super::release_tracks::track_position_of`] reads, and its rank among all
 // the tracks `placed` holds, so tracks that follow one another have ranks that
-// do.
+// do. `covers_all` says the grouping covers every track `placed` holds,
+// `names_none` that a row of it names no track, and `first_order` is its
+// earliest row's order.
+//
+// Every grouping is answered in one pass: each placed track's place reaches
+// the rows that name the track through a window over both, not a join, which
+// SQLite would run again for each row inside a document's subquery.
 coven::fragment!(
     CoveredPlaces
     with placed(
         id TEXT, position INTEGER, number INTEGER, side_kind TEXT, side_ordinal INTEGER
-    ), covered(id TEXT)
-    { places: String },
+    ), covered(grouping TEXT, id TEXT, covered_order INTEGER)
+    {
+        grouping: String,
+        places: String,
+        covers_all: bool,
+        names_none: bool,
+        first_order: Option<i64>
+    },
     r#"
     WITH ranked AS (
-        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank
-        FROM placed)
-    SELECT COALESCE(json_group_array(json_object(
-               'kind', ranked.side_kind, 'ordinal', ranked.side_ordinal,
-               'number', ranked.number, 'rank', ranked.rank) ORDER BY ranked.position), '[]')
-           AS places
-    FROM ranked
-    WHERE ranked.id IN (SELECT id FROM covered)
+        SELECT placed.*, ROW_NUMBER() OVER (ORDER BY placed.position) AS rank,
+               COUNT(*) OVER () AS placed_count
+        FROM placed),
+    both_rows AS (
+        SELECT NULL AS grouping, ranked.id, NULL AS covered_order, ranked.position,
+               json_object('kind', ranked.side_kind, 'ordinal', ranked.side_ordinal,
+                           'number', ranked.number, 'rank', ranked.rank) AS place,
+               ranked.placed_count
+        FROM ranked
+        UNION ALL
+        SELECT covered.grouping, covered.id, covered.covered_order, NULL, NULL, NULL
+        FROM covered),
+    found AS (
+        SELECT both_rows.grouping, both_rows.id, both_rows.covered_order,
+               MAX(both_rows.position) OVER (PARTITION BY both_rows.id) AS position,
+               MAX(both_rows.place) OVER (PARTITION BY both_rows.id) AS place,
+               MAX(both_rows.placed_count) OVER () AS placed_count,
+               ROW_NUMBER() OVER (PARTITION BY both_rows.grouping, both_rows.id) AS nth
+        FROM both_rows)
+    SELECT found.grouping,
+           json_group_array(json(found.place) ORDER BY found.position)
+               FILTER (WHERE found.nth = 1 AND found.place IS NOT NULL) AS places,
+           COUNT(DISTINCT found.id) = COALESCE(MAX(found.placed_count), 0) AS covers_all,
+           MAX(found.id IS NULL) AS names_none,
+           MIN(found.covered_order) AS first_order
+    FROM found
+    WHERE found.grouping IS NOT NULL
+    GROUP BY found.grouping
 "#
 );
