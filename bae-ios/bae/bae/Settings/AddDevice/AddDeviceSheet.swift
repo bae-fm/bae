@@ -32,7 +32,7 @@ private struct AddDeviceSheetModifier: ViewModifier {
                 )
             ) {
                 AddDeviceSheet(pairing: pairing)
-                    .presentationDetents([.height(AddDeviceSheet.height)])
+                    .presentationDetents([.drawn(AddDeviceSheet.height)])
             }
             .overlay {
                 if pairing.isOpen, case .request(let deviceName, let confirmation) = face {

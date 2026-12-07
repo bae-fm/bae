@@ -129,6 +129,17 @@ struct IosSheet<Content: View>: View {
     }
 }
 
+extension PresentationDetent {
+    /// The detent of a sheet that its board draws `height` points tall. On
+    /// the boards' screen, 402 points wide with a home indicator 34 high,
+    /// the system adds the indicator to a detent's height and draws a
+    /// partial-height sheet 8 points in from each side, scaled down to the
+    /// 386 left, so the detent asks for less than the board draws.
+    static func drawn(_ height: CGFloat) -> PresentationDetent {
+        .height(height * 402 / 386 - 34)
+    }
+}
+
 extension IosSheetEnd {
     /// Whether the bar starts with Cancel.
     fileprivate var hasCancel: Bool {

@@ -15,6 +15,9 @@ struct IosActivityButtonContainer: View {
     @State
     private var isSheetShown = false
 
+    /// The Activity sheet's height, as the board draws it.
+    private static var sheetHeight: CGFloat { 480 }
+
     var body: some View {
         IosActivityButton(state(problems)) {
             isSheetShown = true
@@ -29,7 +32,7 @@ struct IosActivityButtonContainer: View {
                     close: { isSheetShown = false }
                 )
             }
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.drawn(Self.sheetHeight), .large])
         }
     }
 
