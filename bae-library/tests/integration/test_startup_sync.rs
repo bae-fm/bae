@@ -1,14 +1,14 @@
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
-use bae_app::{bootstrap, BootstrapError};
 use bae_app_dir::AppDir;
+use bae_library::{bootstrap, BootstrapError};
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
 use coven::{Clock, Storage};
 
 struct TestApp {
-    services: bae_app::AppServices,
+    library: bae_library::OpenLibrary,
     runtime: tokio::runtime::Runtime,
 }
 
@@ -46,10 +46,10 @@ impl Clock for StorageClock {
 
 impl TestApp {
     fn start(
-        services: bae_app::AppServices,
+        library: bae_library::OpenLibrary,
         runtime: tokio::runtime::Runtime,
     ) -> Result<Self, BootstrapError> {
-        Ok(Self { services, runtime })
+        Ok(Self { library, runtime })
     }
 }
 
@@ -106,7 +106,7 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
                 library_id,
                 200,
                 true,
-                bae_app::PlaybackOutput::Device(Box::new(
+                bae_library::PlaybackOutput::Device(Box::new(
                     bae_playback::audio_output::FailingAudioDevice,
                 )),
                 bae_diagnostics::Diagnostics::noop(),
@@ -128,7 +128,8 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
         .expect("startup returns while the provider's clock is held")
         .unwrap();
     startup.join().unwrap();
-    let status = app.services.subscribe_sync_status();
+    let manager = app.library.manager();
+    let status = manager.values_until_closed(manager.subscribe_sync_status());
     app.runtime.block_on(async {
         storage.set_online(false);
         storage.set_faults(coven::Faults::none()).await;
@@ -142,6 +143,6 @@ fn local_startup_returns_while_storage_is_pending_and_reports_its_failure() {
                 )
         })
         .await;
-        app.services.close().await.unwrap();
+        app.library.close().await.unwrap();
     });
 }

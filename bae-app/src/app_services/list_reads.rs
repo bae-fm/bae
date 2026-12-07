@@ -29,7 +29,9 @@ impl AppServices {
             },
             move |services, position| {
                 let sort = sort.clone();
-                async move { services.inner.views.album_key_at(&sort, group_by_artist, position).await }
+                async move {
+                    services.library.views().album_key_at(&sort, group_by_artist, position).await
+                }
             },
         )
     }
@@ -43,7 +45,7 @@ impl AppServices {
             move |services, key| services.subscribe_artist_position(&position_sort, key),
             move |services, position| {
                 let sort = sort.clone();
-                async move { services.inner.views.artist_key_at(&sort, position).await }
+                async move { services.library.views().artist_key_at(&sort, position).await }
             },
         )
     }
@@ -57,7 +59,7 @@ impl AppServices {
             move |services, key| services.subscribe_composer_position(&position_sort, key),
             move |services, position| {
                 let sort = sort.clone();
-                async move { services.inner.views.composer_key_at(&sort, position).await }
+                async move { services.library.views().composer_key_at(&sort, position).await }
             },
         )
     }
@@ -75,7 +77,11 @@ impl AppServices {
             move |services, position| {
                 let person_id = person_id.clone();
                 async move {
-                    services.inner.views.composer_detail_key_at(&person_id, parts, position).await
+                    services
+                        .library
+                        .views()
+                        .composer_detail_key_at(&person_id, parts, position)
+                        .await
                 }
             },
         )
@@ -104,8 +110,8 @@ impl AppServices {
                         let person_id = person_id.clone();
                         async move {
                             services
-                                .inner
-                                .views
+                                .library
+                                .views()
                                 .composer_detail_key_at(&person_id, parts, position)
                                 .await
                         }
@@ -128,8 +134,8 @@ impl AppServices {
                         let person_id = person_id.clone();
                         async move {
                             services
-                                .inner
-                                .views
+                                .library
+                                .views()
                                 .person_member_key_at(&person_id, key_side, position)
                                 .await
                         }
@@ -147,7 +153,11 @@ impl AppServices {
                 move |services, position| {
                     let (person_id, kind) = (person_id.clone(), kind.clone());
                     async move {
-                        services.inner.views.person_album_key_at(&person_id, &kind, position).await
+                        services
+                            .library
+                            .views()
+                            .person_album_key_at(&person_id, &kind, position)
+                            .await
                     }
                 },
             ),
@@ -191,10 +201,10 @@ impl AppServices {
             self,
             move |services, window| {
                 list_window(
-                    &services.inner.manager,
+                    &services.library.manager(),
                     services
-                        .inner
-                        .views
+                        .library
+                        .views()
                         .subscribe_artist_search_window(window_request.clone(), window),
                     resolve,
                 )
@@ -204,7 +214,7 @@ impl AppServices {
             },
             move |services, position| {
                 let request = request.clone();
-                async move { services.inner.views.artist_search_key_at(request, position).await }
+                async move { services.library.views().artist_search_key_at(request, position).await }
             },
         )
     }
@@ -219,8 +229,8 @@ impl AppServices {
         sort: &[bae_views::AlbumSortCriterion],
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_album_page(sort, page))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_album_page(sort, page))
     }
 
     /// One page of the composer list under `sort`.
@@ -229,8 +239,8 @@ impl AppServices {
         sort: &[bae_views::ComposerSortCriterion],
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_composer_page(sort, page))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_composer_page(sort, page))
     }
 
     /// One page of the rows of `person_id`'s composer page.
@@ -239,9 +249,10 @@ impl AppServices {
         person_id: &str,
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager
-            .values_until_closed(self.inner.views.subscribe_composer_detail_page(person_id, page))
+        let manager = &self.library.manager();
+        manager.values_until_closed(
+            self.library.views().subscribe_composer_detail_page(person_id, page),
+        )
     }
 
     /// The sections the page of `person_id` has, each with its count and how
@@ -252,9 +263,9 @@ impl AppServices {
         person_id: &str,
         tiles_per_row: u64,
     ) -> bae_store::live_query::LiveValues<Vec<bae_views::person_page::PersonSection>> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         manager.values_until_closed(
-            self.inner.views.subscribe_person_sections(person_id, tiles_per_row),
+            self.library.views().subscribe_person_sections(person_id, tiles_per_row),
         )
     }
 
@@ -263,8 +274,8 @@ impl AppServices {
         &self,
         person_id: &str,
     ) -> bae_store::live_query::LiveValues<bae_views::person_page::KeptPersonPictures> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_person_pictures(person_id))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_person_pictures(person_id))
     }
 
     /// The picture `picture_id` kept for the person `person_id`; none once the
@@ -275,9 +286,10 @@ impl AppServices {
         picture_id: &str,
     ) -> bae_store::live_query::LiveValues<Option<bae_records::records::person_pictures::KeptPicture>>
     {
-        let manager = &self.inner.manager;
-        manager
-            .values_until_closed(self.inner.views.subscribe_person_picture(person_id, picture_id))
+        let manager = &self.library.manager();
+        manager.values_until_closed(
+            self.library.views().subscribe_person_picture(person_id, picture_id),
+        )
     }
 
     /// Whether the library keeps a copy of the source picture at `url` for the
@@ -287,8 +299,9 @@ impl AppServices {
         person_id: &str,
         url: &str,
     ) -> bae_store::live_query::LiveValues<bool> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_source_picture_kept(person_id, url))
+        let manager = &self.library.manager();
+        manager
+            .values_until_closed(self.library.views().subscribe_source_picture_kept(person_id, url))
     }
 
     /// The bio and links the page of `person_id` shows for a device set to
@@ -301,9 +314,9 @@ impl AppServices {
         bae_store::live_query::LiveValues<bae_views::person_page::PersonShownText>,
         bae_util::name_key::InvalidLanguage,
     > {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         Ok(manager.values_until_closed(
-            self.inner.views.subscribe_person_shown_text(person_id, device_language)?,
+            self.library.views().subscribe_person_shown_text(person_id, device_language)?,
         ))
     }
 
@@ -313,8 +326,8 @@ impl AppServices {
         album_id: &str,
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_album_track_page(album_id, page))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_album_track_page(album_id, page))
     }
 
     /// One page of the work `work_id`'s children.
@@ -323,8 +336,8 @@ impl AppServices {
         work_id: &str,
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_work_child_page(work_id, page))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_work_child_page(work_id, page))
     }
 
     /// One page of the albums library search's `query` lists; no query
@@ -334,8 +347,8 @@ impl AppServices {
         query: Option<bae_views::LibrarySearchQuery>,
         page: bae_store::ListPage,
     ) -> bae_store::live_query::LiveValues<bae_views::ListRows> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_search_album_page(query, page))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_search_album_page(query, page))
     }
 
     /// Open the view of the list `reads` reads, with the rows `visible` on
@@ -357,7 +370,7 @@ impl AppServices {
         };
         // The only failure is a library that has closed, which starts
         // nothing.
-        if self.inner.manager.spawn_stoppable_task("list view", stop, run, on_panic).is_err() {
+        if self.library.manager().spawn_stoppable_task("list view", stop, run, on_panic).is_err() {
             handle.cancel();
         }
         handle
@@ -399,8 +412,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_album_window(sort, group_by_artist, window),
+            &self.library.manager(),
+            self.library.views().subscribe_album_window(sort, group_by_artist, window),
             bae_views::album::resolve_album_window,
         )
     }
@@ -411,8 +424,8 @@ impl AppServices {
         &self,
         group_by_artist: bool,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        self.inner.manager.values_until_closed(
-            self.inner.views.subscribe_album_count(group_by_artist).process(|counts| {
+        self.library.manager().values_until_closed(
+            self.library.views().subscribe_album_count(group_by_artist).process(|counts| {
                 Ok(bae_views::ListCount {
                     rows: counts.rows,
                     items: counts.albums,
@@ -434,8 +447,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_album_position(sort, group_by_artist, key),
+            &self.library.manager(),
+            self.library.views().subscribe_album_position(sort, group_by_artist, key),
         )
     }
 
@@ -446,8 +459,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_artist_window(sort, window),
+            &self.library.manager(),
+            self.library.views().subscribe_artist_window(sort, window),
             bae_views::artist::resolve_artist_window,
         )
     }
@@ -456,7 +469,7 @@ impl AppServices {
     pub fn subscribe_artist_count(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_artist_count())
+        list_rows(&self.library.manager(), self.library.views().subscribe_artist_count())
     }
 
     /// How many artists come before the row at `key`.
@@ -465,7 +478,10 @@ impl AppServices {
         sort: &[bae_views::ArtistSortCriterion],
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
-        list_position(&self.inner.manager, self.inner.views.subscribe_artist_position(sort, key))
+        list_position(
+            &self.library.manager(),
+            self.library.views().subscribe_artist_position(sort, key),
+        )
     }
 
     /// One window of the composer list under `sort`.
@@ -475,8 +491,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_composer_window(sort, window),
+            &self.library.manager(),
+            self.library.views().subscribe_composer_window(sort, window),
             bae_views::composer::resolve_composer_window,
         )
     }
@@ -485,7 +501,7 @@ impl AppServices {
     pub fn subscribe_composer_count(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_composer_count())
+        list_rows(&self.library.manager(), self.library.views().subscribe_composer_count())
     }
 
     /// How many composers come before the row at `key`.
@@ -494,7 +510,10 @@ impl AppServices {
         sort: &[bae_views::ComposerSortCriterion],
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
-        list_position(&self.inner.manager, self.inner.views.subscribe_composer_position(sort, key))
+        list_position(
+            &self.library.manager(),
+            self.library.views().subscribe_composer_position(sort, key),
+        )
     }
 
     /// One window of `person_id`'s composer page.
@@ -504,8 +523,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_window(person_id, window),
+            &self.library.manager(),
+            self.library.views().subscribe_composer_detail_window(person_id, window),
             bae_views::composer_detail::resolve_composer_detail_window,
         )
     }
@@ -517,8 +536,8 @@ impl AppServices {
         parts: bae_views::composer_detail::PageParts,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         list_rows(
-            &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_count(person_id, parts),
+            &self.library.manager(),
+            self.library.views().subscribe_composer_detail_count(person_id, parts),
         )
     }
 
@@ -531,8 +550,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_composer_detail_position(person_id, parts, key),
+            &self.library.manager(),
+            self.library.views().subscribe_composer_detail_position(person_id, parts, key),
         )
     }
 
@@ -544,8 +563,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_album_window(person_id, kind, window),
+            &self.library.manager(),
+            self.library.views().subscribe_person_album_window(person_id, kind, window),
             bae_views::person_page::resolve_person_album_window,
         )
     }
@@ -557,8 +576,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_works_window(person_id, window),
+            &self.library.manager(),
+            self.library.views().subscribe_person_works_window(person_id, window),
             bae_views::person_page::resolve_person_works_window,
         )
     }
@@ -571,8 +590,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_member_window(person_id, side, window),
+            &self.library.manager(),
+            self.library.views().subscribe_person_member_window(person_id, side, window),
             bae_views::person_members::resolve_person_member_window,
         )
     }
@@ -586,8 +605,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_member_position(person_id, side, key),
+            &self.library.manager(),
+            self.library.views().subscribe_person_member_position(person_id, side, key),
         )
     }
 
@@ -600,8 +619,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_person_album_position(person_id, kind, key),
+            &self.library.manager(),
+            self.library.views().subscribe_person_album_position(person_id, kind, key),
         )
     }
 
@@ -613,17 +632,19 @@ impl AppServices {
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
         match kind {
             bae_views::person_page::PersonSectionKind::Works => self
-                .inner
-                .manager
-                .values_until_closed(self.inner.views.subscribe_person_works_count(person_id)),
+                .library
+                .manager()
+                .values_until_closed(self.library.views().subscribe_person_works_count(person_id)),
             bae_views::person_page::PersonSectionKind::Members
             | bae_views::person_page::PersonSectionKind::MemberOf => list_rows(
-                &self.inner.manager,
-                self.inner.views.subscribe_person_member_count(person_id, membership_side(kind)),
+                &self.library.manager(),
+                self.library
+                    .views()
+                    .subscribe_person_member_count(person_id, membership_side(kind)),
             ),
             _ => list_rows(
-                &self.inner.manager,
-                self.inner.views.subscribe_person_album_count(person_id, kind),
+                &self.library.manager(),
+                self.library.views().subscribe_person_album_count(person_id, kind),
             ),
         }
     }
@@ -654,15 +675,18 @@ impl AppServices {
         first: &str,
         second: &str,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::person_merge::MergePreview>> {
-        let manager = &self.inner.manager;
-        manager.values_until_closed(self.inner.views.subscribe_merge_preview(first, second))
+        let manager = &self.library.manager();
+        manager.values_until_closed(self.library.views().subscribe_merge_preview(first, second))
     }
 
     fn subscribe_artist_request_count(
         &self,
         request: Option<bae_views::ArtistSearchRequest>,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_artist_search_count(request))
+        list_rows(
+            &self.library.manager(),
+            self.library.views().subscribe_artist_search_count(request),
+        )
     }
 
     /// How many of the artists `request` finds come before the row at `key`.
@@ -672,8 +696,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_artist_search_position(query, key),
+            &self.library.manager(),
+            self.library.views().subscribe_artist_search_position(query, key),
         )
     }
 
@@ -683,7 +707,7 @@ impl AppServices {
         &self,
         query: Option<bae_views::LibrarySearchQuery>,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_search_album_count(query))
+        list_rows(&self.library.manager(), self.library.views().subscribe_search_album_count(query))
     }
 
     /// How many tracks the album `album_id` lists.
@@ -691,7 +715,10 @@ impl AppServices {
         &self,
         album_id: &str,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_album_track_count(album_id))
+        list_rows(
+            &self.library.manager(),
+            self.library.views().subscribe_album_track_count(album_id),
+        )
     }
 
     /// How many children the work `work_id` has.
@@ -699,7 +726,7 @@ impl AppServices {
         &self,
         work_id: &str,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        list_rows(&self.inner.manager, self.inner.views.subscribe_work_child_count(work_id))
+        list_rows(&self.library.manager(), self.library.views().subscribe_work_child_count(work_id))
     }
 }
 

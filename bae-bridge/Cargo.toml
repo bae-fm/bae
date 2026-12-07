@@ -21,10 +21,12 @@ bae-desktop-cfg = { workspace = true }
 [dependencies]
 async-trait = { workspace = true }
 bae-cast = { workspace = true, optional = true }
-# The app's services over an open library, which this crate calls.
+# The apps' library service, which the exports call over the open library.
 bae-app = { workspace = true }
 # The tile edge and levels of a picture's tiles, which the viewer zooms from.
 bae-pictures = { workspace = true }
+# The bootstrap that opens a library, and the open library the handle starts
+# the interfaces over.
 bae-library = { workspace = true }
 bae-app-dir = { workspace = true }
 # The library's records and the store the bridge mirrors.
@@ -95,8 +97,9 @@ tracing-journald = { workspace = true }
 [dev-dependencies]
 # The validation-reason ↔ catalog cross-check test loads the master catalog.
 bae-loc = { workspace = true }
-# A test library's services, started through the app's own step.
+# The apps' library service's test-only calls.
 bae-app = { workspace = true, features = ["test-utils"] }
+# A test library's services, started through the composition root's own step.
 bae-library = { workspace = true, features = ["test-utils"] }
 # The fixture audio the import list tests scan.
 bae-import = { workspace = true, features = ["test-utils"] }

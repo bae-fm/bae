@@ -69,6 +69,7 @@ capability_types = [
     "bae_playback::airplay_output::AirPlaySink",
     "bae_playback::airplay_output::AirPlayStreamControl",
     "bae_app::app_services::AppServices",
+    "bae_library::open_library::OpenLibrary",
     "bae_import::extraction::analyzer::ArtworkAnalyzer",
     "bae_bridge::types::events_and_transfers::ArtworkAnalyzerCallback",
     "bae_track_audio::data_source::AudioDataReader",
@@ -658,10 +659,11 @@ task_types = [
 # Task starts are listed with them: each starts a service's long-lived work,
 # which the handle it returns stops.
 [composition_roots]
-# Starts the services that run while a library is open: its tables, views and
-# cast picker, playback, and on desktop the import service.
-"bae-app/src/assembly.rs" = ["start_library_services"]
-"bae-app/src/lib.rs" = [
+# Opens the library manager over the store, building its transfer queues once,
+# and starts the services that run while a library is open: its tables, views
+# and cast picker, playback, and on desktop the import service.
+"bae-library/src/assembly.rs" = ["open_library_manager", "start_library_services"]
+"bae-library/src/opening.rs" = [
     "bootstrap",
     "bootstrap_prepared",
     "bootstrap_on_fixture",
@@ -753,8 +755,6 @@ task_types = [
 # An owner's constructor builds the owner and the parts it holds that nothing
 # else shares.
 "bae-import/src/watching/folder_watcher.rs" = ["FolderWatcher::new"]
-# Opens the library manager over the store, building its transfer queues once.
-"bae-library/src/assembly.rs" = ["open_library_manager"]
 # The UI-test fixture seeds the library through the tables of the store it was
 # opened on. It exists only in debug and test builds, like the test fixtures
 # listed here.
@@ -853,6 +853,7 @@ task_types = [
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
 "bae-app/src/app_services.rs" = ["AppServices::new"]
+"bae-library/src/open_library.rs" = ["OpenLibrary::new"]
 "bae-audio/src/encode.rs" = [
     "StreamingEncoder::new",
     "StreamingEncoder::seekable",

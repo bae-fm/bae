@@ -1,7 +1,7 @@
 //! Only a fully opened, unlocked library advances the active-library pointer.
 
-use bae_app::{bootstrap, BootstrapError};
 use bae_app_dir::AppDir;
+use bae_library::{bootstrap, BootstrapError};
 use bae_util::test_files::TestFolder;
 use coven::Storage;
 
@@ -47,7 +47,7 @@ impl Home {
             id.to_string(),
             200,
             true,
-            bae_app::PlaybackOutput::Device(Box::new(
+            bae_library::PlaybackOutput::Device(Box::new(
                 bae_playback::audio_output::FailingAudioDevice,
             )),
             bae_diagnostics::Diagnostics::noop(),
@@ -68,19 +68,19 @@ impl Home {
 }
 
 struct TestApp {
-    services: bae_app::AppServices,
+    library: bae_library::OpenLibrary,
     runtime: tokio::runtime::Runtime,
 }
 
 impl TestApp {
     fn start(
-        services: bae_app::AppServices,
+        library: bae_library::OpenLibrary,
         runtime: tokio::runtime::Runtime,
     ) -> Result<Self, BootstrapError> {
-        Ok(Self { services, runtime })
+        Ok(Self { library, runtime })
     }
     fn close(self) {
-        self.runtime.block_on(self.services.close()).unwrap();
+        self.runtime.block_on(self.library.close()).unwrap();
     }
 }
 
@@ -104,7 +104,9 @@ fn bootstrap_that_fails_leaves_active_pointer() {
         second.to_string(),
         200,
         true,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -129,7 +131,9 @@ fn bootstrap_that_cannot_compose_the_frontend_leaves_active_pointer() {
         second.to_string(),
         200,
         true,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -137,8 +141,8 @@ fn bootstrap_that_cannot_compose_the_frontend_leaves_active_pointer() {
         &home.installation,
         home.library_builder(),
         |_| (),
-        |services, runtime| {
-            runtime.block_on(services.close()).unwrap();
+        |library, runtime| {
+            runtime.block_on(library.close()).unwrap();
             Err(BootstrapError::Internal("frontend owner failed to start".into()))
         },
     );
@@ -155,7 +159,9 @@ fn bootstrap_that_panics_while_composing_the_frontend_returns_an_error() {
         id.to_string(),
         200,
         true,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -163,13 +169,13 @@ fn bootstrap_that_panics_while_composing_the_frontend_returns_an_error() {
         &home.installation,
         home.library_builder(),
         |_| (),
-        |services, runtime| {
-            runtime.block_on(services.close()).unwrap();
+        |library, runtime| {
+            runtime.block_on(library.close()).unwrap();
             panic!("frontend owner panicked")
         },
     );
     assert!(
-        matches!(result, Err(bae_app::OpenFailure::Failed(BootstrapError::Internal(message))) if message.contains("frontend owner panicked"))
+        matches!(result, Err(bae_library::OpenFailure::Failed(BootstrapError::Internal(message))) if message.contains("frontend owner panicked"))
     );
 }
 
@@ -223,7 +229,9 @@ fn bootstrap_of_locked_library_leaves_active_pointer() {
         id.to_string(),
         200,
         true,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -234,7 +242,7 @@ fn bootstrap_of_locked_library_leaves_active_pointer() {
         TestApp::start,
     )
     .unwrap();
-    assert_eq!(app.services.store_key_state().unwrap(), coven::StoreKeyState::Locked);
+    assert_eq!(app.library.store().store_key_state().unwrap(), coven::StoreKeyState::Locked);
     assert_eq!(home.active(), Some(first.to_string()));
     app.close();
 }

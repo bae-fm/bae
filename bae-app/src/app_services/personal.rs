@@ -11,18 +11,22 @@ impl AppServices {
     pub fn subscribe_playlists(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistList> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_playlists())
+        self.library.manager().values_until_closed(self.library.views().subscribe_playlists())
     }
     /// The person's own playlists, now and after each change: the Add to
     /// playlist menu's targets.
     pub fn subscribe_playlist_add_targets(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::playlists::PlaylistList> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_playlist_add_targets())
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_playlist_add_targets())
     }
     /// Whether the person can make a playlist, now and after each change.
     pub fn subscribe_can_create_playlist(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_can_create_playlist())
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_can_create_playlist())
     }
     delegate_values!(subscribe_members_view => subscribe_members_view() -> bae_members::profiles::MembersView);
     delegate_values!(subscribe_member => subscribe_member(member: coven::MemberId) -> Option<bae_members::profiles::Member>);
@@ -34,7 +38,9 @@ impl AppServices {
     pub fn subscribe_rating_systems(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_members::profiles::RatingSystemsSettings> {
-        self.inner.manager.values_until_closed(self.inner.profiles.subscribe_rating_systems())
+        self.library
+            .manager()
+            .values_until_closed(self.library.profiles().subscribe_rating_systems())
     }
     delegate_async!(manager, create_playlist => create_playlist(name: &str, sharing: Sharing, tracks: bae_records::TrackList) -> Result<uuid::Uuid, CollectionError>);
     delegate_async!(profiles, edit_playlist => edit_playlist(id: uuid::Uuid, name: &str, sharing: Sharing) -> Result<(), CollectionError>);
@@ -57,7 +63,7 @@ impl AppServices {
             move |services, window| services.subscribe_history_window(filter, window),
             move |services, key| services.subscribe_history_position(filter, key),
             move |services, position| async move {
-                services.inner.views.history_key_at(filter, position).await
+                services.library.views().history_key_at(filter, position).await
             },
         )
     }
@@ -69,8 +75,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_history_window(filter, window),
+            &self.library.manager(),
+            self.library.views().subscribe_history_window(filter, window),
             bae_views::history::resolve_history_window,
         )
     }
@@ -81,9 +87,9 @@ impl AppServices {
         &self,
         filter: bae_views::history::HistoryFilter,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        self.inner.manager.values_until_closed(
-            self.inner
-                .views
+        self.library.manager().values_until_closed(
+            self.library
+                .views()
                 .subscribe_history_count(filter)
                 .process(|count| Ok(bae_views::history::resolve_history_count(count))),
         )
@@ -96,8 +102,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_history_position(filter, key),
+            &self.library.manager(),
+            self.library.views().subscribe_history_position(filter, key),
         )
     }
 }
@@ -123,8 +129,12 @@ impl AppServices {
         start: Option<uuid::Uuid>,
         shuffle: bool,
     ) -> Result<bae_playback::PlayOutcome, PlayPlaylistError> {
-        let entries =
-            self.inner.profiles.playlist_entries(id).await.map_err(PlayPlaylistError::Entries)?;
+        let entries = self
+            .library
+            .profiles()
+            .playlist_entries(id)
+            .await
+            .map_err(PlayPlaylistError::Entries)?;
         let start_index = match start {
             None => 0,
             Some(position) => {

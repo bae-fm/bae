@@ -327,18 +327,18 @@ impl AppHandle {
     /// session's ids come from, and `device_secrets` where this device keeps
     /// its pairings with AirPlay receivers.
     pub(crate) fn start(
-        services: AppServices,
+        library: bae_library::OpenLibrary,
         runtime: tokio::runtime::Runtime,
         diagnostics: bae_diagnostics::Diagnostics,
         #[cfg(feature = "cast")] ids: coven::IdSourceRef,
         #[cfg(feature = "cast")] device_secrets: coven::Coven,
         host: std::sync::Arc<crate::BridgeHost>,
         record: crate::OpenRecord,
-    ) -> Result<Self, bae_app::BootstrapError> {
+    ) -> Result<Self, bae_library::BootstrapError> {
         #[cfg(desktop)]
         let desktop = {
             let runtime_handle = runtime.handle().clone();
-            let starting = services.clone();
+            let starting = library.clone();
             let started = runtime.block_on(bae_util::task_failure::joined(
                 "start the desktop services",
                 crate::operation_runtime::spawn(runtime.handle(), "start the desktop services", {
@@ -354,11 +354,11 @@ impl AppHandle {
                 // runtime ends.
                 Err(failed) => {
                     let failed = diagnostics.bug(failed);
-                    if let Err(closing) = runtime.block_on(services.close()) {
+                    if let Err(closing) = runtime.block_on(library.close()) {
                         diagnostics
                             .report_failure("close the library a failed open left open", &closing);
                     }
-                    return Err(bae_app::BootstrapError::Internal(format!(
+                    return Err(bae_library::BootstrapError::Internal(format!(
                         "desktop services failed to start: {failed}"
                     )));
                 }
@@ -366,7 +366,7 @@ impl AppHandle {
         };
         #[cfg(feature = "cast")]
         let cast = bae_cast::CastController::start(
-            services.clone(),
+            library.clone(),
             runtime.handle().clone(),
             bae_cast::renderer::RendererDiscovery::builtin(),
             ids,
@@ -375,7 +375,7 @@ impl AppHandle {
         );
 
         Ok(Self {
-            services,
+            services: AppServices::new(library),
             #[cfg(desktop)]
             desktop,
             #[cfg(feature = "cast")]
@@ -435,7 +435,7 @@ impl AppHandle {
         async move {
             #[cfg(desktop)]
             steps.stop_servers(&desktop).await;
-            let closed = services.close_reporting(&|step| steps.core(step)).await;
+            let closed = services.library().close_reporting(&|step| steps.core(step)).await;
             drop(host);
             closed
         }

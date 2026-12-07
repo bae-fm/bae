@@ -30,13 +30,14 @@ async fn closing_a_playing_library_leaves_none_of_its_files_open() {
     .await
     .expect("import the release");
     let (device, _capture, _audio_clock) = bae_playback::test_capture::manual_capture_device();
-    let services = bae_app::test_services::start_services_on(&library, device)
+    let services = bae_library::test_libraries::start_services_on(&library, device)
         .await
         .expect("start the library's services");
-    let mut progress = services.subscribe_playback_progress();
+    let mut progress = services.playback().subscribe_progress();
 
     let played = services
-        .playback_play_release(imported.release_id.clone(), None, false)
+        .playback()
+        .play_release(imported.release_id.clone(), None, false)
         .await
         .expect("the play is answered");
     assert_eq!(played, bae_playback::PlayOutcome::Playing);

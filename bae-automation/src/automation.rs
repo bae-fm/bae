@@ -1,8 +1,10 @@
 use super::*;
 
 impl Automation {
-    pub fn new(services: AppServices) -> Self {
-        Self { services }
+    /// The tools over `library`, which they call through the apps' library
+    /// service.
+    pub fn new(library: bae_library::OpenLibrary) -> Self {
+        Self { services: AppServices::new(library) }
     }
 
     pub async fn config_get(&self) -> Result<AutomationConfig, AutomationError> {

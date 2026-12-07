@@ -1,5 +1,5 @@
 use super::{classify_key_state_error, BootstrapError, OpenFailure};
-use bae_library::LibraryError;
+use crate::LibraryError;
 
 #[tokio::test]
 async fn a_keychain_that_refused_right_now_is_not_a_config_failure() {
@@ -9,7 +9,7 @@ async fn a_keychain_that_refused_right_now_is_not_a_config_failure() {
     installation.fail_next_keychain_operation();
     let failure = bae_store::test_devices::create_test_store(
         bae_store::test_devices::test_builder(&installation),
-        bae_library::SCHEMA,
+        crate::SCHEMA,
         "Unavailable Keychain",
         "Test Device",
     )
@@ -32,7 +32,7 @@ async fn opening_with_a_locked_keychain_remains_retryable() {
     installation.fail_next_keychain_operation();
     let failure = bae_store::test_devices::create_test_store(
         bae_store::test_devices::test_builder(&installation),
-        bae_library::SCHEMA,
+        crate::SCHEMA,
         "Keychain test",
         "Test Device",
     )
@@ -85,7 +85,7 @@ fn a_bootstrap_that_fails_after_the_library_starts_closes_it() {
     let handle = runtime
         .block_on(bae_store::test_devices::create_test_store(
             bae_store::test_devices::test_builder(&installation),
-            bae_library::SCHEMA,
+            crate::SCHEMA,
             "Failing Bootstrap",
             "Test Device",
         ))
@@ -202,7 +202,7 @@ fn closed_library(
     let id = runtime.block_on(async {
         let handle = bae_store::test_devices::create_test_store(
             bae_store::test_devices::test_builder(&installation).storage_connector(storage.clone()),
-            bae_library::SCHEMA,
+            crate::SCHEMA,
             "Library",
             "Test Device",
         )
@@ -231,7 +231,7 @@ fn closed_library(
 /// storage to load it from.
 #[test]
 fn only_a_failure_in_the_copy_of_a_stored_library_offers_the_reset() {
-    let runtime = bae_library::test_libraries::multi_thread_runtime();
+    let runtime = crate::test_libraries::multi_thread_runtime();
     let stored_home = bae_util::test_files::TestFolder::new();
     let stored = closed_library(&runtime, stored_home.path(), true);
     let local_home = bae_util::test_files::TestFolder::new();

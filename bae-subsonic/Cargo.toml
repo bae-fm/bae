@@ -10,8 +10,9 @@ name = "bae_subsonic"
 path = "src/lib.rs"
 
 [dependencies]
-# The app's services over an open library, which this crate calls.
+# The apps' library service, which the endpoints call over the open library.
 bae-app = { workspace = true }
+# The open library the router and the controller start over.
 bae-library = { workspace = true }
 # The library's views the endpoints list and search, and the shapes they show.
 bae-views = { workspace = true }
@@ -54,8 +55,7 @@ bae-import = { workspace = true, features = ["test-utils"] }
 bae-track-audio = { workspace = true }
 # The catalog fakes and releases the server tests seed.
 bae-catalogs = { workspace = true, features = ["test-utils"] }
-# A test library's services, started through the app's own step.
-bae-app = { workspace = true, features = ["test-utils"] }
+# A test library's services, started through the composition root's own step.
 bae-library = { workspace = true, features = ["test-utils"] }
 # The bug reporter that keeps what it is handed.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }

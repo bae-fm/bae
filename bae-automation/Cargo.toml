@@ -14,8 +14,9 @@ path = "src/lib.rs"
 bae-desktop-cfg = { workspace = true }
 
 [dependencies]
-# The app's services over an open library, which this crate calls.
+# The apps' library service, which the tools call over the open library.
 bae-app = { workspace = true }
+# The open library the tools are built over.
 bae-library = { workspace = true }
 # The library's records its answers carry.
 bae-records = { workspace = true }
@@ -47,7 +48,7 @@ tokio = { workspace = true, features = ["sync", "time"] }
 
 [dev-dependencies]
 # The test libraries the tools are driven over.
-# A test library's services, started through the app's own step.
+# The apps' library service's test-only calls, which the fixture makes.
 bae-app = { workspace = true, features = ["test-utils"] }
 bae-library = { workspace = true, features = ["test-utils"] }
 # The import runs the import tests land releases with.

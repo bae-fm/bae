@@ -15,24 +15,23 @@ path = "src/lib.rs"
 bae-desktop-cfg = { workspace = true }
 
 [dependencies]
-# The app directory the bootstrap opens a library under.
-bae-app-dir = { workspace = true }
 # The decode sink a track's decode writes into.
 bae-audio = { workspace = true }
 # The catalogs a library asks, and the image cache their covers come through.
 bae-catalogs = { workspace = true }
 # The tile cache the open library's viewer zooms pictures from.
 bae-pictures = { workspace = true }
-# The library: its manager, views, transfers and what they show.
+# The open library the services call: its manager, views, transfers and what
+# they show.
 bae-library = { workspace = true }
-# The store the bootstrap opens, and the live reads the services pass on.
+# The store, and the live reads the services pass on.
 bae-sync-status = { workspace = true }
 bae-store = { workspace = true }
 bae-members = { workspace = true }
 bae-records = { workspace = true }
-# The bugs, anomalies and telemetry the bootstrap and services report.
+# The error categories the services report.
 bae-diagnostics = { workspace = true }
-# The playback service the library's services start, and the cast picker.
+# The playback service's handle the services call, and the cast picker.
 bae-playback = { workspace = true }
 # The preferences the services read and write.
 bae-preferences = { workspace = true }
@@ -54,9 +53,9 @@ tokio = { workspace = true, features = ["full"] }
 tracing = { workspace = true }
 uuid = { workspace = true, features = ["v4"] }
 
-# The import service the library's services start, and its handles, and the
-# identify choices a release being identified again asks about, which only the
-# desktop builds carry.
+# The import service's handles the services call, and the identify choices a
+# release being identified again asks about, which only the desktop builds
+# carry.
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 bae-import = { workspace = true }
 bae-identify = { workspace = true }

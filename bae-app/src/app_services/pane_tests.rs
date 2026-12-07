@@ -50,24 +50,12 @@ impl Library {
             bae_util::http::Http::for_test(),
         )
         .await;
-        let import = library.start_import().await.unwrap();
-        let identification = import.start_identification_queue();
-        let services = AppServices::new(
-            LibraryManager::clone(library.manager()),
-            library.store().clone(),
-            library.records().clone(),
-            library.profiles().clone(),
-            library.membership().clone(),
-            library.sync_status().clone(),
-            bae_views::LibraryViews::new(library.store().clone()),
-            library.start_playback().await,
-            library.cast_picker(),
-            import.clone(),
-            identification.clone(),
-            library.catalogs().clone(),
-            library.tiles().clone(),
-            library.remote_images().clone(),
-        );
+        let open = bae_library::test_libraries::start_services(&library)
+            .await
+            .expect("the test library's services start");
+        let import = open.import().clone();
+        let identification = open.identification().clone();
+        let services = AppServices::new(open);
         let root = temp.create_folder("watched");
         Self { services, import, identification, db, provider, root, temp_folder: temp }
     }

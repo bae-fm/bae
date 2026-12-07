@@ -125,7 +125,7 @@ fn setting_up_s3_storage_writes_its_steps() {
         panic!("the memory provider uses S3 configuration");
     };
     let services = runtime.block_on(async move {
-        bae_app::test_services::start_services(&library)
+        bae_library::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start")
     });

@@ -19,6 +19,7 @@ use axum::extract::FromRef;
 use axum::Router;
 use bae_app::AppServices;
 use bae_diagnostics::Diagnostics;
+use bae_library::OpenLibrary;
 use bae_preferences::SubsonicCredential;
 use tokio::sync::watch;
 
@@ -65,22 +66,22 @@ impl FromRef<AppState> for watch::Receiver<SubsonicCredential> {
 /// drive it with. A request whose handling panics is reported to `diagnostics`
 /// and answered with a Subsonic error document.
 pub fn router(
-    services: AppServices,
+    library: OpenLibrary,
     credential: SubsonicCredential,
     diagnostics: Diagnostics,
 ) -> Router {
-    router_following(services, watch::Sender::new(credential).subscribe(), diagnostics)
+    router_following(library, watch::Sender::new(credential).subscribe(), diagnostics)
 }
 
 /// The router, accepting whatever credential `credential` holds as each
 /// request arrives. [`SubsonicServerController`] mounts this on a listener, so
 /// a changed username or password applies to the next sign-in.
 pub fn router_following(
-    services: AppServices,
+    library: OpenLibrary,
     credential: watch::Receiver<SubsonicCredential>,
     diagnostics: Diagnostics,
 ) -> Router {
-    let state = AppState { services, credential, diagnostics };
+    let state = AppState { services: AppServices::new(library), credential, diagnostics };
 
     Router::new()
         .nest("/rest", endpoints::mount())

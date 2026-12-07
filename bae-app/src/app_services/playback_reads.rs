@@ -15,7 +15,7 @@ impl AppServices {
     pub fn subscribe_playback_values(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::NowPlayingValues> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         manager.values_until_closed(manager.subscribe_now_playing())
     }
 
@@ -24,7 +24,7 @@ impl AppServices {
     pub fn subscribe_media_control(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::MediaControlPlayback> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         manager.values_until_closed(manager.subscribe_media_control())
     }
 
@@ -33,21 +33,21 @@ impl AppServices {
     pub fn subscribe_preview(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PreviewState> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         manager.values_until_closed(manager.subscribe_preview())
     }
 
     /// The person dismissed the failure notice: clear the failure that the
     /// `playback_now` row holds.
     pub async fn dismiss_playback_failure(&self) -> Result<(), bae_store::DbError> {
-        bae_playback::tables::dismiss_playback_failure(&self.inner.store).await
+        bae_playback::tables::dismiss_playback_failure(&self.library.store()).await
     }
 
     /// The parts of the playing track whose bytes this device holds, as
     /// fractions of its length, which change as its bytes arrive and as its
     /// buffer drops what playback has passed.
     pub fn follow_track_buffered(&self) -> bae_playback::TrackBufferedFollow {
-        self.inner.playback.follow_track_buffered()
+        self.library.playback().follow_track_buffered()
     }
 
     /// Where playback is, as lines to move along, read from the device's
@@ -56,7 +56,7 @@ impl AppServices {
     pub fn subscribe_playback_timeline(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_playback::PlaybackTimeline> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         manager.values_until_closed(manager.subscribe_playback_timeline())
     }
 
@@ -66,13 +66,15 @@ impl AppServices {
     pub fn subscribe_cast_receivers(
         &self,
     ) -> bae_store::live_query::LiveValues<Vec<bae_playback::renderer::ListedReceiver>> {
-        self.inner.manager.values_until_closed(self.inner.cast_picker.subscribe())
+        self.library.manager().values_until_closed(self.library.cast_picker().subscribe())
     }
 
     /// Whether the cast picker lists nothing: the first answer at once, then
     /// one after each write that changes it.
     pub fn subscribe_cast_picker_lists_nothing(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.inner.manager.values_until_closed(self.inner.cast_picker.subscribe_lists_nothing())
+        self.library
+            .manager()
+            .values_until_closed(self.library.cast_picker().subscribe_lists_nothing())
     }
 
     /// List `receivers` as the cast picker's receivers in place of the last
@@ -81,6 +83,6 @@ impl AppServices {
         &self,
         receivers: Vec<bae_playback::renderer::CastReceiver>,
     ) -> Result<(), bae_store::DbError> {
-        self.inner.cast_picker.show(receivers).await
+        self.library.cast_picker().show(receivers).await
     }
 }

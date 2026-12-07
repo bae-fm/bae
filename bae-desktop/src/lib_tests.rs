@@ -5,24 +5,21 @@ use bae_subsonic::{NotRunning, SubsonicStatus};
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn desktop_initialization_does_not_reenter_the_owned_runtime() {
-    let (runtime, services, _tmp) = bae_app::test_services::runtime_with_services();
+    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async {
-        let desktop = DesktopServices::start(
-            services,
-            tokio::runtime::Handle::current(),
-            Diagnostics::noop(),
-        )
-        .await;
+        let desktop =
+            DesktopServices::start(library, tokio::runtime::Handle::current(), Diagnostics::noop())
+                .await;
         desktop.shutdown().await;
     });
 }
 
 #[test]
 fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
-    let (runtime, services, _tmp) = bae_app::test_services::runtime_with_services();
+    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
     let desktop = runtime.block_on(DesktopServices::start(
-        services,
+        library,
         runtime.handle().clone(),
         Diagnostics::noop(),
     ));
@@ -40,10 +37,10 @@ fn desktop_controller_calls_do_not_reenter_the_owned_runtime() {
 #[test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
-    let (runtime, services, _tmp) = bae_app::test_services::runtime_with_services();
+    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
     runtime.block_on(async {
         let desktop = DesktopServices::start(
-            services.clone(),
+            library.clone(),
             tokio::runtime::Handle::current(),
             Diagnostics::noop(),
         )
@@ -60,7 +57,7 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
                 NotRunning::MissingPassword
             ])
         );
-        assert!(services.preferences().await.unwrap().subsonic.enabled);
+        assert!(library.manager().preferences().await.unwrap().subsonic.enabled);
 
         let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = occupied.local_addr().unwrap().port();
@@ -74,7 +71,7 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
             }
         };
         assert!(view.password_saved);
-        assert!(services.preferences().await.unwrap().subsonic.enabled);
+        assert!(library.manager().preferences().await.unwrap().subsonic.enabled);
 
         // The server retries on a changed setting, not when the port frees.
         // Moving it to a free port and waiting for it to run there makes the

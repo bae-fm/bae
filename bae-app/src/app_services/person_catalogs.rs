@@ -70,14 +70,14 @@ impl AppServices {
     async fn person_catalog_session(&self) -> Result<CatalogSession, PersonCatalogError> {
         #[cfg(desktop)]
         {
-            Ok(self.inner.catalogs.session().await?)
+            Ok(self.library.catalogs().session().await?)
         }
         #[cfg(not(desktop))]
         {
             Ok(CatalogSession::new(
                 None,
                 vec![LookupCatalog::MusicBrainz],
-                self.inner.providers.clone(),
+                self.library.providers().clone(),
             ))
         }
     }
@@ -97,8 +97,8 @@ impl AppServices {
                 bae_util::name_key::NameKeys::for_language(tag).map(|keys| keys.tag().to_string())
             })
             .transpose()?;
-        let text = self.inner.manager.values_until_closed(
-            self.inner.views.follow_person_edit_text(person_id, asked.as_deref()),
+        let text = self.library.manager().values_until_closed(
+            self.library.views().follow_person_edit_text(person_id, asked.as_deref()),
         );
         self.watch_person_sources(person_id, text, |snapshot, text: &Option<PersonEditText>| {
             text.as_ref().map(|text| SourceMenus::of(snapshot, &text.text.language))
@@ -113,9 +113,9 @@ impl AppServices {
         person_id: &str,
     ) -> Result<PersonSourcePicturesWatch, PersonCatalogError> {
         let kept = KeptFollower::new(
-            self.inner
-                .manager
-                .until_closed(self.inner.views.subscribe_source_pictures_kept(person_id)),
+            self.library
+                .manager()
+                .until_closed(self.library.views().subscribe_source_pictures_kept(person_id)),
         );
         self.watch_person_sources(person_id, kept, |snapshot, kept: &KeptFlags| {
             Some(SourcePictureSections::of(snapshot, kept))
@@ -136,12 +136,12 @@ impl AppServices {
         L: Clone + Send + 'static,
     {
         let linked = self
-            .inner
-            .views
+            .library
+            .views()
             .person_linked_records(person_id)
             .await?
             .ok_or_else(|| PersonCatalogError::PersonMissing(person_id.to_string()))?;
-        let languages = self.inner.profiles.library_languages().await?;
+        let languages = self.library.profiles().library_languages().await?;
         let record = |catalog| {
             linked
                 .iter()
@@ -156,7 +156,7 @@ impl AppServices {
         let session = self.person_catalog_session().await?;
         let (sender, states) = tokio::sync::watch::channel(SourcesSnapshot::asking(&request));
         let stop = bae_library::CancellationToken::new();
-        self.inner.manager.spawn_stoppable_task(
+        self.library.manager().spawn_stoppable_task(
             "ask a person's sources",
             stop.clone(),
             async move { session.ask_person_sources(request, &sender).await },
@@ -176,7 +176,7 @@ impl AppServices {
         let name = name.to_string();
         let (sender, states) = tokio::sync::watch::channel(CatalogSearchState::Searching);
         let stop = bae_library::CancellationToken::new();
-        self.inner.manager.spawn_stoppable_task(
+        self.library.manager().spawn_stoppable_task(
             "search a catalog for a person",
             stop.clone(),
             async move {
@@ -200,8 +200,8 @@ impl AppServices {
     ) -> Result<(), PersonCatalogError> {
         let session = self.person_catalog_session().await?;
         Ok(self
-            .inner
-            .manager
+            .library
+            .manager()
             .link_person_catalog_record(person_id, catalog, record_id, session)
             .await?)
     }
@@ -209,7 +209,7 @@ impl AppServices {
     /// The bytes of the picture a source shows at `url`, which core fetches
     /// and caches on every platform.
     pub async fn source_picture_bytes(&self, url: &str) -> Result<Vec<u8>, PersonCatalogError> {
-        Ok(self.inner.remote_images.fetch_required(url).await?.bytes)
+        Ok(self.library.remote_images().fetch_required(url).await?.bytes)
     }
 
     /// Keep the picture at `url`, which a source shows, for the person
@@ -219,10 +219,10 @@ impl AppServices {
         person_id: &str,
         url: &str,
     ) -> Result<String, PersonCatalogError> {
-        let image = self.inner.remote_images.fetch_required(url).await?;
+        let image = self.library.remote_images().fetch_required(url).await?;
         Ok(self
-            .inner
-            .manager
+            .library
+            .manager()
             .keep_person_picture(person_id, image.bytes, Some(url.to_string()))
             .await?)
     }

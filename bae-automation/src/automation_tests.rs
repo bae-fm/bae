@@ -73,10 +73,11 @@ pub(super) async fn automation_over() -> Fixture {
     let library = bae_library::test_libraries::open_test_library(tmp.path()).await;
     let store = library.store().clone();
     let tables = bae_import::tables::ImportTables::new(store.clone());
-    let services = bae_app::test_services::start_services(&library)
+    let open = bae_library::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
-    let automation = Automation::new(services.clone());
+    let automation = Automation::new(open.clone());
+    let services = AppServices::new(open);
     Fixture { automation, store, tables, services, tmp }
 }
 
@@ -554,10 +555,10 @@ mod release_album {
             .await
             .expect("the release's own album");
         assert_ne!(moved_from, picked_album);
-        let services = bae_app::test_services::start_services(&library)
+        let open = bae_library::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
-        let automation = Automation::new(services);
+        let automation = Automation::new(open);
 
         automation
             .call_tool(
@@ -635,10 +636,10 @@ mod disagreeing_source_ids {
         )
         .await
         .expect("import the release the edit lands on");
-        let services = bae_app::test_services::start_services(&library)
+        let open = bae_library::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start");
-        (library, imported, Automation::new(services))
+        (library, imported, Automation::new(open))
     }
 
     fn credit(name: &str, musicbrainz: Option<&str>, discogs: Option<&str>) -> Credited {

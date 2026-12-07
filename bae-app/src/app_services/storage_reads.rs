@@ -26,7 +26,7 @@ impl AppServices {
             move |services, position| {
                 let search = search.clone();
                 async move {
-                    services.inner.views.storage_key_at(&sort, filter, &search, position).await
+                    services.library.views().storage_key_at(&sort, filter, &search, position).await
                 }
             },
         )
@@ -42,8 +42,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_storage_window(sort, filter, search, window),
+            &self.library.manager(),
+            self.library.views().subscribe_storage_window(sort, filter, search, window),
             bae_views::storage::resolve_storage_window,
         )
     }
@@ -55,9 +55,9 @@ impl AppServices {
         filter: bae_views::StorageFilter,
         search: &str,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        self.inner.manager.values_until_closed(
-            self.inner
-                .views
+        self.library.manager().values_until_closed(
+            self.library
+                .views()
                 .subscribe_storage_count(filter, search)
                 .process(|counts| Ok(bae_views::storage::resolve_storage_count(counts))),
         )
@@ -73,8 +73,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_storage_position(sort, filter, search, key),
+            &self.library.manager(),
+            self.library.views().subscribe_storage_position(sort, filter, search, key),
         )
     }
 
@@ -87,7 +87,7 @@ impl AppServices {
         search: &str,
     ) -> crate::live_reads::LiveStorageSelection {
         crate::live_reads::LiveStorageSelection::new(
-            self.inner.manager.until_closed(self.inner.views.subscribe_storage_selection(
+            self.library.manager().until_closed(self.library.views().subscribe_storage_selection(
                 filter,
                 search,
                 Default::default(),
@@ -102,14 +102,18 @@ impl AppServices {
     pub fn subscribe_storage_upload_queue(
         &self,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::UploadQueueRun>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_upload_queue())
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_storage_upload_queue())
     }
 
     /// The download queue the Storage Manager shows, while it holds work.
     pub fn subscribe_storage_download_queue(
         &self,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_download_queue())
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_storage_download_queue())
     }
 
     /// The export and save queue the Storage Manager shows, while it holds
@@ -117,7 +121,9 @@ impl AppServices {
     pub fn subscribe_storage_output_queue(
         &self,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::ReleaseQueueRun>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_storage_output_queue())
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_storage_output_queue())
     }
 
     /// The reads of the phones' Releases page under `filter`.
@@ -130,7 +136,7 @@ impl AppServices {
             move |services, window| services.subscribe_phone_release_window(filter, window),
             move |services, key| services.subscribe_phone_release_position(filter, key),
             move |services, position| async move {
-                services.inner.views.phone_release_key_at(filter, position).await
+                services.library.views().phone_release_key_at(filter, position).await
             },
         )
     }
@@ -142,8 +148,8 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         super::list_reads::list_window(
-            &self.inner.manager,
-            self.inner.views.subscribe_phone_release_window(filter, window),
+            &self.library.manager(),
+            self.library.views().subscribe_phone_release_window(filter, window),
             bae_views::phone_releases::resolve_phone_release_window,
         )
     }
@@ -154,8 +160,8 @@ impl AppServices {
         &self,
         filter: bae_views::PhoneReleaseFilter,
     ) -> bae_store::live_query::LiveValues<bae_views::ListCount> {
-        self.inner.manager.values_until_closed(
-            self.inner.views.subscribe_phone_release_counts(filter).process(|counts| {
+        self.library.manager().values_until_closed(
+            self.library.views().subscribe_phone_release_counts(filter).process(|counts| {
                 Ok(bae_views::phone_releases::resolve_phone_release_count(counts))
             }),
         )
@@ -169,8 +175,8 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         super::list_reads::list_position(
-            &self.inner.manager,
-            self.inner.views.subscribe_phone_release_position(filter, key),
+            &self.library.manager(),
+            self.library.views().subscribe_phone_release_position(filter, key),
         )
     }
 

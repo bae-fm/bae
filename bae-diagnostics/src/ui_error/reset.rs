@@ -1,7 +1,7 @@
 //! This module decides whether resetting a library from the cloud replaces
 //! the data that caused a failure. bae-diagnostics decides this here, where
 //! it knows the failure's class. When a library fails to open,
-//! `bae_app::OpenFailure` offers *Reset from cloud…* if this answer is true
+//! `bae_library::OpenFailure` offers *Reset from cloud…* if this answer is true
 //! and the library has storage.
 
 use super::UiErrorCategory;

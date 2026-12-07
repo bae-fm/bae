@@ -6,6 +6,7 @@
 //! storage.
 
 mod devices;
+mod open;
 mod playback;
 mod profiles;
 mod records;
@@ -15,6 +16,7 @@ pub use devices::{
     run_first_device_test, run_library_test, run_two_device_test, DeviceLibrary, TestDevice,
     TwoDevices,
 };
+pub use open::{runtime_with_open_library, start_services, start_services_on};
 pub use playback::{
     start_capture_playback, start_manual_playback, start_manual_playback_with_clock,
 };

@@ -49,7 +49,7 @@ impl AppServices {
         &self,
         picture: TiledPicture,
     ) -> Result<Pyramid, bae_library::LibraryError> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         match picture {
             TiledPicture::Gallery { release_id, source } => {
                 manager.gallery_tiles(&release_id, &source).await
@@ -57,7 +57,7 @@ impl AppServices {
             #[cfg(desktop)]
             TiledPicture::Outside(picture) => {
                 let (identity, open) = self.outside_picture(picture);
-                Ok(self.inner.tiles.pyramid(&identity, open).await?)
+                Ok(self.library.tiles().pyramid(&identity, open).await?)
             }
         }
     }
@@ -71,7 +71,7 @@ impl AppServices {
         x: u32,
         y: u32,
     ) -> Result<Vec<u8>, bae_library::LibraryError> {
-        let manager = &self.inner.manager;
+        let manager = &self.library.manager();
         match picture {
             TiledPicture::Gallery { release_id, source } => {
                 manager.gallery_tile(&release_id, &source, level, x, y).await
@@ -79,7 +79,7 @@ impl AppServices {
             #[cfg(desktop)]
             TiledPicture::Outside(picture) => {
                 let (identity, open) = self.outside_picture(picture);
-                Ok(self.inner.tiles.tile(&identity, level, x, y, open).await?)
+                Ok(self.library.tiles().tile(&identity, level, x, y, open).await?)
             }
         }
     }
@@ -89,7 +89,7 @@ impl AppServices {
     /// cache, or the import list's picture as the import reads it.
     #[cfg(desktop)]
     fn outside_picture(&self, picture: OutsidePicture) -> (String, Opener) {
-        let import = self.inner.import.clone();
+        let import = self.library.import().clone();
         match picture {
             OutsidePicture::Catalog(image) => (
                 format!("catalog image {}", image.url),

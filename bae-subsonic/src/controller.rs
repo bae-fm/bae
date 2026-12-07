@@ -14,8 +14,8 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use bae_app::AppServices;
 use bae_diagnostics::{Diagnostics, ReportedTask};
+use bae_library::OpenLibrary;
 use bae_preferences::{SubsonicConfig, SubsonicCredential, SubsonicNetwork};
 use bae_util::server::{ServerController, ServerError, ServerStatus};
 use tokio::sync::{watch, Mutex};
@@ -65,7 +65,7 @@ impl Inputs {
 
 #[derive(Clone)]
 pub struct SubsonicServerController {
-    services: AppServices,
+    library: OpenLibrary,
     password_provider: Arc<SubsonicPasswordProvider>,
     networks: Arc<NetworkLister>,
     server: ServerController<Binding>,
@@ -85,14 +85,14 @@ impl SubsonicServerController {
     /// A controller with the server off, until [`Self::apply_config`] gives it
     /// the person's settings.
     pub fn new(
-        services: AppServices,
+        library: OpenLibrary,
         password_provider: Arc<SubsonicPasswordProvider>,
         networks: Arc<NetworkLister>,
         diagnostics: Diagnostics,
         runtime: tokio::runtime::Handle,
     ) -> Self {
         Self {
-            services,
+            library,
             password_provider,
             networks,
             server: ServerController::new("Subsonic", diagnostics.bug_sink()),
@@ -307,7 +307,7 @@ impl SubsonicServerController {
 
         let url = format!("http://{}:{}/rest", binding.address, binding.port);
         let router = crate::router_following(
-            self.services.clone(),
+            self.library.clone(),
             self.credential.subscribe(),
             self.diagnostics.clone(),
         );

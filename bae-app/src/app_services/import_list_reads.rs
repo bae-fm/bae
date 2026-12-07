@@ -20,7 +20,7 @@ impl AppServices {
             move |services, key| services.subscribe_import_list_position(for_position.clone(), key),
             move |services, position| {
                 let request = for_key.clone();
-                async move { services.inner.import.list_key_at(request, position).await }
+                async move { services.library.import().list_key_at(request, position).await }
             },
         )
     }
@@ -32,7 +32,7 @@ impl AppServices {
         window: bae_store::ListWindow,
     ) -> bae_views::LiveListWindow {
         bae_views::LiveListWindow::new(
-            self.inner.import.subscribe_list_window(request, window),
+            self.library.import().subscribe_list_window(request, window),
             |_read, read: bae_import::ImportWindow| {
                 let (items, keys) = read.rows.into_iter().unzip();
                 Some(bae_views::ListWindowValue {
@@ -51,8 +51,8 @@ impl AppServices {
         &self,
         request: ImportListRequest,
     ) -> LiveValues<bae_views::ListCount> {
-        self.inner.import.values_until_closed(
-            self.inner.import.subscribe_list_count(request).process(|count| {
+        self.library.import().values_until_closed(
+            self.library.import().subscribe_list_count(request).process(|count| {
                 Ok(bae_views::ListCount {
                     rows: count.rows,
                     items: count.rows,
@@ -73,7 +73,7 @@ impl AppServices {
         key: bae_store::list_windows::OrderKey,
     ) -> bae_views::LiveListPosition {
         bae_views::LiveListPosition::new(
-            self.inner.import.subscribe_list_position(request, key),
+            self.library.import().subscribe_list_position(request, key),
             |read, rows_before| {
                 Some(bae_views::ListPosition { key: read.request.clone(), rows_before })
             },
@@ -82,12 +82,12 @@ impl AppServices {
 
     /// Whether bae watches any folder and whether Found has groups.
     pub fn import_list_summary(&self) -> LiveValues<bae_import::ImportQueueSummary> {
-        self.inner.import.subscribe_list_summary()
+        self.library.import().subscribe_list_summary()
     }
 
     /// Every entry of Found's filter with how many of Found's rows it holds.
     pub fn import_list_filter_entries(&self) -> LiveValues<Vec<bae_import::PendingFilterEntry>> {
-        self.inner.import.subscribe_filter_entries()
+        self.library.import().subscribe_filter_entries()
     }
 
     /// What the rows the surface keeps selected hold and the actions the
@@ -95,7 +95,7 @@ impl AppServices {
     /// empty, and the caller changes it on this same read.
     pub fn import_list_selection(&self) -> crate::live_reads::LiveImportSelection {
         crate::live_reads::LiveImportSelection::new(
-            self.inner.import.subscribe_list_selection(),
+            self.library.import().subscribe_list_selection(),
             |_read, summary| Some(summary),
         )
     }

@@ -36,10 +36,10 @@ impl AppServices {
     ) -> Result<Vec<String>, bae_library::LibraryError> {
         match list {
             PickList::Release => {
-                Ok(self.inner.records.track_ids_between(anchor_id, target_id).await?)
+                Ok(self.library.records().track_ids_between(anchor_id, target_id).await?)
             }
             PickList::Scope(scope) => {
-                Ok(self.inner.views.list_track_range(scope, anchor_id, target_id).await?)
+                Ok(self.library.views().list_track_range(scope, anchor_id, target_id).await?)
             }
         }
     }
@@ -54,9 +54,11 @@ impl AppServices {
         track_ids: Vec<String>,
     ) -> Result<Vec<String>, bae_library::LibraryError> {
         match list {
-            PickList::Release => Ok(self.inner.records.picked_tracks_in_order(track_ids).await?),
+            PickList::Release => {
+                Ok(self.library.records().picked_tracks_in_order(track_ids).await?)
+            }
             PickList::Scope(scope) => {
-                Ok(self.inner.views.list_picked_tracks(scope, track_ids).await?)
+                Ok(self.library.views().list_picked_tracks(scope, track_ids).await?)
             }
         }
     }
@@ -72,7 +74,7 @@ impl AppServices {
                 Ok(bae_records::TrackList::Picked(track_ids.into_iter().collect()))
             }
             PickList::Scope(scope) => Ok(bae_records::TrackList::PickedInList(
-                self.inner.views.list_picked_tracks(scope, track_ids).await?,
+                self.library.views().list_picked_tracks(scope, track_ids).await?,
             )),
         }
     }

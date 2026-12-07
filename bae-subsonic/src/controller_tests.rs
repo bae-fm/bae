@@ -2,15 +2,15 @@ use super::*;
 use std::sync::{Arc, Mutex};
 
 use crate::{NotRunningTone, ServedAddress, SubsonicStatus};
-use bae_app::AppServices;
+use bae_library::OpenLibrary;
 use bae_util::test_files::TestFolder;
 
-async fn test_manager() -> (AppServices, TestFolder) {
+async fn test_manager() -> (OpenLibrary, TestFolder) {
     let (library, temp) = bae_library::test_libraries::setup_test_library().await;
-    let services = bae_app::test_services::start_services(&library)
+    let library = bae_library::test_libraries::start_services(&library)
         .await
         .expect("the test library's services start");
-    (services, temp)
+    (library, temp)
 }
 
 /// A free port on loopback: bind an ephemeral listener, read the port, and
@@ -58,12 +58,12 @@ impl FakeNetworks {
 }
 
 fn controller_on(
-    services: &AppServices,
+    library: &OpenLibrary,
     password: Option<&str>,
     networks: &FakeNetworks,
 ) -> SubsonicServerController {
     SubsonicServerController::new(
-        services.clone(),
+        library.clone(),
         password_provider(password),
         networks.lister(),
         Diagnostics::noop(),
@@ -71,8 +71,8 @@ fn controller_on(
     )
 }
 
-fn controller(services: &AppServices, password: Option<&str>) -> SubsonicServerController {
-    controller_on(services, password, &FakeNetworks::default())
+fn controller(library: &OpenLibrary, password: Option<&str>) -> SubsonicServerController {
+    controller_on(library, password, &FakeNetworks::default())
 }
 
 fn config(port: u16, username: &str, network: SubsonicNetwork) -> SubsonicConfig {
@@ -114,16 +114,16 @@ async fn signs_in(port: u16, username: &str, password: &str) -> bool {
 
 #[tokio::test]
 async fn a_server_switched_off_is_off() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     controller.apply_config(SubsonicConfig::disabled_default()).await;
     assert_eq!(status(&controller).await, SubsonicStatus::Off);
 }
 
 #[tokio::test]
 async fn settings_that_cant_be_read_stop_the_server_and_say_why() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let port = free_port();
     controller.apply_config(enabled_config(port, "listener")).await;
     controller.settings_unreadable("the database is locked".to_string()).await;
@@ -136,8 +136,8 @@ async fn settings_that_cant_be_read_stop_the_server_and_say_why() {
 
 #[tokio::test]
 async fn a_server_with_a_username_and_password_runs_on_this_machine() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let port = free_port();
     controller.apply_config(enabled_config(port, "listener")).await;
     assert_eq!(
@@ -155,8 +155,8 @@ async fn a_server_with_a_username_and_password_runs_on_this_machine() {
 
 #[tokio::test]
 async fn no_username_is_why_it_does_not_run() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let port = free_port();
     controller.apply_config(enabled_config(port, "")).await;
     assert_eq!(status(&controller).await, not_running(&[NotRunning::MissingUsername]));
@@ -165,8 +165,8 @@ async fn no_username_is_why_it_does_not_run() {
 
 #[tokio::test]
 async fn no_password_is_why_it_does_not_run() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, None);
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, None);
     let port = free_port();
     controller.apply_config(enabled_config(port, "listener")).await;
     assert_eq!(status(&controller).await, not_running(&[NotRunning::MissingPassword]));
@@ -175,8 +175,8 @@ async fn no_password_is_why_it_does_not_run() {
 
 #[tokio::test]
 async fn an_empty_password_is_no_password() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some(""));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some(""));
     controller.apply_config(enabled_config(free_port(), "listener")).await;
     let view = controller.view().await;
     assert_eq!(view.status, not_running(&[NotRunning::MissingPassword]));
@@ -185,8 +185,8 @@ async fn an_empty_password_is_no_password() {
 
 #[tokio::test]
 async fn both_missing_are_both_reported() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, None);
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, None);
     controller.apply_config(enabled_config(free_port(), "")).await;
     assert_eq!(
         status(&controller).await,
@@ -196,8 +196,8 @@ async fn both_missing_are_both_reported() {
 
 #[tokio::test]
 async fn a_port_out_of_range_is_why_it_does_not_run() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     for port in [0, 65536, 70000] {
         controller.apply_config(SubsonicConfig { port, ..enabled_config(1, "listener") }).await;
         assert_eq!(
@@ -210,8 +210,8 @@ async fn a_port_out_of_range_is_why_it_does_not_run() {
 
 #[tokio::test]
 async fn a_port_another_program_holds_is_why_it_does_not_run() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let held = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = held.local_addr().unwrap().port();
     controller.apply_config(enabled_config(port, "listener")).await;
@@ -240,8 +240,8 @@ async fn wait_until_running(controller: &SubsonicServerController) {
 
 #[tokio::test]
 async fn a_server_switched_off_stops_trying_a_taken_port() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let held = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = held.local_addr().unwrap().port();
     controller.apply_config(enabled_config(port, "listener")).await;
@@ -261,9 +261,9 @@ async fn a_server_switched_off_stops_trying_a_taken_port() {
 
 #[tokio::test]
 async fn a_keyring_that_cannot_be_read_is_a_failure_with_its_detail() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let controller = SubsonicServerController::new(
-        services.clone(),
+        library.clone(),
         Arc::new(|| Box::pin(async { Err("keyring is locked".to_string()) })),
         FakeNetworks::default().lister(),
         Diagnostics::noop(),
@@ -280,9 +280,9 @@ async fn a_keyring_that_cannot_be_read_is_a_failure_with_its_detail() {
 /// that waits on something the person can set reads as a warning.
 #[tokio::test]
 async fn only_a_failure_of_its_own_is_danger() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let broken = SubsonicServerController::new(
-        services.clone(),
+        library.clone(),
         Arc::new(|| Box::pin(async { Err("keyring is locked".to_string()) })),
         FakeNetworks::default().lister(),
         Diagnostics::noop(),
@@ -294,7 +294,7 @@ async fn only_a_failure_of_its_own_is_danger() {
         SubsonicStatus::NotRunning { tone: NotRunningTone::Danger, .. }
     ));
 
-    let waiting = controller(&services, None);
+    let waiting = controller(&library, None);
     waiting.apply_config(enabled_config(free_port(), "listener")).await;
     assert!(matches!(
         status(&waiting).await,
@@ -304,9 +304,9 @@ async fn only_a_failure_of_its_own_is_danger() {
 
 #[tokio::test]
 async fn a_network_that_cannot_be_listed_is_a_failure_with_its_detail() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let controller = SubsonicServerController::new(
-        services.clone(),
+        library.clone(),
         password_provider(Some("s3cret")),
         Arc::new(|| Err("the system refused".to_string())),
         Diagnostics::noop(),
@@ -321,10 +321,10 @@ async fn a_network_that_cannot_be_listed_is_a_failure_with_its_detail() {
 
 #[tokio::test]
 async fn a_network_with_no_address_is_why_it_does_not_run_and_stays_in_the_menu() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let networks = FakeNetworks::default();
     networks.set(&[("en5", [10, 0, 0, 5])]);
-    let controller = controller_on(&services, Some("s3cret"), &networks);
+    let controller = controller_on(&library, Some("s3cret"), &networks);
     let port = free_port();
     controller
         .apply_config(config(port, "listener", SubsonicNetwork::Interface("en0".to_string())))
@@ -354,10 +354,10 @@ async fn a_network_with_no_address_is_why_it_does_not_run_and_stays_in_the_menu(
 /// all a test may bind.)
 #[tokio::test]
 async fn the_server_follows_its_network_as_the_interface_loses_and_gains_an_address() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let networks = FakeNetworks::default();
     networks.set(&[("en0", [127, 0, 0, 1])]);
-    let controller = controller_on(&services, Some("s3cret"), &networks);
+    let controller = controller_on(&library, Some("s3cret"), &networks);
     let port = free_port();
     controller
         .apply_config(config(port, "listener", SubsonicNetwork::Interface("en0".to_string())))
@@ -391,10 +391,10 @@ async fn the_server_follows_its_network_as_the_interface_loses_and_gains_an_addr
 /// app can reach it at, by its network, as networks come and go.
 #[tokio::test]
 async fn on_every_network_each_address_is_listed_as_networks_come_and_go() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let networks = FakeNetworks::default();
     networks.set(&[("en0", [192, 168, 1, 20]), ("utun4", [100, 64, 0, 3])]);
-    let controller = controller_on(&services, Some("s3cret"), &networks);
+    let controller = controller_on(&library, Some("s3cret"), &networks);
     let port = free_port();
     controller.apply_config(config(port, "listener", SubsonicNetwork::Every)).await;
     let address = |host: &str, interface: &str| ServedAddress {
@@ -433,8 +433,8 @@ async fn on_every_network_each_address_is_listed_as_networks_come_and_go() {
 
 #[tokio::test]
 async fn a_changed_port_moves_the_server_and_frees_the_old_one() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let (first, second) = (free_port(), free_port());
     controller.apply_config(enabled_config(first, "listener")).await;
     controller.apply_config(enabled_config(second, "listener")).await;
@@ -448,11 +448,11 @@ async fn a_changed_port_moves_the_server_and_frees_the_old_one() {
 /// as it runs.
 #[tokio::test]
 async fn a_changed_username_or_password_applies_to_the_next_sign_in_without_a_restart() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let password = Arc::new(Mutex::new(Some("first".to_string())));
     let provider_password = password.clone();
     let controller = SubsonicServerController::new(
-        services.clone(),
+        library.clone(),
         Arc::new(move || {
             let password = provider_password.lock().unwrap().clone();
             Box::pin(async move { Ok(password) })
@@ -482,11 +482,11 @@ async fn a_changed_username_or_password_applies_to_the_next_sign_in_without_a_re
 /// a view says a password is saved.
 #[tokio::test]
 async fn a_saved_password_starts_a_server_that_was_waiting_for_it() {
-    let (services, _temp) = test_manager().await;
+    let (library, _temp) = test_manager().await;
     let password = Arc::new(Mutex::new(None));
     let provider_password = password.clone();
     let controller = SubsonicServerController::new(
-        services.clone(),
+        library.clone(),
         Arc::new(move || {
             let password = provider_password.lock().unwrap().clone();
             Box::pin(async move { Ok(password) })
@@ -508,8 +508,8 @@ async fn a_saved_password_starts_a_server_that_was_waiting_for_it() {
 
 #[tokio::test]
 async fn switching_off_stops_the_server_and_frees_the_port() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let port = free_port();
     controller.apply_config(enabled_config(port, "listener")).await;
     controller.apply_config(SubsonicConfig::disabled_default()).await;
@@ -519,8 +519,8 @@ async fn switching_off_stops_the_server_and_frees_the_port() {
 
 #[tokio::test]
 async fn shutdown_frees_the_port() {
-    let (services, _temp) = test_manager().await;
-    let controller = controller(&services, Some("s3cret"));
+    let (library, _temp) = test_manager().await;
+    let controller = controller(&library, Some("s3cret"));
     let port = free_port();
     controller.apply_config(enabled_config(port, "listener")).await;
     controller.shutdown().await;

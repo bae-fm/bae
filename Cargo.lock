@@ -1007,7 +1007,6 @@ dependencies = [
 name = "bae-desktop"
 version = "0.1.0"
 dependencies = [
- "bae-app",
  "bae-diagnostics",
  "bae-library",
  "bae-mcp",

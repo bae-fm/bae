@@ -220,7 +220,7 @@ pub(super) fn start_test_handle(
     root: bae_util::test_files::TestFolder,
 ) -> TestHandle {
     let services = runtime.block_on(async move {
-        bae_app::test_services::start_services(&library)
+        bae_library::test_libraries::start_services(&library)
             .await
             .expect("the test library's services start")
     });

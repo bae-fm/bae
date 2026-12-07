@@ -7729,16 +7729,17 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 One interface may span crates: bae-mcp runs the MCP server, and
 bae-automation contains its tools, so bae-mcp's calls into bae-automation stay
 inside one interface. These crates break the interface rules: bae-automation,
-bae-subsonic, bae-cast and bae-desktop call the apps' library service,
-`AppServices` in bae-app, in place of the domains; bae-cast's session server
-runs bae-subsonic's router to serve its receivers; and bae-bridge takes the
-Subsonic server's status types from bae-subsonic. bae-library also does domain
-work for the library manager beside its composition root work.
+bae-subsonic and bae-cast take the open library and call the apps' library
+service, `AppServices` in bae-app, over it in place of the domains; bae-cast's
+session server runs bae-subsonic's router to serve its receivers; and
+bae-bridge takes the Subsonic server's status types from bae-subsonic.
+bae-library also does domain work for the library manager beside its
+composition root work.
 
 | Crate | Kind | Holds |
 |---|---|---|
-| bae-app | composition root, and interface: the apps' library service | the composition root: the bootstrap that opens a library and builds every long-lived part of it once, `AppServices`, the one owner of the opened library every surface calls, which passes each call on to the part that answers it, and the live reads the screens pull over the library and its views |
-| bae-library | composition root, with the library manager's domain work | the library, files, outputs, sync integration and settings: the library manager and the long-lived parts it drives, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
+| bae-app | interface: the apps' library service | `AppServices`, the apps' library service, which the bridge's exports call over the open library and which passes each call on to the part of the library that answers it, and the live reads the screens pull over the library and its views |
+| bae-library | composition root, with the library manager's domain work | the composition root: the bootstrap that opens a library, builds every long-lived part of it once and starts its services, and `OpenLibrary`, the open library, whose parts each interface takes and which closes them in order; the library, files, outputs, sync integration and settings: the library manager and the long-lived parts it drives, and the library's schema, assembled from each crate's parts of it (a phone's without import's) |
 | bae-views | domain (the library views), with the apps' screen reads and Subsonic's reads | the library's views: what the album, artist and composer lists, the detail views, library search, the artist picker, the Storage manager and its inspector, the sync activity and the open invites read, as live queries over the store, and the shapes a screen shows them in, with the tables those lists read, kept by triggers in the write that changes what they come from |
 | bae-import | domain | import, desktop only: watched folders and their scans, the candidates they hold, the drafts a person shapes and the pane's session over them, identification runs against the catalogs and the queue that admits them, cue sheets, loudness measurement, and the import that writes a candidate's release into the store, with import's own tables and the watched folders' paths as the store keys them |
 | bae-playback | domain | playback: the service that plays the queue on this device's output or a remote renderer, the queue, its resume point and play history as the store keeps them, the outputs it plays on, the preview player, and the renderer session a connected Cast or UPnP device is driven through |
@@ -7758,7 +7759,7 @@ work for the library manager beside its composition root work.
 | bae-types | shared | the domain values the catalogs, identification and the library share: what a pressing is, how two pieces of written text name one thing, and how a barcode is read |
 | bae-util | shared | what the other crates build on, with no library vocabulary and nothing else in bae beneath it: content types, duration labels, outbound HTTP and its retries, error text, the natural order of names and the folding library search compares text by, stored images, text encodings, the embedded-server lifecycle, the log subscriber every app installs |
 | bae-bridge | interface: the apps, and the composition root's entry (`BridgeHost`, `AppHandle::start`) | the uniffi exports for the apps |
-| bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts: the MCP and Subsonic servers |
+| bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts over the open library: the MCP and Subsonic servers, with their settings and secrets read and written through the library manager |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server |
 | bae-mcp | interface: agents | the MCP server over bae-automation |
 | bae-automation | interface: agents, with bae-mcp (MCP's tools) | the automation tools and their JSON shapes |

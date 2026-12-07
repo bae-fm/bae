@@ -4,8 +4,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use bae_app::{bootstrap, BootstrapError};
 use bae_app_dir::AppDir;
+use bae_library::{bootstrap, BootstrapError};
 use bae_util::test_files::TestFolder;
 
 /// A library this device holds that hasn't run bae's migration yet, as
@@ -27,7 +27,9 @@ fn opening_a_library_with_a_migration_to_run_reports_migrating_it() {
         store.to_string(),
         200,
         false,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -38,8 +40,8 @@ fn opening_a_library_with_a_migration_to_run_reports_migrating_it() {
             let reported = reported.clone();
             move |progress| reported.lock().unwrap().push(progress)
         },
-        |services, runtime| -> Result<(), BootstrapError> {
-            runtime.block_on(services.close()).unwrap();
+        |library, runtime| -> Result<(), BootstrapError> {
+            runtime.block_on(library.close()).unwrap();
             Ok(())
         },
     );

@@ -2,8 +2,8 @@
 //! again: only when what failed is this device's copy of its data, and the
 //! library has storage to load it from.
 
-use bae_app::{bootstrap, OpenFailure};
 use bae_app_dir::AppDir;
+use bae_library::{bootstrap, OpenFailure};
 use bae_util::test_files::TestFolder;
 use coven::Storage;
 
@@ -78,7 +78,7 @@ impl Home {
             id.to_string(),
             200,
             true,
-            bae_app::PlaybackOutput::Device(Box::new(
+            bae_library::PlaybackOutput::Device(Box::new(
                 bae_playback::audio_output::FailingAudioDevice,
             )),
             bae_diagnostics::Diagnostics::noop(),
@@ -88,8 +88,8 @@ impl Home {
             &self.installation,
             self.library_builder(),
             |_| (),
-            |services, runtime| {
-                runtime.block_on(services.close()).unwrap();
+            |library, runtime| {
+                runtime.block_on(library.close()).unwrap();
                 Ok(())
             },
         )

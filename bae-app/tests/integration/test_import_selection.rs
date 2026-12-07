@@ -216,7 +216,7 @@ async fn a_bulk_action_runs_over_every_selected_row() {
     tab_counts_until(&services, |counts| counts.pending == 0 && counts.skipped == 3).await;
     assert_eq!(settled.selection.count, 3, "the selection keeps the skipped rows");
     assert!(selected_keys(&list, &selected).await.is_empty(), "the list shows none of them");
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 }
 
 /// Rows whose state moves them out of the filter the list shows stay
@@ -264,7 +264,7 @@ async fn rows_that_leave_the_filter_leave_the_selection() {
     let mut picked = picked;
     picked.sort();
     assert_eq!(shown_selected, picked, "rows shown again are still selected");
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 }
 
 /// A filter that hides selected rows takes them out of the selection; the
@@ -301,7 +301,7 @@ async fn a_filter_change_keeps_only_the_selected_rows_it_shows() {
     let cleared = until(&list, &selected, |snapshot| on_page(snapshot).len() == 3).await;
     assert_eq!(cleared.selection.count, 1);
     assert_eq!(selected_keys(&list, &selected).await, kept);
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 }
 
 /// The list sorted by path, last to first, so the order it shows is the
@@ -395,7 +395,7 @@ async fn a_bulk_identify_admits_the_rows_as_the_list_shows_them() {
     })
     .await;
     assert_eq!(admitted, expected);
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 }
 
 /// A bulk Import over rows selected out of order starts them in the order the
@@ -433,7 +433,7 @@ async fn a_bulk_import_starts_the_rows_as_the_list_shows_them() {
     let started =
         reached_in_order(&mut changes, expected.len(), |runtime| runtime.import.is_some()).await;
     assert_eq!(started, expected);
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 }
 
 /// A folder that failed validation is a row the person can select on the
@@ -464,5 +464,5 @@ async fn a_skipped_folder_is_selected_like_a_row_and_offers_nothing() {
     );
     assert!(selected.selection.offers.is_empty());
     assert_eq!(list.selected(vec![key.clone()]).await.unwrap().invalid, [key]);
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 }

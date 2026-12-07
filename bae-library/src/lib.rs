@@ -15,6 +15,8 @@ mod library_standing;
 mod local_lifecycle;
 pub mod manager;
 pub mod members;
+mod open_library;
+mod opening;
 mod outbox_watch;
 #[cfg(desktop)]
 pub mod save;
@@ -31,7 +33,9 @@ pub use activity_bars::{
     ActivityBarChange, ActivityBarsWatch, ActivityLine, DownloadBarWatch, UploadBarWatch,
 };
 pub use album_selection::{AlbumSelectionSnapshot, LiveAlbumSelection};
-pub use assembly::open_library_manager;
+pub use assembly::{
+    open_library_manager, start_library_services, PlaybackOutput, ServicesStartError,
+};
 pub use bootstrap::{
     create_library, discard_unfinished_installation, finish_reset_signed_in, join_cancellable,
     join_with_invite, join_with_pairing, replacement_cancellable, reset_device, restore_from_code,
@@ -51,6 +55,10 @@ pub use local_lifecycle::{
     LibraryRemovalError, UnfinishedRemoval,
 };
 pub use manager::*;
+pub use open_library::OpenLibrary;
+#[cfg(any(test, feature = "test-utils", debug_assertions))]
+pub use opening::bootstrap_on_fixture;
+pub use opening::{bootstrap, bootstrap_prepared, BootstrapError, OpenFailure};
 pub use outbox_watch::{
     OutboxTransfers, OutboxTransfersWatch, ReleaseUploadTransfer, UploadTransfer,
 };

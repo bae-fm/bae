@@ -3,6 +3,7 @@ use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 use bae_store::Store;
 use bae_util::test_channels::HANG_GUARD;
 use bae_util::test_files::TestFolder;
+use std::sync::Arc;
 
 /// Build a real `AppServices` — library manager, actor-backed playback,
 /// and (natively) the import/identify/extraction trio — through the step
@@ -124,7 +125,8 @@ async fn the_upcoming_list_follows_the_playing_track_through_its_window_and_coun
 
     // The same window object moves to later rows, from a key the list
     // gave.
-    let key = services.inner.manager.upcoming_key_at(false, 6).await.unwrap().expect("a key at 6");
+    let key =
+        services.library.manager().upcoming_key_at(false, 6).await.unwrap().expect("a key at 6");
     window.set(bae_store::ListWindow { from: Some(key), limit: 2 }).unwrap();
     let moved = loop {
         let value = tokio::time::timeout(HANG_GUARD, window.next()).await.unwrap().unwrap();
@@ -195,7 +197,7 @@ async fn inspected_export_until(
 async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
-    let manager = &services.inner.manager;
+    let manager = &services.library.manager();
     manager.set_outputs_paused(true).await.unwrap();
     manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
@@ -258,7 +260,7 @@ async fn the_storage_inspector_reads_the_release_it_is_set_to() {
     use bae_views::storage_inspector::StorageInspectorTransfer;
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
-    let manager = &services.inner.manager;
+    let manager = &services.library.manager();
     manager.set_outputs_paused(true).await.unwrap();
     manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
@@ -303,7 +305,7 @@ async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_clo
         .expect("the download counts subscription delivers")
         .expect("the download counts resolve");
 
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 
     let ended =
         tokio::time::timeout(HANG_GUARD, values.next()).await.expect("the subscription ends");
@@ -325,7 +327,7 @@ async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
         .expect("the album head delivers")
         .expect("the album head resolves");
 
-    services.close().await.unwrap();
+    services.library().close().await.unwrap();
 
     // Values sent before the close may still be waiting to be read.
     loop {
@@ -416,8 +418,8 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     // The link stores what the sources give, which the held catalogs hold
     // back, so the artist links the record with no answer.
     services
-        .inner
-        .records
+        .library
+        .records()
         .link_person_catalog_record_for_test(
             &artist,
             bae_catalogs::catalog::LookupCatalog::MusicBrainz,
@@ -454,7 +456,7 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
 async fn a_source_pictures_bytes_come_from_the_cache() {
     let (services, _track_ids, _temp_dir) = playing_app_services(1).await;
     let url = "https://img.example.test/one.jpg";
-    services.inner.remote_images.put_for_test(url, b"jpeg bytes").await;
+    services.library.remote_images().put_for_test(url, b"jpeg bytes").await;
 
     assert_eq!(services.source_picture_bytes(url).await.unwrap(), b"jpeg bytes");
     assert!(services.source_picture_bytes("https://img.example.test/none.jpg").await.is_err());

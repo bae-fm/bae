@@ -1,24 +1,17 @@
 //! bae-app's integration tests, one module per area, built as one test
-//! binary: the app's bootstrap opening a library, and the services it starts
-//! over one.
+//! binary: the apps' library service over an open library.
 //!
 //! Run one area with a filter on its module: `scripts/cargo.sh test -p
-//! bae-app --features test-utils --test integration -- test_startup_sync::`.
+//! bae-app --features test-utils --test integration -- test_live_reads::`.
 
 mod storage_list;
-mod test_bootstrap_fixture;
-mod test_bootstrap_pointer;
-mod test_close_open_files;
 mod test_discogs_switch;
 mod test_first_selection;
 mod test_import_live_query_reruns;
 mod test_import_pane;
 mod test_import_selection;
 mod test_live_reads;
-mod test_open_failure;
-mod test_open_progress;
 mod test_scan_cost;
-mod test_startup_sync;
 mod test_storage_state_machine;
 mod test_transfer;
 

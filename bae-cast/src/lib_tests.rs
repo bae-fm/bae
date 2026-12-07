@@ -71,9 +71,10 @@ pub(crate) fn test_controller_timing_replies_with(
     discovery: RendererDiscovery,
     reply_timer: Arc<dyn ReplyTimer>,
 ) -> (tokio::runtime::Runtime, Arc<CastController>, AppServices, bae_util::test_files::TestFolder) {
-    let (runtime, services, tmp) = bae_app::test_services::runtime_with_services();
+    let (runtime, library, tmp) = bae_library::test_libraries::runtime_with_open_library();
+    let services = AppServices::new(library.clone());
     let controller = CastController::start_serving_on(
-        services.clone(),
+        library,
         runtime.handle().clone(),
         discovery,
         ServingNetwork::Loopback,
@@ -751,11 +752,11 @@ fn each_url_uses_a_fresh_salt() {
 /// stopping the server frees the port.
 #[test]
 fn ephemeral_server_authenticates_minted_urls_and_stops() {
-    let (runtime, services, _tmp) = bae_app::test_services::runtime_with_services();
+    let (runtime, library, _tmp) = bae_library::test_libraries::runtime_with_open_library();
 
     runtime.block_on(async move {
         let server =
-            EphemeralServer::start(services, ServingNetwork::Loopback, &Diagnostics::noop(), || {})
+            EphemeralServer::start(library, ServingNetwork::Loopback, &Diagnostics::noop(), || {})
                 .await
                 .expect("the ephemeral server binds a real port");
         assert!(
@@ -890,7 +891,7 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         .block_on(bae_app::test_services::start_services(&library))
         .expect("the test library's services start");
     let controller = CastController::start_serving_on(
-        services.clone(),
+        services.library().clone(),
         runtime.handle().clone(),
         RendererDiscovery::reported(),
         ServingNetwork::Loopback,

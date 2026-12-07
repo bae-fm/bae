@@ -1,11 +1,3 @@
-#[cfg(desktop)]
-use bae_import::IdentificationHandle;
-#[cfg(desktop)]
-use bae_import::ImportServiceHandle;
-use bae_library::LibraryManager;
-use bae_playback::PlaybackHandle;
-use std::sync::Arc;
-
 /// Why switching a metadata source on or off failed: the preference was
 /// refused or could not be written, or the searches asking the source could
 /// not be closed after it was.
@@ -24,7 +16,7 @@ macro_rules! delegate_sync {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ret:ty) => {
         $(#[$meta])*
         pub fn $name(&self, $($arg: $ty),*) -> $ret {
-            self.inner.$field.$target($($arg),*)
+            self.library.$field().$target($($arg),*)
         }
     };
 }
@@ -36,7 +28,7 @@ macro_rules! delegate_values {
     ($(#[$meta:meta])* $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $value:ty) => {
         $(#[$meta])*
         pub fn $name(&self, $($arg: $ty),*) -> bae_store::live_query::LiveValues<$value> {
-            let manager = &self.inner.manager;
+            let manager = self.library.manager();
             manager.values_until_closed(manager.$target($($arg),*))
         }
     };
@@ -46,7 +38,7 @@ macro_rules! delegate_async {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ret:ty) => {
         $(#[$meta])*
         pub async fn $name(&self, $($arg: $ty),*) -> $ret {
-            self.inner.$field.$target($($arg),*).await
+            self.library.$field().$target($($arg),*).await
         }
     };
 }
@@ -57,7 +49,7 @@ macro_rules! delegate_view {
     ($(#[$meta:meta])* $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
         $(#[$meta])*
         pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_library::LibraryError> {
-            Ok(self.inner.views.$target($($arg),*).await?)
+            Ok(self.library.views().$target($($arg),*).await?)
         }
     };
 }
@@ -67,171 +59,38 @@ macro_rules! delegate_lib {
     ($(#[$meta:meta])* $field:ident, $name:ident => $target:ident($($arg:ident: $ty:ty),* $(,)?) -> $ok:ty) => {
         $(#[$meta])*
         pub async fn $name(&self, $($arg: $ty),*) -> Result<$ok, bae_library::LibraryError> {
-            Ok(self.inner.$field.$target($($arg),*).await?)
+            Ok(self.library.$field().$target($($arg),*).await?)
         }
     };
 }
 
-struct AppServicesInner {
-    manager: LibraryManager,
-    /// The library's store, which the calls bae adds nothing to go to.
-    store: bae_store::Store,
-    /// The library's records, which the reads and writes bae adds nothing to
-    /// go to.
-    records: bae_records::Records,
-    /// The library's people, profiles and personal collections, which the
-    /// calls bae adds nothing to go to.
-    profiles: bae_members::Profiles,
-    /// The library's members and devices, whose administrator changes the
-    /// calls bae adds nothing to go to.
-    membership: bae_members::Membership,
-    /// The library's sync status, whose storage-setup outcomes the calls bae
-    /// adds nothing to are dismissed on.
-    sync_status: bae_sync_status::SyncStatus,
-    /// The library's views, for the reads a screen shows as they are.
-    views: bae_views::LibraryViews,
-    playback: PlaybackHandle,
-    /// The cast picker's list, which casting writes and the picker reads.
-    cast_picker: bae_playback::renderer::CastPicker,
-    /// The import service, which also owns the identify driver and the
-    /// extraction feeding it: one of each per library, reached through it.
-    #[cfg(desktop)]
-    import: ImportServiceHandle,
-    /// Queue-wide identification, started as the library's services start:
-    /// the queue runs whether or not anyone has the Import section open, and
-    /// opening a view is not what starts it.
-    #[cfg(desktop)]
-    identification: IdentificationHandle,
-    /// The catalogs import asks, whose Discogs signal writes closing the
-    /// library waits for before its store closes.
-    #[cfg(desktop)]
-    catalogs: bae_import::CatalogSessions,
-    /// The library's tile cache, which the viewer's pictures from outside
-    /// the library are cut and read through.
-    #[cfg(desktop)]
-    tiles: bae_pictures::tile_cache::PictureTiles,
-    /// The providers a person's page asks the catalogs through. A phone's
-    /// page asks MusicBrainz, Wikidata and Wikipedia, and no Discogs: it
-    /// stores no key.
-    #[cfg(not(desktop))]
-    providers: bae_catalogs::providers::Providers,
-    /// Where a person's page fetches the picture a source shows, to keep it.
-    remote_images: bae_catalogs::remote_image::RemoteImageCache,
-}
-
-impl Drop for AppServicesInner {
-    /// Stop and join the playback and import worker threads when the last
-    /// `AppServices` clone drops — i.e. when the app is torn down. Each runs on
-    /// its own OS thread and, because a live command sender sits in this very
-    /// struct, only stops on an explicit `Shutdown`; nothing else joins them.
-    /// Until a thread exits it holds a `LibraryManager` clone, and through the
-    /// shared coven handle that pins the store's exclusive open lock — so
-    /// without joining *every* such thread the same library can't be reopened
-    /// in-process. No-ops if [`AppServices::close`] or a playback `shutdown`
-    /// already ran: each join handle is taken once.
-    fn drop(&mut self) {
-        self.playback.stop_and_join();
-        #[cfg(desktop)]
-        {
-            // Before the import worker's join: the queue's in-flight
-            // candidates are cancelled here, and a cancelled candidate writes
-            // no row.
-            self.identification.stop();
-            self.import.stop_and_join();
-        }
-    }
-}
-
-/// The running application: library data layer + all service handles.
+/// The apps' library service: the calls the apps make on the open library.
 #[derive(Clone)]
 pub struct AppServices {
-    inner: Arc<AppServicesInner>,
+    library: bae_library::OpenLibrary,
 }
 
 impl std::fmt::Debug for AppServices {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("AppServices").field("manager", &self.inner.manager).finish_non_exhaustive()
+        f.debug_struct("AppServices").field("library", &self.library).finish()
     }
 }
 
 impl AppServices {
-    pub fn new(
-        manager: LibraryManager,
-        store: bae_store::Store,
-        records: bae_records::Records,
-        profiles: bae_members::Profiles,
-        membership: bae_members::Membership,
-        sync_status: bae_sync_status::SyncStatus,
-        views: bae_views::LibraryViews,
-        playback: PlaybackHandle,
-        cast_picker: bae_playback::renderer::CastPicker,
-        #[cfg(desktop)] import: ImportServiceHandle,
-        #[cfg(desktop)] identification: IdentificationHandle,
-        #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
-        #[cfg(desktop)] tiles: bae_pictures::tile_cache::PictureTiles,
-        #[cfg(not(desktop))] providers: bae_catalogs::providers::Providers,
-        remote_images: bae_catalogs::remote_image::RemoteImageCache,
-    ) -> Self {
-        AppServices {
-            inner: Arc::new(AppServicesInner {
-                manager,
-                store,
-                records,
-                profiles,
-                membership,
-                sync_status,
-                views,
-                playback,
-                cast_picker,
-                #[cfg(desktop)]
-                import,
-                #[cfg(desktop)]
-                identification,
-                #[cfg(desktop)]
-                catalogs,
-                #[cfg(desktop)]
-                tiles,
-                #[cfg(not(desktop))]
-                providers,
-                remote_images,
-            }),
-        }
+    pub fn new(library: bae_library::OpenLibrary) -> Self {
+        AppServices { library }
     }
 
-    /// Close the library: stop playback, saving where it was, then the
-    /// identification queue and the import service, joining each worker, and
-    /// close the store last. When this returns no service holds a file of the
-    /// library, the track it was playing included, or the store's lock. The
-    /// order is the one dropping the last handle to these services keeps;
-    /// whichever runs first stops each worker, and the other finds it stopped.
-    /// A step that panics is reported as a bug and fails the close, and the
-    /// steps after it still run, the store's close among them.
-    pub async fn close(&self) -> Result<(), bae_library::LibraryError> {
-        self.close_reporting(&|_| ()).await
-    }
-
-    /// [`Self::close`], telling `steps` as each step starts.
-    pub async fn close_reporting(
-        &self,
-        steps: &(dyn Fn(bae_library::ClosingStep) + Send + Sync),
-    ) -> Result<(), bae_library::LibraryError> {
-        let stopped = self.stop_workers(steps).await;
-        let closed = self.inner.manager.close_reporting(steps).await;
-        match (stopped, closed) {
-            (Ok(()), closed) => closed,
-            (Err(stopped), Ok(())) => Err(stopped),
-            (Err(stopped), Err(closed)) => Err(bae_library::LibraryError::Cleanup {
-                operation: Box::new(stopped),
-                cleanup: Box::new(closed),
-            }),
-        }
+    /// The open library these calls go to.
+    pub fn library(&self) -> &bae_library::OpenLibrary {
+        &self.library
     }
 
     /// Report a bug found in work on these services that has no caller to
     /// fail, such as closing a library whose handle was released, to the log
     /// and the platform's crash reporter.
     pub fn report_bug(&self, operation: &str, error: &dyn std::fmt::Display) {
-        self.inner.manager.report_bug(operation, error);
+        self.library.manager().report_bug(operation, error);
     }
 
     /// Run `task` as the library's own work until it ends, `stop` is
@@ -245,49 +104,19 @@ impl AppServices {
         stop: bae_library::CancellationToken,
         task: impl std::future::Future<Output = ()> + Send + 'static,
     ) -> Result<(), bae_library::LibraryError> {
-        self.inner.manager.spawn_stoppable_task(task_name, stop, task, |_| {})
-    }
-
-    /// Stop playback, then identification and import, telling `steps` as
-    /// each starts.
-    async fn stop_workers(
-        &self,
-        steps: &(dyn Fn(bae_library::ClosingStep) + Send + Sync),
-    ) -> Result<(), bae_library::LibraryError> {
-        steps(bae_library::ClosingStep::StoppingPlayback);
-        self.inner.playback.shutdown().await;
-        #[cfg(desktop)]
-        {
-            steps(bae_library::ClosingStep::StoppingImports);
-            let identification = self.inner.identification.clone();
-            let import = self.inner.import.clone();
-            // Both joins block until their threads exit, so they run off the
-            // runtime rather than stall one of its threads.
-            self.inner
-                .manager
-                .blocking("stop identification and import", move || {
-                    // Before the import worker's join, as in the drop: a
-                    // cancelled candidate writes no row.
-                    identification.stop();
-                    import.stop_and_join();
-                })
-                .await?;
-            // The calls that make them have stopped; the store is still open.
-            self.inner.catalogs.wait_for_writes().await;
-        }
-        Ok(())
+        self.library.manager().spawn_stoppable_task(task_name, stop, task, |_| {})
     }
 
     /// The library's preferences as stored now, as the settings screens read
     /// them.
     pub async fn config(&self) -> Result<bae_preferences::Config, bae_store::DbError> {
-        self.inner.manager.config().await
+        self.library.manager().config().await
     }
 
     /// The library's preferences as the settings screens read them: the
     /// first value at once, then one after each write that changes them.
     pub fn subscribe_config(&self) -> bae_store::live_query::LiveValues<bae_preferences::Config> {
-        self.inner.manager.subscribe_config()
+        self.library.manager().subscribe_config()
     }
 
     delegate_async!(#[doc = "How this device saves as stored now."] manager, save_settings => save_settings() -> Result<bae_preferences::SaveSettings, bae_store::DbError>);
@@ -300,7 +129,7 @@ impl AppServices {
     /// the one the last save used. To select another format, set it on the
     /// same read.
     pub fn subscribe_save_choice(&self, selected: String) -> bae_library::LiveSaveChoice {
-        self.inner.manager.subscribe_save_choice(selected)
+        self.library.manager().subscribe_save_choice(selected)
     }
 
     /// The save preset `id`, which the format editor reads live: none once no
@@ -309,7 +138,7 @@ impl AppServices {
         &self,
         id: String,
     ) -> bae_store::live_query::LiveValues<Option<bae_preferences::SavePreset>> {
-        self.inner.manager.subscribe_save_preset(id)
+        self.library.manager().subscribe_save_preset(id)
     }
 
     /// The part of the preferences `part` takes: the first value at once,
@@ -318,7 +147,7 @@ impl AppServices {
         &self,
         part: impl Fn(bae_preferences::Preferences) -> T + Send + Sync + 'static,
     ) -> bae_store::live_query::LiveValues<T> {
-        self.inner.manager.follow_preferences(part)
+        self.library.manager().follow_preferences(part)
     }
 
     /// The artist sections of the album grid grouped by artist under `sort`:
@@ -329,7 +158,9 @@ impl AppServices {
         &self,
         sort: &[bae_views::AlbumSortCriterion],
     ) -> bae_store::live_query::LiveValues<Vec<bae_views::LibraryBrowseSection>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_album_sections(sort))
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_album_sections(sort))
     }
 
     /// Where the album `album_id`'s card is in the grid under `sort`: its
@@ -343,7 +174,7 @@ impl AppServices {
         group_by_artist: bool,
         section: Option<&str>,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::album::AlbumPlace>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_album_place(
+        self.library.manager().values_until_closed(self.library.views().subscribe_album_place(
             sort,
             album_id,
             group_by_artist,
@@ -355,10 +186,10 @@ impl AppServices {
     /// as one live query whose ids move in place as the selection changes; it
     /// starts with none.
     pub fn subscribe_album_selection(&self) -> bae_library::LiveAlbumSelection {
-        let manager = &self.inner.manager;
+        let manager = self.library.manager();
         bae_library::LiveAlbumSelection::new(
             manager.until_closed(
-                self.inner.views.subscribe_album_selection(std::collections::BTreeSet::new()),
+                self.library.views().subscribe_album_selection(std::collections::BTreeSet::new()),
             ),
             |read, gone| {
                 Some(bae_library::AlbumSelectionSnapshot { requested: read.request.clone(), gone })
@@ -369,8 +200,8 @@ impl AppServices {
     /// One live library search, pointed at a new query in place as the
     /// person types; it starts with no query.
     pub fn subscribe_library_search(&self) -> bae_views::LiveLibrarySearch {
-        let query = self.inner.manager.until_closed(
-            self.inner.views.subscribe_library_search(None, bae_views::SEARCH_RESULT_LIMIT),
+        let query = self.library.manager().until_closed(
+            self.library.views().subscribe_library_search(None, bae_views::SEARCH_RESULT_LIMIT),
         );
         bae_views::LiveLibrarySearch::new(query, |read, projection| {
             Some(bae_views::LibrarySearchSnapshot {
@@ -382,7 +213,7 @@ impl AppServices {
     }
 
     pub fn subscribe_playback_progress(&self) -> bae_playback::PlaybackProgressFeed {
-        self.inner.playback.subscribe_progress()
+        self.library.playback().subscribe_progress()
     }
 
     delegate_async!(manager, preferences => preferences() -> Result<bae_preferences::Preferences, bae_store::DbError>);
@@ -400,7 +231,7 @@ impl AppServices {
     delegate_async!(manager, set_cast_enabled => set_cast_enabled(enabled: bool) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(manager, set_cast_transcode_format => set_cast_transcode_format(format: bae_preferences::CastTranscodeFormat) -> Result<(), bae_preferences::PreferencesError>);
     pub fn store_key_state(&self) -> Result<coven::StoreKeyState, bae_library::LibraryError> {
-        Ok(self.inner.store.store_key_state()?)
+        Ok(self.library.store().store_key_state()?)
     }
     delegate_async!(manager, set_max_concurrent_uploads => set_max_concurrent_uploads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
     delegate_async!(manager, set_max_concurrent_downloads => set_max_concurrent_downloads(n: u32) -> Result<(), bae_preferences::PreferencesError>);
@@ -435,14 +266,14 @@ impl AppServices {
         source: bae_catalogs::catalog::LookupCatalog,
         enabled: bool,
     ) -> Result<(), MetadataSourceSwitchError> {
-        self.inner.manager.set_metadata_source_enabled(source, enabled).await?;
+        self.library.manager().set_metadata_source_enabled(source, enabled).await?;
         #[cfg(desktop)]
         {
             if !enabled {
                 // Searches first: a landing that races the switch then finds a
                 // part that has stopped looking, and is dropped.
-                self.inner
-                    .import
+                self.library
+                    .import()
                     .stop_asking_source(source)
                     .await
                     .map_err(bae_library::LibraryError::from)?;
@@ -454,16 +285,16 @@ impl AppServices {
                 // nobody asks is exactly as wrong as the open one. A candidate
                 // that already settled has no run to supersede; its next run
                 // reads the list as it stands then.
-                for key in self.inner.import.identifying_keys() {
-                    self.inner.identification.rerun_identify(key);
+                for key in self.library.import().identifying_keys() {
+                    self.library.identification().rerun_identify(key);
                 }
                 // Switching Discogs off is how its key goes: the preference is
                 // written (and any refusal made) before the key is cleared, so
                 // a refused switch keeps the key, and a clear that fails is
                 // told to the person, who switches it off again.
                 if source == bae_catalogs::catalog::LookupCatalog::Discogs {
-                    self.inner
-                        .import
+                    self.library
+                        .import()
                         .remove_discogs_token()
                         .await
                         .map_err(bae_library::LibraryError::from)?;
@@ -485,10 +316,10 @@ impl AppServices {
         &self,
         name: &bae_store::EnteredName,
     ) -> Result<(), bae_library::LibraryError> {
-        Ok(self.inner.membership.rename_store(name.as_str()).await?)
+        Ok(self.library.membership().rename_store(name.as_str()).await?)
     }
     pub async fn unlock_store_key(&self) -> Result<(), bae_library::LibraryError> {
-        self.inner.store.unlock_store_key().await?;
+        self.library.store().unlock_store_key().await?;
         Ok(())
     }
     delegate_sync!(store, trigger_sync => sync_now() -> ());
@@ -500,7 +331,7 @@ impl AppServices {
     pub async fn copy_behind(
         &self,
     ) -> Result<coven::UnsentWork, bae_store::live_query::LiveQueryError> {
-        self.inner.manager.copy_behind().await
+        self.library.manager().copy_behind().await
     }
     delegate_async!(manager, retry_now => retry_now() -> Result<impl std::future::Future<Output = bae_sync_status::SyncRetryOutcome> + Send + 'static, bae_library::LibraryError>);
     delegate_async!(manager, reconnect_sync => reconnect_sync() -> Result<(), bae_library::LibraryError>);
@@ -509,7 +340,7 @@ impl AppServices {
         &self,
         operation: coven::OperationId,
     ) -> Result<(), bae_library::LibraryError> {
-        Ok(self.inner.sync_status.acknowledge_undone_storage_setup(operation).await?)
+        Ok(self.library.sync_status().acknowledge_undone_storage_setup(operation).await?)
     }
     delegate_async!(manager, set_downloads_paused => set_downloads_paused(paused: bool) -> Result<(), bae_library::LibraryError>);
     delegate_async!(manager, cancel_download => cancel_download(release_id: &str) -> Result<(), bae_library::LibraryError>);
@@ -519,7 +350,7 @@ impl AppServices {
     /// as the app's preferred language), as `Records::set_sort_language`
     /// does.
     pub async fn set_sort_language(&self, tag: &str) -> Result<(), bae_records::SortLanguageError> {
-        self.inner.records.set_sort_language(tag).await
+        self.library.records().set_sort_language(tag).await
     }
 
     delegate_async!(manager, add_person_credit_name => add_person_credit_name(person_id: &str, name: &str) -> Result<(), bae_library::LibraryError>);
@@ -556,7 +387,7 @@ impl AppServices {
         &self,
         track_id: &str,
     ) -> Result<Option<bae_records::ResolvedTrackAudio>, bae_library::LibraryError> {
-        match bae_records::ResolvedTrackAudio::resolve(&self.inner.records, track_id).await {
+        match bae_records::ResolvedTrackAudio::resolve(&self.library.records(), track_id).await {
             Ok(audio) => Ok(Some(audio)),
             Err(bae_records::TrackAudioError::TrackNotFound(_)) => Ok(None),
             Err(error) => Err(error.into()),
@@ -598,7 +429,7 @@ impl AppServices {
     pub fn subscribe_invites(
         &self,
     ) -> bae_store::live_query::LiveValues<Vec<bae_views::InviteEntry>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_invites())
+        self.library.manager().values_until_closed(self.library.views().subscribe_invites())
     }
 
     /// The open invite `invite`, live: none once it has ended.
@@ -606,7 +437,7 @@ impl AppServices {
         &self,
         invite: coven::InviteId,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::OpenInvite>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_invite(invite))
+        self.library.manager().values_until_closed(self.library.views().subscribe_invite(invite))
     }
 
     /// The first of this device's open invites whose join request waits for
@@ -615,7 +446,9 @@ impl AppServices {
         &self,
         closed: Vec<coven::InviteId>,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::OpenInvite>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_waiting_request(closed))
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_waiting_request(closed))
     }
     delegate_lib!(membership, dismiss_refused_invite => dismiss_refused_invite(operation: coven::OperationId) -> ());
     delegate_lib!(membership, approve_join_request => approve_join_request(request: &coven::JoinRequest) -> ());
@@ -651,7 +484,7 @@ impl AppServices {
         &self,
         form: bae_import::ReleaseEditForm,
     ) -> Result<bae_import::ReleaseEditForm, bae_import::ImportError> {
-        let values = self.inner.import.release_file_tag_values(&form).await?;
+        let values = self.library.import().release_file_tag_values(&form).await?;
         Ok(form.applying_values(values))
     }
 
@@ -697,7 +530,7 @@ impl AppServices {
         volume: f32,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::SetVolumeError>> + Send + 'static
     {
-        self.inner.playback.set_volume(volume)
+        self.library.playback().set_volume(volume)
     }
 
     /// Set how the queue repeats, sent at this call; the future answers once it is set or why it is not.
@@ -706,7 +539,7 @@ impl AppServices {
         mode: bae_playback::RepeatMode,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.set_repeat_mode(mode)
+        self.library.playback().set_repeat_mode(mode)
     }
 
     /// Shuffle the context lane or put it back in order, sent at this call; the future answers once it is done or why it is not.
@@ -715,7 +548,7 @@ impl AppServices {
         on: bool,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.set_shuffle(on)
+        self.library.playback().set_shuffle(on)
     }
 
     /// Add tracks to the end of Up Next. This call sends the command at once;
@@ -726,7 +559,7 @@ impl AppServices {
         tracks: bae_records::TrackList,
     ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.add_to_queue(tracks)
+        self.library.playback().add_to_queue(tracks)
     }
 
     /// Add tracks to the front of Up Next. This call sends the command at once;
@@ -737,7 +570,7 @@ impl AppServices {
         tracks: bae_records::TrackList,
     ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.add_next(tracks)
+        self.library.playback().add_next(tracks)
     }
 
     /// Add a release's tracks to the end of Up Next. This call sends the
@@ -748,7 +581,7 @@ impl AppServices {
         release_id: String,
     ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.add_release_to_queue(release_id)
+        self.library.playback().add_release_to_queue(release_id)
     }
 
     /// Add a release's tracks to the front of Up Next. This call sends the
@@ -759,7 +592,7 @@ impl AppServices {
         release_id: String,
     ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.add_release_next(release_id)
+        self.library.playback().add_release_next(release_id)
     }
 
     /// Insert tracks into Up Next before the entry at `index`. This call sends
@@ -771,7 +604,7 @@ impl AppServices {
         index: usize,
     ) -> impl std::future::Future<Output = Result<usize, bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.insert_in_queue(track_ids, index)
+        self.library.playback().insert_in_queue(track_ids, index)
     }
 
     /// Remove a queue entry, sent at this call, in order with the playback
@@ -782,7 +615,7 @@ impl AppServices {
         entry_id: bae_playback::QueueEntryId,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.remove_entry(entry_id)
+        self.library.playback().remove_entry(entry_id)
     }
 
     /// Empty Up Next, sent at this call; the future answers once it is empty
@@ -791,7 +624,7 @@ impl AppServices {
         &self,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.clear_up_next()
+        self.library.playback().clear_up_next()
     }
 
     /// Move a queue entry, sent at this call, in order with the playback
@@ -805,7 +638,7 @@ impl AppServices {
         position: u64,
     ) -> impl std::future::Future<Output = Result<bool, bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.reorder_entry(entry_id, lane, position)
+        self.library.playback().reorder_entry(entry_id, lane, position)
     }
 
     /// Drop the context lane, sent at this call; the future answers once it
@@ -814,7 +647,7 @@ impl AppServices {
         &self,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.clear_playing_from()
+        self.library.playback().clear_playing_from()
     }
 
     /// Skip to a queue entry, sent at this call; the future answers once its
@@ -825,7 +658,7 @@ impl AppServices {
         entry_id: bae_playback::QueueEntryId,
     ) -> impl std::future::Future<Output = Result<(), bae_playback::QueueEditError>> + Send + 'static
     {
-        self.inner.playback.skip_to_entry(entry_id)
+        self.library.playback().skip_to_entry(entry_id)
     }
 
     delegate_async!(playback, playback_save_state => save_state() -> ());
@@ -837,7 +670,7 @@ impl AppServices {
         file: coven::FileId,
         size: u64,
     ) -> bae_audio::sparse_buffer::SharedSparseBuffer {
-        self.inner.manager.open_release_file_stream(file, size).await
+        self.library.manager().open_release_file_stream(file, size).await
     }
 
     /// `audio`'s stream, open for one decode start to finish; see
@@ -846,7 +679,7 @@ impl AppServices {
         &self,
         audio: &bae_records::ResolvedTrackAudio,
     ) -> Result<bae_library::TrackDecode, bae_library::LibraryError> {
-        self.inner.manager.open_track_decode(audio).await
+        self.library.manager().open_track_decode(audio).await
     }
 
     // The sync status, each value read from its tables in one go.
@@ -857,42 +690,42 @@ impl AppServices {
     pub fn subscribe_sync_indicator(
         &self,
     ) -> bae_store::live_query::LiveValues<bae_views::SyncIndicator> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_sync_indicator())
+        self.library.manager().values_until_closed(self.library.views().subscribe_sync_indicator())
     }
 
     pub fn subscribe_syncing(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_syncing())
+        self.library.manager().values_until_closed(self.library.views().subscribe_syncing())
     }
 
     pub fn subscribe_uploading_line(
         &self,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::UploadQueueActivity>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_uploading_line())
+        self.library.manager().values_until_closed(self.library.views().subscribe_uploading_line())
     }
 
     pub fn subscribe_pinning_line(
         &self,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::DownloadQueueActivity>> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_pinning_line())
+        self.library.manager().values_until_closed(self.library.views().subscribe_pinning_line())
     }
 
     pub fn subscribe_moving_to_this_device_line(
         &self,
     ) -> bae_store::live_query::LiveValues<Option<bae_views::DownloadQueueActivity>> {
-        self.inner
-            .manager
-            .values_until_closed(self.inner.views.subscribe_moving_to_this_device_line())
+        self.library
+            .manager()
+            .values_until_closed(self.library.views().subscribe_moving_to_this_device_line())
     }
 
     delegate_lib!(store, library_name => store_name() -> String);
     pub fn subscribe_library_name(&self) -> bae_store::live_query::LiveValues<String> {
-        self.inner.manager.values_until_closed(self.inner.store.subscribe_store_name())
+        self.library.manager().values_until_closed(self.library.store().subscribe_store_name())
     }
 
     /// Whether the person paused uploads: the first value at once, then one
     /// after each change.
     pub fn subscribe_uploads_paused(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_uploads_paused())
+        self.library.manager().values_until_closed(self.library.views().subscribe_uploads_paused())
     }
 
     /// `source`'s values as a surface pulls them: the first at once, then
@@ -902,13 +735,13 @@ impl AppServices {
         &self,
         source: impl bae_store::live_query::IntoLiveSource<T>,
     ) -> bae_store::live_query::LiveValues<T> {
-        self.inner.manager.values_until_closed(source)
+        self.library.manager().values_until_closed(source)
     }
 
     /// Whether files move only on unmetered networks: the first value at
     /// once, then one after each change.
     pub fn subscribe_unmetered_only(&self) -> bae_store::live_query::LiveValues<bool> {
-        self.inner.manager.values_until_closed(self.inner.views.subscribe_unmetered_only())
+        self.library.manager().values_until_closed(self.library.views().subscribe_unmetered_only())
     }
 
     delegate_lib!(store, is_sync_paused => uploads_paused() -> bool);
@@ -925,8 +758,8 @@ impl AppServices {
         &self,
         mode: bae_preferences::ReplayGainMode,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.inner.manager.set_replay_gain_mode(mode).await?;
-        self.inner.playback.set_replay_gain_mode(mode);
+        self.library.manager().set_replay_gain_mode(mode).await?;
+        self.library.playback().set_replay_gain_mode(mode);
         Ok(())
     }
 
@@ -941,9 +774,9 @@ impl AppServices {
         &self,
         enabled: bool,
     ) -> Result<(), bae_preferences::PreferencesError> {
-        self.inner.manager.set_pause_between_sides(enabled).await?;
+        self.library.manager().set_pause_between_sides(enabled).await?;
         if enabled {
-            self.inner.playback.reevaluate_side_pause_staging();
+            self.library.playback().reevaluate_side_pause_staging();
         }
         Ok(())
     }

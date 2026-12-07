@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use bae_app::AppServices;
 use bae_diagnostics::Diagnostics;
+use bae_library::{LibraryManager, OpenLibrary};
 use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
 use bae_subsonic::{AddressChanges, SubsonicServerController, SubsonicView};
@@ -15,7 +15,7 @@ use bae_util::task_failure::caught;
 use tokio::runtime::Handle;
 
 pub struct DesktopServices {
-    services: AppServices,
+    manager: LibraryManager,
     mcp_controller: McpServerController,
     subsonic_controller: SubsonicServerController,
 }
@@ -34,9 +34,9 @@ impl DesktopServices {
     /// Start the MCP and Subsonic servers the config enables, and keep them in
     /// step with later config changes. A panic in either server, a request or
     /// a config change is reported to `diagnostics`.
-    pub async fn start(services: AppServices, runtime: Handle, diagnostics: Diagnostics) -> Self {
-        let automation = Automation::new(services.clone());
-        let token_manager = services.clone();
+    pub async fn start(library: OpenLibrary, runtime: Handle, diagnostics: Diagnostics) -> Self {
+        let automation = Automation::new(library.clone());
+        let token_manager = library.manager().clone();
         let controller = McpServerController::new(
             automation,
             Arc::new(move || {
@@ -51,9 +51,9 @@ impl DesktopServices {
         // The Subsonic server's runtime credential is the config username plus
         // the keyring password; the provider supplies the password, and the
         // username rides on each applied `SubsonicConfig`.
-        let password_manager = services.clone();
+        let password_manager = library.manager().clone();
         let subsonic_controller = SubsonicServerController::new(
-            services.clone(),
+            library.clone(),
             Arc::new(move || {
                 let password_manager = password_manager.clone();
                 Box::pin(async move {
@@ -66,7 +66,7 @@ impl DesktopServices {
         );
         // The servers' settings now, applied before this returns, then each
         // change to them as its write commits.
-        let settings = services.follow_preferences(|prefs| (prefs.mcp, prefs.subsonic));
+        let settings = library.manager().follow_preferences(|prefs| (prefs.mcp, prefs.subsonic));
         match settings.next().await {
             Ok((mcp, subsonic)) => {
                 controller.apply_config(mcp).await;
@@ -147,7 +147,7 @@ impl DesktopServices {
             |_| {},
         ));
 
-        Self { services, mcp_controller: controller, subsonic_controller }
+        Self { manager: library.manager().clone(), mcp_controller: controller, subsonic_controller }
     }
 
     pub async fn mcp_server_status(&self) -> ServerStatus {
@@ -161,7 +161,7 @@ impl DesktopServices {
             config,
             self.stored_preferences().await?.mcp,
             |config| self.mcp_controller.apply_config(config),
-            |config| self.services.set_mcp_config(config),
+            |config| self.manager.set_mcp_config(config),
         )
         .await
     }
@@ -169,26 +169,26 @@ impl DesktopServices {
     /// The Subsonic server as Settings shows it, now and as it changes: what it
     /// is doing, the networks to choose from, and whether a password is saved.
     pub fn subscribe_subsonic(&self) -> bae_store::live_query::LiveValues<SubsonicView> {
-        self.services.follow_source(self.subsonic_controller.watch())
+        self.manager.values_until_closed(self.subsonic_controller.watch())
     }
 
     pub async fn set_subsonic_enabled(&self, enabled: bool) -> Result<(), PreferencesError> {
-        self.services.set_subsonic_enabled(enabled).await
+        self.manager.set_subsonic_enabled(enabled).await
     }
 
     pub async fn set_subsonic_port(&self, port: u32) -> Result<(), PreferencesError> {
-        self.services.set_subsonic_port(port).await
+        self.manager.set_subsonic_port(port).await
     }
 
     pub async fn set_subsonic_username(&self, username: String) -> Result<(), PreferencesError> {
-        self.services.set_subsonic_username(username).await
+        self.manager.set_subsonic_username(username).await
     }
 
     pub async fn set_subsonic_network(
         &self,
         network: SubsonicNetwork,
     ) -> Result<(), PreferencesError> {
-        self.services.set_subsonic_network(network).await
+        self.manager.set_subsonic_network(network).await
     }
 
     /// Store a new Subsonic server password in the keyring. The running server
@@ -198,7 +198,7 @@ impl DesktopServices {
         &self,
         password: &str,
     ) -> Result<(), bae_library::LibraryError> {
-        self.services.set_subsonic_password(password.to_string()).await?;
+        self.manager.set_subsonic_password(password.to_string()).await?;
         self.subsonic_controller.password_changed().await;
         Ok(())
     }
@@ -206,7 +206,7 @@ impl DesktopServices {
     /// The preferences as stored now, whose server settings a change rolls
     /// back to.
     async fn stored_preferences(&self) -> Result<bae_preferences::Preferences, DesktopConfigError> {
-        self.services
+        self.manager
             .preferences()
             .await
             .map_err(|error| DesktopConfigError::Config(PreferencesError::Database(error)))

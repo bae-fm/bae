@@ -1,23 +1,23 @@
-//! `bae_app::bootstrap_on_fixture` brings a library up on the state a debug UI
+//! `bae_library::bootstrap_on_fixture` brings a library up on the state a debug UI
 //! test names: the fixture is in the library before any service starts, so
 //! the services start on it.
 
-use bae_app::bootstrap_on_fixture;
 use bae_app_dir::AppDir;
+use bae_library::bootstrap_on_fixture;
 use bae_library::create_library;
 use bae_util::test_files::TestFolder;
 
 struct TestApp {
-    services: bae_app::AppServices,
+    library: bae_library::OpenLibrary,
     runtime: tokio::runtime::Runtime,
 }
 
 impl TestApp {
     fn start(
-        services: bae_app::AppServices,
+        library: bae_library::OpenLibrary,
         runtime: tokio::runtime::Runtime,
-    ) -> Result<Self, bae_app::BootstrapError> {
-        Ok(Self { services, runtime })
+    ) -> Result<Self, bae_library::BootstrapError> {
+        Ok(Self { library, runtime })
     }
 }
 
@@ -61,7 +61,9 @@ fn open(
         library_id.to_string(),
         200,
         true,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),
@@ -88,7 +90,7 @@ fn a_library_opens_holding_its_fixtures_albums() {
 
     let app = open(&app_dir, &library_id, fixture, &installation);
 
-    let albums = app.runtime.block_on(app.services.get_albums(&[])).unwrap();
+    let albums = app.runtime.block_on(app.library.views().get_albums(&[])).unwrap();
     assert_eq!(
         albums.iter().map(|album| album.title.as_str()).collect::<Vec<_>>(),
         ["Album Title"]
@@ -116,14 +118,14 @@ fn a_library_opens_watching_its_fixtures_folders() {
 
     let app = open(&app_dir, &library_id, fixture, &installation);
 
-    let watched = app.runtime.block_on(app.services.import_watched_folders()).unwrap();
+    let watched = app.runtime.block_on(app.library.import().watched_folders()).unwrap();
     assert_eq!(
         watched.iter().map(|folder| folder.path.as_path()).collect::<Vec<_>>(),
         [std::path::Path::new(&music)]
     );
     let candidate = app
         .runtime
-        .block_on(app.services.import_get_candidate(&bae_import::CandidateKey::folder(
+        .block_on(app.library.import().get_candidate(&bae_import::CandidateKey::folder(
             &std::path::Path::new(&music).join("Album Folder"),
         )))
         .unwrap();
@@ -141,7 +143,9 @@ fn a_fixture_that_cannot_be_read_fails_the_open() {
         library_id,
         200,
         true,
-        bae_app::PlaybackOutput::Device(Box::new(bae_playback::audio_output::FailingAudioDevice)),
+        bae_library::PlaybackOutput::Device(Box::new(
+            bae_playback::audio_output::FailingAudioDevice,
+        )),
         bae_diagnostics::Diagnostics::noop(),
         std::sync::Arc::new(coven::SystemClock),
         coven::FileBudget::for_test(),

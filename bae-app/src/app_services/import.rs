@@ -63,7 +63,7 @@ impl AppServices {
         &self,
         analyzer: std::sync::Arc<dyn bae_import::extraction::ArtworkAnalyzer>,
     ) {
-        self.inner.import.register_artwork_analyzer(analyzer);
+        self.library.import().register_artwork_analyzer(analyzer);
     }
 
     /// Identify an existing library release after the person opens the
@@ -72,7 +72,7 @@ impl AppServices {
         &self,
         release_id: String,
     ) -> Result<(), bae_library::LibraryError> {
-        Ok(self.inner.import.identify_release(release_id).await?)
+        Ok(self.library.import().identify_release(release_id).await?)
     }
 
     /// Make one change to what a library release's session asks about, and
@@ -82,7 +82,7 @@ impl AppServices {
         release_id: String,
         edit: bae_identify::LookupChoiceEdit,
     ) -> Result<(), bae_library::LibraryError> {
-        Ok(self.inner.import.edit_release_lookup_choices(release_id, edit).await?)
+        Ok(self.library.import().edit_release_lookup_choices(release_id, edit).await?)
     }
 
     delegate_async!(import, end_release_identification => end_release_identification(release_id: &str) -> Result<(), bae_import::ImportError>);
@@ -97,7 +97,7 @@ impl AppServices {
     /// again; the response cache answers the ones that had already succeeded,
     /// so what is bought is exactly what failed.
     pub fn rerun_identify(&self, candidate_key: bae_import::CandidateKey) {
-        self.inner.identification.rerun_identify(candidate_key);
+        self.library.identification().rerun_identify(candidate_key);
     }
 
     /// Stop these candidates' identification, however it was started, and
@@ -106,12 +106,12 @@ impl AppServices {
         &self,
         candidate_keys: Vec<bae_import::CandidateKey>,
     ) -> Result<(), bae_import::ImportError> {
-        self.inner.identification.cancel(candidate_keys).await
+        self.library.identification().cancel(candidate_keys).await
     }
 
     /// Take every candidate off the identification queue.
     pub async fn cancel_all_identification(&self) -> Result<(), bae_import::ImportError> {
-        self.inner.identification.cancel_all().await
+        self.library.identification().cancel_all().await
     }
 
     /// What is in flight for one key right now, read from the standings table
@@ -120,7 +120,7 @@ impl AppServices {
         &self,
         key: &bae_import::CandidateKey,
     ) -> Result<Option<bae_import::CandidateRuntimeSnapshot>, bae_import::ImportError> {
-        self.inner.import.candidate_runtime(key).await
+        self.library.import().candidate_runtime(key).await
     }
 
     /// Claim a candidate the way committing an import does, for a test with
@@ -131,7 +131,7 @@ impl AppServices {
         candidate_key: &bae_import::CandidateKey,
         import_id: &str,
     ) {
-        self.inner.import.claim_candidate_for_import_for_test(candidate_key, import_id).await;
+        self.library.import().claim_candidate_for_import_for_test(candidate_key, import_id).await;
     }
 
     /// Move an import's claim the way the worker's steps do, for a test with
@@ -143,7 +143,7 @@ impl AppServices {
         import_id: &str,
         step: bae_import::ImportStep,
     ) {
-        self.inner.import.move_candidate_import_for_test(candidate_key, import_id, step).await;
+        self.library.import().move_candidate_import_for_test(candidate_key, import_id, step).await;
     }
 
     /// End an import's claim on a candidate the way the import's own ending
@@ -154,31 +154,31 @@ impl AppServices {
         candidate_key: &bae_import::CandidateKey,
         import_id: &str,
     ) {
-        self.inner.import.end_candidate_import_for_test(candidate_key, import_id).await;
+        self.library.import().end_candidate_import_for_test(candidate_key, import_id).await;
     }
 
     /// Each running import's percent, by candidate key, as its import last
     /// reported.
     pub fn import_percents(&self) -> std::collections::HashMap<bae_import::CandidateKey, u32> {
-        self.inner.import.import_percents()
+        self.library.import().import_percents()
     }
 
     /// Each running import's percent, by candidate key, now and as it moves.
     pub fn watch_import_percents(&self) -> bae_import::ImportPercentsWatch {
-        self.inner.import.watch_import_percents()
+        self.library.import().watch_import_percents()
     }
 
     /// Every key's runtime as each write of its standing leaves it, in the
     /// order they land, from now on, for a test.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn every_candidate_runtime_change_for_test(&self) -> bae_import::CandidateRuntimeChanges {
-        self.inner.import.every_runtime_change_for_test()
+        self.library.import().every_runtime_change_for_test()
     }
 
     /// Every scan event from now on, none dropped, for a test.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn every_scan_event_for_test(&self) -> bae_import::ScanEvents {
-        self.inner.import.every_scan_event_for_test()
+        self.library.import().every_scan_event_for_test()
     }
 
     /// Where the import pane's candidate stands as it changes, read for the
@@ -188,7 +188,7 @@ impl AppServices {
     /// candidate is a new key on the same read. While the read is set to a
     /// candidate, that candidate's identification goes ahead of every other.
     pub fn subscribe_import_candidate_head(&self) -> crate::live_reads::LiveImportCandidate {
-        self.read_import_candidate_head(self.inner.import.subscribe_candidate_head(None))
+        self.read_import_candidate_head(self.library.import().subscribe_candidate_head(None))
     }
 
     /// The live query [`Self::subscribe_import_candidate_head`] reads
@@ -201,7 +201,7 @@ impl AppServices {
         Option<ImportCandidateHead>,
         bae_import::ImportError,
     > {
-        self.inner.import.subscribe_candidate_head(None)
+        self.library.import().subscribe_candidate_head(None)
     }
 
     /// The live query [`Self::subscribe_import_candidate_summary`] reads
@@ -214,7 +214,7 @@ impl AppServices {
         Option<bae_import::CandidateDraftSummary>,
         bae_import::ImportError,
     > {
-        self.inner.import.subscribe_candidate_summary(None)
+        self.library.import().subscribe_candidate_summary(None)
     }
 
     /// The live query [`Self::subscribe_import_candidate_tracks`] reads
@@ -227,7 +227,7 @@ impl AppServices {
         Option<Vec<bae_import::TrackTableSide>>,
         bae_import::ImportError,
     > {
-        self.inner.import.subscribe_candidate_tracks(None)
+        self.library.import().subscribe_candidate_tracks(None)
     }
 
     /// The live query [`Self::subscribe_import_candidate_filed_album`] reads
@@ -240,7 +240,7 @@ impl AppServices {
         Option<bae_import::DraftAlbum>,
         bae_import::ImportError,
     > {
-        self.inner.import.subscribe_candidate_filed_album(None)
+        self.library.import().subscribe_candidate_filed_album(None)
     }
 
     /// The pane's head read through `query`, which starts with no key.
@@ -254,10 +254,10 @@ impl AppServices {
     ) -> crate::live_reads::LiveImportCandidate {
         crate::live_reads::LiveImportCandidate::new(
             bae_store::live_query::LiveRead::new(
-                self.inner.manager.until_closed(query),
+                self.library.manager().until_closed(query),
                 |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
             ),
-            self.inner.identification.shown_candidate(),
+            self.library.identification().shown_candidate(),
         )
     }
 
@@ -275,7 +275,7 @@ impl AppServices {
         Value: Clone + PartialEq + Send + 'static,
     {
         bae_store::live_query::LiveRead::new(
-            self.inner.manager.until_closed(query),
+            self.library.manager().until_closed(query),
             |read, value| Some(bae_library::DetailSnapshot { id: read.request.clone(), value }),
         )
     }
@@ -291,7 +291,7 @@ macro_rules! import_candidate_parts {
         impl AppServices {$(
             $(#[$doc])*
             pub fn $subscribe(&self) -> crate::live_reads::$read {
-                self.import_candidate_part_read(self.inner.import.$handle(None))
+                self.import_candidate_part_read(self.library.import().$handle(None))
             }
         )+}
     };
@@ -342,7 +342,9 @@ impl AppServices {
     /// nothing while it names no candidate.
     pub fn subscribe_cover_gallery(&self) -> crate::live_reads::LiveCoverGallery {
         bae_store::live_query::LiveRead::new(
-            self.inner.manager.until_closed(self.inner.import.subscribe_cover_gallery(None)),
+            self.library
+                .manager()
+                .until_closed(self.library.import().subscribe_cover_gallery(None)),
             |read, gallery| {
                 read.request
                     .clone()
@@ -358,7 +360,7 @@ impl AppServices {
     /// read starts with none.
     pub fn subscribe_folder_scans(&self) -> crate::live_reads::LiveFolderScans {
         bae_store::live_query::LiveRead::new(
-            self.inner.manager.until_closed(self.inner.import.subscribe_folder_scans()),
+            self.library.manager().until_closed(self.library.import().subscribe_folder_scans()),
             |_read, progress| Some(progress),
         )
     }
@@ -368,8 +370,8 @@ impl AppServices {
     /// another image, set a new request on the same read.
     pub fn subscribe_folder_images(&self) -> crate::live_reads::LiveFolderImages {
         crate::live_reads::follow_request(
-            &self.inner.manager,
-            self.inner.import.subscribe_folder_images(None),
+            &self.library.manager(),
+            self.library.import().subscribe_folder_images(None),
             |request, images| bae_import::FolderImagesSnapshot { request: request.clone(), images },
         )
     }

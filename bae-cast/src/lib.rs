@@ -38,6 +38,7 @@ use std::time::Duration;
 
 use bae_app::AppServices;
 use bae_diagnostics::{lock_or_crash, Diagnostics, ReportedTask, Unfinished};
+use bae_library::OpenLibrary;
 use bae_playback::renderer::{
     CoverUrlProvider, MediaUrlProvider, RendererFlavor, RendererLink, RendererMediaSource,
     RendererStreamFormat, TRANSCODE_BITRATE_KBPS,
@@ -118,7 +119,7 @@ impl EphemeralServer {
         reason = "the server runs on the runtime its caller runs on, and the EphemeralServer that holds its task cancels it"
     )]
     async fn start(
-        services: AppServices,
+        library: OpenLibrary,
         network: ServingNetwork,
         diagnostics: &Diagnostics,
         on_panic: impl FnOnce() + Send + 'static,
@@ -134,7 +135,7 @@ impl EphemeralServer {
             .port();
         let base_url = format!("http://{url_ip}:{port}");
 
-        let router = bae_subsonic::router(services, credential.clone(), diagnostics.clone());
+        let router = bae_subsonic::router(library, credential.clone(), diagnostics.clone());
         let cancel = CancellationToken::new();
         let server_cancel = cancel.clone();
         let panicked = Arc::new(AtomicBool::new(false));
@@ -260,7 +261,7 @@ impl CastController {
     /// watcher that applies the `cast_enabled` setting. `device_secrets` is
     /// where this device keeps its pairings with AirPlay receivers.
     pub fn start(
-        services: AppServices,
+        library: OpenLibrary,
         runtime: Handle,
         discovery: RendererDiscovery,
         ids: coven::IdSourceRef,
@@ -268,7 +269,7 @@ impl CastController {
         diagnostics: Diagnostics,
     ) -> Arc<Self> {
         Self::start_serving_on(
-            services,
+            library,
             runtime,
             discovery,
             ServingNetwork::Lan,
@@ -281,7 +282,7 @@ impl CastController {
 
     /// [`Self::start`], with the ephemeral server on `serving`.
     fn start_serving_on(
-        services: AppServices,
+        library: OpenLibrary,
         runtime: Handle,
         discovery: RendererDiscovery,
         serving: ServingNetwork,
@@ -294,7 +295,7 @@ impl CastController {
         let controller = Arc::new(Self {
             runtime: runtime.clone(),
             tasks: Mutex::new(Vec::new()),
-            services,
+            services: AppServices::new(library),
             discovery: Mutex::new(discovery),
             browsing_asked: Mutex::new(HashSet::new()),
             browsing_decision: tokio::sync::Mutex::new(()),
@@ -718,7 +719,7 @@ impl CastController {
         // and the next cast starts another in its place.
         let services = self.services.clone();
         let server = EphemeralServer::start(
-            self.services.clone(),
+            self.services.library().clone(),
             self.serving,
             &self.diagnostics,
             move || services.playback_stop_remote(),
