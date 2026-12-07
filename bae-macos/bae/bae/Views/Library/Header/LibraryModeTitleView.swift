@@ -80,8 +80,7 @@ final class LibraryModeTitleWords {
     }
 
     /// The name and the chevron as one line, in `colors`, or uncoloured to
-    /// be measured. The space between them is in the system font at its
-    /// regular size, SwiftUI's default font.
+    /// be measured, with the chevron's box on the name's baseline.
     private func text(
         _ line: TitleLine,
         colors: LibraryModeTitleView.Colors?
@@ -95,14 +94,10 @@ final class LibraryModeTitleWords {
             string: name,
             attributes: nameAttributes
         )
-        text.append(
-            NSAttributedString(
-                string: " ",
-                attributes: [
-                    .font: NSFont.systemFont(ofSize: NSFont.systemFontSize)
-                ]
-            )
-        )
+        // An empty picture as wide as the space between the two.
+        let space = NSTextAttachment()
+        space.image = NSImage(size: NSSize(width: line.chevronGap, height: 1))
+        text.append(NSAttributedString(attachment: space))
         var symbol = NSImage.SymbolConfiguration(
             pointSize: line.chevron,
             weight: .bold
@@ -121,14 +116,7 @@ final class LibraryModeTitleWords {
         }
         let chevron = NSTextAttachment()
         chevron.image = image
-        let mark = NSMutableAttributedString(attachment: chevron)
-        // Centred on the name's cap height.
-        mark.addAttribute(
-            .baselineOffset,
-            value: line.size * TitleLine.chevronLift,
-            range: NSRange(location: 0, length: mark.length)
-        )
-        text.append(mark)
+        text.append(NSAttributedString(attachment: chevron))
         return text
     }
 }
@@ -175,15 +163,11 @@ final class LibraryModeTitleView: NSView {
 /// The name's font and measures at a collapse, each from the display role at
 /// full size to the title role once collapsed.
 private struct TitleLine {
-    /// The chevron's size at full size and collapsed; its lift towards the cap
-    /// height is a fraction of the name's size.
-    static let chevronFull: CGFloat = 15
-    static let chevronCollapsed: CGFloat = 8
-    static let chevronLift: CGFloat = 0.23
-
     let size: CGFloat
     let tracking: CGFloat
+    /// The chevron's point size, and its space after the name.
     let chevron: CGFloat
+    let chevronGap: CGFloat
     let font: NSFont
     /// The font's ascent and descent in whole pixels, as SwiftUI lays out a
     /// line, or as they are with no window.
@@ -202,8 +186,13 @@ private struct TitleLine {
             at: collapse
         )
         chevron = HeaderCollapse.between(
-            Self.chevronFull,
-            Self.chevronCollapsed,
+            ThemeIcon.medium.size,
+            ThemeIcon.badge.size,
+            at: collapse
+        )
+        chevronGap = HeaderCollapse.between(
+            ThemeSpace.related + ThemeSpace.line,
+            ThemeSpace.compact,
             at: collapse
         )
         font = .systemFont(
