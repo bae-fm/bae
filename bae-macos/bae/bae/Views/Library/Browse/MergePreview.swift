@@ -13,11 +13,14 @@ struct MergePreview: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: ThemeSpace.compact) {
-            HStack(alignment: .top, spacing: ThemeSpace.related) {
+            // The two people's cards are as tall as the taller one, with
+            // the sign centred between them.
+            HStack(alignment: .center, spacing: ThemeSpace.related) {
                 card(preview.first.head, sections: preview.first.sections)
                 sign("+")
                 card(preview.second.head, sections: preview.second.sections)
             }
+            .fixedSize(horizontal: false, vertical: true)
             sign("↓")
             card(
                 name: keptName,
@@ -53,7 +56,7 @@ struct MergePreview: View {
         sections: [BridgeMergeSection],
         wide: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+        VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             HStack(spacing: ThemeSpace.related) {
                 if let picture {
                     Artwork(imageRef: picture, pointSize: 28, cornerRadius: nil)
@@ -72,7 +75,11 @@ struct MergePreview: View {
         }
         .padding(.horizontal, ThemeSpace.inline)
         .padding(.vertical, ThemeSpace.related)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(
+            maxWidth: .infinity,
+            maxHeight: .infinity,
+            alignment: .topLeading
+        )
         .background(
             Theme.well,
             in: RoundedRectangle(cornerRadius: ThemeRadius.control)
