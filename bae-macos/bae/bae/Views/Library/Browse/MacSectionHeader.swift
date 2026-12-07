@@ -26,6 +26,8 @@ struct MacSectionHeader: View {
             if let onSeeAll {
                 Button("See all", action: onSeeAll)
                     .buttonStyle(.accentBorderless)
+                    .themeText(.detail)
+                    .foregroundStyle(.tint)
                     .accessibilityAddTraits(.isLink)
             }
         }
