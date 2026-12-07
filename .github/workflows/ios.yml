@@ -162,17 +162,19 @@ jobs:
         # runner, most of the first test's minute, so the app launches once
         # here, until it logs its launch (two minutes at most), and quits. It
         # launches as a UI test's launch does, in a temporary bae directory
-        # with an in-memory keychain, so it leaves the tests nothing.
+        # with an in-memory keychain, so it leaves the tests nothing. Perl
+        # waits for the log stream to end before it exits, and the stream's
+        # simctl can outlive a TERM, so it is killed.
         source scripts/xcode-trees.sh
         APP="$XCODE_IOS_TREE/Build/Products/Debug-iphonesimulator/bae.app"
         APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
         xcrun simctl install "$BUILDS_SIMULATOR" "$APP"
         perl -e '
           my $pid = open(my $log, "-|", @ARGV) or die "log stream: $!";
-          $SIG{ALRM} = sub { kill "TERM", $pid; die "The app logged no launch in two minutes.\n" };
+          $SIG{ALRM} = sub { kill "KILL", $pid; die "The app logged no launch in two minutes.\n" };
           alarm 120;
           while (<$log>) {
-            if (/\[fm\.bae\.desktop:BaeApp\] application launched/) { kill "TERM", $pid; exit 0 }
+            if (/\[fm\.bae\.desktop:BaeApp\] application launched/) { kill "KILL", $pid; exit 0 }
           }
           die "The app log ended before the launch.\n";
         ' -- xcrun simctl spawn "$BUILDS_SIMULATOR" log stream --level info \
