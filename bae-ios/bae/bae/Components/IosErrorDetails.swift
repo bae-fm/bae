@@ -18,9 +18,12 @@ struct IosErrorDetails: View {
             .multilineTextAlignment(.leading)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(ThemeSpace.related)
-            .padding(.trailing, ThemeSize.hitTarget)
-            .background(Theme.insetPanel, in: .rect(cornerRadius: ThemeRadius.control))
+            .padding(.vertical, ThemeSpace.related)
+            .padding(.leading, ThemeSpace.related + ThemeSpace.line)
+            // Room for Copy, which the panel insets from its end.
+            .padding(.trailing, ThemeSpace.related + ThemeSize.hitTarget)
+            .frame(minHeight: ThemeSize.hitTarget, alignment: .top)
+            .background(Theme.insetPanel, in: .rect(cornerRadius: ThemeRadius.field))
             .overlay(alignment: .topTrailing) {
                 Button {
                     UIPasteboard.general.string = details
@@ -38,6 +41,9 @@ struct IosErrorDetails: View {
                 .accessibilitySortPriority(-1)
                 .padding(ThemeSpace.related)
             }
+            // The board's panel has 2 points of margin above it, on top of
+            // the alert's spacing.
+            .padding(.top, ThemeSpace.line)
             .accessibilityElement(children: .contain)
     }
 }
