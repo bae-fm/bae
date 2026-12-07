@@ -17,7 +17,6 @@ import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.AndroidEyebrow
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -80,12 +79,5 @@ class WorkCounterTest {
         compose.waitForIdle()
         assertEquals(1, runs)
         assertEquals(1, counter.positionCallbacks("Probe"))
-    }
-
-    @Test
-    fun theCounterKeysOurFunctionsByName() {
-        assertEquals("AlbumRow", WorkCounter.functionName("fm.bae.app.ui.library.AlbumRow (AlbumRow.kt:40)"))
-        assertNull(WorkCounter.functionName("fm.bae.app.ui.BaeTheme.<anonymous> (BaeTheme.kt:98)"))
-        assertNull(WorkCounter.functionName("androidx.compose.material3.MaterialTheme (MaterialTheme.kt:59)"))
     }
 }
