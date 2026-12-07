@@ -93,8 +93,9 @@ extension GridMotionChecks {
     /// may show a pass `problems` cannot judge, and shows none of the passes
     /// it can judge in whole, is skipped: it may show the pass not judged.
     /// A picture that cannot be read, or that no pass came before, is a
-    /// problem, and so is a change whose pictures are all skipped. The test's
-    /// output names each picture skipped and counts those judged.
+    /// problem, and so is a change whose pictures are all skipped, whose
+    /// pictures the test attaches. The test's output counts the pictures
+    /// judged, and names each picture skipped with the pass it shows best.
     static func pictureProblems(
         _ change: RecordedChange,
         shows: (MotionRecording.Pass) -> Void = { _ in },
@@ -104,7 +105,7 @@ extension GridMotionChecks {
         var found: [String] = []
         var shown = 0
         var judged = 0
-        var skipped: [String] = []
+        var skipped: [SkippedPicture] = []
         let passes = (change.before.map { [$0] } ?? []) + change.passes
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
@@ -126,7 +127,13 @@ extension GridMotionChecks {
                     problems
                 )
             else {
-                skipped.append(time)
+                skipped.append(
+                    SkippedPicture(
+                        frame: frame,
+                        pixels: pixels,
+                        may: shown...last
+                    )
+                )
                 continue
             }
             judged += 1
@@ -145,15 +152,52 @@ extension GridMotionChecks {
             if best.problems.isEmpty { shows(passes[best.index]) }
             found += best.problems.map { "\(time): \($0)" }
         }
-        print(
-            "PICTURES: \(judged) of \(change.frames.count) judged; skipped, each showing a pass not judged or no judged pass in whole: \(skipped.isEmpty ? "none" : skipped.joined(separator: " "))"
-        )
-        if judged == 0 {
-            found.append(
-                "none of the change's \(change.frames.count) pictures shows a pass the check can judge"
-            )
-        }
         return found
+            + judgedProblems(
+                judged,
+                of: change,
+                skipped: skipped,
+                passes: passes,
+                problems
+            )
+    }
+
+    /// A picture `pictureProblems` skipped, and the passes it may show.
+    private struct SkippedPicture {
+        let frame: MotionRecording.Frame
+        let pixels: MotionRecording.Pixels
+        let may: ClosedRange<Int>
+    }
+
+    /// Prints how many of the change's pictures were judged, and each
+    /// picture skipped with the pass it shows best; with none judged,
+    /// attaches the pictures and returns that problem.
+    private static func judgedProblems(
+        _ judged: Int,
+        of change: RecordedChange,
+        skipped: [SkippedPicture],
+        passes: [MotionRecording.Pass],
+        _ problems: (MotionRecording.Pass, MotionRecording.Pixels) -> [String]?
+    ) -> [String] {
+        let named = skipped.map { picture in
+            String(format: "%.3f", picture.frame.time) + " ("
+                + closest(
+                    of: picture.pixels,
+                    passes: passes,
+                    may: picture.may,
+                    problems
+                ) + ")"
+        }
+        print(
+            "PICTURES: \(judged) of \(change.frames.count) judged; skipped, each showing a pass not judged or no judged pass in whole: \(named.isEmpty ? "none" : named.joined(separator: " / "))"
+        )
+        if judged > 0 { return [] }
+        for picture in skipped {
+            picture.frame.attach(named: "unjudged picture")
+        }
+        return [
+            "none of the change's \(change.frames.count) pictures shows a pass the check can judge"
+        ]
     }
 
     /// Of the passes in `range`, the earliest that the picture `pixels`
