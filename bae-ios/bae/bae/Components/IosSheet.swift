@@ -181,7 +181,7 @@ private struct IosSheetWindow {
     /// they are.
     static var key: IosSheetWindow? {
         guard let window = UIApplication.shared.keyWindowOfScenes else {
-            logger.fault("No window is key under a sheet at a drawn height")
+            logger.error("No window is key under a sheet at a drawn height")
             return nil
         }
         return IosSheetWindow(
