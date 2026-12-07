@@ -6617,6 +6617,18 @@ along its line. On Apple platforms the system's compositor animates them, and
 bae runs nothing for each frame. Android has no such animation, so bae moves
 them only on the frames where the playhead reaches a new pixel.
 
+Progress moves at most four values a second: core sends each transfer's,
+step's and buffered stretch's latest value at most once a quarter second, and
+sends at once the first value, the end of the progress, and a value that
+follows a quarter second with no change. Each progress bar, transfer ring and
+held stretch of a seek bar glides from where it shows to each new value over a
+quarter second, the time until the next value can arrive, and the app runs
+nothing between two values. A bar that starts to show, a bar that fills, a held
+stretch that appears or goes, and a new step show at once, with no glide, and a
+label's bytes, speed, percent or step words change at once. On Apple platforms
+the system's compositor runs each glide. On Android, bae moves a bar's end only
+on the frames where it reaches a new pixel.
+
 While the person waits on a track to start, or on a seek to land, and one
 of the playing track's reads fetches from storage, an arc turns around the
 play/pause control; on iOS the mini player and the full player turn a spinner

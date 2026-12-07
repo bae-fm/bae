@@ -4,8 +4,8 @@ import SwiftUI
 
 /// A storage chip for files on the move: its word on the accent's tint,
 /// filled left to right as far as the transfer has come. As wide as its word.
-/// The fill is a native view that reads the release's latest progress each
-/// display frame, so moving bytes run no SwiftUI update.
+/// The fill is a native view that the stream hands each new progress of the
+/// release, so moving bytes run no SwiftUI update.
 struct StorageProgressChip: View {
     let label: Text
     /// The release's stream; `nil` draws no fill, as for files only waiting
@@ -47,23 +47,25 @@ struct StorageProgressChip: View {
     }
 }
 
-/// A chip's fill, read from its release's latest progress each display
-/// frame while the release moves: the fill's width follows it. VoiceOver
-/// reads the chip's word, not the fill.
+/// A chip's fill, whose width glides to each new progress the stream hands it
+/// for its release, up to four a second. VoiceOver reads the chip's word, not
+/// the fill.
 final class ChipFillNSView: NSView {
     private let bar: CALayer = StillLayer.make()
     private var fraction: Double = 0
-    private lazy var uploads = FrameFollowing<BridgeReleaseUploadTransfer>(
-        view: self
-    ) { [weak self] transfer in self?.show(transfer?.bar.fraction) }
-    private lazy var pins = FrameFollowing<BridgeDownloadTransferProgress>(
-        view: self
-    ) { [weak self] progress in self?.show(progress?.fraction) }
-    private lazy var movesToThisDevice = FrameFollowing<
+    private lazy var uploads = ValueFollowing<BridgeReleaseUploadTransfer> {
+        [weak self] transfer, arrival in
+        self?.show(transfer?.bar.fraction, arrival: arrival)
+    }
+    private lazy var pins = ValueFollowing<BridgeDownloadTransferProgress> {
+        [weak self] progress, arrival in
+        self?.show(progress?.fraction, arrival: arrival)
+    }
+    private lazy var movesToThisDevice = ValueFollowing<
         BridgeMoveToThisDeviceProgress
-    >(
-        view: self
-    ) { [weak self] progress in self?.show(progress?.fraction) }
+    > { [weak self] progress, arrival in
+        self?.show(progress?.fraction, arrival: arrival)
+    }
 
     var color: NSColor {
         didSet { needsDisplay = true }
@@ -73,6 +75,8 @@ final class ChipFillNSView: NSView {
         self.color = color
         super.init(frame: .zero)
         wantsLayer = true
+        // A change of the fill's width, glided or not, keeps its start.
+        bar.anchorPoint = CGPoint(x: 0, y: 0.5)
         layer?.addSublayer(bar)
         setAccessibilityElement(false)
     }
@@ -118,12 +122,22 @@ final class ChipFillNSView: NSView {
         movesToThisDevice.stop()
     }
 
-    private func show(_ fraction: Double?) {
-        self.fraction = min(max(fraction ?? 0, 0), 1)
-        place()
+    private func show(_ fraction: Double?, arrival: FastValueArrival) {
+        let share = min(max(fraction ?? 0, 0), 1)
+        // A fill that grows from nothing, or empties, shows at once.
+        let glides = self.fraction > 0 && share > 0
+        self.fraction = share
+        FastValueGlide.set(
+            bar,
+            "bounds.size.width",
+            to: bounds.width * share,
+            arrival: glides ? arrival.toward(share: share) : .current
+        )
     }
 
+    /// Sizes the fill for the view's bounds at once.
     private func place() {
+        bar.removeAllAnimations()
         bar.frame = CGRect(
             x: 0,
             y: 0,

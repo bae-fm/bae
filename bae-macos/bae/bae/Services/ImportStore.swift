@@ -173,8 +173,8 @@ class ImportStore {
 
     var previewState: BridgePreviewState = .idle
 
-    /// How far through its step each running import is, for the native bars
-    /// that read it each display frame.
+    /// How far through its step each running import is, which the stream
+    /// hands the native bars.
     @ObservationIgnored
     let importPercents = LatestStream<UInt32>.importPercents()
 

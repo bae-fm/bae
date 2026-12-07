@@ -52,23 +52,19 @@ private final class SaidStates: SetupStatesSubscription, @unchecked Sendable {
 
 /// A steps stream that holds nothing, its pull waiting until it is
 /// cancelled.
-private final class NoSteps: KeyedValueStream, @unchecked Sendable {
+private final class NoSteps: FastValueStream, @unchecked Sendable {
     private let lock = NSLock()
-    private var puller: CheckedContinuation<[Data], any Error>?
+    private var puller: CheckedContinuation<[BridgeFastValueChange], any Error>?
 
     init() {
-        super.init(noHandle: KeyedValueStream.NoHandle())
+        super.init(noHandle: FastValueStream.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         preconditionFailure("an empty stream is made by init()")
     }
 
-    override func latest(key _: Data) -> BridgeFastValue? { nil }
-
-    override func moving(key _: Data) -> Bool { false }
-
-    override func next() async throws -> [Data] {
+    override func next() async throws -> [BridgeFastValueChange] {
         try await withCheckedThrowingContinuation { continuation in
             lock.withLock { puller = continuation }
         }
@@ -99,7 +95,7 @@ private final class SaidSetup: BridgeLibrarySetup, @unchecked Sendable {
 
     override func subscribeStates() -> SetupStatesSubscription { states }
 
-    override func feedSetupSteps() -> KeyedValueStream { steps }
+    override func feedSetupSteps() -> FastValueStream { steps }
 }
 
 @MainActor

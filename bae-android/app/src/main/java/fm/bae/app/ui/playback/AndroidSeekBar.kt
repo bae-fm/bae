@@ -27,8 +27,8 @@ import fm.bae.app.playback.SeekDrop
 import fm.bae.app.playback.TimelineLine
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
-import fm.bae.fastvalues.FrameFollowing
 import fm.bae.fastvalues.LatestSource
+import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge.BridgeClockFaces
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeTrackBuffered
@@ -205,7 +205,7 @@ internal class PlaybackProgressView(
     private var isDragging = false
     private var onScreen = false
     private val bufferedFollowing =
-        FrameFollowing<BridgeTrackBuffered>(this) { seekLine.showHeld(it?.ranges.orEmpty()) }
+        ValueFollowing<BridgeTrackBuffered> { held, arrival -> seekLine.showHeld(held?.ranges.orEmpty(), arrival) }
 
     /** What the labels read of a position. [bind] sets it. */
     private var words = SeekBarWords({ _, _ -> SeekBarState(0.0, null, null, seekable = false) }, { _, _ -> null })

@@ -58,10 +58,9 @@ final class SeekBarNSView: NSView {
         }
     }
 
-    private(set) lazy var buffered = FrameFollowing<BridgeTrackBuffered>(
-        view: self
-    ) { [weak self] held in
-        self?.slider.held = held?.ranges ?? []
+    private lazy var buffered = ValueFollowing<BridgeTrackBuffered> {
+        [weak self] held, arrival in
+        self?.slider.show(held: held?.ranges ?? [], arrival: arrival)
     }
     /// The line the bar draws; `nil` while nothing plays.
     private var line: PlaybackLine?
@@ -156,7 +155,7 @@ final class SeekBarNSView: NSView {
         }
         else {
             buffered.stop()
-            slider.held = []
+            slider.show(held: [], arrival: .current)
         }
         guard line != self.line else { return }
         self.line = line

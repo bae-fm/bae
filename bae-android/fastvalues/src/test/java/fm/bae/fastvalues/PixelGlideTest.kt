@@ -1,0 +1,72 @@
+package fm.bae.fastvalues
+
+import android.os.Looper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PixelGlideTest {
+    private val looper = shadowOf(Looper.getMainLooper())
+    private val moves = mutableListOf<Float>()
+    private val glide = PixelGlide({ moves += it })
+
+    @Test
+    fun aPushedValueMovesTheEdgeOnlyAtEachNewPixelAndStopsAtItsTarget() {
+        glide.moveTo(0f, FastValueArrival.CURRENT)
+        moves.clear()
+
+        glide.moveTo(10f, FastValueArrival.PUSHED)
+        assertTrue("a pushed value does not jump: $moves", moves.isEmpty())
+        repeat(300) { looper.idleFor(MILLI) }
+
+        assertEquals(10f, moves.last(), 0f)
+        assertTrue("one frame for each of the 10 pixels: $moves", moves.size <= 11)
+        moves.zipWithNext().dropLast(1).forEach { (before, after) ->
+            assertTrue("each frame reaches a new pixel: $moves", after - before >= PIXEL_SLACK)
+        }
+        val count = moves.size
+        repeat(100) { looper.idleFor(MILLI) }
+        assertEquals("an edge that arrived asks for no frame", count, moves.size)
+    }
+
+    @Test
+    fun aValueDuringAGlideStartsFromWhereTheEdgeHasGot() {
+        glide.moveTo(0f, FastValueArrival.CURRENT)
+        glide.moveTo(100f, FastValueArrival.PUSHED)
+        repeat(125) { looper.idleFor(MILLI) }
+        val reached = glide.shown
+        assertTrue("halfway along: $reached", reached in 40f..60f)
+        moves.clear()
+
+        glide.moveTo(0f, FastValueArrival.PUSHED)
+        looper.idleFor(MILLI * 5)
+
+        assertTrue("the new glide starts where the last one got to: $moves", moves.first() in (reached - 3f)..reached)
+    }
+
+    @Test
+    fun aCurrentValueShowsAtOnce() {
+        glide.moveTo(0f, FastValueArrival.CURRENT)
+        glide.moveTo(100f, FastValueArrival.PUSHED)
+        moves.clear()
+
+        glide.moveTo(40f, FastValueArrival.CURRENT)
+        repeat(300) { looper.idleFor(MILLI) }
+
+        assertEquals(listOf(40f), moves)
+    }
+
+    private companion object {
+        val MILLI: Duration = Duration.ofMillis(1)
+
+        /** How far short of a whole pixel a frame's edge may fall from its frame time's rounding to the millisecond. */
+        const val PIXEL_SLACK = 0.95f
+    }
+}

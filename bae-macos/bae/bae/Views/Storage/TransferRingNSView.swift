@@ -2,19 +2,21 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// A ring that fills as far as one file's transfer has come, read from the
-/// file's latest share once per display frame while the file is in flight:
-/// moving bytes run no SwiftUI update and no main-thread work of their own.
-/// Before the stream names the file the ring is empty.
+/// A ring that fills as far as one file's transfer has come: the stream hands
+/// it each new share of the file, up to four a second, and the ring glides its
+/// stroke there, so moving bytes run no SwiftUI update and nothing runs
+/// between values. Before the stream names the file the ring is empty.
 final class TransferRingNSView: NSView {
     /// The ring's width.
     static let lineWidth: CGFloat = 1.75
 
     private let track: CAShapeLayer = StillLayer.make()
     private let fill: CAShapeLayer = StillLayer.make()
-    private lazy var following = FrameFollowing<Double>(view: self) {
-        [weak self] fraction in self?.show(fraction)
+    private lazy var following = ValueFollowing<Double> {
+        [weak self] fraction, arrival in self?.show(fraction, arrival: arrival)
     }
+    /// The share the ring shows; `nil` before the stream names the file.
+    private var shown: Double?
 
     var color: NSColor {
         didSet { needsDisplay = true }
@@ -66,7 +68,7 @@ final class TransferRingNSView: NSView {
         }
     }
 
-    /// Read `source` each frame while its file is in flight.
+    /// Show each share `source` hands the ring.
     func follow(_ source: LatestSource<Double>) {
         following.follow(source)
     }
@@ -75,7 +77,16 @@ final class TransferRingNSView: NSView {
         following.stop()
     }
 
-    private func show(_ fraction: Double?) {
-        fill.strokeEnd = CGFloat(min(max(fraction ?? 0, 0), 1))
+    private func show(_ fraction: Double?, arrival: FastValueArrival) {
+        let share = min(max(fraction ?? 0, 0), 1)
+        // A ring the file appears on, or leaves, shows its share at once.
+        let glides = shown != nil && fraction != nil
+        shown = fraction
+        FastValueGlide.set(
+            fill,
+            "strokeEnd",
+            to: CGFloat(share),
+            arrival: glides ? arrival.toward(share: share) : .current
+        )
     }
 }

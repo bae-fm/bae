@@ -12,9 +12,8 @@ import fm.bae.fastvalues.LatestSource
 /**
  * A transfer line's bar: the share of its batch's bytes done that [share] holds, filled in the
  * accent over a track of the accent's tint, or a moving bar while there is no share to show, as the
- * line for syncing has none. Screen readers name it [description], the line's words. The bar reads
- * [share]'s latest value each display frame while core sends new values for it, so arriving bytes
- * recompose nothing.
+ * line for syncing has none. Screen readers name it [description], the line's words. The bar glides
+ * to each value [share] hands it, up to four a second, so arriving bytes recompose nothing.
  */
 @Composable
 internal fun ShareBar(

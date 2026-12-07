@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.playback.TimelineLine
+import fm.bae.fastvalues.GLIDE_NANOS
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
@@ -286,14 +287,17 @@ class PlaybackProgressViewTest {
         assertEquals(listOf(0 to 0.25), held(view))
 
         val gapped = listOf(BridgeTrackSpan(0.0, 0.25), BridgeTrackSpan(0.5, 0.75))
+        // A stretch that appears shows at once.
         buffered.write(KEY, BridgeTrackBuffered(gapped))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
         assertEquals(listOf(0 to 0.25, 500 to 0.75), held(view))
 
-        // A range that grows from the same start moves its end only.
+        // A stretch that grows from the same start glides its end there over a quarter second.
         val grown = listOf(BridgeTrackSpan(0.0, 0.30), BridgeTrackSpan(0.5, 0.75))
         buffered.write(KEY, BridgeTrackBuffered(grown))
-        shadowOf(Looper.getMainLooper()).idleFor(FRAME)
+        assertEquals(listOf(0 to 0.25, 500 to 0.75), held(view))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofNanos(GLIDE_NANOS / 2))
+        assertEquals(listOf(0 to 0.28, 500 to 0.75), held(view))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofNanos(GLIDE_NANOS / 2) + FRAME)
         assertEquals(listOf(0 to 0.30, 500 to 0.75), held(view))
 
         view.follow(line(10_000))

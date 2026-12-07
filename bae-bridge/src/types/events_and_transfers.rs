@@ -94,7 +94,7 @@ pub enum BridgeUploadFileState {
 }
 
 /// How many files wait and how many are being sent, and the phase that
-/// makes. How far they have gone is in the upload `KeyedValueStream`s.
+/// makes. How far they have gone is in the upload `FastValueStream`s.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeUploadProgress {
     pub queued: u32,
@@ -121,7 +121,7 @@ pub struct BridgeReleaseUploadTransfer {
 }
 
 /// A value core sends many times a second, as one key of a
-/// `KeyedValueStream` holds it. A stream holds one variant for every key.
+/// `FastValueStream` holds it. A stream holds one variant for every key.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeFastValue {
     /// How far a release's upload has got, of its whole size, and how fast
@@ -169,8 +169,17 @@ pub enum BridgeFastValue {
     SelectionActionProgress { progress: super::BridgeSelectionActionProgress },
 }
 
+/// One key of a `FastValueStream` whose value changed since the host last
+/// pulled it: its latest value, or `None` for a key the stream no longer
+/// names.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeFastValueChange {
+    pub key: Vec<u8>,
+    pub value: Option<BridgeFastValue>,
+}
+
 /// A queued download's phase. How far an active one has gone is its
-/// release's value in the download `KeyedValueStream`.
+/// release's value in the download `FastValueStream`.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeDownloadState {
     Queued,
@@ -212,9 +221,9 @@ pub struct BridgeMoveToThisDeviceFileProgress {
 pub enum BridgeMoveToThisDeviceFeeds {
     Streams {
         /// The progress of each release moving to this device, by release id.
-        releases: std::sync::Arc<crate::KeyedValueStream>,
+        releases: std::sync::Arc<crate::FastValueStream>,
         /// The share of each file downloading into the chosen folder, by file id.
-        files: std::sync::Arc<crate::KeyedValueStream>,
+        files: std::sync::Arc<crate::FastValueStream>,
     },
 }
 
@@ -254,7 +263,7 @@ pub enum BridgeMoveToThisDeviceStatus {
     /// Waiting its turn.
     Queued,
     /// Downloading its files into the person's folder; how many bytes is the
-    /// release's value in the download `KeyedValueStream`.
+    /// release's value in the download `FastValueStream`.
     Making,
     Failed {
         error: String,
@@ -299,7 +308,7 @@ pub enum BridgeReleaseDownloadStatus {
     /// Waiting its turn.
     Queued,
     /// Bytes are arriving; how many is the release's value in the download
-    /// `KeyedValueStream`.
+    /// `FastValueStream`.
     Downloading,
     Failed {
         error: String,
@@ -471,7 +480,7 @@ mirror_struct! {
 }
 
 /// A queued export's phase. Mirrors `OutputPhase`; how far an active one
-/// has got is its value in the export `KeyedValueStream`.
+/// has got is its value in the export `FastValueStream`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeOutputState {
     Queued,

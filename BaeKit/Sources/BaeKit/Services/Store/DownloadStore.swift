@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The streams of how far each release and file has downloaded during a
-/// pin or move to This Mac. The bridge holds each latest value, and the native
-/// view drawing that release or file reads it once per display frame, so
-/// arriving bytes run no SwiftUI update and no main-thread hop. The queue's
+/// pin or move to This Mac. The stream hands each new value, up to four a
+/// second, to the native view drawing that release or file, so arriving bytes
+/// run no SwiftUI update. The queue's
 /// entries are the Storage Manager inspector's, read for one release in core.
 /// Also whether the person paused the download queue, which the Transfers
 /// pane and the Settings sidebar read.
@@ -48,16 +48,16 @@ public class DownloadStore {
         downloadsPaused = paused
     }
 
-    /// The latest progress of a downloading release, for the native views
-    /// that read it each display frame.
+    /// The progress of a downloading release, which the stream hands the
+    /// native views.
     public nonisolated func downloadProgress(forRelease releaseId: String)
         -> LatestSource<BridgeDownloadTransferProgress>
     {
         releaseProgress.source(for: releaseId)
     }
 
-    /// The latest progress of a release moving to This Mac, for the native
-    /// views that read it each display frame.
+    /// The progress of a release moving to This Mac, which the stream hands
+    /// the native views.
     public nonisolated func moveToThisDeviceProgress(
         forRelease releaseId: String
     )
@@ -66,8 +66,8 @@ public class DownloadStore {
         moveToThisDeviceTransfers.source(for: releaseId)
     }
 
-    /// The latest share a file being downloaded to keep whole has moved, for
-    /// the native view that reads it each display frame.
+    /// The share a file being downloaded to keep whole has moved, which the
+    /// stream hands the native view.
     public nonisolated func fileShare(forFile fileId: String)
         -> LatestSource<Double>
     {

@@ -2,11 +2,12 @@
 """Keep the bridge's fast values inside each app's attach API.
 
 Values core sends many times a second reach an app only in the bridge's
-`KeyedValueStream`, and each app reads them only in its attach API, which
-hands each value to the native view drawing its key once per display frame.
-So no other app file may touch the stream: not its type, not the bridge
-calls that make one, not the value enum it holds, and not
-the test writer that stands in for core. Each app names its attach API's files
+`FastValueStream`, which pushes each key's value at most four times a
+second, and each app reads them only in its attach API, which hands each
+value to the native view drawing its key as it arrives. So no other app
+file may touch the stream: not its type, not the bridge calls that make one,
+not the changes it pulls or the value enum they hold, and not the test
+writer that stands in for core. Each app names its attach API's files
 in `APPS`. The bridge's signatures and types say which calls open a stream,
 including calls that open several together.
 
@@ -62,10 +63,12 @@ APPS = (
     ),
 )
 
-# The bridge's shape for fast values: the stream and the value it holds. A
-# bridge call that hands out a stream is found from its signature.
+# The bridge's shape for fast values: the stream, the changes it pulls and
+# the value each holds. A bridge call that hands out a stream is found from
+# its signature.
 STREAM_NAMES = (
-    "KeyedValueStream",
+    "FastValueStream",
+    "BridgeFastValueChange",
     "BridgeFastValue",
 )
 # What a test writes a stream through in place of core.
@@ -90,7 +93,7 @@ def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
     record or enum, and the stream names the bridge no longer declares."""
     signatures: list[tuple[str, set[str]]] = []
     declared: set[str] = set()
-    stream_types = {"KeyedValueStream"}
+    stream_types = {"FastValueStream"}
     for path in sorted((root / BRIDGE_ROOT).rglob("*.rs")):
         if path.name.endswith("_tests.rs"):
             continue
@@ -109,7 +112,7 @@ def bridge_stream_calls(root: Path) -> tuple[set[str], list[str]]:
                     and tokens[body].text == "{"
                 ):
                     fields = tokens[body + 1 : pairs[body]]
-                    if any(part.kind == "id" and part.text == "KeyedValueStream" for part in fields):
+                    if any(part.kind == "id" and part.text == "FastValueStream" for part in fields):
                         stream_types.add(following.text)
             # Only what the bridge exports: a `pub fn`, not a crate's own.
             exported = index > 0 and tokens[index - 1].text == "pub" or (
@@ -177,7 +180,7 @@ def check(root: Path) -> list[str]:
     ]
     if not calls:
         violations.append(
-            f"{BRIDGE_ROOT}: no bridge call hands out a KeyedValueStream"
+            f"{BRIDGE_ROOT}: no bridge call hands out a FastValueStream"
         )
     for app in APPS:
         attach_touched: set[str] = set()

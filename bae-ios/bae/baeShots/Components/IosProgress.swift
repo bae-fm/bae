@@ -16,7 +16,7 @@ extension ShotScene {
     ]
 
     /// The bar of a library's open, filled to `fraction`, drawn once it
-    /// shows the step it reads from its stream on a display frame.
+    /// shows the step its stream holds.
     private static func progress(fraction: Double?) -> ShotStage {
         let steps = LatestStream.openProgress(
             holding: BridgeOpenProgress(

@@ -295,7 +295,7 @@ class BaeCorePlayer(
 
     /**
      * The parts of the playing track whose bytes this device holds, by track
-     * id, for the seek bar that draws them each display frame: the session's
+     * id, which the stream hands the seek bar: the session's
      * to feed.
      */
     val trackBuffered: LatestStream<BridgeTrackBuffered> = LatestStream.trackBuffered()

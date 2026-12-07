@@ -32,8 +32,13 @@ final class SeekSlider: NSControl {
 
     /// The parts of the track whose bytes are here, shown lighter under the
     /// played part.
-    var held: [BridgeTrackSpan] = [] {
-        didSet { bar.show(spans: held) }
+    private(set) var held: [BridgeTrackSpan] = []
+
+    /// Show `held` as the parts of the track whose bytes are here: the end of
+    /// a part that grows glides when the parts were pushed.
+    func show(held: [BridgeTrackSpan], arrival: FastValueArrival) {
+        self.held = held
+        bar.show(spans: held, arrival: arrival)
     }
 
     /// How the fill moves. A press or drag makes it stand under the pointer.

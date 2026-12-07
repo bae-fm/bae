@@ -2,21 +2,23 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// A bar that reads a release transfer's latest progress once per display
-/// frame while the release moves, with no SwiftUI update. Before the stream
-/// names the release the bar is empty.
+/// A bar of a release transfer's progress: the stream hands it each new
+/// value of the release, up to four a second, and the bar glides to it with no
+/// SwiftUI update. Before the stream names the release the bar is empty.
 final class StreamBarNSView: ProgressTrackNSView {
-    private lazy var uploads = FrameFollowing<BridgeReleaseUploadTransfer>(
-        view: self
-    ) { [weak self] transfer in self?.progress = transfer?.bar.fraction ?? 0 }
-    private lazy var pins = FrameFollowing<BridgeDownloadTransferProgress>(
-        view: self
-    ) { [weak self] progress in self?.progress = progress?.fraction ?? 0 }
-    private lazy var movesToThisDevice = FrameFollowing<
+    private lazy var uploads = ValueFollowing<BridgeReleaseUploadTransfer> {
+        [weak self] transfer, arrival in
+        self?.show(transfer?.bar.fraction ?? 0, arrival: arrival)
+    }
+    private lazy var pins = ValueFollowing<BridgeDownloadTransferProgress> {
+        [weak self] progress, arrival in
+        self?.show(progress?.fraction ?? 0, arrival: arrival)
+    }
+    private lazy var movesToThisDevice = ValueFollowing<
         BridgeMoveToThisDeviceProgress
-    >(
-        view: self
-    ) { [weak self] progress in self?.progress = progress?.fraction ?? 0 }
+    > { [weak self] progress, arrival in
+        self?.show(progress?.fraction ?? 0, arrival: arrival)
+    }
 
     func follow(_ stream: ReleaseProgressSource) {
         switch stream {

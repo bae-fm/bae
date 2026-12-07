@@ -1,10 +1,9 @@
 import BaeKit
 import SwiftUI
 
-/// The stream of the percent each exporting release has reached. The bridge
-/// holds each latest percent, and the native view drawing that release's
-/// export reads it once per display frame, so a step runs no SwiftUI update
-/// and no main-thread hop. The queue's entries are the Storage Manager
+/// The stream of the percent each exporting release has reached. The stream
+/// hands each new percent, up to four a second, to the native view drawing
+/// that release's export, so a step runs no SwiftUI update. The queue's entries are the Storage Manager
 /// inspector's, read for one release in core.
 @MainActor
 @Observable
@@ -18,8 +17,8 @@ final class OutputStore {
         self.percents = percents
     }
 
-    /// The latest percent of an exporting release, for the native views that
-    /// read it each display frame.
+    /// The percent of an exporting release, which the stream hands the native
+    /// views.
     nonisolated func exportProgress(forRelease releaseId: String)
         -> LatestSource<UInt8>
     {

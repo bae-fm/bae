@@ -12,6 +12,7 @@ mod bridge_utils;
 mod cancellation;
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
+mod fast_value_stream;
 mod from_app;
 mod handle;
 mod host;
@@ -20,7 +21,6 @@ mod host;
 // the device's time zone.
 mod host_calls;
 mod init;
-mod keyed_values;
 mod local_time_zone;
 mod oauth;
 mod operation_runtime;
@@ -38,10 +38,10 @@ pub use audio_focus::*;
 pub use cancellation::BridgeCancellation;
 #[cfg(all(feature = "dev-reset", unix))]
 pub use dev_reset::*;
+pub use fast_value_stream::*;
 pub use handle::*;
 pub use host::*;
 pub use init::*;
-pub use keyed_values::*;
 pub use local_time_zone::*;
 pub use oauth::*;
 pub use screens::*;

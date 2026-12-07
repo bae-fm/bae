@@ -13,7 +13,7 @@ enum IosTransferProgress {
     /// Work with no count, such as syncing: a moving bar and no Pause.
     case indeterminate
     /// A batch: its count, a bar filled to the share of its bytes done,
-    /// which follows the stream each display frame, and Pause or Resume when
+    /// which follows each value of the stream, and Pause or Resume when
     /// the queue can pause.
     case counted(count: String, bar: LatestSource<Double>, pause: IosTransferPause?)
 }

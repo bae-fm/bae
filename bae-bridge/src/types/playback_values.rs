@@ -199,7 +199,7 @@ pub enum BridgePreviewState {
 
 /// The parts of the playing track whose bytes this device holds, as its
 /// seek bar draws them under the played part: the value its track's key
-/// holds in the track buffered `KeyedValueStream`. Sorted and none touching;
+/// holds in the track buffered `FastValueStream`. Sorted and none touching;
 /// none while none are here, one span from 0 to 1 once all are. Mirrors
 /// `bae_playback::TrackBuffered`.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

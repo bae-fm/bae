@@ -9,7 +9,7 @@ import UIKit
 /// progress bar, with the board's track and fill drawn in place of UIKit's.
 /// The fill is a layer with only a color and corner radius, which the render
 /// server draws, so a new share changes its width and runs no view layout,
-/// and a fill that runs is one animation of that width.
+/// and a fill that runs or glides is one animation of that width.
 final class IosBarTrackView: UIProgressView {
     let thickness: CGFloat
     private let fill: CALayer = StillLayer.make()
@@ -49,6 +49,26 @@ final class IosBarTrackView: UIProgressView {
             }
         }
         set { draw(newValue.map { .stands($0) } ?? .across) }
+    }
+
+    /// Show a fast value's share: a pushed one glides the fill's width there
+    /// from where it is now, when the fill stands at a share; any other shows
+    /// at once.
+    func show(share: Double?, arrival: FastValueArrival) {
+        guard let share, share > 0, case .stands(let shown) = drawn, shown > 0,
+            bounds.width > 0
+        else {
+            self.share = share
+            return
+        }
+        guard share != shown else { return }
+        drawn = .stands(share)
+        FastValueGlide.set(
+            fill,
+            "bounds.size.width",
+            to: bounds.width * CGFloat(share),
+            arrival: arrival.toward(share: share)
+        )
     }
 
     /// Stand or run as `fill` says, on `clock`.
@@ -139,9 +159,8 @@ final class IosBarTrackView: UIProgressView {
     private func layOutFill() {
         let width = bounds.width
         let height = bounds.height
-        fill.removeAnimation(forKey: Self.runKey)
+        fill.removeAllAnimations()
         if let motion = drawn.fill {
-            fill.removeAnimation(forKey: Self.movingKey)
             fill.frame = CGRect(x: 0, y: 0, width: width * motion.startShare, height: height)
             if let run = motion.animation(
                 keyPath: "bounds.size.width",
@@ -154,7 +173,6 @@ final class IosBarTrackView: UIProgressView {
         let moving = width * Self.movingWidth
         fill.frame = CGRect(x: 0, y: 0, width: moving, height: height)
         if UIAccessibility.isReduceMotionEnabled {
-            fill.removeAnimation(forKey: Self.movingKey)
             fill.position.x = width * Self.stillStart
             return
         }

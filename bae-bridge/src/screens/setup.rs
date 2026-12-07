@@ -15,7 +15,7 @@ use bae_app::WatchedValues;
 use bae_library::CancellationToken;
 use tokio::sync::watch;
 
-use crate::keyed_values::{KeyedValueStream, ProgressStream, ProgressWriter};
+use crate::fast_value_stream::{FastValueStream, ProgressStream, ProgressWriter};
 use crate::operation_runtime::OperationRuntime;
 use crate::types::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeFastValue, BridgeOpenProgress,
@@ -41,7 +41,7 @@ impl BridgeLibraryOpening {
     /// The stream the open reports its steps in: its one key, `""`, while
     /// the open runs a step, and nothing once the open ends. A cancelled
     /// stream holds nothing from then on.
-    pub fn feed_open_steps(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_open_steps(&self) -> Arc<FastValueStream> {
         self.steps.feed()
     }
 }
@@ -93,7 +93,7 @@ impl BridgeLibrarySetup {
     /// The stream the call reports its steps in: its one key, `""`, while
     /// the call runs, and nothing once it ends. A cancelled stream holds
     /// nothing from then on.
-    pub fn feed_setup_steps(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_setup_steps(&self) -> Arc<FastValueStream> {
         self.steps.feed()
     }
 

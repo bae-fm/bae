@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep every screen value on the one way an app gets it: pull.
 
-A screen's values come from a coven live query or a `KeyedValueStream`, and
+A screen's values come from a coven live query or a `FastValueStream`, and
 the app pulls them (`await next()`). Three things would open another way, and
 each is refused:
 
@@ -12,9 +12,9 @@ each is refused:
 - A pull object built outside the bridge's `screens` module (`screens.rs` and
   `screens/`). An object the app pulls is a type with a `next` method; one
   defined elsewhere is built elsewhere, since its fields are its module's. A
-  `KeyedValueStream` is defined beside its writer in `keyed_values.rs`, so
+  `FastValueStream` is defined beside its writer in `fast_value_stream.rs`, so
   it is exempt from the definition check. clippy.toml refuses building one
-  outside `screens` and `keyed_values.rs`.
+  outside `screens` and `fast_value_stream.rs`.
 - An app reading a subscription other than through its helper. Each app pulls
   through one helper file (`APPS`); any other `.next(` member call in the
   app's own code is refused, apart from the receivers `OTHER_NEXT_CALLS` lists
@@ -38,7 +38,7 @@ from source_tokens import Token, bracket_pairs, tokenize
 BRIDGE_ROOT = "bae-bridge/src"
 SCREENS_FILE = "bae-bridge/src/screens.rs"
 SCREENS_DIR = "bae-bridge/src/screens/"
-STREAM_FILE = "bae-bridge/src/keyed_values.rs"
+STREAM_FILE = "bae-bridge/src/fast_value_stream.rs"
 
 # The callback interfaces the bridge may declare: platform services core
 # calls, none of which carries a value a screen shows.
@@ -237,7 +237,7 @@ def check_bridge(root: Path) -> list[str]:
         if in_screens(relative):
             continue
         for line, name in pulled_types(tokens):
-            if relative == STREAM_FILE and name == "KeyedValueStream":
+            if relative == STREAM_FILE and name == "FastValueStream":
                 continue
             violations.append(
                 f"{relative}:{line}: {name} is pulled from but defined "

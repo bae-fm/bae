@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -13,20 +12,21 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine
+import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeErrorCategory
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValue
-import uniffi.bae_bridge.KeyedValueStream
+import uniffi.bae_bridge.BridgeFastValueChange
+import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatestFeedTest {
-    /** The main thread, where a fed stream's key changes are told; the test's clock runs it. */
+    /** The main thread, where a fed stream's values are handed on; the test's clock runs it. */
     private val main = StandardTestDispatcher()
 
     @Before
@@ -36,19 +36,26 @@ class LatestFeedTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun aPulledKeyChangeTellsThatKeysWatchersAndCancellingTheFeedCancelsTheStream() =
+    fun aPulledValueReachesOnlyItsKeysViewAndCancellingTheFeedCancelsTheStream() =
         runTest(main) {
             val stream = LatestStream.downloads()
-            val pulls = PulledKeys()
-            val told = mutableListOf<String>()
-            stream.activity.watch("release-1") { told += "release-1" }
-            stream.activity.watch("release-3") { told += "release-3" }
+            val pulls = PulledChanges()
+            val shown = mutableListOf<Pair<String, FastValueArrival>>()
+            ValueFollowing<BridgeDownloadTransferProgress> { _, arrival -> shown += "release-1" to arrival }
+                .follow(stream.source("release-1"))
+            ValueFollowing<BridgeDownloadTransferProgress> { _, arrival -> shown += "release-3" to arrival }
+                .follow(stream.source("release-3"))
+            shown.clear()
             val feed = stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls }
 
-            pulls.change("release-1", "release-2")
+            pulls.change("release-1" to download(10uL), "release-2" to download(20uL))
             runCurrent()
 
-            assertEquals("only the changed key's watcher is told", listOf("release-1"), told)
+            assertEquals(
+                "only the changed key's view is handed its value",
+                listOf("release-1" to FastValueArrival.PUSHED),
+                shown,
+            )
             feed.cancel()
             runCurrent()
             assertTrue("cancelling the feed cancels the stream", pulls.cancelled)
@@ -58,70 +65,56 @@ class LatestFeedTest {
     fun aPulledFailureReachesOnErrorAndThePullsGoOn() =
         runTest(main) {
             val stream = LatestStream.downloads()
-            val pulls = PulledKeys()
+            val pulls = PulledChanges()
             val errors = mutableListOf<BridgeException>()
-            var told = 0
-            stream.activity.watch("") { told++ }
             stream.fed(feedScope(), errors::add) { pulls }
             val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
 
             pulls.fail(failure)
-            pulls.change("")
+            pulls.change("" to download(5uL))
             runCurrent()
 
             assertEquals(listOf<BridgeException>(failure), errors)
-            assertEquals("the key change after the failure is still told", 1, told)
+            assertEquals("the value after the failure is still kept", download(5uL).progress, stream.latest(""))
         }
 
     @Test
-    fun aFedActivityBarReadsItsLinesBatchShareAndNoOtherKey() =
+    fun aViewThatStartsToFollowAKeyShowsItsLatestValueAtOnce() =
         runTest(main) {
             val stream = LatestStream.activityBars()
-            val feed =
-                stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) {
-                    HeldShares(mapOf(BridgeActivityLine.UPLOADS.streamKey to 0.43))
-                }
+            val pulls = PulledChanges()
+            stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls }
+            pulls.change(BridgeActivityLine.UPLOADS.streamKey to BridgeFastValue.BatchShare(0.43))
+            runCurrent()
 
-            assertEquals(0.43, stream.latest(BridgeActivityLine.UPLOADS.streamKey)!!, 0.0)
-            assertNull("a key the stream does not hold has no bar", stream.latest(BridgeActivityLine.PINS.streamKey))
-            feed.cancel()
+            val shown = mutableListOf<Pair<Double?, FastValueArrival>>()
+            ValueFollowing<Double> { share, arrival -> shown += share to arrival }
+                .follow(stream.source(BridgeActivityLine.UPLOADS.streamKey))
+
+            assertEquals(listOf<Pair<Double?, FastValueArrival>>(0.43 to FastValueArrival.CURRENT), shown)
         }
 
     private fun feedScope() = CoroutineScope(SupervisorJob() + main)
 
-    /** A stream holding a batch share under each of [shares]' lines; nothing changes after the test feeds it. */
-    private class HeldShares(
-        private val shares: Map<String, Double>,
-    ) : KeyedValueStream(NoHandle) {
-        override suspend fun next(): List<ByteArray> = awaitCancellation()
+    private fun download(bytesDone: ULong) =
+        BridgeFastValue.Download(BridgeDownloadTransferProgress(bytesDone, 100uL, bytesDone.toDouble() / 100, null))
 
-        override fun latest(key: ByteArray): BridgeFastValue? = shares[key.decodeToString()]?.let { BridgeFastValue.BatchShare(it) }
-
-        override fun moving(key: ByteArray): Boolean = false
-
-        override fun cancel() = Unit
-    }
-
-    /** A stream whose key changes and failures a test hands the pulls; it holds no value. */
-    private class PulledKeys : KeyedValueStream(NoHandle) {
-        private val answers = Channel<Result<List<ByteArray>>>(Channel.UNLIMITED)
+    /** A stream whose changes and failures a test hands the pulls. */
+    private class PulledChanges : FastValueStream(NoHandle) {
+        private val answers = Channel<Result<List<BridgeFastValueChange>>>(Channel.UNLIMITED)
 
         var cancelled = false
             private set
 
-        fun change(vararg keys: String) {
-            answers.trySend(Result.success(keys.map(String::encodeToByteArray)))
+        fun change(vararg values: Pair<String, BridgeFastValue?>) {
+            answers.trySend(Result.success(values.map { (key, value) -> BridgeFastValueChange(key.encodeToByteArray(), value) }))
         }
 
         fun fail(error: BridgeException) {
             answers.trySend(Result.failure(error))
         }
 
-        override suspend fun next(): List<ByteArray> = answers.receive().getOrThrow()
-
-        override fun latest(key: ByteArray): BridgeFastValue? = null
-
-        override fun moving(key: ByteArray): Boolean = false
+        override suspend fun next(): List<BridgeFastValueChange> = answers.receive().getOrThrow()
 
         override fun cancel() {
             cancelled = true

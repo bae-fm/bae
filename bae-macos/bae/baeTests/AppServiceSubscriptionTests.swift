@@ -614,12 +614,12 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         UntouchedImportList()
     }
 
-    override func feedDownloadTransfers() -> KeyedValueStream {
-        NoopKeyedValueStream()
+    override func feedDownloadTransfers() -> FastValueStream {
+        NoopFastValueStream()
     }
 
-    override func feedActivityBars() -> KeyedValueStream {
-        NoopKeyedValueStream()
+    override func feedActivityBars() -> FastValueStream {
+        NoopFastValueStream()
     }
 
     override func subscribeSyncIndicator() -> SyncIndicatorSubscription {
@@ -671,8 +671,8 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
         timeline
     }
 
-    override func feedTrackBuffered() -> KeyedValueStream {
-        NoopKeyedValueStream()
+    override func feedTrackBuffered() -> FastValueStream {
+        NoopFastValueStream()
     }
 
     override func subscribeUploadsPaused() -> UploadsPausedSubscription {
@@ -685,8 +685,8 @@ private final class FakeAppHandle: AppHandle, @unchecked Sendable {
 
     override func feedOutboxTransfers() -> BridgeOutboxFeeds {
         .streams(
-            releases: NoopKeyedValueStream(),
-            total: NoopKeyedValueStream()
+            releases: NoopFastValueStream(),
+            total: NoopFastValueStream()
         )
     }
 

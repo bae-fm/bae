@@ -6,8 +6,8 @@ import SwiftUI
 /// nothing themselves: a rounded hairline track, the stretches the caller
 /// names in a lighter accent, and an accent fill. The render server draws each
 /// layer from its color and corner radius, so a new fraction changes the fill
-/// layer's width and nothing draws again, and a fill that runs is one
-/// animation of that width, which the render server plays. A host view adds `track` to its
+/// layer's width and nothing draws again, and a fill that runs or glides is
+/// one animation of that width, which the render server plays. A host view adds `track` to its
 /// layer, places it in `layout()` and sets the colors in `updateLayer()`.
 @MainActor
 final class ProgressTrackLayers {
@@ -46,6 +46,27 @@ final class ProgressTrackLayers {
         show(fraction.map { BarFill.stands($0) })
     }
 
+    /// Fills the track to `fraction` as a fast value arrives: a pushed one
+    /// glides the fill's width there from where it is now, when the fill
+    /// shows and stands; any other shows at once.
+    func show(fraction: Double?, arrival: FastValueArrival) {
+        let motion = fraction.map { BarFill.stands($0) }
+        guard motion != self.motion else { return }
+        guard let fraction, fraction > 0, case .stands(let shown) = self.motion,
+            shown > 0, track.bounds.width > 0
+        else {
+            show(motion)
+            return
+        }
+        self.motion = motion
+        FastValueGlide.set(
+            fill,
+            "bounds.size.width",
+            to: fillWidth(fraction),
+            arrival: arrival.toward(share: fraction)
+        )
+    }
+
     /// Fills the track as `motion` says: to a share it stands at, or from
     /// one share to the whole track at a steady speed.
     func show(_ motion: BarFill?) {
@@ -55,20 +76,54 @@ final class ProgressTrackLayers {
     }
 
     /// Shows each of `spans`, fractions of the track from its start, under the
-    /// fill. The layers of earlier spans are reused.
-    func show(spans: [BridgeTrackSpan]) {
+    /// fill. A span that starts where a shown one does keeps its layer, and
+    /// when the spans are pushed and it ends further on, its end glides
+    /// there; a span that appears or goes shows at once.
+    func show(spans: [BridgeTrackSpan], arrival: FastValueArrival = .current) {
         guard spans != self.spans else { return }
+        // Shown spans never touch, so each starts somewhere of its own.
+        var shownByStart = Dictionary(
+            uniqueKeysWithValues: spansByStart(self.spans, spanLayers)
+        )
+        var placed = spans.map { span in
+            shownByStart.removeValue(forKey: span.start)
+                .map { shown in
+                    (layer: shown.layer, grows: span.end > shown.span.end)
+                }
+        }
+        var unused = shownByStart.values.map(\.layer)
+        for index in placed.indices where placed[index] == nil {
+            placed[index] = (
+                layer: unused.popLast() ?? makeSpanLayer(), grows: false
+            )
+        }
+        for layer in unused {
+            layer.removeFromSuperlayer()
+        }
+        let layers = placed.compactMap { $0 }
         self.spans = spans
-        while spanLayers.count < spans.count {
-            let layer: CALayer = StillLayer.make()
-            layer.backgroundColor = spanColor
-            track.insertSublayer(layer, below: fill)
-            spanLayers.append(layer)
+        spanLayers = layers.map(\.layer)
+        for (span, layer) in zip(spans, layers) {
+            guard layer.grows, arrival == .pushed else {
+                place(span: span, on: layer.layer)
+                continue
+            }
+            FastValueGlide.set(
+                layer.layer,
+                "bounds.size.width",
+                to: track.bounds.width * CGFloat(span.end - span.start),
+                arrival: .pushed
+            )
         }
-        while spanLayers.count > spans.count {
-            spanLayers.removeLast().removeFromSuperlayer()
-        }
-        placeSpans()
+    }
+
+    private func makeSpanLayer() -> CALayer {
+        let layer: CALayer = StillLayer.make()
+        // A change of the span's width, glided or not, keeps its start.
+        layer.anchorPoint = CGPoint(x: 0, y: 0.5)
+        layer.backgroundColor = spanColor
+        track.insertSublayer(layer, below: fill)
+        return layer
     }
 
     /// Colors each layer for `appearance`: the hairline track, the spans in
@@ -92,11 +147,9 @@ final class ProgressTrackLayers {
     /// runs this again after Core Animation drops animations, as it does when
     /// the view leaves its window.
     private func placeFill() {
-        fill.removeAnimation(forKey: Self.runKey)
+        fill.removeAllAnimations()
         let bounds = track.bounds
-        let width = { (share: Double) in
-            max(bounds.width * CGFloat(share), bounds.height)
-        }
+        let width = fillWidth
         guard let motion, motion != .stands(0) else {
             fill.isHidden = true
             return
@@ -122,18 +175,38 @@ final class ProgressTrackLayers {
         fill.add(run, forKey: Self.runKey)
     }
 
+    /// The fill's width at `share` of the track, never narrower than its
+    /// height.
+    private func fillWidth(_ share: Double) -> CGFloat {
+        max(track.bounds.width * CGFloat(share), track.bounds.height)
+    }
+
     private func placeSpans() {
-        let bounds = track.bounds
         for (layer, span) in zip(spanLayers, spans) {
-            layer.cornerRadius = bounds.height / 2
-            layer.frame = CGRect(
-                x: bounds.width * CGFloat(span.start),
-                y: 0,
-                width: bounds.width * CGFloat(span.end - span.start),
-                height: bounds.height
-            )
+            place(span: span, on: layer)
         }
     }
+
+    /// Places `span` on `layer` at once.
+    private func place(span: BridgeTrackSpan, on layer: CALayer) {
+        let bounds = track.bounds
+        layer.removeAllAnimations()
+        layer.cornerRadius = bounds.height / 2
+        layer.frame = CGRect(
+            x: bounds.width * CGFloat(span.start),
+            y: 0,
+            width: bounds.width * CGFloat(span.end - span.start),
+            height: bounds.height
+        )
+    }
+}
+
+/// Each shown span by where it starts, with the layer that shows it.
+private func spansByStart(
+    _ spans: [BridgeTrackSpan],
+    _ layers: [CALayer]
+) -> [(Double, (span: BridgeTrackSpan, layer: CALayer))] {
+    zip(spans, layers).map { ($0.start, (span: $0, layer: $1)) }
 }
 
 /// The shared progress bar: a fill for 0...1, or for `nil` a marching pill
@@ -146,13 +219,20 @@ class ProgressTrackNSView: NSView {
 
     var height: CGFloat { Self.trackHeight }
 
+    /// The fraction the bar shows, set at once.
     var progress: Double? {
-        didSet {
-            if progress != oldValue {
-                bar.show(fraction: progress)
-                updateIndeterminateLayer()
-            }
-        }
+        get { shown }
+        set { show(newValue, arrival: .current) }
+    }
+
+    private var shown: Double?
+
+    /// Show a fast value's fraction: a pushed one glides the fill there.
+    func show(_ fraction: Double?, arrival: FastValueArrival) {
+        guard fraction != shown else { return }
+        shown = fraction
+        bar.show(fraction: fraction, arrival: arrival)
+        updateIndeterminateLayer()
     }
 
     fileprivate let bar = ProgressTrackLayers()
@@ -168,7 +248,7 @@ class ProgressTrackNSView: NSView {
         progress: Double?,
         accent: NSColor
     ) {
-        self.progress = progress
+        shown = progress
         self.accent = accent
         super.init(frame: .zero)
         wantsLayer = true

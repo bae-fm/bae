@@ -108,8 +108,8 @@ private struct StorageWord: View {
     }
 }
 
-/// An uploading release's chip, filled each frame from the release's latest
-/// upload progress while any file is being sent.
+/// An uploading release's chip, filled as far as the release's upload has
+/// come while any file is being sent.
 struct StorageUploadingChipContainer: View {
     let releaseId: String
     @Environment(OutboxStore.self)
@@ -123,8 +123,8 @@ struct StorageUploadingChipContainer: View {
     }
 }
 
-/// A pinning release's chip, filled each frame from the release's latest
-/// download progress; a release still waiting its turn has moved nothing.
+/// A pinning release's chip, filled as far as the release's download has
+/// come; a release still waiting its turn has moved nothing.
 struct StoragePinningChipContainer: View {
     let releaseId: String
     @Environment(DownloadStore.self)
@@ -138,8 +138,8 @@ struct StoragePinningChipContainer: View {
     }
 }
 
-/// A release moving to This Mac's chip, filled each frame from how far its
-/// files have downloaded into the person's folder.
+/// A release moving to This Mac's chip, filled as far as its files have
+/// downloaded into the person's folder.
 struct StorageMovingToThisDeviceChipContainer: View {
     let releaseId: String
     let label: Text

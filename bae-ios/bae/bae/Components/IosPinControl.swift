@@ -15,7 +15,7 @@ enum IosPinState {
 /// has failed, under the header: Queued to pin with Cancel; the bar over
 /// Pinning and its bytes with Cancel pinning; or the quiet notice Could not
 /// pin with Details and Retry, over Cancel. Cancel runs `onCancel`. The bar
-/// and the bytes follow the download each display frame.
+/// and the bytes follow each value of the download the stream hands them.
 struct IosPinControl: View {
     private let state: IosPinState
     private let onCancel: () -> Void

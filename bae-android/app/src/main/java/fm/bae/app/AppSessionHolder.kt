@@ -143,7 +143,7 @@ sealed interface AppScreen {
     /**
      * A device reset loading its library from storage again; [status] is
      * where it stands, null before its first report, and [steps] the counted
-     * step it runs, which the screen draws each frame; null before the reset
+     * step it runs, which the stream hands the screen; null before the reset
      * starts.
      */
     data class Resetting(

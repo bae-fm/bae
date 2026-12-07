@@ -14,6 +14,7 @@ import fm.bae.app.ui.components.LayoutlessGroup
 import fm.bae.app.ui.components.PillOutline
 import fm.bae.app.ui.components.colorPart
 import fm.bae.app.ui.components.setPartColor
+import fm.bae.fastvalues.FastValueArrival
 import uniffi.bae_bridge.BridgeTrackSpan
 import kotlin.math.roundToInt
 
@@ -145,12 +146,17 @@ internal class SeekLineView(
 
     /**
      * Shows [ranges] as the held parts of the track from now on. A range whose start is where it was only has
-     * its end moved; the parts are laid out again only when a start or the number of ranges changes.
+     * its end moved, gliding there when the ranges were [arrival] pushed and the end grew; the parts are laid
+     * out again, at once, only when a start or the number of ranges changes.
      */
-    fun showHeld(ranges: List<BridgeTrackSpan>) {
+    fun showHeld(
+        ranges: List<BridgeTrackSpan>,
+        arrival: FastValueArrival = FastValueArrival.CURRENT,
+    ) {
         if (ranges == heldRanges) return
         val sameStarts =
             ranges.size == heldRanges.size && ranges.indices.all { ranges[it].start == heldRanges[it].start }
+        val grown = ranges.indices.map { sameStarts && ranges[it].end > heldRanges[it].end }
         heldRanges = ranges
         while (held.size > ranges.size) held.removeAt(held.size - 1).removeFrom(line)
         while (held.size < ranges.size) {
@@ -160,7 +166,11 @@ internal class SeekLineView(
             stretch.addTo(line, line.indexOfChild(played))
             held.add(stretch)
         }
-        if (sameStarts) reachHeld() else placeHeld()
+        if (sameStarts) {
+            reachHeld { index -> if (grown[index]) arrival else FastValueArrival.CURRENT }
+        } else {
+            placeHeld()
+        }
     }
 
     override fun setEnabled(enabled: Boolean) {
@@ -236,14 +246,14 @@ internal class SeekLineView(
     private fun placeHeld() {
         val lineWidth = trackWidth()
         held.forEachIndexed { index, stretch -> stretch.place(startPx(index, lineWidth), lineWidth) }
-        reachHeld()
+        reachHeld { FastValueArrival.CURRENT }
     }
 
-    /** Moves each held part's end to where its range ends. */
-    private fun reachHeld() {
+    /** Moves each held part's end to where its range ends, as [arrival] says for the part at each index. */
+    private fun reachHeld(arrival: (Int) -> FastValueArrival) {
         val lineWidth = trackWidth()
         held.forEachIndexed { index, stretch ->
-            stretch.reach((heldRanges[index].end * lineWidth).toFloat(), startPx(index, lineWidth))
+            stretch.reach((heldRanges[index].end * lineWidth).toFloat(), startPx(index, lineWidth), arrival(index))
         }
     }
 

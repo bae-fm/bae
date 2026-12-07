@@ -11,7 +11,7 @@ use std::sync::Arc;
 use bae_app::AppServices;
 use bae_library::CancellationToken;
 
-use crate::keyed_values::{BridgeOutboxFeeds, KeyedValueStream, StreamValues, StreamWriter};
+use crate::fast_value_stream::{BridgeOutboxFeeds, FastValueStream, StreamValues, StreamWriter};
 use crate::operation_runtime::OperationRuntime;
 use crate::types::{BridgeError, BridgeFastValue, BridgeMoveToThisDeviceFeeds};
 
@@ -35,7 +35,7 @@ fn feed<Fut>(
     runtime: OperationRuntime,
     run: impl RunFeed,
     writes: impl FnOnce(&AppServices, StreamWriter) -> Fut + Send + 'static,
-) -> Arc<KeyedValueStream>
+) -> Arc<FastValueStream>
 where
     Fut: Future<Output = ()> + Send + 'static,
 {
@@ -43,7 +43,7 @@ where
     let stop = CancellationToken::new();
     let writer = StreamWriter::new(values.clone());
     run(stop.clone(), Box::new(move |services| Box::pin(writes(services, writer))));
-    Arc::new(KeyedValueStream::new(values, stop, runtime))
+    Arc::new(FastValueStream::new(values, stop, runtime))
 }
 
 /// Every release's progress in one read of a release transfer watch as its
@@ -136,7 +136,7 @@ fn feed_pair<Fut>(
     runtime: OperationRuntime,
     run: impl RunFeed,
     writes: impl FnOnce(&AppServices, StreamWriter, StreamWriter) -> Fut + Send + 'static,
-) -> (Arc<KeyedValueStream>, Arc<KeyedValueStream>)
+) -> (Arc<FastValueStream>, Arc<FastValueStream>)
 where
     Fut: Future<Output = ()> + Send + 'static,
 {
@@ -161,8 +161,8 @@ where
         }),
     );
     (
-        Arc::new(KeyedValueStream::new(first_values, first_stop, runtime.clone())),
-        Arc::new(KeyedValueStream::new(second_values, second_stop, runtime)),
+        Arc::new(FastValueStream::new(first_values, first_stop, runtime.clone())),
+        Arc::new(FastValueStream::new(second_values, second_stop, runtime)),
     )
 }
 
@@ -196,7 +196,7 @@ pub(crate) fn outbox_transfer_feeds(
 pub(crate) fn upload_file_shares(
     runtime: OperationRuntime,
     run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
+) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut files = services.watch_upload_file_transfers();
         async move {
@@ -211,7 +211,7 @@ pub(crate) fn upload_file_shares(
 pub(crate) fn pin_file_shares(
     runtime: OperationRuntime,
     run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
+) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut files = services.watch_pin_file_transfers();
         async move {
@@ -223,7 +223,7 @@ pub(crate) fn pin_file_shares(
 }
 
 /// The stream [`AppHandle::feed_activity_bars`](crate::AppHandle::feed_activity_bars) hands out.
-pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc<KeyedValueStream> {
+pub(crate) fn activity_bars(runtime: OperationRuntime, run: impl RunFeed) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut bars = services.watch_activity_bars();
         async move {
@@ -266,7 +266,7 @@ fn pin_value(transfer: bae_transfers::DownloadTransfer) -> Option<BridgeFastValu
 pub(crate) fn download_transfers(
     runtime: OperationRuntime,
     run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
+) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut transfers = services.watch_download_transfers();
         async move {
@@ -308,17 +308,12 @@ pub(crate) fn move_to_this_device_transfers(
 }
 
 /// The stream [`AppHandle::feed_track_buffered`](crate::AppHandle::feed_track_buffered) hands out.
-pub(crate) fn track_buffered(
-    runtime: OperationRuntime,
-    run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
+pub(crate) fn track_buffered(runtime: OperationRuntime, run: impl RunFeed) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut buffered = services.follow_track_buffered();
         async move {
             while let Some(held) = buffered.next().await {
-                writer.reset_resting(track_buffered_held(held), |_, value| {
-                    track_is_fully_buffered(value)
-                });
+                writer.reset(track_buffered_held(held));
             }
         }
     })
@@ -329,7 +324,7 @@ pub(crate) fn track_buffered(
 pub(crate) fn import_percents(
     runtime: OperationRuntime,
     run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
+) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut percents = services.watch_import_percents();
         async move {
@@ -360,7 +355,7 @@ pub(crate) fn import_percents(
 pub(crate) fn export_percents(
     runtime: OperationRuntime,
     run: impl RunFeed,
-) -> Arc<KeyedValueStream> {
+) -> Arc<FastValueStream> {
     feed(runtime, run, move |services, writer| {
         let mut transfers = services.watch_output_transfers();
         async move {
@@ -395,16 +390,6 @@ fn track_buffered_held(
         })
         .into_iter()
         .collect()
-}
-
-/// Whether `value` is a track held from its start to its end in one stretch,
-/// which no longer changes.
-fn track_is_fully_buffered(value: &BridgeFastValue) -> bool {
-    matches!(
-        value,
-        BridgeFastValue::TrackBuffered { buffered }
-            if matches!(buffered.ranges.as_slice(), [span] if span.start == 0.0 && span.end == 1.0)
-    )
 }
 
 #[cfg(test)]

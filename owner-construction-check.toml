@@ -194,7 +194,7 @@ non_owner_types = [
     "bae_bridge::types::bootstrap::BridgeBootstrapResult",
     "bae_library::bootstrap::JoinedLibrary",
     # The paired transfer feeds hand the app the streams they write.
-    "bae_bridge::keyed_values::BridgeOutboxFeeds",
+    "bae_bridge::fast_value_stream::BridgeOutboxFeeds",
     "bae_bridge::types::events_and_transfers::BridgeMoveToThisDeviceFeeds",
     # What a call was passed to follow it, if the app shows the call: the
     # app's object, held for the one call, and the call's writer made from it.
@@ -405,7 +405,7 @@ task_types = [
     "bae_bridge::screens::UploadsPausedSubscription",
     "bae_bridge::screens::detail::WorkDetailSubscription",
     # One fast-changing value feed a screen pulls from while it is open.
-    "bae_bridge::keyed_values::KeyedValueStream",
+    "bae_bridge::fast_value_stream::FastValueStream",
     # One subscriber's watch on the Subsonic server, and on a server's status.
     "bae_subsonic::status::SubsonicWatch",
     "bae_util::server::ServerWatch",
@@ -551,9 +551,9 @@ task_types = [
     # values and writer, the state it says, and the call objects the app makes for
     # each setup, open, close or apply, plus a task the runtime aborts when it is
     # dropped.
-    "bae_bridge::keyed_values::ProgressStream",
-    "bae_bridge::keyed_values::StreamValues",
-    "bae_bridge::keyed_values::StreamWriter",
+    "bae_bridge::fast_value_stream::ProgressStream",
+    "bae_bridge::fast_value_stream::StreamValues",
+    "bae_bridge::fast_value_stream::StreamWriter",
     "bae_bridge::screens::setup::SetupStateWatch",
     "bae_bridge::screens::setup::SetupStateWriter",
     # One subscriber's pulls of what a watch channel holds.
@@ -590,7 +590,7 @@ task_types = [
 "bae_bridge::screens::setup::SetupSteps" = "bae_bridge::screens::setup::SetupFeed"
 # Where one call writes how far it has got: the send end of the progress
 # stream the app last took.
-"bae_bridge::keyed_values::ProgressWriter" = "bae_bridge::keyed_values::ProgressStream"
+"bae_bridge::fast_value_stream::ProgressWriter" = "bae_bridge::fast_value_stream::ProgressStream"
 # One release's progress, listed among every release's transfer of its kind
 # while that transfer runs; dropping it removes the release. And a watch on
 # every release's progress.
@@ -870,7 +870,7 @@ task_types = [
     "BridgeLibraryOpening::new",
     "BridgeLibrarySetup::new",
 ]
-"bae-bridge/src/keyed_values.rs" = [
+"bae-bridge/src/fast_value_stream.rs" = [
     "ProgressStream::new",
     "StreamValues::new",
     "StreamWriter::new",
@@ -1836,7 +1836,7 @@ live_query_types = ["coven::LiveQuery", "coven::ReconfigurableLiveQuery", "bae_s
 statement_rows = ["coven::Row"]
 column_values = ["coven::types::FromSql"]
 request_query_types = ["coven::ReconfigurableLiveQuery", "bae_store::live_query::CancellableLiveQuery", "bae_store::live_query::read::LiveRead"]
-value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::keyed_values::KeyedValueStream"]
+value_stream_types = ["coven::TransferWatch", "bae_transfers::release_transfers::ReleaseTransfersWatch", "bae_bridge::fast_value_stream::FastValueStream"]
 kept_state_types = ["std::sync::Mutex", "tokio::sync::Mutex", "std::cell::RefCell", "std::cell::Cell", "std::sync::OnceLock", "std::cell::OnceCell", "std::sync::atomic::AtomicBool", "std::sync::atomic::AtomicU8", "std::sync::atomic::AtomicU32", "std::sync::atomic::AtomicU64"]
 plumbing = [
     "bae-store/src/live_query.rs",

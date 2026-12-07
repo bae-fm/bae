@@ -104,7 +104,7 @@ struct MacFileRow: View {
     }
 }
 
-/// A file being sent's ring, filled each frame from the file's latest share;
+/// A file being sent's ring, which glides to each share the stream hands it;
 /// SwiftUI hands it only the stream.
 private struct StorageSendingFileMark: View {
     let fileId: String

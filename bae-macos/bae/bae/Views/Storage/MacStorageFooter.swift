@@ -98,8 +98,8 @@ struct MacStorageFooterContainer: View {
     }
 }
 
-/// How fast every file being sent goes together, which a native label reads
-/// from the latest total each frame. A zero reading shows nothing.
+/// How fast every file being sent goes together, which the stream hands a
+/// native label with each new total. A zero reading shows nothing.
 private struct StorageUploadRate: View {
     @Environment(OutboxStore.self)
     private var outboxStore
@@ -109,8 +109,8 @@ private struct StorageUploadRate: View {
     }
 }
 
-/// How fast the pin queue's running release has downloaded, which a native
-/// label reads from the release's latest progress each frame.
+/// How fast the pin queue's running release has downloaded, which the stream
+/// hands a native label with each new progress of the release.
 private struct StoragePinRate: View {
     let releaseId: String
     @Environment(DownloadStore.self)
@@ -125,8 +125,8 @@ private struct StoragePinRate: View {
     }
 }
 
-/// How far the output queue's running release has been written, which a
-/// native label reads from the release's latest percent each frame.
+/// How far the output queue's running release has been written, which the
+/// stream hands a native label with each new percent of the release.
 private struct StorageOutputPercent: View {
     let releaseId: String
     @Environment(OutputStore.self)

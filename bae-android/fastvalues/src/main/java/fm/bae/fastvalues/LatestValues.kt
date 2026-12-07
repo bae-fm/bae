@@ -1,11 +1,12 @@
 package fm.bae.fastvalues
 
-import android.os.Handler
-import android.os.Looper
 import androidx.annotation.VisibleForTesting
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeBootstrapStep
@@ -13,6 +14,7 @@ import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeFastValue
+import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibrarySetup
@@ -20,92 +22,92 @@ import uniffi.bae_bridge.BridgeOpenProgress
 import uniffi.bae_bridge.BridgeSetupProgress
 import uniffi.bae_bridge.BridgeStorageSetupProgress
 import uniffi.bae_bridge.BridgeTrackBuffered
-import uniffi.bae_bridge.KeyedValueStream
-import java.util.Collections
+import uniffi.bae_bridge.FastValueStream
 import java.util.concurrent.ConcurrentHashMap
 
-// The one place the app touches the bridge's KeyedValueStream: values core
+// The one place the app touches the bridge's FastValueStream: values core
 // sends many times a second (transfer bytes and rates, how much of the playing
-// track is here, a library open's steps, where a restore or join stands) arrive in
-// a stream the bridge holds and writes itself. The app pulls which keys
-// started or stopped holding a value, through a ScreenSubscription, and tells
-// the Views watching those keys. FrameFollowing hands a value to
-// the View drawing that key once per display frame, whether the value moves
-// every frame or only now and then, such as where a join stands. App code
-// passes streams and sources around; it holds no value of its own.
-// scripts/keyed-value-stream-boundary.py keeps every other file off the
-// bridge's stream.
+// track is here, a library open's steps, where a restore or join stands)
+// arrive at most four times a second for each key, pulled through a
+// ScreenSubscription as every screen value is, and the stream hands each one
+// on the main thread to the Views following its key (ValueFollowing), which
+// glide to it. App code passes streams and sources around; no Compose state
+// holds a value. scripts/fast-value-stream-boundary.py keeps every other file
+// off the bridge's stream.
 
 /**
- * The latest value of each key of one fast stream, for the Views that draw a
- * key. Until it is fed it holds nothing, and a shot's holds fixed values
- * that nothing feeds.
+ * The values of each key of one fast stream, handed to the Views that draw a
+ * key. Until it is fed it holds nothing, and a shot's holds fixed values that
+ * nothing feeds. It keeps each key's latest value, so a View that starts to
+ * follow a key shows what the key holds at once.
  */
 class LatestStream<V : Any> private constructor(
-    preview: Map<String, V>?,
+    values: Map<String, V>?,
     private val read: (BridgeFastValue) -> V?,
 ) {
-    /** A preview's or a test's values, which nothing feeds; null for a stream core feeds. */
-    private val preview: MutableMap<String, V>? = preview?.let { ConcurrentHashMap(it) }
+    /** Whether the stream holds a shot's or a test's values, which nothing feeds. */
+    private val fixed = values != null
 
-    internal val activity = KeyActivity()
+    /** Each key's latest value; the main thread writes it. */
+    private val values: MutableMap<String, V> = ConcurrentHashMap(values.orEmpty())
 
-    @Volatile private var fed: KeyedValueStream? = null
+    internal val routes = KeyRoutes<V>()
+
+    @Volatile private var fed = false
 
     /** One key of the stream, for the View that draws it. */
     fun source(key: String): LatestSource<V> = LatestSource(this, key)
 
-    internal fun latest(key: String): V? =
-        if (preview != null) {
-            preview[key]
-        } else {
-            fed?.latest(key.encodeToByteArray())?.let { value ->
-                checkNotNull(read(value)) { "a stream was fed $value" }
-            }
-        }
+    internal fun latest(key: String): V? = values[key]
 
     /**
-     * Whether [key] holds a value that is changing; a key at rest is read when a pull names it. A
-     * preview's or a test's values change only by [write], which tells the Views watching the key,
-     * so they are always at rest.
-     */
-    internal fun moving(key: String): Boolean =
-        if (preview != null) {
-            false
-        } else {
-            fed?.moving(key.encodeToByteArray()) ?: false
-        }
-
-    /**
-     * A test's write of [key] into a stream [written] made, telling the Views
-     * watching it on the main thread when its value changes.
-     * App code never writes a stream; only core does.
+     * A test's write of [key] into a stream [written] made, which reaches the
+     * Views following the key at once, as a pulled value does; called on the
+     * main thread. App code never writes a stream; only core does.
      */
     @VisibleForTesting
     fun write(
         key: String,
         value: V?,
     ) {
-        val values = checkNotNull(preview) { "only a written stream is written" }
+        check(fixed) { "only a written stream is written" }
         val held = if (value == null) values.remove(key) else values.put(key, value)
-        if (held != value) mainThread.post { activity.keysChanged(listOf(key.encodeToByteArray())) }
+        if (held != value) routes.hand(key, value)
+    }
+
+    /** Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key. */
+    private fun take(changes: List<BridgeFastValueChange>) {
+        for (change in changes) {
+            val key = change.key.decodeToString()
+            val value = change.value?.let { value -> checkNotNull(read(value)) { "a stream was fed $value" } }
+            if (value == null) values.remove(key) else values[key] = value
+            routes.hand(key, value)
+        }
+    }
+
+    /** The feed ended: hold nothing, and hand every View following a key nothing. */
+    private fun empty() {
+        values.clear()
+        routes.handEveryKeyNothing()
     }
 
     /**
-     * Hold what [open] starts feeding, pulling which keys started or stopped
-     * in [scope] until the returned feed is cancelled. [onError] hears each
-     * failed read on the main thread, and the pulls go on.
+     * Hold what [open] starts feeding, pulling its values in [scope] until the
+     * returned feed is cancelled, and handing each to the Views following its
+     * key on the main thread. [onError] hears each failed read on the main
+     * thread, and the pulls go on.
      */
     internal fun fed(
         scope: CoroutineScope,
         onError: (BridgeException) -> Unit,
-        open: () -> KeyedValueStream,
+        open: () -> FastValueStream,
     ): LatestFeed {
-        check(preview == null && fed == null) { "a stream is fed twice" }
+        check(!fixed && !fed) { "a stream is fed twice" }
         val stream = open()
-        fed = stream
-        val pulls = ScreenSubscription(pulled(stream::next, stream::cancel), scope, activity::keysChanged, onError)
-        return LatestFeed(pulls)
+        fed = true
+        val pulls = ScreenSubscription(pulled(stream::next, stream::cancel), scope, ::take, onError)
+        // The feed's end reaches the Views on the main thread, as each pulled value does, even once its scope ends.
+        return LatestFeed(pulls) { scope.launch(NonCancellable + Dispatchers.Main.immediate) { empty() } }
     }
 
     companion object {
@@ -244,42 +246,47 @@ fun LatestStream<BridgeTrackBuffered>.feed(
 
 /** A fed stream's feed, which stops when cancelled; the stream then holds nothing. */
 class LatestFeed internal constructor(
-    private val pulls: ScreenSubscription<List<ByteArray>>,
+    private val pulls: ScreenSubscription<List<BridgeFastValueChange>>,
+    private val ended: () -> Unit,
 ) {
     /** Stop pulling and cancel the stream. */
-    fun cancel() = pulls.stop()
+    fun cancel() {
+        pulls.stop()
+        ended()
+    }
 }
 
-/** The main thread, where a written stream tells the Views watching a key. */
-private val mainThread by lazy { Handler(Looper.getMainLooper()) }
+/** The Views following each key of one stream, each handed every new value of its key on the main thread. */
+internal class KeyRoutes<V : Any> {
+    private val byKey = HashMap<String, MutableList<(V?) -> Unit>>()
 
-/** Which keys started or stopped holding a value, told to the Views watching each on the main thread. */
-internal class KeyActivity {
-    private val watchers = ConcurrentHashMap<String, MutableSet<() -> Unit>>()
-
-    /**
-     * Run [changed] on the main thread each time [key] starts or stops holding a value or moving, or
-     * changes its value at rest, until [stopWatching].
-     */
-    fun watch(
+    /** Hand [hand] each new value of [key] until [remove]. */
+    fun add(
         key: String,
-        changed: () -> Unit,
+        hand: (V?) -> Unit,
     ) {
-        watchers.getOrPut(key) { Collections.newSetFromMap(ConcurrentHashMap()) }.add(changed)
+        byKey.getOrPut(key) { mutableListOf() }.add(hand)
     }
 
-    fun stopWatching(
+    fun remove(
         key: String,
-        changed: () -> Unit,
+        hand: (V?) -> Unit,
     ) {
-        watchers[key]?.remove(changed)
+        val hands = byKey[key] ?: return
+        hands.remove(hand)
+        if (hands.isEmpty()) byKey.remove(key)
     }
 
-    /**
-     * Tell the Views watching the keys that changed; called on the main thread. The bridge
-     * names a key by its bytes; every key this app watches is an id, whose bytes are its UTF-8.
-     */
-    fun keysChanged(keys: List<ByteArray>) {
-        keys.flatMap { watchers[it.decodeToString()]?.toList().orEmpty() }.forEach { it() }
+    /** Hand [value] to the Views following [key]. */
+    fun hand(
+        key: String,
+        value: V?,
+    ) {
+        byKey[key]?.toList()?.forEach { it(value) }
+    }
+
+    /** Hand every following View nothing: the stream ended. */
+    fun handEveryKeyNothing() {
+        byKey.values.flatMap { it.toList() }.forEach { it(null) }
     }
 }

@@ -221,7 +221,7 @@ internal fun DownloadsList(
         // Keyed by place in the queue, which is what the windows read by.
         items(count, key = { index -> index }) { index ->
             val op = row(index) ?: return@items
-            // The row's progress View reads the release's latest bytes each frame; nothing recomposes for them.
+            // The stream hands the row's progress View the release's bytes; nothing recomposes for them.
             AndroidPinningRow(
                 op = op,
                 progress = downloads.latestProgress(op.releaseId),

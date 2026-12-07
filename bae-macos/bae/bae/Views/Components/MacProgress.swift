@@ -23,17 +23,18 @@ enum StepProgressLook {
 }
 
 /// The step a library's open, a setup call or a close runs, over a bar of
-/// how much of it is done, set straight from the call's stream once per
-/// display frame. Between steps it is hidden. A step
+/// how much of it is done, from each value the call's stream hands it, up to
+/// four a second: a new step's words show at once, and the bar glides within
+/// a step. Between steps it is hidden. A step
 /// starting or ending in the stream it follows tells `onStepping`, so SwiftUI
 /// swaps what it shows only then, never as one moves.
 final class StepProgressNSView<Step: ProgressStep>: NSView {
     private let label = NSTextField(labelWithString: "")
     private let bar: ProgressTrackNSView
     private let stack: NSStackView
-    private lazy var following = FrameFollowing<Step>(
-        view: self
-    ) { [weak self] progress in self?.show(progress) }
+    private lazy var following = ValueFollowing<Step> {
+        [weak self] progress, arrival in self?.show(progress, arrival: arrival)
+    }
     var onStepping: (Bool) -> Void = { _ in }
     /// The words a step shows under, for each of its title keys.
     var titled: (Step) -> String = { $0.title } {
@@ -123,15 +124,17 @@ final class StepProgressNSView<Step: ProgressStep>: NSView {
         following.stop()
     }
 
-    private func show(_ progress: Step?) {
+    private func show(_ progress: Step?, arrival: FastValueArrival) {
         if let progress {
-            if progress.titleKey != titledKey {
+            // A new step's bar starts where the step stands, at once.
+            let sameStep = progress.titleKey == titledKey
+            if !sameStep {
                 titledKey = progress.titleKey
                 let title = titled(progress)
                 label.stringValue = title
                 bar.setAccessibilityLabel(title)
             }
-            bar.progress = progress.fraction
+            bar.show(progress.fraction, arrival: sameStep ? arrival : .current)
         }
         let stepping = progress != nil
         isHidden = !stepping
@@ -218,9 +221,8 @@ struct MacProgress<Bar: View>: View {
 }
 
 /// Follows the step streams of a library's open and of setup calls, and draws
-/// the step as `MacProgress` does, but natively: the step's name and its bar
-/// are set straight from the stream once per display frame, so a moving
-/// fraction runs no SwiftUI update. What shows while a library opens or a
+/// the step as `MacProgress` does, but natively: the stream hands the step's
+/// name and its bar each value, so a moving fraction runs no SwiftUI update. What shows while a library opens or a
 /// setup call runs: `idle` until the
 /// call runs a step, then the step's name over a bar of how much of it is
 /// done, in its place; with the `note` look, the name alone, for a line whose

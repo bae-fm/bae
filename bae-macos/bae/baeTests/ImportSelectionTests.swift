@@ -121,7 +121,7 @@ struct ImportSelectionTests {
             operations: .stub(
                 progressStream: { progress.stream },
                 run: { _, _, _, _ in
-                    progress.set(
+                    await progress.set(
                         BridgeSelectionActionProgress(
                             completed: 1,
                             total: 3,
@@ -142,11 +142,11 @@ struct ImportSelectionTests {
         try await Wait.until { selection.running != nil }
         let running = try #require(selection.running)
         #expect(running.action == .skip)
-        let view = NSView()
         let shown = CallLog<BridgeSelectionActionProgress?>()
-        let following = FrameFollowing<BridgeSelectionActionProgress>(
-            view: view
-        ) { shown.record($0) }
+        let following = ValueFollowing<BridgeSelectionActionProgress> {
+            value,
+            _ in shown.record(value)
+        }
         following.follow(running.progress)
         try await Wait.until {
             shown.all.last

@@ -2,14 +2,14 @@ import AppKit
 import BaeKit
 import SwiftUI
 
-/// The design system's progress track for a share of bytes. The bar reads its
-/// key's latest value once per display frame while the stream sends new values
-/// for the key, with no SwiftUI update. Before the stream holds the key, the
-/// bar is empty.
+/// The design system's progress track for a share of bytes. The stream hands
+/// the bar each new share of its key, up to four a second, and the bar glides
+/// to it with no SwiftUI update. Before the stream holds the key, the bar is
+/// empty.
 final class ShareBarNSView: ProgressTrackNSView {
-    private lazy var following = FrameFollowing<Double>(view: self) {
-        [weak self] share in
-        self?.progress = share ?? 0
+    private lazy var following = ValueFollowing<Double> {
+        [weak self] share, arrival in
+        self?.show(share ?? 0, arrival: arrival)
     }
 
     func follow(_ share: LatestSource<Double>) {

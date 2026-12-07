@@ -2,9 +2,10 @@ import BaeKit
 import SwiftUI
 import UIKit
 
-/// A bar that follows one key of a fast stream: SwiftUI places it once, and a
-/// UIKit view reads the key's latest value on each display frame, filling the
-/// track to the value's `share`, so a value never reruns SwiftUI's update.
+/// A bar that follows one key of a fast stream: SwiftUI places it once, and
+/// the stream hands a UIKit view each new value of the key, up to four a
+/// second, whose fill glides to the value's `share`, so a value never reruns
+/// SwiftUI's update.
 /// With no `source`, or a share of nil, the fill moves across the track. A
 /// bar with a `name` is a progress bar to VoiceOver, named by it; one with
 /// none is decoration.
@@ -61,8 +62,8 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
     }
 }
 
-/// The track of an `IosFollowingBar`, set from its stream by
-/// `FrameFollowing`.
+/// The track of an `IosFollowingBar`, which `ValueFollowing` hands each value
+/// of its stream.
 final class IosFollowingBarView<Value: Sendable & Equatable>: UIView {
     let track: IosBarTrackView
     var share: (Value?) -> Double? = { _ in nil }
@@ -73,10 +74,10 @@ final class IosFollowingBarView<Value: Sendable & Equatable>: UIView {
             track.accessibilityLabel = name
         }
     }
-    private lazy var following = FrameFollowing<Value>(view: self) {
-        [weak self] value in
+    private lazy var following = ValueFollowing<Value> {
+        [weak self] value, arrival in
         guard let self else { return }
-        track.share = share(value)
+        track.show(share: share(value), arrival: arrival)
     }
 
     init(thickness: CGFloat) {

@@ -46,15 +46,16 @@ extension ShotScene {
         of total: UInt64,
         fraction: Double
     ) -> LatestSource<BridgeDownloadTransferProgress> {
-        let stream = LatestStream<BridgeDownloadTransferProgress>.written()
-        stream.set(
-            BridgeDownloadTransferProgress(
-                bytesDone: done,
-                bytesTotal: total,
-                fraction: fraction,
-                throughputBps: nil
-            )
+        LatestStream.downloads(
+            holding: [
+                "": BridgeDownloadTransferProgress(
+                    bytesDone: done,
+                    bytesTotal: total,
+                    fraction: fraction,
+                    throughputBps: nil
+                )
+            ]
         )
-        return stream.stream.source(for: "")
+        .source(for: "")
     }
 }

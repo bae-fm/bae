@@ -3,9 +3,9 @@ import SwiftUI
 import UIKit
 
 /// One line of words that follows one key of a fast stream: SwiftUI places
-/// it once, and a UIKit label reads the key's latest value on each display
-/// frame and shows `text` of what the value `shown` makes, rendering the words
-/// again only when that changes, so a value never reruns SwiftUI's update and
+/// it once, and the stream hands a UIKit label each new value of the key, up
+/// to four a second, which shows `text` of what the value `shown` makes at
+/// once, rendering the words again only when that changes, so a value never reruns SwiftUI's update and
 /// a count whose words stay the same formats nothing. The line is in the
 /// detail text, in secondary text.
 struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
@@ -56,16 +56,16 @@ struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
     }
 }
 
-/// The label of an `IosFollowingText`, set from its stream by
-/// `FrameFollowing`.
+/// The label of an `IosFollowingText`, which `ValueFollowing` hands each
+/// value of its stream.
 final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
     UIView
 {
     private let label = TickingUILabel()
     private var shown: (Value?) -> Shown
     private var text: ShownText<Shown>
-    private lazy var following = FrameFollowing<Value>(view: self) {
-        [weak self] value in
+    private lazy var following = ValueFollowing<Value> {
+        [weak self] value, _ in
         guard let self else { return }
         let words = text.text(for: shown(value))
         label.show(words)

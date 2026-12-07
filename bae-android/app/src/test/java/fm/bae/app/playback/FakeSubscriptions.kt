@@ -8,7 +8,7 @@ import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
 import uniffi.bae_bridge.BridgeException
-import uniffi.bae_bridge.BridgeFastValue
+import uniffi.bae_bridge.BridgeFastValueChange
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteEntry
 import uniffi.bae_bridge.BridgeListedCastReceiver
@@ -25,8 +25,8 @@ import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.CastReceiversSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
+import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.InvitesSubscription
-import uniffi.bae_bridge.KeyedValueStream
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PinningLineSubscription
 import uniffi.bae_bridge.PlaybackTimelineSubscription
@@ -40,14 +40,10 @@ import uniffi.bae_bridge.SyncingSubscription
 import uniffi.bae_bridge.UploadingLineSubscription
 
 /** A stream nothing feeds, which holds nothing: each pull waits until it is cancelled. */
-internal class FakeKeyedValueStream : KeyedValueStream(NoHandle) {
+internal class FakeFastValueStream : FastValueStream(NoHandle) {
     private val cancelled = CompletableDeferred<Unit>()
 
-    override fun latest(key: ByteArray): BridgeFastValue? = null
-
-    override fun moving(key: ByteArray): Boolean = false
-
-    override suspend fun next(): List<ByteArray> {
+    override suspend fun next(): List<BridgeFastValueChange> {
         cancelled.await()
         throw BridgeException.Cancelled()
     }

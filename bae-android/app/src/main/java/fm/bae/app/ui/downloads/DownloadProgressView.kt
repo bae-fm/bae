@@ -22,15 +22,16 @@ import fm.bae.app.requireDisplayableByteCount
 import fm.bae.app.roundedSize
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgressBarView
-import fm.bae.fastvalues.FrameFollowing
+import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
+import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
 
 /**
  * A download's progress bar over its "{done} of {total}" byte line, led by
- * [label] ("Pinning · 120 MB of 300 MB") when there is one, which a View reads
- * from [progress]'s latest value each display frame while the release
- * downloads: arriving bytes recompose nothing. Screen readers name the bar
+ * [label] ("Pinning · 120 MB of 300 MB") when there is one, which a View shows
+ * from each value [progress] hands it while the release downloads, the bar
+ * gliding to each new share: arriving bytes recompose nothing. Screen readers name the bar
  * Pinning, and read it as a progress bar of a percent. [gap] spaces the bar from the line
  * under it. The bar ends in an accent dot.
  */
@@ -64,7 +65,7 @@ internal class DownloadProgressView(
 ) : LinearLayout(context) {
     private val bar = AndroidProgressBarView(context)
     private val bytes = TextView(context).apply { includeFontPadding = false }
-    private val following = FrameFollowing<BridgeDownloadTransferProgress>(this, ::show)
+    private val following = ValueFollowing<BridgeDownloadTransferProgress>(::show)
     private var shownAmounts: Amounts? = null
     private var shownLabel: String? = null
 
@@ -107,8 +108,11 @@ internal class DownloadProgressView(
 
     fun stopFollowing() = following.stop()
 
-    private fun show(progress: BridgeDownloadTransferProgress?) {
-        if (progress == null) bar.clearProgress() else bar.showFraction(progress.fraction.toFloat())
+    private fun show(
+        progress: BridgeDownloadTransferProgress?,
+        arrival: FastValueArrival,
+    ) {
+        if (progress == null) bar.clearProgress() else bar.showFraction(progress.fraction.toFloat(), arrival)
         val amounts =
             progress?.let {
                 val done = roundedSize(it.bytesDone.requireDisplayableByteCount())

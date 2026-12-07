@@ -7,7 +7,7 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::sync::Mutex;
 
-use crate::keyed_values::{KeyedValueStream, ProgressStream, ProgressWriter};
+use crate::fast_value_stream::{FastValueStream, ProgressStream, ProgressWriter};
 use crate::operation_runtime::OperationRuntime;
 use crate::types::{BridgeClosingProgress, BridgeClosingStep, BridgeFastValue};
 
@@ -52,7 +52,7 @@ impl BridgeLibraryClosing {
     /// The stream the close reports its steps in: its one key, `""`, while
     /// the close runs a step, and nothing once it ends. A cancelled stream
     /// holds nothing from then on.
-    pub fn feed_closing_steps(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_closing_steps(&self) -> Arc<FastValueStream> {
         self.steps.feed()
     }
 }

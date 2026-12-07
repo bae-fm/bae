@@ -19,25 +19,27 @@ extension StreamLabelKind {
     }
 }
 
-/// A label that reads a fast stream's latest value once per display frame
-/// while the stream is active, with no SwiftUI update. It is a `TickingLabel`
+/// A label of a fast stream's value: the stream hands it each new value, up to
+/// four a second, and the label sets its words at once, with no SwiftUI
+/// update. It is a `TickingLabel`
 /// of the widest text the stream can show, so a changing value never asks
 /// SwiftUI to lay the row out again.
 final class StreamLabelNSView: TickingLabel {
     private var kind: StreamLabelKind
-    private lazy var downloads = FrameFollowing<BridgeDownloadTransferProgress>(
-        view: self
-    ) { [weak self] progress in self?.showRate(progress?.throughputBps) }
-    private lazy var percents = FrameFollowing<UInt8>(view: self) {
-        [weak self] percent in
+    private lazy var downloads = ValueFollowing<BridgeDownloadTransferProgress>
+    {
+        [weak self] progress, _ in self?.showRate(progress?.throughputBps)
+    }
+    private lazy var percents = ValueFollowing<UInt8> {
+        [weak self] percent, _ in
         self?
             .show(
                 percent.map { (Double($0) / 100).formatted(.percent) } ?? ""
             )
     }
-    private lazy var uploads = FrameFollowing<BridgeUploadTransfer>(
-        view: self
-    ) { [weak self] transfer in self?.showRate(transfer?.throughputBps) }
+    private lazy var uploads = ValueFollowing<BridgeUploadTransfer> {
+        [weak self] transfer, _ in self?.showRate(transfer?.throughputBps)
+    }
     private var rateText = ShownText<ShownFileSize>(
         render: TransferThroughput.text
     )

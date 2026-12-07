@@ -47,10 +47,10 @@ class ClosingScreenTest {
     fun aStepTheCloseWroteIsNamed() {
         show()
 
-        steps.tellStep(KEY, STOPPING_SYNC)
+        steps.write(KEY, STOPPING_SYNC)
 
         val shown = shownTexts()
-        steps.tellStep(KEY, null)
+        steps.write(KEY, null)
         assertTrue(shown.toString(), shown.any { it.contains("Stopping sync") })
     }
 
@@ -58,10 +58,10 @@ class ClosingScreenTest {
     @Test
     fun theWorkIsNamedOnceTheCloseStreamEmpties() {
         show()
-        steps.tellStep(KEY, STOPPING_SYNC)
+        steps.write(KEY, STOPPING_SYNC)
         val stepping = shownTexts()
 
-        steps.tellStep(KEY, null)
+        steps.write(KEY, null)
         compose.waitForIdle()
 
         assertTrue(stepping.toString(), stepping.any { it.contains("Stopping sync") })

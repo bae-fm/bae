@@ -566,28 +566,20 @@ final class SilentAdminChanges: AdminChangesSubscription,
 
 /// A stream nothing feeds, which holds nothing: a pull waits until the
 /// stream is cancelled, then answers that it was.
-final class NoopKeyedValueStream: KeyedValueStream,
+final class NoopFastValueStream: FastValueStream,
     @unchecked Sendable
 {
-    private let keys = PullQueue<[Data]>()
+    private let keys = PullQueue<[BridgeFastValueChange]>()
 
     init() {
-        super.init(noHandle: KeyedValueStream.NoHandle())
+        super.init(noHandle: FastValueStream.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         super.init(unsafeFromHandle: handle)
     }
 
-    override func latest(key _: Data) -> BridgeFastValue? {
-        nil
-    }
-
-    override func moving(key _: Data) -> Bool {
-        false
-    }
-
-    override func next() async throws -> [Data] {
+    override func next() async throws -> [BridgeFastValueChange] {
         try await keys.next()
     }
 

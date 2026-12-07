@@ -75,7 +75,7 @@ public class PlaybackStore {
     public private(set) var previewLine: PlaybackLine?
 
     /// The parts of the playing track whose bytes this device holds, under
-    /// its track id, for the seek bar that reads them each display frame.
+    /// its track id, which the stream hands the seek bar.
     public let trackBuffered: LatestStream<BridgeTrackBuffered>
 
     /// The count of tracks each add puts in the queue; drives the queue

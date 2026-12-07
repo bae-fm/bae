@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::types::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLoadProgress,
-    BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeFastValueChange,
+    BridgeLoadProgress, BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,
 };
 use bae_util::test_channels::HANG_GUARD;
 
@@ -30,11 +30,24 @@ fn the_stream_holds_the_running_step_until_the_call_ends() {
             progress: BridgeSetupProgress::new(BridgeSetupStep::RemovingLibraries, 1, 3),
         })
     );
-    assert_eq!(runtime.block_on(stream.clone().next()), Ok(vec![Vec::new()]), "the key started");
+    assert_eq!(
+        runtime.block_on(stream.clone().next()),
+        Ok(vec![BridgeFastValueChange {
+            key: Vec::new(),
+            value: Some(BridgeFastValue::SetupProgress {
+                progress: BridgeSetupProgress::new(BridgeSetupStep::RemovingLibraries, 1, 3),
+            }),
+        }]),
+        "the step goes out at once"
+    );
 
     drop(steps);
     assert_eq!(stream.latest(Vec::new()), None);
-    assert_eq!(runtime.block_on(stream.clone().next()), Ok(vec![Vec::new()]), "the key stopped");
+    assert_eq!(
+        runtime.block_on(stream.clone().next()),
+        Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]),
+        "the key went away"
+    );
 }
 
 /// Creating a library runs one step, which ends with the call.

@@ -12,8 +12,8 @@ import uniffi.bae_bridge.BridgeDownloadTransferProgress
  * Mirror of core's download queue's counts: how many entries are in each phase
  * and whether it is paused, which core sends each time they change, or the
  * failure of the last read in their place; and the stream of each downloading
- * release's latest bytes, which the bridge holds and the View drawing that
- * release reads once per display frame. The entries themselves are the
+ * release's bytes, which hands each new value, up to four a second, to the
+ * View drawing that release. The entries themselves are the
  * Downloads screen's list ([DownloadPageStore]). Also whether the person
  * has files move only on unmetered networks, as core's live read says each
  * time it changes, or the failure of the last read in its place.
@@ -30,7 +30,7 @@ class DownloadStore(
     private val _unmeteredOnly = MutableStateFlow<LiveValue<Boolean>>(LiveValue.Current(initialUnmeteredOnly))
     val unmeteredOnly: StateFlow<LiveValue<Boolean>> = _unmeteredOnly.asStateFlow()
 
-    /** [releaseId]'s latest download progress, for the View that reads it each display frame. */
+    /** [releaseId]'s download progress, which the stream hands the View that draws it. */
     fun latestProgress(releaseId: String) = releaseProgress.source(releaseId)
 
     fun setCounts(counts: BridgeDownloadCounts) {

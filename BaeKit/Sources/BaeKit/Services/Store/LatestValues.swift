@@ -8,34 +8,38 @@ import os
 
 private let logger = Logger.bae("LatestValues")
 
-// The Swift attach API for the bridge's `KeyedValueStream`: values core
+// The Swift attach API for the bridge's `FastValueStream`: values core
 // sends many times a second (transfer bytes and rates, file shares, export
-// percents, import percents, a library open's steps) arrive in a stream the
-// bridge holds and writes itself, and the only reader of a value is
-// `FrameFollowing`, which hands it to the native view drawing that key once
-// per display frame. App code passes streams and sources around; it never
-// holds a value, so nothing SwiftUI observes can change with one. Which keys
-// started or stopped holding a value is pulled through `ScreenSubscription`,
-// as every screen value is.
-// `scripts/keyed-value-stream-boundary.py` keeps the bridge's stream
-// inside the attach API.
+// percents, import percents, a library open's steps) arrive at most four
+// times a second for each key, pulled through `ScreenSubscription` as every
+// screen value is, and the stream hands each one on the main actor to the
+// native views following its key (`ValueFollowing`), which glide to it.
+// App code passes streams and sources around; nothing SwiftUI observes
+// holds a value. `scripts/fast-value-stream-boundary.py` keeps the bridge's
+// stream inside the attach API.
 
 // The bridge's stream is pulled like every other bridge pull object.
-extension KeyedValueStream: PulledSubscription {}
+extension FastValueStream: PulledSubscription {}
 
-/// The latest value of each key of one fast stream, for the native views
+/// The values of each key of one fast stream, handed to the native views
 /// that draw a key. Until it is fed it holds nothing, and a shot's holds
-/// fixed values that nothing feeds.
+/// fixed values that nothing feeds. It keeps each key's latest value, so a
+/// view that starts to follow a key shows what the key holds at once.
 public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     private enum Backing {
         case unfed
-        case preview([Data: Value])
-        case fed(KeyedValueStream)
+        case fixed
+        case fed(FastValueStream)
     }
 
-    let activity = KeyActivity()
+    private struct Held {
+        var backing: Backing
+        var values: [Data: Value]
+    }
+
+    let routes = KeyRoutes<Value>()
     private let read: @Sendable (BridgeFastValue) -> Value?
-    private let backing: OSAllocatedUnfairLock<Backing>
+    private let held: OSAllocatedUnfairLock<Held>
 
     private init(
         holding values: [Data: Value],
@@ -43,9 +47,11 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         read: @escaping @Sendable (BridgeFastValue) -> Value?
     ) {
         self.read = read
-        backing = OSAllocatedUnfairLock(
-            uncheckedState: values.isEmpty && !written
-                ? .unfed : .preview(values)
+        held = OSAllocatedUnfairLock(
+            uncheckedState: Held(
+                backing: values.isEmpty && !written ? .unfed : .fixed,
+                values: values
+            )
         )
     }
 
@@ -68,19 +74,17 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// The key's latest value.
     func latest(for key: Data) -> Value? {
-        own(for: key)
+        held.withLockUnchecked { $0.values[key] }
     }
 
-    /// What the key's feed, or the preview, holds for it.
-    private func own(for key: Data) -> Value? {
-        switch backing.withLockUnchecked({ $0 }) {
-        case .unfed:
-            return nil
-        case .preview(let values):
-            return values[key]
-        case .fed(let stream):
-            return stream.latest(key: key)
-                .map { value in
+    /// Take the changes a pull answers: keep each key's latest value and
+    /// hand it to the views following the key.
+    @MainActor
+    fileprivate func take(_ changes: [BridgeFastValueChange]) {
+        let taken = changes.map { change in
+            (
+                key: change.key,
+                value: change.value.map { value in
                     guard let read = read(value) else {
                         preconditionFailure(
                             "a \(Value.self) stream was fed \(value)"
@@ -88,28 +92,30 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                     }
                     return read
                 }
+            )
+        }
+        held.withLockUnchecked { held in
+            for change in taken {
+                held.values[change.key] = change.value
+            }
+        }
+        for change in taken {
+            routes.hand(change.value, to: change.key)
         }
     }
 
-    /// Whether the key's own feed holds a value that is changing: a key at
-    /// rest is read when a pull names it, not each frame. A preview's values
-    /// stand still, and count as changing so a view reads them as before.
-    func moving(for key: Data) -> Bool {
-        switch backing.withLockUnchecked({ $0 }) {
-        case .unfed:
-            return false
-        case .preview(let values):
-            return values[key] != nil
-        case .fed(let stream):
-            return stream.moving(key: key)
-        }
+    /// The feed ended: hold nothing, and tell every view following a key.
+    @MainActor
+    fileprivate func empty() {
+        held.withLockUnchecked { $0.values = [:] }
+        routes.handEveryKeyNothing()
     }
 
     /// `fed(onFailedRead:_:)` for a feed that has no failed reads, whose
     /// pulled failure is a bug, which goes to `bugReporter`.
     func fed(
         bugReporter: any BridgeBugReporter,
-        _ open: () -> KeyedValueStream
+        _ open: () -> FastValueStream
     ) -> LatestFeed {
         let streamName = "\(Value.self)"
         return fed(
@@ -121,38 +127,36 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     }
 
     /// Hold what `open` starts feeding, until the returned feed is
-    /// cancelled or dropped, pulling which keys started or stopped holding a
-    /// value for the views watching them, and handing each pulled failure to
-    /// `onFailedRead`.
+    /// cancelled or dropped, handing each pulled value to the views
+    /// following its key, and each pulled failure to `onFailedRead`.
     func fed(
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
-        _ open: () -> KeyedValueStream
+        _ open: () -> FastValueStream
     ) -> LatestFeed {
         let stream = open()
-        backing.withLockUnchecked { backing in
-            guard case .unfed = backing else {
+        held.withLockUnchecked { held in
+            guard case .unfed = held.backing else {
                 preconditionFailure("a \(Value.self) stream is fed twice")
             }
-            backing = .fed(stream)
+            held.backing = .fed(stream)
         }
-        let activity = activity
         return LatestFeed(
-            stream: stream,
             pulls: ScreenSubscription(
                 stream,
-                onValue: { keys in activity.keysChanged(keys) },
+                onValue: { [self] changes in take(changes) },
                 onError: onFailedRead
             ),
-            activity: activity
+            ended: { [self] in empty() }
         )
     }
 }
 
 #if DEBUG
-    /// A test's writing of a stream that nothing feeds, in place of core: a
-    /// key starting or stopping is told, a value moving is read on the next
-    /// frame, as from a fed stream.
-    public final class LatestTestWriter<Value: Sendable & Equatable>: Sendable {
+    /// A test's writing of a stream that nothing feeds, in place of core:
+    /// each value it sets reaches the views following its key at once, as a
+    /// pulled value does.
+    @MainActor
+    public final class LatestTestWriter<Value: Sendable & Equatable> {
         public let stream: LatestStream<Value>
 
         fileprivate init(stream: LatestStream<Value>) {
@@ -166,60 +170,53 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         }
 
         public func set(_ value: Value, for key: Data) {
-            stream.write(key) { $0[key] = value }
+            stream.write(value, for: key)
         }
 
         public func remove(_ key: String = "") {
-            let key = Data(key.utf8)
-            stream.write(key) { $0.removeValue(forKey: key) }
+            stream.write(nil, for: Data(key.utf8))
         }
     }
 
     extension LatestStream {
         /// A stream a test writes, through the writer it hands back.
+        @MainActor
         public static func written() -> LatestTestWriter<Value> {
             LatestTestWriter(
                 stream: LatestStream(holding: [:], written: true) { _ in nil }
             )
         }
 
-        fileprivate func write(
-            _ key: Data,
-            _ change: (inout [Data: Value]) -> Void
-        ) {
-            let started = backing.withLockUnchecked { backing in
-                guard case .preview(var values) = backing else {
+        @MainActor
+        fileprivate func write(_ value: Value?, for key: Data) {
+            let changed = held.withLockUnchecked { held in
+                guard case .fixed = held.backing else {
                     preconditionFailure("only a written stream is written")
                 }
-                let held = values[key] != nil
-                change(&values)
-                backing = .preview(values)
-                return held != (values[key] != nil)
+                guard held.values[key] != value else { return false }
+                held.values[key] = value
+                return true
             }
-            if started {
-                let activity = activity
-                Task { @MainActor in activity.keysChanged([key]) }
+            if changed {
+                routes.hand(value, to: key)
             }
         }
     }
 #endif
 
 /// A fed stream's feed, which stops when it is cancelled or dropped; the
-/// stream then holds nothing, and every view watching one of its keys is
-/// told, so it reads that the key holds none.
+/// stream then holds nothing, and every view following one of its keys is
+/// handed nothing.
 public final class LatestFeed: Sendable {
-    private let stream: KeyedValueStream
-    private let pulls: ScreenSubscription<KeyedValueStream>
-    private let activity: KeyActivity
+    private let pulls: ScreenSubscription<FastValueStream>
+    private let ended: @MainActor @Sendable () -> Void
 
     fileprivate init(
-        stream: KeyedValueStream,
-        pulls: ScreenSubscription<KeyedValueStream>,
-        activity: KeyActivity
+        pulls: ScreenSubscription<FastValueStream>,
+        ended: @escaping @MainActor @Sendable () -> Void
     ) {
-        self.stream = stream
         self.pulls = pulls
-        self.activity = activity
+        self.ended = ended
     }
 
     public func cancel() {
@@ -231,10 +228,9 @@ public final class LatestFeed: Sendable {
     }
 
     private func end() {
-        stream.cancel()
         pulls.stop()
-        let activity = activity
-        Task { @MainActor in activity.everyKeyChanged() }
+        let ended = ended
+        Task { @MainActor in ended() }
     }
 }
 
@@ -247,7 +243,7 @@ private func reportStreamBug(
 ) {
     let detail = "the \(stream) stream answered \(String(reflecting: error))"
     logger.error("\(detail)")
-    bugReporter.report(operation: "KeyedValueStream.next", detail: detail)
+    bugReporter.report(operation: "FastValueStream.next", detail: detail)
 }
 
 /// The key a stream that holds one value holds it under.
@@ -655,16 +651,12 @@ extension LatestStream where Value == BridgeTrackBuffered {
 }
 
 /// One key of a fast stream, which a view hands to the native view that
-/// draws it. Only `FrameFollowing` reads its value.
+/// draws it. Only `ValueFollowing` reads its values.
 public struct LatestSource<Value: Sendable & Equatable>: Sendable {
     let stream: LatestStream<Value>
     let key: Data
 
     var latest: Value? { stream.latest(for: key) }
-
-    /// Whether the key holds a value that is changing, which a view reads
-    /// each frame; a key at rest is read when a pull names it.
-    var moving: Bool { stream.moving(for: key) }
 
     /// Whether the key holds a value now, which says whether a line drawing
     /// it shows anything, never what.
@@ -683,62 +675,45 @@ extension LatestSource: Equatable {
     }
 }
 
-/// Which keys started or stopped holding a value or moving, or changed a
-/// value at rest, told to the native views watching each on the main actor.
-/// A value moving tells nothing.
-final class KeyActivity: Sendable {
-    struct Watch: Hashable, Sendable {
+/// The native views following each key of one stream, each handed every new
+/// value of its key on the main actor.
+@MainActor
+final class KeyRoutes<Value: Sendable> {
+    struct Route: Hashable, Sendable {
         let key: Data
         let id: Int
     }
 
-    private struct Watchers {
-        var byKey: [Data: [Int: @MainActor @Sendable () -> Void]] = [:]
-        var nextId = 0
+    private var byKey: [Data: [Int: (Value?) -> Void]] = [:]
+    private var nextId = 0
+
+    nonisolated init() {}
+
+    func add(_ key: Data, _ hand: @escaping (Value?) -> Void) -> Route {
+        let route = Route(key: key, id: nextId)
+        nextId += 1
+        byKey[key, default: [:]][route.id] = hand
+        return route
     }
 
-    private let watchers = OSAllocatedUnfairLock(initialState: Watchers())
-
-    func watch(
-        _ key: Data,
-        _ changed: @escaping @MainActor @Sendable () -> Void
-    ) -> Watch {
-        watchers.withLock { watchers in
-            let watch = Watch(key: key, id: watchers.nextId)
-            watchers.nextId += 1
-            watchers.byKey[key, default: [:]][watch.id] = changed
-            return watch
-        }
-    }
-
-    func stopWatching(_ watch: Watch) {
-        watchers.withLock { watchers in
-            watchers.byKey[watch.key]?.removeValue(forKey: watch.id)
-            if watchers.byKey[watch.key]?.isEmpty == true {
-                watchers.byKey.removeValue(forKey: watch.key)
-            }
+    func remove(_ route: Route) {
+        byKey[route.key]?.removeValue(forKey: route.id)
+        if byKey[route.key]?.isEmpty == true {
+            byKey.removeValue(forKey: route.key)
         }
     }
 
-    /// Tell the views watching `keys` that each started or stopped.
-    @MainActor
-    func keysChanged(_ keys: [Data]) {
-        let watching = watchers.withLock { watchers in
-            keys.flatMap { (watchers.byKey[$0] ?? [:]).values }
-        }
-        for changed in watching {
-            changed()
+    /// Hand `value` to the views following `key`.
+    func hand(_ value: Value?, to key: Data) {
+        for hand in Array((byKey[key] ?? [:]).values) {
+            hand(value)
         }
     }
 
-    /// Tell every watching view to read its key again: the stream ended.
-    @MainActor
-    func everyKeyChanged() {
-        let watching = watchers.withLock { watchers in
-            watchers.byKey.values.flatMap(\.values)
-        }
-        for changed in watching {
-            changed()
+    /// Hand every following view nothing: the stream ended.
+    func handEveryKeyNothing() {
+        for hand in byKey.values.flatMap(\.values) {
+            hand(nil)
         }
     }
 }

@@ -12,8 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
-import fm.bae.fastvalues.FrameFollowing
+import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
+import fm.bae.fastvalues.PixelGlide
+import fm.bae.fastvalues.ValueFollowing
 
 /** How tall a bar's track is. */
 private const val BAR_HEIGHT_DP = 4f
@@ -43,8 +45,9 @@ private const val MOVING_REST_PHASE = (MOVING_REST_START + MOVING_SHARE) / (1f +
  * fraction for a piece that crosses the track again and again, for a step that counts nothing.
  *
  * Each part is a full-width rounded view inside the track, which clips them to its rounded ends.
- * A new fraction moves two of them with `translationX`, and the moving piece is one `translationX`
- * animation, so no frame draws the bar again or lays it out.
+ * A new fraction moves two of them with `translationX`, a pushed one in a glide that moves them
+ * only at each new pixel, and the moving piece is one `translationX` animation, so no frame draws
+ * the bar again or lays it out.
  */
 internal class AndroidProgressBarView(
     context: Context,
@@ -63,9 +66,12 @@ internal class AndroidProgressBarView(
     private val after = part()
 
     private val following =
-        FrameFollowing<Double>(this) { share ->
-            if (share == null) clearProgress() else showFraction(share.toFloat())
+        ValueFollowing<Double> { share, arrival ->
+            if (share == null) clearProgress() else showFraction(share.toFloat(), arrival)
         }
+
+    /** The filled part's end, in pixels from the track's start, which a pushed fraction glides. */
+    private val end = PixelGlide(::placeEnd)
     private var shownInWindow = false
     private var showing: Showing = Showing.Nothing
     private val counted = Showing.Counted()
@@ -126,17 +132,24 @@ internal class AndroidProgressBarView(
         for (view in listOf(rest, before, after)) view.setPartColor(trackColor)
     }
 
-    /** Shows the latest value [share] holds, read each display frame while core sends new ones. */
+    /** Shows each value [share] holds, gliding to each new one core sends. */
     fun follow(share: LatestSource<Double>) = following.follow(share)
 
     fun stopFollowing() = following.stop()
 
-    /** Shows [share] of the track filled. */
-    fun showFraction(share: Float) {
+    /**
+     * Shows [share] of the track filled: a pushed share glides the filled part's end there from where it
+     * is, while the bar shows a share already; any other shows at once.
+     */
+    fun showFraction(
+        share: Float,
+        arrival: FastValueArrival = FastValueArrival.CURRENT,
+    ) {
         if (showing === counted && counted.fraction == share) return
+        val glides = showing === counted && counted.fraction > 0f && share > 0f
         show(counted)
         counted.fraction = share
-        placeCounted()
+        end.moveTo(width * share, if (glides) arrival.toward(share.toDouble()) else FastValueArrival.CURRENT)
     }
 
     /** Hides the bar while the byte measurement it needs is absent. */
@@ -155,6 +168,7 @@ internal class AndroidProgressBarView(
     /** Swaps what the bar shows, which changes only when the kind of progress does. */
     private fun show(next: Showing) {
         if (showing == next) return
+        end.stop()
         stopCrossing()
         showing = next
         importantForAccessibility =
@@ -246,12 +260,16 @@ internal class AndroidProgressBarView(
         }
     }
 
-    /** The filled part's right end at the fraction, and the rest of the track a gap after it. */
+    /** The filled part's right end at the fraction, at once, and the rest of the track a gap after it. */
     private fun placeCounted() {
         if (showing !== counted) return
-        val end = width * counted.fraction
+        end.moveTo(width * counted.fraction, FastValueArrival.CURRENT)
+    }
+
+    /** The filled part's right end [end] pixels along the track, and the rest of the track a gap after it. */
+    private fun placeEnd(end: Float) {
         filled.translationX = end - width
-        rest.translationX = if (counted.fraction > 0f) end + gap else 0f
+        rest.translationX = if (end > 0f) end + gap else 0f
     }
 
     private fun placeCrossing() {

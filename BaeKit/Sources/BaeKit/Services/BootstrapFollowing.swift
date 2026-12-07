@@ -5,8 +5,8 @@ import os
 private let logger = Logger.bae("BootstrapFollowing")
 
 /// One restore, join or device reset as its screen follows it: where it
-/// stands, pulled each time that changes, and the counted step it runs, for
-/// the native line that draws it each display frame. Make one for each call,
+/// stands, pulled each time that changes, and the counted step it runs, which
+/// the stream hands the native line that draws it. Make one for each call,
 /// hand the call its `setup`, and stop it once the call ends.
 @MainActor
 @Observable

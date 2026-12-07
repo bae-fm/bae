@@ -45,11 +45,11 @@ struct OutboxStoreTransferTests {
                 holding: ["release-a": releaseTransfer(20, 10)]
             )
         )
-        let view = NSView()
         var shown: [BridgeReleaseUploadTransfer?] = []
-        let following = FrameFollowing<BridgeReleaseUploadTransfer>(
-            view: view
-        ) { shown.append($0) }
+        let following = ValueFollowing<BridgeReleaseUploadTransfer> {
+            value,
+            _ in shown.append(value)
+        }
 
         following.follow(store.uploadProgress(forRelease: "release-a"))
         following.follow(store.uploadProgress(forRelease: "release-a"))
@@ -71,12 +71,11 @@ struct OutboxStoreTransferTests {
             fileShares: .fileShares(holding: ["file-a": 0.25]),
             filesBeingSent: .uploadTotal(holding: total)
         )
-        let view = NSView()
         var shares: [Double?] = []
         var totals: [BridgeUploadTransfer?] = []
-        let share = FrameFollowing<Double>(view: view) { shares.append($0) }
-        let sent = FrameFollowing<BridgeUploadTransfer>(view: view) {
-            totals.append($0)
+        let share = ValueFollowing<Double> { value, _ in shares.append(value) }
+        let sent = ValueFollowing<BridgeUploadTransfer> { value, _ in
+            totals.append(value)
         }
 
         share.follow(store.fileShare(forFile: "file-a"))

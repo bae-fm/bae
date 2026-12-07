@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the keyed value stream boundary against the real sources."""
+"""Exercise the fast value stream boundary against the real sources."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MODULE_PATH = ROOT / "scripts" / "keyed-value-stream-boundary.py"
+MODULE_PATH = ROOT / "scripts" / "fast-value-stream-boundary.py"
 # The check reads sources through the module beside it, which a script run
 # from `scripts/` imports by name.
 sys.path.insert(0, str(MODULE_PATH.parent))
-SPEC = importlib.util.spec_from_file_location("keyed_value_stream_boundary", MODULE_PATH)
+SPEC = importlib.util.spec_from_file_location("fast_value_stream_boundary", MODULE_PATH)
 if SPEC is None or SPEC.loader is None:
     raise RuntimeError(f"cannot load {MODULE_PATH}")
 BOUNDARY = importlib.util.module_from_spec(SPEC)
@@ -31,7 +31,7 @@ SWIFT_VIEW = "bae-macos/bae/bae/Views/FixtureStream.swift"
 KOTLIN_VIEW = "bae-android/app/src/main/java/fm/bae/app/ui/FixtureStream.kt"
 
 
-class KeyedValueStreamBoundaryTests(unittest.TestCase):
+class FastValueStreamBoundaryTests(unittest.TestCase):
     def copied_tree(self, destination: Path) -> None:
         """The bridge's sources and every app tree the check reads."""
         roots = [BOUNDARY.BRIDGE_ROOT]
@@ -57,12 +57,12 @@ class KeyedValueStreamBoundaryTests(unittest.TestCase):
             self.write(
                 root,
                 SWIFT_VIEW,
-                "import BaeKit\n\nstruct FixtureStream {\n    let stream: KeyedValueStream\n}\n",
+                "import BaeKit\n\nstruct FixtureStream {\n    let stream: FastValueStream\n}\n",
             )
             self.assertEqual(
                 BOUNDARY.check(root),
                 [
-                    f"{SWIFT_VIEW}:4: touches the bridge's KeyedValueStream, "
+                    f"{SWIFT_VIEW}:4: touches the bridge's FastValueStream, "
                     f"which only {SWIFT_ATTACH_API} may"
                 ],
             )
@@ -124,8 +124,8 @@ class KeyedValueStreamBoundaryTests(unittest.TestCase):
             self.write(
                 root,
                 SWIFT_VIEW,
-                "// The KeyedValueStream feeds this view.\n"
-                'let label = "KeyedValueStream"\n',
+                "// The FastValueStream feeds this view.\n"
+                'let label = "FastValueStream"\n',
             )
             self.write(
                 root,
@@ -160,7 +160,7 @@ class KeyedValueStreamBoundaryTests(unittest.TestCase):
             self.write(
                 root,
                 relative,
-                'var label = $"{stream} KeyedValueStream";\nBridgeFastValue value;\n',
+                'var label = $"{stream} FastValueStream";\nBridgeFastValue value;\n',
             )
             self.assertEqual(
                 BOUNDARY.check(root),
@@ -177,12 +177,12 @@ class KeyedValueStreamBoundaryTests(unittest.TestCase):
             self.write(
                 root,
                 "bae-macos/bae/bae/bae_bridge.swift",
-                "open class KeyedValueStream {}\n",
+                "open class FastValueStream {}\n",
             )
             self.write(
                 root,
                 "bae-avalonia/bae-avalonia.Tests/FixtureTest.cs",
-                "KeyedValueStream stream;\n",
+                "FastValueStream stream;\n",
             )
             self.assertEqual(BOUNDARY.check(root), [])
 
@@ -207,7 +207,7 @@ class KeyedValueStreamBoundaryTests(unittest.TestCase):
                 root,
                 f"{BOUNDARY.BRIDGE_ROOT}/handle/fixture_levels.rs",
                 "impl AppHandle {\n"
-                "    pub fn feed_meter_levels(&self) -> Arc<KeyedValueStream> {\n"
+                "    pub fn feed_meter_levels(&self) -> Arc<FastValueStream> {\n"
                 "        todo!()\n"
                 "    }\n"
                 "}\n",

@@ -7,8 +7,8 @@ struct OutputRow: View {
     let op: BridgeOutputOp
     /// The moment the list words the row's queued time against.
     let now: Date
-    /// The latest percent of the export, which a native label beside the
-    /// state chip reads each display frame while the export runs.
+    /// The percent of the export, which the stream hands a native label
+    /// beside the state chip while the export runs.
     let percent: LatestSource<UInt8>
     let onCancel: () -> Void
 

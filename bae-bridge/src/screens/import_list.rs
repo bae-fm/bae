@@ -19,7 +19,7 @@ pub struct ImportList {
     runtime: crate::operation_runtime::OperationRuntime,
     /// Where the next bulk action reports how far it has got: the stream
     /// [`Self::selection_action_progress`] last handed out.
-    selection_progress: crate::keyed_values::ProgressStream,
+    selection_progress: crate::fast_value_stream::ProgressStream,
 }
 
 pub(crate) fn import_list(
@@ -28,7 +28,7 @@ pub(crate) fn import_list(
 ) -> std::sync::Arc<ImportList> {
     std::sync::Arc::new(ImportList {
         services,
-        selection_progress: crate::keyed_values::ProgressStream::new(runtime.clone()),
+        selection_progress: crate::fast_value_stream::ProgressStream::new(runtime.clone()),
         runtime,
     })
 }
@@ -42,7 +42,7 @@ impl ImportList {
     /// nothing from then on, a running action's included.
     pub fn selection_action_progress(
         &self,
-    ) -> std::sync::Arc<crate::keyed_values::KeyedValueStream> {
+    ) -> std::sync::Arc<crate::fast_value_stream::FastValueStream> {
         self.selection_progress.feed()
     }
 

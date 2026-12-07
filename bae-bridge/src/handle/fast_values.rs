@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::keyed_values::KeyedValueStream;
+use crate::fast_value_stream::FastValueStream;
 
 impl AppHandle {
     /// Where a stream's feed runs: as the library's work, until the stream
@@ -22,19 +22,19 @@ impl AppHandle {
     /// Write how far each release with files being sent has got, and how
     /// fast its files go, into one stream by release id, and the files being
     /// sent together into another, both from one read of the outbox.
-    pub fn feed_outbox_transfers(&self) -> crate::keyed_values::BridgeOutboxFeeds {
+    pub fn feed_outbox_transfers(&self) -> crate::fast_value_stream::BridgeOutboxFeeds {
         crate::screens::outbox_transfer_feeds(self.runtime.clone(), self.run_feed())
     }
 
     /// Write the share of each file being sent its object has moved into
     /// a stream by file id.
-    pub fn feed_upload_file_shares(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_upload_file_shares(&self) -> Arc<FastValueStream> {
         crate::screens::upload_file_shares(self.runtime.clone(), self.run_feed())
     }
 
     /// Write the share of each file being downloaded to keep whole its
     /// object has moved into a stream by file id.
-    pub fn feed_pin_file_shares(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_pin_file_shares(&self) -> Arc<FastValueStream> {
         crate::screens::pin_file_shares(self.runtime.clone(), self.run_feed())
     }
 
@@ -42,13 +42,13 @@ impl AppHandle {
     /// into a stream by line, under the key `BridgeActivityLine` gives it.
     /// A failed read empties the stream, and the app's next pull gets the
     /// error; the next bars fill the stream again.
-    pub fn feed_activity_bars(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_activity_bars(&self) -> Arc<FastValueStream> {
         crate::screens::activity_bars(self.runtime.clone(), self.run_feed())
     }
 
     /// Write how far each pinning release has come into a stream by release
     /// id: its bytes and rate.
-    pub fn feed_download_transfers(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_download_transfers(&self) -> Arc<FastValueStream> {
         crate::screens::download_transfers(self.runtime.clone(), self.run_feed())
     }
 
@@ -64,7 +64,7 @@ impl AppHandle {
 impl AppHandle {
     /// Write the parts of the playing track whose bytes this device holds
     /// into a stream keyed by track id, the playing track's alone.
-    pub fn feed_track_buffered(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_track_buffered(&self) -> Arc<FastValueStream> {
         crate::screens::track_buffered(self.runtime.clone(), self.run_feed())
     }
 }
@@ -74,7 +74,7 @@ impl AppHandle {
 impl AppHandle {
     /// Write how far through its step each running import is into a stream
     /// by candidate key.
-    pub fn feed_import_percents(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_import_percents(&self) -> Arc<FastValueStream> {
         crate::screens::import_percents(self.runtime.clone(), self.run_feed())
     }
 }
@@ -85,7 +85,7 @@ impl AppHandle {
 #[uniffi::export]
 impl AppHandle {
     /// Write each exporting release's percent into a stream by release id.
-    pub fn feed_export_percents(&self) -> Arc<KeyedValueStream> {
+    pub fn feed_export_percents(&self) -> Arc<FastValueStream> {
         crate::screens::export_percents(self.runtime.clone(), self.run_feed())
     }
 }

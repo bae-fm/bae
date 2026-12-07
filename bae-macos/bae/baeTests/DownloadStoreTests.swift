@@ -27,11 +27,11 @@ struct DownloadStoreTransferTests {
                 holding: ["release-a": progress(10), "release-b": progress(70)]
             )
         )
-        let view = NSView()
         var shown: [BridgeDownloadTransferProgress?] = []
-        let following = FrameFollowing<BridgeDownloadTransferProgress>(
-            view: view
-        ) { shown.append($0) }
+        let following = ValueFollowing<BridgeDownloadTransferProgress> {
+            value,
+            _ in shown.append(value)
+        }
 
         following.follow(store.downloadProgress(forRelease: "release-a"))
         following.follow(store.downloadProgress(forRelease: "release-c"))

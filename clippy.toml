@@ -81,12 +81,12 @@ disallowed-methods = [
     # AppDir the app is handed, and a test puts its own under a temporary
     # folder.
     { path = "dirs::home_dir", reason = "take an AppDir: the person's home holds their own libraries" },
-    # A screen's fast values travel on a KeyedValueStream the app pulls, and the
+    # A screen's fast values travel on a FastValueStream the app pulls, and the
     # bridge builds one only where it feeds it: the screens module, and
-    # keyed_values.rs, which defines the stream beside its writer. Code anywhere
+    # fast_value_stream.rs, which defines the stream beside its writer. Code anywhere
     # else gets a stream from those.
-    { path = "bae_bridge::keyed_values::KeyedValueStream::new", reason = "build a stream in the bridge's screens module or in keyed_values.rs, beside its writer" },
-    { path = "bae_bridge::keyed_values::StreamValues::new", reason = "build a stream's values in the bridge's screens module or in keyed_values.rs, beside its writer" },
+    { path = "bae_bridge::fast_value_stream::FastValueStream::new", reason = "build a stream in the bridge's screens module or in fast_value_stream.rs, beside its writer" },
+    { path = "bae_bridge::fast_value_stream::StreamValues::new", reason = "build a stream's values in the bridge's screens module or in fast_value_stream.rs, beside its writer" },
     # A Mac asks its owner whether to accept an AirPlay connection whenever
     # something connects to its AirPlay receiver, and the mDNS browse is what
     # leads a test to one. Only bae-cast's Cast and AirPlay discoveries make

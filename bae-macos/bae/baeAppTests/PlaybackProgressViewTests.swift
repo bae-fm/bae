@@ -510,11 +510,9 @@ struct SeekBarHeldPartsTests {
                 BridgeTrackSpan(start: 0.6, end: 0.8),
             ]
             buffered.set(BridgeTrackBuffered(ranges: gapped), for: "track")
-            hosted.bar.buffered.frame()
             #expect(hosted.slider.held == gapped)
 
             buffered.remove("track")
-            hosted.bar.buffered.frame()
             #expect(hosted.slider.held.isEmpty)
         }
     }

@@ -11,7 +11,6 @@ import fm.bae.app.shots.settleInBaeLook
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.shownTexts
-import fm.bae.app.ui.tellStep
 import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import org.junit.Assert.assertEquals
@@ -150,10 +149,10 @@ class OnboardingProgressTest {
         // step is held, so the root is taken first.
         val root = compose.activity.window.decorView
 
-        steps.tellStep(STEP_KEY, loading)
+        steps.write(STEP_KEY, loading)
 
         val shown = root.shownTexts()
-        steps.tellStep(STEP_KEY, null)
+        steps.write(STEP_KEY, null)
         assertTrue(shown.toString(), shown.any { it.contains("Downloading recent changes") })
     }
 

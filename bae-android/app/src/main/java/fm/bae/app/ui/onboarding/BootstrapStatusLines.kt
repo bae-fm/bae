@@ -32,7 +32,7 @@ import uniffi.bae_bridge.BridgeBootstrapStep
 
 /**
  * The counted step a restore, join or reset runs, opening or loading, over a
- * bar of how much of it is done, drawn from [steps] each display frame; [idle]
+ * bar of how much of it is done, drawn from each value of [steps]; [idle]
  * while it runs none. A step starting or ending tells [onStepping].
  */
 @Composable
@@ -111,7 +111,7 @@ internal fun StatusLines(status: BridgeBootstrapStatus?) {
 
 /**
  * A device reset loading its library: the counted step it is on over its bar,
- * drawn from [steps] each display frame, or a spinner over what it waits on,
+ * drawn from each value of [steps], or a spinner over what it waits on,
  * which before its first report is the reset itself.
  */
 @Composable

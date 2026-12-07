@@ -4,7 +4,7 @@ import SwiftUI
 /// A release's storage: the state it rests in and at most one pill for the
 /// change on its way, a notice for what needs the person, and its storage
 /// actions. The pill fills as far as the release's bytes have come, through
-/// native views that read the release's latest progress each frame, so moving
+/// native views the stream hands each new progress of the release, so moving
 /// bytes run no SwiftUI update.
 struct MacStorageBand: View {
     let release: ReleaseDetail

@@ -90,8 +90,8 @@ import uniffi.bae_bridge.CastPickerListsNothingSubscription
 import uniffi.bae_bridge.ConfigSubscription
 import uniffi.bae_bridge.DeviceStorageSubscription
 import uniffi.bae_bridge.DownloadCountsSubscription
+import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.InvitesSubscription
-import uniffi.bae_bridge.KeyedValueStream
 import uniffi.bae_bridge.LibraryNameSubscription
 import uniffi.bae_bridge.LibrarySearchSubscription
 import uniffi.bae_bridge.ListCountSubscription
@@ -196,10 +196,10 @@ internal open class FakeAppHandle(
 
     override fun subscribeDeviceStorage(): DeviceStorageSubscription = unfaked("subscribeDeviceStorage")
 
-    override fun feedDownloadTransfers(): KeyedValueStream = FakeKeyedValueStream()
+    override fun feedDownloadTransfers(): FastValueStream = FakeFastValueStream()
 
     override fun feedMoveToThisDeviceTransfers(): BridgeMoveToThisDeviceFeeds =
-        BridgeMoveToThisDeviceFeeds.Streams(FakeKeyedValueStream(), FakeKeyedValueStream())
+        BridgeMoveToThisDeviceFeeds.Streams(FakeFastValueStream(), FakeFastValueStream())
 
     override fun subscribeUploadsPaused() = FakeUploadsPausedSubscription()
 
@@ -208,13 +208,13 @@ internal open class FakeAppHandle(
 
     override fun subscribeUnmeteredOnly() = unmeteredOnly
 
-    override fun feedOutboxTransfers(): BridgeOutboxFeeds = BridgeOutboxFeeds.Streams(FakeKeyedValueStream(), FakeKeyedValueStream())
+    override fun feedOutboxTransfers(): BridgeOutboxFeeds = BridgeOutboxFeeds.Streams(FakeFastValueStream(), FakeFastValueStream())
 
-    override fun feedUploadFileShares(): KeyedValueStream = FakeKeyedValueStream()
+    override fun feedUploadFileShares(): FastValueStream = FakeFastValueStream()
 
-    override fun feedPinFileShares(): KeyedValueStream = FakeKeyedValueStream()
+    override fun feedPinFileShares(): FastValueStream = FakeFastValueStream()
 
-    override fun feedActivityBars(): KeyedValueStream = FakeKeyedValueStream()
+    override fun feedActivityBars(): FastValueStream = FakeFastValueStream()
 
     override fun subscribeCastPickerListsNothing(): CastPickerListsNothingSubscription = FakeCastPickerListsNothingSubscription()
 
@@ -240,7 +240,7 @@ internal open class FakeAppHandle(
 
     override fun subscribePlaybackTimeline(): PlaybackTimelineSubscription = playbackTimeline
 
-    override fun feedTrackBuffered(): KeyedValueStream = FakeKeyedValueStream()
+    override fun feedTrackBuffered(): FastValueStream = FakeFastValueStream()
 
     override fun triggerSync() {}
 

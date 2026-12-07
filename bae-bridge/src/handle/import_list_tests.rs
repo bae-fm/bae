@@ -163,10 +163,20 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
             vec![key.clone()],
         ))
         .unwrap();
-    assert_eq!(
-        handle.handle().runtime.block_on(progress.clone().next()),
-        Ok(vec![Vec::<u8>::new()]),
-        "the action's progress came and went"
+    let written = progress.written();
+    assert!(
+        matches!(
+            written.as_slice(),
+            [
+                crate::types::BridgeFastValueChange {
+                    value: Some(crate::types::BridgeFastValue::SelectionActionProgress { .. }),
+                    ..
+                },
+                ..,
+                crate::types::BridgeFastValueChange { value: None, .. },
+            ]
+        ),
+        "the action's progress came and went: {written:?}"
     );
     assert_eq!(progress.latest(Vec::new()), None);
 
@@ -185,7 +195,7 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
         Err(crate::types::BridgeError::Cancelled),
         "a cancelled stream hears no later action"
     );
-    assert_eq!(progress.latest(Vec::new()), None);
+    assert_eq!(progress.written(), written, "a cancelled stream takes no write");
 }
 
 /// A refusal of the import list's grouping calls crosses in the class core

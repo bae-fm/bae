@@ -58,8 +58,8 @@ public final class SyncActivityStore {
         self.bars = bars
     }
 
-    /// The latest share of a transfer line's batch bytes done, for the native
-    /// bar that reads it each display frame. Core keys each line's bar by the
+    /// The share of a transfer line's batch bytes done, which the stream hands
+    /// the native bar. Core keys each line's bar by the
     /// line's number as decimal text.
     public nonisolated func bar(_ line: BridgeActivityLine)
         -> LatestSource<Double>

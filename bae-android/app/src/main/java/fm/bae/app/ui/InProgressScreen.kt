@@ -80,7 +80,7 @@ private fun LoadingScreen(
 
 /**
  * The open library closing or being removed: the step it runs over a bar
- * without a count, drawn from [steps] each display frame, and, while it runs
+ * without a count, drawn from each value of [steps], and, while it runs
  * no step, [title], what the screen waits on, under a spinner.
  */
 @Composable
@@ -104,7 +104,7 @@ internal fun ClosingScreen(
 
 /**
  * A setup call running: the step it runs over a bar of how much of it is
- * done, counted where the step counts, drawn from [steps] each display frame,
+ * done, counted where the step counts, drawn from each value of [steps],
  * and, while the call runs no step, [title], what the screen waits on, under
  * a spinner.
  */

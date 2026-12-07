@@ -47,10 +47,10 @@ class SetupStepScreenTest {
     fun aStepTheCallWroteIsNamed() {
         show()
 
-        steps.tellStep(KEY, FINISHING)
+        steps.write(KEY, FINISHING)
 
         val shown = root.shownTexts()
-        steps.tellStep(KEY, null)
+        steps.write(KEY, null)
         assertTrue(shown.toString(), shown.any { it.contains("Finishing earlier removals") })
     }
 
@@ -58,10 +58,10 @@ class SetupStepScreenTest {
     @Test
     fun theWorkIsNamedOnceTheCallStreamEmpties() {
         show()
-        steps.tellStep(KEY, FINISHING)
+        steps.write(KEY, FINISHING)
         val stepping = root.shownTexts()
 
-        steps.tellStep(KEY, null)
+        steps.write(KEY, null)
         compose.waitForIdle()
 
         assertTrue(stepping.toString(), stepping.any { it.contains("Finishing earlier removals") })

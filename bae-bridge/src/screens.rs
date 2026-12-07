@@ -1,7 +1,7 @@
 //! The only place a screen subscription is built. Every value a screen shows
 //! comes from a coven live query (core's typed wrappers over one), from
 //! coven's byte watch beside the catalog image cache's changes (what a
-//! device keeps), or from a `KeyedValueStream`, and reaches the app by pull: the app awaits each
+//! device keeps), or from a `FastValueStream`, and reaches the app by pull: the app awaits each
 //! value's `next()`. Nothing here takes a channel or a closure loop.
 //!
 //! This file holds the pull every screen read answers through ([`PulledRead`]

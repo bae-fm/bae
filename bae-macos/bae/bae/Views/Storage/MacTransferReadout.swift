@@ -4,10 +4,11 @@ import SwiftUI
 
 /// A release transfer's readout: the bytes it holds of its size and how fast
 /// it goes (for a release moved to This Mac, the bytes of the file being
-/// downloaded) on one line, over a bar of the same bytes, all read from the
-/// release's latest progress once per display frame while it moves. Moving
-/// bytes run no SwiftUI update, and each label renders its words again only
-/// when they change, in a width that its words never change. Before the
+/// downloaded) on one line, over a bar of the same bytes, all from each new
+/// progress the stream hands it, up to four a second. Moving bytes run no
+/// SwiftUI update: each label sets its words at once and renders them again
+/// only when they change, in a width that its words never change, and the bar
+/// glides to its new fraction. Before the
 /// stream names the release the labels are empty and the bar empty.
 final class TransferReadoutNSView: NSView {
     /// The gap between the line of text and the bar.
@@ -27,40 +28,39 @@ final class TransferReadoutNSView: NSView {
         locale in
         String(localized: "Current file: \(bytes.text(locale: locale))")
     }
-    private lazy var uploads = FrameFollowing<BridgeReleaseUploadTransfer>(
-        view: self
-    ) { [weak self] transfer in
+    private lazy var uploads = ValueFollowing<BridgeReleaseUploadTransfer> {
+        [weak self] transfer, arrival in
         guard let self else { return }
         show(
             bytes: bytesText.text(for: transfer?.bar.shownBytes),
             detail: rateText.text(
                 for: .rate(bytesPerSecond: transfer?.throughputBps)
             ),
-            fraction: transfer?.bar.fraction
+            fraction: transfer?.bar.fraction,
+            arrival: arrival
         )
     }
-    private lazy var pins = FrameFollowing<BridgeDownloadTransferProgress>(
-        view: self
-    ) { [weak self] progress in
+    private lazy var pins = ValueFollowing<BridgeDownloadTransferProgress> {
+        [weak self] progress, arrival in
         guard let self else { return }
         show(
             bytes: bytesText.text(for: progress?.shownBytes),
             detail: rateText.text(
                 for: .rate(bytesPerSecond: progress?.throughputBps)
             ),
-            fraction: progress?.fraction
+            fraction: progress?.fraction,
+            arrival: arrival
         )
     }
-    private lazy var movesToThisDevice = FrameFollowing<
+    private lazy var movesToThisDevice = ValueFollowing<
         BridgeMoveToThisDeviceProgress
-    >(
-        view: self
-    ) { [weak self] progress in
+    > { [weak self] progress, arrival in
         guard let self else { return }
         show(
             bytes: bytesText.text(for: progress?.shownBytes),
             detail: currentFileText.text(for: progress?.shownFileBytes),
-            fraction: progress?.fraction
+            fraction: progress?.fraction,
+            arrival: arrival
         )
     }
 
@@ -168,10 +168,15 @@ final class TransferReadoutNSView: NSView {
         movesToThisDevice.stop()
     }
 
-    private func show(bytes: String, detail: String, fraction: Double?) {
+    private func show(
+        bytes: String,
+        detail: String,
+        fraction: Double?,
+        arrival: FastValueArrival
+    ) {
         bytesField.show(bytes)
         rateField.show(detail)
-        bar.progress = fraction ?? 0
+        bar.show(fraction ?? 0, arrival: arrival)
     }
 }
 

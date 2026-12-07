@@ -3,10 +3,9 @@ import SwiftUI
 /// Whether uploads are paused, which the pause control reads, and the
 /// streams of how far and how fast the uploads go. The retained subscription
 /// lands the pause each time it changes. What of a release waits to upload is
-/// its row's `upload`, read with the row. The bridge holds each release's,
-/// each file's and the total's latest values, and the native view drawing
-/// one reads it once per display frame, so moving bytes run no SwiftUI
-/// update and no main-thread hop.
+/// its row's `upload`, read with the row. The stream hands each release's,
+/// each file's and the total's new values, up to four a second, to the native
+/// view drawing one, so moving bytes run no SwiftUI update.
 @MainActor
 @Observable
 public class OutboxStore {
@@ -40,22 +39,22 @@ public class OutboxStore {
         uploadsPaused = paused
     }
 
-    /// The latest of the files being sent together, while any is, for the
-    /// native views that read it each display frame.
+    /// The files being sent together, while any is, which the stream hands
+    /// the native views.
     public nonisolated var totalProgress: LatestSource<BridgeUploadTransfer> {
         filesBeingSent.only
     }
 
-    /// The latest transfer of a release with files being sent, for the
-    /// native views that read it each display frame.
+    /// The transfer of a release with files being sent, which the stream
+    /// hands the native views.
     public nonisolated func uploadProgress(forRelease releaseId: String)
         -> LatestSource<BridgeReleaseUploadTransfer>
     {
         releaseProgress.source(for: releaseId)
     }
 
-    /// The latest share a file being sent has moved, for the native view
-    /// that reads it each display frame.
+    /// The share a file being sent has moved, which the stream hands the
+    /// native view.
     public nonisolated func fileShare(forFile fileId: String)
         -> LatestSource<Double>
     {

@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// The one place the app reads the bridge's KeyedValueStream: its own module,
+// The one place the app reads the bridge's FastValueStream: its own module,
 // so what it keeps `internal` the compiler keeps from the app.
 fun toolchain(name: String): String = providers.gradleProperty("bae.$name").get()
 val javaVersion = toolchain("javaVersion")

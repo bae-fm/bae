@@ -3,18 +3,17 @@ import BaeKit
 import SwiftUI
 
 /// How far a bulk action over the selection has got: what it does to how many
-/// folders, over a bar of the ones it has finished, set straight from its
-/// progress stream once per display frame. One report arrives per folder, so
-/// it runs no SwiftUI update.
+/// folders, over a bar of the ones it has finished, which glides to each
+/// progress its stream hands it, up to four a second, with no SwiftUI update.
 final class SelectionActionProgressNSView: NSView {
     private let action: BridgeCandidateAction
     private let label = NSTextField(labelWithString: "")
     private let bar: ProgressTrackNSView
     /// The folder count the label words; nil until it words one.
     private var wordedTotal: UInt64?
-    private lazy var following = FrameFollowing<BridgeSelectionActionProgress>(
-        view: self
-    ) { [weak self] progress in self?.show(progress) }
+    private lazy var following = ValueFollowing<BridgeSelectionActionProgress> {
+        [weak self] progress, arrival in self?.show(progress, arrival: arrival)
+    }
 
     var accent: NSColor {
         get { bar.accent }
@@ -46,7 +45,7 @@ final class SelectionActionProgressNSView: NSView {
                 equalToConstant: ProgressTrackNSView.trackHeight
             ),
         ])
-        show(nil)
+        show(nil, arrival: .current)
     }
 
     @available(*, unavailable)
@@ -64,14 +63,17 @@ final class SelectionActionProgressNSView: NSView {
 
     /// Before the action counts its folders, it names none, and its bar
     /// moves without a count. The label words the count only when it changes.
-    private func show(_ progress: BridgeSelectionActionProgress?) {
+    private func show(
+        _ progress: BridgeSelectionActionProgress?,
+        arrival: FastValueArrival
+    ) {
         let total = progress?.total ?? 0
         if total != wordedTotal {
             wordedTotal = total
             label.stringValue = action.label(count: Int(total))
             bar.setAccessibilityLabel(label.stringValue)
         }
-        bar.progress = progress == nil ? 0 : progress?.fraction
+        bar.show(progress == nil ? 0 : progress?.fraction, arrival: arrival)
     }
 }
 

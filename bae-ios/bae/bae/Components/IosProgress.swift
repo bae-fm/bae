@@ -14,9 +14,10 @@ enum IosProgressLook {
 /// A wait as a bar: the step a long call runs (`title`) over a 4-point track,
 /// filled to the step's `fraction` (0 to 1), or a moving fill while the step
 /// counts nothing (nil); with the `note` look, the step's words alone. The
-/// bar follows its call's stream (`steps`): SwiftUI places it once, and a
-/// UIKit view reads the key's latest step on each display frame, so a step's
-/// progress never reruns SwiftUI's update. Between steps it takes no room,
+/// bar follows its call's stream (`steps`): SwiftUI places it once, and the
+/// stream hands a UIKit view each new step, up to four a second, whose words
+/// show at once and whose bar glides within the step, so a step's progress
+/// never reruns SwiftUI's update. Between steps it takes no room,
 /// and a step starting or ending tells `onStepping`, so SwiftUI swaps what
 /// it shows only then. VoiceOver reads the step's words, then the bar
 /// named by them with its share done, as the board lists them.
@@ -174,15 +175,15 @@ extension IosProgressLook {
 }
 
 /// The step's words in body text over the track and its fill in the accent,
-/// or the words alone in secondary detail text, set from the stream on each
-/// display frame by `FrameFollowing`.
+/// or the words alone in secondary detail text, from each value
+/// `ValueFollowing` hands it.
 final class IosProgressUIView<Step: ProgressStep>: UIView {
     private let label = UILabel()
     private let track = IosBarTrackView(thickness: 4)
     private let look: IosProgressLook
-    private lazy var following = FrameFollowing<Step>(view: self) {
-        [weak self] step in
-        self?.show(step)
+    private lazy var following = ValueFollowing<Step> {
+        [weak self] step, arrival in
+        self?.show(step, arrival: arrival)
     }
     private var title: (Step) -> String = { _ in "" }
     /// The title key of the step the label words; nil until one is worded or
@@ -259,7 +260,7 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
 
     /// Show `step` as it is.
     func show(fixed step: Step) {
-        show(step)
+        show(step, arrival: .current)
     }
 
     func stopFollowing() {
@@ -283,15 +284,17 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
         )
     }
 
-    private func show(_ step: Step?) {
+    private func show(_ step: Step?, arrival: FastValueArrival) {
         if let step {
-            if step.titleKey != titledKey {
+            // A new step's bar starts where the step stands, at once.
+            let sameStep = step.titleKey == titledKey
+            if !sameStep {
                 titledKey = step.titleKey
                 let words = title(step)
                 label.text = words
                 track.accessibilityLabel = words
             }
-            track.share = fraction(step)
+            track.show(share: fraction(step), arrival: sameStep ? arrival : .current)
         }
         let stepping = step != nil
         isHidden = !stepping

@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Color
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.setTestBatterySaver
+import fm.bae.fastvalues.FastValueArrival
+import fm.bae.fastvalues.GLIDE_NANOS
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -170,6 +172,33 @@ class AndroidProgressBarViewTest {
         assertFalse(bar.isLayoutRequested)
     }
 
+    /** A pushed fraction glides the filled part's end from where it shows to the new end over a quarter second. */
+    @Test
+    fun aPushedFractionGlidesTheFilledEnd() {
+        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication())
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
+        val filled = bar.getChildAt(1)
+        val main = shadowOf(Looper.getMainLooper())
+
+        bar.showFraction(0.25f)
+        bar.showFraction(0.75f, FastValueArrival.PUSHED)
+        assertEquals(50f, filled.translationX + filled.width, 0.01f)
+
+        main.idleFor(Duration.ofNanos(GLIDE_NANOS / 2))
+        assertEquals(100f, filled.translationX + filled.width, 2f)
+
+        // A share pushed during the glide starts from where the end has got to.
+        bar.showFraction(0.5f, FastValueArrival.PUSHED)
+        assertEquals(100f, filled.translationX + filled.width, 2f)
+        main.idleFor(Duration.ofNanos(GLIDE_NANOS) + FRAME)
+        assertEquals(100f, filled.translationX + filled.width, 0.01f)
+        assertFalse(bar.isLayoutRequested)
+    }
+
     private fun attach(
         bar: AndroidProgressBarView,
         main: ShadowLooper,
@@ -191,5 +220,9 @@ class AndroidProgressBarViewTest {
         val change = FutureTask { setTestAnimatorScale(scale) }
         Thread(change).start()
         change.get(5, TimeUnit.SECONDS)
+    }
+
+    private companion object {
+        val FRAME: Duration = Duration.ofMillis(20)
     }
 }

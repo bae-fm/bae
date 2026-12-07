@@ -22,8 +22,8 @@ import uniffi.bae_bridge.BridgeLibrarySetup
 /**
  * One restore, join or reset as the app follows it: the bridge's [setup],
  * which the call is handed, where it stands, pulled each time that changes
- * through [followStates], and the counted step it runs, [steps], for the
- * View that draws it each display frame. Make one for each call, and [close]
+ * through [followStates], and the counted step it runs, [steps], which the
+ * stream hands the View that draws it. Make one for each call, and [close]
  * it once the call ends.
  */
 internal class LibrarySetupStatus private constructor(

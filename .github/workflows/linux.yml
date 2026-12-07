@@ -56,7 +56,7 @@ jobs:
     - name: Check the boundaries between owners, the apps and the bridge
       run: |
         python3 scripts/swift-owner-dependency-boundary.py
-        python3 scripts/keyed-value-stream-boundary.py
+        python3 scripts/fast-value-stream-boundary.py
 
     - name: Check UniFFI runtime boundaries
       run: scripts/check-uniffi-runtime-boundary.py

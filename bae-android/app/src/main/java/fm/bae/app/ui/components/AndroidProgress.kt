@@ -29,8 +29,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.fastvalues.FrameFollowing
+import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
+import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge.BridgeOpenProgress
 
 /** The maximum width of a standalone progress step on a page. */
@@ -39,8 +40,8 @@ internal val STEP_LINE_MAX_WIDTH = 340.dp
 /**
  * What shows while a long call runs: [idle] until the call runs a step, then
  * the step's [title], looked up from its [stepKey] when that changes, over a bar of its [fraction]
- * done, or a moving bar for a step that counts nothing (null), in its place, which a View reads from
- * [steps]'s latest value each display frame. Only a step starting or ending
+ * done, or a moving bar for a step that counts nothing (null), in its place, which a View shows from
+ * each value [steps] hands it, the bar gliding within a step. Only a step starting or ending
  * recomposes, and tells [onStepping]. With no call to follow, [idle] alone.
  * With [bar] false the step shows as its title alone, for a place where a
  * spinner beside it already says it runs. The step's words take [textColor].
@@ -155,7 +156,7 @@ internal class StepProgressView<Step : Any>(
     private val label = TextView(context).apply { includeFontPadding = false }
     private val line = FrameLayout(context)
     private val bar = AndroidProgressBarView(context)
-    private val following = FrameFollowing<Step>(this, ::show)
+    private val following = ValueFollowing<Step>(::show)
     private lateinit var stepKey: (Step) -> String
     private lateinit var title: (String) -> String
     private lateinit var fraction: (Step) -> Double?
@@ -239,23 +240,32 @@ internal class StepProgressView<Step : Any>(
 
     fun stopFollowing() = following.stop()
 
-    private fun show(step: Step?) {
+    private fun show(
+        step: Step?,
+        arrival: FastValueArrival,
+    ) {
         if (step != null) {
             val key = stepKey(step)
-            if (key != shownKey) {
+            // A new step's bar starts where the step stands, at once.
+            val sameStep = key == shownKey
+            if (!sameStep) {
                 shownKey = key
                 val words = title(key)
                 label.text = words
                 bar.contentDescription = words
             }
             val done = fraction(step)
-            if (done != null) bar.showFraction(done.toFloat()) else bar.showMoving()
+            if (done != null) {
+                bar.showFraction(done.toFloat(), if (sameStep) arrival else FastValueArrival.CURRENT)
+            } else {
+                bar.showMoving()
+            }
         }
         val started = step != null
         if (started == shown) return
         shown = started
         visibility = if (started) View.VISIBLE else View.GONE
-        // FrameFollowing can show during a View update, which mustn't change
+        // ValueFollowing can show during a View update, which mustn't change
         // composition state itself.
         post { onStepping(started) }
     }

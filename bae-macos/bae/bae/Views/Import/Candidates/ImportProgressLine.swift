@@ -7,9 +7,9 @@ import SwiftUI
 /// same thing again in a row that has no room for it.
 ///
 /// The step is the row's, which the list's live query delivers as the worker
-/// writes each one; the bar is set straight from the import percents' stream
-/// once per display frame, so a percent tick redraws the bar and runs no
-/// SwiftUI update.
+/// writes each one; the import percents' stream hands the bar each new
+/// percent, up to four a second, and the bar glides to it with no SwiftUI
+/// update.
 struct ImportProgressLineContainer: View {
     let key: Data
     let step: BridgeImportStep
@@ -43,17 +43,17 @@ struct ImportProgressContainer: View {
 
 extension EnvironmentValues {
     /// How far through its step each running import is, for the native bars
-    /// that read it each display frame; `nil` where no import runs.
+    /// the stream hands each percent; `nil` where no import runs.
     @Entry
     var importPercents: LatestStream<UInt32>?
 }
 
-/// A bar set straight from one candidate's import percent each display frame:
-/// the marching pill until the import's step counts a percent.
+/// A bar that glides to each import percent of one candidate the stream
+/// hands it: the marching pill until the import's step counts a percent.
 final class ImportPercentBarNSView: ProgressTrackNSView {
-    private lazy var following = FrameFollowing<UInt32>(view: self) {
-        [weak self] percent in
-        self?.progress = percent.map { Double($0) / 100 }
+    private lazy var following = ValueFollowing<UInt32> {
+        [weak self] percent, arrival in
+        self?.show(percent.map { Double($0) / 100 }, arrival: arrival)
     }
 
     func follow(_ percent: LatestSource<UInt32>?) {

@@ -4,40 +4,24 @@ import Foundation
 import Observation
 import Testing
 
-/// A stream a test feeds in place of core: it holds what the test sets, and
-/// a pull answers with the key changes or the failed reads the test queues.
-private final class QueuedKeyStream: KeyedValueStream, @unchecked Sendable {
+/// A stream a test feeds in place of core: a pull answers with the changes
+/// or the failed reads the test queues.
+private final class QueuedChangeStream: FastValueStream, @unchecked Sendable {
     private let lock = NSLock()
-    private var held: [Data: BridgeFastValue] = [:]
-    private var resting: Set<Data> = []
-    private var queued: [Result<[Data], any Error>] = []
-    private var puller: CheckedContinuation<[Data], any Error>?
+    private var queued: [Result<[BridgeFastValueChange], any Error>] = []
+    private var puller: CheckedContinuation<[BridgeFastValueChange], any Error>?
 
     init() {
-        super.init(noHandle: KeyedValueStream.NoHandle())
+        super.init(noHandle: FastValueStream.NoHandle())
     }
 
     required init(unsafeFromHandle handle: UInt64) {
         preconditionFailure("a queued stream is made by init()")
     }
 
-    /// Hold `value` under `key`, and queue that the key started, moving
-    /// unless it `rests`.
-    func start(
-        _ key: Data,
-        holding value: BridgeFastValue,
-        rests: Bool = false
-    ) {
-        lock.withLock {
-            held[key] = value
-            if rests {
-                resting.insert(key)
-            }
-            else {
-                resting.remove(key)
-            }
-        }
-        answer(.success([key]))
+    /// Queue that `key` holds `value`, or went away for none.
+    func push(_ key: Data, _ value: BridgeFastValue?) {
+        answer(.success([BridgeFastValueChange(key: key, value: value)]))
     }
 
     /// Queue a failed read of the feed.
@@ -45,31 +29,22 @@ private final class QueuedKeyStream: KeyedValueStream, @unchecked Sendable {
         answer(.failure(error))
     }
 
-    override func latest(key: Data) -> BridgeFastValue? {
-        lock.withLock { held[key] }
-    }
-
-    override func moving(key: Data) -> Bool {
-        lock.withLock { held[key] != nil && !resting.contains(key) }
-    }
-
-    override func next() async throws -> [Data] {
+    override func next() async throws -> [BridgeFastValueChange] {
         try await withCheckedThrowingContinuation { continuation in
-            let ready: Result<[Data], any Error>? = lock.withLock {
-                if queued.isEmpty {
-                    puller = continuation
-                    return nil
+            let ready: Result<[BridgeFastValueChange], any Error>? =
+                lock.withLock {
+                    if queued.isEmpty {
+                        puller = continuation
+                        return nil
+                    }
+                    return queued.removeFirst()
                 }
-                return queued.removeFirst()
-            }
             if let ready { continuation.resume(with: ready) }
         }
     }
 
     override func cancel() {
         let puller = lock.withLock {
-            held = [:]
-            resting = []
             let puller = self.puller
             self.puller = nil
             return puller
@@ -77,7 +52,7 @@ private final class QueuedKeyStream: KeyedValueStream, @unchecked Sendable {
         puller?.resume(throwing: BridgeError.Cancelled)
     }
 
-    private func answer(_ read: Result<[Data], any Error>) {
+    private func answer(_ read: Result<[BridgeFastValueChange], any Error>) {
         let puller = lock.withLock {
             let puller = self.puller
             self.puller = nil
@@ -90,7 +65,7 @@ private final class QueuedKeyStream: KeyedValueStream, @unchecked Sendable {
 
 /// A handle-less `AppHandle` whose upload total is `stream`.
 private final class UploadTotalHandle: AppHandle, @unchecked Sendable {
-    let stream = QueuedKeyStream()
+    let stream = QueuedChangeStream()
 
     init() {
         super.init(noHandle: AppHandle.NoHandle())
@@ -101,7 +76,7 @@ private final class UploadTotalHandle: AppHandle, @unchecked Sendable {
     }
 
     override func feedOutboxTransfers() -> BridgeOutboxFeeds {
-        .streams(releases: QueuedKeyStream(), total: stream)
+        .streams(releases: QueuedChangeStream(), total: stream)
     }
 }
 
@@ -112,35 +87,38 @@ private final class FailedReads {
     var count = 0
 }
 
-/// What a native view following the stream's key last showed.
+/// What a native view following the stream's key was handed, in order.
 @MainActor
 @Observable
 private final class Shown {
-    var value: BridgeUploadTransfer?
+    var values: [(BridgeUploadTransfer?, FastValueArrival)] = []
+    var last: BridgeUploadTransfer? { values.last?.0 }
 }
 
 @MainActor
 @Suite("LatestFeed")
 struct LatestFeedTests {
     @Test(
-        "a pulled key change reaches the key's watcher, and a failed read reaches onError"
+        "a pulled value reaches the key's view as pushed, and a failed read reaches onError"
     )
-    func pulledChangesAndFailuresAreHandedOn() async throws {
+    func pulledValuesAndFailuresAreHandedOn() async throws {
         let handle = UploadTotalHandle()
         let failed = FailedReads()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
             .feedTransfers(from: handle) { _ in failed.count += 1 }
         let shown = Shown()
-        let following = FrameFollowing<BridgeUploadTransfer>(view: NSView()) {
-            shown.value = $0
+        let following = ValueFollowing<BridgeUploadTransfer> {
+            shown.values.append(($0, $1))
         }
         following.follow(stream.only)
-        #expect(shown.value == nil)
+        #expect(shown.values.count == 1)
+        #expect(shown.last == nil)
 
         let sending = BridgeUploadTransfer(bar: nil, throughputBps: 5)
-        handle.stream.start(Data(), holding: .uploadTotal(transfer: sending))
-        try await Wait.until { shown.value == sending }
+        handle.stream.push(Data(), .uploadTotal(transfer: sending))
+        try await Wait.until { shown.last == sending }
+        #expect(shown.values.last?.1 == .pushed)
 
         handle.stream.fail(
             BridgeError.Diagnostic(category: .database, detail: "read failed")
@@ -152,34 +130,28 @@ struct LatestFeedTests {
     }
 
     @Test(
-        "a value changed at rest reaches the view on the pull that names its key"
+        "a view that starts to follow a key shows what it holds at once, and nothing once it goes"
     )
-    func aValueChangedAtRestIsShownOnThePull() async throws {
+    func aViewJoiningAKeyShowsItsValueAtOnce() async throws {
         let handle = UploadTotalHandle()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
             .feedTransfers(from: handle) { _ in }
+        let sending = BridgeUploadTransfer(bar: nil, throughputBps: 9)
+        handle.stream.push(Data(), .uploadTotal(transfer: sending))
+        try await Wait.until { stream.only.holdsValue }
+
         let shown = Shown()
-        let following = FrameFollowing<BridgeUploadTransfer>(view: NSView()) {
-            shown.value = $0
+        let following = ValueFollowing<BridgeUploadTransfer> {
+            shown.values.append(($0, $1))
         }
         following.follow(stream.only)
+        #expect(shown.last == sending)
+        #expect(shown.values.last?.1 == .current)
 
-        let first = BridgeUploadTransfer(bar: nil, throughputBps: 5)
-        handle.stream.start(
-            Data(),
-            holding: .uploadTotal(transfer: first),
-            rests: true
-        )
-        try await Wait.until { shown.value == first }
-
-        let second = BridgeUploadTransfer(bar: nil, throughputBps: 9)
-        handle.stream.start(
-            Data(),
-            holding: .uploadTotal(transfer: second),
-            rests: true
-        )
-        try await Wait.until { shown.value == second }
+        handle.stream.push(Data(), nil)
+        try await Wait.until { shown.values.count == 2 }
+        #expect(shown.last == nil)
 
         following.stop()
         for feed in feeds { feed.cancel() }

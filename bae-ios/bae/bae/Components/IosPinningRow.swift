@@ -7,7 +7,7 @@ enum IosPinningRowState {
     /// Waiting its turn: Queued to pin.
     case queued
     /// Pinning now: a bar filled to the share of its bytes done over the
-    /// bytes so far, both following the release's stream each display frame.
+    /// bytes so far, both following each value of the release's stream.
     case active(LatestSource<BridgeDownloadTransferProgress>)
     /// Its pin failed: Could not pin, with Details and Retry.
     case failed(onDetails: () -> Void, onRetry: () -> Void)
@@ -106,7 +106,7 @@ struct IosPinningRow: View {
 }
 
 /// An active pin's bar over the bytes it has moved, which SwiftUI places
-/// once: a UIKit view reads the release's latest progress each display frame.
+/// once: the stream hands a UIKit view each new progress of the release.
 private struct PinningProgress: UIViewRepresentable {
     let source: LatestSource<BridgeDownloadTransferProgress>
 
@@ -138,19 +138,18 @@ private struct PinningProgress: UIViewRepresentable {
 }
 
 /// The track, filled to the share of the release's bytes done, over the
-/// bytes so far in secondary detail text, set from the stream on each
-/// display frame by `FrameFollowing`. Before the first value the fill moves
-/// across the track.
+/// bytes so far in secondary detail text, from each value the stream hands
+/// it: the fill glides to a new share and the bytes show at once. Before the
+/// first value the fill moves across the track.
 final class PinningProgressView: UIView {
     let track = IosBarTrackView(thickness: 4)
     private let bytes = TickingUILabel()
     private var bytesText = ShownText<ShownBytesProgress> { bytes, locale in
         bytes.text(locale: locale)
     }
-    private lazy var following = FrameFollowing<BridgeDownloadTransferProgress>(
-        view: self
-    ) { [weak self] progress in
-        self?.show(progress)
+    private lazy var following = ValueFollowing<BridgeDownloadTransferProgress> {
+        [weak self] progress, arrival in
+        self?.show(progress, arrival: arrival)
     }
 
     /// The track, the gap and one line of the bytes.
@@ -195,13 +194,16 @@ final class PinningProgressView: UIView {
         bytes.frame = CGRect(x: 0, y: top, width: bounds.width, height: bounds.height - top)
     }
 
-    private func show(_ progress: BridgeDownloadTransferProgress?) {
+    private func show(
+        _ progress: BridgeDownloadTransferProgress?,
+        arrival: FastValueArrival
+    ) {
         guard let progress else {
             track.share = nil
             bytes.show("")
             return
         }
-        track.share = progress.fraction
+        track.show(share: progress.fraction, arrival: arrival)
         let words = bytesText.text(for: progress.shownBytes)
         bytes.show(words)
     }

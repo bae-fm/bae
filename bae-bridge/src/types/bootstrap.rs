@@ -32,8 +32,8 @@ impl BridgeRestoreCodeShare {
 
 /// Where a restore, a join or a device reset stands: what the screen shows,
 /// and what it observes. The counts of a step that counts, opening or
-/// loading, are the setup's stream's [`BridgeBootstrapStep`], drawn each
-/// display frame.
+/// loading, are the setup's stream's [`BridgeBootstrapStep`], which core
+/// sends at most four times a second.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeBootstrapStatus {
     /// A new installation's database opening, which runs every migration,
