@@ -11,7 +11,7 @@ struct AboutScreen: View {
     var body: some View {
         IosScreen(Text("About"), back: back) {
             ScrollView {
-                Logo(size: Self.logo, bob: false, glow: false)
+                Logo(size: Self.logo, bob: true, glow: false)
                     .frame(maxWidth: .infinity)
                     .padding(.top, ThemeSpace.page)
                     .padding(.bottom, ThemeSpace.edge)

@@ -13,7 +13,7 @@ struct AboutSettingsTab: View {
 
     private var content: some View {
         VStack(spacing: ThemeSpace.related) {
-            Logo(size: 96, bob: false, glow: false)
+            Logo(size: 96, bob: true, glow: false)
             if let version = Bundle.main.infoDictionary?[
                 "CFBundleShortVersionString"
             ] as? String {

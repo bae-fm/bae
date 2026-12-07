@@ -131,7 +131,7 @@ internal fun SettingsAboutSection(version: String) {
             modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.page, bottom = ThemeSpace.section),
             contentAlignment = Alignment.Center,
         ) {
-            Logo(size = ABOUT_LOGO_SIZE, bob = false, glow = false)
+            Logo(size = ABOUT_LOGO_SIZE, bob = true, glow = false)
         }
         AndroidCard {
             AndroidRow(title = stringResource(R.string.settings_version), subtitle = version)

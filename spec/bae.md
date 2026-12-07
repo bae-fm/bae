@@ -7317,7 +7317,7 @@ changes what it shows. A read that fails shows its failure, and the screen
 goes on following the library, unless the library closed or can no longer be
 read or written.
 
-On Android, moving progress bars and the welcome logo hold still when the system turns animations off.
+On Android, moving progress bars and the logo on the welcome screen and About hold still when the system turns animations off.
 On Android 12L and earlier, they also hold still during Battery Saver.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
@@ -8313,7 +8313,9 @@ Settings shows the sync state for Library only for the waits and failures
 in §6.4, and says only *Signed out* for a sign-out. Subsonic says
 *Offline* when the setting is on and the server is not running. About
 shows the version on both platforms, labeled *Version* on Android,
-and offers *Check for updates…* on the Mac.
+and offers *Check for updates…* on the Mac. The logo on About floats on
+each platform, as the welcome screen's does.
+On the Mac and iOS the logo holds still when Reduce Motion is on.
 
 A Mac build is a *release build* or a *dev build*. The release build is the
 notarized release that CI's release workflow builds, and a dev build is every
