@@ -113,9 +113,17 @@ struct MacPersonMerge: View {
                     action: { selectedId = candidate?.id }
                 )
             }
-            .frame(height: 220)
+            // As tall as the people found, until the list scrolls.
+            .frame(
+                height: min(
+                    CGFloat(list.positionCount) * MacLibraryRow.coveredHeight,
+                    Self.resultsMaxHeight
+                )
+            )
         }
     }
+
+    private static let resultsMaxHeight: CGFloat = 220
 
     // MARK: - Confirming
 

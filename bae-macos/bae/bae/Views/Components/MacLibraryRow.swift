@@ -68,6 +68,10 @@ struct MacLibraryRow: View {
         Self.fillReach(bleed: bleed, part: part)
     }
 
+    /// The height of a row with a cover: the cover and the padding above and
+    /// below it.
+    static let coveredHeight = ThemeSize.rowArtwork + 2 * ThemeSpace.related
+
     /// How far the fill reaches past the row's layout on each side (negative:
     /// short of it): a bleed row reaches `related` on both, and a part starts
     /// `edge` in from the left. The accessibility box of the row's button
