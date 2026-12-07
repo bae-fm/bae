@@ -93,9 +93,6 @@
             case welcomeContent
             /// The bulk selection pane's card was built again.
             case bulkCard
-            /// The sheep's SwiftUI view gave its AppKit view new input, as it
-            /// does each time the sheep's body runs.
-            case sheepInput
         }
 
         /// The layout passes of the album grid so far, in order.

@@ -5,14 +5,13 @@
     "groups": [
       {
         "name": "Brand",
-        "about": "The sheep, the drawn word and the app icons, and the sheep at play on the empty Import screen.",
+        "about": "The sheep, the drawn word and the app icons.",
         "subgroups": [
           {
             "name": "The sheep and the word",
-            "about": "The sheep, the drawn word, and the sheep at play on the empty Import screen.",
+            "about": "The sheep and the drawn word.",
             "components": [
-              "Logo",
-              "ImportSheep"
+              "Logo"
             ]
           },
           {

@@ -80,10 +80,9 @@
         : [h(MacSpinner, { key: 's', size: 11 }), h('span', { key: 'n', className: 'bae-m-tertiary' }, 'Searching ' + name + '…')]);
   }
 
-  // The Import section before any folder is added: the sheep, the line that says what to do, Import folder…, and Add Discogs key… while bae has no Discogs key it can use (`discogs` hides it).
+  // The Import section before any folder is added: the line that says what to do, Import folder…, and Add Discogs key… while bae has no Discogs key it can use (`discogs` hides it).
   function MacImportEmptyState(props) {
     return h('div', { className: 'bae-m-iempty' },
-      h('div', { className: 'bae-m-iempty-art' }, h(ImportSheep, { size: 140 })),
       h('div', { className: 'bae-m-iempty-line' }, 'Add a folder to import music from'),
       h('div', { className: 'bae-m-iempty-actions' }, h(MacButton, null, 'Import folder…'), props.discogs ? null : h(MacButton, null, 'Add Discogs key…')));
   }

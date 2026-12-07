@@ -1,6 +1,6 @@
 # MacImportEmptyState
 
-The Import section before any folder is added, centred in the space it fills: the sheep, the line "Add a folder to import music from" in secondary text, then Import folder… and, while bae has no Discogs key it can use, Add Discogs key…, which opens Settings → Import. The sheep is bae's own artwork.
+The Import section before any folder is added, centred in the space it fills: the line "Add a folder to import music from" in secondary text, then Import folder… and, while bae has no Discogs key it can use, Add Discogs key…, which opens Settings → Import.
 
 | Prop | What it does |
 |---|---|

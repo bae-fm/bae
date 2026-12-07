@@ -1,7 +1,7 @@
 import BaeKit
 import SwiftUI
 
-/// The Import tab with no folder watched: the sheep, Import Folder, which opens
+/// The Import tab with no folder watched: what to do, Import Folder, which opens
 /// the folder picker, and Add Discogs Key while Discogs can't be asked.
 struct MacImportEmptyState: View {
     @Environment(UiStore.self)
@@ -9,8 +9,6 @@ struct MacImportEmptyState: View {
 
     var body: some View {
         VStack(spacing: ThemeSpace.group) {
-            ImportSheep(size: 140)
-                .padding(.bottom, ThemeSpace.section - ThemeSpace.group)
             Text("Add a folder to import music from")
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)

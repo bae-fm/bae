@@ -413,10 +413,6 @@ export declare function Logo(props: { kind?: 'pair' | 'inline' | 'sheep' | 'word
 /** An app icon as a platform shows it. macOS, iOS and Android put the sheep on the pale pink tile; Windows and Linux show it with no tile. mask is Android's launcher shape. */
 export declare function AppIcon(props: { platform?: 'macos' | 'ios' | 'android' | 'windows' | 'linux'; size?: number; mask?: 'circle' | 'squircle' | 'rounded' }): React.ReactElement;
 
-// ---- The sheep on the empty Import screen ----
-
-/** The sheep on the empty Import screen. Every few seconds it plays one moment from a fixed sequence, then rests: it gobbles a line of releases from the left or the right, catches one falling from above, breathes one in, bops to its music, or rolls on the spot. size is the sheep's width. still holds the pose it shows when the person has asked for reduced motion. */
-export declare function ImportSheep(props: { size?: number; still?: boolean }): React.ReactElement;
 // ---- Pieces that several screens share ----
 
 /** The welcome window's first choices when this Mac has no library: Create new library…, Scan code and Enter code. */
@@ -489,7 +485,7 @@ export declare function MacImportReleaseSummary(props: { title?: string; placeho
 export declare function MacAnswerAction(props: { title: string; subtitle: string; off?: boolean }): React.ReactElement;
 /** A catalog a typed search still waits on: searching, or failed with Retry. */
 export declare function MacSearchSourceLine(props: { catalog?: string; failed?: boolean; reason?: string }): React.ReactElement;
-/** The Import section before any folder is added: the sheep, the line, Import folder… and, without a Discogs key, Add Discogs key…. */
+/** The Import section before any folder is added: the line, Import folder… and, without a Discogs key, Add Discogs key…. */
 export declare function MacImportEmptyState(props: { discogs?: boolean }): React.ReactElement;
 /** The Import window's content: the list column (the first child) beside the pane (the other children). noSelection draws the pane's Select a folder state instead. */
 export declare function MacImportWindow(props: { noSelection?: boolean; children?: React.ReactNode }): React.ReactElement;

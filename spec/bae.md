@@ -1794,9 +1794,8 @@ statement.
 ### 3.2 The import list
 
 With no watched folder, the Import screen shows *Add a folder to import music
-from*, *Import Folder…* and *Add Discogs Key…*. bae honors reduced motion on
-this screen. The screen shows no empty state until bae reads the watched
-folders.
+from*, *Import Folder…* and *Add Discogs Key…*. The screen shows no empty state
+until bae reads the watched folders.
 
 The import list shows every candidate in one of three tabs:
 

@@ -13,7 +13,6 @@ extension ShotScene {
         [
             artworkScenes,
             avatarScenes,
-            importSheepScenes,
             logoScenes,
             macAccentPickerScenes,
             macActivityScenes,
