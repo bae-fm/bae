@@ -479,15 +479,22 @@ fn pixels(name: &str, what: &str, css: &str, problems: &mut Vec<String>) -> f64 
 
 /// A CSS font weight as the weight the apps draw.
 fn css_weight(style: &str, weight: u16, problems: &mut Vec<String>) -> Weight {
-    match weight {
-        400 => Weight::Regular,
-        500 => Weight::Medium,
-        600 => Weight::Semibold,
-        700 => Weight::Bold,
-        800 => Weight::Heavy,
-        other => {
-            problems
-                .push(format!("tokens.json text style `{style}`: the apps draw no weight {other}"));
+    let drawn = [
+        Weight::Thin,
+        Weight::Regular,
+        Weight::Medium,
+        Weight::Semibold,
+        Weight::Bold,
+        Weight::Heavy,
+    ]
+    .into_iter()
+    .find(|drawn| drawn.css() == weight);
+    match drawn {
+        Some(drawn) => drawn,
+        None => {
+            problems.push(format!(
+                "tokens.json text style `{style}`: the apps draw no weight {weight}"
+            ));
             Weight::Regular
         }
     }
