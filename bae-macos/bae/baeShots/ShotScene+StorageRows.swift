@@ -111,8 +111,8 @@ extension ShotScene {
             title: "Long Weekend",
             artist: "The Cold Assassins",
             media: PreviewData.media(.cd),
-            state: .inStorage(pinned: true),
-            status: .pinned,
+            state: .inStorage(pinned: false),
+            status: .inStorage,
             files: 11,
             megabytes: 377,
             added: "2026-05-19"
@@ -156,6 +156,21 @@ extension ShotScene {
                 )
             )
         }
+
+    /// The twelve releases with each of `releaseIds` pinned, for a board
+    /// that draws one of them pinned where the others draw it in the cloud.
+    static func boardStorageRows(
+        drawingPinned releaseIds: Set<String>
+    ) -> [BridgeStorageRow] {
+        boardStorageRows.map { row in
+            var row = row
+            if releaseIds.contains(row.id) {
+                row.release.storageState = .inStorage(pinned: true)
+                row.status = .pinned
+            }
+            return row
+        }
+    }
 
     /// The queues the board's footer shows: the files being uploaded and the
     /// release `pinning` being pinned, with no export.

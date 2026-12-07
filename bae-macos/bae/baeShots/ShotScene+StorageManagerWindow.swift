@@ -32,12 +32,12 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.storage.window.uploading-inspector",
-            size: CGSize(width: 1100, height: 660),
+            size: CGSize(width: 1100, height: 608),
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             storageManagerStage(
                 width: 1_100,
-                height: 660,
+                height: 608,
                 selected: "rel-row-4",
                 inspector: true,
                 files: ["rel-row-4": uploadingFiles.files],
