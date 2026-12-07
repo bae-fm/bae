@@ -346,16 +346,13 @@ async fn a_write_that_grows_the_library_changes_the_library_figure_after_a_check
     };
     let before = library(&next(&mut live).await);
 
-    // The database reuses its free pages before it grows, and coven keeps
-    // some free for later writes. Free pages are part of the file, which the
-    // Library figure counts, so rows that hold more than the figure grow the
-    // file whatever is free.
-    let rows = 40;
-    let padding = "a".repeat(usize::try_from(before).unwrap() / rows + 1);
-    for image in 0..rows {
+    // A new library's image table and its indexes each hold one page, with
+    // room for a few dozen rows, so the rows have to outgrow those pages
+    // before the file takes a new one.
+    for image in 0..400 {
         test.library
             .remote_images()
-            .put_for_test(&format!("https://example.test/{padding}/{image}.jpg"), b"image")
+            .put_for_test(&format!("https://example.test/{image}.jpg"), b"image")
             .await;
     }
     manager.store.checkpoint_for_test().await;
