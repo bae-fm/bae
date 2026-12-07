@@ -87,7 +87,7 @@ fn a_key_written_constantly_goes_out_four_times_a_second() {
     let (_stream, writer, values) = fed_stream(&runtime);
     let values_for_pulls = values.clone();
     runtime.block_on(async {
-        let pulls = tokio::spawn(async move {
+        let pulls = bae_util::test_spawn::task(async move {
             let mut times = Vec::new();
             while let Ok(changes) = values_for_pulls.next().await {
                 if changes.iter().any(|change| change.value.is_none()) {
