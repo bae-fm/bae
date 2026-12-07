@@ -354,24 +354,23 @@ internal fun AlbumDetailPage(
     val trackItems = remember(detail.trackGroups) { trackListItems(detail.trackGroups) }
     val positionColumnWidth =
         rememberPositionColumnWidth(detail.trackGroups.flatMap { group -> group.tracks.map { it.positionText } })
-    val leadingBlocks =
-        albumLeadingBlocks(
-            detail = detail,
-            cover = cover,
-            callbacks = callbacks,
-            storage = storage,
-            releaseDownloadControl = releaseDownloadControl,
-            shownRating = shownRating,
-            onShowGallery = { showGallery = true },
-            onShowWhere = { showWhere = true },
-        )
     // The page's blocks, then the track list: core says which of the list's items is the revealed track.
     val revealed = detail.trackList.revealedTrack?.let { revealedItemIndex(detail.trackGroups, it) }
     LaunchedEffect(shown.id, revealed) {
-        if (revealed != null) state.scrollToItem(leadingBlocks.size + revealed)
+        if (revealed != null) state.scrollToItem(LEADING_ITEMS + revealed)
     }
     AndroidAlbumDetailContent(state) {
-        leadingBlocks.forEach { block(it) }
+        block {
+            AlbumHeaderBlock(
+                detail = detail,
+                cover = cover,
+                callbacks = callbacks,
+                shownRating = shownRating,
+                onShowGallery = { showGallery = true },
+                onShowWhere = { showWhere = true },
+            )
+        }
+        item(key = "transfers") { TransferLinesBlock(storage, releaseDownloadControl) }
         albumTrackGroups(trackItems, positionColumnWidth, playback, callbacks, context)
         item(key = "details") { ReleaseDetailsBlock(details, positionColumnWidth, detailsOpens, wording) }
     }

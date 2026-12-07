@@ -237,13 +237,9 @@ impl ReleaseDetail {
         // made from art in an audio file, or that keeps a catalog image of its
         // own, is an entry of its own.
         let mut gallery = Vec::new();
-        let cover_file = match (&ctx.cover, raw.cover.as_ref().map(|cover| &cover.source)) {
-            (
-                Some(cover_ref),
-                Some(
-                    bae_records::CoverSource::Original | bae_records::CoverSource::Embedded { .. },
-                ),
-            ) => {
+        let source = raw.cover.as_ref().map(|cover| &cover.source);
+        let cover_file = match (&ctx.cover, source) {
+            (Some(cover_ref), _) if cover_is_its_own_entry(source) => {
                 gallery.push(GalleryItem {
                     id: "cover".to_string(),
                     label: GalleryLabel::Cover,

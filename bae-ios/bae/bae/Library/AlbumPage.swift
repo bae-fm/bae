@@ -65,7 +65,8 @@ struct AlbumPage: View {
                     IosNotice(
                         Text(verbatim: error.line),
                         tone: .danger,
-                        primary: IosNoticeButton(label: Text("Retry"), action: retryStorage),
+                        primary: error.offersRetry
+                            ? IosNoticeButton(label: Text("Retry"), action: retryStorage) : nil,
                         secondary: IosNoticeButton(label: Text("Details")) {
                             messages.show(error)
                         }

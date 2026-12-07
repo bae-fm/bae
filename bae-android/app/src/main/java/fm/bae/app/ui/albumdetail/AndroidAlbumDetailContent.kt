@@ -31,9 +31,13 @@ internal fun AndroidAlbumDetailContent(
 
 /** One block of the page: the board spaces them 8 dp apart, while the track rows below touch. */
 internal fun LazyListScope.block(content: @Composable () -> Unit) {
-    item {
-        Box(modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.related)) {
-            content()
-        }
+    item { PageBlock(content) }
+}
+
+/** What [block] draws, for an item that draws a block only some of the time. */
+@Composable
+internal fun PageBlock(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.related)) {
+        content()
     }
 }

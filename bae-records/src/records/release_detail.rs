@@ -49,31 +49,52 @@ coven::fragment!(
 "#
 );
 
+/// A release's total length from its column.
+fn total_duration_ms_of(total: i64) -> Result<u64, DbError> {
+    u64::try_from(total).map_err(|_error| DbError::unreadable("a release's total length", total))
+}
+
+/// `release`'s number in its album from its column.
+fn release_number_of(number: Option<i64>, release: &DbRelease) -> Result<i64, DbError> {
+    number.ok_or_else(|| DbError::unreadable("a release's number in its album", &release.id))
+}
+
+/// A release's cover from the version of its browse copy and the columns that
+/// say what it is made from; `None` when it has no cover.
+fn release_cover_of(
+    version: Option<String>,
+    source_file: Option<String>,
+    embedded_picture: Option<String>,
+) -> Option<DbReleaseCover> {
+    version.map(|version| DbReleaseCover {
+        version,
+        source: CoverSource::of_columns(source_file, embedded_picture),
+    })
+}
+
 impl ReleaseDetail {
     /// The release's detail, one entry per track. A value no column of the
     /// library may hold fails.
     pub fn decoded(self) -> Result<DbReleaseDetail, DbError> {
         let release = self.held.release()?;
-        let total = self.total_duration.total_duration_ms;
-        let number = self
-            .release_number
-            .ok_or_else(|| DbError::unreadable("a release's number in its album", &release.id))?;
-        let cover = self.cover.and_then(|cover| cover.version).map(|version| DbReleaseCover {
-            version,
-            source: CoverSource::of_columns(self.cover_source_file, self.cover_embedded_picture),
-        });
+        let total_duration_ms = total_duration_ms_of(self.total_duration.total_duration_ms)?;
+        let release_number = release_number_of(self.release_number, &release)?;
+        let cover = release_cover_of(
+            self.cover.and_then(|cover| cover.version),
+            self.cover_source_file,
+            self.cover_embedded_picture,
+        );
         let upload = self.storage.upload()?;
         let (pinned, remote) = (self.storage.pinned(), self.storage.stored()?);
         Ok(DbReleaseDetail {
-            total_duration_ms: u64::try_from(total)
-                .map_err(|_error| DbError::unreadable("a release's total length", total))?,
+            total_duration_ms,
             files: release_files_of_json(&self.file_lists.release_files)?,
             records: super::read::records_of_json(self.described.records_json())?,
             pinned,
             remote,
             upload,
             cover,
-            release_number: number,
+            release_number,
             release,
         })
     }
@@ -125,19 +146,15 @@ pub struct DbReleasePressing {
 impl ReleasePressing {
     /// The release the row states.
     pub fn decoded(self) -> Result<DbReleasePressing, DbError> {
-        const DOCUMENT: &str = "a release's audio";
-        let source_audio = match &self.audio_summary {
-            None => None,
-            Some(json) => crate::source_audio::SourceAudioSummary::deserialize_stored(
-                &mut serde_json::Deserializer::from_str(json),
-            )
-            .map_err(|error| DbError::unreadable_json(DOCUMENT, json, error))?,
-        };
-        let total = self.total_duration.total_duration_ms;
+        let source_audio = self
+            .audio_summary
+            .as_deref()
+            .map(crate::source_audio::SourceAudioSummary::of_stored_json)
+            .transpose()
+            .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
         Ok(DbReleasePressing {
             release: self.held.release()?,
-            total_duration_ms: u64::try_from(total)
-                .map_err(|_error| DbError::unreadable("a release's total length", total))?,
+            total_duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
             source_audio,
             records: super::read::records_of_json(self.described.records_json())?,
             cover_version: self.cover.and_then(|cover| cover.version),
@@ -190,17 +207,14 @@ impl AlbumPageRelease {
     /// The release the row shows.
     pub fn decoded(self) -> Result<DbAlbumPageRelease, DbError> {
         let release = self.held.release()?;
-        let total = self.total_duration.total_duration_ms;
-        let release_number = self
-            .release_number
-            .ok_or_else(|| DbError::unreadable("a release's number in its album", &release.id))?;
-        let cover = self.cover.and_then(|cover| cover.version).map(|version| DbReleaseCover {
-            version,
-            source: CoverSource::of_columns(self.cover_source_file, self.cover_embedded_picture),
-        });
+        let release_number = release_number_of(self.release_number, &release)?;
+        let cover = release_cover_of(
+            self.cover.and_then(|cover| cover.version),
+            self.cover_source_file,
+            self.cover_embedded_picture,
+        );
         Ok(DbAlbumPageRelease {
-            total_duration_ms: u64::try_from(total)
-                .map_err(|_error| DbError::unreadable("a release's total length", total))?,
+            total_duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
             release_number,
             image_count: u32::try_from(self.image_count).map_err(|_error| {
                 DbError::unreadable("a release's count of images", self.image_count)

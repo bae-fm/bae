@@ -12,44 +12,54 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 
-/**
- * The blocks above the track list: the header, then the transfer lines when the release's storage says it has any,
- * or why its read failed.
- */
+/** How many list items stand above the track list: the header and the transfer lines' place. */
+internal const val LEADING_ITEMS = 2
+
+/** The page's head with Play, the first block above the track list. */
 @Composable
-internal fun albumLeadingBlocks(
+internal fun AlbumHeaderBlock(
     detail: AlbumPage,
     cover: BridgeImageRef?,
     callbacks: AlbumDetailCallbacks,
-    storage: StorageRead,
-    releaseDownloadControl: @Composable (BridgeReleaseStorageBand) -> Unit,
     shownRating: () -> BridgeAlbumRating,
     onShowGallery: () -> Unit,
     onShowWhere: () -> Unit,
-): List<@Composable () -> Unit> {
-    val shown = detail.shownRelease
-    val stored = storage.state.value
-    return buildList {
-        add {
-            AndroidAlbumHeader(
-                detail = detail,
-                cover = cover,
-                galleryItemCount = shown.galleryItemCount,
-                onShowGallery = onShowGallery,
-                onShowWhere = onShowWhere,
-                onSelectRelease = callbacks.onSelectRelease,
-                shownRating = shownRating,
-                actions = {
-                    AndroidButton(
-                        onClick = callbacks.onPlayRelease,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(stringResource(R.string.play)) }
-                },
-            )
+) {
+    AndroidAlbumHeader(
+        detail = detail,
+        cover = cover,
+        galleryItemCount = detail.shownRelease.galleryItemCount,
+        onShowGallery = onShowGallery,
+        onShowWhere = onShowWhere,
+        onSelectRelease = callbacks.onSelectRelease,
+        shownRating = shownRating,
+        actions = {
+            AndroidButton(
+                onClick = callbacks.onPlayRelease,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.play)) }
+        },
+    )
+}
+
+/**
+ * The transfer lines when the release's storage says it has any, or why its read failed. The block reads the
+ * storage itself, so a new answer redraws it and not the page.
+ */
+@Composable
+internal fun TransferLinesBlock(
+    storage: StorageRead,
+    releaseDownloadControl: @Composable (BridgeReleaseStorageBand) -> Unit,
+) {
+    when (val stored = storage.state.value) {
+        is LiveQueryState.Answered -> {
+            if (stored.value.showsTransferLines) PageBlock { releaseDownloadControl(stored.value) }
         }
-        if (stored is LiveQueryState.Answered && stored.value.showsTransferLines) {
-            add { releaseDownloadControl(stored.value) }
+
+        is LiveQueryState.Failed -> {
+            ReadFailure(stored.error, storage.retry)
         }
-        if (stored is LiveQueryState.Failed) add { ReadFailure(stored.error, storage.retry) }
+
+        LiveQueryState.Waiting -> {}
     }
 }
