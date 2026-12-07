@@ -112,11 +112,25 @@
   function onLayoutGrid(v) { return Math.round(v * 64) / 64; }
 
   // `large` is Android's full player's bar: a tall track with a tall thumb, and no held parts.
-  // Position and the parts this device holds (`held`, "0-0.4,0.6-0.7"), drawn faint under what has played.
+  // Position and the parts this device holds (`held`), drawn faint under what has played. `held` is one fraction, as a number or a string ("0.6"), meaning held from the start to there, or ranges ("0-0.4,0.6-0.7"). Any other value throws, so a board fails to render instead of drawing no held part.
   function heldRanges(held) {
     if (held == null || held === '') return [];
-    if (typeof held === 'number') return [[0, held]];
-    return String(held).split(',').map(function (r) { var p = r.split('-'); return [Number(p[0]), Number(p[1])]; });
+    if (typeof held === 'number') return [[0, heldFraction(held, held)]];
+    var text = String(held);
+    if (text.indexOf('-') < 0) return [[0, heldFraction(text, held)]];
+    return text.split(',').map(function (r) {
+      var p = r.split('-');
+      if (p.length !== 2) throw new Error('Seek line: `held` "' + held + '" has a range that is not start-end: "' + r + '"');
+      var start = heldFraction(p[0], held), end = heldFraction(p[1], held);
+      if (start >= end) throw new Error('Seek line: `held` "' + held + '" has a range that does not start before it ends: "' + r + '"');
+      return [start, end];
+    });
+  }
+  // A fraction of the track from 0 to 1, read from `v`, a part of the `held` value; anything else throws, naming `held`.
+  function heldFraction(v, held) {
+    var n = typeof v === 'number' ? v : /^\s*(\d+(\.\d*)?|\.\d+)\s*$/.test(v) ? Number(v) : NaN;
+    if (!(n >= 0 && n <= 1)) throw new Error('Seek line: `held` "' + held + '" has "' + v + '", which is not a fraction from 0 to 1');
+    return n;
   }
   // A time as m:ss or h:mm:ss, in seconds.
   function seconds(t) { return String(t || '0').split(':').reduce(function (n, p) { return n * 60 + Number(p); }, 0); }
