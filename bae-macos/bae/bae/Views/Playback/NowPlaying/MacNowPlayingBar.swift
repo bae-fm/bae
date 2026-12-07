@@ -137,6 +137,11 @@ struct MacNowPlayingBar: View {
                         .lineLimit(1)
                 }
             }
+            // The board keeps the gap under a title with no line below it.
+            .padding(
+                .bottom,
+                title != nil && secondaryLine == nil ? ThemeSpace.line : 0
+            )
         }
     }
 
