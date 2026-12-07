@@ -2,6 +2,8 @@
 //! release leaving or an artist merging moves them, and every sort's windows
 //! read from an index.
 
+use crate::album::order::{GroupedSort, SortCode};
+use crate::album::{top_reads::*, window_reads::*};
 use crate::tests::{library, place_of};
 use crate::*;
 use bae_records::test_fixtures::album_listing::*;
@@ -13,7 +15,7 @@ use bae_records::test_fixtures::{
     credit, delete_release, test_records, PERSON_A, PERSON_B, PERSON_C,
 };
 use bae_records::DbPerson;
-use bae_store::test_fixtures::query_plan::{unbound_plan_steps, PlanOf};
+use bae_store::test_fixtures::query_plan::{sql_of, unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
 use bae_store::{ListWindow, WindowRead};
 use bae_util::test_channels::HANG_GUARD;
@@ -800,81 +802,96 @@ async fn an_artist_section_carries_the_artists_picture() {
     );
 }
 
+/// The SQL of the flat grid's window from a key, sorted first by `sort`.
+fn flat_window(sort: SortCode) -> PlanOf {
+    let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] =
+        std::array::from_fn(|_| bae_store::list_windows::SortValue::Null);
+    let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
+    #[rustfmt::skip]
+    let params = FlatWindowParams {
+        sort, first, second, third, fourth, limit: 0,
+        key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
+    };
+    sql_of(&params)
+}
+
+/// The SQL of the grouped grid's window from a key, sorted first by `sort`.
+fn grouped_window(sort: GroupedSort) -> PlanOf {
+    let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] =
+        std::array::from_fn(|_| bae_store::list_windows::SortValue::Null);
+    let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
+    #[rustfmt::skip]
+    let params = GroupedWindowParams {
+        sort, first, second, third, fourth, limit: 0,
+        key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
+    };
+    sql_of(&params)
+}
+
+/// The SQL of the flat grid's window from its top, sorted first by `sort`.
+fn flat_top(sort: SortCode) -> PlanOf {
+    let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
+    sql_of(&FlatTopParams { sort, first, second, third, fourth, limit: 0 })
+}
+
+/// The SQL of the grouped grid's window from its top, sorted first by `sort`.
+fn grouped_top(sort: GroupedSort) -> PlanOf {
+    let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
+    sql_of(&GroupedTopParams { sort, first, second, third, fourth, limit: 0 })
+}
+
+/// The window `plan_of` reads first does `read` (`SEARCH` from a key, `SCAN`
+/// from the top) on `index`, the index that leads with its first sort's
+/// column, and sorts only the rows that tie on it: the plan never sorts the
+/// whole grid.
+async fn seeks_its_window_through(plan_of: PlanOf, read: &str, index: &str) {
+    let (db, _tmp) = library().await;
+    let steps = unbound_plan_steps(&db, plan_of).await;
+    let own: Vec<&str> =
+        steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
+    assert_eq!(
+        own.first().and_then(|step| step.split(" (").next()),
+        Some(format!("{read} sorted USING INDEX {index}").as_str()),
+        "{steps:?}"
+    );
+    assert!(!own.contains(&"USE TEMP B-TREE FOR ORDER BY"), "{index}: {steps:?}");
+}
+
 /// Whatever the grid sorts by first, flat or grouped by artist, its window
 /// searches the index that leads with that sort's column from a key, or reads
-/// it from its start from the top, and sorts only the rows that tie on it:
-/// the plan never sorts the whole grid.
-#[tokio::test]
-async fn every_first_sort_seeks_its_window_through_its_index() {
-    use crate::album::order::{GroupedSort, SortCode};
-    use crate::album::{top_reads::*, window_reads::*};
-    use bae_store::test_fixtures::query_plan::sql_of;
-    let (db, _tmp) = library().await;
-    let sorts = || (String::new(), String::new(), String::new(), String::new());
-    let flat_window = |sort| {
-        let (first, second, third, fourth) = sorts();
-        let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] =
-            std::array::from_fn(|_| bae_store::list_windows::SortValue::Null);
-        #[rustfmt::skip]
-        let params = FlatWindowParams {
-            sort, first, second, third, fourth, limit: 0,
-            key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
-        };
-        sql_of(&params)
+/// it from its start from the top: one test for each sort and each read.
+macro_rules! seeks_its_window_through_its_index {
+    ($($name:ident: $plan_of:expr, $read:literal, $index:literal;)*) => {
+        $(
+            #[tokio::test]
+            async fn $name() {
+                seeks_its_window_through($plan_of, $read, $index).await;
+            }
+        )*
     };
-    let grouped_window = |sort| {
-        let (first, second, third, fourth) = sorts();
-        let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] =
-            std::array::from_fn(|_| bae_store::list_windows::SortValue::Null);
-        #[rustfmt::skip]
-        let params = GroupedWindowParams {
-            sort, first, second, third, fourth, limit: 0,
-            key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
-        };
-        sql_of(&params)
-    };
-    let flat_top = |sort| {
-        let (first, second, third, fourth) = sorts();
-        sql_of(&FlatTopParams { sort, first, second, third, fourth, limit: 0 })
-    };
-    let grouped_top = |sort| {
-        let (first, second, third, fourth) = sorts();
-        sql_of(&GroupedTopParams { sort, first, second, third, fourth, limit: 0 })
-    };
-    let flat = [
-        (SortCode::Title, "idx_album_listing_title"),
-        (SortCode::TitleBack, "idx_album_listing_title_back"),
-        (SortCode::Artist, "idx_album_listing_artist"),
-        (SortCode::ArtistBack, "idx_album_listing_artist_back"),
-        (SortCode::Year, "idx_album_listing_year"),
-        (SortCode::YearBack, "idx_album_listing_year_back"),
-        (SortCode::Added, "idx_album_listing_added"),
-        (SortCode::AddedBack, "idx_album_listing_added_back"),
-    ];
-    let grouped = [
-        (GroupedSort::Artist, "idx_album_person_link_people"),
-        (GroupedSort::ArtistBack, "idx_album_person_link_people_back"),
-    ];
-    let mut windows: Vec<(PlanOf, &str, &str)> = Vec::new();
-    for (sort, index) in flat {
-        windows.push((flat_window(sort), "SEARCH", index));
-        windows.push((flat_top(sort), "SCAN", index));
-    }
-    for (sort, index) in grouped {
-        windows.push((grouped_window(sort), "SEARCH", index));
-        windows.push((grouped_top(sort), "SCAN", index));
-    }
-    for (plan_of, read, index) in windows {
-        let steps = unbound_plan_steps(&db, plan_of).await;
-        let own: Vec<&str> =
-            steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();
-        assert_eq!(
-            own.first().and_then(|step| step.split(" (").next()),
-            Some(format!("{read} sorted USING INDEX {index}").as_str()),
-            "{steps:?}"
-        );
-        assert!(!own.contains(&"USE TEMP B-TREE FOR ORDER BY"), "{index}: {steps:?}");
-    }
+}
+
+seeks_its_window_through_its_index! {
+    flat_window_by_title: flat_window(SortCode::Title), "SEARCH", "idx_album_listing_title";
+    flat_window_by_title_back: flat_window(SortCode::TitleBack), "SEARCH", "idx_album_listing_title_back";
+    flat_window_by_artist: flat_window(SortCode::Artist), "SEARCH", "idx_album_listing_artist";
+    flat_window_by_artist_back: flat_window(SortCode::ArtistBack), "SEARCH", "idx_album_listing_artist_back";
+    flat_window_by_year: flat_window(SortCode::Year), "SEARCH", "idx_album_listing_year";
+    flat_window_by_year_back: flat_window(SortCode::YearBack), "SEARCH", "idx_album_listing_year_back";
+    flat_window_by_added: flat_window(SortCode::Added), "SEARCH", "idx_album_listing_added";
+    flat_window_by_added_back: flat_window(SortCode::AddedBack), "SEARCH", "idx_album_listing_added_back";
+    grouped_window_by_artist: grouped_window(GroupedSort::Artist), "SEARCH", "idx_album_person_link_people";
+    grouped_window_by_artist_back: grouped_window(GroupedSort::ArtistBack), "SEARCH", "idx_album_person_link_people_back";
+    flat_top_by_title: flat_top(SortCode::Title), "SCAN", "idx_album_listing_title";
+    flat_top_by_title_back: flat_top(SortCode::TitleBack), "SCAN", "idx_album_listing_title_back";
+    flat_top_by_artist: flat_top(SortCode::Artist), "SCAN", "idx_album_listing_artist";
+    flat_top_by_artist_back: flat_top(SortCode::ArtistBack), "SCAN", "idx_album_listing_artist_back";
+    flat_top_by_year: flat_top(SortCode::Year), "SCAN", "idx_album_listing_year";
+    flat_top_by_year_back: flat_top(SortCode::YearBack), "SCAN", "idx_album_listing_year_back";
+    flat_top_by_added: flat_top(SortCode::Added), "SCAN", "idx_album_listing_added";
+    flat_top_by_added_back: flat_top(SortCode::AddedBack), "SCAN", "idx_album_listing_added_back";
+    grouped_top_by_artist: grouped_top(GroupedSort::Artist), "SCAN", "idx_album_person_link_people";
+    grouped_top_by_artist_back: grouped_top(GroupedSort::ArtistBack), "SCAN", "idx_album_person_link_people_back";
 }
 
 /// A window from the top holds the grid's first rows under every sort, flat
