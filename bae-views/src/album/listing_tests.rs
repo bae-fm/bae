@@ -806,31 +806,65 @@ async fn an_artist_section_carries_the_artists_picture() {
 /// the plan never sorts the whole grid.
 #[tokio::test]
 async fn every_first_sort_seeks_its_window_through_its_index() {
+    use crate::album::order::{GroupedSort, SortCode};
     use crate::album::{top_reads::*, window_reads::*};
+    use bae_store::test_fixtures::query_plan::sql_of;
     let (db, _tmp) = library().await;
-    let windows: &[(PlanOf, &str, &str)] = &[
-        (FlatWindowTitle::SQL, "SEARCH", "idx_album_listing_title"),
-        (FlatWindowTitleBack::SQL, "SEARCH", "idx_album_listing_title_back"),
-        (FlatWindowArtist::SQL, "SEARCH", "idx_album_listing_artist"),
-        (FlatWindowArtistBack::SQL, "SEARCH", "idx_album_listing_artist_back"),
-        (FlatWindowYear::SQL, "SEARCH", "idx_album_listing_year"),
-        (FlatWindowYearBack::SQL, "SEARCH", "idx_album_listing_year_back"),
-        (FlatWindowAdded::SQL, "SEARCH", "idx_album_listing_added"),
-        (FlatWindowAddedBack::SQL, "SEARCH", "idx_album_listing_added_back"),
-        (GroupedWindowArtist::SQL, "SEARCH", "idx_album_person_link_people"),
-        (GroupedWindowArtistBack::SQL, "SEARCH", "idx_album_person_link_people_back"),
-        (FlatTopTitle::SQL, "SCAN", "idx_album_listing_title"),
-        (FlatTopTitleBack::SQL, "SCAN", "idx_album_listing_title_back"),
-        (FlatTopArtist::SQL, "SCAN", "idx_album_listing_artist"),
-        (FlatTopArtistBack::SQL, "SCAN", "idx_album_listing_artist_back"),
-        (FlatTopYear::SQL, "SCAN", "idx_album_listing_year"),
-        (FlatTopYearBack::SQL, "SCAN", "idx_album_listing_year_back"),
-        (FlatTopAdded::SQL, "SCAN", "idx_album_listing_added"),
-        (FlatTopAddedBack::SQL, "SCAN", "idx_album_listing_added_back"),
-        (GroupedTopArtist::SQL, "SCAN", "idx_album_person_link_people"),
-        (GroupedTopArtistBack::SQL, "SCAN", "idx_album_person_link_people_back"),
+    let sorts = || (String::new(), String::new(), String::new(), String::new());
+    let flat_window = |sort| {
+        let (first, second, third, fourth) = sorts();
+        let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] =
+            std::array::from_fn(|_| bae_store::list_windows::SortValue::Null);
+        #[rustfmt::skip]
+        let params = FlatWindowParams {
+            sort, first, second, third, fourth, limit: 0,
+            key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
+        };
+        sql_of(&params)
+    };
+    let grouped_window = |sort| {
+        let (first, second, third, fourth) = sorts();
+        let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] =
+            std::array::from_fn(|_| bae_store::list_windows::SortValue::Null);
+        #[rustfmt::skip]
+        let params = GroupedWindowParams {
+            sort, first, second, third, fourth, limit: 0,
+            key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
+        };
+        sql_of(&params)
+    };
+    let flat_top = |sort| {
+        let (first, second, third, fourth) = sorts();
+        sql_of(&FlatTopParams { sort, first, second, third, fourth, limit: 0 })
+    };
+    let grouped_top = |sort| {
+        let (first, second, third, fourth) = sorts();
+        sql_of(&GroupedTopParams { sort, first, second, third, fourth, limit: 0 })
+    };
+    let flat = [
+        (SortCode::Title, "idx_album_listing_title"),
+        (SortCode::TitleBack, "idx_album_listing_title_back"),
+        (SortCode::Artist, "idx_album_listing_artist"),
+        (SortCode::ArtistBack, "idx_album_listing_artist_back"),
+        (SortCode::Year, "idx_album_listing_year"),
+        (SortCode::YearBack, "idx_album_listing_year_back"),
+        (SortCode::Added, "idx_album_listing_added"),
+        (SortCode::AddedBack, "idx_album_listing_added_back"),
     ];
-    for &(plan_of, read, index) in windows {
+    let grouped = [
+        (GroupedSort::Artist, "idx_album_person_link_people"),
+        (GroupedSort::ArtistBack, "idx_album_person_link_people_back"),
+    ];
+    let mut windows: Vec<(PlanOf, &str, &str)> = Vec::new();
+    for (sort, index) in flat {
+        windows.push((flat_window(sort), "SEARCH", index));
+        windows.push((flat_top(sort), "SCAN", index));
+    }
+    for (sort, index) in grouped {
+        windows.push((grouped_window(sort), "SEARCH", index));
+        windows.push((grouped_top(sort), "SCAN", index));
+    }
+    for (plan_of, read, index) in windows {
         let steps = unbound_plan_steps(&db, plan_of).await;
         let own: Vec<&str> =
             steps.iter().filter(|step| step.own()).map(|step| step.detail.as_str()).collect();

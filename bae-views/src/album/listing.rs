@@ -2,11 +2,12 @@
 //! albums it no longer lists; and, for its order under a sort, its window, its
 //! page, the rows before a key, the key at a position, where an album's card
 //! is, the albums between two cards, chosen albums in its order and every
-//! album. Each is one compiled read.
+//! album. Each is one read for the flat grid and one for the grid grouped by
+//! artist, which take the sort the grid sorts by first as a choice.
 //!
 //! Its tables and the triggers keeping them are `listing.sql`.
 
-use super::order::{AlbumLead, AlbumOrder, SortCode};
+use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
 use super::*;
 use crate::album::card::AlbumCardRow;
 use bae_records::records::query::AlbumSummaryRow;
@@ -287,33 +288,29 @@ pub(crate) fn album_window_read(
         };
     }
     let Some(from) = &window.from else {
-        macro_rules! top {
-            ($params:ident, |$row:ident| $beside:expr) => {
-                rows!($params { first, second, third, fourth, limit }, |$row| $beside)
-            };
-        }
         return Ok(match order.lead {
-            AlbumLead::Flat(SortCode::Title) => top!(FlatTopTitleParams, |row| None),
-            AlbumLead::Flat(SortCode::TitleBack) => top!(FlatTopTitleBackParams, |row| None),
-            AlbumLead::Flat(SortCode::Artist) => top!(FlatTopArtistParams, |row| None),
-            AlbumLead::Flat(SortCode::ArtistBack) => top!(FlatTopArtistBackParams, |row| None),
-            AlbumLead::Flat(SortCode::Year) => top!(FlatTopYearParams, |row| None),
-            AlbumLead::Flat(SortCode::YearBack) => top!(FlatTopYearBackParams, |row| None),
-            AlbumLead::Flat(SortCode::Added) => top!(FlatTopAddedParams, |row| None),
-            AlbumLead::Flat(SortCode::AddedBack) => top!(FlatTopAddedBackParams, |row| None),
-            AlbumLead::Grouped(SortDirection::Ascending) => {
-                top!(GroupedTopArtistParams, |row| Some(row.beside))
+            AlbumLead::Flat(sort) => {
+                rows!(FlatTopParams { sort, first, second, third, fourth, limit }, |row| None)
             }
-            AlbumLead::Grouped(SortDirection::Descending) => {
-                top!(GroupedTopArtistBackParams, |row| Some(row.beside))
-            }
+            AlbumLead::Grouped(direction) => rows!(
+                GroupedTopParams {
+                    sort: GroupedSort::of(direction),
+                    first,
+                    second,
+                    third,
+                    fourth,
+                    limit,
+                },
+                |row| Some(row.beside)
+            ),
         });
     };
     let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] = AlbumOrder::values_of(from)?;
     macro_rules! from_key {
-        ($params:ident, |$row:ident| $beside:expr) => {
+        ($params:ident, $sort:expr, |$row:ident| $beside:expr) => {
             rows!(
                 $params {
+                    sort: $sort,
                     first,
                     second,
                     third,
@@ -333,21 +330,9 @@ pub(crate) fn album_window_read(
         };
     }
     Ok(match order.lead {
-        AlbumLead::Flat(SortCode::Title) => from_key!(FlatWindowTitleParams, |row| None),
-        AlbumLead::Flat(SortCode::TitleBack) => from_key!(FlatWindowTitleBackParams, |row| None),
-        AlbumLead::Flat(SortCode::Artist) => from_key!(FlatWindowArtistParams, |row| None),
-        AlbumLead::Flat(SortCode::ArtistBack) => {
-            from_key!(FlatWindowArtistBackParams, |row| None)
-        }
-        AlbumLead::Flat(SortCode::Year) => from_key!(FlatWindowYearParams, |row| None),
-        AlbumLead::Flat(SortCode::YearBack) => from_key!(FlatWindowYearBackParams, |row| None),
-        AlbumLead::Flat(SortCode::Added) => from_key!(FlatWindowAddedParams, |row| None),
-        AlbumLead::Flat(SortCode::AddedBack) => from_key!(FlatWindowAddedBackParams, |row| None),
-        AlbumLead::Grouped(SortDirection::Ascending) => {
-            from_key!(GroupedWindowArtistParams, |row| Some(row.beside))
-        }
-        AlbumLead::Grouped(SortDirection::Descending) => {
-            from_key!(GroupedWindowArtistBackParams, |row| Some(row.beside))
+        AlbumLead::Flat(sort) => from_key!(FlatWindowParams, sort, |row| None),
+        AlbumLead::Grouped(direction) => {
+            from_key!(GroupedWindowParams, GroupedSort::of(direction), |row| Some(row.beside))
         }
     })
 }
@@ -379,30 +364,17 @@ pub(crate) fn album_page_read(
     order: &AlbumOrder,
     page: ListPage,
 ) -> coven::ReadAs<AlbumCardRow> {
-    macro_rules! page {
-        ($params:ident) => {{
-            let [first, second, third, fourth] = order.codes();
-            let statement = $params {
-                first,
-                second,
-                third,
-                fourth,
-                offset: sql_bound(page.offset),
-                limit: sql_bound(page.limit),
-            };
-            coven::ReadAs::new(statement, |row| row.card)
-        }};
-    }
-    match first_sort {
-        SortCode::Title => page!(FlatPageTitleParams),
-        SortCode::TitleBack => page!(FlatPageTitleBackParams),
-        SortCode::Artist => page!(FlatPageArtistParams),
-        SortCode::ArtistBack => page!(FlatPageArtistBackParams),
-        SortCode::Year => page!(FlatPageYearParams),
-        SortCode::YearBack => page!(FlatPageYearBackParams),
-        SortCode::Added => page!(FlatPageAddedParams),
-        SortCode::AddedBack => page!(FlatPageAddedBackParams),
-    }
+    let [first, second, third, fourth] = order.codes();
+    let statement = FlatPageParams {
+        sort: first_sort,
+        first,
+        second,
+        third,
+        fourth,
+        offset: sql_bound(page.offset),
+        limit: sql_bound(page.limit),
+    };
+    coven::ReadAs::new(statement, |row| row.card)
 }
 
 /// How many rows of the grid under `order` come before the row at `key`.
@@ -422,38 +394,33 @@ pub(crate) fn albums_before_read(
     key: &OrderKey,
 ) -> Result<coven::ReadAs<u64>, DbError> {
     let values = AlbumOrder::values_of(key)?;
+    let [first, second, third, fourth] = order.codes();
+    let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] = values;
     macro_rules! before {
-        ($params:ident) => {{
-            let [first, second, third, fourth] = order.codes();
-            let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] = values;
-            let statement = $params {
-                first,
-                second,
-                third,
-                fourth,
-                key_0,
-                key_1,
-                key_2,
-                key_3,
-                key_4,
-                key_5,
-                key_6,
-                key_7,
-            };
-            coven::ReadAs::new(statement, |row| row.rows_before)
-        }};
+        ($params:ident, $sort:expr) => {
+            coven::ReadAs::new(
+                $params {
+                    sort: $sort,
+                    first,
+                    second,
+                    third,
+                    fourth,
+                    key_0,
+                    key_1,
+                    key_2,
+                    key_3,
+                    key_4,
+                    key_5,
+                    key_6,
+                    key_7,
+                },
+                |row| row.rows_before,
+            )
+        };
     }
     Ok(match order.lead {
-        AlbumLead::Flat(SortCode::Title) => before!(FlatBeforeTitleParams),
-        AlbumLead::Flat(SortCode::TitleBack) => before!(FlatBeforeTitleBackParams),
-        AlbumLead::Flat(SortCode::Artist) => before!(FlatBeforeArtistParams),
-        AlbumLead::Flat(SortCode::ArtistBack) => before!(FlatBeforeArtistBackParams),
-        AlbumLead::Flat(SortCode::Year) => before!(FlatBeforeYearParams),
-        AlbumLead::Flat(SortCode::YearBack) => before!(FlatBeforeYearBackParams),
-        AlbumLead::Flat(SortCode::Added) => before!(FlatBeforeAddedParams),
-        AlbumLead::Flat(SortCode::AddedBack) => before!(FlatBeforeAddedBackParams),
-        AlbumLead::Grouped(SortDirection::Ascending) => before!(GroupedBeforeArtistParams),
-        AlbumLead::Grouped(SortDirection::Descending) => before!(GroupedBeforeArtistBackParams),
+        AlbumLead::Flat(sort) => before!(FlatBeforeParams, sort),
+        AlbumLead::Grouped(direction) => before!(GroupedBeforeParams, GroupedSort::of(direction)),
     })
 }
 
@@ -464,27 +431,26 @@ pub(crate) fn album_key_at_on(
     order: &AlbumOrder,
     position: u64,
 ) -> Result<Option<OrderKey>, DbError> {
-    macro_rules! key_at {
-        ($params:ident) => {{
-            let [first, second, third, fourth] = order.codes();
-            statement_optional(
-                sql,
-                &$params { first, second, third, fourth, position: sql_bound(position) },
-            )?
-            .map(|row| key_of!(row))
-        }};
-    }
+    let [first, second, third, fourth] = order.codes();
+    let position = sql_bound(position);
     Ok(match order.lead {
-        AlbumLead::Flat(SortCode::Title) => key_at!(FlatKeyAtTitleParams),
-        AlbumLead::Flat(SortCode::TitleBack) => key_at!(FlatKeyAtTitleBackParams),
-        AlbumLead::Flat(SortCode::Artist) => key_at!(FlatKeyAtArtistParams),
-        AlbumLead::Flat(SortCode::ArtistBack) => key_at!(FlatKeyAtArtistBackParams),
-        AlbumLead::Flat(SortCode::Year) => key_at!(FlatKeyAtYearParams),
-        AlbumLead::Flat(SortCode::YearBack) => key_at!(FlatKeyAtYearBackParams),
-        AlbumLead::Flat(SortCode::Added) => key_at!(FlatKeyAtAddedParams),
-        AlbumLead::Flat(SortCode::AddedBack) => key_at!(FlatKeyAtAddedBackParams),
-        AlbumLead::Grouped(SortDirection::Ascending) => key_at!(GroupedKeyAtArtistParams),
-        AlbumLead::Grouped(SortDirection::Descending) => key_at!(GroupedKeyAtArtistBackParams),
+        AlbumLead::Flat(sort) => statement_optional(
+            sql,
+            &FlatKeyAtParams { sort, first, second, third, fourth, position },
+        )?
+        .map(|row| key_of!(row)),
+        AlbumLead::Grouped(direction) => statement_optional(
+            sql,
+            &GroupedKeyAtParams {
+                sort: GroupedSort::of(direction),
+                first,
+                second,
+                third,
+                fourth,
+                position,
+            },
+        )?
+        .map(|row| key_of!(row)),
     })
 }
 

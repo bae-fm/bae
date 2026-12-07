@@ -1,21 +1,36 @@
 //! The order of the album grid under a sort: the sort it sorts by first,
-//! which picks a compiled statement, and the sorts after it, which the
-//! statement takes as parameters; and the keys that say where a row is in it.
+//! which a read takes as a choice of the column it orders by first, and the
+//! sorts after it, which the read takes as parameters; and the keys that say
+//! where a row is in it.
 
 use super::*;
 use bae_store::list_windows::SortValue;
 
-/// One sort of the grid, a field one way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SortCode {
-    Title,
-    TitleBack,
-    Artist,
-    ArtistBack,
-    Year,
-    YearBack,
-    Added,
-    AddedBack,
+// One sort of the grid, a field one way, with the column of the order's rows
+// that holds the field's term when the flat grid sorts by it first.
+coven::choice!(SortCode {
+    Title = title_sort_key,
+    TitleBack = sort_title_back,
+    Artist = sort_artist,
+    ArtistBack = sort_artist_back,
+    Year = sort_year,
+    YearBack = sort_year_back,
+    Added = created_at,
+    AddedBack = sort_added_back
+});
+
+// The artists the grid grouped by artist sorts by first, ascending or
+// descending, with the column of the order's rows that holds their term.
+coven::choice!(GroupedSort { Artist = sort_artist, ArtistBack = sort_artist_back });
+
+impl GroupedSort {
+    /// The artists sorted `direction`.
+    pub(crate) fn of(direction: SortDirection) -> Self {
+        match direction {
+            SortDirection::Ascending => Self::Artist,
+            SortDirection::Descending => Self::ArtistBack,
+        }
+    }
 }
 
 impl SortCode {

@@ -94,6 +94,12 @@ pub async fn unbound_plan_steps(store: &crate::Store, plan_of: PlanOf) -> Vec<Pl
 /// statement `Foo`, whose plan a test reads with its parameters unbound.
 pub type PlanOf = &'static str;
 
+/// The SQL `statement` runs, for a read whose choice picks its SQL text, so it
+/// has no `SQL` constant: its parameters' values pick no other text.
+pub fn sql_of<S: coven::Statement>(statement: &S) -> PlanOf {
+    statement.sql()
+}
+
 /// [`plan_of`] on a bare library a test opened on `conn`
 /// (`Schema::open_bare_library`).
 pub fn plan_on<S: coven::Statement>(conn: &rusqlite::Connection, statement: &S) -> Vec<String> {
