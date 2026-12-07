@@ -2558,6 +2558,12 @@ one the run asks about. A found chip, in the accent's tint, is one that found
 releases. A chip whose lookup is still out says *Searching…* after its value,
 and one whose lookup failed shows a warning and a *Retry* button there.
 
+The pane lists each failure that no chip shows as a line with a warning, and
+one *Retry* follows the lines. A line names the catalog and says what happened,
+and not which identifier bae asked it about: "Discogs did not answer in time.",
+"Could not reach Discogs." or "Discogs returned an error (503).". A catalog
+that failed several lookups for one reason has one line.
+
 The ISRC chip shows the first ISRC from the files' tags and, when the tags
 carry more, a "+N" button with the count of the rest. Pressing it opens a
 popover that lists every ISRC, one a line, and no code in it is a button.

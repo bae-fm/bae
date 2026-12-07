@@ -44,7 +44,7 @@ pub use state::{
     IdentifyState, IsrcProgress, LookupOutcome, LookupResults, LookupState, ProviderLookup,
     SearchProgress, TitleSearch, ValueLookup,
 };
-pub use verdict::{IdentifyFailure, TerminalVerdict};
+pub use verdict::{catalog_failures, IdentifyFailure, TerminalVerdict};
 pub use view::{
     BarcodeStepView, CatalogCandidateView, CatalogStepView, CellCards, ChipLook, ChipState,
     ChipTrailing, DiscIdRow, DiscIdStepView, FailureLines, FoundDecision, IdentifierKind,

@@ -551,9 +551,8 @@ mirror_enum! {
 fn failure_lines_of(lines: bae_identify::FailureLines) -> crate::types::BridgeFailureLines {
     let bae_identify::FailureLines { all, pick_failures, missing_searches } = lines;
     crate::types::BridgeFailureLines {
-        all: all.into_iter().map(identify_failure).collect(),
-        pick_failures: pick_failures
-            .map(|failures| failures.into_iter().map(identify_failure).collect()),
+        all: catalog_failure_lines(&all),
+        pick_failures: pick_failures.map(|failures| catalog_failure_lines(&failures)),
         missing_searches: missing_searches
             .into_iter()
             .map(|search| crate::types::BridgeMissingSearch {
@@ -564,36 +563,16 @@ fn failure_lines_of(lines: bae_identify::FailureLines) -> crate::types::BridgeFa
     }
 }
 
-fn identify_failure(failure: bae_identify::IdentifyFailure) -> crate::types::BridgeIdentifyFailure {
-    use bae_identify::IdentifyFailure;
-    match failure {
-        IdentifyFailure::DiscId(failure) => crate::types::BridgeIdentifyFailure::DiscId {
-            failure: BridgeLookupFailure::from_core(failure),
-        },
-        IdentifyFailure::Barcode(failure) => crate::types::BridgeIdentifyFailure::Barcode {
-            source: BridgeCatalog::from_core(failure.source),
-            failure: BridgeLookupFailure::from_core(failure.failure),
-        },
-        IdentifyFailure::Catalog(failure) => crate::types::BridgeIdentifyFailure::Catalog {
-            source: BridgeCatalog::from_core(failure.source),
-            failure: BridgeLookupFailure::from_core(failure.failure),
-        },
-        IdentifyFailure::Search(failure) => crate::types::BridgeIdentifyFailure::Search {
-            source: BridgeCatalog::from_core(failure.source),
-            failure: BridgeLookupFailure::from_core(failure.failure),
-        },
-        IdentifyFailure::Isrc(failure) => crate::types::BridgeIdentifyFailure::Isrc {
-            failure: BridgeLookupFailure::from_core(failure),
-        },
-        IdentifyFailure::Pressing(failure) => crate::types::BridgeIdentifyFailure::Pressing {
-            source: BridgeCatalog::from_core(failure.source),
-            failure: BridgeLookupFailure::from_core(failure.failure),
-        },
-        IdentifyFailure::Cover(failure) => crate::types::BridgeIdentifyFailure::Cover {
-            source: BridgeCatalog::from_core(failure.source),
-            failure: BridgeLookupFailure::from_core(failure.failure),
-        },
-    }
+fn catalog_failure_lines(
+    failures: &[bae_identify::IdentifyFailure],
+) -> Vec<crate::types::BridgeCatalogFailure> {
+    bae_identify::catalog_failures(failures)
+        .into_iter()
+        .map(|line| crate::types::BridgeCatalogFailure {
+            source: BridgeCatalog::from_core(line.source),
+            failure: BridgeLookupFailure::from_core(line.failure),
+        })
+        .collect()
 }
 
 /// Key library statuses by release id, which each status carries.

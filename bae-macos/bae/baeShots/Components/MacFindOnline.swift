@@ -157,7 +157,10 @@ extension ShotScene {
                     run: nil,
                     failureLines: BridgeFailureLines(
                         all: [
-                            .barcode(source: .discogs, failure: .timeout)
+                            BridgeCatalogFailure(
+                                source: .discogs,
+                                failure: .timeout
+                            )
                         ],
                         pickFailures: nil,
                         missingSearches: []
@@ -262,8 +265,8 @@ extension ShotScene {
     /// Both catalogs did not answer.
     private static let failureLines = BridgeFailureLines(
         all: [
-            .discId(failure: .timeout),
-            .barcode(source: .discogs, failure: .timeout),
+            BridgeCatalogFailure(source: .discogs, failure: .timeout),
+            BridgeCatalogFailure(source: .musicBrainz, failure: .timeout),
         ],
         pickFailures: nil,
         missingSearches: []

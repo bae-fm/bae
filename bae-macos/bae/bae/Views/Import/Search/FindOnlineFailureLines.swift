@@ -1,10 +1,10 @@
 import BaeKit
 import SwiftUI
 
-/// The failures no cell of the band shows, each with its reason, and the
-/// retry no cell offers for them.
+/// The catalogs behind the failures no cell of the band shows, each with its
+/// reason, and the retry no cell offers for them.
 struct FindOnlineFailureLines: View {
-    let failures: [BridgeIdentifyFailure]
+    let failures: [BridgeCatalogFailure]
     /// Whether the band and its rule are drawn above the lines, which then
     /// sit a section space below the rule; with no band they head the
     /// section's body, a group space down.
@@ -13,10 +13,10 @@ struct FindOnlineFailureLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
-            ForEach(failures, id: \.badgeLine) { failure in
+            ForEach(failures, id: \.line) { failure in
                 HStack(alignment: .top, spacing: ThemeSpace.related) {
                     StatusGlyph(.warning, name: Text("Failed"))
-                    Text(failure.badgeLine)
+                    Text(failure.line)
                     Spacer(minLength: 0)
                 }
             }

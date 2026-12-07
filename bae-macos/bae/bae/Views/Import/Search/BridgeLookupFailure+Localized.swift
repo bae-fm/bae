@@ -20,57 +20,22 @@ extension BridgeLookupFailure {
     }
 }
 
-extension BridgeIdentifyFailure {
-    /// The failed step plus its reason — and, where several providers answer
-    /// one step, the provider that did not. Keeping both attached is what
-    /// distinguishes two simultaneous failures with the same underlying reason.
-    var badgeLine: String {
-        switch self {
-        case .discId(let failure):
-            return Self.line(String(localized: "Disc ID"), failure)
-        case .barcode(let source, let failure):
-            return Self.line(String(localized: "Barcode"), source, failure)
-        case .catalog(let source, let failure):
-            return Self.line(
-                String(localized: "Catalog number"),
-                source,
-                failure
-            )
-        case .search(let source, let failure):
-            return Self.line(String(localized: "Title"), source, failure)
-        case .isrc(let failure):
-            return Self.line(String(localized: "ISRC"), failure)
-        case .pressing(let source, let failure):
-            return Self.line(
-                String(localized: "Same pressing"),
-                source,
-                failure
-            )
-        case .cover(let source, let failure):
-            let catalog = bridgeCatalogName(catalog: source)
+extension BridgeCatalogFailure {
+    /// The sentence that names the catalog that did not answer, and why.
+    var line: String {
+        let catalog = bridgeCatalogName(catalog: source)
+        switch failure {
+        case .timeout:
+            return String(localized: "\(catalog) did not answer in time.")
+        case .network:
+            return String(localized: "Could not reach \(catalog).")
+        case .provider(let status):
+            guard let status else {
+                return String(localized: "\(catalog) returned an error.")
+            }
             return String(
-                localized:
-                    "Failed to load the cover from \(catalog): \(failure.badgeLine)"
+                localized: "\(catalog) returned an error (\(String(status)))."
             )
         }
-    }
-
-    /// "Step: reason" for a step with one possible answerer.
-    private static func line(_ step: String, _ failure: BridgeLookupFailure)
-        -> String
-    {
-        String(localized: "\(step): \(failure.badgeLine)")
-    }
-
-    /// "Step · Provider: reason" for a step several providers answer.
-    private static func line(
-        _ step: String,
-        _ source: BridgeCatalog,
-        _ failure: BridgeLookupFailure
-    ) -> String {
-        String(
-            localized:
-                "\(FactList.joined([step, bridgeCatalogName(catalog: source)])): \(failure.badgeLine)"
-        )
     }
 }

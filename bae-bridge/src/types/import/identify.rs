@@ -394,15 +394,15 @@ pub struct BridgeCandidateCards {
 /// `bae_identify::FailureLines`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeFailureLines {
-    /// Every one, in the order the run met them: the lines of a page that
-    /// offers no releases, which the page draws with one Retry. The list holds
-    /// at least one failure.
-    pub all: Vec<BridgeIdentifyFailure>,
+    /// Each catalog that failed, once for each reason, in the order the run
+    /// met them: the lines of a page that offers no releases, which the page
+    /// draws with one Retry. The list holds at least one failure.
+    pub all: Vec<BridgeCatalogFailure>,
     /// The failed fetches of the release the run picked, which say why bae
     /// did not apply the pick and leave no results missing from the list. The
     /// page draws them with one Retry. `None` when no fetch of the picked
     /// release failed, so the page draws no lines.
-    pub pick_failures: Option<Vec<BridgeIdentifyFailure>>,
+    pub pick_failures: Option<Vec<BridgeCatalogFailure>>,
     /// Each lookup among the other failures, once, in the order the run first
     /// met it: the lines closing a list of offered releases.
     pub missing_searches: Vec<BridgeMissingSearch>,
@@ -431,40 +431,12 @@ pub enum BridgeLookupStep {
     Pressing,
 }
 
-/// Which lookup failed, and which provider where several answer it.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeIdentifyFailure {
-    DiscId {
-        failure: BridgeLookupFailure,
-    },
-    Barcode {
-        source: BridgeCatalog,
-        failure: BridgeLookupFailure,
-    },
-    Catalog {
-        source: BridgeCatalog,
-        failure: BridgeLookupFailure,
-    },
-    Search {
-        source: BridgeCatalog,
-        failure: BridgeLookupFailure,
-    },
-    /// MusicBrainz could not answer the search by the audio's ISRCs.
-    Isrc {
-        failure: BridgeLookupFailure,
-    },
-    /// One catalog could not answer the lookup of an offered row's pressing
-    /// on it, so that row may be missing its record there.
-    Pressing {
-        source: BridgeCatalog,
-        failure: BridgeLookupFailure,
-    },
-    /// The catalog offering the cover of the release a run picked could not
-    /// give it, so the pick was not applied.
-    Cover {
-        source: BridgeCatalog,
-        failure: BridgeLookupFailure,
-    },
+/// A catalog that did not answer, and why. Mirrors
+/// `bae_catalogs::search::SourceFailure`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCatalogFailure {
+    pub source: BridgeCatalog,
+    pub failure: BridgeLookupFailure,
 }
 
 /// The key a library release's re-identify session runs under: what its

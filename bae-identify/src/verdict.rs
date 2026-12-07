@@ -38,6 +38,7 @@ use super::combine::{Findings, NarrowedOut};
 use super::state::IdentifyState;
 use super::view::{CellCards, IdentifyRunView};
 use crate::release_group::ReleaseGroup;
+use bae_catalogs::catalog::Catalog;
 use bae_catalogs::search::{MetadataResult, SourceFailure};
 use bae_catalogs::{InternalFailure, LookupFailure};
 
@@ -66,6 +67,35 @@ pub enum IdentifyFailure {
     Pressing(SourceFailure),
     /// The catalog offering the picked release's cover could not give it.
     Cover(SourceFailure),
+}
+
+impl IdentifyFailure {
+    /// The catalog that did not answer, and why. The disc-ID and ISRC
+    /// lookups ask MusicBrainz alone.
+    fn source_failure(&self) -> SourceFailure {
+        match self {
+            Self::DiscId(failure) | Self::Isrc(failure) => {
+                SourceFailure { source: Catalog::MusicBrainz, failure: failure.clone() }
+            }
+            Self::Barcode(failure)
+            | Self::Catalog(failure)
+            | Self::Search(failure)
+            | Self::Pressing(failure)
+            | Self::Cover(failure) => failure.clone(),
+        }
+    }
+}
+
+/// The lines that say which catalogs failed `failures` and why: each catalog
+/// once for each reason, in the order the run first met it.
+pub fn catalog_failures(failures: &[IdentifyFailure]) -> Vec<SourceFailure> {
+    let mut lines: Vec<SourceFailure> = Vec::new();
+    for line in failures.iter().map(IdentifyFailure::source_failure) {
+        if !lines.contains(&line) {
+            lines.push(line);
+        }
+    }
+    lines
 }
 
 /// The identify pipeline's outcome once it can no longer change without new
