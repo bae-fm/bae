@@ -334,6 +334,7 @@ extension AlbumGridDocumentView {
         // panel's frame into it.
         if cell.isDetail {
             view.reveal = AlbumGridDetailReveal(fullHeight: slot.frame.height)
+            view.onPanelFrame = { [weak self] in self?.placeShadow() }
         }
         view.rootView = root(
             input.slot(cell),

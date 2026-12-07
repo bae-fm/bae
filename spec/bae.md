@@ -607,7 +607,8 @@ gives it, never blank. Every frame draws the open detail only inside its row.
 On every frame of a detail's opening and closing, the panel shows as the board
 draws it, a rounded rectangle with its border and shadow, at the height the
 motion gives it. Cards and artist headings draw over each other as they slide,
-and under the open detail's panel and its shadow.
+and under the open detail's panel and its shadow. A detail's panel and its
+shadow appear in the same frame.
 
 **The person's menu.** Screen readers name the control *Your menu*. The
 control identifies the person by their picture or initials (§5.4), or

@@ -48,8 +48,9 @@ final class AlbumGridShadowView: NSView {
 }
 
 extension AlbumGridDocumentView {
-    /// Puts a shadow under the frame of each detail slot, and takes away the
-    /// shadow of each detail that has no slot.
+    /// Puts a shadow under the frame of each detail slot, shown once the slot
+    /// draws its panel, and takes away the shadow of each detail that has no
+    /// slot.
     func placeShadow() {
         for (id, shadow) in panelShadows where slots[id] == nil {
             shadow.removeFromSuperview()
@@ -63,6 +64,9 @@ extension AlbumGridDocumentView {
             panelShadows[id] = shadow
             shadow.frame = detail.frame
             shadow.alphaValue = detail.alphaValue
+            // A detail built again draws no panel until it has read its
+            // album, and its shadow comes with the panel.
+            shadow.isHidden = detail.reveal?.frame == nil
         }
         stackLayers()
     }

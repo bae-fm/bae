@@ -68,11 +68,16 @@ final class AlbumGridSlotView: NSView {
         layer.backgroundColor = reveal?.frame?.fill
     }
 
+    /// Runs when the panel starts or stops reporting its frame, which no
+    /// layout pass of the grid follows.
+    var onPanelFrame: (() -> Void)?
+
     /// `root` with a report of the panel's frame to this slot.
     func reportingFrame(of root: AnyView) -> some View {
         root.onPreferenceChange(MacAlbumPanelFrameKey.self) {
             [weak self] frame in
             self?.reveal?.frame = frame
+            self?.onPanelFrame?()
         }
     }
 

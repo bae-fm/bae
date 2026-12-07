@@ -58,6 +58,11 @@ struct AlbumExpansionSlot<ExpansionContent: View>: View {
                         giveHeight()
                     }
                     .opacity(reading ? 0 : 1)
+                    // The panel's frame reaches the slot with the contents:
+                    // a hidden panel reports none.
+                    .transformPreference(MacAlbumPanelFrameKey.self) {
+                        if reading { $0 = nil }
+                    }
             }
             // The slot's layer shows the content only as far down as the row
             // has opened, and draws the frame the panel reports; the grid
