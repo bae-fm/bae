@@ -199,6 +199,55 @@ struct AppDelegateTests {
             return
         }
     }
+
+    /// A host that builds no application services, such as the shots app,
+    /// leaves every command that reads them disabled.
+    @Test("an inert host disables the commands that need the app's services")
+    func inertHostDisablesServiceCommands() throws {
+        let menu = try #require(NSApp.mainMenu)
+        let delegate = AppDelegate(runtime: .testHost)
+        for action in ["checkForUpdates:", "showSettingsWindow:"] {
+            #expect(
+                !delegate.validateMenuItem(try MenuLookup.item(menu, action)),
+                "\(action)"
+            )
+        }
+        // The Open Library menu lists no library in an inert host, so the
+        // test makes the item a listing would.
+        let listed = NSMenuItem(
+            title: "Home music",
+            action: #selector(AppDelegate.openListedLibrary(_:)),
+            keyEquivalent: ""
+        )
+        listed.representedObject = "lib-01"
+        #expect(!delegate.validateMenuItem(listed))
+    }
+
+    /// Cmd+, pressed while the test host is in front reaches the menu's
+    /// Settings item, which stays disabled and opens no window.
+    @Test("Cmd+, in an inert host opens no Settings window")
+    func inertHostIgnoresSettingsKey() throws {
+        let delegate = try #require(NSApp.delegate as? AppDelegate)
+        #expect(delegate.applicationServices == nil)
+        let press = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown,
+                location: .zero,
+                modifierFlags: .command,
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: 0,
+                context: nil,
+                characters: ",",
+                charactersIgnoringModifiers: ",",
+                isARepeat: false,
+                keyCode: 43
+            )
+        )
+
+        autoreleasepool { NSApp.sendEvent(press) }
+
+        #expect(delegate.settingsWindow == nil)
+    }
 }
 
 @MainActor

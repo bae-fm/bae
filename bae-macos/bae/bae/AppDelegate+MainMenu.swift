@@ -3,15 +3,20 @@ import BaeKit
 
 /// The main menu's commands that act on the app rather than on the library
 /// the primary window shows. The delegate is at the end of every responder
-/// chain, so these are enabled whichever window is key.
+/// chain, so these are enabled whichever window is key. An inert host, such
+/// as the shots app or the test host, builds no application services, so the
+/// commands that read them are disabled there, and a key press such as Cmd+,
+/// reaches none of them.
 extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(checkForUpdates(_:)):
-            // An inert host has no updater.
             guard let applicationServices else { return false }
             return applicationServices.checkForUpdatesViewModel
                 .canCheckForUpdates
+        case #selector(showSettingsWindow(_:)),
+            #selector(openListedLibrary(_:)):
+            return applicationServices != nil
         case #selector(restorePlaybackOnLaunch(_:)):
             menuItem.state = restoresPlaybackOnLaunch ? .on : .off
             return true
