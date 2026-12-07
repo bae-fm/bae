@@ -62,7 +62,7 @@ struct MacPersonSection: View {
             count: section.count,
             onSeeAll: seeAllAction
         )
-        .padding(.bottom, ThemeSpace.related)
+        .padding(.bottom, ThemeSpace.group)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface)
     }
