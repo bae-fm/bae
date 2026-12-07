@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import androidx.annotation.DrawableRes
-import fm.bae.app.BaeLogger
+import fm.bae.app.BaeApp
 import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
 import kotlin.math.roundToInt
 
@@ -22,8 +22,6 @@ private const val SCALE_RECHECK_MS = 100L
 
 /** How long the view waits for the process's animator scale to agree with the setting before it gives up. */
 private const val SCALE_WAIT_MS = 2_000L
-
-private val logger = BaeLogger("bae.LoopingVectorView")
 
 /**
  * A drawing that loops as an [AnimatedVectorDrawable] ([loop]), which Android's render thread plays: the app runs
@@ -126,7 +124,7 @@ internal open class LoopingVectorView(
 
     /**
      * Starts the copies once the process's animator scale is the one the view heard of. When the two still differ
-     * after [SCALE_WAIT_MS], the view logs it as an error and starts at the process's scale, or rests when that is 0.
+     * after [SCALE_WAIT_MS], the view reports it as a bug and starts at the process's scale, or rests when that is 0.
      */
     private fun start() {
         val process = ValueAnimator.getDurationScale()
@@ -137,7 +135,13 @@ internal open class LoopingVectorView(
                 postDelayed(recheck, SCALE_RECHECK_MS)
                 return
             }
-            logger.error("the process's animator scale is $process, not the setting's $scale, after ${SCALE_WAIT_MS}ms")
+            // The loop shows the outcome where it is, resting or playing at the process's speed, so no snackbar.
+            (context.applicationContext as BaeApp).bugs.reportShownInPlace(
+                "a looping drawing's wait for the animator scale",
+                IllegalStateException(
+                    "the process's animator scale is $process, not the setting's $scale, after ${SCALE_WAIT_MS}ms",
+                ),
+            )
             if (process == 0f) return
         }
         waitingSince = null
