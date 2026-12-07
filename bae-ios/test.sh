@@ -189,9 +189,8 @@ PYTHON
     # read the screens through, only while the device asks apps for them,
     # as it does while an assistive technology runs. No XCUITest drives the
     # hosted run, so turn on the simulator's setting for it first. Apple
-    # documents no such setting: the person allowed this one, for these
-    # tests, as an exception to the rule against undocumented defaults
-    # (2026-12-07).
+    # documents no such setting; the rule against undocumented defaults
+    # (no-swizzling-or-monkeypatching) names this one as its exception.
     xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
     xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
         ApplicationAccessibilityEnabled -bool true
