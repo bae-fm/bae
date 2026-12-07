@@ -4,6 +4,8 @@
 .bae-pp-ios .bae-pp-pics-note { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-pics-note { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-viewer { position: absolute; inset: 0; z-index: 6; background: var(--image-viewer); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-group); }
+/* iOS opens the viewer from a sheet, whose scrim is at z-index 10. */
+.bae-pp-viewer.bae-pp-ios { z-index: 11; }
 .bae-pp-viewer-top { position: absolute; top: 60px; left: 20px; color: var(--on-fill); }
 .bae-pp-viewer-where { color: var(--on-fill-secondary); }
 .bae-pp-ios .bae-pp-viewer-where { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
