@@ -182,7 +182,7 @@ extension Font {
     ) -> Font {
         #if os(macOS)
             weight == .heavy && design == .default
-                ? Font(NSFont.system(size: size, weightAxis: cssWeight))
+                ? Font(NSFont.system(size: size, weightAxis: cssWeight) as CTFont)
                 : .system(size: size, weight: weight, design: design)
         #else
             .system(style, design: design, weight: weight)
