@@ -764,53 +764,6 @@ fn search_library_follows_an_artist_named_otherwise_on_another_device() {
     });
 }
 
-const WORK_NO_PEOPLE: &str = "0f6b8b9c-5d0e-4c53-a2e0-2a1e5a6a3a41";
-
-/// A track performing two works lists both in the order it performs them, a
-/// work with no artists has no composer names, and a track performing none
-/// lists none.
-#[tokio::test]
-async fn a_release_names_the_works_each_track_performs_in_order() {
-    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
-    RecordsFixture::new()
-        .artist(PERSON_ALBUM, "Album Artist A")
-        .artist(PERSON_COMPOSER, "Composer A")
-        .album(ALBUM_A, "Album Title A", None, &[PERSON_ALBUM])
-        .release(ALBUM_A, RELEASE_A)
-        .tracks(RELEASE_A, &[(TRACK_A, "Track A"), (TRACK_B, "Track B")])
-        .work(WORK_A, "Zeta Work")
-        .composer(WORK_A, PERSON_COMPOSER)
-        .work(WORK_NO_PEOPLE, "Alpha Work")
-        .performs(TRACK_A, WORK_A)
-        .performs(TRACK_A, WORK_NO_PEOPLE)
-        .write(&test_records(&db))
-        .await;
-
-    let list = crate::LibraryViews::new(db.clone())
-        .find_album_track_list(&crate::album_detail::AlbumDetailRequest::album(ALBUM_A.to_string()))
-        .await
-        .unwrap()
-        .unwrap();
-    let tracks: Vec<_> = list.track_groups.iter().flat_map(|group| &group.tracks).collect();
-
-    assert_eq!(
-        tracks[0].works,
-        [
-            crate::album_detail::TrackWork {
-                work_id: WORK_A.to_string(),
-                title: "Zeta Work".to_string(),
-                composer_names: Some("Composer A".to_string()),
-            },
-            crate::album_detail::TrackWork {
-                work_id: WORK_NO_PEOPLE.to_string(),
-                title: "Alpha Work".to_string(),
-                composer_names: None,
-            },
-        ]
-    );
-    assert!(tracks[1].works.is_empty());
-}
-
 /// A release's detail reports no catalog records until the test writes one,
 /// and reports the record after.
 #[tokio::test]
@@ -842,8 +795,7 @@ async fn a_release_says_whether_a_catalog_describes_it() {
         .unwrap();
     let after = views.find_release_detail(RELEASE_A).await.unwrap().unwrap();
 
-    assert!(!before.has_records);
-    assert!(after.has_records);
+    assert_eq!(before.records.len(), 0);
     assert_eq!(after.records.len(), 1);
 }
 

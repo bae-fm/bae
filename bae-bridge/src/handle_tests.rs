@@ -17,7 +17,6 @@ fn track_detail(
         display_artist: None,
         position_text: "1".to_string(),
         position,
-        works: Vec::new(),
         rating: bae_views::album_detail::TrackRating::Hidden,
     }
 }
@@ -56,12 +55,11 @@ fn track_group_carries_its_side_and_time() {
 fn track_precomputes_duration_clock() {
     use bae_types::mediums::TrackPosition;
 
-    // A track's length renders a clock while the raw number is retained.
+    // A track's length renders as a clock.
     let present = crate::types::BridgeTrack::from_core(track_detail(
         TrackPosition::Flat { number: 1 },
         187_000,
     ));
-    assert_eq!(present.duration_ms, 187_000);
     let clock = present.duration_clock;
     assert_eq!((clock.minutes, clock.seconds), (3, 7));
 }

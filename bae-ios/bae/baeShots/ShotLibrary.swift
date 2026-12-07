@@ -58,6 +58,8 @@ final class ShotLibrary {
     var library = Library()
     /// The reads of the Details page and of a track's Credits.
     var albumDetailsReads = AlbumDetailsReads()
+    /// The read of a release's storage.
+    var storageReads = StorageReads()
     /// The reads, writes and sources of a person's editor and merge.
     var personEditorReads = PersonEditorReads()
     var personWrites = PersonWrites()
@@ -217,6 +219,7 @@ final class ShotLibrary {
                 .environment(Cast.stub())
                 .environment(library)
                 .environment(albumDetailsReads)
+                .environment(storageReads)
                 .environment(personEditorReads)
                 .environment(personWrites)
                 .environment(personSources)

@@ -58,12 +58,6 @@ impl ReleaseRecords {
     pub(crate) fn records_json(&self) -> &str {
         &self.records
     }
-
-    /// What the records identify the release as; `None` when no catalog
-    /// describes it.
-    pub(crate) fn records_kind(&self) -> Option<&str> {
-        self.records_kind.as_deref()
-    }
 }
 
 coven::fragment!(

@@ -6,7 +6,7 @@ use super::*;
 use crate::live_reads;
 use bae_library::LiveDetail;
 use bae_views::album_detail::{
-    AlbumDetailRequest, AlbumHead, AlbumReleaseChoices, AlbumTrackList, ReleaseDetail,
+    AlbumDetailRequest, AlbumHead, AlbumRelease, AlbumReleaseChoices, AlbumTrackList,
     ReleaseDetails, TrackCredits, WorkDetail,
 };
 
@@ -27,7 +27,7 @@ impl AppServices {
 
     /// The release the album page shows as it changes; see
     /// [`live_reads::subscribe_album_release`].
-    pub fn subscribe_album_release(&self) -> LiveDetail<ReleaseDetail, AlbumDetailRequest> {
+    pub fn subscribe_album_release(&self) -> LiveDetail<AlbumRelease, AlbumDetailRequest> {
         live_reads::subscribe_album_release(&self.inner.manager, &self.inner.views)
     }
 
@@ -39,7 +39,6 @@ impl AppServices {
 
     /// A release's storage band as it changes; see
     /// [`live_reads::subscribe_release_storage_band`].
-    #[cfg(desktop)]
     pub fn subscribe_release_storage_band(
         &self,
     ) -> LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {

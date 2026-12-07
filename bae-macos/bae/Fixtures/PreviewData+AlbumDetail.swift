@@ -47,30 +47,25 @@ extension PreviewData {
                 title: title,
                 position: position,
                 durationMs: durationMs,
-                artist: displayArtist ?? "Artist Name",
                 displayArtist: displayArtist
             )
         )
     }
 
-    /// One `BridgeTrack`, by `artist` on its line.
+    /// One `BridgeTrack`.
     static func previewBridgeTrack(
         id: String,
         title: String,
         position: String,
         durationMs: UInt64,
-        artist: String,
         displayArtist: String? = nil
     ) -> BridgeTrack {
         BridgeTrack(
             id: id,
             title: title,
-            durationMs: durationMs,
             durationClock: BridgeDurationClock.length(ms: durationMs),
-            artistLine: .named(artist),
             displayArtist: displayArtist.map(BridgeCreditLine.named),
             positionText: position,
-            works: [],
             rating: .stars(mine: nil)
         )
     }
@@ -116,16 +111,12 @@ extension PreviewData {
         )
     }
 
-    /// Reads whose Storage sheet answers with each shot release's storage and
+    /// Reads whose Storage sheet answers with a resting release's storage and
     /// the shot release's files.
     static func albumDetailStorageReads() -> StorageReads {
         StorageReads(
             releaseStorageBand: {
-                .fixed(answers: UnansweredCount()) { id in
-                    albumDetails.values.lazy.flatMap(\.releases)
-                        .first { $0.id == id }
-                        .map(BridgeReleaseStorageBand.init(of:))
-                }
+                .fixed(answers: UnansweredCount()) { _ in .resting }
             },
             releaseFiles: {
                 .fixed(previewReleaseFiles, answers: UnansweredCount())
@@ -226,18 +217,15 @@ extension View {
 }
 
 extension BridgeReleaseStorageBand {
-    /// The storage band's read of the fixture release `release`.
-    init(of release: BridgeRelease) {
-        self.init(
-            storageState: release.storageState,
-            storageActions: release.storageActions,
-            upload: release.upload,
-            transitioning: release.transitioning,
-            unplayableLine: bridgeReleasePlayabilityLine(
-                playability: release.playability
-            ),
-            downloadStatus: release.downloadStatus,
-            moveToThisDevice: release.moveToThisDevice
-        )
-    }
+    /// The storage of a release on this Mac with nothing under way.
+    static let resting = BridgeReleaseStorageBand(
+        storageState: .onOneDevice,
+        storageActions: [],
+        upload: nil,
+        transitioning: false,
+        unplayableLine: nil,
+        showsTransferLines: false,
+        downloadStatus: nil,
+        moveToThisDevice: nil
+    )
 }

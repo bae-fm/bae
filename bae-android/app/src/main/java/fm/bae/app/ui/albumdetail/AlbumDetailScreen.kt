@@ -3,7 +3,6 @@ package fm.bae.app.ui.albumdetail
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -11,7 +10,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,13 +21,10 @@ import fm.bae.app.OpenLibrary
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
 import fm.bae.app.displayError
-import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.rememberPositionColumnWidth
-import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.AndroidDetailScreen
 import fm.bae.app.ui.library.TrackActions
 import fm.bae.app.ui.library.rememberTrackActions
@@ -41,8 +36,8 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeStars
 
 internal data class AlbumPlaybackState(
@@ -72,8 +67,9 @@ private class KeptPage {
 }
 
 /**
- * Album detail: the head, with a menu of the releases when the album has several, the selected release's tracks
- * grouped by side, and under the last track the release's details, whose names and works [detailsOpens] opens.
+ * Album detail: the head, with a menu of the releases when the album has several, the selected release's transfer
+ * lines and tracks grouped by side, and under the last track the release's details, whose names and works
+ * [detailsOpens] opens.
  */
 @Composable
 internal fun AlbumDetailScreen(
@@ -117,8 +113,7 @@ internal fun AlbumDetailScreen(
         requestedTrackId = null
     }
     val loaded = detail?.let { loadedAlbum(session, it, heart, track, selectRelease) }
-    val details = releaseDetails(session, detail?.shownRelease?.id)
-    val retryDetails = session.libraryQueries.releaseDetails::retry
+    val reads = releaseReads(session, detail?.shownRelease?.id)
     AndroidDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
@@ -129,6 +124,7 @@ internal fun AlbumDetailScreen(
                     session = session,
                     detail = loaded.detail,
                     callbacks = loaded.callbacks,
+                    storage = reads.storage.state.value.answer,
                     deletion = deletion,
                     unpin = unpin,
                     shownRating = { loaded.shownRating.value },
@@ -143,7 +139,7 @@ internal fun AlbumDetailScreen(
             AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
         val placeholder = albumDetailPlaceholder(query, loadError)
-        AlbumPageBody(session, loaded, DetailsRead(details, retryDetails), detailsOpens, placeholder)
+        AlbumPageBody(session, loaded, reads, detailsOpens, placeholder)
     }
 }
 
@@ -166,7 +162,7 @@ private fun loadedAlbum(
 private fun ColumnScope.AlbumPageBody(
     session: OpenLibrary,
     loaded: LoadedAlbum?,
-    details: DetailsRead,
+    reads: ReleaseReads,
     detailsOpens: DetailsOpens,
     placeholder: AlbumDetailPlaceholder,
 ) {
@@ -174,7 +170,7 @@ private fun ColumnScope.AlbumPageBody(
         if (loaded == null) {
             AlbumDetailPlaceholderBox(placeholder = placeholder, onRetry = session.libraryQueries::retryAlbumPage)
         } else {
-            AlbumLoaded(session, loaded, details, detailsOpens)
+            AlbumLoaded(session, loaded, reads, detailsOpens)
         }
     }
 }
@@ -190,7 +186,7 @@ private class LoadedAlbum(
 private fun AlbumLoaded(
     session: OpenLibrary,
     loaded: LoadedAlbum,
-    details: DetailsRead,
+    reads: ReleaseReads,
     detailsOpens: DetailsOpens,
 ) {
     val nowPlaying by session.playback.nowPlaying.collectAsState()
@@ -200,46 +196,15 @@ private fun AlbumLoaded(
         cover = loaded.detail.shownRelease.cover,
         playback = AlbumPlaybackState(nowPlaying?.trackId, isPlaying),
         callbacks = loaded.callbacks,
-        releaseDownloadControl = { rel -> ReleaseTransferLines(session = session, release = rel) },
+        storage = reads.storage,
+        releaseDownloadControl = { storage ->
+            ReleaseTransferLines(session = session, releaseId = loaded.detail.shownRelease.id, storage = storage)
+        },
         gallery = { releaseId -> rememberReleaseGalleryModel(session, releaseId).access },
         shownRating = { loaded.shownRating.value },
-        details = details,
+        details = reads.details,
         detailsOpens = detailsOpens,
     )
-}
-
-/** The live read of the shown release's details, and what retries it after it fails. */
-internal class DetailsRead(
-    val state: State<LiveQueryState<BridgeReleaseDetails?>>,
-    val retry: () -> Unit,
-)
-
-/**
- * The read of the details of the release [releaseId], live while the page shows it: it waits until it answers for
- * that release, and a release it finds no details for answers null.
- */
-@Composable
-private fun releaseDetails(
-    session: OpenLibrary,
-    releaseId: String?,
-): State<LiveQueryState<BridgeReleaseDetails?>> {
-    val store = session.libraryQueries.releaseDetails
-    val query = store.state.collectAsState()
-    if (releaseId != null) {
-        LaunchedEffect(releaseId, session) { store.activate(releaseId) }
-        DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
-    }
-    // Read where the details draw, so a new answer redraws that block and not the page.
-    return remember(query, releaseId) {
-        derivedStateOf {
-            val state = query.value
-            if (state is LiveQueryState.Answered && state.value != null && state.value.releaseId != releaseId) {
-                LiveQueryState.Waiting
-            } else {
-                state
-            }
-        }
-    }
 }
 
 /**
@@ -357,7 +322,8 @@ internal fun AlbumDetailPage(
     cover: BridgeImageRef?,
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
-    releaseDownloadControl: @Composable (BridgeRelease) -> Unit,
+    storage: StorageRead,
+    releaseDownloadControl: @Composable (BridgeReleaseStorageBand) -> Unit,
     gallery: @Composable (releaseId: String) -> GalleryAccess,
     shownRating: () -> BridgeAlbumRating,
     details: DetailsRead,
@@ -393,6 +359,7 @@ internal fun AlbumDetailPage(
             detail = detail,
             cover = cover,
             callbacks = callbacks,
+            storage = storage,
             releaseDownloadControl = releaseDownloadControl,
             shownRating = shownRating,
             onShowGallery = { showGallery = true },
@@ -424,13 +391,7 @@ private fun ReleaseDetailsBlock(
         }
 
         is LiveQueryState.Failed -> {
-            LocalContext.current.displayError(state.error)?.let { error ->
-                AndroidNotice(
-                    error = error,
-                    modifier = Modifier.padding(ThemeSpace.edge),
-                    action = error.retryAction(onClick = details.retry),
-                )
-            }
+            ReadFailure(state.error, details.retry)
         }
 
         LiveQueryState.Waiting -> {}

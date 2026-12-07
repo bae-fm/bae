@@ -1,5 +1,4 @@
-//! A release's tracks as its detail groups them, with how long they play and
-//! whether any performs a work.
+//! A release's tracks as its detail groups them, with how long they play.
 
 // No ratings: the `given` relation of a read that shows none, which gives
 // each track the rating a row of *None* shows.
@@ -14,8 +13,8 @@ coven::fragment!(
 // The release's tracks in playing order, grouped by side or disc (a run of
 // tracks on one side is one group), as a JSON array of groups: each group
 // with its tracks' lengths added up, whether the release has more than one
-// group, where its second column starts, and its tracks with their credits,
-// works and the rating `given` gives each.
+// group, where its second column starts, and its tracks with their credits
+// and the rating `given` gives each.
 coven::fragment!(
     TrackGroups on releases
     with given(track_id TEXT, shown TEXT) { track_groups: String },
@@ -35,13 +34,6 @@ coven::fragment!(
                COALESCE(@crate::records::credit_fragments::TrackOwnCredits(parent: track), '[]')
                    AS own_credits,
                @crate::records::credit_fragments::TrackCredits(parent: track) AS shown_credits,
-               (SELECT json_group_array(json_object(
-                           'work_id', work.id, 'title', work.title, 'composer_names',
-                           @crate::records::credit_fragments::WorkComposerNames(parent: work))
-                           ORDER BY performed.position, performed.id)
-                FROM track_works AS performed
-                JOIN works AS work ON work.id = performed.work_id
-                WHERE performed.track_id = track.id) AS works,
                (SELECT seen.shown FROM given AS seen WHERE seen.track_id = track.id)
                    AS rating
         FROM tracks AS track
@@ -64,7 +56,7 @@ coven::fragment!(
                json_group_array(json_object(
                    'id', id, 'title', title, 'duration_ms', duration_ms, 'number', number,
                    'own_credits', json(own_credits), 'shown_credits', json(shown_credits),
-                   'works', json(works), 'rating', json(rating)) ORDER BY position) AS tracks
+                   'rating', json(rating)) ORDER BY position) AS tracks
         FROM island
         GROUP BY side_kind, side_ordinal, island)
     SELECT json_group_array(json_object(

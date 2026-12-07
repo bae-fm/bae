@@ -11,13 +11,6 @@ pub struct DbReleaseDetail {
     /// Every catalog's description of this release, in the order surfaces list
     /// catalogs. Empty when no catalog describes it.
     pub records: Vec<bae_catalogs::records::ReleaseRecord>,
-    /// Whether any catalog describes this release.
-    pub has_records: bool,
-    /// The device that alone holds the release's audio file with the lowest
-    /// file id among the files another device alone holds. The field is
-    /// `None` when no other device alone holds any of the release's audio
-    /// files. The release cannot play here while the field is `Some`.
-    pub elsewhere: Option<OtherDevice>,
     /// Whether this device keeps every file of the release pinned, as the
     /// release's storage row counts its pinned files.
     pub pinned: bool,
@@ -229,7 +222,7 @@ pub struct DbTrackGroup {
     pub second_column_start: Option<u32>,
 }
 
-/// A track with its credits, works and the rating its row shows.
+/// A track with its credits and the rating its row shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbTrackWithPeople {
     pub id: String,
@@ -242,20 +235,8 @@ pub struct DbTrackWithPeople {
     pub artists: Vec<crate::credits::LibraryCredit>,
     /// The credits the track shows: its own, else its album's.
     pub shown_people: Vec<crate::credits::LibraryCredit>,
-    /// The works the track performs, in the order it performs them.
-    pub works: Vec<DbPerformedWork>,
     /// The rating the track's row shows.
     pub rating: crate::records::track_display::TrackRating,
-}
-
-/// A work a track performs, as a release's detail names it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DbPerformedWork {
-    pub work_id: String,
-    pub title: String,
-    /// The work's artists printed in credit order, the way a work's summary
-    /// prints them; `None` when it has none.
-    pub composer_names: Option<String>,
 }
 
 /// Where a track sits on its release. Playback reads it to decide whether to
@@ -283,11 +264,7 @@ pub struct DbReleaseFiles {
     /// The files no track plays from: a file a track's segment reads, and a
     /// CUE sheet that carves a track, are played.
     pub others: Vec<DbFile>,
-    /// Whether any file is one no track plays from.
-    pub has_others: bool,
     pub count: i64,
-    /// How many files are images bae can show: the files `images` lists.
-    pub image_count: u32,
     pub total_size: u64,
     /// What the release's audio is, summarized over the audio files its
     /// tracklist plays (`AudioSummary`); `None` when it has none.

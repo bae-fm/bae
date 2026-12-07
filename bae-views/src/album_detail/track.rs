@@ -25,21 +25,9 @@ pub struct TrackDetail {
     pub position_text: String,
     /// Structured position retained for side/disc grouping.
     pub position: TrackPosition,
-    /// The works the track performs, in the order it performs them.
-    pub works: Vec<TrackWork>,
     /// The rating the track's row shows: this person's rating of it under the
     /// library's rating system for tracks.
     pub rating: TrackRating,
-}
-
-/// A work a track performs.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TrackWork {
-    pub work_id: String,
-    pub title: String,
-    /// The work's composers printed in credit order, as a work's summary
-    /// prints them; `None` when the work has none.
-    pub composer_names: Option<String>,
 }
 
 /// The tracks of one side. A single-side release has one `Flat` group.
@@ -109,15 +97,6 @@ impl TrackDetail {
             artist_line,
             position_text: raw.position.text(),
             position: raw.position,
-            works: raw
-                .works
-                .into_iter()
-                .map(|work| TrackWork {
-                    work_id: work.work_id,
-                    title: work.title,
-                    composer_names: work.composer_names,
-                })
-                .collect(),
             rating: raw.rating,
             id: raw.id,
             title: raw.title,

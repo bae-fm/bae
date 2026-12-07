@@ -61,7 +61,6 @@ extension ShotScene {
         )
         release.id = id
         release.name = .named(name: name)
-        release.facts = facts
         release.mediaTerms = bridgeMediaTerms(media: facts.media)
         release.pressingDetails = bridgePressingDetails(facts: facts)
         release.editionTerms = bridgeEditionTerms(
@@ -74,7 +73,6 @@ extension ShotScene {
             ],
             area: facts.area
         )
-        release.sourceAudio = PreviewData.boardSourceAudio
         release.totalDuration = .minutesOnly(minutes: 52)
         release.cover = covered ? cover("Low Tide Hours") : nil
         release.playability = playability

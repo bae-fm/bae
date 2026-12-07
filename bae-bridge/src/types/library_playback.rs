@@ -1,6 +1,6 @@
 use super::{
     BridgeCoverChoice, BridgeCoverLabel, BridgeCreditLine, BridgeGalleryLabel, BridgeLookupCatalog,
-    BridgeMediaCount, BridgePressingFacts, BridgeReleaseName, BridgeReleasePlayability,
+    BridgeMediaCount, BridgeReleaseName, BridgeReleasePlayability,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -428,19 +428,28 @@ pub struct BridgeReleaseUpload {
     pub missing: Option<String>,
 }
 
-/// What a release's storage band shows in its Storage sheet. Each field but
-/// `unplayable_line` is the one `BridgeRelease` names the same. Mirrors
-/// `ReleaseStorageBand`.
-#[cfg(desktop)]
+/// A release's storage, which the Mac's Storage sheet shows as its band and
+/// a phone's album page as its transfer lines and its menu's Pin or Unpin.
+/// Mirrors `ReleaseStorageBand`.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseStorageBand {
+    /// Where its files are, and whether this device keeps them offline.
     pub storage_state: BridgeReleaseStorageState,
+    /// Storage transitions available right now, gated by the core on whether the
+    /// library syncs, and empty while the release is `transitioning`.
     pub storage_actions: Vec<BridgeReleaseStorageAction>,
+    /// What of the release waits in this device's upload queue; `None` when
+    /// nothing does.
     pub upload: Option<BridgeReleaseUpload>,
+    /// Whether an upload or a transfer is under way, which offers only
+    /// cancelling.
     pub transitioning: bool,
     /// The line saying why this device can't play the release; `None` when it
     /// can.
     pub unplayable_line: Option<crate::types::BridgeMessage>,
+    /// Whether a phone's album page shows a transfer line: the release's
+    /// files upload from this device, or its pin waits, runs or has failed.
+    pub shows_transfer_lines: bool,
     pub download_status: Option<crate::types::BridgeReleaseDownloadStatus>,
     pub move_to_this_device: Option<crate::types::BridgeMoveToThisDeviceStatus>,
 }
@@ -459,74 +468,26 @@ pub struct BridgeRelease {
     /// the release with no call into the bridge, as Android's preview
     /// renderer has to.
     pub edition_terms: Vec<crate::types::BridgeFactTerm>,
-    /// What the pressing is: where it was released, its media, status,
-    /// packaging and Discogs details.
-    pub facts: BridgePressingFacts,
-    /// The facts' media alone, worded, as the release's summary carries
-    /// them.
+    /// The release's media, worded.
     pub media_terms: Vec<crate::types::BridgeFactTerm>,
-    /// The facts' details line, as [`crate::types::bridge_pressing_details`]
-    /// words it.
+    /// The pressing's details line, as
+    /// [`crate::types::bridge_pressing_details`] words it.
     pub pressing_details: Vec<crate::types::BridgeFactTerm>,
-    /// Where its files are, and whether this device keeps them offline.
-    pub storage_state: BridgeReleaseStorageState,
-    /// Storage transitions available right now, gated by the core on whether the library
-    /// syncs, and empty while the release is `transitioning`.
-    pub storage_actions: Vec<BridgeReleaseStorageAction>,
-    /// What of the release waits in this device's upload queue; `None` when
-    /// nothing does.
-    pub upload: Option<BridgeReleaseUpload>,
-    /// Whether an upload or a transfer is under way, which offers only
-    /// cancelling.
-    pub transitioning: bool,
-    pub source_audio: Option<BridgeSourceAudioSummary>,
-    /// The files no track plays from, in the release's file order: a cue sheet,
-    /// a rip log, an image bae cannot show.
-    pub other_files: Vec<BridgeFile>,
-    /// Whether any file is one no track plays from.
-    pub has_other_files: bool,
-    /// The images bae can show, which the gallery shows and no Files list holds.
-    pub image_files: Vec<BridgeFile>,
-    /// Cover slot first (if the release has one), then every image file the
-    /// release has. Each item's bytes are read through
-    /// `fetch_release_image`, which takes the item's `source` and
-    /// dispatches the read. Consumers render this as-is.
-    pub gallery_items: Vec<BridgeGalleryItem>,
-    /// How many items `gallery_items` holds. The album page opens the gallery
-    /// and words its page counter from this count.
+    /// How many images the release's gallery shows. The album page opens the
+    /// gallery only when it shows one.
     pub gallery_item_count: u32,
     /// Whether this device can play the release now, and why not.
     pub playability: BridgeReleasePlayability,
     /// Whether the release's page offers Play, Shuffle, Play next and Add to
     /// queue: exactly when this device can play it.
     pub offers_playback: bool,
-    /// Whether the release's page shows a transfer row: its files upload from
-    /// this device, even when it can't play them, or its pin waits, runs or
-    /// has failed.
-    pub shows_transfer_lines: bool,
-    /// Where the release stands in being moved to this device, which core decides from
-    /// its entry in the download queue; `None` when it is not being made
-    /// local.
-    pub move_to_this_device: Option<crate::types::BridgeMoveToThisDeviceStatus>,
-    /// The download control's state for the release, which core decides from
-    /// its entry in the download queue; `None` when there is no control to
-    /// show.
-    pub download_status: Option<crate::types::BridgeReleaseDownloadStatus>,
-    /// Every catalog's description of this release, in the order surfaces list
-    /// catalogs. Empty when no catalog describes it.
-    pub records: Vec<BridgeReleaseRecord>,
-    /// Whether any catalog describes this release.
-    pub has_records: bool,
     /// Total playing time across all tracks, as the words it reads in, or `None`
     /// when no track reports a length. The raw sum does not cross: with the
     /// milliseconds in hand a UI could name the total its own way, which is how
     /// the three platforms came to disagree about it.
     pub total_duration: Option<BridgeDurationUnits>,
-    pub file_count: i64,
-    pub total_size: u64,
     /// Reference to this release's own cover (image id + version), or `None` when
-    /// it has no cover. Mirrors `BridgeReleaseSummary.cover` so a summary rebuilt
-    /// from this fat payload keeps its per-release art.
+    /// it has no cover.
     pub cover: Option<BridgeImageRef>,
 }
 
@@ -588,18 +549,10 @@ pub struct BridgeTrackGroup {
 pub struct BridgeTrack {
     pub id: String,
     pub title: String,
-    /// Raw track length in milliseconds. Retained alongside `duration_clock`
-    /// because a consumer needs the number itself — the media session's
-    /// metadata states it for a queued track.
-    pub duration_ms: u64,
     /// The track length as a clock label's fields ("3:07"). Core-rendered at
     /// conversion so a track row reads a field instead of an FFI call; the UI
     /// formats the fields for its locale.
     pub duration_clock: BridgeDurationClock,
-    /// Effective credit line for display, as for `BridgeAlbum` (the track's own
-    /// artists when it has per-track artist rows, otherwise the album
-    /// artists). Always populated.
-    pub artist_line: BridgeCreditLine,
     /// The artist to show on the track row, or `None` for none. Core sets it
     /// only for a compilation, where the album header names no single artist;
     /// on a single-artist album the row would only repeat the header. The UI
@@ -608,19 +561,8 @@ pub struct BridgeTrack {
     /// Core-rendered position string: "A1"/"3"/"5", or the stable prefix
     /// when the source has no track number.
     pub position_text: String,
-    /// The works the track performs, in the order it performs them.
-    pub works: Vec<BridgeTrackWork>,
     /// How the track's row shows this person's rating of it.
     pub rating: crate::types::BridgeTrackRating,
-}
-
-/// A work a track performs.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeTrackWork {
-    pub work_id: String,
-    pub title: String,
-    /// The work's composers in credit order; `None` when it has none.
-    pub composer_names: Option<String>,
 }
 
 /// Mirror of bae-library's `DurationClock` — the fields a clock label shows, for

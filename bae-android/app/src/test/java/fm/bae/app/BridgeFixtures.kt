@@ -24,7 +24,6 @@ import uniffi.bae_bridge.BridgeDiscogsTokenStatus
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadProgress
 import uniffi.bae_bridge.BridgeDurationClock
-import uniffi.bae_bridge.BridgeGalleryItem
 import uniffi.bae_bridge.BridgeImportDestination
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
@@ -42,13 +41,13 @@ import uniffi.bae_bridge.BridgePlaylistEntryRow
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgePlaylistSummary
-import uniffi.bae_bridge.BridgePressingFacts
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeRecordedStorage
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRendererKind
 import uniffi.bae_bridge.BridgeRevealedTrack
@@ -57,7 +56,6 @@ import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeSearchSectionCounts
 import uniffi.bae_bridge.BridgeSharing
 import uniffi.bae_bridge.BridgeSidePauseCountdown
-import uniffi.bae_bridge.BridgeSourceAudioSummary
 import uniffi.bae_bridge.BridgeSourceAvailability
 import uniffi.bae_bridge.BridgeStorageKind
 import uniffi.bae_bridge.BridgeStorageLocation
@@ -94,45 +92,33 @@ object BridgeFixtures {
     fun release(
         id: String,
         albumId: String,
-        sourceAudio: BridgeSourceAudioSummary? = null,
-        galleryItems: List<BridgeGalleryItem> = emptyList(),
+        galleryItemCount: UInt = 0u,
     ): BridgeRelease =
         BridgeRelease(
             id = id,
             albumId = albumId,
             name = BridgeReleaseName.Numbered(1),
             editionTerms = emptyList(),
-            facts =
-                BridgePressingFacts(
-                    area = null,
-                    media = emptyList(),
-                    status = null,
-                    packaging = null,
-                    discogsDetails = emptyList(),
-                ),
             mediaTerms = emptyList(),
             pressingDetails = emptyList(),
+            galleryItemCount = galleryItemCount,
+            playability = BridgeReleasePlayability.Playable,
+            offersPlayback = true,
+            totalDuration = null,
+            cover = null,
+        )
+
+    /** A release on this phone with nothing under way. */
+    fun releaseStorage(showsTransferLines: Boolean = false): BridgeReleaseStorageBand =
+        BridgeReleaseStorageBand(
             storageState = BridgeReleaseStorageState.OnOneDevice,
             storageActions = emptyList(),
             upload = null,
             transitioning = false,
-            sourceAudio = sourceAudio,
-            otherFiles = emptyList(),
-            hasOtherFiles = false,
-            imageFiles = emptyList(),
-            galleryItems = galleryItems,
-            galleryItemCount = galleryItems.size.toUInt(),
-            playability = BridgeReleasePlayability.Playable,
-            offersPlayback = true,
-            showsTransferLines = false,
-            moveToThisDevice = null,
+            unplayableLine = null,
+            showsTransferLines = showsTransferLines,
             downloadStatus = null,
-            records = emptyList(),
-            hasRecords = false,
-            totalDuration = null,
-            fileCount = 0,
-            totalSize = 0UL,
-            cover = null,
+            moveToThisDevice = null,
         )
 
     internal fun albumDetail(

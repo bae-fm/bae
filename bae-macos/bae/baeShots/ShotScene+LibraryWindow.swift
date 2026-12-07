@@ -352,6 +352,7 @@ extension ShotScene {
         readDelay: Duration? = nil,
         detail: PreviewAlbum = boardAlbumDetail(),
         otherDetails: [PreviewAlbum] = [],
+        releaseStorage: BridgeReleaseStorageBand = .resting,
         releaseFiles: [BridgeFile] = PreviewData.previewReleaseFiles,
         playlists: [BridgePlaylistSummary] = [],
         playlistHeads: [String: BridgePlaylistHead] = [:],
@@ -407,25 +408,22 @@ extension ShotScene {
         }
         return LibraryBacking(
             library: library,
-            storageReads: boardStorageReads(detail.releases, releaseFiles),
+            storageReads: boardStorageReads(releaseStorage, releaseFiles),
             personEditorReads: personEditorReads,
             personSources: personSources,
             session: session
         )
     }
 
-    /// Storage sheet reads that answer with each of `releases`' storage, and
-    /// with `files` for every release.
+    /// Storage sheet reads that answer every release with `storage` and
+    /// `files`.
     nonisolated private static func boardStorageReads(
-        _ releases: [BridgeRelease],
+        _ storage: BridgeReleaseStorageBand,
         _ files: [BridgeFile]
     ) -> StorageReads {
         StorageReads(
             releaseStorageBand: {
-                .fixed(answers: UnansweredCount()) { id in
-                    releases.first { $0.id == id }
-                        .map(BridgeReleaseStorageBand.init(of:))
-                }
+                .fixed(answers: UnansweredCount()) { _ in storage }
             },
             releaseFiles: {
                 .fixed(files, answers: UnansweredCount())

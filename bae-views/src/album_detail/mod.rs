@@ -29,7 +29,7 @@
 //! them (covers, pin state, whether the library syncs) and hand that in, so the derivation
 //! lives with the type it produces.
 
-use bae_records::source_audio::{SourceAudioFile, SourceAudioSummary};
+use bae_records::source_audio::SourceAudioFile;
 use bae_records::{cover_ref, GallerySource, ImageRef};
 use bae_types::release_storage::ReleaseStorageAction;
 
@@ -55,7 +55,7 @@ pub use playability::ReleasePlayability;
 pub use release::*;
 pub use search::*;
 pub use storage::*;
-pub use track::{revealed_track, RevealedTrack, TrackDetail, TrackGroup, TrackRating, TrackWork};
+pub use track::{revealed_track, RevealedTrack, TrackDetail, TrackGroup, TrackRating};
 
 /// What a release is called where a list of an album's releases names it.
 /// Each surface words it in the reader's language.

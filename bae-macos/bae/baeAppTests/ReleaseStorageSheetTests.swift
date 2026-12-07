@@ -19,14 +19,10 @@ struct ReleaseStorageSheetTests {
     @Test("The Storage sheet shows its band as its read gives it now")
     func theSheetFollowsItsBandsRead() async throws {
         let album = try #require(PreviewData.albumDetails["a-01"])
-        var resting = try #require(
-            album.releases.first { $0.id == album.album.primaryReleaseId }
-        )
-        resting.storageState = .onOneDevice
+        let releaseId = album.album.primaryReleaseId
+        var resting = BridgeReleaseStorageBand.resting
         resting.storageActions = [.upload]
-        resting.upload = nil
-        resting.transitioning = false
-        var uploading = BridgeReleaseStorageBand(of: resting)
+        var uploading = resting
         uploading.storageActions = []
         uploading.transitioning = true
         uploading.upload = BridgeReleaseUpload(
@@ -41,7 +37,7 @@ struct ReleaseStorageSheetTests {
         let (reads, deliver) = AsyncStream.makeStream(
             of: BridgeReleaseStorageBand.self
         )
-        let delivered = Delivered(releaseId: resting.id, reads)
+        let delivered = Delivered(releaseId: releaseId, reads)
         let storageReads = StorageReads(
             releaseStorageBand: {
                 DetailQuery(
@@ -54,7 +50,7 @@ struct ReleaseStorageSheetTests {
         let size = NSSize(width: 640, height: 600)
         try await HostedInApp.hosting(
             ReleaseStorageSheet(
-                release: ReleaseDetail(bridge: resting),
+                releaseId: releaseId,
                 albumTitle: "Low Tide Hours",
                 asksBeforeUnpinning: true,
                 onAction: { _ in },
@@ -68,6 +64,7 @@ struct ReleaseStorageSheetTests {
             .frame(width: size.width, height: size.height),
             size: size
         ) { _, host in
+            deliver.yield(resting)
             try await SnapshotTestSupport.settle(host)
             #expect(uploadFills(in: host) == 0)
             deliver.yield(uploading)

@@ -57,7 +57,7 @@ async fn cancelling_uploads_with_a_missing_original_keeps_every_release_here() {
     }
     assert_eq!(
         views(manager.library.manager())
-            .find_release_detail(&second.id)
+            .find_release_storage_band(&second.id)
             .await
             .unwrap()
             .unwrap()

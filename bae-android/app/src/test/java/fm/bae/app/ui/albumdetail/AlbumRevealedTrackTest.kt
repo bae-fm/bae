@@ -10,6 +10,7 @@ import fm.bae.app.shots.Covers
 import fm.bae.app.shots.detailsRead
 import fm.bae.app.shots.noAlbumCallbacks
 import fm.bae.app.shots.noDetailsOpens
+import fm.bae.app.shots.storageRead
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
 import org.junit.Rule
@@ -45,6 +46,7 @@ class AlbumRevealedTrackTest {
                         cover = null,
                         playback = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
                         callbacks = noAlbumCallbacks,
+                        storage = storageRead(BridgeFixtures.releaseStorage()),
                         releaseDownloadControl = {},
                         gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },

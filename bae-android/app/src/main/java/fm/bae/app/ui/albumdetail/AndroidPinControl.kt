@@ -30,7 +30,6 @@ import fm.bae.app.ui.downloads.DownloadProgress
 import fm.bae.app.ui.downloads.PinQueuedText
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
-import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDownloadStatus
 
 /**
@@ -40,18 +39,18 @@ import uniffi.bae_bridge.BridgeReleaseDownloadStatus
 @Composable
 internal fun AndroidDownloadControlContainer(
     session: OpenLibrary,
-    release: BridgeRelease,
+    releaseId: String,
+    status: BridgeReleaseDownloadStatus?,
 ) {
-    // Core reads the release's place in the download queue into the release itself.
-    val status = release.downloadStatus ?: return
+    if (status == null) return
     AndroidPinControl(
         status = status,
         // Progress arrives through the download snapshot.
-        progress = session.downloadStore.latestProgress(release.id),
+        progress = session.downloadStore.latestProgress(releaseId),
         onCancel = {
-            session.messages.perform("cancel download") { session.appHandle.cancelDownload(release.id) }
+            session.messages.perform("cancel download") { session.appHandle.cancelDownload(releaseId) }
         },
-        onRetry = { session.messages.perform("retry download") { session.appHandle.retryDownload(release.id) } },
+        onRetry = { session.messages.perform("retry download") { session.appHandle.retryDownload(releaseId) } },
     )
 }
 

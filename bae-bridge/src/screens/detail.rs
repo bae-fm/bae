@@ -108,7 +108,7 @@ impl DetailValue for crate::types::BridgeAlbumTrackList {
 }
 
 impl DetailValue for crate::types::BridgeRelease {
-    type Core = bae_views::album_detail::ReleaseDetail;
+    type Core = bae_views::album_detail::AlbumRelease;
 }
 
 impl DetailValue for crate::types::BridgeReleaseDetails {
@@ -189,7 +189,6 @@ impl DetailValue for crate::types::BridgeInvalidCandidateFiles {
     type Core = Vec<bae_import::MappingFile>;
 }
 
-#[cfg(desktop)]
 impl DetailValue for crate::types::BridgeReleaseStorageBand {
     type Core = bae_views::release_storage_band::ReleaseStorageBand;
 }
@@ -376,7 +375,6 @@ detail_subscription! {
 }
 
 detail_subscription! {
-    #[cfg(desktop)]
     object: ReleaseStorageBandSubscription,
     built by release_storage_band,
     snapshot: BridgeReleaseStorageBandSnapshot,

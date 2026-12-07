@@ -29,7 +29,8 @@ struct CoverPickerTests {
     @Test("Persisted artwork is previewed and saved by library file ID")
     func persistedArtworkUsesLibraryIdentity() async throws {
         let modals = ModalWindows()
-        let release = persistedRelease()
+        let releaseId = "release-test"
+        let file = persistedImage()
         let recorder = CoverRecorder()
         let png = try imageBytes()
         let images = ImageStore(fetchReleaseImageBytes: {
@@ -43,8 +44,8 @@ struct CoverPickerTests {
         try await SnapshotTestSupport.withHostedWindow(
             CoverSheetView(
                 owner: .release(
-                    id: release.id,
-                    open: { .fixedGallery(gallery(of: release)) }
+                    id: releaseId,
+                    open: { .fixedGallery(gallery(of: releaseId, [file])) }
                 ),
                 lightboxLoad: LightboxImageLoad(),
                 refreshCovers: {},
@@ -59,8 +60,6 @@ struct CoverPickerTests {
             try await Wait.until { !recorder.reads.isEmpty }
             try await SnapshotTestSupport.settle(host)
             #expect(recorder.reads.contains("release-test/library-image-id"))
-            try await SnapshotTestSupport.settle(host)
-            #expect(!recorder.reads.contains("release-test/bitmap-image-id"))
             try HostedInput.keyEquivalent(.return, in: host)
             try await Wait.until { recorder.selected != nil }
             #expect(
@@ -69,14 +68,18 @@ struct CoverPickerTests {
         }
     }
 
-    /// The pictures core reads for `release`: its image files, which are the
-    /// images bae can show. Saving one selects it by its library file id.
-    private func gallery(of release: BridgeRelease) -> BridgeReleaseGallery {
-        let files = release.imageFiles.map {
+    /// The pictures core reads for a release: `images`, its image files, which
+    /// are the images bae can show. Saving one selects it by its library file
+    /// id.
+    private func gallery(
+        of releaseId: String,
+        _ images: [BridgeFile]
+    ) -> BridgeReleaseGallery {
+        let files = images.map {
             BridgeReleasePicture(
                 key: .file(fileId: $0.id),
                 image: .releaseImage(
-                    releaseId: release.id,
+                    releaseId: releaseId,
                     source: .releaseFile(fileId: $0.id)
                 ),
                 name: .file(name: $0.originalFilename),
@@ -102,8 +105,8 @@ struct CoverPickerTests {
         )
     }
 
-    private func persistedRelease() -> BridgeRelease {
-        let file = BridgeFile(
+    private func persistedImage() -> BridgeFile {
+        BridgeFile(
             id: "library-image-id",
             originalFilename: "scans/front.png",
             name: "front.png",
@@ -113,52 +116,6 @@ struct CoverPickerTests {
             contentType: "image/png",
             isImage: true,
             audioFormat: nil
-        )
-        let bitmap = BridgeFile(
-            id: "bitmap-image-id",
-            originalFilename: "scans/booklet.bmp",
-            name: "booklet.bmp",
-            folder: "scans",
-            kind: .image(format: "BMP"),
-            fileSize: 120,
-            contentType: "image/bmp",
-            isImage: true,
-            audioFormat: nil
-        )
-        let facts = PreviewData.pressingFacts()
-        return BridgeRelease(
-            id: "release-test",
-            albumId: "album-test",
-            name: .named(name: "Release"),
-            editionTerms: bridgeEditionTerms(
-                year: nil,
-                labels: [],
-                area: facts.area
-            ),
-            facts: facts,
-            mediaTerms: bridgeMediaTerms(media: facts.media),
-            pressingDetails: bridgePressingDetails(facts: facts),
-            storageState: .inStorage(pinned: false),
-            storageActions: [],
-            upload: nil,
-            transitioning: false,
-            sourceAudio: nil,
-            otherFiles: [bitmap],
-            hasOtherFiles: true,
-            imageFiles: [file],
-            galleryItems: [],
-            galleryItemCount: 0,
-            playability: .playable,
-            offersPlayback: true,
-            showsTransferLines: false,
-            moveToThisDevice: nil,
-            downloadStatus: nil,
-            records: [],
-            hasRecords: false,
-            totalDuration: nil,
-            fileCount: 2,
-            totalSize: 220,
-            cover: nil
         )
     }
 

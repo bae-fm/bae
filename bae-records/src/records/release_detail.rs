@@ -63,15 +63,12 @@ impl ReleaseDetail {
             source: CoverSource::of_columns(self.cover_source_file, self.cover_embedded_picture),
         });
         let upload = self.storage.upload()?;
-        let elsewhere = elsewhere_of_json(self.storage.elsewhere())?;
         let (pinned, remote) = (self.storage.pinned(), self.storage.stored()?);
         Ok(DbReleaseDetail {
             total_duration_ms: u64::try_from(total)
                 .map_err(|_error| DbError::unreadable("a release's total length", total))?,
             files: release_files_of_json(&self.file_lists.release_files)?,
-            has_records: self.described.records_kind().is_some(),
             records: super::read::records_of_json(self.described.records_json())?,
-            elsewhere,
             pinned,
             remote,
             upload,
@@ -144,6 +141,72 @@ impl ReleasePressing {
             source_audio,
             records: super::read::records_of_json(self.described.records_json())?,
             cover_version: self.cover.and_then(|cover| cover.version),
+        })
+    }
+}
+
+// What the album page shows of the release it shows, a row for each release:
+// its row's columns, how long its tracks play, its number in its album, how
+// many of its files are images bae can show, and its cover. Where its audio
+// is comes from its storage.
+coven::fragment!(
+    AlbumPageRelease { release_number: Option<i64>, image_count: i64 },
+    r#"
+    SELECT rel.id AS page_release_id, held.*,
+           @crate::records::track_group_fragments::TotalDuration(parent: rel)
+               AS total_duration,
+           (SELECT numbered.number FROM release_number_in_album AS numbered
+            WHERE numbered.release_id = rel.id) AS release_number,
+           (SELECT COUNT(*) FROM release_files AS file
+            WHERE file.release_id = rel.id
+              AND file.content_type IN (
+                  SELECT shown.content_type
+                  FROM @crate::records::file_fragments::ShowableImageTypes AS shown))
+               AS image_count,
+           picture.source_file AS cover_source_file,
+           picture.embedded_picture AS cover_embedded_picture,
+           cover.*
+    FROM releases AS rel
+    JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
+    LEFT JOIN covers AS picture ON picture.id = rel.id
+    LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = picture.id
+"#
+);
+
+/// What the album page shows of the release it shows, as its row reads.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DbAlbumPageRelease {
+    pub release: DbRelease,
+    /// The release's tracks added up: how long they play.
+    pub total_duration_ms: u64,
+    /// The release's place among its album's releases, counted from 1.
+    pub release_number: i64,
+    /// How many of the release's files are images bae can show.
+    pub image_count: u32,
+    pub cover: Option<DbReleaseCover>,
+}
+
+impl AlbumPageRelease {
+    /// The release the row shows.
+    pub fn decoded(self) -> Result<DbAlbumPageRelease, DbError> {
+        let release = self.held.release()?;
+        let total = self.total_duration.total_duration_ms;
+        let release_number = self
+            .release_number
+            .ok_or_else(|| DbError::unreadable("a release's number in its album", &release.id))?;
+        let cover = self.cover.and_then(|cover| cover.version).map(|version| DbReleaseCover {
+            version,
+            source: CoverSource::of_columns(self.cover_source_file, self.cover_embedded_picture),
+        });
+        Ok(DbAlbumPageRelease {
+            total_duration_ms: u64::try_from(total)
+                .map_err(|_error| DbError::unreadable("a release's total length", total))?,
+            release_number,
+            image_count: u32::try_from(self.image_count).map_err(|_error| {
+                DbError::unreadable("a release's count of images", self.image_count)
+            })?,
+            cover,
+            release,
         })
     }
 }
@@ -363,9 +426,7 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
         files: Vec<FileColumns>,
         images: Vec<FileColumns>,
         others: Vec<FileColumns>,
-        has_others: i64,
         count: i64,
-        image_count: u32,
         total_size: u64,
         #[serde(deserialize_with = "crate::source_audio::SourceAudioSummary::deserialize_stored")]
         source_audio: Option<crate::source_audio::SourceAudioSummary>,
@@ -380,9 +441,7 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
         files: files(stored.files)?,
         images: files(stored.images)?,
         others: files(stored.others)?,
-        has_others: stored.has_others != 0,
         count: stored.count,
-        image_count: stored.image_count,
         total_size: stored.total_size,
         source_audio: stored.source_audio,
     })

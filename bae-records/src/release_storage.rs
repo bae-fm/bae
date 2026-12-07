@@ -59,10 +59,9 @@ coven::fragment!(
 "#
 );
 
-// What a release's storage band shows of its storage row: whether it is in
-// storage and pinned, its files in the upload queue and the other device its
-// audio is on (see [`ReleaseStorage`]).
-#[cfg(desktop)]
+// What a release's storage read and the album page take of its storage row:
+// whether it is in storage and pinned, its files in the upload queue and the
+// other device its audio is on (see [`ReleaseStorage`]).
 coven::fragment!(
     ReleaseBandStorage {
         pinned: bool,
@@ -90,6 +89,35 @@ coven::fragment!(
     WHERE storage.first_queued_position IS NOT NULL
 "#
 );
+
+// The storage columns of the release `:release` that the album page reads.
+#[cfg(test)]
+coven::read!(
+    writer ShownStorage(release: String),
+    r#"
+    SELECT storage.*
+    FROM @crate::release_storage::ReleaseBandStorage AS storage
+    WHERE storage.release_id = :release
+"#
+);
+
+/// The other device `release`'s audio is on, as the album page reads it from
+/// `store`; `None` when the release plays here.
+#[cfg(test)]
+pub(crate) async fn shown_other_device_for_test(
+    store: &bae_store::Store,
+    release: &str,
+) -> Result<Option<crate::OtherDevice>, bae_store::DbError> {
+    let statement = ShownStorageParams { release: release.to_string() };
+    store
+        .read(move |sql| Ok(sql.reads(&statement)?))
+        .await?
+        .into_iter()
+        .next()
+        .expect("the release")
+        .storage
+        .other_device()
+}
 
 // The device, as coven stores it, that the release `:release`'s storage row
 // names as alone holding one of its audio files.
@@ -133,14 +161,8 @@ impl ReleaseStorage {
         let file = self.failed_move_file.as_deref()?;
         Some((file, self.failed_move_cause.as_deref()))
     }
-
-    /// The text that says which other device alone holds the release's audio.
-    pub(crate) fn elsewhere(&self) -> &str {
-        &self.elsewhere
-    }
 }
 
-#[cfg(desktop)]
 impl ReleaseBandStorage {
     /// Whether this device keeps every file of the release pinned and whole.
     pub fn pinned(&self) -> bool {

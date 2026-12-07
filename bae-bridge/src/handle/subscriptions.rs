@@ -330,6 +330,15 @@ impl AppHandle {
         )
     }
 
+    /// A release's storage read, for the Mac's Storage sheet and a phone's
+    /// album page, showing nothing until `set_id` names a release.
+    pub fn subscribe_release_storage_band(&self) -> Arc<crate::ReleaseStorageBandSubscription> {
+        crate::screens::release_storage_band(
+            self.services.subscribe_release_storage_band(),
+            self.runtime.clone(),
+        )
+    }
+
     /// An album's Details read, showing nothing until `set_id` names a release.
     pub fn subscribe_release_details(&self) -> Arc<crate::ReleaseDetailsSubscription> {
         crate::screens::release_details(
@@ -524,15 +533,6 @@ impl AppHandle {
 #[cfg(desktop)]
 #[uniffi::export]
 impl AppHandle {
-    /// A release's storage band, for its Storage sheet, showing nothing until
-    /// `set_id` names a release.
-    pub fn subscribe_release_storage_band(&self) -> Arc<crate::ReleaseStorageBandSubscription> {
-        crate::screens::release_storage_band(
-            self.services.subscribe_release_storage_band(),
-            self.runtime.clone(),
-        )
-    }
-
     /// The Storage Manager inspector's read of one release, showing nothing
     /// until `set_id`.
     pub fn subscribe_storage_inspector(&self) -> Arc<crate::StorageInspectorSubscription> {

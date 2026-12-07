@@ -26,15 +26,10 @@ func makeBridgeRelease(
     albumId: String = "album-1",
     displayName: String = "Release One",
     media: [BridgeMediaCount] = PreviewData.media(.cd),
-    storageState: BridgeReleaseStorageState = .inStorage(pinned: false),
-    storageActions: [BridgeReleaseStorageAction] = [],
-    transitioning: Bool = false,
     totalDuration: BridgeDurationUnits? = .hoursAndMinutes(
         hours: 1,
         minutes: 45
     ),
-    fileCount: Int64 = 0,
-    totalSize: UInt64 = 0,
     cover: BridgeImageRef? = nil,
     distinctYear: Int32? = nil
 ) -> BridgeRelease {
@@ -48,29 +43,12 @@ func makeBridgeRelease(
             labels: [],
             area: facts.area
         ),
-        facts: facts,
         mediaTerms: bridgeMediaTerms(media: facts.media),
         pressingDetails: bridgePressingDetails(facts: facts),
-        storageState: storageState,
-        storageActions: storageActions,
-        upload: nil,
-        transitioning: transitioning,
-        sourceAudio: nil,
-        otherFiles: [],
-        hasOtherFiles: false,
-        imageFiles: [],
-        galleryItems: [],
         galleryItemCount: 0,
         playability: .playable,
         offersPlayback: true,
-        showsTransferLines: false,
-        moveToThisDevice: nil,
-        downloadStatus: nil,
-        records: [],
-        hasRecords: false,
         totalDuration: totalDuration,
-        fileCount: fileCount,
-        totalSize: totalSize,
         cover: cover
     )
 }

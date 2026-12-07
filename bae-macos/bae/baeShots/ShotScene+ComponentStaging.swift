@@ -131,8 +131,7 @@ extension ShotScene {
             id: id,
             title: title,
             position: position,
-            durationMs: UInt64(minutes * 60 + seconds) * 1000,
-            artist: "Mara Quill"
+            durationMs: UInt64(minutes * 60 + seconds) * 1000
         )
     }
 

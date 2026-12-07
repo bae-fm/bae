@@ -40,20 +40,20 @@ extension ShotScene {
         -> ShotStage
     {
         let uiStore = UiStore()
-        let detail = albumStorageDetail(stage)
+        let detail = boardAlbumDetail()
         let release = detail.shownRelease
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             albumCount: 4,
             openAlbum: true,
             detail: detail,
+            releaseStorage: albumStorage(stage),
             releaseFiles: albumStorageFiles
         )
         let title = detail.album.title
-        let sheetRelease = ReleaseDetail(bridge: release)
         uiStore.presentModal {
             let sheet = ReleaseStorageSheet(
-                release: sheetRelease,
+                releaseId: release.id,
                 albumTitle: title,
                 asksBeforeUnpinning: true,
                 onAction: { _ in },
@@ -89,7 +89,7 @@ extension ShotScene {
             playbackStore: boardPlayback(),
             images: images,
             outbox: stage == .uploading
-                ? albumStorageOutbox(release) : nil,
+                ? albumStorageOutbox(release.id) : nil,
             size: albumStorageSize
         )
         return ShotStage(window, images: images) {
@@ -97,39 +97,36 @@ extension ShotScene {
         }
     }
 
-    private static func albumStorageDetail(_ stage: AlbumStorageStage)
-        -> PreviewAlbum
+    private static func albumStorage(_ stage: AlbumStorageStage)
+        -> BridgeReleaseStorageBand
     {
-        var detail = boardAlbumDetail()
-        var release = detail.shownRelease
+        var storage = BridgeReleaseStorageBand.resting
         switch stage {
         case .cloud:
-            release.storageState = .inStorage(pinned: false)
-            release.storageActions = [.pin, .moveToThisDevice]
+            storage.storageState = .inStorage(pinned: false)
+            storage.storageActions = [.pin, .moveToThisDevice]
         case .uploading:
-            release.upload = shotUpload(queued: 0, uploading: 1)
-            release.transitioning = true
+            storage.upload = shotUpload(queued: 0, uploading: 1)
+            storage.transitioning = true
         case .askingToUnpin:
-            release.storageState = .inStorage(pinned: true)
-            release.storageActions = [.unpin, .moveToThisDevice]
+            storage.storageState = .inStorage(pinned: true)
+            storage.storageActions = [.unpin, .moveToThisDevice]
         }
-        release.fileCount = Int64(albumStorageFiles.count)
-        release.totalSize = albumStorageFiles.reduce(0) { $0 + $1.fileSize }
-        detail.shownRelease = release
-        return detail
+        return storage
     }
 
-    private static func albumStorageOutbox(_ release: BridgeRelease)
+    private static func albumStorageOutbox(_ releaseId: String)
         -> OutboxStore
     {
-        OutboxStore(
+        let totalSize = albumStorageFiles.reduce(0) { $0 + $1.fileSize }
+        return OutboxStore(
             uploadsPaused: false,
             releaseProgress: .releaseUploads(
                 holding: [
-                    release.id: BridgeReleaseUploadTransfer(
+                    releaseId: BridgeReleaseUploadTransfer(
                         bar: BridgeUploadBar(
-                            bytesDone: release.totalSize * 2 / 5,
-                            bytesTotal: release.totalSize,
+                            bytesDone: totalSize * 2 / 5,
+                            bytesTotal: totalSize,
                             fraction: 0.4
                         ),
                         throughputBps: 6_400_000

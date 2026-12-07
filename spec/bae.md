@@ -1213,8 +1213,8 @@ A track on any other medium is on a numbered disc when the release holds more
 than one medium, and the release with one such medium shows its tracks in one
 group with no heading. Each group carries its tracks' playing time. When the
 release has more than one group, the page shows the groups' times and the
-release's total. Each track carries its own credits (or the album's), the works it
-performs and the stars the person gave it. A release also holds the images bae
+release's total. Each track carries its own credits (or the album's) and the stars
+the person gave it. A release also holds the images bae
 can show, which its gallery shows, and the files no track plays from.
 
 **A release's credits.** A release's detail lists who did what on it, every
@@ -1259,9 +1259,15 @@ release and whether the album has more than one release. The shown release is
 the release that holds the track the page opened at, else the release the
 person chose, else the primary release, and the choices query reruns when the
 person picks another release. The shown release's own query, named by the
-same album, chosen release and opening track, returns the shown release's
-storage state and actions, playability, transfer lines, gallery, files and
-facts, with none of its tracks. The track list returns the shown
+same album, chosen release and opening track, returns the release's name,
+cover, edition and copy lines, whether this device can play it and how many
+pictures its gallery has, with none of its tracks, files, credits, records or
+storage. The Mac's Storage sheet and a phone's album page read a release's
+storage with a query of their own, named by the release: where its files are,
+the storage actions it offers, what of it waits in the upload queue and where
+its pin or its move to the device stands. A phone's page shows its transfer
+lines from that query and offers Pin or Unpin once the query answers, and a
+query that fails shows why, with Retry. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
 each track, and gives the place of the track the page opened at (its side and
 its place on the side) when the shown release holds it; the page opens at that

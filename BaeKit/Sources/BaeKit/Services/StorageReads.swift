@@ -63,4 +63,32 @@
             )
         }
     }
+#else
+    import Observation
+
+    /// A phone's live read of a release's storage, which its album page shows
+    /// as the transfer lines and the menu's Pin or Unpin.
+    public final class StorageReads: Sendable, Observable {
+        /// Open the live read of a release's storage. The caller sets the
+        /// release's id.
+        public let releaseStorageBand:
+            @Sendable () -> DetailQuery<BridgeReleaseStorageBand>
+
+        public init(
+            releaseStorageBand:
+                @escaping @Sendable () -> DetailQuery<BridgeReleaseStorageBand> =
+                {
+                    fatalError("Storage band reads are not installed")
+                }
+        ) {
+            self.releaseStorageBand = releaseStorageBand
+        }
+
+        /// The read, through `handle`.
+        public convenience init(handle: any AppHandleProtocol) {
+            self.init(releaseStorageBand: {
+                DetailQuery(handle.subscribeReleaseStorageBand())
+            })
+        }
+    }
 #endif

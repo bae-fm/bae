@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.data.LiveQueryState
@@ -34,6 +35,7 @@ import fm.bae.app.ui.albumdetail.DetailsWording
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.albumdetail.PinMenuItem
 import fm.bae.app.ui.albumdetail.PlayMenuActions
+import fm.bae.app.ui.albumdetail.StorageRead
 import fm.bae.app.ui.albumdetail.albumRatingHeading
 import fm.bae.app.ui.albumdetail.unavailableReleaseHeading
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -58,6 +60,7 @@ import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.BridgeReleaseRecord
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSourceAudioDescriptor
 import uniffi.bae_bridge.BridgeSourceAudioLayout
 import uniffi.bae_bridge.BridgeSourceAudioSummary
@@ -181,7 +184,6 @@ internal fun boardAlbum(
         ).take(trackCount).mapIndexed { index, (title, seconds) ->
             val durationMs = seconds.toULong() * 1_000uL
             PreviewData.track("trk-${index + 1}", title, index + 1).copy(
-                durationMs = durationMs,
                 durationClock = PreviewData.durationClock(durationMs),
             )
         }
@@ -344,6 +346,7 @@ private fun AlbumPageContent(
                     cover = detail.shownRelease.cover,
                     playback = playback,
                     callbacks = noAlbumCallbacks,
+                    storage = storageRead(BridgeFixtures.releaseStorage()),
                     releaseDownloadControl = {},
                     gallery = { GalleryAccess(read = { null }, focus = {}) },
                     shownRating = { detail.rating },
@@ -373,6 +376,8 @@ internal val noAlbumCallbacks =
     )
 
 /** The details read of a shot or a test: it has answered with [details]. */
+internal fun storageRead(storage: BridgeReleaseStorageBand) = StorageRead(mutableStateOf(LiveQueryState.Answered(storage)), retry = {})
+
 internal fun detailsRead(details: BridgeReleaseDetails?) = DetailsRead(mutableStateOf(LiveQueryState.Answered(details)), retry = {})
 
 /** What a shot, which has no native library, says for the names the bridge gives Details. */

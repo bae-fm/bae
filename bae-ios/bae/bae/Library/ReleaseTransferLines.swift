@@ -7,7 +7,8 @@ import SwiftUI
 /// failed. A release that is not pinned, or is pinned, shows no pin control:
 /// the album's menu offers Pin or Unpin for it.
 struct ReleaseTransferLines: View {
-    let release: BridgeRelease
+    let releaseId: String
+    let storage: BridgeReleaseStorageBand
 
     @Environment(DownloadStore.self)
     private var downloadStore
@@ -18,7 +19,7 @@ struct ReleaseTransferLines: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let upload = release.upload {
+            if let upload = storage.upload {
                 IosUploadLine(phase: upload.progress.activity.phaseText, missing: upload.missing)
             }
             if let pin = pinState {
@@ -28,11 +29,11 @@ struct ReleaseTransferLines: View {
     }
 
     private var pinState: IosPinState? {
-        switch release.downloadStatus {
+        switch storage.downloadStatus {
         case .queued:
             .queued
         case .downloading:
-            .downloading(progress: downloadStore.downloadProgress(forRelease: release.id))
+            .downloading(progress: downloadStore.downloadProgress(forRelease: releaseId))
         case .failed(let error):
             .failed(
                 details: { messages.show(DisplayError(line: error)) },
@@ -45,7 +46,7 @@ struct ReleaseTransferLines: View {
 
     private func cancel() {
         let downloads = downloads
-        let releaseId = release.id
+        let releaseId = releaseId
         messages.perform("cancel the download of \(releaseId)") {
             try await downloads.cancelDownload(releaseId)
         }
@@ -53,7 +54,7 @@ struct ReleaseTransferLines: View {
 
     private func retry() {
         let downloads = downloads
-        let releaseId = release.id
+        let releaseId = releaseId
         messages.perform("retry the download of \(releaseId)") {
             try await downloads.retryDownload(releaseId)
         }

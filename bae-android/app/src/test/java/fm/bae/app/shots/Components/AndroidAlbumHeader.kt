@@ -17,12 +17,9 @@ import uniffi.bae_bridge.BridgeDurationUnits
 import uniffi.bae_bridge.BridgeEditionLabel
 import uniffi.bae_bridge.BridgeFactTerm
 import uniffi.bae_bridge.BridgeHearter
-import uniffi.bae_bridge.BridgeMediaCount
-import uniffi.bae_bridge.BridgeMedium
 import uniffi.bae_bridge.BridgeOtherDevice
 import uniffi.bae_bridge.BridgeRater
 import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseArea
 import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
@@ -150,7 +147,6 @@ internal val harborRelease: BridgeRelease =
                     ),
                     us,
                 ),
-            facts = release.facts.copy(area = BridgeReleaseArea.Country("US"), media = listOf(BridgeMediaCount(BridgeMedium.CD, 1u))),
             mediaTerms = listOf(cd),
             totalDuration = BridgeDurationUnits.MinutesOnly(52u),
         )

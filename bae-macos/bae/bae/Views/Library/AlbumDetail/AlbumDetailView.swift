@@ -126,7 +126,7 @@ struct AlbumDetailView: View {
                     },
                     onOpenStorage: {
                         presentReleaseStorageSheet(
-                            selectedDetail,
+                            selectedDetail.id,
                             albumTitle: detail.album.title
                         )
                     },
@@ -344,28 +344,28 @@ extension AlbumDetailView {
     }
 
     private func presentReleaseStorageSheet(
-        _ detail: ReleaseDetail,
+        _ releaseId: String,
         albumTitle: String
     ) {
         uiStore.presentModal {
             ReleaseStorageSheet(
-                release: detail,
+                releaseId: releaseId,
                 albumTitle: albumTitle,
                 asksBeforeUnpinning: configStore.config.askBeforeUnpinning,
                 onAction: { action in
-                    performStorageAction(action, releaseId: detail.id)
+                    performStorageAction(action, releaseId: releaseId)
                 },
                 onUnpinConfirmed: { dontShowAgain in
                     unpinRelease(
-                        releaseId: detail.id,
+                        releaseId: releaseId,
                         steps: UnpinAsk.steps(
                             after: .unpin(dontShowAgain: dontShowAgain)
                         )
                     )
                 },
-                onCancelPin: { cancelPin(releaseId: detail.id) },
-                onExport: { exportRelease(releaseId: detail.id) },
-                onSaveAs: { saveReleaseAs(releaseId: detail.id) },
+                onCancelPin: { cancelPin(releaseId: releaseId) },
+                onExport: { exportRelease(releaseId: releaseId) },
+                onSaveAs: { saveReleaseAs(releaseId: releaseId) },
                 onDone: { uiStore.dismissModal() },
             )
             .frame(width: 640, height: 600)

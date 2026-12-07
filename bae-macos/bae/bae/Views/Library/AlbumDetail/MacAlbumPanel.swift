@@ -172,7 +172,7 @@ struct MacAlbumPanel: View {
 
     private var albumArt: some View {
         Artwork(
-            imageRef: selectedRelease.summary.cover,
+            imageRef: selectedRelease.cover,
             pointSize: Self.coverSize,
             cornerRadius: nil
         )

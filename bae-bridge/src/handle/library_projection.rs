@@ -60,31 +60,21 @@ impl BridgeTrack {
             id,
             title,
             duration_ms,
-            artist_line,
+            // Automation reports the line; a track row shows `display_artist`.
+            artist_line: _,
             display_artist,
             position_text,
             // Structured position drives core-side grouping (`track_groups`); the
             // UI renders `position_text` and the group headers, not this.
             position: _,
-            works,
             rating,
         } = t;
         BridgeTrack {
             id,
             title,
             duration_clock: crate::types::BridgeDurationClock::of_length(duration_ms),
-            duration_ms,
-            artist_line: crate::types::BridgeCreditLine::from_core(artist_line),
             display_artist: display_artist.map(crate::types::BridgeCreditLine::from_core),
             position_text,
-            works: works
-                .into_iter()
-                .map(|work| crate::types::BridgeTrackWork {
-                    work_id: work.work_id,
-                    title: work.title,
-                    composer_names: work.composer_names,
-                })
-                .collect(),
             rating: crate::types::BridgeTrackRating::from_core(rating),
         }
     }
@@ -111,50 +101,20 @@ impl BridgeTrackGroup {
 }
 
 impl BridgeRelease {
-    pub(crate) fn from_core(rel: bae_views::album_detail::ReleaseDetail) -> Self {
-        let bae_views::album_detail::ReleaseDetail {
-            summary,
+    pub(crate) fn from_core(release: bae_views::album_detail::AlbumRelease) -> Self {
+        let bae_views::album_detail::AlbumRelease {
+            id,
+            album_id,
             name,
-            year: _,
+            cover,
             distinct_year,
             labels,
             facts,
             total_duration_ms,
-            // The Storage sheet reads the files in the order it sorts by
-            // (`subscribe_release_files`), not the detail's.
-            files: _,
-            other_files,
-            has_other_files,
-            source_audio,
-            image_files,
-            gallery_items,
-            gallery_item_count,
             playability,
             offers_playback,
-            shows_transfer_lines,
-            download_status,
-            move_to_this_device,
-            records,
-            has_records,
-        } = rel;
-        // Single-source the summary-derived fields through BridgeReleaseSummary,
-        // then exhaustively destructure it into BridgeRelease's flat fields so the
-        // storage/cover projection lives in one place.
-        let BridgeReleaseSummary {
-            id,
-            album_id,
-            media: _,
-            media_terms,
-            storage_state,
-            storage_actions,
-            upload,
-            transitioning,
-            file_count,
-            total_size,
-            cover,
-        } = BridgeReleaseSummary::from_core(summary);
-        // The summary's media are the facts' media, which the release carries
-        // whole.
+            gallery_item_count,
+        } = release;
         let facts = crate::types::BridgePressingFacts::from_core(facts);
         let edition_terms = crate::types::bridge_edition_terms(
             distinct_year.map(|year| crate::types::BridgeFactTerm::Year { year }),
@@ -169,36 +129,14 @@ impl BridgeRelease {
             album_id,
             name: crate::types::BridgeReleaseName::from_core(name),
             edition_terms,
-            media_terms,
-            pressing_details: crate::types::bridge_pressing_details(facts.clone()),
-            facts,
-            storage_state,
-            storage_actions,
-            upload,
-            transitioning,
-            total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
-                .map(crate::types::BridgeDurationUnits::from_core),
-            has_other_files,
-            other_files: other_files.into_iter().map(BridgeFile::from_core).collect(),
-            image_files: image_files.into_iter().map(BridgeFile::from_core).collect(),
-            source_audio: source_audio.map(crate::types::BridgeSourceAudioSummary::from_core),
-            gallery_items: gallery_items.into_iter().map(BridgeGalleryItem::from_core).collect(),
+            media_terms: crate::types::bridge_media_terms(facts.media.clone()),
+            pressing_details: crate::types::bridge_pressing_details(facts),
             gallery_item_count,
             playability: crate::types::BridgeReleasePlayability::from_core(playability),
             offers_playback,
-            shows_transfer_lines,
-            move_to_this_device: move_to_this_device
-                .map(crate::types::BridgeMoveToThisDeviceStatus::from_core),
-            download_status: download_status
-                .map(crate::types::BridgeReleaseDownloadStatus::from_core),
-            has_records,
-            records: records
-                .into_iter()
-                .map(crate::types::BridgeReleaseRecord::from_core)
-                .collect(),
-            file_count,
-            total_size,
-            cover,
+            total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
+                .map(crate::types::BridgeDurationUnits::from_core),
+            cover: cover.map(crate::types::BridgeImageRef::from_core),
         }
     }
 }
@@ -331,7 +269,6 @@ impl BridgeReleaseSummary {
     }
 }
 
-#[cfg(desktop)]
 impl crate::types::BridgeReleaseStorageBand {
     pub(crate) fn from_core(band: bae_views::release_storage_band::ReleaseStorageBand) -> Self {
         let bae_views::release_storage_band::ReleaseStorageBand {
@@ -340,6 +277,7 @@ impl crate::types::BridgeReleaseStorageBand {
             upload,
             transitioning,
             playability,
+            shows_transfer_lines,
             download_status,
             move_to_this_device,
         } = band;
@@ -354,6 +292,7 @@ impl crate::types::BridgeReleaseStorageBand {
             unplayable_line: crate::types::bridge_release_playability_line(
                 &crate::types::BridgeReleasePlayability::from_core(playability),
             ),
+            shows_transfer_lines,
             download_status: download_status
                 .map(crate::types::BridgeReleaseDownloadStatus::from_core),
             move_to_this_device: move_to_this_device

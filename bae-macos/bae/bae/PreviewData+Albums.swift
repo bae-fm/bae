@@ -7,7 +7,6 @@
 
         private static func makeTracks(
             _ names: [String],
-            artist: String,
             side: UInt32 = 1,
             positionText: (Int) -> String = {
                 String($0 + 1)
@@ -19,14 +18,11 @@
                     return BridgeTrack(
                         id: "t-d\(side)-\(index + 1)",
                         title: name,
-                        durationMs: durationMs,
                         durationClock: BridgeDurationClock.length(
                             ms: durationMs
                         ),
-                        artistLine: .named(artist),
                         displayArtist: nil,
                         positionText: positionText(index),
-                        works: [],
                         rating: .stars(mine: nil),
                     )
                 }
@@ -36,7 +32,13 @@
         private static func groupDuration(_ tracks: [BridgeTrack])
             -> BridgeDurationUnits?
         {
-            let ms = tracks.reduce(UInt64(0)) { $0 + $1.durationMs }
+            let ms = tracks.reduce(UInt64(0)) { sum, track in
+                let clock = track.durationClock
+                let seconds =
+                    (clock.hours ?? 0) * 3600 + UInt64(clock.minutes) * 60
+                    + UInt64(clock.seconds)
+                return sum + seconds * 1000
+            }
             guard ms > 0 else { return nil }
             let minutes = (ms + 30_000) / 60_000
             return minutes >= 60
@@ -47,7 +49,6 @@
         /// A two-part release's tracks plus the matching per-side groups, so the
         /// shot renders real "Side A" / "Disc 2" headers.
         private static func twoSide(
-            artist: String,
             isVinyl: Bool,
             disc1: [String],
             disc2: [String],
@@ -57,8 +58,7 @@
                 letter: String,
                 names: [String],
             ) -> (tracks: [BridgeTrack], group: BridgeTrackGroup) {
-                let tracks = makeTracks(names, artist: artist, side: sideNumber)
-                {
+                let tracks = makeTracks(names, side: sideNumber) {
                     index in
                     isVinyl ? "\(letter)\(index + 1)" : "\(index + 1)"
                 }
@@ -128,7 +128,7 @@
         ) -> (tracks: [BridgeTrack], groups: [BridgeTrackGroup]) {
             switch fixture.tracks {
             case .flat(let names):
-                let tracks = makeTracks(names, artist: album.artist)
+                let tracks = makeTracks(names)
                 return (
                     tracks,
                     [
@@ -143,7 +143,6 @@
                 )
             case .twoPart(let first, let second):
                 return twoSide(
-                    artist: album.artist,
                     isVinyl: fixture.media.contains {
                         $0.medium == .vinyl || $0.medium == .cassette
                     },
@@ -185,33 +184,12 @@
                     labels: fixture.identifiers?.labels ?? [],
                     area: facts.area
                 ),
-                facts: facts,
                 mediaTerms: bridgeMediaTerms(media: facts.media),
                 pressingDetails: bridgePressingDetails(facts: facts),
-                storageState: .onOneDevice,
-                storageActions: [],
-                upload: nil,
-                transitioning: false,
-                sourceAudio: nil,
-                otherFiles: [],
-                hasOtherFiles: false,
-                imageFiles: [],
-                galleryItems: [],
                 galleryItemCount: 0,
                 playability: .playable,
                 offersPlayback: true,
-                showsTransferLines: false,
-                moveToThisDevice: nil,
-                downloadStatus: nil,
-                // Every catalog on the first album's first pressing, so the
-                // expansion shot shows what a release a MusicBrainz pick
-                // linked all the way out reads like; the rest are the ordinary
-                // case of a library nobody has identified.
-                records: album.id == "a-01" ? releaseRecordsEveryCatalog : [],
-                hasRecords: album.id == "a-01",
                 totalDuration: groupDuration(tracks),
-                fileCount: 0,
-                totalSize: 0,
                 cover: nil,
             )
             return (release, groups)
@@ -298,7 +276,6 @@
             let timed = zip(detail.tracks, tracks)
                 .map { track, entry in
                     var track = track
-                    track.durationMs = entry.1 * 1000
                     track.durationClock = BridgeDurationClock.length(
                         ms: entry.1 * 1000
                     )
@@ -314,24 +291,8 @@
                 )
             ]
             detail.shownRelease.totalDuration = groupDuration(timed)
-            detail.shownRelease.sourceAudio = boardSourceAudio
             return detail
         }
-
-        /// The audio the board's album reads: "FLAC · 44.1 kHz · 16-bit ·
-        /// Stereo".
-        static let boardSourceAudio = BridgeSourceAudioSummary.uniform(
-            descriptor: BridgeSourceAudioDescriptor(
-                layout: .file,
-                format: BridgeAudioFormat(
-                    codec: "FLAC",
-                    sampleRateHz: 44_100,
-                    bitsPerSample: 16,
-                    bitrateKbps: nil,
-                    channels: 2
-                )
-            )
-        )
 
         private static func makeDetail(
             album: AlbumFixture,

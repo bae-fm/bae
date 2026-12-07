@@ -1,5 +1,5 @@
 //! A release's tracks as its detail shows them: in groups, one for each side
-//! or disc, with each track's credits, works and stars inside its group and
+//! or disc, with each track's credits and stars inside its group and
 //! where each sits on the release's mediums.
 //!
 //! A track's place is its medium, side and number. A track on a medium
@@ -62,15 +62,7 @@ struct TrackJson {
     number: u32,
     own_credits: Vec<CreditJson>,
     shown_credits: Vec<CreditJson>,
-    works: Vec<WorkJson>,
     rating: super::track_display::TrackRating,
-}
-
-#[derive(serde::Deserialize)]
-struct WorkJson {
-    work_id: String,
-    title: String,
-    composer_names: Option<String>,
 }
 
 /// One group of tracks, as the groups' statement spells it in JSON.
@@ -109,15 +101,6 @@ pub(super) fn track_groups_of_json(json: &str) -> Result<Vec<DbTrackGroup>, DbEr
                         .map_err(unreadable)?,
                         artists: credits_of(track.own_credits)?,
                         shown_people: credits_of(track.shown_credits)?,
-                        works: track
-                            .works
-                            .into_iter()
-                            .map(|work| DbPerformedWork {
-                                work_id: work.work_id,
-                                title: work.title,
-                                composer_names: work.composer_names,
-                            })
-                            .collect(),
                         rating: track.rating,
                         id: track.id,
                         title: track.title,

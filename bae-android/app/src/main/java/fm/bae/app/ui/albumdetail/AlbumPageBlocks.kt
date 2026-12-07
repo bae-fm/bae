@@ -6,23 +6,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
+import fm.bae.app.data.LiveQueryState
 import fm.bae.app.ui.components.AndroidButton
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
-import uniffi.bae_bridge.BridgeRelease
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 
-/** The blocks above the track list: the header and the transfer lines, each when it applies. */
+/**
+ * The blocks above the track list: the header, then the transfer lines when the release's storage says it has any,
+ * or why its read failed.
+ */
 @Composable
 internal fun albumLeadingBlocks(
     detail: AlbumPage,
     cover: BridgeImageRef?,
     callbacks: AlbumDetailCallbacks,
-    releaseDownloadControl: @Composable (BridgeRelease) -> Unit,
+    storage: StorageRead,
+    releaseDownloadControl: @Composable (BridgeReleaseStorageBand) -> Unit,
     shownRating: () -> BridgeAlbumRating,
     onShowGallery: () -> Unit,
     onShowWhere: () -> Unit,
 ): List<@Composable () -> Unit> {
     val shown = detail.shownRelease
+    val stored = storage.state.value
     return buildList {
         add {
             AndroidAlbumHeader(
@@ -41,6 +47,9 @@ internal fun albumLeadingBlocks(
                 },
             )
         }
-        if (shown.showsTransferLines) add { releaseDownloadControl(shown) }
+        if (stored is LiveQueryState.Answered && stored.value.showsTransferLines) {
+            add { releaseDownloadControl(stored.value) }
+        }
+        if (stored is LiveQueryState.Failed) add { ReadFailure(stored.error, storage.retry) }
     }
 }

@@ -115,17 +115,14 @@ enum BoardAlbum {
                 return BridgeTrack(
                     id: trackId(number),
                     title: title,
-                    durationMs: seconds * 1000,
                     durationClock: BridgeDurationClock(
                         negative: false,
                         hours: nil,
                         minutes: UInt32(seconds / 60),
                         seconds: UInt32(seconds % 60)
                     ),
-                    artistLine: .named("Mara Quill"),
                     displayArtist: nil,
                     positionText: String(position),
-                    works: [],
                     rating: .stars(mine: nil)
                 )
             }
@@ -157,35 +154,12 @@ enum BoardAlbum {
                 ),
                 .worded(label: .localized(key: "core.pressing.country.us")),
             ],
-            facts: BridgePressingFacts(
-                area: .country(code: "US"),
-                media: [],
-                status: nil,
-                packaging: nil,
-                discogsDetails: []
-            ),
             mediaTerms: [media],
             pressingDetails: [],
-            storageState: .onOneDevice,
-            storageActions: [],
-            upload: nil,
-            transitioning: false,
-            sourceAudio: nil,
-            otherFiles: [],
-            hasOtherFiles: false,
-            imageFiles: [],
-            galleryItems: [],
             galleryItemCount: 0,
             playability: .playable,
             offersPlayback: true,
-            showsTransferLines: false,
-            moveToThisDevice: nil,
-            downloadStatus: nil,
-            records: [],
-            hasRecords: false,
             totalDuration: .minutesOnly(minutes: 52),
-            fileCount: Int64(groups.flatMap(\.tracks).count),
-            totalSize: 300_000_000,
             cover: album.cover
         )
         return BoardAlbumDetail(
@@ -196,7 +170,17 @@ enum BoardAlbum {
             shownReleaseCanBecomePrimary: false,
             showsReleaseChoices: false,
             rating: .stars(mine: nil, raters: nil),
-            trackGroups: groups
+            trackGroups: groups,
+            storage: BridgeReleaseStorageBand(
+                storageState: .onOneDevice,
+                storageActions: [],
+                upload: nil,
+                transitioning: false,
+                unplayableLine: nil,
+                showsTransferLines: false,
+                downloadStatus: nil,
+                moveToThisDevice: nil
+            )
         )
     }
 }
@@ -212,6 +196,8 @@ struct BoardAlbumDetail {
     var showsReleaseChoices: Bool
     var rating: BridgeAlbumRating
     var trackGroups: [BridgeTrackGroup]
+    /// What the shown release's storage read returns.
+    var storage: BridgeReleaseStorageBand
 
     /// What the head read returns.
     var head: BridgeAlbumHead {

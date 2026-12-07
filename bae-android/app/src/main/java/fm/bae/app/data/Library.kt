@@ -39,6 +39,7 @@ import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgePlaylistList
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSortCriterion
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeWorkDetail
@@ -178,6 +179,16 @@ class Library(
     /** The shown release's detail, read for the same request as the choices. */
     internal fun albumRelease(): AlbumPageRead<BridgeRelease> =
         handle.subscribeAlbumRelease().let { read ->
+            BridgeDetailRead(
+                set = read::setId,
+                pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
+                free = read::close,
+            )
+        }
+
+    /** The shown release's storage, read for the release the page shows. */
+    internal fun releaseStorage(): DetailRead<String, Shown<String, BridgeReleaseStorageBand>> =
+        handle.subscribeReleaseStorageBand().let { read ->
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },

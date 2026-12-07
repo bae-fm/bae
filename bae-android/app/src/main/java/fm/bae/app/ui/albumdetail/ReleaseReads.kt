@@ -1,0 +1,133 @@
+package fm.bae.app.ui.albumdetail
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import fm.bae.app.OpenLibrary
+import fm.bae.app.data.LiveQueryState
+import fm.bae.app.data.at
+import fm.bae.app.displayError
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.retryAction
+import uniffi.bae_bridge.BridgeException
+import uniffi.bae_bridge.BridgeReleaseDetails
+import uniffi.bae_bridge.BridgeReleaseStorageBand
+
+/** The reads of the release [releaseId] that run beside the page's own while the page shows it. */
+@Composable
+internal fun releaseReads(
+    session: OpenLibrary,
+    releaseId: String?,
+): ReleaseReads {
+    val queries = session.libraryQueries
+    return ReleaseReads(
+        StorageRead(releaseStorage(session, releaseId), queries.releaseStorage::retry),
+        DetailsRead(releaseDetails(session, releaseId), queries.releaseDetails::retry),
+    )
+}
+
+/** The live reads the page runs for the release it shows, beside the page's own. */
+internal class ReleaseReads(
+    val storage: StorageRead,
+    val details: DetailsRead,
+)
+
+/** The live read of the shown release's storage, and what retries it after it fails. */
+internal class StorageRead(
+    val state: State<LiveQueryState<BridgeReleaseStorageBand>>,
+    val retry: () -> Unit,
+)
+
+/**
+ * The read of the storage of the release [releaseId], live while the page shows it: it waits until it answers for
+ * that release.
+ */
+@Composable
+private fun releaseStorage(
+    session: OpenLibrary,
+    releaseId: String?,
+): State<LiveQueryState<BridgeReleaseStorageBand>> {
+    val store = session.libraryQueries.releaseStorage
+    val query = store.state.collectAsState()
+    if (releaseId != null) {
+        LaunchedEffect(releaseId, session) { store.activate(releaseId) }
+        DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
+    }
+    return remember(query, releaseId) {
+        derivedStateOf {
+            when (val state = query.value) {
+                is LiveQueryState.Answered -> {
+                    releaseId
+                        ?.let { state.value.at(it) }
+                        ?.let { LiveQueryState.Answered(it) }
+                        ?: LiveQueryState.Waiting
+                }
+
+                is LiveQueryState.Failed -> {
+                    state
+                }
+
+                LiveQueryState.Waiting -> {
+                    LiveQueryState.Waiting
+                }
+            }
+        }
+    }
+}
+
+/** The live read of the shown release's details, and what retries it after it fails. */
+internal class DetailsRead(
+    val state: State<LiveQueryState<BridgeReleaseDetails?>>,
+    val retry: () -> Unit,
+)
+
+/**
+ * The read of the details of the release [releaseId], live while the page shows it: it waits until it answers for
+ * that release, and a release it finds no details for answers null.
+ */
+@Composable
+private fun releaseDetails(
+    session: OpenLibrary,
+    releaseId: String?,
+): State<LiveQueryState<BridgeReleaseDetails?>> {
+    val store = session.libraryQueries.releaseDetails
+    val query = store.state.collectAsState()
+    if (releaseId != null) {
+        LaunchedEffect(releaseId, session) { store.activate(releaseId) }
+        DisposableEffect(releaseId, session) { onDispose { store.deactivate(releaseId) } }
+    }
+    // Read where the details draw, so a new answer redraws that block and not the page.
+    return remember(query, releaseId) {
+        derivedStateOf {
+            val state = query.value
+            if (state is LiveQueryState.Answered && state.value != null && state.value.releaseId != releaseId) {
+                LiveQueryState.Waiting
+            } else {
+                state
+            }
+        }
+    }
+}
+
+/** A read of the shown release that failed: why, with Retry. */
+@Composable
+internal fun ReadFailure(
+    error: BridgeException,
+    retry: () -> Unit,
+) {
+    LocalContext.current.displayError(error)?.let { shown ->
+        AndroidNotice(
+            error = shown,
+            modifier = Modifier.padding(ThemeSpace.edge),
+            action = shown.retryAction(onClick = retry),
+        )
+    }
+}

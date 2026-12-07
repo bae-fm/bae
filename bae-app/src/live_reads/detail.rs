@@ -32,14 +32,10 @@ pub fn subscribe_album_release(
     library: &LibraryManager,
     library_views: &LibraryViews,
 ) -> bae_library::LiveDetail<
-    bae_views::album_detail::ReleaseDetail,
+    bae_views::album_detail::AlbumRelease,
     bae_views::album_detail::AlbumDetailRequest,
 > {
-    detail_read(
-        library,
-        library_views.subscribe_album_release(None),
-        bae_views::release::resolve_album_release_projection,
-    )
+    detail_read(library, library_views.subscribe_album_release(None), |release| release)
 }
 
 /// The track list of the album page as it changes, read for the request the
@@ -60,7 +56,6 @@ pub fn subscribe_album_track_list(
 
 /// A release's storage band as it changes, read for the release id the
 /// subscription is set to.
-#[cfg(desktop)]
 pub fn subscribe_release_storage_band(
     library: &LibraryManager,
     library_views: &LibraryViews,

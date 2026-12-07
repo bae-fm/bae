@@ -23,6 +23,8 @@ struct AlbumOptionsMenu: View {
     let detail: AlbumPageValue
     /// The person's rating as the page shows it.
     let rating: BridgeAlbumRating
+    /// The shown release's storage, nil until its read answers.
+    let storage: BridgeReleaseStorageBand?
     let unpinning: Bool
     let actions: AlbumMenuActions
 
@@ -43,10 +45,10 @@ struct AlbumOptionsMenu: View {
             }
             Section {
                 ratingItem
-                if shown.storageActions.contains(.pin) {
+                if storage?.storageActions.contains(.pin) == true {
                     Button("Pin", action: actions.pin)
                 }
-                if shown.storageActions.contains(.unpin), !unpinning {
+                if storage?.storageActions.contains(.unpin) == true, !unpinning {
                     Button("Unpin", action: actions.unpin)
                 }
                 if detail.choices.shownReleaseCanBecomePrimary {

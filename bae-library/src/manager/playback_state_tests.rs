@@ -118,7 +118,7 @@ async fn check_playability(
     .await;
     let playability = |release_id: String| async move {
         bae_views::LibraryViews::new(manager.store.clone())
-            .find_release_detail(&release_id)
+            .find_release_storage_band(&release_id)
             .await
             .unwrap()
             .expect("the release exists")

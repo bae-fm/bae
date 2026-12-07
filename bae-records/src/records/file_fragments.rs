@@ -247,8 +247,7 @@ coven::fragment!(
                'others', json(json_group_array(json(listed.file_json)
                     ORDER BY listed.listed_name COLLATE natural_order, listed.listed_file_id)
                     FILTER (WHERE listed.in_files)),
-               'has_others', COALESCE(SUM(listed.in_files), 0) > 0,
-               'count', COUNT(*), 'image_count', COUNT(*) FILTER (WHERE listed.showable),
+               'count', COUNT(*),
                'total_size', COALESCE(SUM(listed.listed_size), 0),
                'source_audio', json((
                     SELECT summed.files_audio

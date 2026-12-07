@@ -10,6 +10,7 @@ import fm.bae.app.shots.Covers
 import fm.bae.app.shots.detailsRead
 import fm.bae.app.shots.noAlbumCallbacks
 import fm.bae.app.shots.noDetailsOpens
+import fm.bae.app.shots.storageRead
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -22,7 +23,7 @@ import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleasePlayability
 
 /**
- * The album page draws its transfer row when core says the release has transfer lines, and plays
+ * The album page draws its transfer row when core says the release's storage has transfer lines, and plays
  * from the release only when core says it offers playback: the page decides neither from the
  * release's playability.
  */
@@ -40,8 +41,12 @@ class AlbumTransferRowTest {
             offersPlayback = false,
         )
 
-    private fun showPage(release: BridgeRelease) {
+    private fun showPage(
+        release: BridgeRelease,
+        showsTransferLines: Boolean = false,
+    ) {
         val detail = BridgeFixtures.albumDetail(album, listOf(release))
+        val storage = BridgeFixtures.releaseStorage(showsTransferLines)
         compose.setContent {
             TestTheme {
                 Covers {
@@ -50,6 +55,7 @@ class AlbumTransferRowTest {
                         cover = null,
                         playback = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
                         callbacks = noAlbumCallbacks,
+                        storage = storageRead(storage),
                         releaseDownloadControl = { Text("Transfer row") },
                         gallery = { GalleryAccess(read = { null }, focus = {}) },
                         shownRating = { detail.rating },
@@ -70,7 +76,7 @@ class AlbumTransferRowTest {
 
     @Test
     fun aReleaseWithTransferLinesDrawsTheTransferRow() {
-        showPage(BridgeFixtures.release(id = album.primaryReleaseId, albumId = album.id).copy(showsTransferLines = true))
+        showPage(BridgeFixtures.release(id = album.primaryReleaseId, albumId = album.id), showsTransferLines = true)
 
         compose.onNodeWithText("Transfer row").assertExists()
     }
@@ -83,7 +89,7 @@ class AlbumTransferRowTest {
 
     @Test
     fun aReleaseOnAnotherDeviceKeepsItsUploadLine() {
-        showPage(onAnotherDevice.copy(showsTransferLines = true))
+        showPage(onAnotherDevice, showsTransferLines = true)
 
         compose.onNodeWithText("Transfer row").assertExists()
     }

@@ -20,6 +20,7 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeRatingTarget
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseStorageAction
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 
 /**
  * The heart the person chose for an album, which the page keeps showing until the write returns.
@@ -81,12 +82,16 @@ internal fun playMenuActions(
         null
     }
 
-/** The album's menu at the end of the page's bar, for the release in view. */
+/**
+ * The album's menu at the end of the page's bar, for the release in view. It offers Pin or Unpin once the release's
+ * [storage] has been read.
+ */
 @Composable
 internal fun AlbumBarActions(
     session: OpenLibrary,
     detail: AlbumPage,
     callbacks: AlbumDetailCallbacks,
+    storage: BridgeReleaseStorageBand?,
     deletion: PageDeletion<BridgeAlbum>,
     unpin: ReleaseUnpin,
     shownRating: () -> BridgeAlbumRating,
@@ -109,9 +114,10 @@ internal fun AlbumBarActions(
             null
         }
     // Core lists Pin or Unpin only while the release can take it: one being pinned has Cancel on the page.
+    val storageActions = storage?.storageActions.orEmpty()
     val pin =
         when {
-            BridgeReleaseStorageAction.PIN in shown.storageActions -> {
+            BridgeReleaseStorageAction.PIN in storageActions -> {
                 PinMenuItem(pinned = false) {
                     session.messages.perform("queue release download") {
                         session.appHandle.queuePinReleases(listOf(shown.id))
@@ -119,7 +125,7 @@ internal fun AlbumBarActions(
                 }
             }
 
-            BridgeReleaseStorageAction.UNPIN in shown.storageActions && !unpin.unpinning -> {
+            BridgeReleaseStorageAction.UNPIN in storageActions && !unpin.unpinning -> {
                 PinMenuItem(pinned = true) { unpin.request(shown.id, asksBeforeUnpinning) }
             }
 

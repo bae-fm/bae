@@ -93,16 +93,16 @@ struct ReleaseSummaryTests {
                 )
         )
     }
+}
 
+@Suite("ReleaseDetail and AlbumDetail")
+struct ReleaseDetailTests {
     @MainActor
-    @Test("a summary from a detail's release carries its fields")
-    func fromDetailRelease() {
-        let summary = ReleaseSummary(
-            from: makeBridgeRelease(
-                media: PreviewData.media(.vinyl, 2),
-                storageState: .inStorage(pinned: true),
-                fileCount: 12,
-                totalSize: 5_000_000,
+    @Test("a detail carries its release's name and cover")
+    func detailCarriesNameAndCover() {
+        let detail = ReleaseDetail(
+            bridge: makeBridgeRelease(
+                displayName: "Deluxe Edition",
                 cover: BridgeImageRef(
                     id: "release-1",
                     version: "7",
@@ -111,43 +111,8 @@ struct ReleaseSummaryTests {
             )
         )
 
-        #expect(summary.id == "release-1")
-        #expect(summary.media == PreviewData.media(.vinyl, 2))
-        #expect(summary.storageState == .inStorage(pinned: true))
-        #expect(summary.fileCount == 12)
-        #expect(summary.totalSize == 5_000_000)
-        #expect(
-            summary.cover
-                == BridgeImageRef(
-                    id: "release-1",
-                    version: "7",
-                    imageType: .cover
-                )
-        )
-    }
-
-    @MainActor
-    @Test("a release a download holds carries that it is transitioning")
-    func carriesTransitioning() {
-        let summary = ReleaseSummary(
-            from: makeBridgeRelease(transitioning: true)
-        )
-
-        #expect(summary.transitioning)
-    }
-}
-
-@Suite("ReleaseDetail and AlbumDetail")
-struct ReleaseDetailTests {
-    @MainActor
-    @Test("a detail carries the fat fields and its summary's slim ones")
-    func detailCarriesFatFields() {
-        let detail = ReleaseDetail(
-            bridge: makeBridgeRelease(displayName: "Deluxe Edition")
-        )
-
         #expect(detail.displayName == "Deluxe Edition")
-        #expect(detail.summary.media == PreviewData.media(.cd))
+        #expect(detail.cover?.version == "7")
     }
 
     @MainActor

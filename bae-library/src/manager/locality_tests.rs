@@ -285,7 +285,7 @@ fn a_release_on_a_removed_device_names_it_as_removed() {
         let manager = devices.a().manager();
         let playability = async || {
             bae_views::LibraryViews::new(manager.store.clone())
-                .find_release_detail(&release.id)
+                .find_release_storage_band(&release.id)
                 .await
                 .unwrap()
                 .expect("the release exists")

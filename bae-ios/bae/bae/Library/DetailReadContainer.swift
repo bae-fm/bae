@@ -67,21 +67,36 @@ struct DetailReadContainer<
             Color.clear.frame(height: 0)
             content(state) { reader?.retry() }
         }
-        .task(id: id) {
-            let reader = KeyedDetailReader<Value, Id>(
+        .detailReading(id: id, open: open, state: $state, reader: $reader)
+    }
+}
+
+extension View {
+    /// Reads the item `id` names into `state` through the read `open` makes
+    /// while this view shows, moving to each new id, and reads nothing while
+    /// `id` is nil. `reader` holds the read, which Retry runs again.
+    func detailReading<Value: Sendable, Id: Hashable & Sendable>(
+        id: Id?,
+        open: @escaping () -> KeyedDetailQuery<Value, Id>,
+        state: Binding<DetailReadState<Value>>,
+        reader: Binding<KeyedDetailReader<Value, Id>?>
+    ) -> some View {
+        task(id: id) {
+            guard let id else { return }
+            let opened = KeyedDetailReader<Value, Id>(
                 open: open,
                 onValue: { _, value in
-                    state = value.map { .read($0) } ?? .missing
+                    state.wrappedValue = value.map { .read($0) } ?? .missing
                 },
                 onError: { _, error in
                     guard let shown = DisplayError(error) else { return }
-                    state = .failed(shown)
+                    state.wrappedValue = .failed(shown)
                 }
             )
-            self.reader = reader
-            reader.show(id)
+            reader.wrappedValue = opened
+            opened.show(id)
             await Task.untilCancelled()
-            reader.close()
+            opened.close()
         }
     }
 }

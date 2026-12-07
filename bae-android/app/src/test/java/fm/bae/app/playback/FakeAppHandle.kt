@@ -1,6 +1,7 @@
 package fm.bae.app.playback
 
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.albumdetail.AlbumPage
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge.AddDeviceStatusSubscription
@@ -107,6 +108,7 @@ import uniffi.bae_bridge.PlaybackValuesSubscription
 import uniffi.bae_bridge.RatingSystemsSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
 import uniffi.bae_bridge.ReleaseGallerySubscription
+import uniffi.bae_bridge.ReleaseStorageBandSubscription
 import uniffi.bae_bridge.SaveChoiceSubscription
 import uniffi.bae_bridge.SavePresetSubscription
 import uniffi.bae_bridge.StorageDownloadQueueSubscription
@@ -334,6 +336,8 @@ internal open class FakeAppHandle(
 
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription = FakeReleaseDetailsSubscription(FakeDetailRead { null })
 
+    override fun subscribeReleaseStorageBand(): ReleaseStorageBandSubscription = FakeReleaseStorageBandSubscription(FakeDetailRead { null })
+
     override fun subscribeTrackCredits(): TrackCreditsSubscription = FakeTrackCreditsSubscription(FakeDetailRead { null })
 
     override fun subscribeLibrarySearch(): LibrarySearchSubscription =
@@ -390,7 +394,7 @@ internal open class FakeAppHandle(
     ): BridgeBrowseTrack? =
         releaseDetails[releaseId]?.let { release ->
             releaseTracks[releaseId]?.singleOrNull { it.id == trackId }?.let {
-                BridgeBrowseTrack(it.id, it.title, it.durationMs, release.id, it.artistLine, release.cover)
+                BridgeBrowseTrack(it.id, it.title, 214_000uL, release.id, creditLineNamed("Artist Name"), release.cover)
             }
         }
 

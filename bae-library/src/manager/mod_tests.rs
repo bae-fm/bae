@@ -634,12 +634,12 @@ pub(super) async fn offered(
     manager: &LibraryManager,
     release_id: &str,
 ) -> (Vec<ReleaseStorageAction>, Option<bae_views::album_detail::ReleaseDownloadStatus>) {
-    let detail = bae_views::LibraryViews::new(manager.store.clone())
-        .find_release_detail(release_id)
+    let storage = bae_views::LibraryViews::new(manager.store.clone())
+        .find_release_storage_band(release_id)
         .await
         .unwrap()
         .expect("the release exists");
-    (detail.summary.storage_actions, detail.download_status)
+    (storage.storage_actions, storage.download_status)
 }
 
 /// Wait until coven no longer lists this release's uploads. The upload

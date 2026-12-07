@@ -15,7 +15,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
-import uniffi.bae_bridge.BridgeRelease
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeUploadProgress
 import uniffi.bae_bridge.bridgeUploadActivityKey
 
@@ -23,11 +23,12 @@ import uniffi.bae_bridge.bridgeUploadActivityKey
 @Composable
 internal fun ReleaseTransferLines(
     session: OpenLibrary,
-    release: BridgeRelease,
+    releaseId: String,
+    storage: BridgeReleaseStorageBand,
 ) {
     Column {
-        release.upload?.let { AndroidUploadLineContainer(it.progress, it.missing) }
-        AndroidDownloadControlContainer(session = session, release = release)
+        storage.upload?.let { AndroidUploadLineContainer(it.progress, it.missing) }
+        AndroidDownloadControlContainer(session = session, releaseId = releaseId, status = storage.downloadStatus)
     }
 }
 

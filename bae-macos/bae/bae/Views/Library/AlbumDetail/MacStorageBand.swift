@@ -1,8 +1,7 @@
 import BaeKit
 import SwiftUI
 
-/// What the storage band shows of a release: from its Storage sheet's read, or
-/// from the release the sheet opened on until that read first answers.
+/// What the storage band shows of a release, from its Storage sheet's read.
 struct StorageBandValues: Sendable {
     let storageState: BridgeReleaseStorageState
     let storageActions: [BridgeReleaseStorageAction]
@@ -13,16 +12,6 @@ struct StorageBandValues: Sendable {
     let unplayableLine: String?
     let downloadStatus: BridgeReleaseDownloadStatus?
     let moveToThisDevice: BridgeMoveToThisDeviceStatus?
-
-    init(_ release: ReleaseDetail) {
-        storageState = release.summary.storageState
-        storageActions = release.storageActions
-        upload = release.summary.upload
-        transitioning = release.summary.transitioning
-        unplayableLine = release.unplayableLine
-        downloadStatus = release.downloadStatus
-        moveToThisDevice = release.moveToThisDevice
-    }
 
     init(_ band: BridgeReleaseStorageBand) {
         storageState = band.storageState

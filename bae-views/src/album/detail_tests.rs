@@ -96,11 +96,8 @@ async fn the_release_read_shows_the_shown_release() {
     let mut live = crate::LibraryViews::new(db.clone())
         .subscribe_album_release(Some(request(Some(RELEASE_B), None)));
     let requests = live.requests();
-    let shown = |projection: crate::ReleaseDetailProjection| {
-        crate::release::resolve_album_release_projection(projection)
-            .expect("the album has releases")
-            .summary
-            .id
+    let shown = |release: Option<crate::album_detail::AlbumRelease>| {
+        release.expect("the album has releases").id
     };
     let first = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(shown(first), RELEASE_B);
@@ -199,14 +196,7 @@ async fn each_read_delivers_absence_after_deletion() {
         .unwrap()
         .is_some());
 
-    assert!(release
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-        .context
-        .is_some());
+    assert!(release.next_inline().await.expect("the query stays open").result.unwrap().is_some());
 
     delete_release(&test_records(&db), RELEASE_ID).await;
     let deleted = tokio::time::timeout(HANG_GUARD, head.next_inline())
@@ -236,5 +226,5 @@ async fn each_read_delivers_absence_after_deletion() {
         .expect("the query stays open")
         .result
         .unwrap();
-    assert!(deleted.context.is_none());
+    assert!(deleted.is_none());
 }

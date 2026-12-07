@@ -67,20 +67,25 @@ coven::read!(
 "#
 );
 
-// The release the page of the album `album` shows (the one that holds the track
-// `track`, else `chosen`, else the primary release; `track` and `chosen` name
-// nothing when empty) as the release detail view reads it; no row for an album
-// the library does not hold or that has no releases.
+// What the page of the album `album` shows of the release it shows (the one
+// that holds the track `track`, else `chosen`, else the primary release;
+// `track` and `chosen` name nothing when empty), its album's year and where its
+// audio is; no row for an album the library does not hold or that has no
+// releases.
 coven::read!(
     writer AlbumReleaseOf(album: String, chosen: String, track: String),
     r#"
-    SELECT viewed.*
+    SELECT release.*, facts.*, storage.*
     FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
         album: :album, chosen: :chosen, track: :track) AS shown
     JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
       ON ordered.ordered_index = shown.shown_release_index
-    JOIN @crate::release::ViewedRelease AS viewed
-      ON viewed.detail_release_id = ordered.ordered_id
+    JOIN @bae_records::records::release_detail::AlbumPageRelease AS release
+      ON release.page_release_id = ordered.ordered_id
+    JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
+      ON facts.album_id = :album
+    JOIN @bae_records::release_storage::ReleaseBandStorage AS storage
+      ON storage.release_id = ordered.ordered_id
 "#
 );
 
@@ -177,6 +182,15 @@ fn choices_of(rows: Vec<AlbumReleaseChoicesOfRow>) -> Result<Option<AlbumRelease
         // The first release is the primary one.
         shown_release_can_become_primary: shown_release_index > 0,
     }))
+}
+
+/// What the page shows of the shown release, from its row.
+fn release_of(row: AlbumReleaseOfRow) -> Result<crate::album_detail::AlbumRelease, DbError> {
+    Ok(crate::album_detail::AlbumRelease::from_raw(
+        row.release.decoded()?,
+        row.facts.year()?,
+        crate::album_detail::ReleasePlayability::of(row.storage.other_device()?),
+    ))
 }
 
 /// The shown release's tracks as their row reads, beside the track the request
@@ -392,7 +406,7 @@ impl LibraryViews {
         initial: Option<AlbumDetailRequest>,
     ) -> coven::ReconfigurableLiveQuery<
         Option<AlbumDetailRequest>,
-        crate::ReleaseDetailProjection,
+        Option<crate::album_detail::AlbumRelease>,
         bae_store::DbError,
     > {
         self.store
@@ -404,9 +418,7 @@ impl LibraryViews {
                     .map(|(_, rows)| at_most_one::<AlbumReleaseOfParams, _>(rows))
                     .transpose()?
                     .flatten();
-                let context =
-                    row.map(|row| crate::release::ReleaseDetailRows(row.viewed).process_context());
-                Ok(crate::ReleaseDetailProjection { context: context.transpose()? })
+                row.map(release_of).transpose()
             })
     }
 }

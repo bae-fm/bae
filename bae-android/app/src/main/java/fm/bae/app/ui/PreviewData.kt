@@ -29,21 +29,16 @@ import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryImageType
 import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgeMediaCount
-import uniffi.bae_bridge.BridgeMedium
 import uniffi.bae_bridge.BridgeMember
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeMemberRole
-import uniffi.bae_bridge.BridgePressingFacts
 import uniffi.bae_bridge.BridgeProfile
 import uniffi.bae_bridge.BridgeQueueWait
 import uniffi.bae_bridge.BridgeQueuedRelease
 import uniffi.bae_bridge.BridgeRelease
-import uniffi.bae_bridge.BridgeReleaseArea
 import uniffi.bae_bridge.BridgeReleaseChoice
 import uniffi.bae_bridge.BridgeReleaseName
 import uniffi.bae_bridge.BridgeReleasePlayability
-import uniffi.bae_bridge.BridgeReleaseStorageState
 import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeSideHeading
 import uniffi.bae_bridge.BridgeSidePausePrompt
@@ -113,12 +108,9 @@ object PreviewData {
         BridgeTrack(
             id = id,
             title = title,
-            durationMs = TRACK_DURATION_MS,
             durationClock = durationClock(TRACK_DURATION_MS),
-            artistLine = creditLineNamed("Artist Name"),
             displayArtist = null,
             positionText = number.toString(),
-            works = emptyList(),
             rating = BridgeTrackRating.Stars(mine = null),
         )
 
@@ -137,7 +129,6 @@ object PreviewData {
     fun release(
         id: String = "rel-alb-1",
         albumId: String = "alb-1",
-        fileCount: Long = 2L,
         cover: BridgeImageRef? = imageRef(),
     ): BridgeRelease =
         BridgeRelease(
@@ -151,38 +142,14 @@ object PreviewData {
                     ),
                     BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.country.us")),
                 ),
-            facts =
-                BridgePressingFacts(
-                    area = BridgeReleaseArea.Country("US"),
-                    media = listOf(BridgeMediaCount(BridgeMedium.VINYL, 1u)),
-                    status = null,
-                    packaging = null,
-                    discogsDetails = emptyList(),
-                ),
-            // What core words from the facts above, written out because a
-            // shot cannot call the bridge.
+            // What core words for a vinyl record, written out because a shot
+            // cannot call the bridge.
             mediaTerms = listOf(BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.medium.vinyl"))),
             pressingDetails = emptyList(),
-            storageState = BridgeReleaseStorageState.OnOneDevice,
-            storageActions = emptyList(),
-            upload = null,
-            transitioning = false,
-            sourceAudio = null,
-            otherFiles = emptyList(),
-            hasOtherFiles = false,
-            imageFiles = emptyList(),
-            galleryItems = emptyList(),
             galleryItemCount = 0u,
             playability = BridgeReleasePlayability.Playable,
             offersPlayback = true,
-            showsTransferLines = false,
-            moveToThisDevice = null,
-            downloadStatus = null,
-            records = emptyList(),
-            hasRecords = false,
             totalDuration = null,
-            fileCount = fileCount,
-            totalSize = 300_000_000UL,
             cover = cover,
         )
 

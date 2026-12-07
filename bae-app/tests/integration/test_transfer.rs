@@ -204,7 +204,7 @@ async fn a_release_detail_says_where_its_download_stands() {
     .await;
     let status = |db: bae_store::Store, release_id: String| async move {
         bae_views::LibraryViews::new(db)
-            .find_release_detail(&release_id)
+            .find_release_storage_band(&release_id)
             .await
             .unwrap()
             .expect("the library holds the release")

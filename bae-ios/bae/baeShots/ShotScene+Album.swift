@@ -191,6 +191,7 @@ extension ShotScene {
             )
         )
         shot.albumDetailsReads = albumDetailsReads(shot, details: details)
+        shot.storageReads = storageReads(shot, detail: detail)
         shot.playing()
         let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"))
         if let scrolledBy {
@@ -201,6 +202,21 @@ extension ShotScene {
             page.sheet(isPresented: .constant(true)) { sheet },
             isDrawn: { $0.windowPresentsSheets(1) }
         )
+    }
+
+    /// The storage of `detail`'s shown release, as the page's read answers it.
+    private static func storageReads(
+        _ shot: ShotLibrary,
+        detail: BoardAlbumDetail
+    ) -> StorageReads {
+        // The page asks for the storage as it shows, so the shot waits for it.
+        let storage = shot.awaited(
+            KeyedDetailQuery.fixed(answers: shot.answers) {
+                (id: String) in
+                id == detail.shownRelease.id ? detail.storage : nil
+            }
+        )
+        return StorageReads(releaseStorageBand: { storage })
     }
 
     /// How far the details board scrolls the album page up, so the release's
@@ -241,18 +257,18 @@ extension BoardAlbumDetail {
     /// The album with its shown release pinned on this iPhone, which its
     /// menu offers to unpin.
     fileprivate var pinned: Self {
-        changingRelease { release in
-            release.storageActions = [.unpin]
-        }
+        var detail = self
+        detail.storage.storageActions = [.unpin]
+        return detail
     }
 
     /// The album with a pin of its shown release `status`, which the page
     /// shows above its tracks.
     fileprivate func pinning(_ status: BridgeReleaseDownloadStatus) -> Self {
-        changingRelease { release in
-            release.downloadStatus = status
-            release.showsTransferLines = true
-        }
+        var detail = self
+        detail.storage.downloadStatus = status
+        detail.storage.showsTransferLines = true
+        return detail
     }
 }
 

@@ -1,23 +1,25 @@
-//! The release detail view: one release with its album's credits, its place
-//! among the album's releases, and the state it is resolved against.
+//! A release's whole detail, which automation reports: the release with its
+//! files, gallery, records and storage.
 
 use super::*;
 use crate::album_detail::{ReleaseDetail, ReleaseResolveCtx};
 use bae_store::statement_optional;
 
 impl LibraryViews {
-    /// Resolved release detail for the album-detail view: a `ReleaseSummary` plus
-    /// the tracks/files/gallery its SQL joins load, and the release's position
-    /// within its album, so `display_name` needs no index from the caller. `None`
+    /// A release's whole detail: a `ReleaseSummary` plus its files, gallery
+    /// and records, with the name its place in its album gives it. `None`
     /// when the release doesn't exist.
     pub async fn find_release_detail(
         &self,
         release_id: &str,
     ) -> Result<Option<ReleaseDetail>, DbError> {
-        let Some(context) = self.find_release_detail_context(release_id).await? else {
-            return Ok(None);
-        };
-        Ok(Some(resolve_release_detail(release_id, context)))
+        let id = release_id.to_string();
+        let read = self
+            .store
+            .read(move |sql| find_release_detail_rows_on(&sql, &id))
+            .process(|rows| rows.map(ReleaseDetailRows::process).transpose())
+            .await?;
+        Ok(read.map(|read| resolve_release_detail(release_id, read)))
     }
 
     /// The release's rows as its detail reads them, unresolved; `None` when
@@ -29,66 +31,32 @@ impl LibraryViews {
     ) -> Result<Option<DbReleaseDetail>, DbError> {
         let release_id = release_id.to_string();
         self.store
-            .read(move |sql| find_release_detail_context_on(&sql, &release_id))
+            .read(move |sql| find_release_detail_rows_on(&sql, &release_id))
             .process(|rows| rows.map(|rows| Ok(rows.process()?.detail)).transpose())
             .await
     }
-
-    /// The raw release-detail aggregate and its 0-based position among its album's releases — all from one database call.
-    pub(crate) async fn find_release_detail_context(
-        &self,
-        release_id: &str,
-    ) -> Result<Option<ReleaseDetailContext>, DbError> {
-        let release_id = release_id.to_string();
-        self.store
-            .read(move |sql| find_release_detail_context_on(&sql, &release_id))
-            .process(|rows| rows.map(ReleaseDetailRows::process_context).transpose())
-            .await
-    }
-}
-
-/// One delivery of the release the album page shows, as the detail view
-/// shows it.
-pub fn resolve_album_release_projection(
-    projection: ReleaseDetailProjection,
-) -> Option<ReleaseDetail> {
-    projection.context.map(|context| {
-        let release_id = context.detail.release.id.clone();
-        resolve_release_detail(&release_id, context)
-    })
 }
 
 /// The release's detail as its view shows it.
-pub(crate) fn resolve_release_detail(
-    release_id: &str,
-    context: ReleaseDetailContext,
-) -> ReleaseDetail {
-    let ReleaseDetailContext { detail, download, actions, album_year } = context;
+pub(crate) fn resolve_release_detail(release_id: &str, read: ReleaseDetailRead) -> ReleaseDetail {
+    let ReleaseDetailRead { detail, download, actions } = read;
     let ctx = ReleaseResolveCtx {
         cover: bae_records::cover_ref(
             release_id,
             detail.cover.as_ref().map(|cover| cover.version.clone()),
         ),
-        album_year,
     };
     ReleaseDetail::from_raw(detail, download, actions, &ctx)
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseDetailProjection {
-    pub context: Option<ReleaseDetailContext>,
-}
-
-// A release as its detail view reads it: records' detail of it beside its
-// album's compilation flag and year, its entry in the download queue and the
-// storage actions it offers. Its tracks are a read of their own.
+// A release's whole detail: records' detail of it beside its entry in the
+// download queue and the storage actions it offers. Its tracks are a read of
+// their own.
 coven::fragment!(
     ViewedRelease,
     r#"
-    SELECT release.*, album.*, download.*, actions.*
+    SELECT release.*, download.*, actions.*
     FROM @bae_records::records::release_detail::ReleaseDetail AS release
-    JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS album
-      ON album.album_id = release.album_id
     LEFT JOIN @bae_transfers::download_entry::QueuedDownloadEntry AS download
            ON download.release_id = release.detail_release_id
     JOIN @crate::storage_actions::ReleaseStorageActions AS actions
@@ -107,9 +75,8 @@ coven::read!(
 "#
 );
 
-/// The release's detail rows beside its album's compilation flag and year;
-/// `None` when the release doesn't exist.
-pub(crate) fn find_release_detail_context_on(
+/// The release's detail rows; `None` when the release doesn't exist.
+pub(crate) fn find_release_detail_rows_on(
     sql: &ReadContext<'_>,
     release_id: &str,
 ) -> Result<Option<ReleaseDetailRows>, DbError> {
@@ -124,19 +91,12 @@ pub(crate) struct ReleaseDetailRows(pub(crate) ViewedRelease);
 impl ReleaseDetailRows {
     /// The rows read into the release's values.
     pub(crate) fn process(self) -> Result<ReleaseDetailRead, DbError> {
-        let ViewedRelease { release, download, actions, .. } = self.0;
+        let ViewedRelease { release, download, actions } = self.0;
         Ok(ReleaseDetailRead {
             detail: release.decoded()?,
             download: download.as_ref().map(|queued| queued.entry()).transpose()?,
             actions: actions.actions(),
         })
-    }
-
-    /// The rows read into the release's detail context.
-    pub(crate) fn process_context(self) -> Result<ReleaseDetailContext, DbError> {
-        let album_year = self.0.album.year()?;
-        let ReleaseDetailRead { detail, download, actions } = self.process()?;
-        Ok(ReleaseDetailContext { detail, download, actions, album_year })
     }
 }
 

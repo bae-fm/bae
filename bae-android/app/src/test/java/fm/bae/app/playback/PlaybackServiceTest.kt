@@ -53,6 +53,8 @@ import uniffi.bae_bridge.BridgePersonHeadSnapshot
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseDetailsSnapshot
+import uniffi.bae_bridge.BridgeReleaseStorageBand
+import uniffi.bae_bridge.BridgeReleaseStorageBandSnapshot
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeTrackCreditsSnapshot
@@ -63,6 +65,7 @@ import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge.PersonEditTextSubscription
 import uniffi.bae_bridge.PersonHeadSubscription
 import uniffi.bae_bridge.ReleaseDetailsSubscription
+import uniffi.bae_bridge.ReleaseStorageBandSubscription
 import uniffi.bae_bridge.TrackCreditsSubscription
 import uniffi.bae_bridge.WorkDetailSubscription
 
@@ -278,6 +281,19 @@ internal class FakeReleaseDetailsSubscription(
     override fun setId(id: String) = read.setId(id)
 
     override suspend fun next(): BridgeReleaseDetailsSnapshot = read.next().let { (id, value) -> BridgeReleaseDetailsSnapshot(id, value) }
+
+    override suspend fun cancel() = read.cancel()
+
+    override fun close() = read.cancel()
+}
+
+internal class FakeReleaseStorageBandSubscription(
+    val read: FakeDetailRead<String, BridgeReleaseStorageBand>,
+) : ReleaseStorageBandSubscription(NoHandle) {
+    override fun setId(id: String) = read.setId(id)
+
+    override suspend fun next(): BridgeReleaseStorageBandSnapshot =
+        read.next().let { (id, value) -> BridgeReleaseStorageBandSnapshot(id, value) }
 
     override suspend fun cancel() = read.cancel()
 

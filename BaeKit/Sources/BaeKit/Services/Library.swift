@@ -478,20 +478,20 @@ extension KeyedDetailQuery where Id == String, Value == BridgeWorkDetail {
     }
 }
 
-// The Storage sheet's and the inspector's reads exist in the desktop bindings
-// only.
-#if os(macOS)
-    extension KeyedDetailQuery
-    where Id == String, Value == BridgeReleaseStorageBand {
-        init(_ subscription: ReleaseStorageBandSubscription) {
-            self.init(
-                setId: { try subscription.setId(id: $0) },
-                values: PulledValues(subscription) {
-                    DetailDelivery(id: $0.id, value: $0.value)
-                }
-            )
-        }
+extension KeyedDetailQuery
+where Id == String, Value == BridgeReleaseStorageBand {
+    init(_ subscription: ReleaseStorageBandSubscription) {
+        self.init(
+            setId: { try subscription.setId(id: $0) },
+            values: PulledValues(subscription) {
+                DetailDelivery(id: $0.id, value: $0.value)
+            }
+        )
     }
+}
+
+// The inspector's reads exist in the desktop bindings only.
+#if os(macOS)
 
     extension KeyedDetailQuery
     where Id == String, Value == BridgeStorageInspector {

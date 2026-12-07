@@ -12,6 +12,10 @@ struct AlbumPage: View {
     /// The person's rating as the page shows it: a heart they chose shows
     /// before its write returns.
     let rating: BridgeAlbumRating
+    /// The shown release's storage, which the transfer lines follow.
+    let storage: DetailReadState<BridgeReleaseStorageBand>
+    /// Read the storage again after its read failed.
+    let retryStorage: () -> Void
     /// Show the release `releaseId` names.
     let onPickRelease: (_ releaseId: String) -> Void
     /// The track the page scrolls to, when a track opened it.
@@ -21,6 +25,8 @@ struct AlbumPage: View {
 
     @Environment(Playback.self)
     private var playback
+    @Environment(SessionMessages.self)
+    private var messages
     @State
     private var showsGallery = false
     @State
@@ -52,8 +58,22 @@ struct AlbumPage: View {
                         playback.playRelease(shown.id, nil, false)
                     }
                 }
-                if shown.showsTransferLines {
-                    ReleaseTransferLines(release: shown)
+                switch storage {
+                case .read(let storage) where storage.showsTransferLines:
+                    ReleaseTransferLines(releaseId: shown.id, storage: storage)
+                case .failed(let error):
+                    IosNotice(
+                        Text(verbatim: error.line),
+                        tone: .danger,
+                        primary: IosNoticeButton(label: Text("Retry"), action: retryStorage),
+                        secondary: IosNoticeButton(label: Text("Details")) {
+                            messages.show(error)
+                        }
+                    )
+                    .padding(.top, ThemeSpace.related)
+                    .padding(.horizontal, ThemeSpace.edge)
+                case .reading, .missing, .read:
+                    EmptyView()
                 }
                 ForEach(Array(detail.trackList.trackGroups.enumerated()), id: \.offset) {
                     _,

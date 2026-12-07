@@ -437,14 +437,20 @@ async fn a_release_lists_its_files_with_the_images_the_gallery_shows_among_them(
     // The gallery shows the PNG and the JPEG; the BMP is no image bae shows, so
     // it stays in Files.
     assert_eq!(names(&detail.image_files), ["back.png", "cover.jpg"]);
-    assert_eq!(
-        names(&detail.other_files),
-        ["disc.cue", "disc.flac", "odd.flac", "rip.log", "scan.bmp"]
-    );
+    let others: Vec<_> = crate::LibraryViews::new(db.clone())
+        .find_db_release_detail(FILED_RELEASE)
+        .await
+        .unwrap()
+        .unwrap()
+        .files
+        .others
+        .iter()
+        .map(|file| file.original_filename.clone())
+        .collect();
+    assert_eq!(others, ["disc.cue", "disc.flac", "odd.flac", "rip.log", "scan.bmp"]);
     let gallery: Vec<_> = detail.gallery_items.iter().map(|item| item.id.clone()).collect();
     let image_ids: Vec<_> = detail.image_files.iter().map(|file| file.id.clone()).collect();
     assert_eq!(gallery, image_ids, "the gallery holds exactly the images Files leaves out");
-    assert!(detail.has_other_files);
     assert_eq!(detail.summary.file_count, 7);
     assert_eq!(detail.summary.total_size, 28_000);
 }
@@ -614,8 +620,8 @@ async fn long_release(count: u32) -> (bae_store::Store, bae_util::test_files::Te
     (db, tmp)
 }
 
-/// Reading a long release's detail and its Details takes work in proportion
-/// to its tracks and files. Each bound is a few times the steps the read takes
+/// Reading what the album page shows of a long release, its whole detail and
+/// its Details takes work in proportion to its tracks and files. Each bound is a few times the steps the read takes
 /// on 40 tracks, and far under what a read that goes over every file or
 /// credit once for each of them takes.
 #[tokio::test]
@@ -628,12 +634,18 @@ async fn a_long_release_reads_in_proportion_to_its_length() {
     views.find_release_detail(MANY_CREDITS_RELEASE).await.unwrap().unwrap();
     let detail_steps = work.take().app_read_steps;
 
+    let mut page = views.subscribe_album_release(Some(
+        crate::album_detail::AlbumDetailRequest::album(MANY_CREDITS_ALBUM.to_string()),
+    ));
+    page.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
+    let page_steps = work.take().app_read_steps;
+
     let mut details = views.subscribe_release_details(Some(MANY_CREDITS_RELEASE.to_string()));
     details.next_inline().await.expect("the query stays open").result.unwrap().unwrap();
     let details_steps = work.take().app_read_steps;
 
     assert!(
-        detail_steps < 150_000 && details_steps < 250_000,
-        "the detail took {detail_steps} steps and Details took {details_steps}"
+        page_steps < 5_000 && detail_steps < 150_000 && details_steps < 250_000,
+        "the page took {page_steps} steps, the detail {detail_steps} and Details {details_steps}"
     );
 }

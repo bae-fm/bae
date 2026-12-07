@@ -193,24 +193,20 @@ impl Drop for HeldImport<'_> {
     }
 }
 
-/// The next value the album page's release read delivers, as the page shows
-/// it.
-async fn next_release_detail(
+/// The next value the album page's release read delivers.
+async fn next_shown_release(
     values: &mut coven::ReconfigurableLiveQuery<
         Option<bae_views::album_detail::AlbumDetailRequest>,
-        bae_views::ReleaseDetailProjection,
+        Option<bae_views::album_detail::AlbumRelease>,
         bae_store::DbError,
     >,
     waiting_for: &str,
-) -> bae_views::album_detail::ReleaseDetail {
+) -> bae_views::album_detail::AlbumRelease {
     let event = tokio::time::timeout(HANG_GUARD, values.next_inline())
         .await
         .unwrap_or_else(|_| panic!("{waiting_for}"))
-        .expect("the release detail's read stays open");
-    bae_views::release::resolve_album_release_projection(
-        event.result.expect("the release detail reads"),
-    )
-    .expect("the release is present")
+        .expect("the release's read stays open");
+    event.result.expect("the release reads").expect("the release is present")
 }
 
 /// The import is held partway through measuring its tracks. The shown
@@ -236,9 +232,8 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
             shown_album,
         )));
     let shown =
-        next_release_detail(&mut values, "the release detail arrives while the other import runs")
-            .await;
-    assert_eq!(shown.summary.id, shown_release);
+        next_shown_release(&mut values, "the release arrives while the other import runs").await;
+    assert_eq!(shown.id, shown_release);
     assert_eq!(
         shown.playability,
         bae_views::album_detail::ReleasePlayability::Playable,

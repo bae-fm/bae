@@ -22,10 +22,10 @@ struct ReleaseStorageSheet: View {
     let onSaveAs: () -> Void
     let onDone: () -> Void
 
-    /// The band's values as its read last gave them, starting from the release
-    /// the sheet opened on.
+    /// The band's values as its read last gave them; nil until it first
+    /// answers.
     @State
-    private var storage: StorageBandValues
+    private var storage: StorageBandValues?
     /// Why the band's read gives nothing to show: it failed, or the release is
     /// no longer in the library.
     @State
@@ -57,9 +57,9 @@ struct ReleaseStorageSheet: View {
     @State
     private var pendingUnpin: PendingUnpin?
 
-    /// The sheet for `release`, whose storage its read then follows.
+    /// The sheet for the release `releaseId` names.
     init(
-        release: ReleaseDetail,
+        releaseId: String,
         albumTitle: String,
         asksBeforeUnpinning: Bool,
         onAction: @escaping (BridgeReleaseStorageAction) -> Void,
@@ -69,7 +69,7 @@ struct ReleaseStorageSheet: View {
         onSaveAs: @escaping () -> Void,
         onDone: @escaping () -> Void
     ) {
-        releaseId = release.id
+        self.releaseId = releaseId
         self.albumTitle = albumTitle
         self.asksBeforeUnpinning = asksBeforeUnpinning
         self.onAction = onAction
@@ -78,7 +78,6 @@ struct ReleaseStorageSheet: View {
         self.onExport = onExport
         self.onSaveAs = onSaveAs
         self.onDone = onDone
-        _storage = State(initialValue: StorageBandValues(release))
     }
 
     var body: some View {
@@ -91,7 +90,7 @@ struct ReleaseStorageSheet: View {
                 MacNotice(error: storageError)
                     .padding()
             }
-            else {
+            else if let storage {
                 MacStorageBand(
                     releaseId: releaseId,
                     storage: storage,

@@ -10,12 +10,9 @@ struct TrackTests {
             from: BridgeTrack(
                 id: "track-1",
                 title: "Track Title",
-                durationMs: 180_000,
                 durationClock: BridgeDurationClock.length(ms: 180_000),
-                artistLine: .named("Artist Name"),
                 displayArtist: nil,
                 positionText: "A",
-                works: [],
                 rating: .stars(mine: nil),
             )
         )
@@ -29,12 +26,9 @@ struct TrackTests {
             from: BridgeTrack(
                 id: "track-1",
                 title: "Track Title",
-                durationMs: 180_000,
                 durationClock: BridgeDurationClock.length(ms: 180_000),
-                artistLine: .named("Artist Name"),
                 displayArtist: nil,
                 positionText: "1",
-                works: [],
                 rating: .stars(mine: .four),
             )
         )

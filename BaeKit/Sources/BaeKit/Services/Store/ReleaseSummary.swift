@@ -1,21 +1,15 @@
 import Foundation
 
 /// Slim per-release projection — what list views (storage manager,
-/// release pickers) render one row per release. Built from the row a query
-/// returned, either the slim `BridgeReleaseSummary` a list reads or the fat
-/// `BridgeRelease` a detail reads, so both draw through one shape.
-///
-/// Composed into [`ReleaseDetail`] — the detail wraps its summary so
-/// consumers that hold a detail treat it as a superset.
+/// release pickers) render one row per release, built from the
+/// `BridgeReleaseSummary` their read returned.
 ///
 /// What of the release waits in the upload queue is `upload`, read with the
 /// row; how fast its files go is its transfer in `OutboxStore`.
 ///
 /// Where a release stands in the download queue (a pin, or moving to This Mac)
-/// is not here: it arrives with the release's detail
-/// (`ReleaseDetail.downloadStatus`, `ReleaseDetail.moveToThisDevice`) and the
-/// Storage Manager row's status.
-
+/// is not here: it is in the release's storage read and the Storage Manager
+/// row's status.
 public struct ReleaseSummary: Identifiable, Sendable {
     public let id: String
     /// What the release is made of, each carrier with its count.
@@ -25,9 +19,9 @@ public struct ReleaseSummary: Identifiable, Sendable {
     /// Where its files are, and whether this device keeps them offline.
     public let storageState: BridgeReleaseStorageState
     /// Storage transitions the user can take right now, pre-computed by core
-    /// from the release's state and whether the library syncs. The album-detail
-    /// "Manage storage…" sheet and the Storage Manager row context menu render these;
-    /// neither re-derives availability.
+    /// from the release's state and whether the library syncs. The Storage
+    /// Manager row context menu renders these and never re-derives
+    /// availability.
     public let storageActions: [BridgeReleaseStorageAction]
     public let fileCount: Int64
     public let totalSize: UInt64
@@ -58,21 +52,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
     public init(from bridge: BridgeReleaseSummary) {
         id = bridge.id
         media = bridge.media
-        mediaTerms = bridge.mediaTerms
-        storageState = bridge.storageState
-        storageActions = bridge.storageActions
-        fileCount = bridge.fileCount
-        totalSize = bridge.totalSize
-        cover = bridge.cover
-        upload = bridge.upload
-        transitioning = bridge.transitioning
-    }
-
-    /// Build a summary from the fat `BridgeRelease` wire type — the summary
-    /// half of a `ReleaseDetail`.
-    public init(from bridge: BridgeRelease) {
-        id = bridge.id
-        media = bridge.facts.media
         mediaTerms = bridge.mediaTerms
         storageState = bridge.storageState
         storageActions = bridge.storageActions

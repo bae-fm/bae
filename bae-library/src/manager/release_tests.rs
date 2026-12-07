@@ -529,12 +529,12 @@ async fn release_source_audio_summary_uses_every_file_without_track_formats() {
     }
 
     let detail = views(manager.library.manager())
-        .find_release_detail(&release.id)
+        .find_db_release_detail(&release.id)
         .await
         .unwrap()
         .expect("detail present");
     assert_eq!(
-        detail.source_audio,
+        detail.files.source_audio,
         Some(bae_records::source_audio::SourceAudioSummary::Mixed {
             differences: vec![
                 bae_records::source_audio::SourceAudioDifference::Layout {
@@ -702,9 +702,13 @@ async fn gallery_shows_the_images_bae_can_show_and_files_lists_the_rest() {
     gallery_ids.sort();
     assert_eq!(image_ids, showable);
     assert_eq!(gallery_ids, showable, "the gallery shows exactly the images bae can show");
-    assert_eq!(detail.gallery_item_count, 4, "the release counts its four gallery items");
+    let rows = views(manager.library.manager())
+        .find_db_release_detail(&release.id)
+        .await
+        .unwrap()
+        .unwrap();
     let mut other_names: Vec<_> =
-        detail.other_files.iter().map(|file| file.original_filename.clone()).collect();
+        rows.files.others.iter().map(|file| file.original_filename.clone()).collect();
     other_names.sort();
     assert_eq!(
         other_names,

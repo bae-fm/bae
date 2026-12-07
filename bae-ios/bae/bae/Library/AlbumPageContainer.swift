@@ -76,7 +76,8 @@ struct AlbumPageContainer: View {
 /// read, and what the menu asks and shows over the page. Delete album… asks
 /// first; a delete that succeeds closes the page, and one that fails keeps
 /// it open with the error under the bar. Unpin asks first while the
-/// device's setting says to.
+/// device's setting says to. The shown release's storage is a read of its
+/// own, which the page's transfer lines and the menu's Pin or Unpin follow.
 private struct AlbumScreen: View {
     let albumId: String
     let back: Text
@@ -93,6 +94,8 @@ private struct AlbumScreen: View {
     private var configStore
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(StorageReads.self)
+    private var storageReads
     @Environment(\.dismiss)
     private var dismiss
     /// A heart the person chose, shown until its write returns.
@@ -109,6 +112,11 @@ private struct AlbumScreen: View {
     /// Whether an unpin runs, which takes Unpin from the menu.
     @State
     private var unpinning = false
+    /// The shown release's storage as its read last answered.
+    @State
+    private var storage = DetailReadState<BridgeReleaseStorageBand>.reading
+    @State
+    private var storageReader: KeyedDetailReader<BridgeReleaseStorageBand, String>?
 
     /// What the reads have answered, or why one failed.
     private var state: DetailReadState<AlbumPageValue> {
@@ -124,6 +132,7 @@ private struct AlbumScreen: View {
                 AlbumOptionsMenu(
                     detail: detail,
                     rating: shownRating(detail.head.rating),
+                    storage: storage.value,
                     unpinning: unpinning,
                     actions: menuActions(detail)
                 )
@@ -155,6 +164,8 @@ private struct AlbumScreen: View {
                 AlbumPage(
                     detail: detail,
                     rating: shownRating(detail.head.rating),
+                    storage: storage,
+                    retryStorage: { storageReader?.retry() },
                     onPickRelease: onPickRelease,
                     focus: focus?.trackId,
                     opener: opener
@@ -163,6 +174,14 @@ private struct AlbumScreen: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .detailReading(
+            id: state.value?.release.id,
+            open: storageReads.releaseStorageBand,
+            state: $storage,
+            reader: $storageReader
+        )
+        // The last release's storage offers nothing for the next one.
+        .onChange(of: state.value?.release.id) { storage = .reading }
         .confirmationDialog(
             Text("Delete this album?"),
             isPresented: $asksToDelete,

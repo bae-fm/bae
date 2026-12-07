@@ -22,6 +22,7 @@ import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistHead
 import uniffi.bae_bridge.BridgeRelease
 import uniffi.bae_bridge.BridgeReleaseDetails
+import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeSearchResults
 import uniffi.bae_bridge.BridgeTrackCredits
 import uniffi.bae_bridge.BridgeWorkDetail
@@ -265,6 +266,10 @@ internal class LibraryQueryStores(
             library::albumRelease,
         ) { a, b -> a.albumId == b.albumId }
 
+    /** The storage of the release the album page shows: its transfer lines and its menu's Pin or Unpin. */
+    val releaseStorage =
+        DetailQueryStore<String, Shown<String, BridgeReleaseStorageBand>>(scope, library::releaseStorage)
+
     /** The Details page's read, for the release the album page shows. */
     val releaseDetails = DetailQueryStore<String, BridgeReleaseDetails>(scope, library::releaseDetails)
 
@@ -317,6 +322,7 @@ internal class LibraryQueryStores(
         albumChoices.cancel()
         albumTrackList.cancel()
         albumRelease.cancel()
+        releaseStorage.cancel()
         releaseDetails.cancel()
         trackCredits.cancel()
         person.cancel()

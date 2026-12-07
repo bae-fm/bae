@@ -315,12 +315,6 @@ async fn the_detail_shows_exactly_the_images_a_cover_can_be_made_from() {
     assert_eq!(shown, ContentType::SUPPORTED_COVERS.iter().collect::<Vec<_>>());
 }
 
-/// Reads `release`'s detail from `store` and returns the other device it
-/// names, or `None` when the release plays here.
-async fn elsewhere_of(store: &bae_store::Store, release: &'static str) -> Option<OtherDevice> {
-    editor_detail_of(store, release).await.elsewhere
-}
-
 /// `release`'s tracks by side as its editor reads them from `store`.
 async fn editor_track_groups_of(
     store: &bae_store::Store,
@@ -347,8 +341,7 @@ async fn editor_detail_of(store: &bae_store::Store, release: &'static str) -> Db
 }
 
 /// A release is on another device when that device alone holds one of its
-/// audio files, and then the release detail names that device. The detail
-/// names no other device for audio whose original this device holds, or for
+/// audio files, and then the release's storage names that device. It names no other device for audio whose original this device holds, or for
 /// files that are not audio.
 #[test]
 fn a_release_names_the_device_that_holds_one_of_its_audio_files_only() {
@@ -386,23 +379,39 @@ fn a_release_names_the_device_that_holds_one_of_its_audio_files_only() {
         let name_of_a = b.read_row(other).await.unwrap().name;
         let a_active = Some(OtherDevice::Active { name: name_of_a });
         assert_eq!(
-            elsewhere_of(b, PLAYS_HERE).await,
+            crate::release_storage::shown_other_device_for_test(b, PLAYS_HERE).await.unwrap(),
             None,
             "audio the device holds the original of"
         );
-        assert_eq!(elsewhere_of(a, ONE_ELSEWHERE).await, None, "the device that imported it");
-        assert_eq!(elsewhere_of(b, ONE_ELSEWHERE).await, a_active);
-        assert_eq!(elsewhere_of(b, ARTWORK_ELSEWHERE).await, None, "artwork is not audio");
-        assert_eq!(elsewhere_of(b, TWO_ELSEWHERE).await, a_active);
         assert_eq!(
-            elsewhere_of(a, PLAYS_HERE).await,
+            crate::release_storage::shown_other_device_for_test(a, ONE_ELSEWHERE).await.unwrap(),
+            None,
+            "the device that imported it"
+        );
+        assert_eq!(
+            crate::release_storage::shown_other_device_for_test(b, ONE_ELSEWHERE).await.unwrap(),
+            a_active
+        );
+        assert_eq!(
+            crate::release_storage::shown_other_device_for_test(b, ARTWORK_ELSEWHERE)
+                .await
+                .unwrap(),
+            None,
+            "artwork is not audio"
+        );
+        assert_eq!(
+            crate::release_storage::shown_other_device_for_test(b, TWO_ELSEWHERE).await.unwrap(),
+            a_active
+        );
+        assert_eq!(
+            crate::release_storage::shown_other_device_for_test(a, PLAYS_HERE).await.unwrap(),
             Some(OtherDevice::Active { name: "Device B".into() })
         );
     });
 }
 
-/// The release detail fails to read, and names the device, when the release's
-/// storage row names a device that coven doesn't register or names this
+/// The album page's read of a release's storage fails, and names the device,
+/// when the release's storage row names a device that coven doesn't register or names this
 /// device, instead of reading as a release that plays here.
 #[tokio::test]
 async fn a_stored_device_coven_does_not_register_or_this_device_fails_the_read() {
@@ -413,14 +422,10 @@ async fn a_stored_device_coven_does_not_register_or_this_device_fails_the_read()
         .release(ALBUM_A, RELEASE_A)
         .write(&test_records(&store))
         .await;
-    let detail_error = || async {
-        store
-            .read(|sql| Ok(editor_release_on(&sql, RELEASE_A)?.expect("the release")))
+    let read_error = || async {
+        crate::release_storage::shown_other_device_for_test(&store, RELEASE_A)
             .await
-            .unwrap()
-            .decoded()
-            .err()
-            .expect("the read fails")
+            .expect_err("the read fails")
             .to_string()
     };
 
@@ -430,7 +435,7 @@ async fn a_stored_device_coven_does_not_register_or_this_device_fails_the_read()
         RELEASE_A,
         unregistered,
     );
-    let error = detail_error().await;
+    let error = read_error().await;
     assert!(error.contains("0123456789ABCDEF, which coven doesn't register"), "{error}");
 
     crate::release_storage::plant_audio_elsewhere_device_for_test(
@@ -438,6 +443,6 @@ async fn a_stored_device_coven_does_not_register_or_this_device_fails_the_read()
         RELEASE_A,
         store.device_id(),
     );
-    let error = detail_error().await;
+    let error = read_error().await;
     assert!(error.contains("names this device"), "{error}");
 }

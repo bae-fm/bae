@@ -222,19 +222,6 @@ pub struct ArtistSortCriterion {
     pub direction: SortDirection,
 }
 
-/// A release detail plus the album context needed to project it: the album's
-/// year.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ReleaseDetailContext {
-    pub detail: DbReleaseDetail,
-    /// The release's entry in the download queue.
-    pub download: Option<bae_transfers::DownloadEntry>,
-    /// The storage actions the release offers, as SQL decided them.
-    pub actions: crate::DbStorageActions,
-    /// The album's year, which the release's year is compared with.
-    pub album_year: Option<i32>,
-}
-
 /// Raw per-release slim aggregate for summary views (storage rows, release
 /// pickers), which resolves into the display-ready
 /// `crate::album_detail::ReleaseSummary`.

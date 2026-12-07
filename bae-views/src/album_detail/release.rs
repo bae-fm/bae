@@ -5,13 +5,80 @@ use super::*;
 use crate::DbReleaseSummary;
 use bae_records::DbReleaseDetail;
 
-/// What release detail reads beside the release's rows: its cover and its
-/// album's year.
+/// What release detail reads beside the release's rows: its cover.
 #[derive(Debug, Clone)]
 pub(crate) struct ReleaseResolveCtx {
     pub(crate) cover: Option<ImageRef>,
-    /// The owning album's year, which [`ReleaseDetail::distinct_year`] is read against.
-    pub(crate) album_year: Option<i32>,
+}
+
+/// What the album page shows of the release it shows. Its tracks, its files,
+/// its credits and its storage are reads of their own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlbumRelease {
+    pub id: String,
+    pub album_id: String,
+    /// What a list of the album's releases calls this one.
+    pub name: ReleaseName,
+    pub cover: Option<ImageRef>,
+    /// The release's year when it differs from its album's.
+    pub distinct_year: Option<i32>,
+    /// Every label the release is on, each with its catalog number.
+    pub labels: Vec<bae_types::pressing::ReleaseLabel>,
+    /// What the pressing is: its area, media, status, packaging and details.
+    pub facts: bae_types::pressing::PressingFacts,
+    /// Summed across all tracks, in milliseconds.
+    pub total_duration_ms: u64,
+    /// Whether this device can play the release now, and why not.
+    pub playability: ReleasePlayability,
+    /// Whether the page offers Play, Shuffle, Play next and Add to queue:
+    /// exactly when this device can play the release.
+    pub offers_playback: bool,
+    /// How many pictures the release's gallery opens on: its image files, and
+    /// its cover when that is none of them.
+    pub gallery_item_count: u32,
+}
+
+impl AlbumRelease {
+    pub(crate) fn from_raw(
+        raw: bae_records::records::release_detail::DbAlbumPageRelease,
+        album_year: Option<i32>,
+        playability: ReleasePlayability,
+    ) -> Self {
+        let release = raw.release;
+        let cover = bae_records::cover_ref(
+            &release.id,
+            raw.cover.as_ref().map(|cover| cover.version.clone()),
+        );
+        let own_entry = cover_is_its_own_entry(raw.cover.as_ref().map(|cover| &cover.source));
+        AlbumRelease {
+            name: ReleaseName::of(
+                release.release_name.as_deref(),
+                release.pressing.typed.year,
+                &release.pressing.facts.media,
+                raw.release_number,
+            ),
+            id: release.id,
+            album_id: release.album_id,
+            cover,
+            distinct_year: distinct_year(release.pressing.typed.year, album_year),
+            labels: release.pressing.typed.labels,
+            facts: release.pressing.facts,
+            total_duration_ms: raw.total_duration_ms,
+            offers_playback: playability.plays_here(),
+            playability,
+            gallery_item_count: raw.image_count + u32::from(own_entry),
+        }
+    }
+}
+
+/// Whether a cover from `source` is a gallery entry of its own: one made from
+/// art in an audio file, or that keeps a catalog image of its own, is none of
+/// the release's image files.
+fn cover_is_its_own_entry(source: Option<&bae_records::CoverSource>) -> bool {
+    matches!(
+        source,
+        Some(bae_records::CoverSource::Original | bae_records::CoverSource::Embedded { .. })
+    )
 }
 
 /// The release's year when it differs from its album's, else `None`: what a
@@ -121,10 +188,6 @@ pub struct ReleaseDetail {
     /// the index.
     pub name: ReleaseName,
     pub year: Option<i32>,
-    /// The release's year when it differs from its album's, else `None`: what a
-    /// line about the pressing names, since the album's year is already shown
-    /// above it.
-    pub distinct_year: Option<i32>,
     /// Every label the release is on, each with its catalog number.
     pub labels: Vec<bae_types::pressing::ReleaseLabel>,
     /// What the pressing is: its area, media, status, packaging and details.
@@ -132,41 +195,15 @@ pub struct ReleaseDetail {
     /// Summed across all tracks, in milliseconds. The UI formats it.
     pub total_duration_ms: u64,
     pub files: Vec<FileDetail>,
-    /// The files no track plays from, in `files` order: the files the editor's
-    /// Files section lists.
-    pub other_files: Vec<FileDetail>,
-    /// Whether any file is one no track plays from.
-    pub has_other_files: bool,
-    pub source_audio: Option<SourceAudioSummary>,
     /// The images bae can show: the gallery shows them, and no Files list
     /// holds them.
     pub image_files: Vec<FileDetail>,
     /// The cover, then every image file the release has — including cloud-only ones,
     /// which the lightbox fetches on demand.
     pub gallery_items: Vec<GalleryItem>,
-    /// How many items `gallery_items` holds. A screen decides from this
-    /// count whether the gallery opens and what total its page counter shows.
-    pub gallery_item_count: u32,
-    /// Whether this device can play the release now, and why not.
-    pub playability: ReleasePlayability,
-    /// Whether the release's page offers Play, Shuffle, Play next and Add to
-    /// queue: exactly when this device can play it.
-    pub offers_playback: bool,
-    /// Whether the release's page shows a transfer row: while any of its files
-    /// are in this device's upload queue, even when this device can't play it,
-    /// and while its pin waits, runs or has failed.
-    pub shows_transfer_lines: bool,
-    /// The download control's state for the release, from its entry in the
-    /// download queue as it was read; `None` when there is no control to show.
-    pub download_status: Option<ReleaseDownloadStatus>,
-    /// Where the release stands in being moved to this device, in the download queue;
-    /// `None` when it is not being.
-    pub move_to_this_device: Option<MoveToThisDeviceStatus>,
     /// Every catalog's description of this release, in the order surfaces list
     /// catalogs. Empty when no catalog describes it.
     pub records: Vec<bae_catalogs::records::ReleaseRecord>,
-    /// Whether any catalog describes this release.
-    pub has_records: bool,
 }
 
 impl ReleaseDetail {
@@ -185,15 +222,10 @@ impl ReleaseDetail {
         let release = raw.release;
 
         let remote = raw.remote;
-        let playability = ReleasePlayability::of(raw.elsewhere);
         let files: Vec<FileDetail> =
             raw.files.files.into_iter().map(FileDetail::from_raw).collect();
         let image_files: Vec<FileDetail> =
             raw.files.images.into_iter().map(FileDetail::from_raw).collect();
-        let has_other_files = raw.files.has_others;
-        let other_files: Vec<FileDetail> =
-            raw.files.others.into_iter().map(FileDetail::from_raw).collect();
-        let source_audio = raw.files.source_audio;
 
         let file_count = raw.files.count;
         let total_size = raw.files.total_size;
@@ -205,7 +237,6 @@ impl ReleaseDetail {
         // made from art in an audio file, or that keeps a catalog image of its
         // own, is an entry of its own.
         let mut gallery = Vec::new();
-        let mut own_entry = false;
         let cover_file = match (&ctx.cover, raw.cover.as_ref().map(|cover| &cover.source)) {
             (
                 Some(cover_ref),
@@ -213,7 +244,6 @@ impl ReleaseDetail {
                     bae_records::CoverSource::Original | bae_records::CoverSource::Embedded { .. },
                 ),
             ) => {
-                own_entry = true;
                 gallery.push(GalleryItem {
                     id: "cover".to_string(),
                     label: GalleryLabel::Cover,
@@ -242,10 +272,6 @@ impl ReleaseDetail {
                 source: GallerySource::ReleaseFile { file_id: f.id.clone() },
             });
         }
-        // The count is the files statement's count of images, with the cover's
-        // slot when the cover is an entry of its own.
-        let gallery_item_count = raw.files.image_count + u32::from(own_entry);
-
         let name = ReleaseName::of(
             release.release_name.as_deref(),
             release.pressing.typed.year,
@@ -263,7 +289,7 @@ impl ReleaseDetail {
                 remote,
                 pinned: raw.pinned,
                 upload: raw.upload,
-                download: download.clone(),
+                download,
                 file_count,
                 total_size,
                 actions,
@@ -271,43 +297,17 @@ impl ReleaseDetail {
             ctx.cover.clone(),
         );
 
-        let download_status = release_download_status(
-            summary.storage_state,
-            &summary.storage_actions,
-            download.as_ref(),
-        );
-        let move_to_this_device = release_move_to_this_device_status(download.as_ref());
-        let shows_transfer_lines = summary.upload.is_some()
-            || matches!(
-                download_status,
-                Some(
-                    ReleaseDownloadStatus::Queued
-                        | ReleaseDownloadStatus::Downloading
-                        | ReleaseDownloadStatus::Failed { .. }
-                )
-            );
         ReleaseDetail {
-            offers_playback: playability.plays_here(),
-            shows_transfer_lines,
-            download_status,
-            move_to_this_device,
             summary,
             name,
             year: release.pressing.typed.year,
-            distinct_year: distinct_year(release.pressing.typed.year, ctx.album_year),
             labels: release.pressing.typed.labels,
             facts: release.pressing.facts,
             total_duration_ms,
             files,
-            other_files,
-            has_other_files,
-            source_audio,
             image_files,
-            gallery_item_count,
             gallery_items: gallery,
-            playability,
             records: raw.records,
-            has_records: raw.has_records,
         }
     }
 }
