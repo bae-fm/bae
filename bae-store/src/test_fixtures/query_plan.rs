@@ -106,6 +106,25 @@ pub fn plan_on<S: coven::Statement>(conn: &rusqlite::Connection, statement: &S) 
         .unwrap()
 }
 
+/// The detail of each step of SQLite's plan for the statement `sql` on
+/// `conn`, a bare library a test opened (`Schema::open_bare_library`), with
+/// the steps of each trigger the statement fires, in plan order. Explaining
+/// the statement runs none of it.
+pub fn plan_with_triggers_on(conn: &rusqlite::Connection, sql: &str) -> Vec<String> {
+    use rusqlite::config::DbConfig::SQLITE_DBCONFIG_TRIGGER_EQP;
+    let before = conn.db_config(SQLITE_DBCONFIG_TRIGGER_EQP).unwrap();
+    conn.set_db_config(SQLITE_DBCONFIG_TRIGGER_EQP, true).unwrap();
+    let plan = conn
+        .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+        .unwrap()
+        .query_map([], |row| row.get(3))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    conn.set_db_config(SQLITE_DBCONFIG_TRIGGER_EQP, before).unwrap();
+    plan
+}
+
 /// Whether the program SQLite runs `statement` by on `conn`, a bare library a
 /// test opened (`Schema::open_bare_library`), opens the index `index` to
 /// read it. Explaining the statement runs none of it.

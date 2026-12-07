@@ -18,7 +18,9 @@ pub(crate) fn person_name_key(
 
 /// `bae_person_identity(musicbrainz_id, discogs_id)`: the bae artist id
 /// derived from the MusicBrainz id, else from the Discogs id
-/// (`crate::identity::person_id`); NULL when neither id is given.
+/// (`crate::identity::person_id`); NULL when neither id is given. A generated
+/// column uses this function, so it is part of the schema: the id it derives
+/// must not change, as every artist's id derived from a catalog id must not.
 pub(crate) fn person_identity(
     arguments: &bae_store::SqlArguments<'_>,
 ) -> rusqlite::Result<rusqlite::types::Value> {

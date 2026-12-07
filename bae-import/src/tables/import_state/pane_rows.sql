@@ -83,6 +83,10 @@ CREATE TABLE IF NOT EXISTS import_candidate_album_person_assignment (
     -- A credit's printed name, where it is not `name`.
     credited_as           TEXT CHECK (credited_as IS NULL OR credited_as <> ''),
     join_phrase           TEXT CHECK (join_phrase IS NULL OR join_phrase <> ''),
+    -- A credit's name folded as the artist rule reads it, NULL for a picked
+    -- artist. A column with a declared type, so that a TEXT name key searches
+    -- its index (below).
+    name_key              TEXT GENERATED ALWAYS AS (bae_person_name_key(name)) VIRTUAL,
     PRIMARY KEY (content_hash, position),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_edit (content_hash) ON DELETE CASCADE,
     FOREIGN KEY (person_id) REFERENCES people (id) ON DELETE CASCADE,
@@ -103,7 +107,7 @@ CREATE INDEX IF NOT EXISTS import_candidate_album_person_by_person
 -- draft still holds one (`credit_resolutions.sql`).
 CREATE INDEX IF NOT EXISTS import_candidate_album_person_by_credit
     ON import_candidate_album_person_assignment
-       (bae_person_name_key(name), musicbrainz_artist_id, discogs_artist_id);
+       (name_key, musicbrainz_artist_id, discogs_artist_id);
 
 -- The mediums of the draft, in order: what applying a source read the
 -- folder's audio to be on.
@@ -162,6 +166,8 @@ CREATE TABLE IF NOT EXISTS import_candidate_track_person_assignment (
     -- A credit's printed name, where it is not `name`.
     credited_as           TEXT CHECK (credited_as IS NULL OR credited_as <> ''),
     join_phrase           TEXT CHECK (join_phrase IS NULL OR join_phrase <> ''),
+    -- As for the album's.
+    name_key              TEXT GENERATED ALWAYS AS (bae_person_name_key(name)) VIRTUAL,
     PRIMARY KEY (content_hash, track_id, position),
     FOREIGN KEY (content_hash, track_id)
         REFERENCES import_candidate_track (content_hash, track_id) ON DELETE CASCADE,
@@ -178,4 +184,4 @@ CREATE TABLE IF NOT EXISTS import_candidate_track_person_assignment (
 
 CREATE INDEX IF NOT EXISTS import_candidate_track_person_by_credit
     ON import_candidate_track_person_assignment
-       (bae_person_name_key(name), musicbrainz_artist_id, discogs_artist_id);
+       (name_key, musicbrainz_artist_id, discogs_artist_id);

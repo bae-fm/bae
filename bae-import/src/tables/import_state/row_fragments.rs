@@ -9,7 +9,7 @@ coven::fragment!(
         name_key: Option<String>
     },
     r#"
-    SELECT bae_person_name_key(held.name) AS name_key, held.musicbrainz_artist_id,
+    SELECT held.name_key, held.musicbrainz_artist_id,
         held.discogs_artist_id
     FROM import_candidate_album_person_assignment AS held
     WHERE held.assignment_kind = 'credit'
@@ -20,7 +20,7 @@ coven::fragment!(
         name_key: Option<String>
     },
     r#"
-    SELECT bae_person_name_key(held.name) AS name_key, held.musicbrainz_artist_id,
+    SELECT held.name_key, held.musicbrainz_artist_id,
         held.discogs_artist_id
     FROM import_candidate_track_person_assignment AS held
     WHERE held.assignment_kind = 'credit'

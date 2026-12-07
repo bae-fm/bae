@@ -603,3 +603,47 @@ async fn various_artists_by_discogs_alone_places_nobody_when_no_artist_holds_eit
     .await;
     assert_eq!(&answers[0], &CreditResolution::New);
 }
+
+/// Finding whether a draft still holds a due credit searches each draft
+/// table's credit index, which holds the credit's folded name as a TEXT
+/// column that the due credit's name key compares with.
+#[test]
+fn a_due_credit_finds_the_drafts_holding_it_by_their_credit_indexes() {
+    let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
+    crate::TEST_SCHEMA.open_bare_library(&conn);
+    let plan = bae_store::test_fixtures::query_plan::plan_on(&conn, &super::DueCreditParams {});
+    for index in
+        ["import_candidate_album_person_by_credit", "import_candidate_track_person_by_credit"]
+    {
+        assert!(
+            plan.iter().any(|step| step.starts_with("SEARCH") && step.contains(index)),
+            "the read searches {index}: {plan:?}"
+        );
+    }
+}
+
+/// An artist's change finds the answers whose catalog ids derive its id by
+/// searching the identity indexes, which hold each derived id as a TEXT
+/// column that the artist's id compares with.
+#[test]
+fn an_artist_change_finds_answers_by_their_identity_indexes() {
+    let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
+    crate::TEST_SCHEMA.open_bare_library(&conn);
+    let plan = bae_store::test_fixtures::query_plan::plan_with_triggers_on(
+        &conn,
+        "INSERT INTO import_credit_resolution_follow VALUES ('artist', NULL, NULL)",
+    );
+    for index in [
+        "import_credit_resolution_by_musicbrainz_identity",
+        "import_credit_resolution_by_discogs_identity",
+    ] {
+        assert!(
+            plan.iter().any(|step| step.starts_with("SEARCH") && step.contains(index)),
+            "the trigger searches {index}: {plan:?}"
+        );
+    }
+    assert!(
+        !plan.iter().any(|step| step.starts_with("SCAN r")),
+        "the trigger reads no answer it does not search for: {plan:?}"
+    );
+}

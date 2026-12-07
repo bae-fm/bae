@@ -18,7 +18,12 @@ CREATE TABLE IF NOT EXISTS import_credit_resolution (
     id                    INTEGER PRIMARY KEY,
     name_key              TEXT NOT NULL,
     musicbrainz_artist_id TEXT,
-    discogs_artist_id     TEXT
+    discogs_artist_id     TEXT,
+    -- The artist id each catalog id derives, which the triggers below find
+    -- an artist's answers by. Columns with a declared type, so that a TEXT
+    -- artist id searches their indexes.
+    musicbrainz_identity  TEXT GENERATED ALWAYS AS (bae_person_identity(musicbrainz_artist_id, NULL)) VIRTUAL,
+    discogs_identity      TEXT GENERATED ALWAYS AS (bae_person_identity(NULL, discogs_artist_id)) VIRTUAL
 ) STRICT;
 
 -- One answer per credit: SQLite takes two NULLs in a plain unique index as
@@ -36,10 +41,10 @@ CREATE INDEX IF NOT EXISTS import_credit_resolution_by_discogs
     ON import_credit_resolution (discogs_artist_id);
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_musicbrainz_identity
-    ON import_credit_resolution (bae_person_identity(musicbrainz_artist_id, NULL));
+    ON import_credit_resolution (musicbrainz_identity);
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_discogs_identity
-    ON import_credit_resolution (bae_person_identity(NULL, discogs_artist_id));
+    ON import_credit_resolution (discogs_identity);
 
 CREATE INDEX IF NOT EXISTS import_credit_resolution_by_various_artists
     ON import_credit_resolution (bae_artist_is_various_artists(musicbrainz_artist_id, discogs_artist_id));
@@ -77,7 +82,7 @@ AFTER INSERT ON import_candidate_album_person_assignment
 WHEN NEW.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
+    VALUES (NEW.name_key, NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_album_credit_removed
@@ -85,7 +90,7 @@ AFTER DELETE ON import_candidate_album_person_assignment
 WHEN OLD.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
+    VALUES (OLD.name_key, OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_album_credit_changed
@@ -93,10 +98,10 @@ AFTER UPDATE OF assignment_kind, name, musicbrainz_artist_id, discogs_artist_id
 ON import_candidate_album_person_assignment
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id
+    SELECT OLD.name_key, OLD.musicbrainz_artist_id, OLD.discogs_artist_id
     WHERE OLD.assignment_kind = 'credit';
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id
+    SELECT NEW.name_key, NEW.musicbrainz_artist_id, NEW.discogs_artist_id
     WHERE NEW.assignment_kind = 'credit';
 END;
 
@@ -105,7 +110,7 @@ AFTER INSERT ON import_candidate_track_person_assignment
 WHEN NEW.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
+    VALUES (NEW.name_key, NEW.musicbrainz_artist_id, NEW.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_track_credit_removed
@@ -113,7 +118,7 @@ AFTER DELETE ON import_candidate_track_person_assignment
 WHEN OLD.assignment_kind = 'credit'
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    VALUES (bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
+    VALUES (OLD.name_key, OLD.musicbrainz_artist_id, OLD.discogs_artist_id);
 END;
 
 CREATE TRIGGER IF NOT EXISTS import_credit_resolution_on_draft_track_credit_changed
@@ -121,10 +126,10 @@ AFTER UPDATE OF assignment_kind, name, musicbrainz_artist_id, discogs_artist_id
 ON import_candidate_track_person_assignment
 BEGIN
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_person_name_key(OLD.name), OLD.musicbrainz_artist_id, OLD.discogs_artist_id
+    SELECT OLD.name_key, OLD.musicbrainz_artist_id, OLD.discogs_artist_id
     WHERE OLD.assignment_kind = 'credit';
     INSERT INTO import_credit_resolution_due (name_key, musicbrainz_artist_id, discogs_artist_id)
-    SELECT bae_person_name_key(NEW.name), NEW.musicbrainz_artist_id, NEW.discogs_artist_id
+    SELECT NEW.name_key, NEW.musicbrainz_artist_id, NEW.discogs_artist_id
     WHERE NEW.assignment_kind = 'credit';
 END;
 
@@ -163,10 +168,10 @@ BEGIN
                     WHERE a.id = NEW.person_id
                        OR a.id IN (SELECT person_id FROM person_shown_as
                                    WHERE shown_person_id = NEW.person_id))
-       OR bae_person_identity(r.musicbrainz_artist_id, NULL) IN (
+       OR r.musicbrainz_identity IN (
               SELECT NEW.person_id
               UNION SELECT person_id FROM person_shown_as WHERE shown_person_id = NEW.person_id)
-       OR bae_person_identity(NULL, r.discogs_artist_id) IN (
+       OR r.discogs_identity IN (
               SELECT NEW.person_id
               UNION SELECT person_id FROM person_shown_as WHERE shown_person_id = NEW.person_id)
        OR (bae_artist_is_various_artists(r.musicbrainz_artist_id, r.discogs_artist_id) = 1
