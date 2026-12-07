@@ -15,7 +15,7 @@ final class ProgressTrackLayers {
     let track: CALayer = StillLayer.make()
     private let fill: CALayer = StillLayer.make()
     private var spanLayers: [CALayer] = []
-    private var spans: [BridgeTrackSpan] = []
+    private(set) var spans: [BridgeTrackSpan] = []
     /// The spans' color as `applyColors` last resolved it, for span layers
     /// added after it ran.
     private var spanColor: CGColor?

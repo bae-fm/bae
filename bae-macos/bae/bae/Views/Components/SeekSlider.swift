@@ -30,14 +30,9 @@ final class SeekSlider: NSControl {
         didSet { needsDisplay = true }
     }
 
-    /// The parts of the track whose bytes are here, shown lighter under the
-    /// played part.
-    private(set) var held: [BridgeTrackSpan] = []
-
     /// Show `held` as the parts of the track whose bytes are here: the end of
     /// a part that grows glides when the parts were pushed.
     func show(held: [BridgeTrackSpan], arrival: FastValueArrival) {
-        self.held = held
         bar.show(spans: held, arrival: arrival)
     }
 
@@ -49,7 +44,7 @@ final class SeekSlider: NSControl {
     /// The fraction the track is filled to now, 0 to 1.
     var value: Double { fill.share(at: clock.mediaTime) }
 
-    private let bar = ProgressTrackLayers()
+    let bar = ProgressTrackLayers()
     private let clock: any LineClock
 
     var onSeekComplete: ((Double) -> Void)?

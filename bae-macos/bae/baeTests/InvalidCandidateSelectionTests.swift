@@ -97,7 +97,9 @@ struct InvalidCandidateSelectionTests {
             reads.store.selectedInvalidCandidates[secondKey] != nil
         }
         #expect(reads.store.selectedInvalidCandidates[firstKey] == nil)
-        #expect(reads.store.previousInvalidCandidate == nil)
+        #expect(
+            reads.store.invalidCandidateShown(whileSelecting: firstKey) == nil
+        )
     }
 
     @Test("a later value of one read changes only its part")

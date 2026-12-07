@@ -503,17 +503,17 @@ struct SeekBarHeldPartsTests {
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
             let hosted = try HostedBar(in: host)
-            #expect(hosted.slider.held == start)
+            #expect(hosted.slider.bar.spans == start)
 
             let gapped = [
                 BridgeTrackSpan(start: 0, end: 0.4),
                 BridgeTrackSpan(start: 0.6, end: 0.8),
             ]
             buffered.set(BridgeTrackBuffered(ranges: gapped), for: "track")
-            #expect(hosted.slider.held == gapped)
+            #expect(hosted.slider.bar.spans == gapped)
 
             buffered.remove("track")
-            #expect(hosted.slider.held.isEmpty)
+            #expect(hosted.slider.bar.spans.isEmpty)
         }
     }
 }

@@ -4,8 +4,10 @@ import BaeKit
 /// What the time labels are worked out from: the seconds their clocks read,
 /// or none while nothing plays, and the two settings that change the words.
 private struct LabelsShown: Equatable {
+    // periphery:ignore - compared to tell changed labels, never read.
     let seconds: ClockSeconds?
     let showsRemaining: Bool
+    // periphery:ignore - compared to tell changed labels, never read.
     let showsIdleClock: Bool
 }
 

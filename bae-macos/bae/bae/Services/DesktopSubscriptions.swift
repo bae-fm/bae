@@ -16,7 +16,9 @@ struct ImportCandidateQueries {
     let images: () -> KeyedDetailQuery<BridgeCandidateImages, Data>
     let filedAlbum: () -> KeyedDetailQuery<BridgeDraftAlbum, Data>
     let leftOut: () -> KeyedDetailQuery<BridgeLeftOutAudio, Data>
+}
 
+extension ImportCandidateQueries {
     /// The queries over `appHandle`'s subscriptions.
     init(appHandle: AppHandle) {
         head = Self.query(
@@ -78,29 +80,6 @@ struct ImportCandidateQueries {
                 values: PulledValues(subscription, delivery)
             )
         }
-    }
-
-    init(
-        head: @escaping () -> KeyedDetailQuery<BridgeImportCandidateHead, Data>,
-        summary:
-            @escaping () -> KeyedDetailQuery<BridgeCandidateDraftSummary, Data>,
-        albumArtists:
-            @escaping () -> KeyedDetailQuery<BridgeArtistField, Data>,
-        tracks: @escaping () -> KeyedDetailQuery<BridgeCandidateTracks, Data>,
-        files:
-            @escaping () -> KeyedDetailQuery<BridgeCandidateUnplayedFiles, Data>,
-        images: @escaping () -> KeyedDetailQuery<BridgeCandidateImages, Data>,
-        filedAlbum: @escaping () -> KeyedDetailQuery<BridgeDraftAlbum, Data>,
-        leftOut: @escaping () -> KeyedDetailQuery<BridgeLeftOutAudio, Data>
-    ) {
-        self.head = head
-        self.summary = summary
-        self.albumArtists = albumArtists
-        self.tracks = tracks
-        self.files = files
-        self.images = images
-        self.filedAlbum = filedAlbum
-        self.leftOut = leftOut
     }
 }
 
@@ -338,7 +317,9 @@ struct InvalidCandidateQueries {
     let head: () -> KeyedDetailQuery<BridgeInvalidCandidate, Data>
     let images: () -> KeyedDetailQuery<BridgeCandidateImages, Data>
     let files: () -> KeyedDetailQuery<BridgeInvalidCandidateFiles, Data>
+}
 
+extension InvalidCandidateQueries {
     /// The queries over `appHandle`'s subscriptions.
     init(appHandle: AppHandle) {
         head = ImportCandidateQueries.query(
@@ -356,17 +337,6 @@ struct InvalidCandidateQueries {
             setId: { try $0.setId(id: $1) },
             delivery: { KeyedDetailDelivery(id: $0.id, value: $0.value) }
         )
-    }
-
-    init(
-        head: @escaping () -> KeyedDetailQuery<BridgeInvalidCandidate, Data>,
-        images: @escaping () -> KeyedDetailQuery<BridgeCandidateImages, Data>,
-        files:
-            @escaping () -> KeyedDetailQuery<BridgeInvalidCandidateFiles, Data>
-    ) {
-        self.head = head
-        self.images = images
-        self.files = files
     }
 }
 

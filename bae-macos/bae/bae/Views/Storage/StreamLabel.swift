@@ -75,6 +75,7 @@ final class StreamLabelNSView: TickingLabel {
         self.font = font
     }
 
+    // periphery:ignore - Swift requires a subclass of TickingLabel to declare it.
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError()

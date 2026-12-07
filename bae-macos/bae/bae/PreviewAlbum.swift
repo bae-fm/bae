@@ -11,6 +11,7 @@
         var releases: [BridgeRelease]
         /// Each release's tracks by side, in the order of `releases`.
         var releaseTrackGroups: [[BridgeTrackGroup]]
+        // periphery:ignore - read by the fixtures' head read, outside the app.
         var rating: BridgeAlbumRating
         /// The place in `releases` of the release the page shows.
         var shownReleaseIndex = 0

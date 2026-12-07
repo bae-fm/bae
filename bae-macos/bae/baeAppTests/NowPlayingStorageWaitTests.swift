@@ -30,7 +30,7 @@ struct NowPlayingStorageWaitTests {
             let slider = try #require(
                 descendants.compactMap { $0 as? SeekSlider }.first
             )
-            #expect(slider.held == held)
+            #expect(slider.bar.spans == held)
         }
     }
 

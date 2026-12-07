@@ -142,7 +142,6 @@ class ImportStore {
     /// keeps drawing until the three reads of the newly selected folder have
     /// returned.
     private var setAsideFolders = SetAsideValue<InvalidFolder>()
-    var previousInvalidCandidate: InvalidFolder? { setAsideFolders.value }
     /// Where a failure no pane states goes: a pane command whose failure
     /// core could not store, or a read the pane depends on. Tells no one
     /// until the app wires in its error surface.
