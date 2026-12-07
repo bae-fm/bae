@@ -39,11 +39,15 @@ struct ThemeTextLineTests {
     /// of its line, drawn at two pixels per point: where the role's baseline
     /// is.
     private func baseline(of role: ThemeText) throws -> CGFloat {
+        // SwiftUI rounds positions to the display scale's pixels, so the
+        // layout takes the scale the picture is drawn at, not the scale of
+        // the Mac's screen.
         let host = NSHostingView(
             rootView: Text(verbatim: "H")
                 .themeText(role)
                 .foregroundStyle(.black)
                 .fixedSize()
+                .environment(\.displayScale, 2)
         )
         let size = host.fittingSize
         host.frame = CGRect(origin: .zero, size: size)
