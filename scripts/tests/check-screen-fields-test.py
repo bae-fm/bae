@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""Exercise the screen field check: its verdicts, its Swift reader over the
+index store of a compiled module, and its Kotlin reader over a class file."""
+
+from __future__ import annotations
+
+import importlib.util
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MODULE_PATH = ROOT / "scripts" / "check-screen-fields.py"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(MODULE_PATH.parent))
+SPEC = importlib.util.spec_from_file_location("check_screen_fields", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"cannot load {MODULE_PATH}")
+CHECK = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = CHECK
+SPEC.loader.exec_module(CHECK)
+
+
+def field(type_name: str, name: str, variant: str | None = None, position: int = 0) -> dict:
+    return {
+        "id": f"{type_name}::{variant}.{name}" if variant else f"{type_name}.{name}",
+        "type": type_name,
+        "variant": variant,
+        "swift_variant": variant[0].lower() + variant[1:] if variant else None,
+        "property": name,
+        "position": position,
+        "reads": ["RowSubscription"],
+    }
+
+
+def lists(unread=(), android=(), ios=()) -> dict[str, set[str]]:
+    return {"unread": set(unread), "android": set(android), "ios": set(ios)}
+
+
+class VerdictTests(unittest.TestCase):
+    FIELDS = [field("Row", "title"), field("Row", "count")]
+
+    def found(self, app: str, read: set[str], listed: dict[str, set[str]]) -> list[str]:
+        return CHECK.problems(app, self.FIELDS, read, listed)
+
+    def test_the_mac_fails_a_field_it_does_not_read_and_names_its_screen_read(self) -> None:
+        found = self.found("mac", {"Row.title"}, lists())
+        self.assertEqual(len(found), 1)
+        self.assertTrue(found[0].startswith("Row.count (answered by RowSubscription): "))
+
+    def test_the_mac_passes_a_field_a_list_names(self) -> None:
+        for name in ("unread", "android", "ios"):
+            self.assertEqual(
+                self.found("mac", {"Row.title"}, lists(**{name: ["Row.count"]})), []
+            )
+
+    def test_the_mac_fails_a_listed_field_it_reads(self) -> None:
+        found = self.found("mac", {"Row.title", "Row.count"}, lists(unread=["Row.count"]))
+        self.assertIn("the Mac app reads it", found[0])
+
+    def test_the_mac_fails_a_listed_field_no_screen_read_answers(self) -> None:
+        found = self.found("mac", {"Row.title", "Row.count"}, lists(unread=["Row.gone"]))
+        self.assertIn("no screen read answers it", found[0])
+
+    def test_a_phone_fails_a_field_its_list_names_that_it_does_not_read(self) -> None:
+        found = self.found("android", set(), lists(android=["Row.count"]))
+        self.assertIn("does not read it", found[0])
+        self.assertEqual(self.found("android", {"Row.count"}, lists(android=["Row.count"])), [])
+
+    def test_a_phone_fails_an_unread_field_it_reads(self) -> None:
+        found = self.found("ios", {"Row.count"}, lists(unread=["Row.count"]))
+        self.assertIn("the iOS app reads it", found[0])
+
+    def test_a_phone_judges_no_field_its_list_leaves_out(self) -> None:
+        self.assertEqual(self.found("android", set(), lists(ios=["Row.count"])), [])
+
+
+class KeptTests(unittest.TestCase):
+    def written(self, *unread: str) -> str:
+        return f"unread = {list(unread)}\nandroid = []\nios = []\n"
+
+    def test_the_unread_list_takes_no_new_name(self) -> None:
+        self.assertEqual(
+            CHECK.grown(self.written("Row.count"), self.written("Row.count", "Row.title")),
+            ["Row.title"],
+        )
+
+    def test_the_unread_list_shrinks(self) -> None:
+        self.assertEqual(CHECK.grown(self.written("Row.count"), self.written()), [])
+
+    def test_the_first_version_of_the_lists_passes(self) -> None:
+        self.assertEqual(CHECK.grown(None, self.written("Row.count")), [])
+
+
+BINDINGS = """
+public struct Row: Equatable, Hashable {
+    public var id: String
+    public var title: String
+    public var unread: Int
+    public var keyPath: Int
+    public var written: Int
+    public init(id: String, title: String, unread: Int, keyPath: Int, written: Int) {
+        self.id = id
+        self.title = title
+        self.unread = unread
+        self.keyPath = keyPath
+        self.written = written
+    }
+}
+public enum Place: Equatable {
+    case drive(driveId: String, folderId: String, label: String)
+    case bucket(name: String)
+    case share(host: String)
+}
+"""
+
+APP = """
+import Bindings
+extension Row: @retroactive Identifiable {}
+func use(_ rows: [Row], _ place: Place) -> String {
+    var row = Row(id: "", title: "", unread: 1, keyPath: 1, written: 1)
+    row.written = 2
+    _ = rows.map(\\.keyPath)
+    _ = row == rows[0]
+    _ = Place.share(host: "built, not read")
+    switch place {
+    case .drive(_, let folder, _): return folder + row.title
+    case .bucket: return ""
+    case .share(_): return ""
+    }
+}
+"""
+
+
+class SwiftReadTests(unittest.TestCase):
+    def test_the_reads_a_compiled_app_records(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            bindings = root / "bindings" / "Bindings.swift"
+            app = root / "app" / "App.swift"
+            for path, text in ((bindings, BINDINGS), (app, APP)):
+                path.parent.mkdir()
+                path.write_text(text)
+            index = root / "index"
+            # As builds' Xcode builds record a checkout's sources.
+            mapped = ["-file-prefix-map", f"{root}=/^checkout"]
+            for arguments in (
+                ["-emit-module", "-emit-library", "-module-name", "Bindings", str(bindings)],
+                ["-c", "-I", str(root), "-module-name", "App", str(app)],
+            ):
+                subprocess.run(
+                    ["xcrun", "swiftc", *mapped, "-index-store-path", str(index), *arguments],
+                    cwd=root,
+                    check=True,
+                )
+            fields = [
+                field("Row", name)
+                for name in ("id", "title", "unread", "keyPath", "written")
+            ] + [
+                field("Place", "driveId", "Drive", 0),
+                field("Place", "folderId", "Drive", 1),
+                field("Place", "label", "Drive", 2),
+                field("Place", "name", "Bucket", 0),
+                field("Place", "host", "Share", 0),
+            ]
+            read = CHECK.swift_reads(fields, index, bindings, [app.parent], root)
+        self.assertEqual(
+            read, {"Row.id", "Row.title", "Row.keyPath", "Place::Drive.folderId"}
+        )
+
+
+def class_file(members: list[tuple[str, str]]) -> bytes:
+    """A class file's header and a constant pool that calls `members`."""
+    pool: list[bytes] = []
+
+    def add(entry: bytes) -> int:
+        pool.append(entry)
+        return len(pool)
+
+    def text(value: str) -> int:
+        return add(struct.pack(">BH", 1, len(value)) + value.encode())
+
+    # A long takes two places, which the reader has to step over.
+    add(struct.pack(">Bq", 5, 7))
+    pool.append(b"")
+    for owner, member in members:
+        owner_class = add(struct.pack(">BH", 7, text(owner)))
+        shape = add(struct.pack(">BHH", 12, text(member), text("()V")))
+        add(struct.pack(">BHH", 10, owner_class, shape))
+    return struct.pack(">IHHH", 0xCAFEBABE, 0, 61, len(pool) + 1) + b"".join(pool)
+
+
+class KotlinReadTests(unittest.TestCase):
+    def test_the_reads_a_compiled_class_makes(self) -> None:
+        fields = [
+            field("Row", "title", position=0),
+            field("Row", "count", position=1),
+            field("Row", "isCover", position=2),
+            field("Row", "unread", position=3),
+            field("Place", "label", "OneDrive", 0),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "Screen.class").write_bytes(
+                class_file(
+                    [
+                        ("uniffi/bae_bridge/Row", "getTitle"),
+                        # Kotlin's name for the getter of an unsigned number.
+                        ("uniffi/bae_bridge/Row", "component2-pVg5ArA"),
+                        ("uniffi/bae_bridge/Row", "isCover"),
+                        ("uniffi/bae_bridge/Place$OneDrive", "getLabel"),
+                        ("fm/bae/app/Other", "getUnread"),
+                    ]
+                )
+            )
+            read = CHECK.kotlin_reads(fields, [Path(directory)])
+        self.assertEqual(
+            read, {"Row.title", "Row.count", "Row.isCover", "Place::OneDrive.label"}
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

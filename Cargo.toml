@@ -149,6 +149,7 @@ ffmpeg-next = { version = "8.1", default-features = false }
 ffmpeg-sys-next = { version = "8.1", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.2"
+heck = "0.5"
 hex = "0.4"
 hkdf = "0.12"
 if-addrs = "0.15"
@@ -211,6 +212,7 @@ tracing-oslog = "0.3"
 tracing-subscriber = "0.3.18"
 unicode-normalization = "0.1"
 uniffi = "0.32"
+uniffi_bindgen = "0.32"
 url = "2.5"
 uuid = "1.0"
 windows-sys = "0.61"

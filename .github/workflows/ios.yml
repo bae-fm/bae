@@ -125,6 +125,12 @@ jobs:
           "${XCODE_IOS_ARGS[@]}" \
           build
 
+    # Only the full edition's bridge answers every field screen-fields.toml
+    # names.
+    - name: Check screen fields
+      if: ${{ inputs.edition == 'full' && !cancelled() && steps.build_ios.conclusion == 'success' }}
+      run: scripts/check-screen-fields.sh ios
+
     - name: Run the UI tests
       if: ${{ !cancelled() && steps.build_ios.conclusion == 'success' }}
       # On a device of the type .app-build's `simulator ios` line names, as

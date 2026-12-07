@@ -66,6 +66,11 @@ jobs:
         python3 scripts/check-bundled-libraries.py \
           --allow-rpath "$PRODUCTS/PackageFrameworks" "$PRODUCTS/bae.app"
 
+    # Fails a screen read's field that no app reads (screen-fields.toml).
+    - name: Check screen fields
+      if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
+      run: scripts/check-screen-fields.sh mac
+
     - name: Check localizable strings against the catalog
       if: ${{ !cancelled() && steps.build_macos.conclusion == 'success' }}
       run: python3 scripts/check_localizable_strings.py

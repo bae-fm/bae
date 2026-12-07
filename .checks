@@ -30,6 +30,7 @@ whole uniffi-boundary bae-bridge/src/**/*.rs,BaeKit/Sources/**/*.swift,bae-macos
 whole screen-pulls bae-bridge/src/**/*.rs,BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift,bae-ios/bae/bae/**/*.swift,bae-android/app/src/main/**/*.kt,bae-android/fastvalues/src/main/**/*.kt,bae-android/screensubscription/src/main/**/*.kt,bae-avalonia/**/*.cs,scripts/check-screen-pulls.py,scripts/source_tokens.py python3 scripts/check-screen-pulls.py
 whole swift-owner-boundary BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift,bae-ios/bae/bae/**/*.swift,scripts/swift-owner-dependency-boundary.py python3 scripts/swift-owner-dependency-boundary.py
 whole fast-value-stream-boundary bae-bridge/src/**/*.rs,BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift,bae-ios/bae/bae/**/*.swift,bae-android/app/src/main/**/*.kt,bae-android/fastvalues/src/main/**/*.kt,bae-avalonia/**/*.cs,scripts/fast-value-stream-boundary.py python3 scripts/fast-value-stream-boundary.py
+check screen-fields-kept screen-fields.toml python3 scripts/check-screen-fields.py kept
 check test-keychain *.rs,*.swift,*.kt,*.cs python3 scripts/check-test-keychain.py {files}
 whole test-keychain-all project.yml,*.csproj,scripts/check-test-keychain.py,scripts/rust_modules.py,scripts/source_tokens.py python3 scripts/check-test-keychain.py
 check system-text-colours BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift python3 scripts/check-system-text-colours.py {files}
@@ -77,6 +78,7 @@ test screen-pulls-test scripts/check-screen-pulls.py,scripts/source_tokens.py,sc
 test whole-file-marks-test scripts/check-whole-file-marks.py,scripts/source_tokens.py,scripts/tests/check-whole-file-marks-test.py python3 scripts/tests/check-whole-file-marks-test.py
 test system-text-colours-test scripts/check-system-text-colours.py,scripts/source_tokens.py,scripts/tests/check-system-text-colours-test.py python3 scripts/tests/check-system-text-colours-test.py
 test no-ide-previews-test scripts/check-no-previews.py,scripts/source_tokens.py,scripts/tests/check-no-previews-test.py python3 scripts/tests/check-no-previews-test.py
+test screen-fields-test scripts/check-screen-fields.py,scripts/swift_index.py,scripts/source_tokens.py,scripts/tests/check-screen-fields-test.py python3 scripts/tests/check-screen-fields-test.py
 test loc-words-test scripts/loc-words.py,scripts/tests/loc-words-test.py python3 scripts/tests/loc-words-test.py
 test bundled-libraries-test scripts/check-bundled-libraries.py,scripts/tests/check-bundled-libraries-test.py python3 scripts/tests/check-bundled-libraries-test.py
 test xcresult-tests-ran-test scripts/xcresult-tests-ran.py,scripts/tests/xcresult-tests-ran-test.py python3 scripts/tests/xcresult-tests-ran-test.py

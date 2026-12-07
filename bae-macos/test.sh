@@ -145,18 +145,21 @@ fi
 # and run the `bae` scheme (which holds both) in the unsigned tree, and baeShots the
 # `baeShots` scheme in the shots tree.
 xcodebuild_tests() {
-    local scheme tree
+    local scheme tree index=("${XCODE_INDEXED_ARGS[@]}")
     case "$1" in
     baeTests | baeUITests) scheme=bae tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppTests | baeAppClosingTests | baeAppLibraryChangeTests) scheme=baeApp tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppPlayingTests) scheme=baeAppPlaying tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
     baeAppShortLibraryTests) scheme=baeAppShortLibrary tree=("${XCODE_MACOS_UNSIGNED_ARGS[@]}") ;;
-    baeShots) scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}") ;;
+    baeShots)
+        scheme=baeShots tree=("${XCODE_MACOS_SHOTS_ARGS[@]}")
+        index=(${XCODE_INDEX_ARGS[@]+"${XCODE_INDEX_ARGS[@]}"})
+        ;;
     esac
     shift
     xcodebuild -project bae-macos/bae/bae.xcodeproj -scheme "$scheme" -configuration Debug \
         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-        "${tree[@]}" "${XCODE_MACOS_PACKAGES_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} ${XCODE_INDEX_ARGS[@]+"${XCODE_INDEX_ARGS[@]}"} \
+        "${tree[@]}" "${XCODE_MACOS_PACKAGES_ARGS[@]}" ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} ${index[@]+"${index[@]}"} \
         -scmProvider system -disablePackageRepositoryCache -skipPackageUpdates \
         -disableAutomaticPackageResolution BAE_SKIP_RUST_BRIDGE=YES "$@"
 }

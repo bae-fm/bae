@@ -1467,7 +1467,10 @@ dependencies = [
 name = "bae-uniffi-bindgen"
 version = "0.1.0"
 dependencies = [
+ "heck",
+ "serde_json",
  "uniffi",
+ "uniffi_bindgen",
 ]
 
 [[package]]

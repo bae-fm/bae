@@ -190,6 +190,12 @@ jobs:
       # bindings from the cross-compile step above to compile the test sources.
       run: cd bae-android && ./gradlew "test${GRADLE_FLAVOR}DebugUnitTest" --no-daemon
 
+    # Only the full edition's bridge answers every field screen-fields.toml
+    # names. Reads the debug classes the unit tests compiled.
+    - name: Check screen fields
+      if: inputs.edition == 'full' && inputs.profile != 'release'
+      run: scripts/check-screen-fields.sh android
+
     - name: Check Kotlin formatting
       # ktlint on hand-written sources only. Generated bindings live under
       # bae-bridge/kotlin-bindings-*, not bae-android/, so they're not touched.

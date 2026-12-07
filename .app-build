@@ -29,11 +29,19 @@ android build ./bae-android/run.sh
 # What `builds check` builds for a branch: the steps of each rule whose pattern
 # matches a path the branch changes from its merge-base with origin/main. For a
 # branch that changes only Rust files, `builds check` builds nothing.
-on bae-macos/ macos-tests
-on bae-ios/ ios-tests
-on BaeKit/ macos-tests ios-tests
-on bae-android/ android-bridge android
-on bae-bridge/ macos-tests ios-tests android-bridge android
+# Each app's screen field check reads what the build before it wrote
+# (scripts/check-screen-fields.sh). A change to the lists or to the check runs
+# every app's, since one app's list is checked only by its own build.
+on bae-macos/ macos-tests macos-screen-fields
+on bae-ios/ ios-tests ios-screen-fields
+on BaeKit/ macos-tests macos-screen-fields ios-tests ios-screen-fields
+on bae-android/ android-bridge android android-screen-fields
+on bae-bridge/ macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
+on bae-uniffi-bindgen/ macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
+on screen-fields.toml macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
+on scripts/check-screen-fields.py macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
+on scripts/check-screen-fields.sh macos-tests macos-screen-fields ios-tests ios-screen-fields android-bridge android android-screen-fields
+on scripts/swift_index.py macos-tests macos-screen-fields ios-tests ios-screen-fields
 # The shot scenes' scheme compiles the app again in its own tree, so a build
 # that compiled both schemes would take twice as long as one that compiles the
 # app's. An app build compiles the scenes only for a change to them.
@@ -102,12 +110,15 @@ step mac macos-shots-tests ./bae-macos/test.sh --build-only --bundle baeShots
 step mac macos-app-tests ./bae-macos/test.sh --build-only --bundle baeAppTests
 step mac macos-tests-run ./bae-macos/test.sh --run-only
 step mac macos-tests-all ./bae-macos/test.sh
+step mac macos-screen-fields ./scripts/check-screen-fields.sh mac
 step ios ios-tests ./bae-ios/test.sh --build-only
 step ios ios-shots-tests ./bae-ios/test.sh --build-only --bundle baeShots
 step ios ios-tests-all ./bae-ios/test.sh
+step ios ios-screen-fields ./scripts/check-screen-fields.sh ios
 step android android-bridge ./bae-bridge/build-android.sh --abi arm64-v8a
 step android android ./bae-android/compile-all.sh
 step android android-tests ./bae-android/test-unit.sh
+step android android-screen-fields ./scripts/check-screen-fields.sh android
 # The dashboard's Build of the Android app (`builds build-app`) runs as this
 # step, whose command is the `android build` line's, with its cores and memory.
 # No `on` or `needs` line names it: it installs the app on a connected phone.
@@ -214,14 +225,17 @@ test-time ios 45s 15s
 # measured yet.
 cores step macos 4
 cores step macos-tests 4
+cores step macos-screen-fields 1
 cores step macos-shots-tests 4
 cores step macos-app-tests 4
 cores step macos-tests-all 4
 cores step ios-tests 4
+cores step ios-screen-fields 1
 cores step ios-shots-tests 4
 cores step ios-tests-all 4
 cores step android-bridge 4
 cores step android 4
+cores step android-screen-fields 1
 cores step android-tests 4
 cores step android-app 4
 cores step macos-tests-run 2

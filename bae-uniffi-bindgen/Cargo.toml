@@ -9,8 +9,15 @@ publish = false
 name = "uniffi-bindgen"
 path = "src/main.rs"
 
+[[bin]]
+name = "screen-fields"
+path = "src/screen_fields.rs"
+
 [dependencies]
+heck = { workspace = true }
+serde_json = { workspace = true }
 uniffi = { workspace = true, features = ["cli"] }
+uniffi_bindgen = { workspace = true }
 
 [lints]
 workspace = true

@@ -183,6 +183,10 @@ BINDGEN_SLICE="aarch64-apple-ios"
     --config "$CANCELLABLE_CONFIG" \
     --out-dir "$SWIFT_BINDINGS_DIR/" \
     --no-format
+# The fields screen reads answer, from the library the bindings come from, which
+# scripts/check-screen-fields.sh reads.
+"$IOS_TARGET_DIR/debug/screen-fields" "$IOS_TARGET_DIR/$BINDGEN_SLICE/$CARGO_PROFILE/libbae_bridge.a" \
+    >"$SWIFT_BINDINGS_DIR/screen-fields.json"
 
 echo "Generating localization String Catalog (Apple)..."
 ./bae-bridge/ios-host-cargo.sh run -q --target-dir "$IOS_TARGET_DIR" -p bae-loc --bin loc-gen -- emit --target apple --out-dir BaeKit/Sources/BaeKit/Resources

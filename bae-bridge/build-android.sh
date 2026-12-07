@@ -96,6 +96,10 @@ BINDGEN="target/debug/uniffi-bindgen"
     --language kotlin \
     --out-dir "$BINDINGS_DIR/" \
     --no-format
+# The fields screen reads answer, from the library the bindings come from, which
+# scripts/check-screen-fields.sh reads.
+target/debug/screen-fields "$ANDROID_TARGET_DIR/$FIRST_TARGET/$CARGO_PROFILE/libbae_bridge.a" \
+    >"$BINDINGS_DIR/screen-fields.json"
 
 # loc-gen emits core_strings.xml per locale; the old set is deleted first so a
 # dropped locale can't linger.

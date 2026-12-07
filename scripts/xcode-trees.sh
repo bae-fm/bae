@@ -96,17 +96,22 @@ if [[ -n "${BUILDS_CORES:-}" ]]; then
     XCODE_JOBS_ARGS=(-jobs "$BUILDS_CORES")
 fi
 
-# The builds that builds runs write no index: nothing reads it there, and it
-# takes 43 to 107 MB a tree. CI's periphery and environment audit read the index
-# of CI's own builds, which have no BUILDS_CORES, and so do the builds the
-# person runs by hand. Expand it like XCODE_JOBS_ARGS.
+# The macOS run and shots trees that builds builds write no index: nothing reads
+# it there, and it takes 43 to 107 MB a tree. Expand it like XCODE_JOBS_ARGS.
 XCODE_INDEX_ARGS=()
 if [[ -n "${BUILDS_CORES:-}" ]]; then
     XCODE_INDEX_ARGS=(COMPILER_INDEX_STORE_ENABLE=NO)
 fi
 
-# Where the build index of each tree lives, for periphery and the environment
-# audit.
+# The macOS unsigned tree and the iOS tree write the index that
+# scripts/check-screen-fields.sh reads. Xcode's default leaves it out of a build
+# for a generic destination. A Swift compile served from the compilation cache
+# writes no index, so the index would keep what the file read before, or nothing:
+# these trees compile their Swift without that cache.
+XCODE_INDEXED_ARGS=(COMPILER_INDEX_STORE_ENABLE=YES SWIFT_ENABLE_COMPILE_CACHE=NO)
+
+# Where the build index of each tree lives, for periphery, the environment
+# audit and the screen field check.
 XCODE_MACOS_UNSIGNED_INDEX="$XCODE_MACOS_UNSIGNED_TREE/Index.noindex/DataStore"
 XCODE_IOS_INDEX="$XCODE_IOS_TREE/Index.noindex/DataStore"
 

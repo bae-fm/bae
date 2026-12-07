@@ -237,6 +237,10 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     trap - EXIT
 fi
 
+# The fields screen reads answer, from the library the bindings come from, which
+# scripts/check-screen-fields.sh reads.
+"$MACOS_TARGET_DIR/$CARGO_PROFILE/screen-fields" "$DYLIB" >"$SWIFT_BINDINGS_DIR/screen-fields.json"
+
 echo "Generating localization String Catalog (Apple)..."
 ./scripts/cargo.sh run -q $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-loc --bin loc-gen -- \
     emit --target apple --out-dir BaeKit/Sources/BaeKit/Resources
