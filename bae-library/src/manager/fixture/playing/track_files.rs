@@ -21,7 +21,7 @@ impl LibraryManager {
                 &FixtureAlbum {
                     title: playing.title.clone(),
                     artists: playing.artists.clone(),
-                    tracks: Vec::new(),
+                    tracks: FixtureTracks::OneDisc(Vec::new()),
                     cover: None,
                 },
                 added,
@@ -58,8 +58,9 @@ impl LibraryManager {
                 probe: &probe,
                 format: &format,
             };
+            // The album's one disc.
             let id = self
-                .lay_track_file(&lease, &mut seeded, &mut audio, index, &source, added)
+                .lay_track_file(&lease, &mut seeded, &mut audio, 0, index, &source, added)
                 .await
                 .map_err(|detail| invalid(&detail))?;
             if index + 1 == playing.track as usize {

@@ -15,8 +15,9 @@ pub(super) struct TrackFile<'a> {
 }
 
 impl LibraryManager {
-    /// Add the track at `index` (from 0) of `seeded`'s release, playing
-    /// `track` whole, to `seeded` and to its `audio`: the track's row, its
+    /// Add the track at `index` (from 0) of the medium at `disc` (from 0) of
+    /// `seeded`'s release, after the release's tracks so far, playing `track`
+    /// whole, to `seeded` and to its `audio`: the track's row, its
     /// release file, its audio format and its segment. Returns the track's
     /// id. The error says what refused it.
     pub(super) async fn lay_track_file(
@@ -24,6 +25,7 @@ impl LibraryManager {
         lease: &coven::FileLease,
         seeded: &mut SeededAlbum,
         audio: &mut SeededAudio,
+        disc: usize,
         index: usize,
         track: &TrackFile<'_>,
         added: time::UtcDateTime,
@@ -38,7 +40,7 @@ impl LibraryManager {
             id: self.ids.new_id().to_string(),
             release_id: seeded.release.id.clone(),
             title: track.title.to_string(),
-            medium_id: seeded.medium.id.clone(),
+            medium_id: seeded.mediums[disc].id.clone(),
             side: std::num::NonZeroU8::MIN,
             track_number: number,
             duration_ms,

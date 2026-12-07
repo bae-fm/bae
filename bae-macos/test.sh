@@ -42,8 +42,9 @@
 # a class declared under
 # bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
 # a build host only. Before the run this script writes the library the host
-# opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of 60, and
-# a watched folder of 200 import candidates.
+# opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of them of
+# 60, an album of twelve discs older than all of them, and a watched folder of
+# 200 import candidates.
 # `--bundle baeAppPlayingTests`, `--bundle baeAppClosingTests`, `--bundle
 # baeAppShortLibraryTests` and `--bundle baeAppLibraryChangeTests` name the tests
 # that need a bae of their own: the first opens on a library playing an album
@@ -206,9 +207,11 @@ fi
 # written here (bae-macos/bae/project.yml), which the bundle's tests read and
 # none writes, but the playing bundle's Previous test, which moves playback and
 # so leaves its other tests to read the playing track from the bar: 40 albums of
-# 8 tracks, the oldest of 60, each with a cover of one flat colour. The bundle that plays an
-# album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
-# which has two seconds of pregap and follows a track of three. The short
+# 8 tracks, the oldest of them of 60, each with a cover of one flat colour. The
+# `baeAppTests` bundle adds an album of twelve discs, 147 tracks in all, older
+# than the 40. The bundle that plays an album adds one, a CUE image of 40
+# tracks paused five seconds into the 38th, which has two seconds of pregap and
+# follows a track of three. The short
 # library's bundle keeps the first six albums alone, two rows of cards at each
 # window size of the grid tests. The library-change bundle credits one album to
 # three artists and four albums to a fourth. Every bundle but the playing one
@@ -295,6 +298,22 @@ if bundle == "baeAppLibraryChangeTests":
     albums[20]["artists"] = ["Guest One", "Guest Three", "Guest Two"]
     for index in range(4):
         albums[index + 1]["artists"] = ["Singer"]
+if bundle == "baeAppTests":
+    # The oldest album, so the 40 above keep their places from the grid's
+    # top. It is numbered 40 for its cover's colour.
+    discs = [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13]
+    albums.insert(
+        0,
+        {
+            "title": "Album 40",
+            "cover": cover(40),
+            "artists": ["Artist"],
+            "discs": [
+                [f"Album 40 Track {disc}-{track:02d}" for track in range(1, count + 1)]
+                for disc, count in enumerate(discs, start=1)
+            ],
+        },
+    )
 fixture = {"albums": albums, "watched_folders": [], "playlists": []}
 
 if bundle == "baeAppPlayingTests":

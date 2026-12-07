@@ -61,7 +61,7 @@ impl LibraryManager {
                 &FixtureAlbum {
                     title: playing.title.clone(),
                     artists: playing.artists.clone(),
-                    tracks: Vec::new(),
+                    tracks: FixtureTracks::OneDisc(Vec::new()),
                     cover: None,
                 },
                 added,
@@ -84,7 +84,8 @@ impl LibraryManager {
                 id: self.ids.new_id().to_string(),
                 release_id: release_id.clone(),
                 title,
-                medium_id: seeded.medium.id.clone(),
+                // The image is the album's one disc.
+                medium_id: seeded.mediums[0].id.clone(),
                 side: std::num::NonZeroU8::MIN,
                 track_number: std::num::NonZeroU32::new(track.number)
                     .ok_or_else(|| invalid(format!("track {} has no number", track.number)))?,

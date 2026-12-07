@@ -10,7 +10,9 @@ fn fixture_album(title: &str, artists: &[&str], tracks: &[&str]) -> crate::Fixtu
     crate::FixtureAlbum {
         title: title.to_string(),
         artists: artists.iter().map(|artist| artist.to_string()).collect(),
-        tracks: tracks.iter().map(|track| track.to_string()).collect(),
+        tracks: crate::FixtureTracks::OneDisc(
+            tracks.iter().map(|track| track.to_string()).collect(),
+        ),
         cover: None,
     }
 }
@@ -266,6 +268,90 @@ async fn a_fixture_album_crediting_no_artist_writes_nothing() {
         crate::LibraryFixtureError::NoPerson { ref album } if album == "Uncredited Album"
     ));
     assert!(views(manager).get_albums(&[]).await.unwrap().is_empty());
+}
+
+/// An album given by discs lands with a medium for each disc, in order, and
+/// each disc's tracks on its medium, numbered from 1, in playing order disc
+/// by disc.
+#[tokio::test]
+async fn a_fixture_album_of_discs_lands_a_medium_for_each_disc() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut album = fixture_album("Album Title", &["Artist A"], &[]);
+    album.tracks = crate::FixtureTracks::Discs(vec![
+        vec!["One".to_string(), "Two".to_string()],
+        vec!["Three".to_string()],
+    ]);
+
+    manager.write_fixture(&fixture_of_albums(vec![album])).await.unwrap();
+
+    let album_id = views(manager).get_albums(&[]).await.unwrap()[0].id.clone();
+    let release_id = manager.records.get_releases_for_album(&album_id).await.unwrap()[0].id.clone();
+    let mediums = manager.records.get_release_mediums(&release_id).await.unwrap();
+    let positions: Vec<u16> = mediums.iter().map(|medium| medium.position.get()).collect();
+    assert_eq!(positions, [1, 2]);
+    let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
+    let placed: Vec<(&str, u16, u32)> = tracks
+        .iter()
+        .map(|track| {
+            let medium = mediums
+                .iter()
+                .find(|medium| medium.id == track.medium_id)
+                .expect("the track's medium is its release's");
+            (track.title.as_str(), medium.position.get(), track.track_number.get())
+        })
+        .collect();
+    assert_eq!(placed, [("One", 1, 1), ("Two", 1, 2), ("Three", 2, 1)]);
+}
+
+/// Write a fixture of one album titled "Album Title" of `discs`, and check
+/// that the write refuses it, naming the album, and writes none of it.
+async fn assert_fixture_of_discs_refused(discs: Vec<Vec<String>>) {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+    let mut album = fixture_album("Album Title", &["Artist A"], &[]);
+    album.tracks = crate::FixtureTracks::Discs(discs);
+
+    let refused = manager.write_fixture(&fixture_of_albums(vec![album])).await.unwrap_err();
+
+    assert!(
+        matches!(&refused, crate::LibraryFixtureError::Invalid(detail) if detail.contains("Album Title")),
+        "{refused}"
+    );
+    assert!(views(manager).get_albums(&[]).await.unwrap().is_empty());
+}
+
+/// An album that lists no disc refuses the fixture.
+#[tokio::test]
+async fn a_fixture_album_of_no_disc_writes_nothing() {
+    assert_fixture_of_discs_refused(Vec::new()).await;
+}
+
+/// An album that lists a disc of no track refuses the fixture.
+#[tokio::test]
+async fn a_fixture_album_of_an_empty_disc_writes_nothing() {
+    assert_fixture_of_discs_refused(vec![vec!["One".to_string()], Vec::new()]).await;
+}
+
+/// A fixture album gives its tracks as one disc's under `tracks`, or disc by
+/// disc under `discs`.
+#[test]
+fn a_fixture_album_reads_its_tracks_or_its_discs() {
+    let read = |tracks: &str| {
+        let json = format!(
+            r#"{{"albums": [{{"title": "Album Title", "artists": ["Artist Name"], {tracks},
+            "cover": null}}], "watched_folders": [], "playing": null, "playlists": []}}"#
+        );
+        serde_json::from_str::<crate::LibraryFixture>(&json).unwrap().albums.remove(0).tracks
+    };
+    assert!(matches!(
+        read(r#""tracks": ["One", "Two"]"#),
+        crate::FixtureTracks::OneDisc(tracks) if tracks == ["One", "Two"]
+    ));
+    assert!(matches!(
+        read(r#""discs": [["One"], ["Two"]]"#),
+        crate::FixtureTracks::Discs(discs) if discs == [vec!["One"], vec!["Two"]]
+    ));
 }
 
 /// A fixture candidate in `state`, its folder named `folder`, of two tracks.

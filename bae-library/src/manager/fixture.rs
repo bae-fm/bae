@@ -54,18 +54,50 @@ pub struct FixturePlaylistTrack {
     pub track: String,
 }
 
-/// One album of a [`LibraryFixture`]: one release of `tracks`, titled in
-/// order, credited to `people`.
+/// One album of a [`LibraryFixture`]: one release of `tracks`, credited to
+/// `artists`.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct FixtureAlbum {
     pub title: String,
     /// Who the album is credited to, in credit order: at least one.
     pub artists: Vec<String>,
-    pub tracks: Vec<String>,
+    /// The release's tracks, under the key that names how the fixture gives
+    /// them.
+    #[serde(flatten)]
+    pub tracks: FixtureTracks,
     /// An image file the release shows as its cover, stored as a catalog's
     /// image: the Cover Art Archive's front image of the release, which no
     /// fetch in a UI test returns, so the picker shows it as the saved cover.
     pub cover: Option<PathBuf>,
+}
+
+/// The tracks of a [`FixtureAlbum`]'s release, each disc's titled in order.
+/// Each disc is a medium of unstated carrier, its tracks numbered from 1.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FixtureTracks {
+    /// The tracks of the release's one disc. A disc of no tracks gives the
+    /// release one medium and no tracks.
+    #[serde(rename = "tracks")]
+    OneDisc(Vec<String>),
+    /// The release's discs in order, each its tracks: at least one disc, and
+    /// each disc at least one track.
+    Discs(Vec<Vec<String>>),
+}
+
+impl FixtureTracks {
+    /// Each disc's track titles, in disc order.
+    fn discs(&self) -> Vec<&[String]> {
+        match self {
+            Self::OneDisc(tracks) => vec![tracks.as_slice()],
+            Self::Discs(discs) => discs.iter().map(Vec::as_slice).collect(),
+        }
+    }
+
+    /// Whether the release has no track on any disc.
+    fn is_empty(&self) -> bool {
+        self.discs().iter().all(|disc| disc.is_empty())
+    }
 }
 
 /// Why a fixture was not written.
@@ -127,7 +159,7 @@ impl LibraryManager {
             let added = added(index);
             let mut seeded = self.seeded_album(album, added, &mut artists).await?;
             if let Some(silence) = &silence {
-                self.silent_tracks(silence, &album.tracks, &mut seeded, added).await?;
+                self.silent_tracks(silence, &album.tracks.discs(), &mut seeded, added).await?;
             }
             albums.push(seeded);
         }
@@ -164,8 +196,10 @@ impl LibraryManager {
         Ok(())
     }
 
-    /// `album` as the rows its write inserts, with no tracks (the caller lays them over audio), added at `added`, with each
-    /// artist it credits that `people` does not hold yet added to it.
+    /// `album` as the rows its write inserts, with a medium for each of its
+    /// discs and no tracks (the caller lays them over audio), added at
+    /// `added`, with each artist it credits that `artists` does not hold yet
+    /// added to it.
     async fn seeded_album(
         &self,
         album: &FixtureAlbum,
@@ -192,14 +226,7 @@ impl LibraryManager {
                 DbAlbumPerson::new(&coven::UuidIds, &db_album.id, person_id, position, added)
             })
             .collect();
-        // One disc of unstated carrier, its tracks numbered in order.
-        let medium = bae_records::DbReleaseMedium::new(
-            &coven::UuidIds,
-            &release_id,
-            std::num::NonZeroU16::MIN,
-            bae_types::mediums::ReleaseMedium::one_sided(None),
-            added,
-        );
+        let mediums = fixture_mediums(album, &release_id, added)?;
         let cover = match &album.cover {
             Some(path) => Some(self.fixture_cover(path, &release_id).await?),
             None => None,
@@ -218,7 +245,7 @@ impl LibraryManager {
                 created_at: added,
             },
             album: db_album,
-            medium,
+            mediums,
             tracks: Vec::new(),
             cover,
             audio: None,
@@ -287,6 +314,41 @@ impl LibraryManager {
             },
         })
     }
+}
+
+/// A medium of unstated carrier on `release_id` for each disc of `album`, in
+/// order. The fixture file states the discs, so a list of no disc, or a disc
+/// of no track, refuses the fixture.
+fn fixture_mediums(
+    album: &FixtureAlbum,
+    release_id: &str,
+    added: time::UtcDateTime,
+) -> Result<Vec<bae_records::DbReleaseMedium>, LibraryFixtureError> {
+    let invalid =
+        |detail: &str| LibraryFixtureError::Invalid(format!("the album {}: {detail}", album.title));
+    if let FixtureTracks::Discs(discs) = &album.tracks {
+        if discs.is_empty() {
+            return Err(invalid("lists no disc"));
+        }
+        if discs.iter().any(Vec::is_empty) {
+            return Err(invalid("lists a disc of no track"));
+        }
+    }
+    (1..=album.tracks.discs().len())
+        .map(|position| {
+            let position = u16::try_from(position)
+                .ok()
+                .and_then(std::num::NonZeroU16::new)
+                .ok_or_else(|| invalid("has more discs than a release holds"))?;
+            Ok(bae_records::DbReleaseMedium::new(
+                &coven::UuidIds,
+                release_id,
+                position,
+                bae_types::mediums::ReleaseMedium::one_sided(None),
+                added,
+            ))
+        })
+        .collect()
 }
 
 /// The ids of `playlist`'s tracks, in its order, from the fixture's `albums`.

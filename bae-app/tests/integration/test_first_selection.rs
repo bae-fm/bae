@@ -13,7 +13,8 @@
 
 use bae_import::CandidateKey;
 use bae_library::{
-    FixtureAlbum, FixtureCandidate, FixtureCandidateState, FixtureWatchedFolder, LibraryFixture,
+    FixtureAlbum, FixtureCandidate, FixtureCandidateState, FixtureTracks, FixtureWatchedFolder,
+    LibraryFixture,
 };
 use std::time::{Duration, Instant};
 
@@ -30,7 +31,9 @@ fn fixture(root: &std::path::Path) -> LibraryFixture {
         .map(|album| FixtureAlbum {
             title: format!("Album {album:05}"),
             artists: vec![format!("Artist {:04}", album % ARTISTS)],
-            tracks: (0..TRACKS_PER_ALBUM).map(|track| format!("Track {track:02}")).collect(),
+            tracks: FixtureTracks::OneDisc(
+                (0..TRACKS_PER_ALBUM).map(|track| format!("Track {track:02}")).collect(),
+            ),
             cover: None,
         })
         .collect();

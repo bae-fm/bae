@@ -24,7 +24,7 @@ struct LibraryPanelMotionTests {
         async throws
     {
         try await GridWindow.open(size) { run in
-            // The oldest album, at the end of the list, has the tracks.
+            // Album 00, at the end of the list, has 60 tracks.
             try await run.scroll(to: .end)
             let title = "Album 00"
             let opened = try await run.click(

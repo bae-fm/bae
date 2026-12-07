@@ -65,16 +65,18 @@ impl LibraryManager {
         Ok(Silence { path, probe, format })
     }
 
-    /// The tracks of `album` on the release `seeded`, each playing the silent
-    /// audio whole, as the rows of its audio.
+    /// The tracks titled `discs` on the release `seeded`, each disc's on the
+    /// medium at the same place, each track playing the silent audio whole,
+    /// as the rows of its audio.
     pub(super) async fn silent_tracks(
         &self,
         silence: &Silence,
-        titles: &[String],
+        discs: &[&[String]],
         seeded: &mut SeededAlbum,
         added: time::UtcDateTime,
     ) -> Result<(), LibraryFixtureError> {
-        if titles.is_empty() {
+        let count: usize = discs.iter().map(|titles| titles.len()).sum();
+        if count == 0 {
             return Ok(());
         }
         let invalid = |detail: &str| {
@@ -82,22 +84,26 @@ impl LibraryManager {
         };
         let lease = bae_store::lease_one(&self.files).await;
         let mut audio = SeededAudio {
-            files: Vec::with_capacity(titles.len()),
-            audio_formats: Vec::with_capacity(titles.len()),
-            audio_segments: Vec::with_capacity(titles.len()),
+            files: Vec::with_capacity(count),
+            audio_formats: Vec::with_capacity(count),
+            audio_segments: Vec::with_capacity(count),
         };
-        for (index, title) in titles.iter().enumerate() {
-            let file_name = format!("track-{}.wav", index + 1);
-            let source = TrackFile {
-                title,
-                path: &silence.path,
-                file_name: &file_name,
-                probe: &silence.probe,
-                format: &silence.format,
-            };
-            self.lay_track_file(&lease, seeded, &mut audio, index, &source, added)
-                .await
-                .map_err(|detail| invalid(&detail))?;
+        for (disc, titles) in discs.iter().enumerate() {
+            for (index, title) in titles.iter().enumerate() {
+                // Each track has a file of its own, numbered across the
+                // release.
+                let file_name = format!("track-{}.wav", seeded.tracks.len() + 1);
+                let source = TrackFile {
+                    title,
+                    path: &silence.path,
+                    file_name: &file_name,
+                    probe: &silence.probe,
+                    format: &silence.format,
+                };
+                self.lay_track_file(&lease, seeded, &mut audio, disc, index, &source, added)
+                    .await
+                    .map_err(|detail| invalid(&detail))?;
+            }
         }
         seeded.audio = Some(audio);
         Ok(())

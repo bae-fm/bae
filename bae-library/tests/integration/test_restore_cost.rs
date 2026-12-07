@@ -14,7 +14,7 @@
 //! an older library; the others restore from the first slot.
 
 use bae_app_dir::AppDir;
-use bae_library::{FixtureAlbum, LibraryFixture};
+use bae_library::{FixtureAlbum, FixtureTracks, LibraryFixture};
 use coven::{
     Clock, Coven, CovenHandle, MemoryStorage, SecretText, Storage, SyncState, SyncStatus,
     WallTimerError,
@@ -104,9 +104,9 @@ fn albums(write: usize, per_write: usize) -> LibraryFixture {
             .map(|album| FixtureAlbum {
                 title: format!("Album {album}"),
                 artists: vec![format!("Artist {album}")],
-                tracks: (1..=TRACKS)
-                    .map(|track| format!("Track {track} of album {album}"))
-                    .collect(),
+                tracks: FixtureTracks::OneDisc(
+                    (1..=TRACKS).map(|track| format!("Track {track} of album {album}")).collect(),
+                ),
                 cover: None,
             })
             .collect(),

@@ -8,7 +8,9 @@ fn handle_over_one_album(tracks: &[&str]) -> (super::super::tests::TestHandle, V
         albums: vec![bae_library::FixtureAlbum {
             title: "Album Title".to_string(),
             artists: vec!["Artist Name".to_string()],
-            tracks: tracks.iter().map(|title| title.to_string()).collect(),
+            tracks: bae_library::FixtureTracks::OneDisc(
+                tracks.iter().map(|title| title.to_string()).collect(),
+            ),
             cover: None,
         }],
         watched_folders: Vec::new(),

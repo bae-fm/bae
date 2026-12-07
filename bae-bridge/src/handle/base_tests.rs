@@ -29,7 +29,7 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     let album = |title: &str| bae_library::FixtureAlbum {
         title: title.to_string(),
         artists: vec!["Artist Name".to_string()],
-        tracks: vec!["Track Title".to_string()],
+        tracks: bae_library::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
         cover: None,
     };
     let handle = bridge_handle_holding(&bae_library::LibraryFixture {
@@ -181,7 +181,7 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     let album = |title: &str, artist: &str| bae_library::FixtureAlbum {
         title: title.to_string(),
         artists: vec![artist.to_string()],
-        tracks: vec!["Track Title".to_string()],
+        tracks: bae_library::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
         cover: None,
     };
     let fakes = bae_catalogs::fake_catalogs::FakeCatalogs::offline();

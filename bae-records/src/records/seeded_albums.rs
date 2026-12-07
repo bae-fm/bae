@@ -5,14 +5,15 @@
 use super::*;
 
 /// One album as a fixture writes it: the album, the artists it credits after
-/// its own, its one release with that release's tracks, the cover the
-/// release shows with its copies, and the audio its tracks play.
+/// its own, its one release with that release's mediums and tracks, the cover
+/// the release shows with its copies, and the audio its tracks play.
 pub struct SeededAlbum {
     pub album: DbAlbum,
     pub credits: Vec<DbAlbumPerson>,
     pub release: DbRelease,
-    /// The release's one medium, which its tracks sit on.
-    pub medium: DbReleaseMedium,
+    /// The release's mediums in order, which its tracks sit on.
+    pub mediums: Vec<DbReleaseMedium>,
+    /// The release's tracks in playing order: medium by medium.
     pub tracks: Vec<DbTrack>,
     pub cover: Option<NewCover>,
     /// `None` for an album whose tracks play nothing.
@@ -89,8 +90,8 @@ impl SeededFiles {
 }
 
 impl Records {
-    /// Insert `people`, then every album with its credits, release, tracks
-    /// and cover, in one transaction: the library holds all of them or none.
+    /// Insert `people`, then every album with its credits, release, mediums,
+    /// tracks and cover, in one transaction: the library holds all of them or none.
     pub async fn insert_seeded_albums(
         &self,
         artists: Vec<DbPerson>,
@@ -131,7 +132,9 @@ impl Records {
                             insert_album_person_row(tx, credit)?;
                         }
                         insert_release_row(tx, &seeded.release, &pressing_write(pressing))?;
-                        insert_release_medium_row(tx, &seeded.medium)?;
+                        for medium in &seeded.mediums {
+                            insert_release_medium_row(tx, medium)?;
+                        }
                         for track in &seeded.tracks {
                             insert_track_row(tx, track)?;
                         }
