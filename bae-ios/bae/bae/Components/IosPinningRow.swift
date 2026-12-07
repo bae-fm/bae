@@ -114,6 +114,8 @@ private struct PinningProgress: UIViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
 
     func makeUIView(context _: Context) -> PinningProgressView {
         PinningProgressView()
@@ -121,6 +123,7 @@ private struct PinningProgress: UIViewRepresentable {
 
     func updateUIView(_ view: PinningProgressView, context _: Context) {
         view.track.accent = UIColor(accent.color(in: colorScheme))
+        view.track.holdsStill = clockNow != nil
         view.follow(source)
     }
 

@@ -32,6 +32,8 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
 
     init(
         steps: LatestSource<Step>,
@@ -61,6 +63,7 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
 
     func updateUIView(_ view: IosProgressUIView<Step>, context _: Context) {
         view.accent = UIColor(accent.color(in: colorScheme))
+        view.holdsStill = clockNow != nil
         view.describe(title: title, fraction: fraction)
         view.onStepping = onStepping
         switch source {
@@ -201,6 +204,11 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
     var accent: UIColor {
         get { track.accent }
         set { track.accent = newValue }
+    }
+
+    var holdsStill: Bool {
+        get { track.holdsStill }
+        set { track.holdsStill = newValue }
     }
 
     /// The view's height: one line of the step's words, then for a bar the

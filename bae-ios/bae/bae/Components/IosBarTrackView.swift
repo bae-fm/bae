@@ -14,7 +14,7 @@ final class IosBarTrackView: UIProgressView {
     let thickness: CGFloat
     private let fill: CALayer = StillLayer.make()
     /// The moving fill's share of the track, how long it takes to cross,
-    /// and where it stays with Reduce Motion on, as the board draws them.
+    /// and where it stands when it holds still, as the board draws them.
     private static var movingWidth: CGFloat { 0.3 }
     private static var movingDuration: CFTimeInterval { 1.4 }
     private static var stillStart: CGFloat { 0.38 }
@@ -103,6 +103,16 @@ final class IosBarTrackView: UIProgressView {
         didSet { colorFill() }
     }
 
+    /// Whether the moving fill stands in place, as it does with Reduce Motion
+    /// on: its view sets it while the environment's `clockNow` stops time.
+    var holdsStill = false {
+        didSet {
+            if holdsStill != oldValue {
+                layOutFill()
+            }
+        }
+    }
+
     /// A track `thickness` points high in `track`'s colour, its ends rounded
     /// when `rounded`.
     init(thickness: CGFloat, rounded: Bool = true, track: Color = Theme.hairline) {
@@ -172,7 +182,7 @@ final class IosBarTrackView: UIProgressView {
         }
         let moving = width * Self.movingWidth
         fill.frame = CGRect(x: 0, y: 0, width: moving, height: height)
-        if UIAccessibility.isReduceMotionEnabled {
+        if holdsStill || UIAccessibility.isReduceMotionEnabled {
             fill.position.x = width * Self.stillStart
             return
         }

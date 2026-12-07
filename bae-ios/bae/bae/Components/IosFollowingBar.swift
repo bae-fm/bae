@@ -19,6 +19,8 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
     private var accent
     @Environment(\.colorScheme)
     private var colorScheme
+    @Environment(\.clockNow)
+    private var clockNow
 
     init(
         source: LatestSource<Value>?,
@@ -38,6 +40,7 @@ struct IosFollowingBar<Value: Sendable & Equatable>: UIViewRepresentable {
 
     func updateUIView(_ view: IosFollowingBarView<Value>, context _: Context) {
         view.track.accent = UIColor(accent.color(in: colorScheme))
+        view.track.holdsStill = clockNow != nil
         view.share = share
         view.name = name
         view.follow(source)
