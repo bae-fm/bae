@@ -472,11 +472,6 @@ extension PreviewData {
         queues: PreviewStorageQueues? = nil
     ) -> Library {
         let rows = storageRows(rows, uploading: uploads)
-        let details = Dictionary(
-            uniqueKeysWithValues: rows.map { row in
-                (row.id, storageReleaseDetail(for: row))
-            }
-        )
         let queues =
             queues
             ?? storageQueues(
@@ -486,7 +481,6 @@ extension PreviewData {
             )
         let totalSize = rows.reduce(UInt64(0)) { $0 + $1.release.totalSize }
         return Library(
-            releaseDetail: { .fixed(answers: answers) { details[$0] } },
             storageManagerReads: StorageManagerReads(
                 storageList: { _, _, search in
                     let extra = BridgeListCountExtra.storage(
@@ -804,54 +798,6 @@ extension PreviewData {
                 isImage: true,
                 audioFormat: nil
             )
-        )
-    }
-
-    private static func storageReleaseDetail(
-        for row: BridgeStorageRow
-    ) -> BridgeRelease {
-        let audioFormat = storageAudioFormat
-        let (audioFile, imageFile) = storageReleaseFiles(for: row)
-        let files = [audioFile, imageFile]
-        let facts = PreviewData.pressingFacts(media: row.release.media)
-        return BridgeRelease(
-            id: row.release.id,
-            albumId: row.release.albumId,
-            name: .named(name: row.album.title),
-            editionTerms: bridgeEditionTerms(
-                year: nil,
-                labels: [],
-                area: facts.area
-            ),
-            facts: facts,
-            mediaTerms: bridgeMediaTerms(media: facts.media),
-            pressingDetails: bridgePressingDetails(facts: facts),
-            storageState: row.release.storageState,
-            storageActions: row.release.storageActions,
-            upload: row.release.upload,
-            transitioning: row.release.transitioning,
-            sourceAudio: .uniform(
-                descriptor: BridgeSourceAudioDescriptor(
-                    layout: .file,
-                    format: audioFormat
-                )
-            ),
-            otherFiles: [],
-            hasOtherFiles: false,
-            imageFiles: [imageFile],
-            galleryItems: [],
-            galleryItemCount: 0,
-            playability: .playable,
-            offersPlayback: true,
-            showsTransferLines: false,
-            moveToThisDevice: nil,
-            downloadStatus: nil,
-            records: [],
-            hasRecords: false,
-            totalDuration: nil,
-            fileCount: Int64(files.count),
-            totalSize: files.reduce(UInt64(0)) { $0 + $1.fileSize },
-            cover: row.release.cover
         )
     }
 }

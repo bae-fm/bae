@@ -183,7 +183,6 @@ extension AlbumHeadSubscription: PulledSubscription {}
 extension AlbumReleaseChoicesSubscription: PulledSubscription {}
 extension AlbumReleaseSubscription: PulledSubscription {}
 extension AlbumTrackListSubscription: PulledSubscription {}
-extension ReleaseDetailSubscription: PulledSubscription {}
 extension ReleaseDetailsSubscription: PulledSubscription {}
 extension TrackCreditsSubscription: PulledSubscription {}
 extension ReleaseGallerySubscription: PulledSubscription {}
@@ -218,6 +217,7 @@ extension StorageOutputQueueSubscription: PulledSubscription {}
     extension FolderScansSubscription: PulledSubscription {}
     extension ScanningFoldersSubscription: PulledSubscription {}
     extension SubsonicSubscription: PulledSubscription {}
+    extension ReleaseStorageBandSubscription: PulledSubscription {}
     extension StorageInspectorSubscription: PulledSubscription {}
     extension StorageFileSubscription: PulledSubscription {}
     extension ImportCandidateHeadSubscription: PulledSubscription {}

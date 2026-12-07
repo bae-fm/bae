@@ -428,6 +428,20 @@ pub struct BridgeReleaseUpload {
     pub missing: Option<String>,
 }
 
+/// What a release's storage band shows in its Storage sheet. Each field is the
+/// one `BridgeRelease` names the same. Mirrors `ReleaseStorageBand`.
+#[cfg(desktop)]
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeReleaseStorageBand {
+    pub storage_state: BridgeReleaseStorageState,
+    pub storage_actions: Vec<BridgeReleaseStorageAction>,
+    pub upload: Option<BridgeReleaseUpload>,
+    pub transitioning: bool,
+    pub playability: BridgeReleasePlayability,
+    pub download_status: Option<crate::types::BridgeReleaseDownloadStatus>,
+    pub move_to_this_device: Option<crate::types::BridgeMoveToThisDeviceStatus>,
+}
+
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeRelease {
     pub id: String,

@@ -88,29 +88,30 @@ extension ShotScene {
             width: 596,
             height: height
         ) {
-            var bridge = PreviewData.storageBridgeRelease(
-                storageState: state,
-                storageActions: [.pin, .moveToThisDevice],
-                playability: playability
-            )
-            bridge.upload = upload
-            bridge.downloadStatus = download
-            bridge.moveToThisDevice = move
             // A queued pin and a failure still offer their actions; an
             // upload, a running pin and a move to This Mac, queued or running,
             // offer none, as core's `transitioning` says.
-            bridge.transitioning =
-                upload != nil || download == .downloading || move == .queued
-                || move == .making
+            let band = BridgeReleaseStorageBand(
+                storageState: state,
+                storageActions: [.pin, .moveToThisDevice],
+                upload: upload,
+                transitioning: upload != nil || download == .downloading
+                    || move == .queued || move == .making,
+                playability: playability,
+                downloadStatus: download,
+                moveToThisDevice: move
+            )
+            let releaseId = "rel-storage-preview"
             let bytes: UInt64 = 344_000_000
             return MacStorageBand(
-                release: ReleaseDetail(bridge: bridge),
+                releaseId: releaseId,
+                storage: StorageBandValues(band),
                 onAction: { _ in },
                 onCancelPin: {},
                 onExport: {},
                 onSaveAs: {}
             )
-            .storageBandTransfers(of: bridge.id, bytes: bytes)
+            .storageBandTransfers(of: releaseId, bytes: bytes)
         }
     }
 }

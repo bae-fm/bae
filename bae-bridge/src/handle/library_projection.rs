@@ -331,6 +331,35 @@ impl BridgeReleaseSummary {
     }
 }
 
+#[cfg(desktop)]
+impl crate::types::BridgeReleaseStorageBand {
+    pub(crate) fn from_core(band: bae_views::release_storage_band::ReleaseStorageBand) -> Self {
+        let bae_views::release_storage_band::ReleaseStorageBand {
+            storage_state,
+            storage_actions,
+            upload,
+            transitioning,
+            playability,
+            download_status,
+            move_to_this_device,
+        } = band;
+        Self {
+            storage_state: crate::types::BridgeReleaseStorageState::from_core(storage_state),
+            storage_actions: storage_actions
+                .into_iter()
+                .map(crate::types::BridgeReleaseStorageAction::from_core)
+                .collect(),
+            upload: upload.map(crate::types::BridgeReleaseUpload::from_core),
+            transitioning,
+            playability: crate::types::BridgeReleasePlayability::from_core(playability),
+            download_status: download_status
+                .map(crate::types::BridgeReleaseDownloadStatus::from_core),
+            move_to_this_device: move_to_this_device
+                .map(crate::types::BridgeMoveToThisDeviceStatus::from_core),
+        }
+    }
+}
+
 impl BridgeAlbumHead {
     pub(crate) fn from_core(head: bae_views::album_detail::AlbumHead) -> Self {
         let bae_views::album_detail::AlbumHead { album, rating } = head;

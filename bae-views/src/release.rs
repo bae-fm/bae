@@ -45,37 +45,6 @@ impl LibraryViews {
             .process(|rows| rows.map(ReleaseDetailRows::process_context).transpose())
             .await
     }
-
-    /// Follow the release `initial` names, or none. The detail view moves
-    /// to another release through the request handle, not another query.
-    pub fn subscribe_release_detail(
-        &self,
-        initial: Option<String>,
-    ) -> coven::ReconfigurableLiveQuery<Option<String>, ReleaseDetailProjection, bae_store::DbError>
-    {
-        self.store
-            .subscribe_reconfigurable(initial, |release_id| {
-                Ok(coven::Maybe::new(release_id.clone(), |release| ViewedReleaseDetailParams {
-                    release: release.clone(),
-                }))
-            })
-            .process(|_, rows| {
-                let rows = rows
-                    .map(|(_, rows)| at_most_one::<ViewedReleaseDetailParams, _>(rows))
-                    .transpose()?
-                    .flatten();
-                let context = rows.map(|row| ReleaseDetailRows(row.viewed).process_context());
-                Ok(ReleaseDetailProjection { context: context.transpose()? })
-            })
-    }
-}
-
-/// One delivery of the release `release_id` as the detail view shows it.
-pub fn resolve_release_detail_projection(
-    release_id: &str,
-    projection: ReleaseDetailProjection,
-) -> Option<ReleaseDetail> {
-    projection.context.map(|context| resolve_release_detail(release_id, context))
 }
 
 /// One delivery of the release the album page shows, as the detail view

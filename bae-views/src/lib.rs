@@ -44,6 +44,8 @@ pub mod release_details;
 #[cfg(desktop)]
 mod release_files;
 mod release_gallery;
+#[cfg(desktop)]
+pub mod release_storage_band;
 mod search;
 pub mod served;
 pub mod storage;

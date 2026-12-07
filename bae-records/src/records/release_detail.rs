@@ -328,7 +328,7 @@ fn release_files_of_json(json: &str) -> Result<DbReleaseFiles, DbError> {
 /// doesn't register, or that is this device, fails the read: the release's
 /// storage row names only a device that coven's record of a file names, and
 /// never this one, so either is a bug.
-fn elsewhere_of_json(json: &str) -> Result<Option<OtherDevice>, DbError> {
+pub(crate) fn elsewhere_of_json(json: &str) -> Result<Option<OtherDevice>, DbError> {
     type Registration = (String, String, i64, i64);
     const COLUMN: &str = "a release's other device";
     let Some((device, registration)) =

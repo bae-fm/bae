@@ -217,7 +217,7 @@ async fn album_detail_moves_between_albums_on_one_subscription() {
 /// a local release offers none until storage is set up, then offers its
 /// upload, with nothing asked of the subscription in between.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn release_detail_offers_storage_once_storage_is_set_up() {
+async fn the_storage_band_offers_storage_once_storage_is_set_up() {
     let (manager, storage, temp_dir) = open_library().await;
     let release = insert_local_release_with_files(
         &manager,
@@ -227,7 +227,8 @@ async fn release_detail_offers_storage_once_storage_is_set_up() {
         &[("a.flac", b"aaa")],
     )
     .await;
-    let values = bae_app::live_reads::subscribe_release_detail(manager.manager(), &views(&manager));
+    let values =
+        bae_app::live_reads::subscribe_release_storage_band(manager.manager(), &views(&manager));
     values.set(Some(release.id.clone())).unwrap();
     let actions_until =
         |accept: fn(&[bae_types::release_storage::ReleaseStorageAction]) -> bool| {
@@ -235,16 +236,16 @@ async fn release_detail_offers_storage_once_storage_is_set_up() {
             async move {
                 tokio::time::timeout(HANG_GUARD, async {
                     loop {
-                        let snapshot = values.next().await.expect("the release detail resolves");
-                        if let Some(detail) = snapshot.value {
-                            if accept(&detail.summary.storage_actions) {
-                                return detail.summary.storage_actions;
+                        let snapshot = values.next().await.expect("the storage band resolves");
+                        if let Some(band) = snapshot.value {
+                            if accept(&band.storage_actions) {
+                                return band.storage_actions;
                             }
                         }
                     }
                 })
                 .await
-                .expect("the release detail shows the expected storage choices")
+                .expect("the storage band shows the expected storage choices")
             }
         };
     actions_until(|actions| actions.is_empty()).await;
@@ -365,7 +366,7 @@ async fn a_storage_window_moves_in_place_and_the_count_is_its_own() {
     );
 }
 
-/// A release queued to be moved to this device reaches the release detail and
+/// A release queued to be moved to this device reaches its storage band and
 /// the Storage Manager, each read from its download queue entry: while it
 /// waits the release shows it and offers no storage action, and a cancel takes
 /// it out of both.
@@ -385,8 +386,8 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     manager.manager().drain_uploads_expecting_work().await.unwrap();
 
     let views = views(&manager);
-    let release_detail = bae_app::live_reads::subscribe_release_detail(manager.manager(), &views);
-    release_detail.set(Some(release_id.clone())).unwrap();
+    let band = bae_app::live_reads::subscribe_release_storage_band(manager.manager(), &views);
+    band.set(Some(release_id.clone())).unwrap();
     let storage_browse = crate::storage_list::storage_top(
         manager.manager(),
         &views,
@@ -396,10 +397,12 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     );
     let waiting = Some(bae_views::album_detail::MoveToThisDeviceStatus::Queued);
     let release_shows = |status: Option<bae_views::album_detail::MoveToThisDeviceStatus>| {
-        move |snapshot: &bae_library::DetailSnapshot<bae_views::album_detail::ReleaseDetail>| {
-            snapshot.value.as_ref().is_some_and(|detail| {
-                detail.move_to_this_device == status
-                    && detail.summary.storage_actions.is_empty() == status.is_some()
+        move |snapshot: &bae_library::DetailSnapshot<
+            bae_views::release_storage_band::ReleaseStorageBand,
+        >| {
+            snapshot.value.as_ref().is_some_and(|band| {
+                band.move_to_this_device == status
+                    && band.storage_actions.is_empty() == status.is_some()
             })
         }
     };
@@ -409,12 +412,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         }
     };
 
-    until(
-        "the release shows no move-to-this-device",
-        || release_detail.next(),
-        release_shows(None),
-    )
-    .await;
+    until("the release shows no move-to-this-device", || band.next(), release_shows(None)).await;
     until("the row rests", || storage_browse.next(), row_shows(StorageRowStatus::InStorage)).await;
 
     // The worker leaves the entry waiting.
@@ -427,7 +425,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
         .unwrap();
     until(
         "the release shows the move-to-this-device",
-        || release_detail.next(),
+        || band.next(),
         release_shows(waiting.clone()),
     )
     .await;
@@ -441,8 +439,7 @@ async fn a_move_to_this_device_entry_reaches_the_reads() {
     .await;
 
     manager.manager().cancel_release_transition(&release_id).await.unwrap();
-    until("the release's move-to-this-device ends", || release_detail.next(), release_shows(None))
-        .await;
+    until("the release's move-to-this-device ends", || band.next(), release_shows(None)).await;
     until("the row rests again", || storage_browse.next(), row_shows(StorageRowStatus::InStorage))
         .await;
 }

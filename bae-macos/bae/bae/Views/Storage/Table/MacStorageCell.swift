@@ -23,7 +23,11 @@ struct MacStorageCell: View {
             case .media:
                 Text(release.media.isEmpty ? "\u{2014}" : release.mediaText)
             case .storage:
-                MacStorageChip(release: release, status: status)
+                MacStorageChip(
+                    releaseId: release.id,
+                    upload: release.upload,
+                    status: status
+                )
             case .files:
                 Text(verbatim: release.fileCount.formatted())
                     .monospacedDigit()

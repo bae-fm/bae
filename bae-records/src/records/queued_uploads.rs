@@ -122,18 +122,43 @@ impl crate::release_storage::ReleaseStorage {
     /// none of its files waits. A count below zero, or past a `u32`, is
     /// refused.
     pub fn upload(&self) -> Result<Option<DbReleaseUpload>, DbError> {
-        if self.queued_count == 0 {
-            return Ok(None);
-        }
-        let count = |value: i64| {
-            u32::try_from(value)
-                .map_err(|_error| DbError::unreadable("a release's upload count", value))
-        };
-        let (waiting, sending, stored) =
-            (count(self.waiting_files)?, count(self.sending_files)?, count(self.stored_files)?);
-        let missing = if sending > 0 { None } else { self.missing_original_file.clone() };
-        Ok(Some(DbReleaseUpload { waiting, sending, stored, missing }))
+        release_upload(
+            self.queued_count,
+            (self.waiting_files, self.sending_files, self.stored_files),
+            self.missing_original_file.as_deref(),
+        )
     }
+}
+
+impl crate::release_storage::ReleaseBandStorage {
+    /// What of the release waits in this device's upload queue, as
+    /// [`ReleaseStorage::upload`](crate::release_storage::ReleaseStorage::upload)
+    /// reads it.
+    pub fn upload(&self) -> Result<Option<DbReleaseUpload>, DbError> {
+        release_upload(
+            self.queued_count,
+            (self.waiting_files, self.sending_files, self.stored_files),
+            self.missing_original_file.as_deref(),
+        )
+    }
+}
+
+/// The upload of a release with `queued` files in the upload queue, from its
+/// storage row's counts of waiting, sending and stored files and the file
+/// whose original is missing.
+fn release_upload(
+    queued: i64,
+    (waiting, sending, stored): (i64, i64, i64),
+    missing_original: Option<&str>,
+) -> Result<Option<DbReleaseUpload>, DbError> {
+    if queued == 0 {
+        return Ok(None);
+    }
+    let UploadProgress { queued: waiting, uploading: sending } = upload_progress(waiting, sending)?;
+    let stored = u32::try_from(stored)
+        .map_err(|_error| DbError::unreadable("a release's upload count", stored))?;
+    let missing = if sending > 0 { None } else { missing_original.map(str::to_owned) };
+    Ok(Some(DbReleaseUpload { waiting, sending, stored, missing }))
 }
 
 // What this process is sending now, as one row: each file in flight, a

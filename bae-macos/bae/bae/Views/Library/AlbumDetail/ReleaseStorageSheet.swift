@@ -2,12 +2,10 @@ import BaeKit
 import SwiftUI
 
 /// A release's Storage sheet: its storage status band over a sortable table of
-/// its files, which core reads in the order the table sorts by. The release
+/// its files, which core reads in the order the table sorts by. The band
 /// follows its own live read, so a storage action's result shows while the
 /// sheet is open.
 struct ReleaseStorageSheet: View {
-    @Environment(Library.self)
-    private var library
     @Environment(StorageReads.self)
     private var storageReads
 
@@ -24,17 +22,17 @@ struct ReleaseStorageSheet: View {
     let onSaveAs: () -> Void
     let onDone: () -> Void
 
-    /// The release as its read last gave it, starting from the one the sheet
-    /// opened on.
+    /// The band's values as its read last gave them, starting from the release
+    /// the sheet opened on.
     @State
-    private var release: ReleaseDetail
-    /// Why the release's read gives nothing to show: it failed, or the
-    /// release is no longer in the library.
+    private var storage: StorageBandValues
+    /// Why the band's read gives nothing to show: it failed, or the release is
+    /// no longer in the library.
     @State
-    private var releaseError: DisplayError?
-    /// The sheet's one read of the release.
+    private var storageError: DisplayError?
+    /// The sheet's one read of its band.
     @State
-    private var releaseReader: DetailReader<BridgeRelease>?
+    private var storageReader: DetailReader<BridgeReleaseStorageBand>?
 
     /// The file table's sort, which names the column and direction core
     /// reads the files in; the Audio column has none, as its value is
@@ -59,7 +57,7 @@ struct ReleaseStorageSheet: View {
     @State
     private var pendingUnpin: PendingUnpin?
 
-    /// The sheet for `release`, which its read then follows.
+    /// The sheet for `release`, whose storage its read then follows.
     init(
         release: ReleaseDetail,
         albumTitle: String,
@@ -80,7 +78,7 @@ struct ReleaseStorageSheet: View {
         self.onExport = onExport
         self.onSaveAs = onSaveAs
         self.onDone = onDone
-        _release = State(initialValue: release)
+        _storage = State(initialValue: StorageBandValues(release))
     }
 
     var body: some View {
@@ -89,13 +87,14 @@ struct ReleaseStorageSheet: View {
                 MacButton("Done") { onDone() }
                     .keyboardShortcut(.cancelAction)
             }
-            if let releaseError {
-                MacNotice(error: releaseError)
+            if let storageError {
+                MacNotice(error: storageError)
                     .padding()
             }
             else {
                 MacStorageBand(
-                    release: release,
+                    releaseId: releaseId,
+                    storage: storage,
                     onAction: act,
                     onCancelPin: onCancelPin,
                     onExport: onExport,
@@ -106,8 +105,8 @@ struct ReleaseStorageSheet: View {
             filesSection
         }
         .errorAlert("Error", error: $tableError)
-        .onAppear { showRelease() }
-        .onDisappear { releaseReader?.close() }
+        .onAppear { showStorage() }
+        .onDisappear { storageReader?.close() }
         .unpinConfirmation(pending: $pendingUnpin) { _, answer in
             if case .unpin(let dontShowAgain) = answer {
                 onUnpinConfirmed(dontShowAgain)
@@ -131,14 +130,14 @@ struct ReleaseStorageSheet: View {
         }
     }
 
-    private func showRelease() {
+    private func showStorage() {
         let reader =
-            releaseReader
+            storageReader
             ?? DetailReader(
-                open: library.releaseDetail,
+                open: storageReads.releaseStorageBand,
                 onValue: { _, read in
                     guard let read else {
-                        releaseError = DisplayError(
+                        storageError = DisplayError(
                             line: String(
                                 localized:
                                     "This release is no longer in the library."
@@ -146,12 +145,12 @@ struct ReleaseStorageSheet: View {
                         )
                         return
                     }
-                    release = ReleaseDetail(bridge: read)
-                    releaseError = nil
+                    storage = StorageBandValues(read)
+                    storageError = nil
                 },
-                onError: { _, error in releaseError = DisplayError(error) }
+                onError: { _, error in storageError = DisplayError(error) }
             )
-        releaseReader = reader
+        storageReader = reader
         reader.show(releaseId)
     }
 

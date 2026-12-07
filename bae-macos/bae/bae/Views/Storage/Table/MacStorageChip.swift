@@ -15,7 +15,9 @@ import SwiftUI
 /// waits on a missing original shows Queued to upload, beside the notice that
 /// names the file.
 struct MacStorageChip: View {
-    let release: ReleaseSummary
+    let releaseId: String
+    /// What of the release waits in the upload queue; nil when nothing does.
+    let upload: BridgeReleaseUpload?
     let status: BridgeStorageRowStatus
     var long = false
 
@@ -33,14 +35,14 @@ struct MacStorageChip: View {
                     )
                 )
         case .uploading:
-            if let missing = release.upload?.missing, !long {
+            if let missing = upload?.missing, !long {
                 StorageWord("Waiting", tone: .warning)
                     .help(String(localized: "Waiting for \(missing)"))
             }
-            else if release.upload?.missing == nil,
-                release.upload?.progress.activity == .uploading
+            else if upload?.missing == nil,
+                upload?.progress.activity == .uploading
             {
-                StorageUploadingChipContainer(releaseId: release.id)
+                StorageUploadingChipContainer(releaseId: releaseId)
             }
             else if long {
                 StorageWord(verbatim: BridgeUploadActivity.queued.phaseText)
@@ -53,10 +55,10 @@ struct MacStorageChip: View {
         case .movingToThisDevice(.queued):
             queuedDownload(.moveToThisDevice)
         case .pinning(.running):
-            StoragePinningChipContainer(releaseId: release.id)
+            StoragePinningChipContainer(releaseId: releaseId)
         case .movingToThisDevice(.running):
             StorageMovingToThisDeviceChipContainer(
-                releaseId: release.id,
+                releaseId: releaseId,
                 label: long
                     ? Text(
                         verbatim: BridgeReleaseStorageAction.moveToThisDevice

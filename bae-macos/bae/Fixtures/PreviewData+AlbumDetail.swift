@@ -74,73 +74,6 @@ extension PreviewData {
             rating: .stars(mine: nil)
         )
     }
-
-    /// A release in a chosen storage state, as the release's read gives it,
-    /// for the storage band and storage-sheet shots: the storage status
-    /// line, the pin flag and the actions core computes all vary by
-    /// locality, so each state is its own fixture.
-    static func storageBridgeRelease(
-        storageState: BridgeReleaseStorageState,
-        storageActions: [BridgeReleaseStorageAction],
-        playability: BridgeReleasePlayability
-    ) -> BridgeRelease {
-        let files = previewReleaseFiles
-        let facts = PreviewData.pressingFacts(
-            country: "US",
-            media: PreviewData.media(.cd)
-        )
-        let bridge = BridgeRelease(
-            id: "rel-storage-preview",
-            albumId: "a-storage-preview",
-            name: .described(
-                year: 2019,
-                media: bridgeMediaTerms(media: PreviewData.media(.cd))
-            ),
-            editionTerms: bridgeEditionTerms(
-                year: nil,
-                labels: [
-                    BridgeEditionLabel(
-                        name: "Some Label",
-                        catalogNumbers: ["CAT-0001"]
-                    )
-                ],
-                area: facts.area
-            ),
-            facts: facts,
-            mediaTerms: bridgeMediaTerms(media: facts.media),
-            pressingDetails: bridgePressingDetails(facts: facts),
-            storageState: storageState,
-            storageActions: storageActions,
-            upload: nil,
-            transitioning: false,
-            sourceAudio: .uniform(
-                descriptor: BridgeSourceAudioDescriptor(
-                    layout: .file,
-                    format: previewReleaseAudioFormat
-                )
-            ),
-            otherFiles: [],
-            hasOtherFiles: false,
-            imageFiles: [previewReleaseCoverFile],
-            galleryItems: [],
-            galleryItemCount: 0,
-            playability: playability,
-            offersPlayback: playability == .playable,
-            showsTransferLines: false,
-            moveToThisDevice: nil,
-            downloadStatus: nil,
-            // Every catalog, so the expansion's facts-line popover shows
-            // what a release a MusicBrainz pick linked all the way out
-            // reads like.
-            records: PreviewData.releaseRecordsEveryCatalog,
-            hasRecords: true,
-            totalDuration: .minutesOnly(minutes: 39),
-            fileCount: Int64(files.count),
-            totalSize: files.reduce(UInt64(0)) { $0 + $1.fileSize },
-            cover: nil
-        )
-        return bridge
-    }
 }
 
 // Fixture support for `AlbumDetailView`: answers the detail view's album
@@ -152,12 +85,6 @@ extension PreviewData {
     /// album of that id, so `AlbumDetailView` runs its real read.
     static func albumDetailLibrary() -> Library {
         Library(
-            releaseDetail: {
-                .fixed(answers: UnansweredCount()) { id in
-                    albumDetails.values.lazy.flatMap(\.releases)
-                        .first { $0.id == id }
-                }
-            },
             albumPageReads: AlbumPageReads(
                 albumHead: {
                     .fixed(answers: UnansweredCount()) { albumId in
@@ -189,12 +116,21 @@ extension PreviewData {
         )
     }
 
-    /// Reads whose Storage sheet file table answers with the shot
-    /// release's files.
+    /// Reads whose Storage sheet answers with each shot release's storage and
+    /// the shot release's files.
     static func albumDetailStorageReads() -> StorageReads {
-        StorageReads(releaseFiles: {
-            .fixed(previewReleaseFiles, answers: UnansweredCount())
-        })
+        StorageReads(
+            releaseStorageBand: {
+                .fixed(answers: UnansweredCount()) { id in
+                    albumDetails.values.lazy.flatMap(\.releases)
+                        .first { $0.id == id }
+                        .map(BridgeReleaseStorageBand.init(of:))
+                }
+            },
+            releaseFiles: {
+                .fixed(previewReleaseFiles, answers: UnansweredCount())
+            }
+        )
     }
 
     static let previewReleaseAudioFormat = BridgeAudioFormat(
@@ -286,5 +222,20 @@ extension View {
             .environment(ImportStore())
             .environment(OutboxStore(uploadsPaused: false))
             .environment(PreviewData.configStore())
+    }
+}
+
+extension BridgeReleaseStorageBand {
+    /// The storage band's read of the fixture release `release`.
+    init(of release: BridgeRelease) {
+        self.init(
+            storageState: release.storageState,
+            storageActions: release.storageActions,
+            upload: release.upload,
+            transitioning: release.transitioning,
+            playability: release.playability,
+            downloadStatus: release.downloadStatus,
+            moveToThisDevice: release.moveToThisDevice
+        )
     }
 }

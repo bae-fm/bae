@@ -272,10 +272,10 @@ async fn test_pin_remote_fetches_into_pinned_cache() {
     );
 }
 
-/// The release detail view shows a release pinned once its files are, and
+/// A release's storage band shows it pinned once its files are, and
 /// unpinned again once they aren't.
 #[tokio::test]
-async fn the_detail_views_follow_a_releases_pin() {
+async fn the_storage_band_follows_a_releases_pin() {
     bae_util::test_logs::install();
     let tmp = TestFolder::new();
     let mgr = setup_with_cloud(&tmp).await;
@@ -288,23 +288,23 @@ async fn the_detail_views_follow_a_releases_pin() {
     )
     .await;
     let views = bae_views::LibraryViews::new(mgr.store().clone());
-    let release = bae_app::live_reads::subscribe_release_detail(mgr.manager(), &views);
+    let release = bae_app::live_reads::subscribe_release_storage_band(mgr.manager(), &views);
     release.set(Some(release_id.clone())).unwrap();
     let shown = |pinned: bool| {
         let release = &release;
         async move {
             tokio::time::timeout(HANG_GUARD, async {
                 loop {
-                    let value = release.next().await.expect("the release detail resolves");
-                    if value.value.is_some_and(|detail| {
-                        detail.summary.storage_state == ReleaseStorageState::InStorage { pinned }
+                    let value = release.next().await.expect("the storage band resolves");
+                    if value.value.is_some_and(|band| {
+                        band.storage_state == ReleaseStorageState::InStorage { pinned }
                     }) {
                         break;
                     }
                 }
             })
             .await
-            .unwrap_or_else(|_| panic!("the detail views never showed pinned = {pinned}"));
+            .unwrap_or_else(|_| panic!("the storage band never showed pinned = {pinned}"));
         }
     };
     shown(false).await;

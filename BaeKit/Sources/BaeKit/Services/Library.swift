@@ -52,9 +52,6 @@ public final class Library: Sendable, Observable {
             -> BridgeListQueries<BridgeArtistSummary>
     /// One live library search, pointed at each new query in place.
     public let librarySearch: @Sendable () -> LibrarySearch
-    /// Open a detail view's live read, pointed at each item it shows in place;
-    /// this one reads a release by its id, which the release's own views show.
-    public let releaseDetail: @Sendable () -> DetailQuery<BridgeRelease>
     /// A release's pictures grouped by source, which the gallery reads.
     public let releaseGallery:
         @Sendable () -> KeyedDetailQuery<
@@ -133,9 +130,6 @@ public final class Library: Sendable, Observable {
         librarySearch: @escaping @Sendable () -> LibrarySearch = {
             fatalError("Library search is not installed")
         },
-        releaseDetail: @escaping @Sendable () -> DetailQuery<BridgeRelease> = {
-            fatalError("Library release detail is not installed")
-        },
         releaseGallery:
             @escaping @Sendable () -> KeyedDetailQuery<
                 BridgeReleaseGallery, GalleryRequest<String>
@@ -181,7 +175,6 @@ public final class Library: Sendable, Observable {
         self.composerList = composerList
         self.artistList = artistList
         self.librarySearch = librarySearch
-        self.releaseDetail = releaseDetail
         self.releaseGallery = releaseGallery
         self.workDetail = workDetail
         self.albumSelection = albumSelection
@@ -221,7 +214,6 @@ extension Library {
             librarySearch: {
                 LibrarySearch(handle.subscribeLibrarySearch())
             },
-            releaseDetail: { DetailQuery(handle.subscribeReleaseDetail()) },
             releaseGallery: {
                 KeyedDetailQuery(handle.subscribeReleaseGallery())
             },
@@ -475,17 +467,6 @@ extension Library {
     }
 }
 
-extension KeyedDetailQuery where Id == String, Value == BridgeRelease {
-    init(_ subscription: ReleaseDetailSubscription) {
-        self.init(
-            setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription) {
-                DetailDelivery(id: $0.id, value: $0.value)
-            }
-        )
-    }
-}
-
 extension KeyedDetailQuery where Id == String, Value == BridgeWorkDetail {
     init(_ subscription: WorkDetailSubscription) {
         self.init(
@@ -497,8 +478,21 @@ extension KeyedDetailQuery where Id == String, Value == BridgeWorkDetail {
     }
 }
 
-// The inspector's read exists in the desktop bindings only.
+// The Storage sheet's and the inspector's reads exist in the desktop bindings
+// only.
 #if os(macOS)
+    extension KeyedDetailQuery
+    where Id == String, Value == BridgeReleaseStorageBand {
+        init(_ subscription: ReleaseStorageBandSubscription) {
+            self.init(
+                setId: { try subscription.setId(id: $0) },
+                values: PulledValues(subscription) {
+                    DetailDelivery(id: $0.id, value: $0.value)
+                }
+            )
+        }
+    }
+
     extension KeyedDetailQuery
     where Id == String, Value == BridgeStorageInspector {
         init(_ subscription: StorageInspectorSubscription) {

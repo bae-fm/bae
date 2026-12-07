@@ -37,10 +37,13 @@ impl AppServices {
         live_reads::subscribe_album_track_list(&self.inner.manager, &self.inner.views)
     }
 
-    /// The detail view's release as it changes; see
-    /// [`live_reads::subscribe_release_detail`].
-    pub fn subscribe_release_detail(&self) -> LiveDetail<ReleaseDetail> {
-        live_reads::subscribe_release_detail(&self.inner.manager, &self.inner.views)
+    /// A release's storage band as it changes; see
+    /// [`live_reads::subscribe_release_storage_band`].
+    #[cfg(desktop)]
+    pub fn subscribe_release_storage_band(
+        &self,
+    ) -> LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {
+        live_reads::subscribe_release_storage_band(&self.inner.manager, &self.inner.views)
     }
 
     /// An album's Details as they change; see

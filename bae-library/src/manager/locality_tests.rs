@@ -136,28 +136,24 @@ async fn check_release_detachment(devices: &crate::test_libraries::TwoDevices, u
     }
 }
 
-/// The next value of a release's live read for which `wanted` holds.
+/// The next value of a release's storage band read for which `wanted` holds.
 async fn next_playability(
     live: &mut coven::ReconfigurableLiveQuery<
         Option<String>,
-        bae_views::ReleaseDetailProjection,
+        Option<bae_views::release_storage_band::ReleaseStorageBand>,
         bae_store::DbError,
     >,
-    release_id: &str,
     wanted: impl Fn(&ReleasePlayability) -> bool,
 ) -> ReleasePlayability {
     tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
         loop {
-            let projection = live
+            let band = live
                 .next_inline()
                 .await
                 .expect("the release's read stays open")
                 .result
                 .expect("the release reads");
-            let playability =
-                bae_views::release::resolve_release_detail_projection(release_id, projection)
-                    .expect("the release exists")
-                    .playability;
+            let playability = band.expect("the release exists").playability;
             if wanted(&playability) {
                 return playability;
             }
@@ -167,7 +163,7 @@ async fn next_playability(
     .expect("the release's read delivers the playability looked for")
 }
 
-/// The release's live read on another device names the device its audio
+/// The release's storage band read on another device names the device its audio
 /// is on, and says it plays once that device moves it to the cloud and the
 /// switch arrives.
 #[test]
@@ -178,19 +174,17 @@ fn the_live_release_names_the_device_its_audio_is_on_until_it_moves_to_the_cloud
             release_on_the_first_device(devices, &originals, originals.path(), "Album").await;
         let manager = devices.b().manager();
         let mut live = bae_views::LibraryViews::new(manager.store.clone())
-            .subscribe_release_detail(Some(release.id.clone()));
+            .subscribe_release_storage_band(Some(release.id.clone()));
 
         assert_eq!(
-            next_playability(&mut live, &release.id, |_| true).await,
+            next_playability(&mut live, |_| true).await,
             ReleasePlayability::OnOtherDevice(OtherDevice::Active { name: "Device A".to_string() })
         );
 
         devices.a().manager().upload_release(&release.id).await.unwrap();
         devices.converge_rows(library_rows::release_files_placed).await;
-        next_playability(&mut live, &release.id, |playability| {
-            *playability == ReleasePlayability::Playable
-        })
-        .await;
+        next_playability(&mut live, |playability| *playability == ReleasePlayability::Playable)
+            .await;
     });
 }
 

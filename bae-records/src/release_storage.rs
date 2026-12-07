@@ -59,6 +59,25 @@ coven::fragment!(
 "#
 );
 
+// What a release's storage band shows of its storage row: whether it is in
+// storage and pinned, its files in the upload queue and the other device its
+// audio is on (see [`ReleaseStorage`]).
+coven::fragment!(
+    ReleaseBandStorage {
+        pinned: bool,
+        waiting_files: i64,
+        sending_files: i64,
+        stored_files: i64,
+        elsewhere: String,
+    },
+    r#"
+    SELECT storage.release_id, storage.stored, storage.pinned, storage.queued_count,
+           storage.waiting_files, storage.sending_files, storage.stored_files,
+           storage.missing_original_file, storage.elsewhere
+    FROM @crate::release_storage::ReleaseStorage AS storage
+"#
+);
+
 // Each release whose own files wait in this device's upload queue, with its
 // first file's place in the queue.
 #[cfg(any(test, feature = "test-utils"))]
@@ -92,11 +111,7 @@ impl ReleaseStorage {
 
     /// Whether the release is in storage.
     pub fn stored(&self) -> Result<bool, bae_store::DbError> {
-        match self.stored {
-            0 => Ok(false),
-            1 => Ok(true),
-            other => Err(bae_store::DbError::unreadable("a release's stored flag", other)),
-        }
+        stored_flag(self.stored)
     }
 
     /// How many files the release has.
@@ -121,6 +136,33 @@ impl ReleaseStorage {
     /// The text that says which other device alone holds the release's audio.
     pub(crate) fn elsewhere(&self) -> &str {
         &self.elsewhere
+    }
+}
+
+impl ReleaseBandStorage {
+    /// Whether this device keeps every file of the release pinned and whole.
+    pub fn pinned(&self) -> bool {
+        self.pinned
+    }
+
+    /// Whether the release is in storage.
+    pub fn stored(&self) -> Result<bool, bae_store::DbError> {
+        stored_flag(self.stored)
+    }
+
+    /// The other device the release's audio is on; `None` when no other
+    /// device alone holds an audio file of it.
+    pub fn other_device(&self) -> Result<Option<crate::OtherDevice>, bae_store::DbError> {
+        crate::records::release_detail::elsewhere_of_json(&self.elsewhere)
+    }
+}
+
+/// A storage row's `stored` column as a flag.
+fn stored_flag(stored: i64) -> Result<bool, bae_store::DbError> {
+    match stored {
+        0 => Ok(false),
+        1 => Ok(true),
+        other => Err(bae_store::DbError::unreadable("a release's stored flag", other)),
     }
 }
 

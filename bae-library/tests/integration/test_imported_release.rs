@@ -193,23 +193,21 @@ impl Drop for HeldImport<'_> {
     }
 }
 
-/// The next value the release detail view's read delivers, as the detail
-/// view shows it.
+/// The next value the album page's release read delivers, as the page shows
+/// it.
 async fn next_release_detail(
     values: &mut coven::ReconfigurableLiveQuery<
-        Option<String>,
+        Option<bae_views::album_detail::AlbumDetailRequest>,
         bae_views::ReleaseDetailProjection,
         bae_store::DbError,
     >,
-    release_id: &str,
     waiting_for: &str,
 ) -> bae_views::album_detail::ReleaseDetail {
     let event = tokio::time::timeout(HANG_GUARD, values.next_inline())
         .await
         .unwrap_or_else(|_| panic!("{waiting_for}"))
         .expect("the release detail's read stays open");
-    bae_views::release::resolve_release_detail_projection(
-        release_id,
+    bae_views::release::resolve_album_release_projection(
         event.result.expect("the release detail reads"),
     )
     .expect("the release is present")
@@ -223,7 +221,8 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
     let fixture = ImportingLibrary::open().await;
     let shown_key = fixture.importable_folder("shown", "Shown Album", "Artist").await;
     let importing_key = fixture.importable_folder("other", "Importing Album", "Artist").await;
-    let (shown_release, _) = fixture.import(&shown_key).await.expect("the shown album imports");
+    let (shown_release, shown_album) =
+        fixture.import(&shown_key).await.expect("the shown album imports");
 
     let mut events = fixture.import.every_event();
     let held = HeldImport::at(&fixture.import, bae_import::ImportPhase::MeasuringLoudness);
@@ -233,13 +232,12 @@ async fn an_album_opened_while_another_release_imports_shows_at_once() {
         .expect("the import reaches its measurement");
 
     let mut values = bae_views::LibraryViews::new(fixture.library.store().clone())
-        .subscribe_release_detail(Some(shown_release.clone()));
-    let shown = next_release_detail(
-        &mut values,
-        &shown_release,
-        "the release detail arrives while the other import runs",
-    )
-    .await;
+        .subscribe_album_release(Some(bae_views::album_detail::AlbumDetailRequest::album(
+            shown_album,
+        )));
+    let shown =
+        next_release_detail(&mut values, "the release detail arrives while the other import runs")
+            .await;
     assert_eq!(shown.summary.id, shown_release);
     assert_eq!(
         shown.playability,

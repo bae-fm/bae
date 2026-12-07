@@ -104,13 +104,27 @@ extension ShotScene {
         }
     }
 
+    /// `release`'s chip.
+    private static func chip(
+        _ release: ReleaseSummary,
+        status: BridgeStorageRowStatus,
+        long: Bool = false
+    ) -> MacStorageChip {
+        MacStorageChip(
+            releaseId: release.id,
+            upload: release.upload,
+            status: status,
+            long: long
+        )
+    }
+
     /// The chip of a release at rest or failed, by its status.
     private static func statusChip(
         _ status: BridgeStorageRowStatus,
         long: Bool = false
     ) -> MacStorageChip {
-        MacStorageChip(
-            release: PreviewData.storageRelease(),
+        chip(
+            PreviewData.storageRelease(),
             status: status,
             long: long
         )
@@ -118,8 +132,8 @@ extension ShotScene {
 
     /// The chip of a release whose upload waits its turn.
     private static func queuedUploadChip(long: Bool = false) -> MacStorageChip {
-        MacStorageChip(
-            release: PreviewData.storageRelease(
+        chip(
+            PreviewData.storageRelease(
                 upload: shotUpload(queued: 3, uploading: 0)
             ),
             status: .uploading,
@@ -130,8 +144,8 @@ extension ShotScene {
     /// An upload held by an original that is missing, which the chip's word
     /// says as Waiting.
     private static func blockedUploadChip() -> MacStorageChip {
-        MacStorageChip(
-            release: PreviewData.storageRelease(
+        chip(
+            PreviewData.storageRelease(
                 upload: shotUpload(
                     queued: 3,
                     uploading: 0,
@@ -143,8 +157,8 @@ extension ShotScene {
     }
 
     private static func uploadingChip() -> MacStorageChip {
-        MacStorageChip(
-            release: PreviewData.storageRelease(
+        chip(
+            PreviewData.storageRelease(
                 id: chipUploadingId,
                 upload: shotUpload(queued: 0, uploading: 1)
             ),
@@ -153,8 +167,8 @@ extension ShotScene {
     }
 
     private static func pinningChip() -> MacStorageChip {
-        MacStorageChip(
-            release: PreviewData.storageRelease(
+        chip(
+            PreviewData.storageRelease(
                 id: chipPinningId,
                 transitioning: true
             ),
@@ -163,8 +177,8 @@ extension ShotScene {
     }
 
     private static func movingChip(long: Bool = false) -> MacStorageChip {
-        MacStorageChip(
-            release: PreviewData.storageRelease(
+        chip(
+            PreviewData.storageRelease(
                 id: chipMovingId,
                 transitioning: true
             ),

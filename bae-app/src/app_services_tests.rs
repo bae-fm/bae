@@ -318,18 +318,18 @@ async fn closing_the_library_ends_a_held_subscriptions_task_before_its_store_clo
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn closing_the_library_ends_a_held_live_read_before_its_store_closes() {
     let (services, _track_ids, _temp_dir) = playing_app_services(3).await;
-    let release = services.subscribe_release_detail();
-    release.set(Some("c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string())).unwrap();
-    tokio::time::timeout(HANG_GUARD, release.next())
+    let head = services.subscribe_album_head();
+    head.set(Some("c61a9e19-f3ba-4728-842c-c59dbc82e238".to_string())).unwrap();
+    tokio::time::timeout(HANG_GUARD, head.next())
         .await
-        .expect("the release detail delivers")
-        .expect("the release detail resolves");
+        .expect("the album head delivers")
+        .expect("the album head resolves");
 
     services.close().await.unwrap();
 
     // Values sent before the close may still be waiting to be read.
     loop {
-        match tokio::time::timeout(HANG_GUARD, release.next()).await.expect("the live read ends") {
+        match tokio::time::timeout(HANG_GUARD, head.next()).await.expect("the live read ends") {
             Ok(_) => {}
             Err(bae_store::live_query::LiveQueryError::Query(error)) => {
                 panic!("the live read heard from the closed store: {error}")

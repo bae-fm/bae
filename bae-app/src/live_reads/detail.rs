@@ -27,7 +27,7 @@ pub fn subscribe_album_release_choices(
 }
 
 /// The release the album page shows as it changes, read for the request the
-/// subscription is set to: its detail as the release detail view shows it.
+/// subscription is set to: its detail.
 pub fn subscribe_album_release(
     library: &LibraryManager,
     library_views: &LibraryViews,
@@ -58,27 +58,14 @@ pub fn subscribe_album_track_list(
     )
 }
 
-/// The detail view's release as it changes, read for the id the
-/// subscription is set to: its rows, with its pin marker, download-queue
-/// entry and storage transition, and whether the library syncs —
-/// the state it is resolved against. Another release is a new id on the
-/// same read. The release's tracks are the album page's track list.
-#[expect(
-    clippy::read_filter,
-    reason = "kept finding: the release detail's gallery leaves the cover's own file out of the release's image files"
-)]
-pub fn subscribe_release_detail(
+/// A release's storage band as it changes, read for the release id the
+/// subscription is set to.
+#[cfg(desktop)]
+pub fn subscribe_release_storage_band(
     library: &LibraryManager,
     library_views: &LibraryViews,
-) -> bae_library::LiveDetail<bae_views::album_detail::ReleaseDetail> {
-    follow_request(library, library_views.subscribe_release_detail(None), |id, projection| {
-        bae_library::DetailSnapshot {
-            id: id.clone(),
-            value: id.as_ref().and_then(|release_id| {
-                bae_views::release::resolve_release_detail_projection(release_id, projection)
-            }),
-        }
-    })
+) -> bae_library::LiveDetail<bae_views::release_storage_band::ReleaseStorageBand> {
+    detail_read(library, library_views.subscribe_release_storage_band(None), |band| band)
 }
 
 /// An album's Details as they change, read for the release id the
