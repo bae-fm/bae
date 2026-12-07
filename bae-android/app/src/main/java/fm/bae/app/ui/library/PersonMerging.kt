@@ -42,6 +42,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeException
@@ -64,6 +65,7 @@ internal fun PersonMergeScreen(
     session: OpenLibrary,
     person: BridgePersonHead,
     onPick: (BridgeMergeCandidate) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     var text by remember(person.personId) { mutableStateOf("") }
@@ -80,6 +82,7 @@ internal fun PersonMergeScreen(
         text = text,
         onTextChange = { text = it },
         onBack = onBack,
+        modifier = modifier.countsLayout("PersonMergeScreen"),
     ) {
         MergeCandidates(found, onPick)
     }
@@ -92,12 +95,13 @@ internal fun PersonMergePage(
     text: String,
     onTextChange: (String) -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     found: @Composable ColumnScope.() -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.artist_merge_title, personName),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("PersonMergePage"),
     ) {
         AndroidTextField(
             value = text,
@@ -121,7 +125,7 @@ private fun ColumnScope.MergeCandidates(
 ) {
     val failure = (found.state as? ListPageState.Failed)?.error
     if (failure != null) {
-        PageErrorNotice(failure)
+        PageErrorNotice(failure, modifier = Modifier.countsLayout("MergeCandidates"))
         return
     }
     val listState = rememberLazyListState()
@@ -131,7 +135,13 @@ private fun ColumnScope.MergeCandidates(
             (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
         }.distinctUntilChanged().collect { (first, last) -> found.reportVisibleRange(first, last) }
     }
-    MergeCandidateRows(found.totalCount, found::rowAt, listState, onPick)
+    MergeCandidateRows(
+        found.totalCount,
+        found::rowAt,
+        listState,
+        modifier = Modifier.countsLayout("MergeCandidates"),
+        onPick = onPick,
+    )
 }
 
 /** [count] people a merge could take, each drawn from [rowAt] once its row is read, with its page's sections. */
@@ -140,10 +150,11 @@ internal fun ColumnScope.MergeCandidateRows(
     count: Int,
     rowAt: (Int) -> BridgeMergeCandidate?,
     listState: LazyListState,
+    modifier: Modifier = Modifier,
     onPick: (BridgeMergeCandidate) -> Unit,
 ) {
     val context = LocalContext.current
-    LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
+    LazyColumn(state = listState, modifier = modifier.weight(1f).fillMaxWidth().countsLayout("MergeCandidateRows")) {
         items(count, key = { index -> rowAt(index)?.found?.artist?.personId ?: "merge-slot-$index" }) { index ->
             rowAt(index)?.let { other ->
                 AndroidLibraryRow(
@@ -186,6 +197,7 @@ internal fun PersonMergeDialog(
             },
             onDismiss = onDismiss,
         ),
+        modifier = Modifier.countsLayout("PersonMergeDialog"),
     )
 }
 
@@ -278,11 +290,14 @@ private fun MergePreviewOf(
         first = MergeCardShown(preview.first.head.name, preview.first.head.picture, lines(preview.first.sections)),
         second = MergeCardShown(preview.second.head.name, preview.second.head.picture, lines(preview.second.sections)),
         merged = MergeCardShown(keptName, preview.merged.picture, lines(preview.merged.sections)),
+        modifier = Modifier.countsLayout("MergePreviewOf"),
     )
 }
 
 /** Why the merge preview could not be read. */
 @Composable
 private fun MergePreviewFailure(error: BridgeException) {
-    LocalContext.current.displayError(error)?.let { AndroidNotice(it, look = NoticeLook.QUIET) }
+    LocalContext.current.displayError(error)?.let {
+        AndroidNotice(it, look = NoticeLook.QUIET, modifier = Modifier.countsLayout("MergePreviewFailure"))
+    }
 }

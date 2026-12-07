@@ -55,6 +55,7 @@ import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.library.nowPlayingMenu
 import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeRepeatMode
 
@@ -89,6 +90,7 @@ fun AndroidFullPlayerContainer(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         scrimColor = BaeTheme.colors.scrim,
+        modifier = Modifier.countsLayout("AndroidFullPlayerContainer"),
     ) {
         LazyColumn(
             state = listState,
@@ -179,6 +181,7 @@ private fun ExpandedPlayer(
                 receiverWithoutVolume = receiverWithoutVolume(castStatus),
             )
         },
+        modifier = Modifier.countsLayout("ExpandedPlayer"),
     )
 }
 
@@ -196,9 +199,18 @@ internal fun AndroidFullPlayer(
     seek: @Composable () -> Unit,
     transport: @Composable () -> Unit,
     secondaryControls: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     volumeRow: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.section, vertical = ThemeSpace.related)) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ThemeSpace.section,
+                    vertical = ThemeSpace.related,
+                ).countsLayout("AndroidFullPlayer"),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -309,7 +321,7 @@ internal fun ExpandedSecondaryControls(
     onCycleRepeat: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().countsLayout("ExpandedSecondaryControls"),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

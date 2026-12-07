@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The album page below its bar: the page's [content] in a list that [state] scrolls. The list pads only its top and
@@ -19,11 +20,12 @@ import fm.bae.app.ui.appearance.ThemeSpace
 @Composable
 internal fun AndroidAlbumDetailContent(
     state: LazyListState,
+    modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
         state = state,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidAlbumDetailContent"),
         contentPadding = PaddingValues(vertical = ThemeSpace.edge),
         content = content,
     )
@@ -31,13 +33,21 @@ internal fun AndroidAlbumDetailContent(
 
 /** One block of the page: the board spaces them 8 dp apart, while the track rows below touch. */
 internal fun LazyListScope.block(content: @Composable () -> Unit) {
-    item { PageBlock(content) }
+    item { PageBlock(content = content) }
 }
 
 /** What [block] draws, for an item that draws a block only some of the time. */
 @Composable
-internal fun PageBlock(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.related)) {
+internal fun PageBlock(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            modifier
+                .padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.related)
+                .countsLayout("PageBlock"),
+    ) {
         content()
     }
 }

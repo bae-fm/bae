@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -17,6 +18,7 @@ import fm.bae.app.ui.components.AndroidMenuAction
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 
 /** What only the playlist's owner can do: change it and delete it. */
 internal class PlaylistOwnerActions(
@@ -32,9 +34,10 @@ internal class PlaylistOwnerActions(
 internal fun PlaylistOptionsMenu(
     onShuffle: () -> Unit,
     owner: PlaylistOwnerActions?,
+    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier.countsLayout("PlaylistOptionsMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             stringResource(R.string.playlist_options),
@@ -61,7 +64,11 @@ internal fun DeletePlaylistDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AndroidDialog(onDismissRequest = onDismiss, parts = deletePlaylistParts(name, onConfirm, onDismiss))
+    AndroidDialog(
+        onDismissRequest = onDismiss,
+        parts = deletePlaylistParts(name, onConfirm, onDismiss),
+        modifier = Modifier.countsLayout("DeletePlaylistDialog"),
+    )
 }
 
 /** What the delete confirmation for the playlist named [name] says and offers. */

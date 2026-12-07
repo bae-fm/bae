@@ -32,6 +32,7 @@ import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeSearchResults
@@ -64,7 +65,7 @@ fun SearchResultsScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().countsLayout("SearchResultsScreen")) {
         when (val answer = state) {
             is LiveQueryState.Failed -> {
                 val shown = LocalContext.current.displayError(answer.error)
@@ -116,7 +117,7 @@ private fun SearchResultsList(
     onSelectWork: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize().countsLayout("SearchResultsList")) {
         if (results.sectionCounts.albums > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_albums)) }
             items(results.albums, key = { "album:${it.id}" }) { album ->

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /** What an [AndroidTextField] holds. */
 internal enum class TextFieldKind {
@@ -60,7 +61,7 @@ internal fun AndroidTextField(
     // Material's field is as tall as its outline plus the 8 dp its label rises above it; the board's field box is the
     // outline alone, which the shots' element list reads. The helper is a text of its own under it, so TalkBack gets it
     // through the field.
-    Column {
+    Column(modifier = Modifier.countsLayout("AndroidTextField")) {
         RaisedLabelOnItsLinesTop {
             OutlinedTextField(
                 value = value,

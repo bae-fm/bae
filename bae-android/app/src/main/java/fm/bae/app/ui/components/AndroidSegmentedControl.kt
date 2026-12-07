@@ -22,6 +22,7 @@ import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * Material's single-choice segmented buttons, full width, the [selected] one checked. [label] names the choice over
@@ -38,7 +39,10 @@ internal fun AndroidSegmentedControl(
     label: String? = null,
     helper: String? = null,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+    Column(
+        modifier = modifier.countsLayout("AndroidSegmentedControl"),
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+    ) {
         // The column draws the label above the buttons, and TalkBack skips it.
         label?.let {
             Text(

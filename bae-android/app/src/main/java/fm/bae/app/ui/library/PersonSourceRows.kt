@@ -12,12 +12,14 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidSpinner
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgePersonSource
 
 /** A source's row while it asks. */
 @Composable
 internal fun AskingRow(source: BridgePersonSource) {
-    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {}) { AndroidSpinner() }
+    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {
+    }, modifier = Modifier.countsLayout("AskingRow")) { AndroidSpinner() }
 }
 
 /** A source's row with the [value] it gives, which a pick takes. */
@@ -28,7 +30,13 @@ internal fun GivesRow(
     value: String,
     onClick: () -> Unit,
 ) {
-    SourceRow(title = source.siteName(), checked = checked, enabled = true, onClick = onClick) {
+    SourceRow(
+        title = source.siteName(),
+        checked = checked,
+        enabled = true,
+        onClick = onClick,
+        modifier = Modifier.countsLayout("GivesRow"),
+    ) {
         Text(text = value, style = ThemeText.detail.style)
     }
 }
@@ -39,7 +47,13 @@ internal fun NothingRow(
     source: BridgePersonSource,
     field: EditField,
 ) {
-    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {}) {
+    SourceRow(
+        title = source.siteName(),
+        checked = false,
+        enabled = false,
+        onClick = {},
+        modifier = Modifier.countsLayout("NothingRow"),
+    ) {
         Text(text = field.noneText(), style = ThemeText.detail.style)
     }
 }
@@ -47,7 +61,13 @@ internal fun NothingRow(
 /** Discogs' row when no key is stored. */
 @Composable
 internal fun NeedsKeyRow(source: BridgePersonSource) {
-    SourceRow(title = source.siteName(), checked = false, enabled = false, onClick = {}) {
+    SourceRow(
+        title = source.siteName(),
+        checked = false,
+        enabled = false,
+        onClick = {},
+        modifier = Modifier.countsLayout("NeedsKeyRow"),
+    ) {
         Text(stringResource(R.string.person_edit_source_needs_key), style = ThemeText.detail.style)
     }
 }
@@ -70,6 +90,7 @@ private fun SourceRow(
     checked: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     says: @Composable () -> Unit,
 ) {
     AndroidMenuEntry(
@@ -81,6 +102,6 @@ private fun SourceRow(
         },
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.padding(vertical = ThemeSpace.compact),
+        modifier = modifier.padding(vertical = ThemeSpace.compact).countsLayout("SourceRow"),
     )
 }

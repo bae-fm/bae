@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""Refuse Android app code that does not count its Compose and View work.
+
+In debug builds a test counts the work of every composable and View class of
+the Android app (bae-android/app/src/main). Compose's composition tracer
+counts each composable's runs with no code in the composable, and this check
+refuses what the tracer cannot count:
+
+- A composable function that emits UI (one that returns nothing) ends its
+  root node's modifier chain with `.countsLayout("<its name>")`, which counts
+  the node's measures, placements and intrinsic questions. An overload whose
+  root is another overload of the same name passes its modifier on, and the
+  other overload counts the node. A composable with no single root node
+  counts its composition alone: COMPOSITION_ONLY names each, with why. The
+  home-screen widget's Glance composables lay out no Compose node, so a file
+  that uses `GlanceModifier` has none to count.
+- A class that extends one of Android's View classes calls
+  `countsViewMeasure(this)` and `countsViewLayout(this)`, from its
+  `onMeasure` and `onLayout`.
+- Code passes an action to `onSizeChanged`, `onGloballyPositioned` or
+  `onPlaced` only through `countsOnSizeChanged`, `countsOnGloballyPositioned`
+  or `countsOnPlaced`, which count each run of the action.
+
+The check reads the tracked Kotlin files there, or the files named as
+arguments.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from source_tokens import Token, bracket_pairs, tokenize
+
+SOURCES = "bae-android/app/src/main/java/fm/bae/app/"
+
+NO_NODE = "it runs effects and emits no node"
+CONTENT = "it emits the content its caller passes it, with no node of its own"
+DIALOGS = "it shows dialogs, each in a window of its own, and each dialog counts its own node"
+SEVERAL = "it emits several nodes into its caller's layout"
+
+# Each composable, by file and name, that counts its composition alone, with
+# why it has no single root node whose layout the modifier could count.
+COMPOSITION_ONLY = {
+    "ui/BaeTheme.kt:ActivityAppearance": NO_NODE,
+    "ui/PlaybackFailureSnackbar.kt:PlaybackFailureSnackbar": NO_NODE,
+    "ui/albumdetail/AlbumDetailScreen.kt:ActivateAlbumQueries": NO_NODE,
+    "ui/albumdetail/AndroidLightbox.kt:FullDisplayDialogWindow": NO_NODE,
+    "ui/albumdetail/GalleryZoom.kt:ReadTilesOnScreen": NO_NODE,
+    "ui/components/AndroidDialog.kt:DialogScrim": NO_NODE,
+    "ui/library/LibraryScreen.kt:ActivityDismissalsPruned": NO_NODE,
+    "ui/library/ReportVisibleRows.kt:ReportVisibleRows": NO_NODE,
+    "ui/settings/SettingsPlayOn.kt:PlayOnDiscovery": NO_NODE,
+    "ui/BaeTheme.kt:BaeTheme": CONTENT,
+    "ui/BaeTheme.kt:PreviewTheme": CONTENT,
+    "ui/SessionPictures.kt:SessionPictures": CONTENT,
+    "ui/SessionScreen.kt:SessionScreen": CONTENT,
+    "ui/components/AndroidMenu.kt:AndroidMenuItemStyle": CONTENT,
+    "ui/components/AndroidSwitch.kt:AndroidSwitch": CONTENT,
+    "ui/components/AndroidTextField.kt:RaisedLabelOnItsLinesTop": CONTENT,
+    "ui/library/DetailAnswer.kt:DetailAnswer": CONTENT,
+    "ui/library/AddToPlaylist.kt:TrackPlaylistAddShown": DIALOGS,
+    "ui/library/PersonScreen.kt:PersonTaskDialogs": DIALOGS,
+    "ui/onboarding/AndroidWelcomeLibraries.kt:LibraryRemovalDialogs": DIALOGS,
+    "ui/settings/InviteShownDialog.kt:InviteShownDialog": DIALOGS,
+    "ui/settings/MembersDialogs.kt:InviteDialogsShown": DIALOGS,
+    "ui/settings/MembersDialogs.kt:MembersDialogsShown": DIALOGS,
+    "ui/settings/PeoplePages.kt:YouDialogs": DIALOGS,
+    "ui/settings/SyncScreen.kt:SyncDialogs": DIALOGS,
+    "ui/albumdetail/AlbumDetailScreen.kt:AlbumPageOverlays": SEVERAL,
+    "ui/albumdetail/AlbumOptionsMenu.kt:AlbumMenuItems": SEVERAL,
+    "ui/albumdetail/AlbumOptionsMenu.kt:RatingMenuItems": SEVERAL,
+    "ui/albumdetail/AlbumRatingSheet.kt:AlbumRatingChoices": SEVERAL,
+    "ui/albumdetail/AndroidLightbox.kt:GalleryContent": SEVERAL,
+    "ui/albumdetail/AndroidLightbox.kt:GalleryPager": SEVERAL,
+    "ui/albumdetail/DetailsRows.kt:DetailsCredits": SEVERAL,
+    "ui/albumdetail/DetailsRows.kt:DetailsRow": SEVERAL,
+    "ui/albumdetail/DetailsRows.kt:DetailsWorks": SEVERAL,
+    "ui/components/AccountFields.kt:AndroidS3KeyFields": SEVERAL,
+    "ui/components/AndroidRow.kt:RowContent": SEVERAL,
+    "ui/components/TrackMenu.kt:TrackMenuItems": SEVERAL,
+    "ui/library/AddToPlaylist.kt:PlaylistAddRows": SEVERAL,
+    "ui/library/AndroidLibraryHeader.kt:LibraryViewMenuItems": SEVERAL,
+    "ui/library/ArtistEditing.kt:ArtistMenuItems": SEVERAL,
+    "ui/library/HistoryScreen.kt:WhoseMenuItems": SEVERAL,
+    "ui/library/LibraryMoreMenu.kt:LibraryMoreMenuItems": SEVERAL,
+    "ui/library/LibraryMoreMenu.kt:SortItems": SEVERAL,
+    "ui/library/LibraryMoreMenu.kt:ViewSortItems": SEVERAL,
+    "ui/library/PersonEditing.kt:TextFields": SEVERAL,
+    "ui/library/PersonLinking.kt:SearchAnswer": SEVERAL,
+    "ui/library/PersonMenu.kt:PersonMenuItems": SEVERAL,
+    "ui/library/PersonPictureViewer.kt:ViewerActions": SEVERAL,
+    "ui/library/PersonPictures.kt:KeptPictureGrid": SEVERAL,
+    "ui/library/PersonPictures.kt:PersonPicturesScreen": SEVERAL,
+    "ui/library/PersonSourceMenu.kt:LinksMenuItems": SEVERAL,
+    "ui/library/PersonSourceMenu.kt:MenuFrame": SEVERAL,
+    "ui/library/PersonSourceMenu.kt:TextMenuItems": SEVERAL,
+    "ui/library/PersonSourcePictures.kt:SourcePictures": SEVERAL,
+    "ui/library/PersonSourcePictures.kt:SourceSections": SEVERAL,
+    "ui/onboarding/BootstrapStatusLines.kt:StatusLines": SEVERAL,
+    "ui/onboarding/CodeScreen.kt:CodeButtons": SEVERAL,
+    "ui/onboarding/LibraryDetailsSheet.kt:LibraryDetailsRows": SEVERAL,
+    "ui/onboarding/OnboardingScreen.kt:RunningLines": SEVERAL,
+    "ui/onboarding/RestoreForms.kt:RestoreAction": SEVERAL,
+    "ui/playback/AndroidCastRow.kt:CastReceiverDetailsRows": SEVERAL,
+    "ui/playback/AndroidCastRow.kt:CastReceiverMenuItems": SEVERAL,
+    "ui/playback/AndroidCastRow.kt:CastReceiverRows": SEVERAL,
+    "ui/playback/AndroidFullPlayer.kt:ExpandedSeekSection": SEVERAL,
+    "ui/playback/AndroidFullPlayer.kt:ExpandedTrackInfo": SEVERAL,
+    "ui/playback/AndroidNowPlayingBar.kt:NowPlayingBarControls": SEVERAL,
+    "ui/playback/AndroidNowPlayingBarContainer.kt:NowPlayingTransportButtons": SEVERAL,
+    "ui/playback/CastButton.kt:CastPickerContent": SEVERAL,
+    "ui/playback/CastButton.kt:PickerFailures": SEVERAL,
+    "ui/settings/AndroidRestoreCode.kt:CodeBox": SEVERAL,
+    "ui/settings/AndroidRestoreCode.kt:Notes": SEVERAL,
+    "ui/settings/InviteDialog.kt:InviteChoices": SEVERAL,
+    "ui/settings/InviteDialog.kt:S3InviteFields": SEVERAL,
+    "ui/settings/InviteShownDialog.kt:InviteGranting": SEVERAL,
+    "ui/settings/LibrarySettingsScreen.kt:LibraryReadFailures": SEVERAL,
+    "ui/settings/PictureRows.kt:PictureRows": SEVERAL,
+    "ui/settings/RatingSystemsCard.kt:RatingSystemsCard": SEVERAL,
+    "ui/settings/SettingsPlayOn.kt:SettingsPlayOn": SEVERAL,
+    "ui/settings/SettingsPlaybackSection.kt:LoudnessChoices": SEVERAL,
+    "ui/settings/SettingsStoragePage.kt:BeforeResetSection": SEVERAL,
+    "ui/settings/SettingsStoragePage.kt:CacheSection": SEVERAL,
+    "ui/settings/SettingsStoragePage.kt:PinnedSection": SEVERAL,
+    "ui/settings/SyncStorageRows.kt:AndroidCloudHome": SEVERAL,
+    "ui/settings/SyncStorageRows.kt:OpenFolderRow": SEVERAL,
+    "ui/settings/TransfersScreen.kt:WifiOnlyRows": SEVERAL,
+}
+
+# Android's View classes that the app's View classes extend.
+FRAMEWORK_VIEWS = {
+    "View",
+    "ViewGroup",
+    "FrameLayout",
+    "LinearLayout",
+    "TextView",
+    "ImageView",
+}
+
+POSITION_CALLBACKS = {"onSizeChanged", "onGloballyPositioned", "onPlaced"}
+
+DECLARATION_MODIFIERS = {
+    "internal",
+    "private",
+    "public",
+    "protected",
+    "inline",
+    "override",
+    "open",
+    "abstract",
+}
+
+
+def listed_files(root: Path) -> list[str]:
+    listed = subprocess.run(
+        ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", SOURCES],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    ).stdout.decode()
+    return sorted(name for name in listed.split("\0") if name)
+
+
+def skip_annotation(tokens: list[Token], pairs: dict[int, int], index: int) -> int:
+    """The index after the annotation whose `@` is at `index`."""
+    index += 2
+    while index + 1 < len(tokens) and tokens[index].text == ".":
+        index += 2
+    if index < len(tokens) and tokens[index].text == "(":
+        index = pairs[index] + 1
+    return index
+
+
+def composable_functions(
+    tokens: list[Token], pairs: dict[int, int]
+) -> list[tuple[str, int, int, int]]:
+    """Each composable function that emits UI: its name, the index of its
+    `fun`, and the first and last index of its body. A composable that
+    declares a return type returns a value and emits no UI."""
+    found = []
+    for index, token in enumerate(tokens[:-1]):
+        if token.text != "@" or tokens[index + 1].text != "Composable":
+            continue
+        at = skip_annotation(tokens, pairs, index)
+        while at < len(tokens):
+            if tokens[at].text == "@":
+                at = skip_annotation(tokens, pairs, at)
+            elif tokens[at].text in DECLARATION_MODIFIERS:
+                at += 1
+            else:
+                break
+        if at >= len(tokens) or tokens[at].text != "fun":
+            continue
+        opening = at + 1
+        while opening < len(tokens) and tokens[opening].text != "(":
+            opening += 1
+        name = tokens[opening - 1].text
+        after = pairs[opening] + 1
+        if after >= len(tokens):
+            continue
+        if tokens[after].text == "{":
+            found.append((name, at, after, pairs[after]))
+        elif tokens[after].text == "=" and name[:1].isupper():
+            # An expression body returns its expression's value. Compose
+            # names a composable that emits UI in PascalCase, and one that
+            # returns a value in camelCase.
+            end = after + 1
+            while end < len(tokens):
+                if tokens[end].text in ("(", "[", "{"):
+                    end = pairs.get(end, end)
+                if end + 1 >= len(tokens) or tokens[end + 1].newline:
+                    break
+                end += 1
+            found.append((name, at, after, min(end, len(tokens) - 1)))
+    return found
+
+
+def counts_layout(lines: list[str], first: int, last: int, name: str) -> bool:
+    """Whether lines `first` to `last` (1-based) end a modifier chain with
+    `.countsLayout("<name>")`."""
+    text = "\n".join(lines[first - 1 : last])
+    pattern = rf'\.countsLayout\(\s*"{re.escape(name)}"\s*\)(?!\s*\??\.)'
+    return re.search(pattern, text) is not None
+
+
+def delegates(tokens: list[Token], first: int, last: int, name: str) -> bool:
+    """Whether tokens `first` to `last` call `name`: the body of an overload
+    that passes its modifier to another overload of the same name."""
+    return any(
+        tokens[index].text == name
+        and tokens[index + 1].text == "("
+        and tokens[index - 1].text not in (".", "fun")
+        for index in range(first, last)
+    )
+
+
+def view_classes(
+    tokens: list[Token], pairs: dict[int, int]
+) -> list[tuple[str, int, int, int]]:
+    """Each class that extends one of Android's View classes: its name, the
+    index of `class`, and the first and last index of its body."""
+    found = []
+    for index, token in enumerate(tokens[:-1]):
+        if token.text != "class" or tokens[index + 1].kind != "id":
+            continue
+        at = index + 2
+        if at < len(tokens) and tokens[at].text == "<":
+            depth = 0
+            while at < len(tokens):
+                depth += {"<": 1, ">": -1}.get(tokens[at].text, 0)
+                at += 1
+                if depth == 0:
+                    break
+        while at < len(tokens) and tokens[at].text in DECLARATION_MODIFIERS | {
+            "constructor"
+        }:
+            at += 1
+        if at < len(tokens) and tokens[at].text == "@":
+            at = skip_annotation(tokens, pairs, at)
+        if at < len(tokens) and tokens[at].text == "(":
+            at = pairs[at] + 1
+        if at >= len(tokens) or tokens[at].text != ":":
+            continue
+        brace = at
+        extends_view = False
+        while brace < len(tokens) and tokens[brace].text not in ("{", "class"):
+            if (
+                tokens[brace].text in FRAMEWORK_VIEWS
+                and brace + 1 < len(tokens)
+                and tokens[brace + 1].text == "("
+            ):
+                extends_view = True
+            if tokens[brace].text in ("(", "["):
+                brace = pairs[brace]
+            brace += 1
+        if extends_view and brace < len(tokens) and tokens[brace].text == "{":
+            found.append((tokens[index + 1].text, index, brace, pairs[brace]))
+    return found
+
+
+def calls(tokens: list[Token], first: int, last: int, name: str) -> bool:
+    """Whether tokens `first` to `last` hold `<name>(this)`."""
+    wanted = [name, "(", "this", ")"]
+    return any(
+        [token.text for token in tokens[index : index + 4]] == wanted
+        for index in range(first, last)
+    )
+
+
+def problems_in(
+    source: str, relative: str
+) -> tuple[list[tuple[int, str]], set[str]]:
+    """Each problem in `source`, with its line, and the keys of the
+    composables it declares."""
+    tokens = tokenize(source, "kotlin")
+    pairs = bracket_pairs(tokens)
+    lines = source.split("\n")
+    local = relative.removeprefix(SOURCES)
+    found = []
+    keys = set()
+    glance = any(token.text == "GlanceModifier" for token in tokens)
+    for name, fun, first, last in composable_functions(tokens, pairs):
+        if glance:
+            continue
+        key = f"{local}:{name}"
+        keys.add(key)
+        counted = counts_layout(
+            lines, tokens[first].line, tokens[last].line, name
+        ) or delegates(tokens, first, last, name)
+        if key in COMPOSITION_ONLY:
+            if counted:
+                found.append(
+                    (
+                        tokens[fun].line,
+                        f"{name} counts its composition alone "
+                        "(COMPOSITION_ONLY), so it has no "
+                        f'`.countsLayout("{name}")`',
+                    )
+                )
+        elif not counted:
+            found.append(
+                (
+                    tokens[fun].line,
+                    f'{name} does not end its root node\'s modifier chain with `.countsLayout("{name}")`',
+                )
+            )
+    for name, start, first, last in view_classes(tokens, pairs):
+        for counter, override in (
+            ("countsViewMeasure", "onMeasure"),
+            ("countsViewLayout", "onLayout"),
+        ):
+            if not calls(tokens, first, last, counter):
+                found.append(
+                    (
+                        tokens[start].line,
+                        f"{name} does not call `{counter}(this)` from its `{override}`",
+                    )
+                )
+    for index, token in enumerate(tokens[1:], start=1):
+        before = tokens[index - 1].text
+        if (
+            token.text in POSITION_CALLBACKS
+            and before not in ("fun", "@")
+            and not (before == "." and tokens[index - 2].text == "super")
+        ):
+            counted = "counts" + token.text[0].upper() + token.text[1:]
+            found.append(
+                (
+                    token.line,
+                    f"`{token.text}` runs an action that nothing counts; use `{counted}`",
+                )
+            )
+    return found, keys
+
+
+def check(root: Path, names: list[str] | None = None) -> list[str]:
+    """The problems in the app's tracked Kotlin files, or in `names` alone.
+    A check of every file also refuses a COMPOSITION_ONLY entry that names
+    no composable."""
+    violations = []
+    keys: set[str] = set()
+    for relative in names if names else listed_files(root):
+        if not relative.startswith(SOURCES) or not relative.endswith(".kt"):
+            continue
+        path = root / relative
+        if not path.is_file():
+            continue
+        found, declared = problems_in(path.read_text(), relative)
+        keys |= declared
+        for line, problem in found:
+            violations.append(
+                f"{relative}:{line}: {problem}: the Android app counts the "
+                "work of each composable and View class"
+            )
+    if not names:
+        for entry in sorted(set(COMPOSITION_ONLY) - keys):
+            violations.append(
+                "scripts/check-composables-count-work.py: COMPOSITION_ONLY "
+                f"names {entry}, which is no composable"
+            )
+    return violations
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="repository root",
+    )
+    parser.add_argument(
+        "files",
+        nargs="*",
+        help="repo-relative files to check; every tracked file when none",
+    )
+    args = parser.parse_args()
+    violations = check(args.root, args.files)
+    for violation in violations:
+        print(violation)
+    return 1 if violations else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

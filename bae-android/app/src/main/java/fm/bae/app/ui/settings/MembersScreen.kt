@@ -33,6 +33,7 @@ import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CoroutineScope
@@ -242,6 +243,7 @@ internal enum class MembersOpening(
 internal fun MembersScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     opening: MembersOpening? = null,
 ) {
     val scope = rememberScreenScope()
@@ -286,6 +288,7 @@ internal fun MembersScreen(
         page = page,
         onOpen = { pageKey = it.key() },
         onBack = goBack,
+        modifier = modifier.countsLayout("MembersScreen"),
     )
     MembersDialogsShown(session = session, model = model, dialogs = dialogs)
 }
@@ -298,6 +301,7 @@ private fun PeopleContent(
     dialogs: MembersDialogs,
     page: PeoplePage,
     onOpen: (PeoplePage) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val read = model.people
@@ -311,10 +315,16 @@ private fun PeopleContent(
             page = page,
             onOpen = onOpen,
             onBack = onBack,
+            modifier = modifier.countsLayout("PeopleContent"),
         )
         return
     }
-    PeopleFrame(title = pageTitle(page, model.person.shown), error = model.error, onBack = onBack) {
+    PeopleFrame(
+        title = pageTitle(page, model.person.shown),
+        error = model.error,
+        onBack = onBack,
+        modifier = modifier.countsLayout("PeopleContent"),
+    ) {
         // Who is in the library is a local read; nothing shows until it lands.
         if (read is PeopleRead.Failed) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -384,6 +394,7 @@ internal fun InviteRow(
             avatar = AvatarFace(joining.initials, picture = null),
             subtitle = invite.label,
             tag = stringResource(R.string.members_joining),
+            modifier = Modifier.countsLayout("InviteRow"),
         )
         return
     }
@@ -401,6 +412,7 @@ internal fun InviteRow(
         tone = if (held != null) StatusTone.DANGER else null,
         icon = RowIcon.CHEVRON,
         onClick = { callbacks.onOpen(invite) },
+        modifier = Modifier.countsLayout("InviteRow"),
     )
 }
 
@@ -428,6 +440,7 @@ internal fun RefusedInviteRow(
                 Text(stringResource(R.string.dismiss))
             }
         },
+        modifier = Modifier.countsLayout("RefusedInviteRow"),
     )
 }
 

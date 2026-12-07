@@ -24,6 +24,7 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeTrackCredits
 
 /** The track whose Credits sheet is open: its id and its title, which head the sheet. */
@@ -55,6 +56,7 @@ internal fun TrackCreditsSheet(
     AndroidSheet(
         onDismiss = onDismiss,
         heading = AndroidSheetHeading(target.title, number),
+        modifier = Modifier.countsLayout("TrackCreditsSheet"),
     ) {
         when {
             credits != null -> {
@@ -89,7 +91,8 @@ internal fun AndroidTrackCredits(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = ThemeSpace.edge),
+                .padding(horizontal = ThemeSpace.edge)
+                .countsLayout("AndroidTrackCredits"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         credits.sections.forEach { DetailsCreditsSection(it, opens) }

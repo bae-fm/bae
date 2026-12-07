@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.ui.components.AndroidButton
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeReleaseStorageBand
@@ -39,6 +40,7 @@ internal fun AlbumHeaderBlock(
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.play)) }
         },
+        modifier = Modifier.countsLayout("AlbumHeaderBlock"),
     )
 }
 
@@ -53,11 +55,15 @@ internal fun TransferLinesBlock(
 ) {
     when (val stored = storage.state.value) {
         is LiveQueryState.Answered -> {
-            if (stored.value.showsTransferLines) PageBlock { releaseDownloadControl(stored.value) }
+            if (stored.value.showsTransferLines) {
+                PageBlock(modifier = Modifier.countsLayout("TransferLinesBlock")) {
+                    releaseDownloadControl(stored.value)
+                }
+            }
         }
 
         is LiveQueryState.Failed -> {
-            ReadFailure(stored.error, storage.retry)
+            ReadFailure(stored.error, storage.retry, modifier = Modifier.countsLayout("TransferLinesBlock"))
         }
 
         LiveQueryState.Waiting -> {}

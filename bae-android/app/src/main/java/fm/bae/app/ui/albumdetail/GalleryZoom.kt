@@ -52,6 +52,7 @@ import fm.bae.app.data.LocalPictureTileStore
 import fm.bae.app.data.PictureTileStore
 import fm.bae.app.data.UnreadableImage
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -384,7 +385,10 @@ internal fun ZoomableGalleryImage(
     // The page points of double-taps that zoom in, which wait for core to say how large the picture is.
     val zoomIns = remember(content) { Channel<Offset>(Channel.CONFLATED) }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().countsLayout("ZoomableGalleryImage"),
+        contentAlignment = Alignment.Center,
+    ) {
         val page = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fit = fitted(page, bitmap.width.toFloat() / bitmap.height.toFloat())
         LaunchedEffect(zoomIns, tiles, page) {
@@ -446,7 +450,7 @@ private fun ZoomedPicture(
                 .semantics {
                     role = Role.Image
                     contentDescription?.let { this.contentDescription = it }
-                },
+                }.countsLayout("ZoomedPicture"),
     ) {
         // The canvas's own space is the fitted picture's; the zoom is the page's.
         withTransform({

@@ -53,6 +53,7 @@ import fm.bae.app.ui.components.joinsTileAbove
 import fm.bae.app.ui.rememberCountdownLine
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.storageLocationLabel
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeCloudProvider
@@ -219,6 +220,7 @@ private class SyncFixRunner(
 internal fun SyncScreen(
     session: OpenLibrary,
     actions: SessionActions,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val line by session.syncStatusStore.line.collectAsState()
@@ -256,6 +258,7 @@ internal fun SyncScreen(
         onPrintRestoreCode = { code ->
             locationLabel?.let { label -> printRestoreCode(context, RestoreCodePage.of(context, code, label)) }
         },
+        modifier = modifier.countsLayout("SyncScreen"),
     )
     SyncDialogs(runner = runner, actions = actions)
 }
@@ -279,9 +282,14 @@ internal fun AndroidSettingsSync(
     onFix: (BridgeSyncFix) -> Unit,
     onShowRestoreCode: () -> Unit,
     onHideRestoreCode: () -> Unit,
+    modifier: Modifier = Modifier,
     onPrintRestoreCode: (String) -> Unit,
 ) {
-    AndroidScreen(title = stringResource(R.string.settings_sync), onBack = onBack, modifier = Modifier.fillMaxSize()) {
+    AndroidScreen(
+        title = stringResource(R.string.settings_sync),
+        onBack = onBack,
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsSync"),
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(ThemeSpace.edge),
@@ -344,6 +352,7 @@ private fun UndoneSetupNotice(session: OpenLibrary) {
                         dismissing = false
                     }
                 },
+            modifier = Modifier.countsLayout("UndoneSetupNotice"),
         )
     }
     error?.let { AndroidNotice(it) }
@@ -390,7 +399,7 @@ internal fun AndroidSyncStatus(
         }
 
         SyncLine.Unreadable -> {
-            AndroidCard {
+            AndroidCard(modifier = Modifier.countsLayout("AndroidSyncStatus")) {
                 AndroidRow(
                     title = stringResource(R.string.sync_status),
                     subtitle = stringResource(R.string.settings_sync_unreadable),
@@ -402,7 +411,7 @@ internal fun AndroidSyncStatus(
         is SyncLine.Read -> {
             val shown = line.shown
             val fixLabel = shown.fix?.let { syncFixLabel(it) }
-            AndroidCard {
+            AndroidCard(modifier = Modifier.countsLayout("AndroidSyncStatus")) {
                 AndroidRow(
                     title = stringResource(R.string.sync_status),
                     subtitle = syncStatusText(context, shown),
@@ -444,7 +453,7 @@ private fun SyncLastSyncedLine(moment: Instant) {
         text = stringResource(R.string.sync_last_synced, syncLastSyncedText(moment, Instant.ofEpochMilli(nowMs()))),
         style = ThemeText.body.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.joinsTileAbove().padding(LAST_SYNCED_PADDING),
+        modifier = Modifier.joinsTileAbove().padding(LAST_SYNCED_PADDING).countsLayout("SyncLastSyncedLine"),
     )
 }
 
@@ -454,7 +463,7 @@ private fun SyncCountdownLine(countdown: BridgeCountdown) {
     Text(
         text = rememberCountdownLine(countdown, LocalNowMs.current),
         style = ThemeText.body.style,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.countsLayout("SyncCountdownLine"),
     )
 }
 

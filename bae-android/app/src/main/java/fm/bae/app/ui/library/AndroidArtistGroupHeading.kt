@@ -30,6 +30,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.components.Artwork
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
 
 /** The artist's picture in the slim header pinned at the top of the grid. */
@@ -51,7 +52,7 @@ internal fun AndroidArtistGroupHeading(
     gridPadding: Dp,
     onClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().countsLayout("AndroidArtistGroupHeading")) {
         Row(
             modifier =
                 Modifier
@@ -113,7 +114,7 @@ private fun ArtistPicture(
         cover = section.image,
         cornerRadius = size / 2,
         iconPadding = ThemeSpace.related,
-        modifier = Modifier.size(size),
+        modifier = Modifier.size(size).countsLayout("ArtistPicture"),
     )
 }
 
@@ -124,6 +125,7 @@ private fun ArtistName(section: BridgeLibraryBrowseSection) {
         style = ThemeText.heading.style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.countsLayout("ArtistName"),
     )
 }
 

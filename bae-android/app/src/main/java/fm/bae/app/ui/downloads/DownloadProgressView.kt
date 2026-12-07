@@ -24,6 +24,9 @@ import fm.bae.app.requireDisplayableByteCount
 import fm.bae.app.roundedSize
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgressBarView
+import fm.bae.app.ui.work.countsLayout
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
@@ -50,7 +53,7 @@ internal fun DownloadProgress(
     val name = stringResource(R.string.pinning)
     val bugs = LocalBugReports.current
     AndroidView(
-        modifier = modifier,
+        modifier = modifier.countsLayout("DownloadProgress"),
         factory = { context -> DownloadProgressView(context, bugs) },
         update = { view ->
             view.applyStyle(accent = accent, text = text, textSizeSp = size)
@@ -96,6 +99,25 @@ internal class DownloadProgressView(
         layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         addView(bar, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         addView(bytes)
+    }
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        countsViewLayout(this)
+        super.onLayout(changed, left, top, right, bottom)
     }
 
     fun applyStyle(

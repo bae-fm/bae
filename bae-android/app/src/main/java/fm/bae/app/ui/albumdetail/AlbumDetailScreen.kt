@@ -30,6 +30,7 @@ import fm.bae.app.ui.library.TrackActions
 import fm.bae.app.ui.library.rememberTrackActions
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbum
 import uniffi.bae_bridge.BridgeAlbumDetailRequest
 import uniffi.bae_bridge.BridgeAlbumRating
@@ -75,6 +76,7 @@ private class KeptPage {
 internal fun AlbumDetailScreen(
     session: OpenLibrary,
     albumId: String,
+    modifier: Modifier = Modifier,
     initialReleaseId: String? = null,
     initialTrackId: String? = null,
     onBack: () -> Unit,
@@ -115,6 +117,7 @@ internal fun AlbumDetailScreen(
     val loaded = detail?.let { loadedAlbum(session, it, heart, track, selectRelease) }
     val reads = releaseReads(session, detail?.shownRelease?.id)
     AndroidDetailScreen(
+        modifier = modifier.countsLayout("AlbumDetailScreen"),
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
@@ -138,8 +141,7 @@ internal fun AlbumDetailScreen(
         if (rating && stars != null && loaded != null) {
             AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
-        val placeholder = albumDetailPlaceholder(query, loadError)
-        AlbumPageBody(session, loaded, reads, detailsOpens, placeholder)
+        AlbumPageBody(session, loaded, reads, detailsOpens, albumDetailPlaceholder(query, loadError))
     }
 }
 
@@ -166,7 +168,7 @@ private fun ColumnScope.AlbumPageBody(
     detailsOpens: DetailsOpens,
     placeholder: AlbumDetailPlaceholder,
 ) {
-    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    Box(modifier = Modifier.weight(1f).fillMaxWidth().countsLayout("AlbumPageBody")) {
         if (loaded == null) {
             AlbumDetailPlaceholderBox(placeholder = placeholder, onRetry = session.libraryQueries::retryAlbumPage)
         } else {
@@ -204,6 +206,7 @@ private fun AlbumLoaded(
         shownRating = { loaded.shownRating.value },
         details = reads.details,
         detailsOpens = detailsOpens,
+        modifier = Modifier.countsLayout("AlbumLoaded"),
     )
 }
 
@@ -328,6 +331,7 @@ internal fun AlbumDetailPage(
     shownRating: () -> BridgeAlbumRating,
     details: DetailsRead,
     detailsOpens: DetailsOpens,
+    modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     wording: DetailsWording = DetailsWording.Bridge,
 ) {
@@ -359,7 +363,7 @@ internal fun AlbumDetailPage(
     LaunchedEffect(shown.id, revealed) {
         if (revealed != null) state.scrollToItem(LEADING_ITEMS + revealed)
     }
-    AndroidAlbumDetailContent(state) {
+    AndroidAlbumDetailContent(state, modifier = modifier.countsLayout("AlbumDetailPage")) {
         block {
             AlbumHeaderBlock(
                 detail = detail,
@@ -386,11 +390,19 @@ private fun ReleaseDetailsBlock(
 ) {
     when (val state = details.state.value) {
         is LiveQueryState.Answered -> {
-            state.value?.let { AndroidReleaseDetails(it, positionColumnWidth, opens, wording = wording) }
+            state.value?.let {
+                AndroidReleaseDetails(
+                    it,
+                    positionColumnWidth,
+                    opens,
+                    modifier = Modifier.countsLayout("ReleaseDetailsBlock"),
+                    wording = wording,
+                )
+            }
         }
 
         is LiveQueryState.Failed -> {
-            ReadFailure(state.error, details.retry)
+            ReadFailure(state.error, details.retry, modifier = Modifier.countsLayout("ReleaseDetailsBlock"))
         }
 
         LiveQueryState.Waiting -> {}

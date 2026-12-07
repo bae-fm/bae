@@ -26,6 +26,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgress
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.STEP_LINE_MAX_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeBootstrapStatus
 import uniffi.bae_bridge.BridgeBootstrapStep
@@ -58,7 +59,7 @@ internal fun BootstrapStepLine(
                 is BridgeBootstrapStep.Loading -> step.progress.fraction
             }
         },
-        modifier = modifier,
+        modifier = modifier.countsLayout("BootstrapStepLine"),
         onStepping = onStepping,
         idle = idle,
     )
@@ -118,8 +119,12 @@ internal fun StatusLines(status: BridgeBootstrapStatus?) {
 internal fun ResettingScreen(
     status: BridgeBootstrapStatus?,
     steps: LatestSource<BridgeBootstrapStep>?,
+    modifier: Modifier = Modifier,
 ) {
-    Box(modifier = Modifier.fillMaxSize().padding(ThemeSpace.page), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("ResettingScreen"),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // A counted step's own bar stands in for the spinner.
             var counting by remember(steps) { mutableStateOf(false) }

@@ -1,6 +1,7 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDialog
@@ -8,6 +9,7 @@ import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 
 /** The fixed wording of a [PasteCodeDialog], distinct per code it accepts. */
 class PasteDialogText(
@@ -45,5 +47,6 @@ fun PasteCodeDialog(
                 enabled = pasteInput.trim().isNotEmpty(),
             ),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        modifier = Modifier.countsLayout("PasteCodeDialog"),
     )
 }

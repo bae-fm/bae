@@ -6,6 +6,8 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 
 /**
  * The pieces of a line drawn as views, which a fast value moves with `translationX` so that no frame draws
@@ -19,6 +21,14 @@ internal class LayoutlessGroup(
         clipChildren = false
     }
 
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     /** The owner of the group lays out every child itself, some outside the group's own edges. */
     override fun onLayout(
         changed: Boolean,
@@ -26,7 +36,7 @@ internal class LayoutlessGroup(
         t: Int,
         r: Int,
         b: Int,
-    ) = Unit
+    ) = countsViewLayout(this)
 }
 
 /** Clips a view to a rounded rectangle whose ends are half its height. */

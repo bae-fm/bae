@@ -29,6 +29,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidStep
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The step after an invite's code reads: it asks the joining person's name,
@@ -41,6 +42,7 @@ internal fun JoinNameStep(
     step: OnboardingStep.JoinName,
     error: DisplayError?,
     onJoin: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -49,7 +51,7 @@ internal fun JoinNameStep(
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize().imePadding(),
+        modifier = modifier.fillMaxSize().imePadding().countsLayout("JoinNameStep"),
     ) {
         AndroidStep(
             title = stringResource(R.string.onboarding_invited_to, step.invite.libraryName),

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
@@ -13,6 +14,7 @@ import fm.bae.app.R
 import fm.bae.app.performBridgeAction
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.enteredNameIsBlank
 
@@ -71,5 +73,6 @@ internal fun NewPlaylistDialog(
                 },
                 onDismiss = onDismiss,
             ),
+        modifier = Modifier.countsLayout("NewPlaylistDialog"),
     )
 }

@@ -7841,6 +7841,21 @@ implicit animations from its creation, through one BaeKit helper, so a change to
 it takes effect at once and needs no transaction around it. An animation that the
 code adds to the layer runs.
 
+### 11.4 Counted Compose work
+
+In a debug build, every composable function and View class of the Android app
+counts the work it does while a test counts: each composition run of a
+composable, and each measure, placement and intrinsic size question of the node
+it emits, of a View class and of a callback that a layout runs when a node's
+size or position changes. A test reads the counts by the function's or class's
+name, and the frames in which anything measured or placed. Compose's
+composition tracer counts the composition runs. Each composable that emits one
+root node ends that node's modifier chain with a modifier that counts the
+layout questions, and a composable that emits no node of its own, or several,
+counts its composition runs alone. A commit hook refuses a composable, a View
+class or a position callback of the Android app that does not count its work,
+and a release build counts nothing.
+
 ---
 ## Appendix A. Schema
 

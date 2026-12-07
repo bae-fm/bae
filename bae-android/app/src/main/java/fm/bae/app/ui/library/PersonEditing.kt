@@ -33,6 +33,7 @@ import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLookupCatalog
 import uniffi.bae_bridge.BridgePersonEditText
 import uniffi.bae_bridge.BridgePersonEditTextRequest
@@ -63,6 +64,7 @@ internal class PersonEditShown(
 internal fun PersonEditScreen(
     session: OpenLibrary,
     head: BridgePersonHead,
+    modifier: Modifier = Modifier,
     onClose: () -> Unit,
 ) {
     val id = head.personId
@@ -78,7 +80,13 @@ internal fun PersonEditScreen(
         }
 
         is EditTask.Linking -> {
-            PersonLinkScreen(session, head, shown.catalog, onClose = { task = EditTask.None })
+            PersonLinkScreen(
+                session,
+                head,
+                shown.catalog,
+                onClose = { task = EditTask.None },
+                modifier = modifier.countsLayout("PersonEditScreen"),
+            )
             return
         }
 
@@ -86,6 +94,7 @@ internal fun PersonEditScreen(
     }
     val addPicture = rememberPictureAdder(session, id)
     PersonEditPage(
+        modifier = modifier.countsLayout("PersonEditScreen"),
         shown =
             PersonEditShown(
                 head = head,
@@ -204,6 +213,7 @@ internal fun PersonEditPage(
     failure: DisplayError?,
     onRetry: () -> Unit,
     actions: PersonEditActions,
+    modifier: Modifier = Modifier,
 ) {
     AndroidScreen(
         title = stringResource(R.string.person_edit_title),
@@ -217,6 +227,7 @@ internal fun PersonEditPage(
                 enabled = draft.savable(shown.head.alsoCreditedAs.orEmpty()),
             ) { Text(stringResource(R.string.save)) }
         },
+        modifier = modifier.countsLayout("PersonEditPage"),
     ) {
         if (failure != null) {
             ReadFailure(error = failure, onRetry = onRetry)
@@ -240,7 +251,8 @@ private fun PersonEditBody(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = ThemeSpace.section)
-                .padding(top = ThemeSpace.group, bottom = ThemeSpace.page),
+                .padding(top = ThemeSpace.group, bottom = ThemeSpace.page)
+                .countsLayout("PersonEditBody"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         Section(stringResource(R.string.person_pictures)) {
@@ -277,7 +289,7 @@ private fun Section(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group), modifier = Modifier.countsLayout("Section")) {
         EditSection(title)
         content()
     }
@@ -297,6 +309,7 @@ private fun NameField(
         source = source?.siteName(),
         expanded = shown.menu?.field == EditField.NAME,
         onExpand = { open -> actions.onOpenField(if (open) EditField.NAME else null) },
+        modifier = Modifier.countsLayout("NameField"),
     ) {
         shown.menu?.let { menu ->
             TextMenuItems(menu.sources, EditField.NAME, { it.name }, source) { picked, text ->
@@ -338,6 +351,7 @@ private fun BioField(
         source = bioSource?.siteName(),
         expanded = shown.menu?.field == EditField.BIO,
         onExpand = { open -> actions.onOpenField(if (open) EditField.BIO else null) },
+        modifier = Modifier.countsLayout("BioField"),
     ) {
         shown.menu?.let { menu ->
             // The menu waits for the text, which names the language a pick fills.
@@ -369,6 +383,7 @@ private fun LinksField(
         source = linksSource?.siteName(),
         expanded = shown.menu?.field == EditField.LINKS,
         onExpand = { open -> actions.onOpenField(if (open) EditField.LINKS else null) },
+        modifier = Modifier.countsLayout("LinksField"),
     ) {
         shown.menu?.let { menu ->
             // The menu waits for the text, which names the language a pick fills.

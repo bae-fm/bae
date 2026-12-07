@@ -28,6 +28,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.downloads.DownloadProgress
 import fm.bae.app.ui.downloads.PinQueuedText
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeDownloadTransferProgress
 import uniffi.bae_bridge.BridgeReleaseDownloadStatus
@@ -51,6 +52,7 @@ internal fun AndroidDownloadControlContainer(
             session.messages.perform("cancel download") { session.appHandle.cancelDownload(releaseId) }
         },
         onRetry = { session.messages.perform("retry download") { session.appHandle.retryDownload(releaseId) } },
+        modifier = Modifier.countsLayout("AndroidDownloadControlContainer"),
     )
 }
 
@@ -64,6 +66,7 @@ internal fun AndroidPinControl(
     status: BridgeReleaseDownloadStatus,
     progress: LatestSource<BridgeDownloadTransferProgress>,
     onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
     onRetry: () -> Unit,
 ) {
     when (status) {
@@ -73,6 +76,7 @@ internal fun AndroidPinControl(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
                 verticalAlignment = Alignment.CenterVertically,
+                modifier = modifier.countsLayout("AndroidPinControl"),
             ) {
                 PinQueuedText()
                 CancelPinButton(stringResource(R.string.cancel), onCancel)
@@ -80,7 +84,10 @@ internal fun AndroidPinControl(
         }
 
         BridgeReleaseDownloadStatus.Downloading -> {
-            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+                modifier = modifier.countsLayout("AndroidPinControl"),
+            ) {
                 DownloadProgress(
                     progress,
                     label = stringResource(R.string.pinning),
@@ -92,7 +99,10 @@ internal fun AndroidPinControl(
         }
 
         is BridgeReleaseDownloadStatus.Failed -> {
-            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+                modifier = modifier.countsLayout("AndroidPinControl"),
+            ) {
                 AndroidNotice(
                     title = stringResource(R.string.pin_failed),
                     advice = null,
@@ -111,7 +121,11 @@ private fun CancelPinButton(
     label: String,
     onCancel: () -> Unit,
 ) {
-    AndroidButton(kind = ButtonKind.OUTLINED, onClick = onCancel) { Text(label) }
+    AndroidButton(
+        kind = ButtonKind.OUTLINED,
+        onClick = onCancel,
+        modifier = Modifier.countsLayout("CancelPinButton"),
+    ) { Text(label) }
 }
 
 /**
@@ -138,5 +152,6 @@ internal fun UnpinDialog(
         },
         action = DialogAction(stringResource(R.string.unpin), { onConfirm(dontShowAgain) }),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        modifier = Modifier.countsLayout("UnpinDialog"),
     )
 }

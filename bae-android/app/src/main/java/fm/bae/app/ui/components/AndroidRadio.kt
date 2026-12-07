@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * One choice of several in a dialog: Material's radio button with its [label],
@@ -33,7 +34,8 @@ internal fun AndroidRadio(
             modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = MIN_HEIGHT)
-                .selectable(selected = checked, role = Role.RadioButton, onClick = onClick),
+                .selectable(selected = checked, role = Role.RadioButton, onClick = onClick)
+                .countsLayout("AndroidRadio"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {

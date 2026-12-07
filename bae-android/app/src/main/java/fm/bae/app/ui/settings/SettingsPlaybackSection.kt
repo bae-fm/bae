@@ -39,6 +39,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.components.joinsTileAbove
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeCastReceiver
@@ -54,6 +55,7 @@ internal fun SettingsPlaybackSection(
     session: OpenLibrary,
     config: BridgeConfig,
     ioDispatcher: CoroutineDispatcher,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -114,6 +116,7 @@ internal fun SettingsPlaybackSection(
                 withContext(ioDispatcher) { session.cast.setTranscodeFormat(format) }
             }
         },
+        modifier = modifier.countsLayout("SettingsPlaybackSection"),
     )
 }
 
@@ -150,12 +153,13 @@ internal fun AndroidSettingsPlayback(
     onPlayOnEnabledChange: (Boolean) -> Unit,
     onPlayOn: (BridgeCastReceiver) -> Unit,
     onDisconnect: () -> Unit,
+    modifier: Modifier = Modifier,
     onTranscodeFormatChange: (BridgeCastTranscodeFormat) -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.settings_playback),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsPlayback"),
     ) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ThemeSpace.edge),
@@ -234,7 +238,7 @@ internal fun SidePauseCountdownPicker(
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     // The card sees this box, not the row in it, so the box is what joins the switch row's tile.
-    Box(modifier = Modifier.joinsTileAbove()) {
+    Box(modifier = Modifier.joinsTileAbove().countsLayout("SidePauseCountdownPicker")) {
         AndroidRow(
             title = stringResource(R.string.settings_resume_automatically),
             subtitle = context.sidePauseCountdownLabel(selected),

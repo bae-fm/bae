@@ -8,11 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.OpenLibrary
 import fm.bae.app.heartersText
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeAlbum
@@ -141,6 +143,7 @@ internal fun AlbumBarActions(
             onSetPrimaryRelease = setPrimary,
             onDelete = { deletion.ask(detail.album) },
         ),
+        modifier = Modifier.countsLayout("AlbumBarActions"),
     )
 }
 

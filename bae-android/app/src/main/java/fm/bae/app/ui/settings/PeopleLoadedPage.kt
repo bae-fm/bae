@@ -16,6 +16,7 @@ import fm.bae.app.data.at
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeLibraryMember
 import uniffi.bae_bridge.BridgeMembersView
@@ -35,10 +36,12 @@ internal fun LoadedPeoplePage(
     dialogs: MembersDialogs,
     page: PeoplePage,
     onOpen: (PeoplePage) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val line by session.syncStatusStore.line.collectAsState()
     val offline = line.isOffline
+    val root = modifier.countsLayout("LoadedPeoplePage")
     when (page) {
         PeoplePage.People -> {
             AndroidSettingsPeople(
@@ -54,25 +57,12 @@ internal fun LoadedPeoplePage(
                 error = model.error,
                 onOpen = onOpen,
                 onBack = onBack,
+                modifier = root,
             )
         }
 
         is PeoplePage.Person -> {
-            val shown = model.person.shown.at(page.memberId)
-            if (shown == null) {
-                PeopleFrame(title = stringResource(R.string.members_unnamed), error = model.error, onBack = onBack) {}
-            } else {
-                AndroidSettingsPerson(
-                    member = shown.membership,
-                    selfIsAdmin = model.selfIsAdmin,
-                    name = shown.profile?.name ?: stringResource(R.string.members_unnamed),
-                    adminChanges =
-                        model.adminChangesAt(BridgeAdminChangePlace.Member(page.memberId)),
-                    callbacks = callbacks,
-                    error = model.error,
-                    onBack = onBack,
-                )
-            }
+            MemberPage(model, page, callbacks, onBack, root)
         }
 
         PeoplePage.Devices -> {
@@ -82,6 +72,7 @@ internal fun LoadedPeoplePage(
                     title = stringResource(R.string.people_your_devices),
                     error = model.error,
                     onBack = onBack,
+                    modifier = root,
                 ) {}
             } else {
                 AndroidSettingsDevices(
@@ -89,9 +80,41 @@ internal fun LoadedPeoplePage(
                     callbacks = callbacks,
                     error = model.error,
                     onBack = onBack,
+                    modifier = root,
                 )
             }
         }
+    }
+}
+
+/** A member's [page], or its frame alone while the member's read has no answer. */
+@Composable
+private fun MemberPage(
+    model: MembersModel,
+    page: PeoplePage.Person,
+    callbacks: MemberCallbacks,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shown = model.person.shown.at(page.memberId)
+    if (shown == null) {
+        PeopleFrame(
+            title = stringResource(R.string.members_unnamed),
+            error = model.error,
+            onBack = onBack,
+            modifier = modifier.countsLayout("MemberPage"),
+        ) {}
+    } else {
+        AndroidSettingsPerson(
+            member = shown.membership,
+            selfIsAdmin = model.selfIsAdmin,
+            name = shown.profile?.name ?: stringResource(R.string.members_unnamed),
+            adminChanges = model.adminChangesAt(BridgeAdminChangePlace.Member(page.memberId)),
+            callbacks = callbacks,
+            error = model.error,
+            onBack = onBack,
+            modifier = modifier.countsLayout("MemberPage"),
+        )
     }
 }
 
@@ -101,9 +124,10 @@ internal fun PeopleFrame(
     title: String,
     error: DisplayError?,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AndroidScreen(title = title, onBack = onBack, modifier = Modifier.fillMaxSize()) {
+    AndroidScreen(title = title, onBack = onBack, modifier = modifier.fillMaxSize().countsLayout("PeopleFrame")) {
         error?.let { shown ->
             AndroidNotice(
                 error = shown,

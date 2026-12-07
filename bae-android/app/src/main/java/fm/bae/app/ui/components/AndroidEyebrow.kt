@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The small label in the secondary colour that names a side, a disc, a group or a column, in sentence
@@ -24,6 +25,6 @@ fun AndroidEyebrow(
         text = text,
         style = ThemeText.androidEyebrow.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(top = spaceAbove),
+        modifier = modifier.padding(top = spaceAbove).countsLayout("AndroidEyebrow"),
     )
 }

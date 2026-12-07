@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import fm.bae.app.ui.appearance.ThemeIcon
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * An icon that sits level with a line of text, such as a notice's × or a download's cancel: the
@@ -22,7 +23,14 @@ internal fun AndroidInlineIconButton(
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(ThemeIcon.medium).wrapContentSize(unbounded = true)) {
+    IconButton(
+        onClick = onClick,
+        modifier =
+            Modifier
+                .size(ThemeIcon.medium)
+                .wrapContentSize(unbounded = true)
+                .countsLayout("AndroidInlineIconButton"),
+    ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,

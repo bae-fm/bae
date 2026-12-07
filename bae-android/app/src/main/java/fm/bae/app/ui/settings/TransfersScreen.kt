@@ -33,6 +33,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.downloads.setDownloadConcurrency
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * How this phone moves files: whether pins wait for Wi-Fi, which core
@@ -42,6 +43,7 @@ import fm.bae.app.ui.downloads.setDownloadConcurrency
 @Composable
 internal fun TransfersScreen(
     session: OpenLibrary,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val config by session.configStore.config.collectAsState()
@@ -55,6 +57,7 @@ internal fun TransfersScreen(
             session.messages.perform("set Wi-Fi only") { session.appHandle.setUnmeteredOnly(unmetered) }
         },
         onSelectConcurrency = { option -> setDownloadConcurrency(session, option) },
+        modifier = modifier.countsLayout("TransfersScreen"),
     )
 }
 
@@ -66,12 +69,13 @@ internal fun AndroidSettingsTransfers(
     limit: UInt,
     onBack: () -> Unit,
     onSetUnmeteredOnly: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     onSelectConcurrency: (UInt) -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.settings_transfers),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsTransfers"),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ThemeSpace.edge),
@@ -120,7 +124,9 @@ private fun ConcurrencyRow(
 ) {
     var open by remember { mutableStateOf(false) }
     val title = stringResource(R.string.pins_at_once)
-    AndroidRow(title = title, subtitle = LocalContext.current.countText(value), onClick = { open = true })
+    AndroidRow(title = title, subtitle = LocalContext.current.countText(value), onClick = {
+        open = true
+    }, modifier = Modifier.countsLayout("ConcurrencyRow"))
     if (open) {
         AndroidDialog(
             onDismissRequest = { open = false },

@@ -22,6 +22,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A dialog's title with its [message] under it, 8 apart: the supporting text
@@ -33,7 +34,10 @@ fun DialogHead(
     title: String?,
     message: String?,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        modifier = Modifier.countsLayout("DialogHead"),
+    ) {
         title?.let {
             Text(text = it, style = ThemeText.androidDialogTitle.style, color = MaterialTheme.colorScheme.onSurface)
         }
@@ -86,7 +90,10 @@ internal fun AndroidDialogActions(
     action: DialogAction?,
     dismiss: DialogAction?,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related, Alignment.End)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related, Alignment.End),
+        modifier = Modifier.countsLayout("AndroidDialogActions"),
+    ) {
         dismiss?.let {
             AndroidButton(
                 kind = ButtonKind.TEXT,
@@ -137,8 +144,13 @@ internal fun AndroidDialog(
     message: String? = null,
     content: @Composable (() -> Unit)? = null,
     width: Dp = DIALOG_WIDTH,
+    modifier: Modifier = Modifier,
 ) {
-    AndroidDialog(onDismissRequest, DialogParts(action, dismiss, title, message, content, width))
+    AndroidDialog(
+        onDismissRequest,
+        DialogParts(action, dismiss, title, message, content, width),
+        modifier,
+    )
 }
 
 /** The dialog [parts] in a window of their own. */
@@ -146,10 +158,11 @@ internal fun AndroidDialog(
 internal fun AndroidDialog(
     onDismissRequest: () -> Unit,
     parts: DialogParts,
+    modifier: Modifier = Modifier,
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        modifier = Modifier.width(parts.width).dialogPane(parts.title),
+        modifier = modifier.width(parts.width).dialogPane(parts.title).countsLayout("AndroidDialog"),
         title =
             if (parts.title != null || parts.message != null) ({ DialogHead(parts.title, parts.message) }) else null,
         text = parts.content,

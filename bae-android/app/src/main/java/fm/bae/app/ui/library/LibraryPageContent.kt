@@ -35,6 +35,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.syncLineText
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 
 /**
@@ -51,6 +52,7 @@ internal fun LibraryPageContent(
     session: OpenLibrary,
     page: BrowserPageState,
     emptyMessage: String,
+    modifier: Modifier = Modifier,
     emptyAction: (@Composable () -> Unit)? = null,
     rows: @Composable () -> Unit,
 ) {
@@ -70,7 +72,7 @@ internal fun LibraryPageContent(
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = onRefresh,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("LibraryPageContent"),
         state = state,
         indicator = {
             RetryIndicator(
@@ -105,7 +107,7 @@ internal fun LibraryPageContent(
 /** Shows the centred notice in the list's place when bae could not read the list, with Retry reopening its reads. */
 @Composable
 internal fun LibraryReadFailed(pageError: PageError) {
-    ListPlaceholder {
+    ListPlaceholder(modifier = Modifier.countsLayout("LibraryReadFailed")) {
         AndroidNotice(
             title = stringResource(R.string.library_read_failed),
             advice = null,
@@ -127,7 +129,7 @@ private fun RetryIndicator(
 ) {
     val context = LocalContext.current
     val line by session.syncStatusStore.line.collectAsState()
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.countsLayout("RetryIndicator"), horizontalAlignment = Alignment.CenterHorizontally) {
         PullToRefreshDefaults.Indicator(state = state, isRefreshing = refreshing)
         val text = syncLineText(context, line)
         if (refreshing && text != null) {
@@ -142,8 +144,11 @@ private fun RetryIndicator(
 
 /** Stands in for rows as one viewport-sized [LazyColumn] item, so the pull still reaches [PullToRefreshBox]. */
 @Composable
-internal fun ListPlaceholder(content: @Composable () -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+internal fun ListPlaceholder(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    LazyColumn(modifier = modifier.fillMaxSize().countsLayout("ListPlaceholder")) {
         item {
             Box(
                 modifier = Modifier.fillParentMaxSize().padding(ThemeSpace.page),

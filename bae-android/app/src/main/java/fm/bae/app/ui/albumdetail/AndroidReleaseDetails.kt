@@ -21,6 +21,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.library.SiteLinkRow
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeLinkSite
@@ -60,7 +61,13 @@ internal fun AndroidReleaseDetails(
     wording: DetailsWording = DetailsWording.Bridge,
 ) {
     val context = LocalContext.current
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = ThemeSpace.section)) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(bottom = ThemeSpace.section)
+                .countsLayout("AndroidReleaseDetails"),
+    ) {
         ReleaseLines(details.head.lines(context, wording.audioChannelsKey))
         details.creditSections.forEach { section ->
             Column(modifier = Modifier.padding(top = ThemeSpace.related)) {
@@ -111,7 +118,11 @@ private fun BridgeReleaseHead.lines(
 private fun ReleaseLines(lines: List<String>) {
     if (lines.isEmpty()) return
     Column(
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge).padding(top = ThemeSpace.section),
+        modifier =
+            Modifier
+                .padding(horizontal = ThemeSpace.edge)
+                .padding(top = ThemeSpace.section)
+                .countsLayout("ReleaseLines"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.line),
     ) {
         lines.forEach { Text(text = it, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary) }

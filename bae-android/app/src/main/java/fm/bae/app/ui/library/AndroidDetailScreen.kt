@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.components.AndroidTopBar
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * An album's, work's, person's or playlist's page: the back arrow in its bar, named [backLabel], with the page's own
@@ -25,7 +26,7 @@ internal fun AndroidDetailScreen(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.countsLayout("AndroidDetailScreen")) {
         AndroidTopBar(
             onBack = onBack,
             backLabel = backLabel,

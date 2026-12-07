@@ -15,6 +15,7 @@ import fm.bae.app.countText
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidSegmentedControl
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,7 +40,10 @@ internal fun AndroidPinsAtOnce(
     val options = (1u..limit).toList()
     val context = LocalContext.current
     Column(
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+        modifier =
+            Modifier
+                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                .countsLayout("AndroidPinsAtOnce"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         Text(

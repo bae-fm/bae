@@ -22,6 +22,7 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.faceOrTile
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeHistorySharing
 import uniffi.bae_bridge.BridgeInviteEntry
@@ -83,9 +84,15 @@ internal fun AndroidSettingsPeople(
     offline: Boolean,
     error: DisplayError?,
     onOpen: (PeoplePage) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    PeopleFrame(title = stringResource(R.string.members_title), error = error, onBack = onBack) {
+    PeopleFrame(
+        title = stringResource(R.string.members_title),
+        error = error,
+        onBack = onBack,
+        modifier = modifier.countsLayout("AndroidSettingsPeople"),
+    ) {
         PeopleHome(
             you = you,
             people = people,
@@ -118,7 +125,7 @@ internal fun PeopleHome(
 ) {
     val me = people.own
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().countsLayout("PeopleHome"),
         // A section heading first on the page counts on a gap above it, so the page starts 8dp, not 16, from the bar.
         contentPadding =
             PaddingValues(
@@ -160,7 +167,7 @@ private fun PeopleCard(
     offline: Boolean,
     onOpen: (PeoplePage) -> Unit,
 ) {
-    AndroidCard {
+    AndroidCard(modifier = Modifier.countsLayout("PeopleCard")) {
         people.others.forEach { person ->
             val member = person.membership
             val name = person.profile?.name ?: stringResource(R.string.members_unnamed)
@@ -213,7 +220,7 @@ private fun YouCard(
     var renaming by rememberSaveable { mutableStateOf(false) }
     var choosingHistory by rememberSaveable { mutableStateOf(false) }
     val profile = me?.profile
-    AndroidCard {
+    AndroidCard(modifier = Modifier.countsLayout("YouCard")) {
         if (profile != null) {
             PictureRows(you = you, profile = profile)
             AndroidRow(
@@ -268,6 +275,7 @@ private fun DevicesRow(
             ),
         onClick = onOpen,
         icon = RowIcon.CHEVRON,
+        modifier = Modifier.countsLayout("DevicesRow"),
     )
 }
 

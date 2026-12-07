@@ -40,6 +40,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.closerToAbove
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeInviteAccess
 import uniffi.bae_bridge.BridgeInviteLifetime
@@ -80,6 +81,7 @@ internal fun InviteDialog(
             }
         },
         onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("InviteDialog"),
     )
 }
 
@@ -127,7 +129,7 @@ internal fun AndroidInviteFields(
     error: DisplayError?,
 ) {
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
+        modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("AndroidInviteFields"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         // Where the library is stored is a local read; its fields show once it lands.
@@ -160,12 +162,14 @@ internal fun InviteFormDialog(
     error: DisplayError?,
     busy: Boolean,
     onCreate: (BridgeMemberRole, BridgeInviteAccess, BridgeInviteLifetime) -> Unit,
+    modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts =
             inviteFormParts(storage = storage, error = error, busy = busy, onCreate = onCreate, onDismiss = onDismiss),
+        modifier = modifier.countsLayout("InviteFormDialog"),
     )
 }
 

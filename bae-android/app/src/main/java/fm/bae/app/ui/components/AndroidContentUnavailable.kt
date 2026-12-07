@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /** The line an empty screen or list says, with its [actions] under it when it has any. The caller centres it. */
 @Composable
@@ -15,7 +16,10 @@ internal fun AndroidContentUnavailable(
     modifier: Modifier = Modifier,
     actions: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = modifier.countsLayout("AndroidContentUnavailable"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             text = message,
             style = ThemeText.body.style,

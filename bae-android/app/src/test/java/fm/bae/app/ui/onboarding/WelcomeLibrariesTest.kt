@@ -182,9 +182,10 @@ class WelcomeLibrariesTest {
             TestTheme {
                 OnboardingSteps(
                     flow,
-                    WelcomeLibrariesView(listed = fake.libraries.isNotEmpty()) { onAdd ->
-                        AndroidWelcomeLibraries(model, onOpen = {}, onAdd = onAdd)
-                    },
+                    libraries =
+                        WelcomeLibrariesView(listed = fake.libraries.isNotEmpty()) { onAdd ->
+                            AndroidWelcomeLibraries(model, onOpen = {}, onAdd = onAdd)
+                        },
                 )
             }
         }

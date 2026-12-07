@@ -44,6 +44,7 @@ import fm.bae.app.ui.components.trackLine
 import fm.bae.app.ui.library.TrackActions
 import fm.bae.app.ui.library.nowPlayingMenu
 import fm.bae.app.ui.library.rememberTrackActions
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -69,7 +70,7 @@ fun QueueScreen(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().countsLayout("QueueScreen"),
     ) {
         nowPlaying?.let { np ->
             item(key = "nowplaying") {
@@ -366,6 +367,7 @@ private fun UpNextSectionLabel(
         title = stringResource(R.string.queue_section_up_next),
         clearDescription = stringResource(R.string.queue_clear_up_next),
         onClear = { scope.launch { failures.answer("clearUpNext") { session.appHandle.clearUpNext() } } },
+        modifier = Modifier.countsLayout("UpNextSectionLabel"),
     )
 }
 
@@ -388,5 +390,6 @@ private fun ContextSectionLabel(
                 failures.answer("setShuffle ${!shuffled}") { session.appHandle.setShuffle(!shuffled) }
             }
         },
+        modifier = Modifier.countsLayout("ContextSectionLabel"),
     )
 }

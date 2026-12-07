@@ -37,6 +37,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeInvite
 import uniffi.bae_bridge.BridgeInviteShown
@@ -113,6 +114,7 @@ internal fun CancelInviteConfirmDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = cancelInviteParts(invite = invite, onConfirm = onConfirm, onDismiss = onDismiss),
+        modifier = Modifier.countsLayout("CancelInviteConfirmDialog"),
     )
 }
 
@@ -165,6 +167,7 @@ internal fun InviteCodeDialog(
                 onCancelInvite = onCancelInvite,
                 onDismiss = onDismiss,
             ),
+        modifier = Modifier.countsLayout("InviteCodeDialog"),
     )
 }
 
@@ -211,7 +214,7 @@ private fun InviteShownContent(
 ) {
     val context = LocalContext.current
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
+        modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("InviteShownContent"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
@@ -275,5 +278,10 @@ private fun InviteGranting(
 
 @Composable
 private fun InviteNote(text: String) {
-    Text(text = text, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        text = text,
+        style = ThemeText.detail.style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.countsLayout("InviteNote"),
+    )
 }

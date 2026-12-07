@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.toArgb
 import fm.bae.app.BugReports
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeOpacity
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.PixelGlide
@@ -163,7 +165,10 @@ internal class AndroidProgressBarView(
     override fun onMeasure(
         widthMeasureSpec: Int,
         heightMeasureSpec: Int,
-    ) = setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), height)
+    ) {
+        countsViewMeasure(this)
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), height)
+    }
 
     override fun onLayout(
         changed: Boolean,
@@ -172,6 +177,7 @@ internal class AndroidProgressBarView(
         right: Int,
         bottom: Int,
     ) {
+        countsViewLayout(this)
         val barWidth = right - left
         rest.layout(0, 0, barWidth, height)
         filled.layout(0, 0, barWidth, height)

@@ -38,6 +38,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.ReportVisibleRows
 import fm.bae.app.ui.library.rememberScreenRows
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDownloadCounts
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeQueueWait
@@ -47,6 +48,7 @@ import uniffi.bae_bridge.bridgePinSummaryParts
 @Composable
 internal fun DownloadsScreen(
     session: OpenLibrary,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val state by session.downloadStore.state.collectAsState()
@@ -78,6 +80,7 @@ internal fun DownloadsScreen(
         },
         onRetry = { session.messages.perform("retry downloads") { session.appHandle.retryDownloads() } },
         onSelectConcurrency = { option -> setDownloadConcurrency(session, option) },
+        modifier = modifier.countsLayout("DownloadsScreen"),
     ) {
         DownloadsBody(
             session = session,
@@ -103,9 +106,10 @@ internal fun AndroidStoragePinning(
     onPauseToggle: () -> Unit,
     onRetry: () -> Unit,
     onSelectConcurrency: (UInt) -> Unit,
+    modifier: Modifier = Modifier,
     body: @Composable BoxScope.() -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().countsLayout("AndroidStoragePinning")) {
         AndroidPinningBar(
             paused = paused,
             hasDownloads = hasDownloads,
@@ -136,7 +140,7 @@ private fun BoxScope.DownloadsBody(
         state is LiveValue.Failed -> {
             AndroidNotice(
                 error = state.error,
-                modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
+                modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page).countsLayout("DownloadsBody"),
             )
         }
 
@@ -145,6 +149,7 @@ private fun BoxScope.DownloadsBody(
                 error = shown.error.error,
                 look = NoticeLook.CENTERED,
                 action = shown.error.error.retryAction(onClick = shown.error.onRetry),
+                modifier = Modifier.countsLayout("DownloadsBody"),
             )
         }
 
@@ -152,7 +157,7 @@ private fun BoxScope.DownloadsBody(
         shown == ListPageState.Waiting -> {}
 
         shown == ListPageState.Counted(0) -> {
-            DownloadsEmpty(modifier = Modifier.align(Alignment.Center))
+            DownloadsEmpty(modifier = Modifier.align(Alignment.Center).countsLayout("DownloadsBody"))
         }
 
         else -> {
@@ -172,6 +177,7 @@ private fun BoxScope.DownloadsBody(
                 onRetry = { releaseId ->
                     session.messages.perform("retry download") { session.appHandle.retryDownload(releaseId) }
                 },
+                modifier = Modifier.countsLayout("DownloadsBody"),
             )
         }
     }
@@ -182,7 +188,7 @@ private fun BoxScope.DownloadsBody(
 internal fun DownloadsEmpty(modifier: Modifier = Modifier) {
     AndroidContentUnavailable(
         message = stringResource(R.string.pinning_empty),
-        modifier = modifier.padding(ThemeSpace.page),
+        modifier = modifier.padding(ThemeSpace.page).countsLayout("DownloadsEmpty"),
     )
 }
 
@@ -205,9 +211,10 @@ internal fun DownloadsList(
     downloads: DownloadStore,
     listState: LazyListState,
     onCancel: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onRetry: (String) -> Unit,
 ) {
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = listState, modifier = modifier.fillMaxSize().countsLayout("DownloadsList")) {
         item(key = "summary") {
             if (summary.isNotEmpty()) {
                 Text(

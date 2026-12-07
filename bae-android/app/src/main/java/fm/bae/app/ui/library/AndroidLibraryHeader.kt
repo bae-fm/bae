@@ -54,6 +54,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMenu
+import fm.bae.app.ui.work.countsLayout
 import kotlin.math.roundToInt
 
 /** The header's menus; one is open at a time. */
@@ -138,7 +139,8 @@ internal fun AndroidLibraryHeader(
                 .fillMaxWidth()
                 .drawBehind { drawRect(lerp(background, collapsed, collapse())) }
                 .padding(start = ThemeSpace.edge, end = ThemeSpace.inline)
-                .collapsingVerticalPadding(collapse),
+                .collapsingVerticalPadding(collapse)
+                .countsLayout("AndroidLibraryHeader"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LibraryViewHeading(state = state, collapse = collapse, modifier = Modifier.weight(1f))
@@ -215,7 +217,8 @@ private fun CollapsingTitle(
                     // The drawing below belongs to what this modifier measures, so it is measured and placed.
                     val placeable = measurable.measure(Constraints.fixed(width, height))
                     layout(width, height) { placeable.place(0, 0) }
-                }.drawBehind { drawText(measured(collapse(), size.width.roundToInt())) },
+                }.drawBehind { drawText(measured(collapse(), size.width.roundToInt())) }
+                .countsLayout("CollapsingTitle"),
     )
 }
 
@@ -226,7 +229,7 @@ private fun LibraryViewHeading(
     collapse: () -> Float,
     modifier: Modifier,
 ) {
-    Box(modifier = modifier) {
+    Box(modifier = modifier.countsLayout("LibraryViewHeading")) {
         Row(
             modifier =
                 Modifier

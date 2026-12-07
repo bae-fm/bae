@@ -16,6 +16,7 @@ import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidMenuEntry
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * One of a menu's choices, the chosen one in the accent color. A [check] ends the row with the accent check that
@@ -61,9 +62,10 @@ internal fun AndroidMenuItem(
                 null
             },
         modifier =
-            Modifier.semantics(mergeDescendants = true) {
-                if (selected || check) stateDescription = chosen
-                if (content != null) contentDescription = label
-            },
+            Modifier
+                .semantics(mergeDescendants = true) {
+                    if (selected || check) stateDescription = chosen
+                    if (content != null) contentDescription = label
+                }.countsLayout("AndroidMenuItem"),
     )
 }

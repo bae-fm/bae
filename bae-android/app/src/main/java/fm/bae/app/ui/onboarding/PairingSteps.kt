@@ -11,6 +11,7 @@ import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidMatchCode
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidStep
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * This device waiting to be added from another of the person's devices: the
@@ -21,12 +22,13 @@ import fm.bae.app.ui.components.AndroidStep
 @Composable
 internal fun PairingWaitingStep(
     confirmation: String,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.onboarding_add_device),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("PairingWaitingStep"),
     ) {
         AndroidStep(
             title = stringResource(R.string.pair_check_title),
@@ -43,11 +45,14 @@ internal fun PairingWaitingStep(
  * and what to do. OK and Back return to the code screen.
  */
 @Composable
-internal fun PairingEndedStep(onBack: () -> Unit) {
+internal fun PairingEndedStep(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+) {
     AndroidScreen(
         title = stringResource(R.string.onboarding_add_device),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("PairingEndedStep"),
     ) {
         AndroidStep(
             title = stringResource(R.string.pair_ended_title),

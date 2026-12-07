@@ -18,6 +18,7 @@ import fm.bae.app.ui.components.AndroidProgress
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.STEP_LINE_MAX_WIDTH
 import fm.bae.app.ui.onboarding.ResettingScreen
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeOpenProgress
@@ -25,26 +26,49 @@ import uniffi.bae_bridge.BridgeSetupProgress
 
 /** The screen of a call in flight, showing how far it has come. */
 @Composable
-internal fun InProgressScreen(screen: AppScreen.InProgress) {
+internal fun InProgressScreen(
+    screen: AppScreen.InProgress,
+    modifier: Modifier = Modifier,
+) {
     when (screen) {
         is AppScreen.Loading -> {
-            LoadingScreen(steps = null, title = screen.work.title())
+            LoadingScreen(
+                steps = null,
+                title = screen.work.title(),
+                modifier = modifier.countsLayout("InProgressScreen"),
+            )
         }
 
         is AppScreen.Opening -> {
-            LoadingScreen(steps = screen.steps, title = R.string.loading_opening_library)
+            LoadingScreen(
+                steps = screen.steps,
+                title = R.string.loading_opening_library,
+                modifier = modifier.countsLayout("InProgressScreen"),
+            )
         }
 
         is AppScreen.Closing -> {
-            ClosingScreen(steps = screen.steps, title = screen.work.title())
+            ClosingScreen(
+                steps = screen.steps,
+                title = screen.work.title(),
+                modifier = modifier.countsLayout("InProgressScreen"),
+            )
         }
 
         is AppScreen.FinishingRemovals -> {
-            SetupStepScreen(steps = screen.steps, title = R.string.loading_removing_library)
+            SetupStepScreen(
+                steps = screen.steps,
+                title = R.string.loading_removing_library,
+                modifier = modifier.countsLayout("InProgressScreen"),
+            )
         }
 
         is AppScreen.Resetting -> {
-            ResettingScreen(status = screen.status, steps = screen.steps)
+            ResettingScreen(
+                status = screen.status,
+                steps = screen.steps,
+                modifier = modifier.countsLayout("InProgressScreen"),
+            )
         }
     }
 }
@@ -67,8 +91,12 @@ private fun AppScreen.LoadingWork.title(): Int =
 private fun LoadingScreen(
     steps: LatestSource<BridgeOpenProgress>?,
     @StringRes title: Int,
+    modifier: Modifier = Modifier,
 ) {
-    Box(modifier = Modifier.fillMaxSize().padding(ThemeSpace.page), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("LoadingScreen"),
+        contentAlignment = Alignment.Center,
+    ) {
         AndroidProgress(
             steps = steps,
             modifier = Modifier.widthIn(max = STEP_LINE_MAX_WIDTH),
@@ -87,9 +115,13 @@ private fun LoadingScreen(
 internal fun ClosingScreen(
     steps: LatestSource<BridgeClosingProgress>,
     @StringRes title: Int,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Box(modifier = Modifier.fillMaxSize().padding(ThemeSpace.page), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("ClosingScreen"),
+        contentAlignment = Alignment.Center,
+    ) {
         AndroidProgress(
             steps = steps,
             stepKey = { it.key },
@@ -112,9 +144,13 @@ internal fun ClosingScreen(
 internal fun SetupStepScreen(
     steps: LatestSource<BridgeSetupProgress>,
     @StringRes title: Int,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Box(modifier = Modifier.fillMaxSize().padding(ThemeSpace.page), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("SetupStepScreen"),
+        contentAlignment = Alignment.Center,
+    ) {
         AndroidProgress(
             steps = steps,
             stepKey = { it.key },

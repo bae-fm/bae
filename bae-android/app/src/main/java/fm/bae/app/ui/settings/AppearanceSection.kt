@@ -45,6 +45,7 @@ import fm.bae.app.ui.components.AndroidRadio
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -69,7 +70,7 @@ internal fun AppearanceSection() {
         }
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
+        modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge).countsLayout("AppearanceSection"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         AndroidCard {
@@ -116,7 +117,7 @@ internal fun AndroidAccentPicker(
     val gap = MaterialTheme.colorScheme.surfaceContainer
     val ring = MaterialTheme.colorScheme.onSurface
     Row(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        modifier = Modifier.fillMaxWidth().selectableGroup().countsLayout("AndroidAccentPicker"),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         AccentChoice.entries.forEach { accent ->
@@ -166,7 +167,9 @@ private fun <T> AppearancePicker(
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    AndroidRow(title = title, subtitle = stringResource(label(selected)), onClick = { open = true })
+    AndroidRow(title = title, subtitle = stringResource(label(selected)), onClick = {
+        open = true
+    }, modifier = Modifier.countsLayout("AppearancePicker"))
     if (open) {
         AndroidDialog(
             onDismissRequest = { open = false },

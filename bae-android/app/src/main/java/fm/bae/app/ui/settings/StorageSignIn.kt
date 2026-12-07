@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
@@ -20,6 +21,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -233,6 +235,7 @@ internal fun S3KeyDialog(
                 onSave = { onSave(accessKeyId, secretAccessKey) },
                 onCancel = onCancel,
             ),
+        modifier = Modifier.countsLayout("S3KeyDialog"),
     )
 }
 
@@ -296,5 +299,6 @@ private fun S3KeyFailureNotice(failure: S3KeyReplacement.Failure.Failed) {
         advice = failure.error.line,
         error = failure.error,
         look = NoticeLook.QUIET,
+        modifier = Modifier.countsLayout("S3KeyFailureNotice"),
     )
 }

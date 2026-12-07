@@ -28,6 +28,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgePlaylistSummary
 
 @Composable
@@ -86,6 +87,7 @@ internal fun PlaylistListContent(
                 if (canCreate) R.string.library_empty_playlists else R.string.library_empty_playlists_without_profile,
             ),
         emptyAction = if (canCreate) newPlaylistButton else null,
+        modifier = Modifier.countsLayout("PlaylistListContent"),
     ) {
         PlaylistRows(
             playlists = page.playlists.orEmpty(),
@@ -108,7 +110,7 @@ internal fun PlaylistRows(
     newPlaylistButton: (@Composable () -> Unit)?,
 ) {
     val context = LocalContext.current
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("PlaylistRows")) {
         items(playlists, key = { it.id }) { playlist ->
             AndroidLibraryRow(
                 title = playlist.name,

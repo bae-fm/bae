@@ -13,6 +13,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.work.countsLayout
 
 private val BUTTON_GAP = 10.dp
 
@@ -23,7 +24,7 @@ internal fun AndroidWelcomeActions(
     onEnter: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge).countsLayout("AndroidWelcomeActions"),
         verticalArrangement = Arrangement.spacedBy(BUTTON_GAP),
     ) {
         AndroidButton(onClick = onScan, modifier = Modifier.fillMaxWidth(), large = true) {

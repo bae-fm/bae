@@ -36,6 +36,7 @@ import fm.bae.app.ui.components.SomethingWentWrongNotice
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.library.LibraryDestination
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAdminChange
 import uniffi.bae_bridge.BridgeAdminChangePlace
 import uniffi.bae_bridge.BridgeAdminChanges
@@ -51,6 +52,7 @@ import uniffi.bae_bridge.BridgeRatingSystems
 internal fun LibrarySettingsScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
     val scope = rememberScreenScope()
@@ -90,6 +92,7 @@ internal fun LibrarySettingsScreen(
         onRename = { renaming = true },
         onOpenSync = { onPush(LibraryDestination.Sync) },
         onOpenPeople = { onPush(LibraryDestination.Members()) },
+        modifier = modifier.countsLayout("LibrarySettingsScreen"),
     ) {
         if (!hasStorage) SomethingWentWrongNotice()
         LibraryReadFailures(libraryName, ratingSystems, members)
@@ -118,12 +121,13 @@ internal fun AndroidSettingsLibrary(
     onRename: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenPeople: () -> Unit,
+    modifier: Modifier = Modifier,
     aboveRows: @Composable ColumnScope.() -> Unit = {},
 ) {
     AndroidScreen(
         title = stringResource(R.string.settings_library),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsLibrary"),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ThemeSpace.edge),

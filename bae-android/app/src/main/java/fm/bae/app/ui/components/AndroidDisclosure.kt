@@ -1,6 +1,8 @@
 package fm.bae.app.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A card whose first row is the [label] (with a [summary] under it), `expand_more` at its end when
@@ -12,10 +14,11 @@ internal fun AndroidDisclosure(
     label: String,
     open: Boolean,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
     summary: String? = null,
     content: @Composable () -> Unit,
 ) {
-    AndroidCard {
+    AndroidCard(modifier = modifier.countsLayout("AndroidDisclosure")) {
         AndroidRow(
             title = label,
             subtitle = summary,

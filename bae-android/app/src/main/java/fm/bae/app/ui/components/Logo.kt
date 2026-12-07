@@ -38,6 +38,7 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SemanticColors
+import fm.bae.app.ui.work.countsLayout
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -91,7 +92,7 @@ internal fun Logo(
     val wordHeight = wholeDp(wordWidth / Proportion.WORD_ASPECT)
     val wordColour = if (glow) colors.logoWord else MaterialTheme.colorScheme.onSurface
     Column(
-        modifier = modifier,
+        modifier = modifier.countsLayout("Logo"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(wholeDp(size * Proportion.GAP)),
     ) {
@@ -156,6 +157,7 @@ private fun FloatingWord(
             LoopingVectorView.Layer(tint = wordColour.toArgb()),
         ),
         label = label,
+        modifier = Modifier.countsLayout("FloatingWord"),
     )
 }
 
@@ -171,6 +173,7 @@ private fun FloatingPiece(
     width: Dp,
     height: Dp,
     layers: List<LoopingVectorView.Layer>,
+    modifier: Modifier = Modifier,
     label: String? = null,
 ) {
     val context = LocalContext.current
@@ -180,7 +183,7 @@ private fun FloatingPiece(
             val floating = checkNotNull(context.getDrawable(loop)).intrinsicWidth
             floating.toFloat() / checkNotNull(context.getDrawable(plain)).intrinsicWidth
         }
-    Box(modifier = Modifier.size(width, height)) {
+    Box(modifier = modifier.size(width, height).countsLayout("FloatingPiece")) {
         // The drawing's view is no stop for a screen reader: Compose reads a node over a view after the screen's
         // other nodes, so a [label] is a node of its own over the drawing.
         Box(modifier = Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
@@ -211,7 +214,7 @@ private fun StillWord(
     wordColour: Color,
 ) {
     val colors = BaeTheme.colors
-    Box(modifier = Modifier.size(wordWidth, wordHeight)) {
+    Box(modifier = Modifier.size(wordWidth, wordHeight).countsLayout("StillWord")) {
         // With the glow, the word is cream with a thin edge; without it, the word takes the text colour around it.
         if (glow) {
             Image(

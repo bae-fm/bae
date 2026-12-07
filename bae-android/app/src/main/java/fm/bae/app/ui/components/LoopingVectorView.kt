@@ -12,6 +12,8 @@ import android.view.View
 import androidx.annotation.DrawableRes
 import fm.bae.app.BugReports
 import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import kotlin.math.roundToInt
 
 /**
@@ -158,6 +160,25 @@ internal open class LoopingVectorView(
     }
 
     override fun verifyDrawable(who: Drawable): Boolean = who in drawables || super.verifyDrawable(who)
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        countsViewLayout(this)
+        super.onLayout(changed, left, top, right, bottom)
+    }
 
     override fun onSizeChanged(
         w: Int,

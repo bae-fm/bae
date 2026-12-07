@@ -37,6 +37,7 @@ import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A notice's primary button: what to do about the failure. At the right of the
@@ -97,7 +98,7 @@ fun AndroidNotice(
         title = error.line,
         advice = null,
         details = ErrorDetails.of(error),
-        modifier = modifier,
+        modifier = modifier.countsLayout("AndroidNotice"),
         action = action,
         tone = tone,
         look = look,
@@ -131,7 +132,7 @@ fun AndroidNotice(
         title = title,
         advice = advice,
         details = error?.let { ErrorDetails.titled(title, advice, it) },
-        modifier = modifier,
+        modifier = modifier.countsLayout("AndroidNotice"),
         action = action,
         tone = tone,
         look = look,
@@ -163,7 +164,7 @@ private fun ErrorNoticeContent(
             title = title,
             advice = advice,
             tone = tone,
-            modifier = modifier,
+            modifier = modifier.countsLayout("ErrorNoticeContent"),
             hasDetails = details != null,
             onDetails = { detailsShown = true },
             action = action,
@@ -176,11 +177,13 @@ private fun ErrorNoticeContent(
             hasDetails = details != null && onOpenDetails == null,
             onDetails = { detailsShown = true },
             modifier =
-                if (details != null && onOpenDetails != null) {
-                    modifier.clickable { onOpenDetails(details) }
-                } else {
-                    modifier
-                },
+                (
+                    if (details != null && onOpenDetails != null) {
+                        modifier.clickable { onOpenDetails(details) }
+                    } else {
+                        modifier
+                    }
+                ).countsLayout("ErrorNoticeContent"),
             action = action,
             tone = tone,
             look = look,
@@ -210,7 +213,7 @@ private fun CenteredNotice(
     stage: Boolean,
 ) {
     Column(
-        modifier = modifier.centeredFill(stage),
+        modifier = modifier.centeredFill(stage).countsLayout("CenteredNotice"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group, Alignment.CenterVertically),
     ) {
@@ -277,7 +280,7 @@ private fun FramedNotice(
     buttons: NoticeButtons,
 ) {
     val hasButtons = hasDetails || action != null
-    NoticeFrame(tone = tone, modifier = modifier, look = look) {
+    NoticeFrame(tone = tone, modifier = modifier.countsLayout("FramedNotice"), look = look) {
         val secondary =
             if (look == NoticeLook.QUIET) {
                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -346,7 +349,7 @@ private fun NoticeButtonRow(
     action: ErrorAction?,
     modifier: Modifier,
 ) {
-    Row(modifier = modifier) {
+    Row(modifier = modifier.countsLayout("NoticeButtonRow")) {
         if (hasDetails) {
             AndroidButton(onClick = onDetails, kind = ButtonKind.TEXT) {
                 Text(stringResource(R.string.details))
@@ -364,7 +367,7 @@ private fun DismissButton(
     onDismiss: () -> Unit,
     tint: Color,
 ) {
-    Box(modifier = Modifier.padding(start = ThemeSpace.compact)) {
+    Box(modifier = Modifier.padding(start = ThemeSpace.compact).countsLayout("DismissButton")) {
         AndroidInlineIconButton(
             SymbolIcons.Close,
             stringResource(R.string.dismiss),
@@ -376,7 +379,14 @@ private fun DismissButton(
 
 @Composable
 private fun ErrorActionButton(action: ErrorAction) {
-    AndroidButton(onClick = action.onClick, kind = ButtonKind.TEXT, enabled = action.enabled) { Text(action.label) }
+    AndroidButton(
+        onClick = action.onClick,
+        kind = ButtonKind.TEXT,
+        enabled = action.enabled,
+        modifier = Modifier.countsLayout("ErrorActionButton"),
+    ) {
+        Text(action.label)
+    }
 }
 
 /** The causes, one a line, in an inset panel with a copy button at its corner. */
@@ -393,7 +403,8 @@ fun AndroidErrorDetails(
             modifier
                 .fillMaxWidth()
                 .semantics { isTraversalGroup = true }
-                .background(BaeTheme.colors.insetPanel, RoundedCornerShape(ThemeRadius.field)),
+                .background(BaeTheme.colors.insetPanel, RoundedCornerShape(ThemeRadius.field))
+                .countsLayout("AndroidErrorDetails"),
     ) {
         SelectionContainer(
             modifier =

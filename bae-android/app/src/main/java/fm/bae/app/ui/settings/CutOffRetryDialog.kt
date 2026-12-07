@@ -1,12 +1,14 @@
 package fm.bae.app.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NARROW_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDeviceCutOff
 
 /** The cut-off confirmation changed nothing: a request to the provider ran, or the removal hasn't arrived yet. */
@@ -19,6 +21,7 @@ internal fun CutOffRetryDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = cutOffRetryParts(reason = reason, onTryAgain = onTryAgain, onDismiss = onDismiss),
+        modifier = Modifier.countsLayout("CutOffRetryDialog"),
     )
 }
 

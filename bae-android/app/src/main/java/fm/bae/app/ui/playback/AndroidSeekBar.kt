@@ -27,6 +27,9 @@ import fm.bae.app.playback.SeekDrop
 import fm.bae.app.playback.TimelineLine
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
+import fm.bae.app.ui.work.countsLayout
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
 import uniffi.bae_bridge.BridgeClockFaces
@@ -120,7 +123,7 @@ fun AndroidSeekBarContainer(
                 session.appHandle.setShowRemainingTime(!showRemaining)
             }
         },
-        modifier = modifier,
+        modifier = modifier.countsLayout("AndroidSeekBarContainer"),
         look = look,
     )
 }
@@ -143,7 +146,7 @@ internal fun AndroidSeekBar(
     val hairline = BaeTheme.colors.hairline
     val tintStrong = colors.primary.copy(alpha = ThemeOpacity.tintStrong)
     AndroidView(
-        modifier = modifier.fillMaxWidth().seekRowLayout(look),
+        modifier = modifier.fillMaxWidth().seekRowLayout(look).countsLayout("AndroidSeekBar"),
         factory = { viewContext -> PlaybackProgressView(viewContext, look) },
         update = { view ->
             view.applyColors(
@@ -366,6 +369,14 @@ internal class PlaybackProgressView(
         showLine()
     }
 
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     override fun onLayout(
         changed: Boolean,
         left: Int,
@@ -373,6 +384,7 @@ internal class PlaybackProgressView(
         right: Int,
         bottom: Int,
     ) {
+        countsViewLayout(this)
         super.onLayout(changed, left, top, right, bottom)
         // The playhead's next pixel depends on the line's width.
         movePlayhead()

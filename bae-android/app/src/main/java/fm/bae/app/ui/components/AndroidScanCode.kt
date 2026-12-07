@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A code another device scans, one thing at a time: what to do, in [instruction]; the QR code of [qr];
@@ -37,7 +38,7 @@ fun AndroidScanCode(
     val copy = rememberCopyText()
     val context = LocalContext.current
     Column(
-        modifier = modifier.fillMaxWidth().padding(vertical = ThemeSpace.related),
+        modifier = modifier.fillMaxWidth().padding(vertical = ThemeSpace.related).countsLayout("AndroidScanCode"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(

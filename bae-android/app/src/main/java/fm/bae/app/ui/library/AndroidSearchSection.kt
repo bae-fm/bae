@@ -16,6 +16,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A section's heading. A person's page gives its sections' [count], in tertiary text after the title, and a section
@@ -29,7 +30,13 @@ internal fun AndroidSearchSection(
     onSeeAll: (() -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ThemeSpace.edge,
+                    vertical = ThemeSpace.related,
+                ).countsLayout("AndroidSearchSection"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -1,6 +1,7 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
 import fm.bae.app.R
@@ -9,6 +10,7 @@ import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
 
 /**
@@ -23,7 +25,11 @@ internal fun RemovalFailedDialog(
     onRetry: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AndroidDialog(onDismissRequest = onCancel, parts = removalFailedParts(library, error, onRetry, onCancel))
+    AndroidDialog(
+        onDismissRequest = onCancel,
+        parts = removalFailedParts(library, error, onRetry, onCancel),
+        modifier = Modifier.countsLayout("RemovalFailedDialog"),
+    )
 }
 
 /**

@@ -36,6 +36,7 @@ import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeOpacity
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import uniffi.bae_bridge.BridgeImageRef
 
@@ -74,7 +75,7 @@ fun Artwork(
         content = cover?.let { ImageContent.LibraryImage(it) },
         cornerRadius = cornerRadius,
         iconPadding = iconPadding,
-        modifier = modifier,
+        modifier = modifier.countsLayout("Artwork"),
         contentDescription = contentDescription,
         dimmed = dimmed,
     )
@@ -98,7 +99,8 @@ fun ImageSlot(
         modifier =
             modifier
                 .clip(RoundedCornerShape(cornerRadius))
-                .alpha(if (dimmed) ThemeOpacity.dimmed else 1f),
+                .alpha(if (dimmed) ThemeOpacity.dimmed else 1f)
+                .countsLayout("ImageSlot"),
         contentAlignment = Alignment.Center,
     ) {
         val size = DecodeSize.FitTo(boundedPixelSize(constraints))
@@ -166,18 +168,25 @@ private fun SlotContent(
                 bitmap = state.bitmap.asImageBitmap(),
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().countsLayout("SlotContent"),
             )
         }
 
         // Bytes not in yet, or no image to show: the tile alone.
         SlotState.Loading, SlotState.Absent -> {
-            CoverTile()
+            CoverTile(modifier = Modifier.countsLayout("SlotContent"))
         }
 
         SlotState.Failed -> {
             val retry = stringResource(R.string.retry)
-            CoverTile(modifier = Modifier.clickable(onClickLabel = retry, onClick = onRetry)) {
+            CoverTile(
+                modifier =
+                    Modifier
+                        .clickable(
+                            onClickLabel = retry,
+                            onClick = onRetry,
+                        ).countsLayout("SlotContent"),
+            ) {
                 Icon(
                     imageVector = SymbolIcons.BrokenImage,
                     contentDescription = stringResource(R.string.image_load_failed),
@@ -204,7 +213,7 @@ private fun CoverTile(
 ) {
     Surface(
         color = BaeTheme.surfaces.missingArt,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("CoverTile"),
         content = content,
     )
 }

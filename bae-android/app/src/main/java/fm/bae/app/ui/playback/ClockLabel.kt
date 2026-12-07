@@ -8,6 +8,8 @@ import android.widget.TextView
 import fm.bae.app.ClockText
 import fm.bae.app.clockText
 import fm.bae.app.currentLocale
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import uniffi.bae_bridge.BridgeDurationClock
 import java.util.Locale
 import kotlin.math.ceil
@@ -77,6 +79,25 @@ internal class ClockLabel(
         this.gravity = gravity
         val metrics = paint.fontMetricsInt
         layoutParams = ViewGroup.LayoutParams(0, metrics.descent - metrics.ascent)
+    }
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        countsViewLayout(this)
+        super.onLayout(changed, left, top, right, bottom)
     }
 
     /**

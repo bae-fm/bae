@@ -33,6 +33,7 @@ import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.appearance.withTabularDigits
+import fm.bae.app.ui.work.countsLayout
 
 private val CELL_WIDTH = 48.dp
 private val CELL_HEIGHT = 56.dp
@@ -61,7 +62,7 @@ internal fun AndroidPinField(
     var focused by remember { mutableStateOf(false) }
     val label = stringResource(R.string.cast_pin_field)
     Column(
-        modifier = modifier.alpha(if (enabled) 1f else ThemeOpacity.off),
+        modifier = modifier.alpha(if (enabled) 1f else ThemeOpacity.off).countsLayout("AndroidPinField"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
         BasicTextField(
@@ -110,7 +111,7 @@ private fun PinCell(
             else -> EDGE to MaterialTheme.colorScheme.onSurfaceVariant
         }
     Box(
-        modifier = Modifier.size(CELL_WIDTH, CELL_HEIGHT).border(width, color, CELL_CORNER),
+        modifier = Modifier.size(CELL_WIDTH, CELL_HEIGHT).border(width, color, CELL_CORNER).countsLayout("PinCell"),
         contentAlignment = Alignment.Center,
     ) {
         Text(digit?.toString().orEmpty(), style = cellDigit, color = MaterialTheme.colorScheme.onSurface)

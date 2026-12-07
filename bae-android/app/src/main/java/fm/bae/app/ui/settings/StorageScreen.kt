@@ -18,6 +18,7 @@ import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.library.LibraryDestination
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeDeviceStorage
 
@@ -32,6 +33,7 @@ private enum class StorageDialog { KeepUpTo, DeleteBeforeReset }
 internal fun StorageScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
     val model = rememberDeviceStorageModel(session)
@@ -39,17 +41,31 @@ internal fun StorageScreen(
     when (val read = model.read) {
         // Nothing has been measured yet.
         null -> {
-            AndroidScreen(title = title, onBack = onBack, modifier = Modifier.fillMaxSize()) {}
+            AndroidScreen(
+                title = title,
+                onBack = onBack,
+                modifier = modifier.fillMaxSize().countsLayout("StorageScreen"),
+            ) {}
         }
 
         is LiveValue.Failed -> {
-            AndroidScreen(title = title, onBack = onBack, modifier = Modifier.fillMaxSize()) {
+            AndroidScreen(
+                title = title,
+                onBack = onBack,
+                modifier = modifier.fillMaxSize().countsLayout("StorageScreen"),
+            ) {
                 AndroidNotice(read.error, modifier = Modifier.padding(ThemeSpace.edge))
             }
         }
 
         is LiveValue.Current -> {
-            LoadedStorage(session = session, storage = read.value, onBack = onBack, onPush = onPush)
+            LoadedStorage(
+                session = session,
+                storage = read.value,
+                onBack = onBack,
+                onPush = onPush,
+                modifier = modifier.countsLayout("StorageScreen"),
+            )
         }
     }
 }
@@ -59,11 +75,13 @@ private fun LoadedStorage(
     session: OpenLibrary,
     storage: BridgeDeviceStorage,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
     val config by session.configStore.config.collectAsState()
     var dialog by remember { mutableStateOf<StorageDialog?>(null) }
     AndroidSettingsStorage(
+        modifier = modifier.countsLayout("LoadedStorage"),
         storage = storage,
         asksBeforeUnpinning = config.askBeforeUnpinning,
         onBack = onBack,

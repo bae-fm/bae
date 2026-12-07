@@ -29,18 +29,22 @@ class SettingsPageShots : BaeBoardShot() {
     @Test
     fun androidSettingsList() =
         shot("android.settings.list") {
-            ScreenScene { AndroidSettingsList(summaries("Home music · Synced"), {}, {}, {}) }
+            ScreenScene { AndroidSettingsList(summaries("Home music · Synced"), {}, {}, onPush = {}) }
         }
 
     /** The Settings list over a library whose phone is offline. */
     @Test
     fun androidSettingsListLibraryOffline() =
-        shot("android.settings.list.library-offline") { ScreenScene { AndroidSettingsList(summaries("Home music · Offline"), {}, {}, {}) } }
+        shot("android.settings.list.library-offline") {
+            ScreenScene { AndroidSettingsList(summaries("Home music · Offline"), {}, {}, onPush = {}) }
+        }
 
     /** The Settings list over a library whose cloud is full. */
     @Test
     fun androidSettingsListSyncProblem() =
-        shot("android.settings.list.sync-problem") { ScreenScene { AndroidSettingsList(summaries("Home music · Cloud full"), {}, {}, {}) } }
+        shot("android.settings.list.sync-problem") {
+            ScreenScene { AndroidSettingsList(summaries("Home music · Cloud full"), {}, {}, onPush = {}) }
+        }
 
     /** The About page: the sheep over the version. */
     @Test

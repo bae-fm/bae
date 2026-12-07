@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.LibraryListing
 import fm.bae.app.OpenLibrary
@@ -18,6 +19,7 @@ import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.settings.MembersOpening
 import fm.bae.app.ui.sync.activityProblems
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -28,6 +30,7 @@ internal fun LibraryScreen(
     openSearch: Boolean,
     onSearchOpened: () -> Unit,
     actions: SessionActions,
+    modifier: Modifier = Modifier,
 ) {
     val navigator = remember { LibraryNavigator() }
     val browserState = remember { LibraryBrowserState() }
@@ -59,6 +62,7 @@ internal fun LibraryScreen(
             stateHolder,
             popEntry,
             actions,
+            modifier.countsLayout("LibraryScreen"),
         )
     }
 }
@@ -73,10 +77,12 @@ private fun LibraryScreenContent(
     stateHolder: SaveableStateHolder,
     popEntry: () -> Unit,
     actions: SessionActions,
+    modifier: Modifier = Modifier,
 ) {
     when (val entry = navigator.top) {
         null -> {
             AndroidLibraryScreenContainer(
+                modifier = modifier.countsLayout("LibraryScreenContent"),
                 session = session,
                 state = browserState,
                 launchProblems = launchProblems,
@@ -98,6 +104,7 @@ private fun LibraryScreenContent(
         else -> {
             stateHolder.SaveableStateProvider(entry.key) {
                 LibraryDestinationScreen(
+                    modifier = modifier.countsLayout("LibraryScreenContent"),
                     session = session,
                     destination = entry.destination,
                     libraries = libraries,

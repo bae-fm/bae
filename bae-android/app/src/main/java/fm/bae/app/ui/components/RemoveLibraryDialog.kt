@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.title
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
 
 /** What ending a library loses, for the person to confirm. */
@@ -33,7 +35,11 @@ internal fun RemoveLibraryDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AndroidDialog(onDismissRequest = onDismiss, parts = removeLibraryParts(library, loss, onConfirm, onDismiss))
+    AndroidDialog(
+        onDismissRequest = onDismiss,
+        parts = removeLibraryParts(library, loss, onConfirm, onDismiss),
+        modifier = Modifier.countsLayout("RemoveLibraryDialog"),
+    )
 }
 
 /**

@@ -27,6 +27,7 @@ import fm.bae.app.ui.components.AndroidInlineIconButton
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.NoticeLook
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeDownloadOp
 import uniffi.bae_bridge.BridgeDownloadState
@@ -42,7 +43,13 @@ internal fun AndroidPinningRow(
     val context = LocalContext.current
     val release = op.release
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ThemeSpace.edge,
+                    vertical = ThemeSpace.group,
+                ).countsLayout("AndroidPinningRow"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
         Row(
@@ -86,7 +93,7 @@ private fun DownloadRowState(
 ) {
     when (state) {
         BridgeDownloadState.Queued -> {
-            PinQueuedText()
+            PinQueuedText(modifier = Modifier.countsLayout("DownloadRowState"))
         }
 
         BridgeDownloadState.Active -> {
@@ -94,7 +101,7 @@ private fun DownloadRowState(
                 progress,
                 label = null,
                 gap = ThemeSpace.line,
-                modifier = Modifier.padding(top = ThemeSpace.inline),
+                modifier = Modifier.padding(top = ThemeSpace.inline).countsLayout("DownloadRowState"),
             )
         }
 
@@ -105,6 +112,7 @@ private fun DownloadRowState(
                 error = DisplayError(state.error),
                 action = ErrorAction(stringResource(R.string.retry), onClick = onRetry),
                 look = NoticeLook.QUIET,
+                modifier = Modifier.countsLayout("DownloadRowState"),
             )
         }
     }
@@ -112,11 +120,12 @@ private fun DownloadRowState(
 
 /** "Queued to pin", shown on a queued row and the album-detail control. */
 @Composable
-internal fun PinQueuedText() {
+internal fun PinQueuedText(modifier: Modifier = Modifier) {
     Text(
         text = stringResource(R.string.pin_queued),
         style = ThemeText.detail.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.countsLayout("PinQueuedText"),
     )
 }
 

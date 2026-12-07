@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A dropdown menu as the design draws it: as wide as its widest item (its rows are [AndroidMenuEntry]s, which
@@ -39,7 +40,7 @@ fun AndroidMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.countsLayout("AndroidMenu"),
         shape = AndroidMenuShape,
         containerColor = androidMenuColor(),
     ) {
@@ -70,6 +71,7 @@ internal fun AndroidMenuAction(
             close()
             onClick()
         },
+        modifier = Modifier.countsLayout("AndroidMenuAction"),
     )
 }
 
@@ -93,7 +95,8 @@ internal fun AndroidMenuEntry(
                 .fillMaxWidth()
                 .heightIn(min = MENU_ITEM_MIN_HEIGHT)
                 .padding(horizontal = MENU_ITEM_EDGE)
-                .alpha(if (enabled) 1f else DISABLED_ALPHA),
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .countsLayout("AndroidMenuEntry"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -122,13 +125,15 @@ internal fun AndroidMenuHeading(text: String) {
         modifier =
             Modifier
                 .padding(horizontal = ThemeSpace.group, vertical = ThemeSpace.inline)
-                .semantics { heading() },
+                .semantics { heading() }
+                .countsLayout("AndroidMenuHeading"),
     )
 }
 
 /** The line between a menu's groups, with the menu spacing above and below it. */
 @Composable
-internal fun AndroidMenuDivider() = AndroidDivider(modifier = Modifier.padding(vertical = ThemeSpace.related))
+internal fun AndroidMenuDivider() =
+    AndroidDivider(modifier = Modifier.padding(vertical = ThemeSpace.related).countsLayout("AndroidMenuDivider"))
 
 /** The menu's corners. */
 internal val AndroidMenuShape = RoundedCornerShape(4.dp)

@@ -14,6 +14,8 @@ import fm.bae.app.ui.components.LayoutlessGroup
 import fm.bae.app.ui.components.PillOutline
 import fm.bae.app.ui.components.colorPart
 import fm.bae.app.ui.components.setPartColor
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import uniffi.bae_bridge.BridgeTrackSpan
 import kotlin.math.roundToInt
@@ -181,10 +183,13 @@ internal class SeekLineView(
     override fun onMeasure(
         widthMeasureSpec: Int,
         heightMeasureSpec: Int,
-    ) = setMeasuredDimension(
-        resolveSize(suggestedMinimumWidth, widthMeasureSpec),
-        resolveSize(dp(look.touchHeightDp).roundToInt(), heightMeasureSpec),
-    )
+    ) {
+        countsViewMeasure(this)
+        setMeasuredDimension(
+            resolveSize(suggestedMinimumWidth, widthMeasureSpec),
+            resolveSize(dp(look.touchHeightDp).roundToInt(), heightMeasureSpec),
+        )
+    }
 
     override fun onLayout(
         changed: Boolean,
@@ -193,6 +198,7 @@ internal class SeekLineView(
         right: Int,
         bottom: Int,
     ) {
+        countsViewLayout(this)
         val lineWidth = trackWidth()
         val height = bottom - top
         content.layout(paddingLeft, 0, paddingLeft + lineWidth, height)

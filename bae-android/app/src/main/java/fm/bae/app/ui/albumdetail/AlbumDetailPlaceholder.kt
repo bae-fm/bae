@@ -16,6 +16,7 @@ import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.work.countsLayout
 
 /** What the album page shows while it has no album to draw. */
 internal sealed interface AlbumDetailPlaceholder {
@@ -53,13 +54,18 @@ internal fun BoxScope.AlbumDetailPlaceholderBox(
                 error = placeholder.error,
                 look = NoticeLook.CENTERED,
                 action = placeholder.error.retryAction(onClick = onRetry),
+                modifier = Modifier.countsLayout("AlbumDetailPlaceholderBox"),
             )
         }
 
         AlbumDetailPlaceholder.NotInLibrary -> {
             AndroidContentUnavailable(
                 message = stringResource(R.string.album_not_in_library),
-                modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
+                modifier =
+                    Modifier
+                        .align(Alignment.Center)
+                        .padding(ThemeSpace.page)
+                        .countsLayout("AlbumDetailPlaceholderBox"),
             )
         }
 

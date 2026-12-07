@@ -1,7 +1,9 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import uniffi.bae_bridge.BridgeClosingProgress
@@ -17,7 +19,10 @@ import uniffi.bae_bridge.BridgeStorageLocation
  */
 @Composable
 internal fun WelcomeLibrariesScene() {
-    AndroidWelcomeHome(libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) })
+    AndroidWelcomeHome(
+        libraries = WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd) },
+        modifier = Modifier.countsLayout("WelcomeLibrariesScene"),
+    )
 }
 
 /**
@@ -29,6 +34,7 @@ internal fun WelcomeRemovingScene() {
     AndroidWelcomeHome(
         libraries =
             WelcomeLibrariesView(listed = true) { onAdd -> WelcomeLibrariesSceneContent(onAdd, sceneLeavingRemoval()) },
+        modifier = Modifier.countsLayout("WelcomeRemovingScene"),
     )
 }
 
@@ -62,6 +68,7 @@ internal fun WelcomeDamagedJoinScene() {
             WelcomeLibrariesView(listed = true) { onAdd ->
                 WelcomeLibrariesSceneContent(onAdd, unreadableInstallation = SCENE_UNREADABLE_JOIN)
             },
+        modifier = Modifier.countsLayout("WelcomeDamagedJoinScene"),
     )
 }
 
@@ -110,5 +117,6 @@ internal fun WelcomeLibrariesSceneContent(
                 onAdd = onAdd,
             ),
         unreadableInstallation = unreadableInstallation,
+        modifier = Modifier.countsLayout("WelcomeLibrariesSceneContent"),
     )
 }

@@ -26,6 +26,7 @@ import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.settings.ReadFailure
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonPicture
 
@@ -86,7 +87,13 @@ internal fun PersonPictureViewer(
     onClose: () -> Unit,
     onAct: (PictureAct) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize().background(BaeTheme.colors.imageViewer)) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(BaeTheme.colors.imageViewer)
+                .countsLayout("PersonPictureViewer"),
+    ) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.inline)) {
             AndroidIconButton(
                 SymbolIcons.Close,

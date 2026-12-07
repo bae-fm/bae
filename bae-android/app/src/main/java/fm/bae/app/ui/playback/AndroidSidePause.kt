@@ -27,6 +27,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.rememberCountdownLine
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCountdown
 
 /**
@@ -52,6 +53,7 @@ fun AndroidSidePause(
             if (play) onPlay() else onClose()
         }
         AndroidDialog(
+            modifier = Modifier.countsLayout("AndroidSidePause"),
             onDismissRequest = { answer(false) },
             parts =
                 sidePauseParts(
@@ -118,6 +120,6 @@ private fun SidePauseCountdownLine(countdown: BridgeCountdown) {
         text = rememberCountdownLine(countdown, LocalNowMs.current),
         style = ThemeText.strong.style,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.countsLayout("SidePauseCountdownLine"),
     )
 }

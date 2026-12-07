@@ -24,6 +24,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.focusOnShow
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAirPlayCode
 import uniffi.bae_bridge.BridgeAirPlayCodeRequest
 import uniffi.bae_bridge.bridgeAirplayCodeFieldKey
@@ -72,6 +73,7 @@ internal fun CastCodeDialog(
                 onPair = { onPair(code) },
                 onCancel = onCancel,
             ),
+        modifier = Modifier.countsLayout("CastCodeDialog"),
     )
 }
 

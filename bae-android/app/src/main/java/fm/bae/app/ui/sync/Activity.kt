@@ -51,6 +51,7 @@ import fm.bae.app.ui.components.StatusGlyph
 import fm.bae.app.ui.components.StatusGlyphSet
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.glyph
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
 
@@ -90,11 +91,12 @@ internal fun AndroidActivityButton(
                 onClick = { listShown = true },
                 tone = IconTone.WARNING,
                 glyph = ThemeIcon.large,
+                modifier = Modifier.countsLayout("AndroidActivityButton"),
             )
         } else {
             AndroidIconButton(
                 onClick = { listShown = true },
-                modifier = Modifier.semantics { contentDescription = label },
+                modifier = Modifier.semantics { contentDescription = label }.countsLayout("AndroidActivityButton"),
             ) {
                 ActivityGlyph(moving = moving, held = held, needsAttention = problems.needsAttention)
             }
@@ -140,6 +142,7 @@ private fun ActivityGlyph(
     Row(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.countsLayout("ActivityGlyph"),
     ) {
         if (moving) {
             AndroidSpinner(size = ThemeIcon.small)
@@ -171,7 +174,7 @@ private fun ActivitySheet(
     val syncing by store.syncing.collectAsState()
     val uploads by store.uploads.collectAsState()
     val pins by store.pins.collectAsState()
-    AndroidSheet(onDismiss = onDismiss) {
+    AndroidSheet(onDismiss = onDismiss, modifier = Modifier.countsLayout("ActivitySheet")) {
         AndroidActivity(
             problems = problems,
             app = app,
@@ -208,7 +211,7 @@ internal fun AndroidActivity(
 ) {
     val context = LocalContext.current
     LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().countsLayout("AndroidActivity"),
         contentPadding = PaddingValues(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
@@ -250,7 +253,10 @@ private fun NeedsAttention(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
+        modifier = Modifier.countsLayout("NeedsAttention"),
+    ) {
         AndroidEyebrow(context.coreString("core.activity.attention"))
         Column {
             problems.shown.forEachIndexed { index, id ->
@@ -293,6 +299,7 @@ private fun ProblemRow(
             look = NoticeLook.QUIET,
             onDismiss = onDismiss,
             onOpenDetails = onOpenDetails,
+            modifier = Modifier.countsLayout("ProblemRow"),
         )
     } else if (id == ActivityProblemId.SYNC_STATUS_UNREAD) {
         error?.let { unread ->
@@ -316,6 +323,7 @@ private fun ProblemRow(
                 onDismiss = onDismiss,
                 onOpenDetails = onOpenDetails,
                 buttons = NoticeButtons.BELOW,
+                modifier = Modifier.countsLayout("ProblemRow"),
             )
         }
     }
@@ -323,5 +331,10 @@ private fun ProblemRow(
 
 @Composable
 private fun SecondaryLine(text: String) {
-    Text(text = text, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        text = text,
+        style = ThemeText.detail.style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.countsLayout("SecondaryLine"),
+    )
 }

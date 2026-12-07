@@ -12,6 +12,7 @@ import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidSpinner
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeFetchedSource
 import uniffi.bae_bridge.BridgePersonSourcePictures
 import uniffi.bae_bridge.BridgePictureSection
@@ -80,6 +81,6 @@ private fun SourceNote(words: String) {
         text = words,
         style = ThemeText.body.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
+        modifier = Modifier.padding(horizontal = ThemeSpace.edge).countsLayout("SourceNote"),
     )
 }

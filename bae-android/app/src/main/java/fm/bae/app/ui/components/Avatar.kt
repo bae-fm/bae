@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.appearance.ThemeOpacity
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeProfile
 
 /** What an [Avatar] draws: the [initials] that stand in while the person has no [picture]. */
@@ -49,7 +50,8 @@ internal fun Avatar(
             modifier
                 .size(size)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = ThemeOpacity.tintStrong)),
+                .background(accent.copy(alpha = ThemeOpacity.tintStrong))
+                .countsLayout("Avatar"),
         contentAlignment = Alignment.Center,
     ) {
         Text(

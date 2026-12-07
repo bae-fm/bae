@@ -1,9 +1,11 @@
 package fm.bae.app.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.coreString
 import fm.bae.app.ui.components.AndroidProgress
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeStorageSetupProgress
 
@@ -20,5 +22,6 @@ internal fun StorageSetupLine(steps: LatestSource<BridgeStorageSetupProgress>) {
         stepKey = { it.key },
         title = { context.coreString(it) },
         fraction = { it.fraction },
+        modifier = Modifier.countsLayout("StorageSetupLine"),
     ) {}
 }

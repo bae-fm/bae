@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * One step of joining a library. A [title] that says what to do or what
@@ -38,14 +39,16 @@ internal fun AndroidStep(
     val align = if (top) TextAlign.Start else TextAlign.Center
     Column(
         modifier =
-            modifier.fillMaxWidth().padding(
-                PaddingValues(
-                    start = ThemeSpace.edge,
-                    end = ThemeSpace.edge,
-                    top = ThemeSpace.section,
-                    bottom = ThemeSpace.page,
-                ),
-            ),
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    PaddingValues(
+                        start = ThemeSpace.edge,
+                        end = ThemeSpace.edge,
+                        top = ThemeSpace.section,
+                        bottom = ThemeSpace.page,
+                    ),
+                ).countsLayout("AndroidStep"),
         verticalArrangement =
             Arrangement.spacedBy(ThemeSpace.section, if (top) Alignment.Top else Alignment.CenterVertically),
         horizontalAlignment = if (top) Alignment.Start else Alignment.CenterHorizontally,

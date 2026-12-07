@@ -28,6 +28,7 @@ import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgePlaylistCover
 
@@ -100,7 +101,8 @@ internal fun AndroidLibraryRow(
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(start = if (part) ThemeSpace.edge else 0.dp)
-                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                .countsLayout("AndroidLibraryRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!noArt) {
@@ -170,16 +172,16 @@ private fun RowArt(
         PlaylistPicture(
             cover = playlistCover,
             cornerRadius = ThemeRadius.artwork,
-            modifier = tile,
+            modifier = tile.countsLayout("RowArt"),
         )
     } else if (missing) {
-        Box(tile.clip(RoundedCornerShape(corner)).background(BaeTheme.surfaces.missingArt))
+        Box(tile.clip(RoundedCornerShape(corner)).background(BaeTheme.surfaces.missingArt).countsLayout("RowArt"))
     } else {
         Artwork(
             cover = art,
             cornerRadius = corner,
             iconPadding = ThemeSpace.group,
-            modifier = tile,
+            modifier = tile.countsLayout("RowArt"),
         )
     }
 }

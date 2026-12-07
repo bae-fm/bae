@@ -19,6 +19,7 @@ import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.library.AndroidSearchSection
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
 import uniffi.bae_bridge.BridgeDetailsWork
@@ -33,7 +34,7 @@ internal fun CreditsSection(
 ) {
     val title = stringResource(section.titleRes())
     // A region named by its heading, as a screen reader finds each section of the details.
-    Column(modifier = Modifier.semantics { contentDescription = title }) {
+    Column(modifier = Modifier.semantics { contentDescription = title }.countsLayout("CreditsSection")) {
         AndroidSearchSection(title)
         when (section) {
             is BridgeCreditsSection.Musicians -> section.credits.forEach { MusicianRow(it, opens) }
@@ -65,6 +66,7 @@ private fun MusicianRow(
         missing = credit.picture == null,
         round = true,
         accent = true,
+        modifier = Modifier.countsLayout("MusicianRow"),
     )
 }
 
@@ -81,6 +83,7 @@ private fun RoleRow(
         tracks = credit.tracks?.let(context::trackRunsText),
         onPage = true,
         roleAbove = true,
+        modifier = Modifier.countsLayout("RoleRow"),
     )
 }
 
@@ -97,7 +100,7 @@ private fun WorkRow(
         name = workTitle(work.title, work.workId, opens.work, accentLinks()),
         role = writers?.let { byWriters(stringResource(R.string.work_by, WRITERS_MARK), it) },
         tracks = work.tracks?.let(context::trackRunsText),
-        modifier = Modifier.padding(start = positionColumnWidth * work.depth.toInt()),
+        modifier = Modifier.padding(start = positionColumnWidth * work.depth.toInt()).countsLayout("WorkRow"),
         onPage = true,
     )
 }

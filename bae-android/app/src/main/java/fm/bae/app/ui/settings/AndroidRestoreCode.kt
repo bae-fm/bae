@@ -39,6 +39,7 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.rememberCopyText
 import fm.bae.app.ui.components.withWordGap
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -157,7 +158,7 @@ internal fun AndroidRestoreCode(
     onPrint: (String) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().countsLayout("AndroidRestoreCode"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         AndroidSection(text = stringResource(R.string.restore_code_title))

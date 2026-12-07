@@ -35,6 +35,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCloudProvider
 import uniffi.bae_bridge.BridgeS3Credentials
 
@@ -83,10 +84,16 @@ internal fun RestoreForm(
     step: OnboardingStep.OwnCode,
     error: DisplayError?,
     onRestore: (BridgeS3Credentials?) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val text = RestoreText.of(step.entry)
-    OnboardingForm(title = stringResource(text.title), error = error, onBack = onBack) {
+    OnboardingForm(
+        title = stringResource(text.title),
+        error = error,
+        onBack = onBack,
+        modifier = modifier.countsLayout("RestoreForm"),
+    ) {
         if (step.metadata.provider == BridgeCloudProvider.S3 && step.metadata.carriesS3Key) {
             Text(
                 text = stringResource(R.string.onboarding_s3_key_scanned),
@@ -120,7 +127,11 @@ internal fun S3KeyDialog(
     onRestore: (BridgeS3Credentials) -> Unit,
     onBack: () -> Unit,
 ) {
-    AndroidDialog(onDismissRequest = onBack, parts = s3KeyDialogParts(text, keys, error, onRestore, onBack))
+    AndroidDialog(
+        onDismissRequest = onBack,
+        parts = s3KeyDialogParts(text, keys, error, onRestore, onBack),
+        modifier = Modifier.countsLayout("S3KeyDialog"),
+    )
 }
 
 /** The parts of [S3KeyDialog]: the two key fields over [error], with Cancel and the code's action. */
@@ -167,11 +178,17 @@ internal fun SavedRestoreForm(
     step: OnboardingStep.RestoreSaved,
     error: DisplayError?,
     onRestore: (BridgeS3Credentials?) -> Unit,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val info = step.saved.info
     val text = RestoreText.RESTORE
-    OnboardingForm(title = stringResource(text.title), error = error, onBack = onBack) {
+    OnboardingForm(
+        title = stringResource(text.title),
+        error = error,
+        onBack = onBack,
+        modifier = modifier.countsLayout("SavedRestoreForm"),
+    ) {
         AndroidRow(title = stringResource(R.string.onboarding_saved_library), value = info.name)
         RestoreAction(needsKey = step.saved.needsS3Key, action = text.action, onRestore = onRestore)
     }
@@ -218,15 +235,17 @@ private fun OnboardingForm(
     title: String,
     error: DisplayError?,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .imePadding()
                 .padding(ThemeSpace.page)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .countsLayout("OnboardingForm"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) {

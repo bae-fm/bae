@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * What launch found wrong that doesn't stop the app, such as this build's Dropbox and OneDrive
@@ -15,7 +16,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
  */
 @Composable
 fun LaunchProblemBanner(problems: List<AppProblem>) {
-    Column {
+    Column(modifier = Modifier.countsLayout("LaunchProblemBanner")) {
         problems.forEach { problem ->
             AndroidNotice(
                 title = problem.title,

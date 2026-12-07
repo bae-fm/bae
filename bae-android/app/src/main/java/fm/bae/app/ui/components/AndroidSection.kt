@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The heading over a card of rows: sentence case, in the accent colour, as Material's list section header and the
@@ -24,10 +25,11 @@ fun AndroidSection(
         style = ThemeText.section.style,
         color = MaterialTheme.colorScheme.primary,
         modifier =
-            modifier.padding(
-                start = ThemeSpace.page - ThemeSpace.edge,
-                end = ThemeSpace.page - ThemeSpace.edge,
-                top = ThemeSpace.section - ThemeSpace.related,
-            ),
+            modifier
+                .padding(
+                    start = ThemeSpace.page - ThemeSpace.edge,
+                    end = ThemeSpace.page - ThemeSpace.edge,
+                    top = ThemeSpace.section - ThemeSpace.related,
+                ).countsLayout("AndroidSection"),
     )
 }

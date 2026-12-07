@@ -17,6 +17,7 @@ import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.Avatar
 import fm.bae.app.ui.components.AvatarFace
 import fm.bae.app.ui.components.faceOrTile
+import fm.bae.app.ui.work.countsLayout
 
 /** The side of the person's picture in the header. */
 private val PERSON_PICTURE = 32.dp
@@ -45,6 +46,7 @@ internal fun PersonMenu(
         onPlaylists = onPlaylists,
         onHistory = onHistory,
         onSettings = onSettings,
+        modifier = Modifier.countsLayout("PersonMenu"),
     )
 }
 
@@ -58,6 +60,7 @@ internal fun PersonButton(
     onInvite: () -> Unit,
     onPlaylists: () -> Unit,
     onHistory: () -> Unit,
+    modifier: Modifier = Modifier,
     onSettings: () -> Unit,
 ) {
     val close = { state.openMenu = null }
@@ -68,7 +71,7 @@ internal fun PersonButton(
         }
     }
     val yourMenu = stringResource(R.string.your_menu)
-    Box {
+    Box(modifier = modifier.countsLayout("PersonButton")) {
         // The button names the menu: the picture hides itself from screen readers, since a row beside it names the
         // person.
         AndroidIconButton(

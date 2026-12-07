@@ -37,6 +37,7 @@ import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 import androidx.compose.ui.semantics.onClick as semanticsOnClick
 
 /**
@@ -145,10 +146,10 @@ internal fun AndroidRow(
         val twoLines = subtitle != null || subtitleContent != null
         val inset = Modifier.rowInset(nested = nested, followed = followed, twoLines = twoLines)
         if (wordsTap != null) {
-            TapLayerRow(surface, inset, enabled, wordsTap, content)
+            TapLayerRow(surface.countsLayout("AndroidRow"), inset, enabled, wordsTap, content)
         } else {
             Row(
-                modifier = surface.then(inset),
+                modifier = surface.then(inset).countsLayout("AndroidRow"),
                 horizontalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
@@ -175,7 +176,7 @@ private fun TapLayerRow(
     onClick: () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Box(modifier = surface) {
+    Box(modifier = surface.countsLayout("TapLayerRow")) {
         Box(
             modifier =
                 Modifier
@@ -267,6 +268,7 @@ private fun Title(
     Row(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.countsLayout("Title"),
     ) {
         Text(
             text = title,
@@ -347,6 +349,7 @@ private fun Subtitle(
     Row(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
         verticalAlignment = Alignment.Top,
+        modifier = Modifier.countsLayout("Subtitle"),
     ) {
         val color = tone?.color ?: MaterialTheme.colorScheme.onSurfaceVariant
         // The dot's foot rests on the first line's baseline, as the board's baseline-aligned row sets it.

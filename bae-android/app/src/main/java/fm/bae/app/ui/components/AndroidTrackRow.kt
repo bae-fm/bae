@@ -42,6 +42,7 @@ import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeListedTrack
 import uniffi.bae_bridge.BridgeTrackDisplay
@@ -180,7 +181,7 @@ internal fun AndroidTrackRow(
     // A row with a listing is spaced as a list row is; the album page's row is not.
     val listed = data.listing != null
     val inset = if (listed) ThemeSpace.edge else 0.dp
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().countsLayout("AndroidTrackRow")) {
         Row(
             modifier =
                 Modifier
@@ -231,7 +232,7 @@ private fun TrackArtwork(cover: BridgeImageRef?) {
         cover = cover,
         cornerRadius = ThemeRadius.artwork,
         iconPadding = ThemeSpace.group,
-        modifier = Modifier.size(ThemeSize.rowArtwork),
+        modifier = Modifier.size(ThemeSize.rowArtwork).countsLayout("TrackArtwork"),
     )
 }
 
@@ -241,7 +242,7 @@ private fun TrackTexts(
     data: TrackRowData,
     modifier: Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.countsLayout("TrackTexts")) {
         Text(
             text = data.title,
             style = ThemeText.rowTitle.style,
@@ -284,13 +285,20 @@ internal fun AndroidTrackLead(
                 maxLines = 1,
                 softWrap = false,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(timeColumnWidth).padding(end = ThemeSpace.related),
+                modifier =
+                    Modifier
+                        .width(timeColumnWidth)
+                        .padding(end = ThemeSpace.related)
+                        .countsLayout("AndroidTrackLead"),
             )
         }
 
         is TrackLead.Position -> {
             if (mark != TrackMark.NONE) {
-                Box(modifier = Modifier.width(lead.width), contentAlignment = Alignment.CenterStart) {
+                Box(
+                    modifier = Modifier.width(lead.width).countsLayout("AndroidTrackLead"),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
                     Icon(
                         imageVector = if (mark == TrackMark.PLAYING) SymbolIcons.VolumeUp else SymbolIcons.PlayArrow,
                         contentDescription =
@@ -314,7 +322,7 @@ internal fun AndroidTrackLead(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.width(lead.width),
+                    modifier = Modifier.width(lead.width).countsLayout("AndroidTrackLead"),
                 )
             }
         }

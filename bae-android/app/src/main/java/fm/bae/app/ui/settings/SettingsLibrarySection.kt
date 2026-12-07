@@ -31,6 +31,7 @@ import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.storageLocationLabel
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
@@ -42,8 +43,9 @@ private val logger = BaeLogger("bae.SettingsLibrarySection")
 internal fun ReadFailure(
     error: DisplayError,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AndroidNotice(error, action = error.retryAction(onClick = onRetry))
+    AndroidNotice(error, action = error.retryAction(onClick = onRetry), modifier = modifier.countsLayout("ReadFailure"))
 }
 
 @Composable
@@ -80,6 +82,7 @@ internal fun RenameLibraryDialog(
             }
         },
         onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("RenameLibraryDialog"),
     )
 }
 
@@ -90,6 +93,7 @@ internal fun RenameLibraryDialogContent(
     saving: Boolean,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
+    modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
@@ -103,6 +107,7 @@ internal fun RenameLibraryDialogContent(
                 onSave = onSave,
                 onDismiss = onDismiss,
             ),
+        modifier = modifier.countsLayout("RenameLibraryDialogContent"),
     )
 }
 

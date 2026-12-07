@@ -2,6 +2,7 @@ package fm.bae.app.ui.albumdetail
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,7 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.Stars
 import fm.bae.app.ui.library.AndroidMenuItem
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeStars
 
@@ -27,7 +29,11 @@ internal fun AlbumRatingSheet(
     onRate: (BridgeStars?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AndroidSheet(onDismiss = onDismiss, heading = albumRatingHeading(rating)) {
+    AndroidSheet(
+        onDismiss = onDismiss,
+        heading = albumRatingHeading(rating),
+        modifier = Modifier.countsLayout("AlbumRatingSheet"),
+    ) {
         AlbumRatingChoices(rating, onRate = {
             onRate(it)
             onDismiss()

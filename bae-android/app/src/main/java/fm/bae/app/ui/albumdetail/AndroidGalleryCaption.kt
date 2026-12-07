@@ -10,6 +10,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The gallery's caption on the dark backdrop: the shown picture's [label] on one line, centred. The strip under it
@@ -28,13 +29,14 @@ internal fun AndroidGalleryCaption(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
-            modifier.padding(
-                PaddingValues(
-                    start = ThemeSpace.edge,
-                    top = ThemeSpace.related,
-                    end = ThemeSpace.edge,
-                    bottom = ThemeSpace.compact,
-                ),
-            ),
+            modifier
+                .padding(
+                    PaddingValues(
+                        start = ThemeSpace.edge,
+                        top = ThemeSpace.related,
+                        end = ThemeSpace.edge,
+                        bottom = ThemeSpace.compact,
+                    ),
+                ).countsLayout("AndroidGalleryCaption"),
     )
 }

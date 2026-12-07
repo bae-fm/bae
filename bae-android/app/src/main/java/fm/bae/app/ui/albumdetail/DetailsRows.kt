@@ -35,6 +35,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDivider
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCoveredTracks
 import uniffi.bae_bridge.BridgeCreditsSection
 import uniffi.bae_bridge.BridgeDetailsCredit
@@ -89,9 +90,10 @@ internal fun Context.trackRunsText(tracks: BridgeCoveredTracks): String =
 @Composable
 internal fun DetailsSection(
     title: String,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = Modifier.semantics { contentDescription = title }) {
+    Column(modifier = modifier.semantics { contentDescription = title }.countsLayout("DetailsSection")) {
         Text(
             text = title,
             style = ThemeText.strong.style,
@@ -189,19 +191,39 @@ internal fun DetailsCreditsSection(
 ) {
     when (section) {
         is BridgeCreditsSection.Musicians -> {
-            DetailsSection(stringResource(section.titleRes())) { DetailsCredits(section.credits, opens) }
+            DetailsSection(
+                stringResource(section.titleRes()),
+                modifier = Modifier.countsLayout("DetailsCreditsSection"),
+            ) {
+                DetailsCredits(section.credits, opens)
+            }
         }
 
         is BridgeCreditsSection.Works -> {
-            DetailsSection(stringResource(section.titleRes())) { DetailsWorks(section.works, opens) }
+            DetailsSection(
+                stringResource(section.titleRes()),
+                modifier = Modifier.countsLayout("DetailsCreditsSection"),
+            ) {
+                DetailsWorks(section.works, opens)
+            }
         }
 
         is BridgeCreditsSection.Production -> {
-            DetailsSection(stringResource(section.titleRes())) { DetailsCredits(section.credits, opens) }
+            DetailsSection(
+                stringResource(section.titleRes()),
+                modifier = Modifier.countsLayout("DetailsCreditsSection"),
+            ) {
+                DetailsCredits(section.credits, opens)
+            }
         }
 
         is BridgeCreditsSection.Other -> {
-            DetailsSection(stringResource(section.titleRes())) { DetailsCredits(section.credits, opens) }
+            DetailsSection(
+                stringResource(section.titleRes()),
+                modifier = Modifier.countsLayout("DetailsCreditsSection"),
+            ) {
+                DetailsCredits(section.credits, opens)
+            }
         }
     }
 }

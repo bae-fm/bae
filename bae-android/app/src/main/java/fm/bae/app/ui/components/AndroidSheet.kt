@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 internal data class AndroidSheetHeading(
     val title: String? = null,
@@ -33,6 +34,7 @@ internal data class AndroidSheetHeading(
 @Composable
 internal fun AndroidSheet(
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     heading: AndroidSheetHeading = AndroidSheetHeading(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -40,7 +42,7 @@ internal fun AndroidSheet(
         onDismissRequest = onDismiss,
         // The sheet, its drag handle included, is named by its title, as a dialog is, so TalkBack says it when the
         // sheet opens.
-        modifier = Modifier.dialogPane(heading.title),
+        modifier = modifier.dialogPane(heading.title).countsLayout("AndroidSheet"),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = BaeTheme.colors.scrim,
     ) {
@@ -60,11 +62,12 @@ internal fun AndroidSheetBody(
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(
         modifier =
-            Modifier.padding(
-                start = ThemeSpace.related,
-                end = ThemeSpace.related,
-                bottom = bottomInset + ThemeSpace.section,
-            ),
+            Modifier
+                .padding(
+                    start = ThemeSpace.related,
+                    end = ThemeSpace.related,
+                    bottom = bottomInset + ThemeSpace.section,
+                ).countsLayout("AndroidSheetBody"),
     ) {
         heading.title?.let {
             Text(

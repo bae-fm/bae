@@ -37,12 +37,12 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidProgress
-import fm.bae.app.ui.components.AndroidQRScanner
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.components.STEP_LINE_MAX_WIDTH
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeBootstrapResult
 import uniffi.bae_bridge.BridgeBootstrapStatus
 import uniffi.bae_bridge.BridgeCancellation
@@ -84,6 +84,7 @@ internal fun OnboardingScreen(
     oauthProvidersError: String?,
     onBootstrapped: (BridgeBootstrapResult) -> Unit,
     restoreOver: RestoreOver?,
+    modifier: Modifier = Modifier,
     libraryActions: WelcomeLibraryActions? = null,
 ) {
     val context = LocalContext.current
@@ -130,6 +131,7 @@ internal fun OnboardingScreen(
     OnboardingSteps(
         flow,
         libraries = libraries?.let { welcomeLibrariesView(it, flow) { library -> actions?.onOpen?.invoke(library) } },
+        modifier = modifier.countsLayout("OnboardingScreen"),
     )
 }
 
@@ -153,6 +155,7 @@ private fun RestoreStep(
     step: OnboardingStep.OwnCode,
     requestScan: () -> Unit,
     libraries: WelcomeLibrariesView?,
+    modifier: Modifier = Modifier,
 ) {
     if (step.needsS3Key) {
         CodeScreen(
@@ -162,6 +165,7 @@ private fun RestoreStep(
             onScan = requestScan,
             libraries = libraries,
             showsError = false,
+            modifier = modifier.countsLayout("RestoreStep"),
         )
         S3KeyDialog(
             text = RestoreText.of(step.entry),
@@ -176,6 +180,7 @@ private fun RestoreStep(
             error = flow.error,
             onRestore = { flow.add(step, it) },
             onBack = { flow.back(step) },
+            modifier = modifier.countsLayout("RestoreStep"),
         )
     }
 }
@@ -187,37 +192,25 @@ private fun RestoreStep(
 @Composable
 internal fun OnboardingSteps(
     flow: OnboardingFlow,
+    modifier: Modifier = Modifier,
     libraries: WelcomeLibrariesView? = null,
 ) {
     var scanning by remember { mutableStateOf(false) }
     val requestScan = rememberScanRequest(onDenied = { flow.error = DisplayError(it) }, onOpen = { scanning = true })
-
+    val root = modifier.countsLayout("OnboardingSteps")
     when (val step = flow.step) {
         is OnboardingStep.EnterCode -> {
-            if (scanning) {
-                AndroidQRScanner(
-                    onScanned = { code ->
-                        scanning = false
-                        flow.enter(step, code, CodeSource.SCANNED)
-                    },
-                    onDismiss = { scanning = false },
-                )
-            } else {
-                val text = codeScreenText(step.entry)
-                // The welcome screen leaves Back to the system.
-                text?.let { BackHandler(onBack = it.onBack) }
-                CodeScreen(flow = flow, step = step, text = text, onScan = requestScan, libraries = libraries)
-            }
+            EnterCodeStep(flow, step, scanning, { scanning = it }, requestScan, libraries, root)
         }
 
         is OnboardingStep.OwnCode -> {
             BackHandler { flow.back(step) }
-            RestoreStep(flow, step, requestScan, libraries)
+            RestoreStep(flow, step, requestScan, libraries, modifier = root)
         }
 
         is OnboardingStep.PairingEnded -> {
             BackHandler { flow.back(step) }
-            PairingEndedStep(onBack = { flow.back(step) })
+            PairingEndedStep(onBack = { flow.back(step) }, modifier = root)
         }
 
         is OnboardingStep.JoinName -> {
@@ -227,12 +220,13 @@ internal fun OnboardingSteps(
                 error = flow.error,
                 onJoin = { flow.join(step, it) },
                 onBack = { flow.back(step) },
+                modifier = root,
             )
         }
 
         is OnboardingStep.JoinEnded -> {
             BackHandler { flow.back(step) }
-            JoinEndedStep(step = step, onBack = { flow.back(step) })
+            JoinEndedStep(step = step, onBack = { flow.back(step) }, modifier = root)
         }
 
         is OnboardingStep.RestoreSaved -> {
@@ -242,11 +236,12 @@ internal fun OnboardingSteps(
                 error = flow.error,
                 onRestore = { flow.restore(step, it) },
                 onBack = { flow.back(step) },
+                modifier = root,
             )
         }
 
         is OnboardingStep.Running -> {
-            RunningStep(flow, step)
+            RunningStep(flow, step, modifier = root)
         }
     }
 }
@@ -259,6 +254,7 @@ internal fun OnboardingSteps(
 private fun RunningStep(
     flow: OnboardingFlow,
     step: OnboardingStep.Running,
+    modifier: Modifier = Modifier,
 ) {
     val cancellable = step.state?.cancellable == true
     BackHandler(enabled = cancellable) { flow.cancel() }
@@ -273,6 +269,7 @@ private fun RunningStep(
         step = step,
         onCancel = flow::cancel.takeIf { cancellable },
         onBack = { checkNotNull(backs).onBackPressed() },
+        modifier = modifier.countsLayout("RunningStep"),
     )
 }
 
@@ -285,16 +282,18 @@ private fun RunningStep(
 internal fun OnboardingStartColumn(
     title: String,
     message: String,
+    modifier: Modifier = Modifier,
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     // The scroll keeps the screen's height as the column's minimum, so a
     // column that fits is centered in it.
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(ThemeSpace.page),
+                .padding(ThemeSpace.page)
+                .countsLayout("OnboardingStartColumn"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -338,20 +337,31 @@ private fun runningTitle(from: OnboardingStep.Attempt): String? =
 internal fun OnboardingProgress(
     step: OnboardingStep.Running,
     onCancel: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val invite = (step.from as? OnboardingStep.Invite)?.invite
     if (invite != null) {
-        JoinProgress(step = step, invite = invite, onCancel = onCancel, onBack = onBack)
+        JoinProgress(
+            step = step,
+            invite = invite,
+            onCancel = onCancel,
+            onBack = onBack,
+            modifier = modifier.countsLayout("OnboardingProgress"),
+        )
         return
     }
     val status = step.state?.status
     if (step.from is OnboardingStep.Pair && status is BridgeBootstrapStatus.WaitingForApproval) {
-        PairingWaitingStep(confirmation = status.confirmation, onBack = onBack)
+        PairingWaitingStep(
+            confirmation = status.confirmation,
+            onBack = onBack,
+            modifier = modifier.countsLayout("OnboardingProgress"),
+        )
         return
     }
     val title = runningTitle(step.from)
-    OnboardingContainer {
+    OnboardingContainer(modifier = modifier.countsLayout("OnboardingProgress")) {
         RunningLines(step, title = title)
         onCancel?.let {
             Spacer(modifier = Modifier.height(ThemeSpace.section + ThemeSpace.edge))
@@ -403,13 +413,18 @@ internal fun RunningLines(
 
 @Composable
 internal fun CancelButton(onCancel: () -> Unit) {
-    AndroidButton(kind = ButtonKind.TONAL, onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+    AndroidButton(kind = ButtonKind.TONAL, onClick = onCancel, modifier = Modifier.countsLayout("CancelButton")) {
+        Text(stringResource(R.string.cancel))
+    }
 }
 
 @Composable
-private fun OnboardingContainer(content: @Composable ColumnScope.() -> Unit) {
+private fun OnboardingContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(ThemeSpace.page),
+        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("OnboardingContainer"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         content = content,

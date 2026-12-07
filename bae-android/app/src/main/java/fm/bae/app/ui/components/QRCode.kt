@@ -19,6 +19,7 @@ import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import fm.bae.app.BaeLogger
+import fm.bae.app.ui.work.countsLayout
 
 private const val TAG = "bae.QRCode"
 private val logger = BaeLogger(TAG)
@@ -65,7 +66,7 @@ fun QRCodeImage(
         painter = BitmapPainter(bitmap.asImageBitmap(), filterQuality = FilterQuality.None),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
-        modifier = modifier.requiredSize(qrSide(bitmap)),
+        modifier = modifier.requiredSize(qrSide(bitmap)).countsLayout("QRCodeImage"),
     )
 }
 

@@ -29,6 +29,7 @@ import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.delay
 import uniffi.bae_bridge.BridgeCatalogArtistMatch
 import uniffi.bae_bridge.BridgeCatalogSays
@@ -45,6 +46,7 @@ internal fun PersonLinkScreen(
     session: OpenLibrary,
     head: BridgePersonHead,
     catalog: BridgeLookupCatalog,
+    modifier: Modifier = Modifier,
     onClose: () -> Unit,
 ) {
     var name by remember(head.personId) { mutableStateOf(head.name) }
@@ -68,6 +70,7 @@ internal fun PersonLinkScreen(
             }
             onClose()
         },
+        modifier = modifier.countsLayout("PersonLinkScreen"),
     )
 }
 
@@ -93,9 +96,14 @@ internal fun PersonLinkPage(
     failure: LiveValue.Failed?,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onPick: (BridgeCatalogArtistMatch) -> Unit,
 ) {
-    AndroidScreen(title = stringResource(R.string.person_link_title, catalog.catalogName()), onBack = onBack) {
+    AndroidScreen(
+        title = stringResource(R.string.person_link_title, catalog.catalogName()),
+        onBack = onBack,
+        modifier = modifier.countsLayout("PersonLinkPage"),
+    ) {
         AndroidTextField(
             value = name,
             onValueChange = onNameChange,
@@ -155,7 +163,7 @@ private fun SearchLine(text: String) {
         text = text,
         style = ThemeText.body.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(ThemeSpace.edge),
+        modifier = Modifier.padding(ThemeSpace.edge).countsLayout("SearchLine"),
     )
 }
 

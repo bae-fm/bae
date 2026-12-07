@@ -10,6 +10,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidMatchCode
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidStep
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeBootstrapStatus
 import uniffi.bae_bridge.BridgeInviteInfo
 
@@ -24,13 +25,14 @@ internal fun JoinProgress(
     step: OnboardingStep.Running,
     invite: BridgeInviteInfo,
     onCancel: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val status = step.state?.status
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("JoinProgress"),
     ) {
         if (status is BridgeBootstrapStatus.WaitingForApproval) {
             AndroidStep(

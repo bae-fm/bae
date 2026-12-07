@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +23,8 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
+import fm.bae.app.ui.work.countsOnSizeChanged
 
 /**
  * How much of the screen's bottom the now-playing bars take, for the snackbar to float above. Each bar that is
@@ -56,7 +57,7 @@ fun Modifier.liftsSnackbar(): Modifier {
     val lift = LocalSnackbarLift.current ?: return this
     val key = remember { Any() }
     DisposableEffect(lift, key) { onDispose { lift.withdraw(key) } }
-    return onSizeChanged { lift.report(key, it.height) }
+    return countsOnSizeChanged("liftsSnackbar") { lift.report(key, it.height) }
 }
 
 /** Material's SnackbarData overload pads the snackbar 12dp on each side, and the board keeps it, outside its alert. */
@@ -75,7 +76,7 @@ fun AndroidSnackbarOverlay(
     state: SnackbarHostState,
     lift: SnackbarLift,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().countsLayout("AndroidSnackbarOverlay")) {
         AndroidSnackbarHost(state = state, lift = lift, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -90,7 +91,7 @@ fun AndroidSnackbarHost(
     val above = with(LocalDensity.current) { lift.height.toDp() }
     SnackbarHost(
         hostState = state,
-        modifier = modifier.padding(SNACKBAR_MARGIN).padding(bottom = above),
+        modifier = modifier.padding(SNACKBAR_MARGIN).padding(bottom = above).countsLayout("AndroidSnackbarHost"),
     ) { data -> AndroidSnackbar(data) }
 }
 
@@ -123,6 +124,7 @@ private fun AndroidSnackbar(data: SnackbarData) {
             } else {
                 null
             },
+        modifier = Modifier.countsLayout("AndroidSnackbar"),
     ) {
         Text(visuals.message)
     }

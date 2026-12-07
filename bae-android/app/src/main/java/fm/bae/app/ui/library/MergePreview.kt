@@ -25,6 +25,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeImageRef
 
 /** The side of the picture on a person's card in the merge preview. */
@@ -55,7 +56,10 @@ internal fun MergePreview(
     merged: MergeCardShown,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+    Column(
+        modifier = modifier.fillMaxWidth().countsLayout("MergePreview"),
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+    ) {
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
@@ -88,7 +92,8 @@ private fun MergeCard(
             modifier
                 .background(BaeTheme.surfaces.well, shape)
                 .then(if (accent) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-                .padding(horizontal = ThemeSpace.inline, vertical = ThemeSpace.related),
+                .padding(horizontal = ThemeSpace.inline, vertical = ThemeSpace.related)
+                .countsLayout("MergeCard"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
     ) {
         Row(
@@ -119,7 +124,10 @@ private fun MergeCard(
 /** A section's name, then its count in tertiary text. */
 @Composable
 private fun MergeLineText(line: MergeLine) {
-    Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+        modifier = Modifier.countsLayout("MergeLineText"),
+    ) {
         Text(text = line.name, style = ThemeText.detail.style, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val count = LocalContext.current.countText(line.count)
         Text(text = count, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)

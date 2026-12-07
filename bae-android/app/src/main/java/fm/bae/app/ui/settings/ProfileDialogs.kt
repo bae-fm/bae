@@ -26,6 +26,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.focusOnShow
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeHistorySharing
 
@@ -41,6 +42,7 @@ internal fun ListeningHistoryDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = listeningHistoryParts(current = current, onChoose = onChoose, onDismiss = onDismiss),
+        modifier = Modifier.countsLayout("ListeningHistoryDialog"),
     )
 }
 
@@ -106,6 +108,7 @@ internal fun RenameProfileDialog(
             }
         },
         onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("RenameProfileDialog"),
     )
 }
 
@@ -116,6 +119,7 @@ internal fun RenameProfileDialogContent(
     saving: Boolean,
     onDraftChange: (String) -> Unit,
     onSave: () -> Unit,
+    modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
@@ -129,6 +133,7 @@ internal fun RenameProfileDialogContent(
                 onSave = onSave,
                 onDismiss = onDismiss,
             ),
+        modifier = modifier.countsLayout("RenameProfileDialogContent"),
     )
 }
 

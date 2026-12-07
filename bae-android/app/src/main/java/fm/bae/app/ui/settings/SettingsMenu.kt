@@ -22,6 +22,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidCard
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.library.LibraryDestination
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeConfig
 import uniffi.bae_bridge.BridgeDeviceStorage
 
@@ -55,7 +56,7 @@ internal fun SettingsMenu(
     onOpen: (SettingsPage) -> Unit,
     onPush: (LibraryDestination) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(ThemeSpace.edge)) {
+    Column(modifier = Modifier.padding(ThemeSpace.edge).countsLayout("SettingsMenu")) {
         AndroidCard {
             AndroidRow(
                 title = stringResource(R.string.appearance_title),

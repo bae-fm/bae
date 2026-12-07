@@ -43,16 +43,15 @@ import fm.bae.app.ui.onboarding.OnboardingScreen
 import fm.bae.app.ui.onboarding.RestoreOver
 import fm.bae.app.ui.onboarding.WelcomeLibraryActions
 import fm.bae.app.ui.playback.CastCodeDialog
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import uniffi.bae_bridge.BridgeAudioOutputProblem
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
-import uniffi.bae_bridge.BridgePlaybackErrorReason
 import uniffi.bae_bridge.bridgeRecoveryLines
 
 /** App root: opens an existing library or onboards, then shows the library once open. */
@@ -101,7 +100,7 @@ fun ContentView(
         remember(oauthProvidersError) {
             listOfNotNull(oauthProvidersError?.let { signInSettingsProblem(context, it) })
         }
-    BaeAppChrome {
+    BaeAppChrome(modifier = Modifier.countsLayout("ContentView")) {
         CompositionLocalProvider(LocalSnackbarLift provides snackbarLift) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // An open library lists these in its Activity sheet.
@@ -128,9 +127,12 @@ fun ContentView(
 
 /** The background and safe-drawing inset every screen sits in, in the theme the root opened. */
 @Composable
-internal fun BaeAppChrome(content: @Composable () -> Unit) {
+internal fun BaeAppChrome(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("BaeAppChrome"),
         color = MaterialTheme.colorScheme.background,
     ) {
         Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -148,19 +150,22 @@ private fun AppScreenRouter(
     shortcutAction: ShortcutAction?,
     onShortcutHandled: () -> Unit,
     snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberScreenScope()
     val removalAsks = remember { Channel<BridgeLibrary>(Channel.CONFLATED) }
     val routing = Routing(context, scope, onScreen, removalAsks)
+    val root = modifier.countsLayout("AppScreenRouter")
     when (val current = screen) {
         is AppScreen.InProgress -> {
-            InProgressScreen(current)
+            InProgressScreen(current, modifier = root)
         }
 
         AppScreen.Onboarding -> {
             OnboardingScreen(
+                modifier = root,
                 oauthProvidersError = oauthProvidersError,
                 onBootstrapped = { result ->
                     scope.launch { AppSessionHolder.openBootstrapped(context, result, notice = null, onScreen) }
@@ -178,6 +183,7 @@ private fun AppScreenRouter(
         is AppScreen.LibraryOpen -> {
             SessionScreen(current.session) {
                 LibraryOpenScreen(
+                    modifier = root,
                     session = current.session,
                     libraries = AppSessionHolder.libraries,
                     launchProblems = launchProblems,
@@ -190,11 +196,12 @@ private fun AppScreenRouter(
         }
 
         is AppScreen.Recovery -> {
-            RecoveryScreen(current, oauthProvidersError, onScreen)
+            RecoveryScreen(current, oauthProvidersError, modifier = root, onScreen = onScreen)
         }
 
         is AppScreen.RemovalIncomplete -> {
             RemovalIncompleteScreen(
+                modifier = root,
                 error = current.error,
                 onRetry = { scope.launch { AppSessionHolder.retryRemoval(context, onScreen) } },
             )
@@ -202,6 +209,7 @@ private fun AppScreenRouter(
 
         is AppScreen.Failed -> {
             FailedScreen(
+                modifier = root,
                 failure = current.failure,
                 onRetry = { step -> routing.retry(step) },
             )
@@ -214,15 +222,17 @@ private fun AppScreenRouter(
 private fun RecoveryScreen(
     screen: AppScreen.Recovery,
     oauthProvidersError: String?,
+    modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberScreenScope()
     val libraryId = screen.libraryId
     val lines = remember { bridgeRecoveryLines() }
+    val root = modifier.countsLayout("RecoveryScreen")
     when (val current = screen) {
         is AppScreen.ResetOffered -> {
-            ResetOfferedRecovery(current, lines, onScreen)
+            ResetOfferedRecovery(current, lines, modifier = root, onScreen = onScreen)
         }
 
         is AppScreen.RestoreOffered -> {
@@ -236,7 +246,8 @@ private fun RecoveryScreen(
                     start = RestoreOver.Start.CODE,
                 ),
                 oauthProvidersError,
-                onScreen,
+                modifier = root,
+                onScreen = onScreen,
             )
         }
 
@@ -246,6 +257,7 @@ private fun RecoveryScreen(
                 lines = lines,
                 onFinish = { scope.launch { AppSessionHolder.finishReset(context, libraryId, onScreen) } },
                 onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
+                modifier = root,
             )
         }
 
@@ -261,7 +273,8 @@ private fun RecoveryScreen(
                     start = RestoreOver.Start.FINISH,
                 ),
                 oauthProvidersError,
-                onScreen,
+                modifier = root,
+                onScreen = onScreen,
             )
         }
 
@@ -271,6 +284,7 @@ private fun RecoveryScreen(
                 lines = lines,
                 onFinish = { scope.launch { AppSessionHolder.finishDeletion(context, libraryId, onScreen) } },
                 onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
+                modifier = root,
             )
         }
     }
@@ -285,6 +299,7 @@ private fun RecoveryScreen(
 private fun RestoreOverScreen(
     restoreOver: RestoreOver,
     oauthProvidersError: String?,
+    modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
@@ -295,6 +310,7 @@ private fun RestoreOverScreen(
             scope.launch { AppSessionHolder.openBootstrapped(context, result, notice = null, onScreen) }
         },
         restoreOver = restoreOver,
+        modifier = modifier.countsLayout("RestoreOverScreen"),
     )
 }
 
@@ -387,6 +403,7 @@ private fun LibraryOpenScreen(
     onShortcutHandled: () -> Unit,
     snackbarHostState: SnackbarHostState,
     actions: SessionActions,
+    modifier: Modifier = Modifier,
 ) {
     val appContext = LocalContext.current
     LaunchedEffect(session.playback, snackbarHostState) {
@@ -402,30 +419,7 @@ private fun LibraryOpenScreen(
             showMessage(snackbarHostState, message, retryLabel)
         }
     }
-    // A playback failure has no screen of its own: its snackbar shows wherever the person is while the session's
-    // playbackFailure holds a failure, and a later failure replaces it. When the person closes the snackbar or it
-    // times out, the app dismisses the failure. An AirPlay receiver that no longer accepts this device offers
-    // Pair again…, which casts to it again.
-    val playbackFailure by session.playbackFailure.collectAsState()
-    val pairAgainLabel = stringResource(R.string.cast_pair_again)
-    LaunchedEffect(session, playbackFailure, snackbarHostState) {
-        val failure = playbackFailure ?: return@LaunchedEffect
-        val error = session.errors.display(failure) ?: return@LaunchedEffect
-        val pairingLost =
-            (failure as? BridgePlaybackErrorReason.AudioOutput)?.problem as? BridgeAudioOutputProblem.AirPlayPairingLost
-        val result =
-            snackbarHostState.showSnackbar(
-                message = error.line,
-                actionLabel = pairingLost?.let { pairAgainLabel },
-                withDismissAction = true,
-                duration = SnackbarDuration.Long,
-            )
-        // Cast before dismissing: the dismissal ends this effect once core clears the failure.
-        if (result == SnackbarResult.ActionPerformed && pairingLost != null) {
-            session.castStart.cast(pairingLost.receiver)
-        }
-        session.dismissPlaybackFailure()
-    }
+    PlaybackFailureSnackbar(session, snackbarHostState)
     // An AirPlay receiver's request for its PIN or password, over whatever is on screen.
     val codeSheet by session.castStart.codeSheet.collectAsState()
     codeSheet?.let { sheet ->
@@ -444,6 +438,7 @@ private fun LibraryOpenScreen(
     }
     SessionPictures(session) {
         LibraryScreen(
+            modifier = modifier.countsLayout("LibraryOpenScreen"),
             session = session,
             libraries = libraries,
             launchProblems = launchProblems,

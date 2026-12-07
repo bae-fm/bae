@@ -41,6 +41,7 @@ import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.ImageSlot
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCreditName
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkedRecord
@@ -94,7 +95,7 @@ internal fun PictureTile(
 ) {
     val radius = if (round) size / 2 else ThemeRadius.artwork
     val ring = if (selected) Modifier.border(RING, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
-    Box(modifier = modifier.size(size)) {
+    Box(modifier = modifier.size(size).countsLayout("PictureTile")) {
         ImageSlot(
             content = content,
             cornerRadius = radius,
@@ -121,7 +122,12 @@ internal fun PictureTile(
 /** A label that opens a section of the editor, in tertiary text. */
 @Composable
 internal fun EditSection(title: String) {
-    Text(text = title, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+    Text(
+        text = title,
+        style = ThemeText.detail.style,
+        color = BaeTheme.colors.textTertiary,
+        modifier = Modifier.countsLayout("EditSection"),
+    )
 }
 
 /**
@@ -136,9 +142,13 @@ internal fun SourceField(
     source: String?,
     expanded: Boolean,
     onExpand: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     menu: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        modifier = modifier.countsLayout("SourceField"),
+    ) {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -165,7 +175,8 @@ internal fun SourceButton(
         modifier =
             Modifier
                 .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
-                .semantics { contentDescription = description },
+                .semantics { contentDescription = description }
+                .countsLayout("SourceButton"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -188,7 +199,10 @@ internal fun KeptPictures(
     onBrowse: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        modifier = Modifier.countsLayout("KeptPictures"),
+    ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
             pictures.forEach { PictureTile(it.image, KEPT_TILE, round = true, main = it.isMain, selected = it.isMain) }
         }
@@ -213,7 +227,10 @@ internal fun OtherNames(
     onAddingChange: (String) -> Unit,
     onAdd: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        modifier = Modifier.countsLayout("OtherNames"),
+    ) {
         names.forEach { name ->
             NameRow {
                 Box(modifier = Modifier.weight(1f)) {
@@ -251,7 +268,10 @@ internal fun LinkedRecords(
     onLink: (BridgeLookupCatalog) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        modifier = Modifier.countsLayout("LinkedRecords"),
+    ) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
             verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
@@ -311,5 +331,6 @@ private fun NameRow(content: @Composable RowScope.() -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
+        modifier = Modifier.countsLayout("NameRow"),
     )
 }

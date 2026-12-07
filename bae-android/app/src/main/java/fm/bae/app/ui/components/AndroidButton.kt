@@ -27,6 +27,7 @@ import fm.bae.app.ui.LocalPrimaryFill
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 
 /** How loud a button is: [FILLED] is the action a screen is for, [OUTLINED] sits beside it, [TONAL] stands alone. */
 enum class ButtonKind { FILLED, TONAL, OUTLINED, TEXT }
@@ -77,7 +78,7 @@ fun AndroidButton(
         ButtonKind.FILLED -> {
             Button(
                 onClick = onClick,
-                modifier = sized,
+                modifier = sized.countsLayout("AndroidButton"),
                 enabled = enabled,
                 colors = filledColors(tone),
                 elevation = null,
@@ -88,7 +89,7 @@ fun AndroidButton(
         ButtonKind.TONAL -> {
             FilledTonalButton(
                 onClick = onClick,
-                modifier = sized,
+                modifier = sized.countsLayout("AndroidButton"),
                 enabled = enabled,
                 colors = if (stage) stageTonalColors() else tonalColors(),
                 content = labelled,
@@ -97,11 +98,11 @@ fun AndroidButton(
 
         ButtonKind.OUTLINED -> {
             if (toneColor == null) {
-                PlainOutlinedButton(onClick, sized, enabled, padding, labelled)
+                PlainOutlinedButton(onClick, sized.countsLayout("AndroidButton"), enabled, padding, labelled)
             } else {
                 OutlinedButton(
                     onClick = onClick,
-                    modifier = sized,
+                    modifier = sized.countsLayout("AndroidButton"),
                     enabled = enabled,
                     colors = outlinedColors(toneColor),
                     border = BorderStroke(1.dp, toneColor),
@@ -114,7 +115,7 @@ fun AndroidButton(
         ButtonKind.TEXT -> {
             TextButton(
                 onClick = onClick,
-                modifier = sized,
+                modifier = sized.countsLayout("AndroidButton"),
                 enabled = enabled,
                 colors = if (stage) stageTextColors() else textColors(toneColor),
                 content = labelled,
@@ -212,7 +213,7 @@ private fun PlainOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.countsLayout("PlainOutlinedButton"),
         enabled = enabled,
         colors = outlinedColors(MaterialTheme.colorScheme.onSurface),
         border = BorderStroke(1.dp, outlineColor(enabled)),

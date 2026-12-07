@@ -44,6 +44,7 @@ import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.PulledSubscription
 import uniffi.bae_bridge.BridgePersonHead
 import uniffi.bae_bridge.BridgePersonSection
@@ -70,6 +71,7 @@ internal fun PersonScreen(
     onBack: () -> Unit,
     backLabel: String,
     opens: PersonOpens,
+    modifier: Modifier = Modifier,
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
     val query by session.libraryQueries.person.state
@@ -82,7 +84,12 @@ internal fun PersonScreen(
     val head = query.answer
     var task by remember(personId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
     if (head != null && task == ArtistTask.Editing) {
-        PersonEditScreen(session = session, head = head, onClose = { task = ArtistTask.None })
+        PersonEditScreen(
+            session = session,
+            head = head,
+            onClose = { task = ArtistTask.None },
+            modifier = modifier.countsLayout("PersonScreen"),
+        )
         return
     }
     if (head != null && task == ArtistTask.PickingMerge) {
@@ -91,10 +98,12 @@ internal fun PersonScreen(
             person = head,
             onPick = { task = ArtistTask.ConfirmingMerge(it) },
             onBack = { task = ArtistTask.None },
+            modifier = modifier.countsLayout("PersonScreen"),
         )
         return
     }
     AndroidDetailScreen(
+        modifier = modifier.countsLayout("PersonScreen"),
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
@@ -167,7 +176,9 @@ private fun PersonPageOf(
     val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
     val failure = listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed }
     if (failure != null) {
-        ReadFailure(error = failure.error, onRetry = { listOf(sections, text).forEach { it.watch() } })
+        ReadFailure(error = failure.error, onRetry = {
+            listOf(sections, text).forEach { it.watch() }
+        }, modifier = Modifier.countsLayout("PersonPageOf"))
         return
     }
     val shown = rememberSectionsShown(session, id, sections.value?.sections.orEmpty())
@@ -182,6 +193,7 @@ private fun PersonPageOf(
             onSeeAll(PersonSeeAll(PersonSectionRequest(head.personId, section.kind), title))
         },
         onOpenLink = { link -> if (link.opensAtOnce) uriHandler.openUri(link.url) else asking = link },
+        modifier = Modifier.countsLayout("PersonPageOf"),
     )
     asking?.let { link ->
         val close = { asking = null }
@@ -278,7 +290,7 @@ internal fun PersonBarTitle(
     strength: State<Float>,
 ) {
     Row(
-        modifier = Modifier.graphicsLayer { alpha = strength.value },
+        modifier = Modifier.graphicsLayer { alpha = strength.value }.countsLayout("PersonBarTitle"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
     ) {

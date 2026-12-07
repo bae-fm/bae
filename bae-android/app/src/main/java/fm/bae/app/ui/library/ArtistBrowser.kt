@@ -16,6 +16,7 @@ import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.ArtistPageStore
 import fm.bae.app.ui.components.AndroidLibraryRow
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 
@@ -39,12 +40,14 @@ internal fun ArtistListContent(
     session: OpenLibrary,
     page: ArtistPageStore,
     listState: LazyListState,
+    modifier: Modifier = Modifier,
     onSelectArtist: (String) -> Unit,
 ) {
     LibraryPageContent(
         session = session,
         page = page,
         emptyMessage = stringResource(R.string.library_empty_artists),
+        modifier = modifier.countsLayout("ArtistListContent"),
     ) {
         LaunchedEffect(page, listState) {
             snapshotFlow {

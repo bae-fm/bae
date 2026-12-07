@@ -20,6 +20,7 @@ import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.IconTone
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A queue section's label with its Clear, whose content description is [clearDescription] because a
@@ -31,11 +32,16 @@ internal fun AndroidQueueSection(
     title: String,
     clearDescription: String,
     onClear: () -> Unit,
+    modifier: Modifier = Modifier,
     shuffled: Boolean? = null,
     onShuffle: () -> Unit = {},
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = ThemeSpace.edge, end = ThemeSpace.related),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = ThemeSpace.edge, end = ThemeSpace.related)
+                .countsLayout("AndroidQueueSection"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AndroidEyebrow(text = title, modifier = Modifier.weight(1f), spaceAbove = 0.dp)

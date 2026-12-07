@@ -42,6 +42,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeException
@@ -66,6 +67,7 @@ internal fun DeviceResetDialog(
         message = LocalContext.current.coreString(prepared.warningKey),
         action = DialogAction(stringResource(R.string.reset_device_confirm), onConfirm, destructive = true),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        modifier = Modifier.countsLayout("DeviceResetDialog"),
     )
 }
 
@@ -89,6 +91,7 @@ internal fun ResetOfferedScreen(
     prepare: () -> PreparedReset,
     errors: ErrorDisplays,
     onReset: (BridgeDeviceReset) -> Unit,
+    modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -117,6 +120,7 @@ internal fun ResetOfferedScreen(
                 error = reason,
                 look = NoticeLook.CENTERED,
                 action = shown.error.retryAction { prepared { onReset(it.reset) } },
+                modifier = modifier.countsLayout("ResetOfferedScreen"),
             )
         }
 
@@ -128,6 +132,7 @@ internal fun ResetOfferedScreen(
                 error = reason,
                 look = NoticeLook.CENTERED,
                 action = offer,
+                modifier = modifier.countsLayout("ResetOfferedScreen"),
             )
         }
 
@@ -138,6 +143,7 @@ internal fun ResetOfferedScreen(
                 error = null,
                 look = NoticeLook.CENTERED,
                 action = offer,
+                modifier = modifier.countsLayout("ResetOfferedScreen"),
             )
         }
     }
@@ -158,6 +164,7 @@ internal fun ResetOfferedScreen(
 internal fun ResetOfferedRecovery(
     screen: AppScreen.ResetOffered,
     lines: BridgeRecoveryLines,
+    modifier: Modifier = Modifier,
     onScreen: (AppScreen) -> Unit,
 ) {
     val context = LocalContext.current
@@ -171,6 +178,7 @@ internal fun ResetOfferedRecovery(
         errors = remember(context) { LocaleErrorDisplays(context) },
         onReset = { scope.launch { AppSessionHolder.resetOffered(context, libraryId, it, onScreen) } },
         onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
+        modifier = modifier.countsLayout("ResetOfferedRecovery"),
     )
 }
 
@@ -185,6 +193,7 @@ internal fun ResetUnfinishedScreen(
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -198,6 +207,7 @@ internal fun ResetUnfinishedScreen(
             tone = StatusTone.WARNING,
             look = NoticeLook.CENTERED,
             action = finish,
+            modifier = modifier.countsLayout("ResetUnfinishedScreen"),
         )
     } else {
         AndroidNotice(
@@ -206,6 +216,7 @@ internal fun ResetUnfinishedScreen(
             error = error.error,
             look = NoticeLook.CENTERED,
             action = finish,
+            modifier = modifier.countsLayout("ResetUnfinishedScreen"),
         )
     }
 }
@@ -220,11 +231,15 @@ internal fun DeletionUnfinishedScreen(
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
     val context = LocalContext.current
     BackHandler(onBack = onLeave)
-    LifecycleMessage(context.coreString(lines.deletionUnfinished)) {
+    LifecycleMessage(
+        context.coreString(lines.deletionUnfinished),
+        modifier = modifier.countsLayout("DeletionUnfinishedScreen"),
+    ) {
         error?.let { ScreenFailureNotice(it) }
         AndroidButton(onClick = onFinish) { Text(stringResource(R.string.finish_removal)) }
         AndroidButton(kind = ButtonKind.TEXT, onClick = onLeave) { Text(stringResource(R.string.cancel)) }
@@ -239,10 +254,14 @@ internal fun DeletionUnfinishedScreen(
 @Composable
 internal fun RemovalIncompleteScreen(
     error: DisplayError?,
+    modifier: Modifier = Modifier,
     onRetry: () -> Unit,
 ) {
     val context = LocalContext.current
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.fillMaxSize().countsLayout("RemovalIncompleteScreen"),
+        contentAlignment = Alignment.Center,
+    ) {
         AndroidNotice(
             title = context.coreString("ui.load_error.removal.title"),
             advice = null,
@@ -256,10 +275,11 @@ internal fun RemovalIncompleteScreen(
 @Composable
 private fun LifecycleMessage(
     message: String,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(ThemeSpace.page),
+        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("LifecycleMessage"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group, Alignment.CenterVertically),
     ) {

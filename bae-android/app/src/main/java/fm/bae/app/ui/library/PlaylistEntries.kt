@@ -19,6 +19,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.components.listedTrackRow
+import fm.bae.app.ui.work.countsLayout
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -196,16 +197,18 @@ private fun ReorderableCollectionItemScope.PlaylistEntry(
         dragging = lifted,
         reorderable = yours,
         modifier =
-            if (yours) {
-                Modifier
-                    .screenReaderMoves(latestReorder, entry, moveUp, moveDown)
-                    .longPressDraggableHandle(
-                        onDragStarted = { latestReorder.start(entry.positionId) },
-                        onDragStopped = { latestReorder.finish() },
-                    )
-            } else {
-                Modifier
-            },
+            (
+                if (yours) {
+                    Modifier
+                        .screenReaderMoves(latestReorder, entry, moveUp, moveDown)
+                        .longPressDraggableHandle(
+                            onDragStarted = { latestReorder.start(entry.positionId) },
+                            onDragStopped = { latestReorder.finish() },
+                        )
+                } else {
+                    Modifier
+                }
+            ).countsLayout("PlaylistEntry"),
     )
 }
 

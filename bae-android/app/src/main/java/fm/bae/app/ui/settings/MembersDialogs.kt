@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.LocalBugReports
@@ -27,6 +28,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NARROW_DIALOG_WIDTH
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeActiveDevice
 import uniffi.bae_bridge.BridgeDeviceCutOff
 import uniffi.bae_bridge.BridgeInvite
@@ -267,6 +269,7 @@ private fun RemovalConfirmDialog(
             },
         action = DialogAction(stringResource(R.string.members_remove), onConfirm, destructive = true),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        modifier = Modifier.countsLayout("RemovalConfirmDialog"),
     )
 }
 
@@ -306,6 +309,7 @@ private fun SignOutDialog(
             } else {
                 null
             },
+        modifier = Modifier.countsLayout("SignOutDialog"),
     )
 }
 
@@ -329,6 +333,7 @@ private fun JoinRequestDialog(
         onApprove = { model.perform("approve a join request") { session.appHandle.approveJoinRequest(request) } },
         onDecline = { model.perform("decline a join request") { session.appHandle.declineJoinRequest(request) } },
         onClose = onClose,
+        modifier = Modifier.countsLayout("JoinRequestDialog"),
     )
 }
 
@@ -339,6 +344,7 @@ internal fun JoinRequestDialogContent(
     confirmation: String,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
+    modifier: Modifier = Modifier,
     onClose: () -> Unit,
 ) {
     AndroidDialog(
@@ -350,6 +356,7 @@ internal fun JoinRequestDialogContent(
                 onApprove = onApprove,
                 onDecline = onDecline,
             ),
+        modifier = modifier.countsLayout("JoinRequestDialogContent"),
     )
 }
 

@@ -18,6 +18,7 @@ import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuDivider
 import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidMenuHeading
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSortField
 import uniffi.bae_bridge.BridgeComposerSortCriterion
@@ -88,7 +89,7 @@ internal fun LibraryMoreMenu(
     onLibraries: () -> Unit,
 ) {
     val close = { state.openMenu = null }
-    Box {
+    Box(modifier = Modifier.countsLayout("LibraryMoreMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             stringResource(R.string.more_options),
@@ -227,7 +228,7 @@ internal fun GroupByArtistItem(
     AndroidMenuEntry(
         text = { Text(stringResource(R.string.group_by_artist)) },
         onClick = { onChange(!grouped) },
-        modifier = Modifier.semantics { stateDescription = state },
+        modifier = Modifier.semantics { stateDescription = state }.countsLayout("GroupByArtistItem"),
         trailingIcon = {
             Icon(
                 imageVector = SymbolIcons.Check,

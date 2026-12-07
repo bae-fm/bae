@@ -19,6 +19,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A wait with no length and no steps of its own, such as a list still filling:
@@ -32,7 +33,7 @@ internal fun AndroidSpinner(
     size: Dp = ThemeIcon.large,
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.countsLayout("AndroidSpinner"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -58,7 +59,7 @@ internal fun AndroidSpinner(
     description: String = stringResource(R.string.progress_loading),
 ) {
     CircularProgressIndicator(
-        modifier = modifier.size(size).semantics { contentDescription = description },
+        modifier = modifier.size(size).semantics { contentDescription = description }.countsLayout("AndroidSpinner"),
         color = color,
         strokeWidth = size * STROKE_SHARE,
         trackColor = color.copy(alpha = TRACK_ALPHA),

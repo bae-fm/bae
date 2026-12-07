@@ -1,12 +1,14 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
 
 /**
@@ -19,7 +21,11 @@ internal fun DiscardInstallationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AndroidDialog(onDismissRequest = onDismiss, parts = discardInstallationParts(onConfirm, onDismiss))
+    AndroidDialog(
+        onDismissRequest = onDismiss,
+        parts = discardInstallationParts(onConfirm, onDismiss),
+        modifier = Modifier.countsLayout("DiscardInstallationDialog"),
+    )
 }
 
 /** What the confirmation to discard an unreadable unfinished join says and offers. */

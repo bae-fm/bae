@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * Groups related [AndroidRow]s on a screen, as Android 16's Settings draws them: each child is its own
@@ -36,7 +37,11 @@ internal fun AndroidCard(
     var tiles by remember { mutableStateOf(emptyList<Tile>()) }
     Layout(
         content = content,
-        modifier = modifier.fillMaxWidth().drawBehind { tiles.forEach { drawTile(it, color) } },
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .drawBehind { tiles.forEach { drawTile(it, color) } }
+                .countsLayout("AndroidCard"),
     ) { measurables, constraints ->
         val gap = ThemeSpace.line.roundToPx()
         val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }

@@ -23,6 +23,7 @@ import fm.bae.app.ui.settings.AndroidCloudHome
 import fm.bae.app.ui.settings.statusTone
 import fm.bae.app.ui.settings.syncLastSyncedText
 import fm.bae.app.ui.settings.syncStatusText
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge.BridgeStandingState
 import uniffi.bae_bridge.BridgeStorageLocation
@@ -37,7 +38,11 @@ internal fun LibraryDetailsSheet(
     details: LibraryDetails,
     onDismiss: () -> Unit,
 ) {
-    AndroidSheet(heading = AndroidSheetHeading(details.library.title()), onDismiss = onDismiss) {
+    AndroidSheet(
+        heading = AndroidSheetHeading(details.library.title()),
+        onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("LibraryDetailsSheet"),
+    ) {
         val storage = (details.library.state as? BridgeLibraryState.Openable)?.storage
         if (storage == null) {
             val bugs = LocalBugReports.current

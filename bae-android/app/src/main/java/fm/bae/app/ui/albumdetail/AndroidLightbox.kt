@@ -71,6 +71,7 @@ import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -113,7 +114,7 @@ internal fun AndroidLightbox(
             ),
     ) {
         FullDisplayDialogWindow()
-        GalleryViewer(releaseId, cover, gallery, onDismiss, typeKey)
+        GalleryViewer(releaseId, cover, gallery, onDismiss, typeKey, Modifier.countsLayout("AndroidLightbox"))
     }
 }
 
@@ -128,6 +129,7 @@ internal fun GalleryViewer(
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
     typeKey: (BridgeCoverImageType) -> String,
+    modifier: Modifier = Modifier,
 ) {
     val scope = rememberScreenScope()
     var offsetY by remember { mutableFloatStateOf(0f) }
@@ -137,10 +139,12 @@ internal fun GalleryViewer(
         // The backdrop fades as the viewer is dragged down toward dismissal. The drag is read where the backdrop
         // draws, so each move of the finger redraws it and composes nothing.
         modifier =
-            Modifier.fillMaxSize().drawBehind {
-                val dragProgress = (offsetY / (dismissThresholdPx * DRAG_FADE_DISTANCE_MULTIPLIER)).coerceIn(0f, 1f)
-                drawRect(backdrop.copy(alpha = backdrop.alpha * (1f - dragProgress * DRAG_BACKDROP_FADE)))
-            },
+            modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val dragProgress = (offsetY / (dismissThresholdPx * DRAG_FADE_DISTANCE_MULTIPLIER)).coerceIn(0f, 1f)
+                    drawRect(backdrop.copy(alpha = backdrop.alpha * (1f - dragProgress * DRAG_BACKDROP_FADE)))
+                }.countsLayout("GalleryViewer"),
         color = Color.Transparent,
     ) {
         // The outer box handles tapping off the picture and swiping down, and only the inner box moves, so the
@@ -322,7 +326,8 @@ private fun BoxScope.GalleryCloseButton(onDismiss: () -> Unit) {
                 .semantics { traversalIndex = -1f }
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                ).padding(ThemeSpace.inline),
+                ).padding(ThemeSpace.inline)
+                .countsLayout("GalleryCloseButton"),
         tone = IconTone.ON_FILL,
     )
 }
@@ -345,7 +350,8 @@ private fun BoxScope.GalleryFoot(
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                ).padding(bottom = ThemeSpace.section),
+                ).padding(bottom = ThemeSpace.section)
+                .countsLayout("GalleryFoot"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AndroidGalleryCaption(label = caption)
@@ -372,7 +378,7 @@ private fun GalleryImage(
 ) {
     val store = LocalImageStore.current
     val imageTurn = rememberImageTurn(content, turn)
-    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().countsLayout("GalleryImage"), contentAlignment = Alignment.Center) {
         val fitSize = DecodeSize.FitTo(maxOf(constraints.maxWidth, constraints.maxHeight))
         var fitted by remember(content, fitSize) { mutableStateOf(store.cachedImage(content, fitSize)) }
         var attempt by remember(content) { mutableIntStateOf(0) }
@@ -451,6 +457,7 @@ private fun GalleryImageLoading() {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        modifier = Modifier.countsLayout("GalleryImageLoading"),
     ) {
         AndroidSpinner(color = BaeTheme.colors.onFill)
         Text(

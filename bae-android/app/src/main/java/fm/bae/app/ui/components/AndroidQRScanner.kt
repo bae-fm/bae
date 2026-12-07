@@ -40,6 +40,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 import java.util.concurrent.ExecutorService
 
 private const val TAG = "AndroidQRScanner"
@@ -55,6 +56,7 @@ private const val SUMMARY_INTERVAL_NANOS = 1_000 * NANOS_PER_MILLI
 fun AndroidQRScanner(
     onScanned: (String) -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
     instructions: String? = stringResource(R.string.qr_scanner_instructions),
     camera: @Composable (onRead: (String) -> Unit) -> Unit = { QRCameraPreview(it) },
 ) {
@@ -63,7 +65,7 @@ fun AndroidQRScanner(
     val currentOnScanned by rememberUpdatedState(onScanned)
     var scanned by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().countsLayout("AndroidQRScanner")) {
         camera {
             if (!scanned) {
                 scanned = true
@@ -103,7 +105,7 @@ private fun QRCameraPreview(onRead: (String) -> Unit) {
                 decoder = decoder,
             ) { currentOnRead(it) }
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().countsLayout("QRCameraPreview"),
     )
 
     DisposableEffect(Unit) {
@@ -244,7 +246,7 @@ private fun AndroidQRScannerOverlay(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.padding(ThemeSpace.page),
+        modifier = modifier.padding(ThemeSpace.page).countsLayout("AndroidQRScannerOverlay"),
     ) {
         if (instructions != null) {
             Text(

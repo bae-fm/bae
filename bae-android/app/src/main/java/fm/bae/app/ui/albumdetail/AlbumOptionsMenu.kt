@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -17,6 +18,7 @@ import fm.bae.app.ui.components.AndroidMenuDivider
 import fm.bae.app.ui.components.AndroidMenuHeading
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
+import fm.bae.app.ui.work.countsLayout
 
 /** The menu's Pin or Unpin item for the release in view. */
 internal class PinMenuItem(
@@ -63,9 +65,12 @@ internal class AlbumMenuActions(
  * and primary release actions when they apply.
  */
 @Composable
-internal fun AlbumOptionsMenu(actions: AlbumMenuActions) {
+internal fun AlbumOptionsMenu(
+    actions: AlbumMenuActions,
+    modifier: Modifier = Modifier,
+) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = modifier.countsLayout("AlbumOptionsMenu")) {
         AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.album_options), onClick = { expanded = true })
         AndroidMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             AlbumMenuItems(actions, close = { expanded = false })
@@ -133,5 +138,6 @@ internal fun DeleteAlbumDialog(
         message = stringResource(R.string.delete_album_confirm_body),
         action = DialogAction(stringResource(R.string.delete_album_confirm), onConfirm, destructive = true),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        modifier = Modifier.countsLayout("DeleteAlbumDialog"),
     )
 }

@@ -30,6 +30,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.components.storageUsageSegments
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCacheLimit
 import uniffi.bae_bridge.BridgeCacheLimitChoice
 import uniffi.bae_bridge.BridgeDeviceStorage
@@ -45,6 +46,7 @@ internal fun AndroidSettingsStorage(
     onKeepUpTo: () -> Unit,
     onOpenReleases: () -> Unit,
     onAskBeforeUnpinning: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
     onDeleteBeforeReset: () -> Unit,
 ) {
     val format = rememberByteFormat()
@@ -52,7 +54,7 @@ internal fun AndroidSettingsStorage(
     AndroidScreen(
         title = stringResource(R.string.settings_storage),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsStorage"),
     ) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ThemeSpace.edge),

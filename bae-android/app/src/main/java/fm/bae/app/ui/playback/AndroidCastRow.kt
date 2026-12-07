@@ -35,6 +35,7 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeListedCastReceiver
 import uniffi.bae_bridge.BridgeRendererKind
@@ -94,7 +95,8 @@ internal fun AndroidCastRow(
                         is CastReceiverRole.Casting -> Modifier
                         is CastReceiverRole.Found -> Modifier.clickable(onClick = role.onCast)
                     },
-                ).padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
+                ).padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group)
+                .countsLayout("AndroidCastRow"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) {
@@ -140,7 +142,7 @@ private fun CastReceiverLabel(
     modifier: Modifier,
 ) {
     // One traversal group: TalkBack reads the name and its line together before the row's trailing control.
-    Column(modifier = modifier.semantics { isTraversalGroup = true }) {
+    Column(modifier = modifier.semantics { isTraversalGroup = true }.countsLayout("CastReceiverLabel")) {
         Text(
             text = receiver.name,
             style = ThemeText.rowTitle.style,
@@ -194,14 +196,21 @@ private fun CastReceiverEnd(
     when (place) {
         CastReceiverPlace.PICKER -> {
             if (role is CastReceiverRole.Casting) {
-                AndroidButton(kind = ButtonKind.TEXT, onClick = role.onDisconnect) {
+                AndroidButton(
+                    kind = ButtonKind.TEXT,
+                    onClick = role.onDisconnect,
+                    modifier = Modifier.countsLayout("CastReceiverEnd"),
+                ) {
                     Text(stringResource(R.string.cast_disconnect))
                 }
             }
         }
 
         CastReceiverPlace.PAGE -> {
-            AndroidMoreMenu(label = stringResource(R.string.receiver_options, receiver.name)) { close ->
+            AndroidMoreMenu(
+                label = stringResource(R.string.receiver_options, receiver.name),
+                modifier = Modifier.countsLayout("CastReceiverEnd"),
+            ) { close ->
                 CastReceiverMenuItems(role = role, onDetails = onDetails, close = close)
             }
         }
@@ -290,7 +299,7 @@ private fun CastStart.Connecting?.waitOn(receiver: BridgeCastReceiver): CastWait
 private fun WaitingRow(text: String) {
     AndroidSpinner(
         text = text,
-        modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge),
+        modifier = Modifier.fillMaxWidth().padding(ThemeSpace.edge).countsLayout("WaitingRow"),
     )
 }
 

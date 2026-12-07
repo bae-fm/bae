@@ -49,6 +49,7 @@ import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.Heart
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.Stars
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeImageRef
@@ -83,6 +84,7 @@ internal fun AndroidAlbumHeader(
     onShowWhere: () -> Unit,
     onSelectRelease: (String) -> Unit,
     shownRating: () -> BridgeAlbumRating,
+    modifier: Modifier = Modifier,
     actions: @Composable () -> Unit = {},
 ) {
     val album = detail.album
@@ -101,6 +103,7 @@ internal fun AndroidAlbumHeader(
             )
         },
         byline = { Byline(detail, shownRating, onSelectRelease) },
+        modifier = modifier.countsLayout("AndroidAlbumHeader"),
     ) {
         if (detail.shownRelease.playability is BridgeReleasePlayability.OnOtherDevice) {
             NotOnThisDevice(onShowWhere)
@@ -119,9 +122,13 @@ internal fun AndroidPageHead(
     title: String,
     picture: @Composable () -> Unit,
     byline: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     actions: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = modifier.fillMaxWidth().countsLayout("AndroidPageHead"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         picture()
         Text(
             text = title,
@@ -148,6 +155,7 @@ private fun Byline(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.countsLayout("Byline"),
     ) {
         ArtistYearAndRating(context.creditLineText(album.artistLine), album.year?.let(context::yearText), shownRating)
         if (detail.showsReleaseChoices) ReleaseMenu(detail, onSelectRelease)
@@ -163,7 +171,7 @@ private fun ReleaseMenu(
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     val label = stringResource(R.string.release_picker_label)
-    Box {
+    Box(modifier = Modifier.countsLayout("ReleaseMenu")) {
         AndroidButton(
             onClick = { open = true },
             kind = ButtonKind.OUTLINED,
@@ -221,7 +229,7 @@ private fun ArtistYearAndRating(
         }
     // The board centres the mark on the text's middle, so its foot passes the line's bottom by a little under a
     // point; the mark hangs that far below the line's top and the line grows to hold it.
-    Row(verticalAlignment = Alignment.Top) {
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.countsLayout("ArtistYearAndRating")) {
         Text(
             text = line,
             style = ThemeText.body.style,
@@ -236,7 +244,7 @@ private fun ArtistYearAndRating(
 @Composable
 private fun NotOnThisDevice(onShowWhere: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().countsLayout("NotOnThisDevice"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

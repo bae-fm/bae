@@ -27,6 +27,7 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.library.LibraryDestination
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import uniffi.bae_bridge.BridgeScreen
@@ -38,6 +39,7 @@ internal fun SettingsScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     onPush: (LibraryDestination) -> Unit,
+    modifier: Modifier = Modifier,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val config by session.configStore.config.collectAsState()
@@ -60,11 +62,12 @@ internal fun SettingsScreen(
                 onBack = onBack,
                 onOpen = { page = it },
                 onPush = onPush,
+                modifier = modifier.countsLayout("SettingsScreen"),
             )
         }
 
         SettingsPage.Appearance -> {
-            AndroidSettingsAppearance(onBack = { page = null })
+            AndroidSettingsAppearance(onBack = { page = null }, modifier = modifier.countsLayout("SettingsScreen"))
         }
 
         SettingsPage.Playback -> {
@@ -73,11 +76,16 @@ internal fun SettingsScreen(
                 config = config,
                 ioDispatcher = ioDispatcher,
                 onBack = { page = null },
+                modifier = modifier.countsLayout("SettingsScreen"),
             )
         }
 
         SettingsPage.About -> {
-            AndroidSettingsAbout(version = installedVersion(), onBack = { page = null })
+            AndroidSettingsAbout(
+                version = installedVersion(),
+                onBack = { page = null },
+                modifier = modifier.countsLayout("SettingsScreen"),
+            )
         }
     }
 }
@@ -88,9 +96,14 @@ internal fun AndroidSettingsList(
     summaries: SettingsSummaries,
     onBack: () -> Unit,
     onOpen: (SettingsPage) -> Unit,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
-    AndroidScreen(title = stringResource(R.string.settings), onBack = onBack, modifier = Modifier.fillMaxSize()) {
+    AndroidScreen(
+        title = stringResource(R.string.settings),
+        onBack = onBack,
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsList"),
+    ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SettingsMenu(summaries = summaries, onOpen = onOpen, onPush = onPush)
         }
@@ -101,9 +114,14 @@ internal fun AndroidSettingsList(
 @Composable
 internal fun AndroidSettingsAbout(
     version: String,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    AndroidScreen(title = stringResource(R.string.settings_about), onBack = onBack, modifier = Modifier.fillMaxSize()) {
+    AndroidScreen(
+        title = stringResource(R.string.settings_about),
+        onBack = onBack,
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsAbout"),
+    ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SettingsAboutSection(version)
         }
@@ -112,11 +130,14 @@ internal fun AndroidSettingsAbout(
 
 /** The Appearance page: theme, tone and accent. */
 @Composable
-internal fun AndroidSettingsAppearance(onBack: () -> Unit) {
+internal fun AndroidSettingsAppearance(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+) {
     AndroidScreen(
         title = stringResource(R.string.appearance_title),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsAppearance"),
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             AppearanceSection()
@@ -126,7 +147,13 @@ internal fun AndroidSettingsAppearance(onBack: () -> Unit) {
 
 @Composable
 internal fun SettingsAboutSection(version: String) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge)) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ThemeSpace.edge)
+                .countsLayout("SettingsAboutSection"),
+    ) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(top = ThemeSpace.page, bottom = ThemeSpace.section),
             contentAlignment = Alignment.Center,

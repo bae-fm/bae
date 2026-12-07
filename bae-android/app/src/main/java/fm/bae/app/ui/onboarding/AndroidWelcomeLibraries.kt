@@ -34,6 +34,7 @@ import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.RemoveLibraryDialog
 import fm.bae.app.ui.settings.libraryDetail
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 
@@ -83,6 +84,7 @@ internal fun AndroidWelcomeLibraries(
                 onDiscardInstallation = onDiscardInstallation,
             ),
         unreadableInstallation = unreadableInstallation,
+        modifier = Modifier.countsLayout("AndroidWelcomeLibraries"),
     )
     LibraryRemovalDialogs(removals)
 }
@@ -119,14 +121,16 @@ internal fun WelcomeLibrariesContent(
     list: WelcomeLibrariesList,
     running: RunningRemoval?,
     callbacks: WelcomeLibrariesCallbacks,
+    modifier: Modifier = Modifier,
     unreadableInstallation: String? = null,
 ) {
     val column =
-        Modifier
+        modifier
             .widthIn(max = librariesWidth)
             .fillMaxWidth()
             // The heading's own top padding counts on a gap above it.
             .padding(top = ThemeSpace.related)
+            .countsLayout("WelcomeLibrariesContent")
     when (list) {
         WelcomeLibrariesList.Loading -> {}
 
@@ -185,7 +189,7 @@ private fun WelcomeLibraryRow(
     callbacks: WelcomeLibrariesCallbacks,
 ) {
     if (running != null) {
-        RunningLibraryRow(library, running)
+        RunningLibraryRow(library, running, modifier = Modifier.countsLayout("WelcomeLibraryRow"))
         return
     }
     val problem =
@@ -201,6 +205,7 @@ private fun WelcomeLibraryRow(
             } else {
                 null
             },
+        modifier = Modifier.countsLayout("WelcomeLibraryRow"),
     ) {
         LibraryRowEnd(library, busy, onDetails = callbacks.onDetails, onRemove = callbacks.onRemove)
     }
@@ -219,11 +224,16 @@ internal fun LibraryRowEnd(
     onRemove: (BridgeLibrary) -> Unit,
 ) {
     if (library.state is BridgeLibraryState.NameUnreadable) {
-        AndroidButton(kind = ButtonKind.TEXT, enabled = !busy, onClick = { onRemove(library) }) {
+        AndroidButton(
+            kind = ButtonKind.TEXT,
+            enabled = !busy,
+            onClick = { onRemove(library) },
+            modifier = Modifier.countsLayout("LibraryRowEnd"),
+        ) {
             Text(stringResource(R.string.library_remove_menu))
         }
     } else {
-        LibraryMenu(library, busy, onDetails, onRemove)
+        LibraryMenu(library, busy, onDetails, Modifier.countsLayout("LibraryRowEnd"), onRemove)
     }
 }
 
@@ -242,6 +252,7 @@ private fun UnreadableInstallationRow(
         title = stringResource(R.string.onboarding_unreadable_join_title),
         subtitle = libraryId,
         enabled = !busy,
+        modifier = Modifier.countsLayout("UnreadableInstallationRow"),
     ) {
         AndroidButton(kind = ButtonKind.TEXT, enabled = !busy, onClick = { onDiscard(libraryId) }) {
             Text(stringResource(R.string.onboarding_unreadable_join_discard))
@@ -255,9 +266,10 @@ private fun LibraryMenu(
     library: BridgeLibrary,
     busy: Boolean,
     onDetails: (BridgeLibrary) -> Unit,
+    modifier: Modifier = Modifier,
     onRemove: (BridgeLibrary) -> Unit,
 ) {
-    AndroidMoreMenu(enabled = !busy) { close ->
+    AndroidMoreMenu(enabled = !busy, modifier = modifier.countsLayout("LibraryMenu")) { close ->
         if (library.state is BridgeLibraryState.Openable) {
             AndroidMenuEntry(
                 text = { Text(stringResource(R.string.details_menu)) },
@@ -288,6 +300,7 @@ private fun LibraryMenu(
 internal fun RunningLibraryRow(
     library: BridgeLibrary,
     running: RunningRemoval,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     AndroidRow(
@@ -319,6 +332,7 @@ internal fun RunningLibraryRow(
                 }
             }
         },
+        modifier = modifier.countsLayout("RunningLibraryRow"),
     ) {
         Box(modifier = Modifier.size(SPINNER_SLOT), contentAlignment = Alignment.Center) {
             AndroidSpinner()

@@ -22,6 +22,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CancellationException
 import uniffi.bae_bridge.BridgeException
 
@@ -81,7 +82,7 @@ internal fun QueueCommandFailure(failures: QueueFailures) {
     val failure = failures.command ?: return
     AndroidNotice(
         error = failure,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge).countsLayout("QueueCommandFailure"),
         look = NoticeLook.QUIET,
         onDismiss = failures::dismiss,
     )
@@ -102,7 +103,10 @@ internal fun UpcomingFailureNotice(session: OpenLibrary) {
         title = context.coreString("ui.queue.upcoming_failed"),
         advice = null,
         error = shown,
-        modifier = Modifier.padding(horizontal = ThemeSpace.group, vertical = ThemeSpace.related),
+        modifier =
+            Modifier
+                .padding(horizontal = ThemeSpace.group, vertical = ThemeSpace.related)
+                .countsLayout("UpcomingFailureNotice"),
         look = NoticeLook.CENTERED,
         action = shown.retryAction(onClick = { playback.upcoming.retry() }),
     )

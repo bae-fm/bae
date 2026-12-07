@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidScreen
+import fm.bae.app.ui.work.countsLayout
 
 /** The playlists screen: every playlist this device holds, each opening its page, and New playlist. */
 @Composable
@@ -15,13 +16,14 @@ internal fun PlaylistsScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     backLabel: String,
+    modifier: Modifier = Modifier,
     onSelectPlaylist: (String) -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.library_mode_playlists),
         onBack = onBack,
         backLabel = backLabel,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("PlaylistsScreen"),
     ) {
         PlaylistListContent(
             session = session,

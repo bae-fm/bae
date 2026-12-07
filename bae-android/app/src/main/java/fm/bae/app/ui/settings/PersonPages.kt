@@ -24,6 +24,7 @@ import fm.bae.app.ui.components.AndroidNote
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeActiveDevice
 import uniffi.bae_bridge.BridgeAdminChanges
 import uniffi.bae_bridge.BridgeMember
@@ -39,9 +40,15 @@ internal fun AndroidSettingsPerson(
     adminChanges: BridgeAdminChanges?,
     callbacks: MemberCallbacks,
     error: DisplayError?,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    PeopleFrame(title = name, error = error, onBack = onBack) {
+    PeopleFrame(
+        title = name,
+        error = error,
+        onBack = onBack,
+        modifier = modifier.countsLayout("AndroidSettingsPerson"),
+    ) {
         PersonPage(
             member = member,
             selfIsAdmin = selfIsAdmin,
@@ -58,9 +65,15 @@ internal fun AndroidSettingsDevices(
     member: BridgeMember,
     callbacks: MemberCallbacks,
     error: DisplayError?,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
-    PeopleFrame(title = stringResource(R.string.people_your_devices), error = error, onBack = onBack) {
+    PeopleFrame(
+        title = stringResource(R.string.people_your_devices),
+        error = error,
+        onBack = onBack,
+        modifier = modifier.countsLayout("AndroidSettingsDevices"),
+    ) {
         DevicesPage(member = member, callbacks = callbacks)
     }
 }
@@ -78,7 +91,7 @@ internal fun PersonPage(
     callbacks: MemberCallbacks,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().countsLayout("PersonPage"),
         contentPadding = PaddingValues(ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
@@ -127,6 +140,7 @@ private fun RoleToggle(
     AndroidButton(
         kind = ButtonKind.TEXT,
         onClick = { callbacks.onSetRole(member, nextRole) },
+        modifier = Modifier.countsLayout("RoleToggle"),
     ) { Text(stringResource(label)) }
 }
 
@@ -137,7 +151,7 @@ internal fun DevicesPage(
     callbacks: MemberCallbacks,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().countsLayout("DevicesPage"),
         contentPadding = PaddingValues(ThemeSpace.edge),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
@@ -150,7 +164,7 @@ internal fun DevicesPage(
 private fun FormerDevicesIfAny(member: BridgeMember) {
     if (member.formerDeviceCount > 0u) {
         // The design sets the removed devices a gap of their own below the devices card.
-        Box(modifier = Modifier.padding(top = ThemeSpace.related)) {
+        Box(modifier = Modifier.padding(top = ThemeSpace.related).countsLayout("FormerDevicesIfAny")) {
             FormerDevices(devices = member.formerDevices, count = member.formerDeviceCount)
         }
     }
@@ -162,7 +176,7 @@ private fun DevicesCard(
     callbacks: MemberCallbacks,
     addLast: Boolean,
 ) {
-    AndroidCard {
+    AndroidCard(modifier = Modifier.countsLayout("DevicesCard")) {
         member.activeDevices.forEach { device ->
             AndroidRow(
                 title = device.name,
@@ -186,7 +200,7 @@ private fun RemoveDeviceButton(
     device: BridgeActiveDevice,
     callbacks: MemberCallbacks,
 ) {
-    AndroidMoreMenu { close ->
+    AndroidMoreMenu(modifier = Modifier.countsLayout("RemoveDeviceButton")) { close ->
         AndroidMenuEntry(
             text = { Text(stringResource(R.string.members_remove_menu)) },
             onClick = {

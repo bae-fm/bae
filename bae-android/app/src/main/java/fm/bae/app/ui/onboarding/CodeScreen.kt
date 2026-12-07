@@ -44,6 +44,7 @@ import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.Logo
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.codeAsEntered
 import uniffi.bae_bridge.codeInGroups
 
@@ -108,6 +109,7 @@ internal fun CodeScreen(
     text: CodeScreenText?,
     onScan: () -> Unit,
     libraries: WelcomeLibrariesView?,
+    modifier: Modifier = Modifier,
     showsError: Boolean = true,
 ) {
     var showCodeDialog by remember { mutableStateOf(false) }
@@ -140,6 +142,7 @@ internal fun CodeScreen(
                 },
                 onDismissCodeDialog = { showCodeDialog = false },
             ),
+        modifier = modifier.countsLayout("CodeScreen"),
     )
 }
 
@@ -157,9 +160,14 @@ private fun CodeScreenContent(
     showCodeDialog: Boolean,
     codeInput: String,
     callbacks: CodeScreenCallbacks,
+    modifier: Modifier = Modifier,
 ) {
     if (text != null) {
-        OnboardingStartColumn(title = text.title, message = text.message) {
+        OnboardingStartColumn(
+            title = text.title,
+            message = text.message,
+            modifier = modifier.countsLayout("CodeScreenContent"),
+        ) {
             CodeButtons(callbacks)
             Spacer(modifier = Modifier.height(ThemeSpace.related))
             AndroidButton(kind = ButtonKind.TEXT, onClick = text.onBack, modifier = Modifier.width(actionWidth)) {
@@ -176,6 +184,7 @@ private fun CodeScreenContent(
             callbacks = callbacks,
             error = error,
             savedCodes = savedCodes,
+            modifier = modifier.countsLayout("CodeScreenContent"),
         ) { onAdd ->
             libraries?.content?.invoke(onAdd)
         }
@@ -229,12 +238,13 @@ private fun WelcomeColumn(
     callbacks: CodeScreenCallbacks,
     error: DisplayError?,
     savedCodes: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     libraries: @Composable (onAdd: () -> Unit) -> Unit,
 ) {
     if (listed) {
-        ListedWelcome(callbacks, error, savedCodes, libraries)
+        ListedWelcome(callbacks, error, savedCodes, modifier.countsLayout("WelcomeColumn"), libraries)
     } else {
-        EmptyWelcome(callbacks, error, savedCodes) { libraries {} }
+        EmptyWelcome(callbacks, error, savedCodes, modifier = modifier.countsLayout("WelcomeColumn")) { libraries {} }
     }
 }
 
@@ -247,10 +257,11 @@ private fun ListedWelcome(
     callbacks: CodeScreenCallbacks,
     error: DisplayError?,
     savedCodes: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     libraries: @Composable (onAdd: () -> Unit) -> Unit,
 ) {
     var adding by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().countsLayout("ListedWelcome")) {
         Column(
             modifier =
                 Modifier
@@ -298,9 +309,10 @@ private fun EmptyWelcome(
     callbacks: CodeScreenCallbacks,
     error: DisplayError?,
     savedCodes: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     libraries: @Composable () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().countsLayout("EmptyWelcome")) {
         Column(
             modifier =
                 Modifier
@@ -350,7 +362,7 @@ private fun Tagline(modifier: Modifier = Modifier) {
         style = ThemeText.androidBodyLarge.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = modifier,
+        modifier = modifier.countsLayout("Tagline"),
     )
 }
 
@@ -369,6 +381,7 @@ private val LIST_TAGLINE_PADDING =
  */
 @Composable
 internal fun AndroidWelcomeHome(
+    modifier: Modifier = Modifier,
     libraries: WelcomeLibrariesView? = null,
     savedCodes: @Composable () -> Unit = {},
 ) {
@@ -387,5 +400,6 @@ internal fun AndroidWelcomeHome(
                 onEnterCode = {},
                 onDismissCodeDialog = {},
             ),
+        modifier = modifier.countsLayout("AndroidWelcomeHome"),
     )
 }

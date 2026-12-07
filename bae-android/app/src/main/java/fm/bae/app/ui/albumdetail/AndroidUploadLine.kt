@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.OpenLibrary
@@ -15,6 +16,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeReleaseStorageBand
 import uniffi.bae_bridge.BridgeUploadProgress
 import uniffi.bae_bridge.bridgeUploadActivityKey
@@ -26,7 +28,7 @@ internal fun ReleaseTransferLines(
     releaseId: String,
     storage: BridgeReleaseStorageBand,
 ) {
-    Column {
+    Column(modifier = Modifier.countsLayout("ReleaseTransferLines")) {
         storage.upload?.let { AndroidUploadLineContainer(it.progress, it.missing) }
         AndroidDownloadControlContainer(session = session, releaseId = releaseId, status = storage.downloadStatus)
     }
@@ -42,7 +44,11 @@ internal fun AndroidUploadLineContainer(
     progress: BridgeUploadProgress,
     missing: String?,
 ) {
-    AndroidUploadLine(LocalContext.current.coreString(bridgeUploadActivityKey(progress.activity)), missing)
+    AndroidUploadLine(
+        LocalContext.current.coreString(bridgeUploadActivityKey(progress.activity)),
+        missing,
+        modifier = Modifier.countsLayout("AndroidUploadLineContainer"),
+    )
 }
 
 /** The upload line from its [phase] words, so a shot draws it without a call into the bridge. */
@@ -50,8 +56,12 @@ internal fun AndroidUploadLineContainer(
 internal fun AndroidUploadLine(
     phase: String,
     missing: String?,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+        modifier = modifier.countsLayout("AndroidUploadLine"),
+    ) {
         Text(
             text = phase,
             style = ThemeText.detail.style,

@@ -46,6 +46,7 @@ import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge.BridgePlaylistEntries
 import uniffi.bae_bridge.BridgePlaylistHead
@@ -58,6 +59,7 @@ internal fun PlaylistScreen(
     playlistId: String,
     onBack: () -> Unit,
     backLabel: String,
+    modifier: Modifier = Modifier,
 ) {
     val headQuery by session.libraryQueries.playlistHead.state
         .collectAsState()
@@ -87,6 +89,7 @@ internal fun PlaylistScreen(
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
         actions = { if (head != null) PlaylistBarMenu(session, head.summary, deletion) { editing = true } },
+        modifier = modifier.countsLayout("PlaylistScreen"),
     ) {
         PageDeletionShown(deletion) { playlist, onConfirm, onDismiss ->
             DeletePlaylistDialog(name = playlist.name, onConfirm = onConfirm, onDismiss = onDismiss)
@@ -132,7 +135,9 @@ private fun PlaylistBarMenu(
     onEdit: () -> Unit,
 ) {
     val owner = if (summary.yours) PlaylistOwnerActions(onEdit, onDelete = { deletion.ask(summary) }) else null
-    PlaylistOptionsMenu(onShuffle = { session.playPlaylist(summary.id, null, shuffle = true) }, owner = owner)
+    PlaylistOptionsMenu(onShuffle = {
+        session.playPlaylist(summary.id, null, shuffle = true)
+    }, owner = owner, modifier = Modifier.countsLayout("PlaylistBarMenu"))
 }
 
 /**
@@ -179,6 +184,7 @@ internal fun PlaylistPage(
                 },
             ),
         currentTrackId = { nowPlaying.value?.trackId },
+        modifier = Modifier.countsLayout("PlaylistPage"),
     )
 }
 
@@ -191,6 +197,7 @@ internal fun PlaylistContent(
     head: BridgePlaylistHead,
     entries: BridgePlaylistEntries,
     actions: PlaylistEntryActions,
+    modifier: Modifier = Modifier,
     currentTrackId: () -> String?,
 ) {
     val summary = head.summary
@@ -202,7 +209,7 @@ internal fun PlaylistContent(
             // A step of the drag moves the rows on screen only; letting go writes the one move.
             (to.key as? String)?.let { onto -> latestReorder.step(onto, down = to.index > from.index) }
         }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = listState, modifier = modifier.fillMaxSize().countsLayout("PlaylistContent")) {
         item {
             AndroidPlaylistHeader(summary = summary, onPlay = { actions.onPlay(null) })
         }
@@ -220,7 +227,7 @@ internal fun AndroidPlaylistHeader(
     onPlay: () -> Unit,
 ) {
     val context = LocalContext.current
-    Box(modifier = Modifier.padding(ThemeSpace.edge)) {
+    Box(modifier = Modifier.padding(ThemeSpace.edge).countsLayout("AndroidPlaylistHeader")) {
         AndroidPageHead(
             title = summary.name,
             picture = {

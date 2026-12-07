@@ -40,6 +40,7 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.library.ReportVisibleRows
 import fm.bae.app.ui.library.rememberScreenRows
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeListCountExtra
 import uniffi.bae_bridge.BridgePhoneReleaseFilter
 import uniffi.bae_bridge.BridgePhoneReleasePlace
@@ -57,6 +58,7 @@ private val releaseFilters =
 @Composable
 internal fun StorageReleasesScreen(
     session: OpenLibrary,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
@@ -67,7 +69,9 @@ internal fun StorageReleasesScreen(
         onDispose(page::deactivate)
     }
     LaunchedEffect(page, selected) { page.activate(releaseFilters[selected]) }
-    AndroidStorageReleases(selected = selected, onSelect = { selected = it }, onBack = onBack) {
+    AndroidStorageReleases(selected = selected, onSelect = {
+        selected = it
+    }, onBack = onBack, modifier = modifier.countsLayout("StorageReleasesScreen")) {
         ReleasesBody(page)
     }
 }
@@ -82,7 +86,7 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
                 error = shown.error.error,
                 look = NoticeLook.CENTERED,
                 action = shown.error.error.retryAction(onClick = shown.error.onRetry),
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier.align(Alignment.Center).countsLayout("ReleasesBody"),
             )
         }
 
@@ -99,6 +103,7 @@ private fun BoxScope.ReleasesBody(page: PhoneReleasePageStore) {
                 totalSize = totalSize,
                 row = { index -> page.rowAt(index) },
                 listState = listState,
+                modifier = Modifier.countsLayout("ReleasesBody"),
             )
         }
     }
@@ -110,12 +115,13 @@ internal fun AndroidStorageReleases(
     selected: Int,
     onSelect: (Int) -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     body: @Composable BoxScope.() -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.storage_releases),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidStorageReleases"),
     ) {
         AndroidSegmentedControl(
             options =
@@ -139,11 +145,12 @@ internal fun AndroidReleaseList(
     totalSize: ULong,
     row: (Int) -> BridgePhoneReleaseRow?,
     listState: LazyListState,
+    modifier: Modifier = Modifier,
 ) {
     val format = rememberByteFormat()
     val context = LocalContext.current
     val releases = pluralStringResource(R.plurals.releases_count, count, count)
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = listState, modifier = modifier.fillMaxSize().countsLayout("AndroidReleaseList")) {
         item(key = "summary") {
             Text(
                 text = context.factsLine(listOf(releases, format(totalSize))),

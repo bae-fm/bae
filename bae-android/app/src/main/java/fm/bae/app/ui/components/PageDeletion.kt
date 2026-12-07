@@ -14,6 +14,7 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.OpenLibrary
 import fm.bae.app.performBridgeAction
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -91,7 +92,10 @@ internal fun <Target : Any> PageDeletionShown(
     deletion.error?.let {
         AndroidNotice(
             error = it,
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+            modifier =
+                Modifier
+                    .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                    .countsLayout("PageDeletionShown"),
         )
     }
     deletion.confirming?.let { dialog(it, deletion::confirm, deletion::dismiss) }

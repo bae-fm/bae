@@ -18,6 +18,7 @@ import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.sync.AndroidActivityButton
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeArtistSortCriterion
 import uniffi.bae_bridge.BridgeArtistSortField
 import uniffi.bae_bridge.BridgeComposerSortCriterion
@@ -77,6 +78,7 @@ internal fun AndroidLibraryScreenContainer(
     onAddDevice: () -> Unit,
     onInvite: () -> Unit,
     onDownloads: () -> Unit,
+    modifier: Modifier = Modifier,
     onSyncStatus: () -> Unit,
 ) {
     AndroidLibraryScreen(
@@ -112,6 +114,7 @@ internal fun AndroidLibraryScreenContainer(
             )
         },
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
+        modifier = modifier.countsLayout("AndroidLibraryScreenContainer"),
     ) { modifier ->
         LibraryBrowserContent(
             modifier = modifier,
@@ -138,10 +141,11 @@ internal fun AndroidLibraryScreen(
     person: @Composable () -> Unit,
     syncActivity: @Composable () -> Unit,
     nowPlayingBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
     BackHandler(enabled = state.searchOpen) { state.closeSearch() }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().countsLayout("AndroidLibraryScreen")) {
         if (state.searchOpen) {
             AndroidSearchBar(
                 query = state.searchQuery,
@@ -183,7 +187,7 @@ private fun LibraryBrowserContent(
     onSelectArtist: (String) -> Unit,
     onSelectWork: (String) -> Unit,
 ) {
-    Box(modifier = modifier) {
+    Box(modifier = modifier.countsLayout("LibraryBrowserContent")) {
         if (state.searchQuery.isNotBlank()) {
             SearchResultsScreen(
                 session = session,
@@ -250,6 +254,7 @@ private fun AlbumBrowserContent(
         gridState = gridState,
         onSelectAlbum = onSelectAlbum,
         onSelectArtist = onSelectArtist,
+        modifier = Modifier.countsLayout("AlbumBrowserContent"),
     )
 }
 
@@ -270,6 +275,7 @@ private fun ComposerBrowserContent(
         page = page,
         listState = listState,
         onSelectComposer = onSelectComposer,
+        modifier = Modifier.countsLayout("ComposerBrowserContent"),
     )
 }
 
@@ -290,5 +296,6 @@ private fun ArtistBrowserContent(
         page = page,
         listState = listState,
         onSelectArtist = onSelectArtist,
+        modifier = Modifier.countsLayout("ArtistBrowserContent"),
     )
 }

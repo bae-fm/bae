@@ -17,6 +17,7 @@ import fm.bae.app.displayError
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeException
 import uniffi.bae_bridge.BridgeReleaseDetails
 import uniffi.bae_bridge.BridgeReleaseStorageBand
@@ -122,11 +123,12 @@ private fun releaseDetails(
 internal fun ReadFailure(
     error: BridgeException,
     retry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LocalContext.current.displayError(error)?.let { shown ->
         AndroidNotice(
             error = shown,
-            modifier = Modifier.padding(ThemeSpace.edge),
+            modifier = modifier.padding(ThemeSpace.edge).countsLayout("ReadFailure"),
             action = shown.retryAction(onClick = retry),
         )
     }

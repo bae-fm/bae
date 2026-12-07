@@ -5,11 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDisclosure
 import fm.bae.app.ui.components.AndroidRow
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeFormerDevice
 import uniffi.bae_bridge.BridgeFormerDeviceState
 
@@ -28,6 +30,7 @@ internal fun FormerDevices(
         label = pluralStringResource(R.plurals.members_former_devices, count.toInt(), count.toInt()),
         open = expanded,
         onToggle = { expanded = !expanded },
+        modifier = Modifier.countsLayout("FormerDevices"),
     ) {
         devices.forEach { device ->
             AndroidRow(title = device.name, subtitle = stringResource(device.state.labelRes()))

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeOpacity
+import fm.bae.app.ui.work.countsLayout
 
 /** The colour of an [AndroidIconButton]'s glyph. */
 internal enum class IconTone {
@@ -89,7 +90,7 @@ internal fun AndroidIconButton(
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         IconButton(
             onClick = onClick,
-            modifier = modifier.size(box ?: ICON_BUTTON_BOX),
+            modifier = modifier.size(box ?: ICON_BUTTON_BOX).countsLayout("AndroidIconButton"),
             enabled = enabled,
             content = content,
         )

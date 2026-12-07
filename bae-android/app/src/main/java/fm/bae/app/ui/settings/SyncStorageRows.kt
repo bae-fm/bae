@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
@@ -23,6 +24,7 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.StatusTone
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeFolderLabel
 import uniffi.bae_bridge.BridgeMemberAccess
 import uniffi.bae_bridge.BridgeStorageLocation
@@ -45,7 +47,10 @@ internal fun StorageSection(
     onReplaceKey: () -> Unit,
     onDismissKeyLine: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        modifier = Modifier.countsLayout("StorageSection"),
+    ) {
         AndroidSection(text = stringResource(R.string.sync_cloud_home))
         AndroidCard {
             AndroidCloudHome(location)
@@ -76,6 +81,7 @@ private fun S3KeyLineNotice(
                 error = null,
                 tone = StatusTone.INFO,
                 onDismiss = onDismiss,
+                modifier = Modifier.countsLayout("S3KeyLineNotice"),
             )
         }
 
@@ -85,6 +91,7 @@ private fun S3KeyLineNotice(
                 advice = line.error.line,
                 error = line.error,
                 onDismiss = onDismiss,
+                modifier = Modifier.countsLayout("S3KeyLineNotice"),
             )
         }
     }
@@ -122,7 +129,11 @@ internal fun AndroidCloudHome(location: BridgeStorageLocation) {
 
 @Composable
 private fun FolderRow(folder: BridgeFolderLabel) {
-    AndroidRow(title = stringResource(R.string.settings_folder), subtitle = folder.name)
+    AndroidRow(
+        title = stringResource(R.string.settings_folder),
+        subtitle = folder.name,
+        modifier = Modifier.countsLayout("FolderRow"),
+    )
 }
 
 private fun storageFolder(location: BridgeStorageLocation): BridgeFolderLabel? =

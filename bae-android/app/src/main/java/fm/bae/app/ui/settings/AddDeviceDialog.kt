@@ -34,6 +34,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
 import kotlinx.coroutines.CancellationException
@@ -197,6 +198,7 @@ internal fun AddDeviceDialog(
         onApprove = { request?.let { decide { appHandle.approveAddDevice(it) } } },
         onDecline = { request?.let { decide { appHandle.declineAddDevice(it) } } },
         onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("AddDeviceDialog"),
     )
 }
 
@@ -213,6 +215,7 @@ internal fun AddDeviceDialogContent(
     error: DisplayError?,
     onApprove: () -> Unit,
     onDecline: () -> Unit,
+    modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
@@ -226,6 +229,7 @@ internal fun AddDeviceDialogContent(
                 onDecline = onDecline,
                 onDismiss = onDismiss,
             ),
+        modifier = modifier.countsLayout("AddDeviceDialogContent"),
     )
 }
 
@@ -282,7 +286,7 @@ private fun AddDeviceBody(
     error: DisplayError?,
 ) {
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()),
+        modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("AddDeviceBody"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
     ) {
         when {
@@ -338,5 +342,6 @@ private fun AddDeviceOutcome(text: String) {
         text = text,
         style = ThemeText.androidBodyLarge.style.copy(lineHeight = ThemeText.body.style.lineHeight),
         color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.countsLayout("AddDeviceOutcome"),
     )
 }

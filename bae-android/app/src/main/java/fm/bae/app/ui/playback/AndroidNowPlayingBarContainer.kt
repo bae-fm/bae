@@ -23,6 +23,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.color
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.BridgeRepeatMode
@@ -36,7 +37,10 @@ import uniffi.bae_bridge.bridgeNextRepeatMode
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun AndroidNowPlayingBarContainer(session: OpenLibrary) {
+fun AndroidNowPlayingBarContainer(
+    session: OpenLibrary,
+    modifier: Modifier = Modifier,
+) {
     val player = session.playback
     val nowPlaying by player.nowPlaying.collectAsState()
     val valuesFailure by player.readFailures.values.collectAsState()
@@ -69,6 +73,7 @@ fun AndroidNowPlayingBarContainer(session: OpenLibrary) {
     track?.let { AndroidSidePause(session = session, track = it) }
 
     AndroidNowPlayingBar(
+        modifier = modifier.countsLayout("AndroidNowPlayingBarContainer"),
         track = track,
         failure = failure,
         onExpand = { expanded = true },
@@ -102,6 +107,7 @@ private fun CastEndedLine(session: OpenLibrary) {
         color = StatusTone.WARNING.color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.countsLayout("CastEndedLine"),
     )
 }
 

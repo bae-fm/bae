@@ -29,6 +29,7 @@ import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.PreviewTheme
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeAlbumAppearance
 import uniffi.bae_bridge.BridgeLibraryBrowseSection
@@ -39,12 +40,14 @@ internal fun AndroidAlbumGridContainer(
     page: AlbumPageStore,
     gridState: LazyGridState,
     onSelectAlbum: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onSelectArtist: (String) -> Unit,
 ) {
     LibraryPageContent(
         session = session,
         page = page,
         emptyMessage = stringResource(R.string.library_empty_albums),
+        modifier = modifier.countsLayout("AndroidAlbumGridContainer"),
     ) {
         AndroidAlbumGrid(
             count = page.totalCount,
@@ -90,7 +93,7 @@ internal fun AndroidAlbumGrid(
         contentPadding = PaddingValues(ThemeSpace.group),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().countsLayout("AndroidAlbumGrid"),
     ) {
         when (layout) {
             AlbumGridLayout.Flat -> {
@@ -191,6 +194,7 @@ private fun AlbumGridCardPreview() {
                 cover = row.album.cover,
                 unplayable = row.primaryReleaseUnplayable,
                 onClick = {},
+                modifier = Modifier.countsLayout("AlbumGridCardPreview"),
             )
         }
     }

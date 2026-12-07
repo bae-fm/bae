@@ -37,6 +37,8 @@ check system-text-colours BaeKit/Sources/**/*.swift,bae-macos/bae/bae/**/*.swift
 whole system-text-colours-all scripts/check-system-text-colours.py,scripts/source_tokens.py python3 scripts/check-system-text-colours.py
 check no-ide-previews *.swift,*.kt python3 scripts/check-no-previews.py {files}
 whole no-ide-previews-all scripts/check-no-previews.py,scripts/source_tokens.py python3 scripts/check-no-previews.py
+check composables-count-work bae-android/app/src/main/**/*.kt python3 scripts/check-composables-count-work.py {files}
+whole composables-count-work-all scripts/check-composables-count-work.py,scripts/source_tokens.py python3 scripts/check-composables-count-work.py
 check xcode-trees * python3 scripts/check-xcode-trees.py {files}
 whole xcode-trees-all scripts/check-xcode-trees.py,scripts/xcode-trees.sh python3 scripts/check-xcode-trees.py
 
@@ -78,6 +80,7 @@ test screen-pulls-test scripts/check-screen-pulls.py,scripts/source_tokens.py,sc
 test whole-file-marks-test scripts/check-whole-file-marks.py,scripts/source_tokens.py,scripts/tests/check-whole-file-marks-test.py python3 scripts/tests/check-whole-file-marks-test.py
 test system-text-colours-test scripts/check-system-text-colours.py,scripts/source_tokens.py,scripts/tests/check-system-text-colours-test.py python3 scripts/tests/check-system-text-colours-test.py
 test no-ide-previews-test scripts/check-no-previews.py,scripts/source_tokens.py,scripts/tests/check-no-previews-test.py python3 scripts/tests/check-no-previews-test.py
+test composables-count-work-test scripts/check-composables-count-work.py,scripts/source_tokens.py,scripts/tests/check-composables-count-work-test.py python3 scripts/tests/check-composables-count-work-test.py
 test screen-fields-test scripts/check-screen-fields.py,scripts/swift_index.py,scripts/source_tokens.py,scripts/tests/check-screen-fields-test.py python3 scripts/tests/check-screen-fields-test.py
 test loc-words-test scripts/loc-words.py,scripts/tests/loc-words-test.py python3 scripts/tests/loc-words-test.py
 test bundled-libraries-test scripts/check-bundled-libraries.py,scripts/tests/check-bundled-libraries-test.py python3 scripts/tests/check-bundled-libraries-test.py

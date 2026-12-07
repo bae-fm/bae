@@ -29,6 +29,7 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.storageLocationLabel
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDropboxAccess
 import uniffi.bae_bridge.BridgeDropboxLocation
 import uniffi.bae_bridge.BridgeOAuthAccess
@@ -64,6 +65,7 @@ internal fun SavedCodesSection(
         deletingLibraryId = codes.deletingLibraryId,
         deleteError = codes.deleteError,
         callbacks = SavedCodesCallbacks(onOpen = onOpen, onDelete = codes::askToDelete),
+        modifier = Modifier.countsLayout("SavedCodesSection"),
     )
     codes.pendingDelete?.let { pending ->
         DeleteSavedCodeDialog(
@@ -85,13 +87,15 @@ internal fun SavedCodesContent(
     deletingLibraryId: String?,
     deleteError: DisplayError?,
     callbacks: SavedCodesCallbacks,
+    modifier: Modifier = Modifier,
 ) {
     // The heading's own top padding counts on a gap above it.
     val column =
-        Modifier
+        modifier
             .widthIn(max = savedCodesWidth)
             .fillMaxWidth()
             .padding(top = ThemeSpace.related)
+            .countsLayout("SavedCodesContent")
     when (list) {
         SavedCodesList.Loading -> {}
 
@@ -158,6 +162,7 @@ private fun SavedCodeRow(
         }
     }
     AndroidRow(
+        modifier = Modifier.countsLayout("SavedCodeRow"),
         title = title,
         subtitle = subtitle,
         onClick = onClick,
@@ -185,7 +190,11 @@ private fun DeleteSavedCodeDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AndroidDialog(onDismissRequest = onDismiss, parts = deleteSavedCodeParts(entry, onConfirm, onDismiss))
+    AndroidDialog(
+        onDismissRequest = onDismiss,
+        parts = deleteSavedCodeParts(entry, onConfirm, onDismiss),
+        modifier = Modifier.countsLayout("DeleteSavedCodeDialog"),
+    )
 }
 
 /** The confirmation's words and its buttons, Cancel and the destructive Delete, apart from the window they show in. */
@@ -263,5 +272,6 @@ internal fun WelcomeSavedCodesScene() {
                 callbacks = SavedCodesCallbacks(onOpen = {}, onDelete = {}),
             )
         },
+        modifier = Modifier.countsLayout("WelcomeSavedCodesScene"),
     )
 }

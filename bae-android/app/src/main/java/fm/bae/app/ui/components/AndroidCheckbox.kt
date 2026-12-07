@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /** A checkbox row with its [label]; the whole row toggles. */
 @Composable
@@ -33,7 +34,7 @@ fun AndroidCheckbox(
                     value = checked,
                     role = Role.Checkbox,
                     onValueChange = onCheckedChange,
-                ),
+                ).countsLayout("AndroidCheckbox"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.width(ROW_HEIGHT), contentAlignment = Alignment.Center) {

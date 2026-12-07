@@ -17,6 +17,7 @@ import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.listedTrackRow
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeWorkDetail
 
 @Composable
@@ -26,6 +27,7 @@ internal fun WorkDetailScreen(
     onBack: () -> Unit,
     backLabel: String,
     onSelectWork: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onSelectAlbum: (String, String) -> Unit,
 ) {
     val query by session.libraryQueries.work.state
@@ -42,6 +44,7 @@ internal fun WorkDetailScreen(
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
+        modifier = modifier.countsLayout("WorkDetailScreen"),
     ) {
         DetailAnswer(
             query = query,
@@ -69,7 +72,7 @@ private fun WorkDetailContent(
     onSelectAlbum: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize().countsLayout("WorkDetailContent")) {
         item {
             AndroidLibraryRow(
                 title = detail.work.title,

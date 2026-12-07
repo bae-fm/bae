@@ -28,6 +28,7 @@ import fm.bae.app.ui.components.ICON_BUTTON_BAR_BOX
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.StatusTone
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeListedCastReceiver
@@ -60,13 +61,18 @@ fun CastButton(session: OpenLibrary) {
         )
     }
 
-    CastBarButton(casting = castingTo != null, onClick = { pickerOpen = true })
+    CastBarButton(
+        casting = castingTo != null,
+        onClick = { pickerOpen = true },
+        modifier = Modifier.countsLayout("CastButton"),
+    )
 }
 
 /** The bar's Play on glyph, in the accent while a receiver plays. */
 @Composable
 internal fun CastBarButton(
     casting: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     AndroidIconButton(
@@ -75,6 +81,7 @@ internal fun CastBarButton(
         onClick = onClick,
         tone = if (casting) IconTone.ACCENT else IconTone.MUTED,
         box = ICON_BUTTON_BAR_BOX,
+        modifier = modifier.countsLayout("CastBarButton"),
     )
 }
 
@@ -98,7 +105,11 @@ private fun CastPickerSheet(
         if (session.castStart.didStart(asked)) onDismiss()
     }
 
-    AndroidSheet(heading = castPickerHeading(), onDismiss = onDismiss) {
+    AndroidSheet(
+        heading = castPickerHeading(),
+        onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("CastPickerSheet"),
+    ) {
         CastPickerContent(
             receivers = receivers,
             listsNothing = listsNothing,

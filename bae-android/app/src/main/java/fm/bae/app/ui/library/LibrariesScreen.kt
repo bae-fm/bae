@@ -38,6 +38,7 @@ import fm.bae.app.ui.onboarding.RunningRemoval
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.libraryDetail
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgeLibrary
 
@@ -54,6 +55,7 @@ internal fun LibrariesScreen(
     onBack: () -> Unit,
     backLabel: String,
     actions: SessionActions,
+    modifier: Modifier = Modifier,
 ) {
     val listing by libraries.collectAsState()
     val context = LocalContext.current
@@ -77,7 +79,7 @@ internal fun LibrariesScreen(
         title = stringResource(R.string.libraries_title),
         onBack = onBack,
         backLabel = backLabel,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("LibrariesScreen"),
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             LibrariesList(
@@ -135,7 +137,7 @@ internal fun LibrariesList(
         }
 
         is LibraryListing.Listed -> {
-            AndroidCard(modifier = area) {
+            AndroidCard(modifier = area.countsLayout("LibrariesList")) {
                 listing.listing.libraries.forEach { library ->
                     LibraryRow(
                         library = library,
@@ -148,7 +150,7 @@ internal fun LibrariesList(
         }
 
         is LibraryListing.Failed -> {
-            Column(modifier = area) {
+            Column(modifier = area.countsLayout("LibrariesList")) {
                 ReadFailure(
                     error =
                         DisplayError(
@@ -176,7 +178,7 @@ private fun LibraryRow(
     rows: LibrariesRowActions,
 ) {
     if (running != null) {
-        RunningLibraryRow(library, running)
+        RunningLibraryRow(library, running, modifier = Modifier.countsLayout("LibraryRow"))
         return
     }
     val detail = libraryDetail(library)
@@ -191,6 +193,7 @@ private fun LibraryRow(
             } else {
                 null
             },
+        modifier = Modifier.countsLayout("LibraryRow"),
     ) {
         LibraryRowEnd(library, busy, onDetails = rows.onDetails, onRemove = rows.onRemove)
     }
@@ -211,6 +214,7 @@ private fun FilesRemainDialog(
     val title = context.coreString("ui.load_error.removal.title")
     if (error.offersRetry) {
         AndroidDialog(
+            modifier = Modifier.countsLayout("FilesRemainDialog"),
             onDismissRequest = onDismiss,
             title = title,
             message = error.line,
@@ -219,6 +223,7 @@ private fun FilesRemainDialog(
         )
     } else {
         AndroidDialog(
+            modifier = Modifier.countsLayout("FilesRemainDialog"),
             onDismissRequest = onDismiss,
             title = title,
             message = error.line,

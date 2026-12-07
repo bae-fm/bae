@@ -14,6 +14,7 @@ import fm.bae.app.OpenLibrary
 import fm.bae.app.data.ListPageState
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.PageErrorNotice
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -27,6 +28,7 @@ internal fun PersonSeeAllScreen(
     onBack: () -> Unit,
     backLabel: String,
     opens: PersonOpens,
+    modifier: Modifier = Modifier,
 ) {
     val rows = remember(session) { session.browserPages.personSection() }
     val screenRows = rememberScreenRows()
@@ -42,7 +44,12 @@ internal fun PersonSeeAllScreen(
             (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
         }.distinctUntilChanged().collect { (first, last) -> rows.reportVisibleRange(first, last) }
     }
-    AndroidScreen(title = seeAll.title, onBack = onBack, backLabel = backLabel, modifier = Modifier.fillMaxSize()) {
+    AndroidScreen(
+        title = seeAll.title,
+        onBack = onBack,
+        backLabel = backLabel,
+        modifier = modifier.fillMaxSize().countsLayout("PersonSeeAllScreen"),
+    ) {
         val failure = (rows.state as? ListPageState.Failed)?.error
         if (failure != null) {
             PageErrorNotice(failure)

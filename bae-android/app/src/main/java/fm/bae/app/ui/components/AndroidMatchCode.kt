@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 private val screenDigits = ThemeText.androidFigure.style.copy(letterSpacing = 3.sp)
 private val dialogDigits = ThemeText.androidFigure.style.copy(letterSpacing = 2.sp)
@@ -36,7 +37,12 @@ fun AndroidMatchCode(
     waiting: String? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().then(if (dialog) Modifier.padding(top = ThemeSpace.related) else Modifier),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(
+                    if (dialog) Modifier.padding(top = ThemeSpace.related) else Modifier,
+                ).countsLayout("AndroidMatchCode"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge),
     ) {

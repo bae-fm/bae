@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import fm.bae.app.R
@@ -23,6 +24,7 @@ import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.playback.CastReceiverPlace
 import fm.bae.app.ui.playback.CastReceiverRows
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeBrowsingFor
 import uniffi.bae_bridge.BridgeCastReceiver
 import uniffi.bae_bridge.BridgeCastTranscodeFormat
@@ -119,7 +121,7 @@ private fun CastTranscodeFormatPicker(
     onSelect: (BridgeCastTranscodeFormat) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier = Modifier.countsLayout("CastTranscodeFormatPicker")) {
         AndroidRow(
             title = stringResource(R.string.settings_cast_transcode_format),
             subtitle = castTranscodeFormatLabel(selected),
@@ -159,5 +161,6 @@ internal fun PlayOnStopDialog(
         title = stringResource(R.string.cast_stop_title, device),
         action = DialogAction(stringResource(R.string.cast_turn_off_confirm), onConfirm),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        modifier = Modifier.countsLayout("PlayOnStopDialog"),
     )
 }

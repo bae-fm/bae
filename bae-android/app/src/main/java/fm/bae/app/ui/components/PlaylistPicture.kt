@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgePlaylistCover
 
 /**
@@ -30,12 +31,12 @@ fun PlaylistPicture(
                 cover = cover.cover,
                 cornerRadius = cornerRadius,
                 iconPadding = ThemeSpace.group,
-                modifier = modifier,
+                modifier = modifier.countsLayout("PlaylistPicture"),
             )
         }
 
         is BridgePlaylistCover.Grid -> {
-            Column(modifier = modifier.clip(RoundedCornerShape(cornerRadius))) {
+            Column(modifier = modifier.clip(RoundedCornerShape(cornerRadius)).countsLayout("PlaylistPicture")) {
                 GridRow(cover, from = 0)
                 GridRow(cover, from = 2)
             }
@@ -48,7 +49,7 @@ private fun ColumnScope.GridRow(
     cover: BridgePlaylistCover.Grid,
     from: Int,
 ) {
-    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    Row(modifier = Modifier.weight(1f).fillMaxWidth().countsLayout("GridRow")) {
         for (index in from until from + 2) {
             Artwork(
                 cover = cover.covers.getOrNull(index),

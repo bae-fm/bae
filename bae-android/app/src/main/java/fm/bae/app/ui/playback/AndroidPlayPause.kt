@@ -17,6 +17,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.components.AndroidIconButton
+import fm.bae.app.ui.work.countsLayout
 
 /** How far the arc sits outside the glyph, on each side. */
 private val arcClearance = 8.dp
@@ -52,7 +53,7 @@ internal fun AndroidPlayPause(
 ) {
     val accent = MaterialTheme.colorScheme.primary.toArgb()
     val waiting = stringResource(R.string.downloading_the_track)
-    Box(contentAlignment = Alignment.Center) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.countsLayout("AndroidPlayPause")) {
         // Under the button, so the button takes every press.
         if (waitsOnStorage) {
             val bugs = LocalBugReports.current

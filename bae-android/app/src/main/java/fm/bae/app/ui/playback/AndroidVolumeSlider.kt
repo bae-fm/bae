@@ -31,6 +31,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.IconTone
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -54,7 +55,11 @@ internal fun AndroidVolumeSlider(
     // each side, starts that far inside the view: the view reaches past the gap by the same amount.
     val thumbHalf = with(LocalDensity.current) { SeekLineLook.LARGE.thumbHalfPx(density).toDp() }
     AndroidView(
-        modifier = modifier.fillMaxWidth().padding(horizontal = ThemeSpace.related - thumbHalf),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = ThemeSpace.related - thumbHalf)
+                .countsLayout("AndroidVolumeSlider"),
         factory = { context ->
             val density = context.resources.displayMetrics.density
             SeekLineView(context, SeekLineLook.LARGE).apply {
@@ -92,7 +97,10 @@ internal fun AndroidVolumeRow(
     // A receiver that takes no volume from bae keeps its volume itself: no mute
     // and no slider, which could only be refused, and a line saying where it is set.
     if (receiverWithoutVolume != null) {
-        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).countsLayout("AndroidVolumeRow"),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 text = stringResource(R.string.volume_set_on_receiver, receiverWithoutVolume),
                 style = ThemeText.body.style,
@@ -108,7 +116,10 @@ internal fun AndroidVolumeRow(
     // shows [volume].
     var dragVolume by remember { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.fillMaxWidth().countsLayout("AndroidVolumeRow"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         AndroidIconButton(
             icon = if (isMuted) SymbolIcons.VolumeOff else SymbolIcons.VolumeUp,
             contentDescription = stringResource(if (isMuted) R.string.unmute else R.string.mute),

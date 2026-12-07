@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The ⋮ button of a row, with the row's actions in its menu: a row offers its actions here, not as a button of each.
@@ -25,7 +26,7 @@ fun AndroidMoreMenu(
     items: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
+    Box(modifier = modifier.countsLayout("AndroidMoreMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             label,

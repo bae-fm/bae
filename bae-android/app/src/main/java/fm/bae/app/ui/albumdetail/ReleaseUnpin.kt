@@ -15,6 +15,7 @@ import fm.bae.app.performBridgeAction
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AppHandleInterface
@@ -99,7 +100,10 @@ internal fun ReleaseUnpinShown(unpin: ReleaseUnpin) {
     unpin.error?.let {
         AndroidNotice(
             error = it,
-            modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+            modifier =
+                Modifier
+                    .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                    .countsLayout("ReleaseUnpinShown"),
         )
     }
     unpin.asking?.let { releaseId ->

@@ -31,6 +31,9 @@ import fm.bae.app.LocalBugReports
 import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
+import fm.bae.app.ui.work.countsViewLayout
+import fm.bae.app.ui.work.countsViewMeasure
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.LatestSource
 import fm.bae.fastvalues.ValueFollowing
@@ -61,7 +64,7 @@ internal fun <Step : Any> AndroidProgress(
     idle: @Composable () -> Unit,
 ) {
     var stepping by remember(steps) { mutableStateOf(false) }
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.countsLayout("AndroidProgress"), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!stepping || steps == null) idle()
         if (steps != null) {
             val accent = MaterialTheme.colorScheme.primary
@@ -125,7 +128,10 @@ internal fun AndroidProgress(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+    Column(
+        modifier = modifier.countsLayout("AndroidProgress"),
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+    ) {
         Text(title, style = ThemeText.body.style, color = MaterialTheme.colorScheme.onSurface)
         MovingBar(description = title)
     }
@@ -144,7 +150,7 @@ internal fun MovingBar(
     val accent = MaterialTheme.colorScheme.primary
     val bugs = LocalBugReports.current
     AndroidView(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().countsLayout("MovingBar"),
         factory = { context -> AndroidProgressBarView(context, bugs).apply { showMoving() } },
         update = { view ->
             view.contentDescription = description
@@ -209,6 +215,25 @@ internal class StepProgressView<Step : Any>(
             },
         )
         visibility = View.GONE
+    }
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        countsViewMeasure(this)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    override fun onLayout(
+        changed: Boolean,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ) {
+        countsViewLayout(this)
+        super.onLayout(changed, left, top, right, bottom)
     }
 
     fun applyStyle(

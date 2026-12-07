@@ -31,6 +31,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidInlineIconButton
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * The search field's height; its pill shape is half of it. The field's own box has it, as the board's field does,
@@ -46,7 +47,7 @@ internal fun AndroidSearchBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    Surface(color = MaterialTheme.colorScheme.surface) {
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.countsLayout("AndroidSearchBar")) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(ThemeSpace.related),
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),

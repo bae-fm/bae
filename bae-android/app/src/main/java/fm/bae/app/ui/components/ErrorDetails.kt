@@ -1,8 +1,10 @@
 package fm.bae.app.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * What a notice's Details button opens: a [title], an optional [message], the
@@ -56,5 +58,6 @@ fun ErrorDetailsDialog(
         message = details.message,
         content = { AndroidErrorDetails(text = details.causes, copyText = details.copyText) },
         action = DialogAction(stringResource(android.R.string.ok), onDismiss),
+        modifier = Modifier.countsLayout("ErrorDetailsDialog"),
     )
 }

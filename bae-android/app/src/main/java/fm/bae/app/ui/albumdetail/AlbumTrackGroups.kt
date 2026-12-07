@@ -21,6 +21,7 @@ import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDurationUnits
 import uniffi.bae_bridge.BridgeRevealedTrack
 import uniffi.bae_bridge.BridgeTrack
@@ -101,11 +102,18 @@ private fun TrackListItemRow(
 ) {
     when (item) {
         is TrackListItem.Side -> {
-            AndroidEyebrow(text = item.side.headingText(context))
+            AndroidEyebrow(text = item.side.headingText(context), modifier = Modifier.countsLayout("TrackListItemRow"))
         }
 
         is TrackListItem.Track -> {
-            AlbumTrackRow(item.track, positionColumnWidth, playback, callbacks, context)
+            AlbumTrackRow(
+                item.track,
+                positionColumnWidth,
+                playback,
+                callbacks,
+                context,
+                modifier = Modifier.countsLayout("TrackListItemRow"),
+            )
         }
 
         is TrackListItem.SideTime -> {
@@ -113,7 +121,7 @@ private fun TrackListItemRow(
                 text = context.durationUnitsText(item.time),
                 style = ThemeText.detail.style,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = ThemeSpace.related),
+                modifier = Modifier.padding(top = ThemeSpace.related).countsLayout("TrackListItemRow"),
             )
         }
     }
@@ -126,6 +134,7 @@ private fun AlbumTrackRow(
     playback: AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
+    modifier: Modifier = Modifier,
 ) {
     val isCurrent = track.id == playback.currentTrackId
     AndroidTrackRow(
@@ -157,5 +166,6 @@ private fun AlbumTrackRow(
                 callbacks.onPlayTrack(track.id)
             }
         },
+        modifier = modifier.countsLayout("AlbumTrackRow"),
     )
 }

@@ -19,6 +19,7 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeRatedItems
 import uniffi.bae_bridge.BridgeRatingSystem
@@ -72,6 +73,7 @@ private fun RatingSystemRow(
         title = title,
         subtitle = stringResource(shown.label),
         onClick = if (canChange && picked == null) ({ open = true }) else null,
+        modifier = Modifier.countsLayout("RatingSystemRow"),
     )
     if (open) {
         AndroidSheet(onDismiss = { open = false }, heading = AndroidSheetHeading(title = title)) {

@@ -10,6 +10,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidStep
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A join that ended without letting this device in: one step that says so and
@@ -18,12 +19,13 @@ import fm.bae.app.ui.components.AndroidStep
 @Composable
 internal fun JoinEndedStep(
     step: OnboardingStep.JoinEnded,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("JoinEndedStep"),
     ) {
         AndroidStep(
             title = stringResource(R.string.onboarding_invite_ended_title),

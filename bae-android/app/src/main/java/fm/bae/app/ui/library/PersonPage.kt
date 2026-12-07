@@ -44,6 +44,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.Artwork
 import fm.bae.app.ui.components.PageErrorNotice
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge.BridgeImageRef
 import uniffi.bae_bridge.BridgeLinkSite
@@ -92,7 +93,7 @@ internal fun PersonPageContent(
     onOpenLink: (BridgeWebLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(state = state, modifier = modifier.fillMaxSize()) {
+    LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("PersonPageContent")) {
         item(key = "head") { PersonHeader(head) }
         text?.bio?.let { bio -> item(key = "bio") { PersonBio(bio) } }
         for (section in sections) {
@@ -126,7 +127,11 @@ internal fun PersonPageContent(
 @Composable
 private fun PersonHeader(head: BridgePersonHead) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group)
+                .countsLayout("PersonHeader"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -156,9 +161,20 @@ internal fun PersonPicture(
     modifier: Modifier = Modifier,
 ) {
     if (picture == null) {
-        Box(modifier.size(size).clip(CircleShape).background(BaeTheme.surfaces.missingArt))
+        Box(
+            modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(BaeTheme.surfaces.missingArt)
+                .countsLayout("PersonPicture"),
+        )
     } else {
-        Artwork(cover = picture, cornerRadius = size / 2, iconPadding = size / 4, modifier = modifier.size(size))
+        Artwork(
+            cover = picture,
+            cornerRadius = size / 2,
+            iconPadding = size / 4,
+            modifier = modifier.size(size).countsLayout("PersonPicture"),
+        )
     }
 }
 
@@ -168,7 +184,11 @@ private fun PersonBio(bio: BridgePersonBio) {
     var open by remember(bio.text) { mutableStateOf(false) }
     var cut by remember(bio.text) { mutableStateOf(false) }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                .countsLayout("PersonBio"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
     ) {
         Text(
@@ -230,6 +250,7 @@ internal fun PersonRowContent(
                 art = album.cover,
                 inset = true,
                 onClick = { opens.onAlbum(album.id) },
+                modifier = Modifier.countsLayout("PersonRowContent"),
             )
         }
 
@@ -241,6 +262,7 @@ internal fun PersonRowContent(
                 missing = row.member.picture == null,
                 inset = true,
                 onClick = { opens.onPerson(row.member.personId) },
+                modifier = Modifier.countsLayout("PersonRowContent"),
             )
         }
 
@@ -252,6 +274,7 @@ internal fun PersonRowContent(
                 part = row.work.part,
                 inset = true,
                 onClick = { opens.onWork(row.work.work.workId) },
+                modifier = Modifier.countsLayout("PersonRowContent"),
             )
         }
     }
@@ -263,7 +286,13 @@ private fun PersonLinkRow(
     link: BridgeWebLink,
     onClick: () -> Unit,
 ) {
-    SiteLinkRow(site = link.site, name = link.site.name(), tag = link.url, onClick = onClick)
+    SiteLinkRow(
+        site = link.site,
+        name = link.site.name(),
+        tag = link.url,
+        onClick = onClick,
+        modifier = Modifier.countsLayout("PersonLinkRow"),
+    )
 }
 
 /** A row that opens a site: the [site]'s mark and its [name] in the accent, with the link named by [tag]. */
@@ -272,6 +301,7 @@ internal fun SiteLinkRow(
     site: BridgeLinkSite,
     name: String,
     tag: String,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val label =
@@ -279,7 +309,11 @@ internal fun SiteLinkRow(
             withLink(LinkAnnotation.Clickable(tag = tag, linkInteractionListener = { onClick() })) { append(name) }
         }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.group)
+                .countsLayout("SiteLinkRow"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {

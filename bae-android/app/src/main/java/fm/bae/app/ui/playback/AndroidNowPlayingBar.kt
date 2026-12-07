@@ -40,6 +40,7 @@ import fm.bae.app.ui.components.ICON_BUTTON_BAR_BOX
 import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.color
 import fm.bae.app.ui.components.liftsSnackbar
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeNowPlayingDisplay
 import uniffi.bae_bridge.BridgeRepeatMode
 
@@ -54,10 +55,11 @@ internal fun AndroidNowPlayingBar(
     onExpand: () -> Unit,
     transport: @Composable () -> Unit,
     progress: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     castEnded: @Composable () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.liftsSnackbar(),
+        modifier = modifier.liftsSnackbar().countsLayout("AndroidNowPlayingBar"),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
     ) {
@@ -121,7 +123,8 @@ internal fun AndroidNowPlayingTrack(
                 .clickable(role = Role.Button, onClick = onExpand)
                 // One TalkBack element named for the track, instead of an
                 // unnamed button and loose text.
-                .semantics(mergeDescendants = true) { contentDescription = nowPlayingDescription },
+                .semantics(mergeDescendants = true) { contentDescription = nowPlayingDescription }
+                .countsLayout("AndroidNowPlayingTrack"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(

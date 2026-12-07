@@ -32,6 +32,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.appearance.colors
 import fm.bae.app.ui.appearance.withTabularDigits
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeDeviceStorage
 import uniffi.bae_bridge.BridgeStorageKind
 
@@ -95,7 +96,8 @@ internal fun AndroidStorageUsage(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = ThemeSpace.edge)
-                .padding(top = ThemeSpace.edge, bottom = ThemeSpace.group),
+                .padding(top = ThemeSpace.edge, bottom = ThemeSpace.group)
+                .countsLayout("AndroidStorageUsage"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline)) {
@@ -130,6 +132,7 @@ internal fun AndroidUsageKey(segment: StorageUsageSegment) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.countsLayout("AndroidUsageKey"),
     ) {
         Box(modifier = Modifier.size(DOT).background(segment.kind.color, CircleShape))
         Text(
@@ -155,7 +158,13 @@ private val usageSizeStyle = ThemeText.body.style.withTabularDigits()
 private fun UsageBar(segments: List<StorageUsageSegment>) {
     val description =
         LocalContext.current.namesLine(segments.map { "${it.label} ${it.size}" })
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics { contentDescription = description }
+                .countsLayout("UsageBar"),
+    ) {
         val widths = segmentWidths(segments.map { it.share }, maxWidth - BAR_GAP * (segments.size - 1))
         Row(modifier = Modifier.height(BAR_HEIGHT), horizontalArrangement = Arrangement.spacedBy(BAR_GAP)) {
             segments.forEachIndexed { index, segment ->

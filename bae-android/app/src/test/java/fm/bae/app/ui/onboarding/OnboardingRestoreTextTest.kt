@@ -53,7 +53,7 @@ class OnboardingRestoreTextTest {
 
     @Test
     fun aRestoreCodeOnANewDeviceAddsThisDevice() {
-        compose.setContent { TestTheme { RestoreForm(restore(CodeEntry.NewDevice), null, {}, {}) } }
+        compose.setContent { TestTheme { RestoreForm(restore(CodeEntry.NewDevice), null, {}, onBack = {}) } }
 
         compose.onNodeWithText("Add device").assertIsDisplayed()
         compose.onNodeWithText("Add").assertIsDisplayed()
@@ -62,7 +62,7 @@ class OnboardingRestoreTextTest {
 
     @Test
     fun restoringOverThisDevicesCopyStillRestores() {
-        compose.setContent { TestTheme { RestoreForm(restore(restoreOver), null, {}, {}) } }
+        compose.setContent { TestTheme { RestoreForm(restore(restoreOver), null, {}, onBack = {}) } }
 
         compose.onNodeWithText("Restore your library").assertIsDisplayed()
         compose.onNodeWithText("Restore").assertIsDisplayed()
@@ -74,7 +74,7 @@ class OnboardingRestoreTextTest {
         val info = s3Code(hasS3Credentials = false)
         val saved = SavedRestoreCode(FakeSavedRestoreCode(info), info)
         compose.mainClock.autoAdvance = false
-        compose.setContent { TestTheme { SavedRestoreForm(OnboardingStep.RestoreSaved(saved), null, {}, {}) } }
+        compose.setContent { TestTheme { SavedRestoreForm(OnboardingStep.RestoreSaved(saved), null, {}, onBack = {}) } }
         compose.mainClock.advanceTimeByFrame()
 
         compose.onNodeWithText("Enter your credentials for your S3 storage.").assertIsDisplayed()

@@ -8,6 +8,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import fm.bae.app.LocalBugReports
 import fm.bae.app.ui.components.AndroidProgressBarView
 import fm.bae.app.ui.components.MovingBar
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 
 /**
@@ -23,13 +24,13 @@ internal fun ShareBar(
     modifier: Modifier = Modifier,
 ) {
     if (share == null) {
-        MovingBar(description = description, modifier = modifier)
+        MovingBar(description = description, modifier = modifier.countsLayout("ShareBar"))
         return
     }
     val accent = MaterialTheme.colorScheme.primary
     val bugs = LocalBugReports.current
     AndroidView(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().countsLayout("ShareBar"),
         factory = { context -> AndroidProgressBarView(context, bugs) },
         update = { view ->
             view.contentDescription = description

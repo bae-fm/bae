@@ -16,6 +16,7 @@ import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.ICON_BUTTON_BAR_BOX
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * Previous, play and pause, and next. In the bar they sit side by side in 40dp boxes around a 24dp
@@ -34,7 +35,7 @@ internal fun AndroidTransport(
     val skipGlyph = if (full) ThemeIcon.androidTransport else null
     val skipBox = if (full) FULL_SKIP_BOX else ICON_BUTTON_BAR_BOX
     Row(
-        modifier = if (full) Modifier.fillMaxWidth() else Modifier,
+        modifier = (if (full) Modifier.fillMaxWidth() else Modifier).countsLayout("AndroidTransport"),
         horizontalArrangement = if (full) Arrangement.Center else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {

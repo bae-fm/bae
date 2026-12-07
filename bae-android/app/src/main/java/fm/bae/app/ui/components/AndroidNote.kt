@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /** Under a card, saying what its rows do or need: one sentence. */
 @Composable
@@ -18,6 +19,6 @@ internal fun AndroidNote(
         text = text,
         style = ThemeText.detail.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = ThemeSpace.page - ThemeSpace.edge),
+        modifier = modifier.padding(horizontal = ThemeSpace.page - ThemeSpace.edge).countsLayout("AndroidNote"),
     )
 }

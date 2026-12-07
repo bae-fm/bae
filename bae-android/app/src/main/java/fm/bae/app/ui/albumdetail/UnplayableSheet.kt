@@ -1,12 +1,14 @@
 package fm.bae.app.ui.albumdetail
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeMessage
 import uniffi.bae_bridge.BridgeReleasePlayability
 import uniffi.bae_bridge.bridgeReleasePlayabilityLine
@@ -20,7 +22,11 @@ internal fun UnplayableSheet(
         checkNotNull(bridgeReleasePlayabilityLine(playability)) {
             "core words every release on another device"
         }
-    AndroidSheet(heading = unavailableReleaseHeading(device), onDismiss = onDismiss) {}
+    AndroidSheet(
+        heading = unavailableReleaseHeading(device),
+        onDismiss = onDismiss,
+        modifier = Modifier.countsLayout("UnplayableSheet"),
+    ) {}
 }
 
 /** The heading that names the device holding a release this device can't play. */

@@ -31,6 +31,7 @@ import fm.bae.app.number
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeStars
 
 /**
@@ -48,9 +49,10 @@ fun Stars(
         if (value == 0) stringResource(R.string.stars_none) else stringResource(R.string.stars_of_five, value)
     Row(
         modifier =
-            modifier.semantics(mergeDescendants = onRate == null) {
-                if (onRate == null) contentDescription = valueDescription
-            },
+            modifier
+                .semantics(mergeDescendants = onRate == null) {
+                    if (onRate == null) contentDescription = valueDescription
+                }.countsLayout("Stars"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.line),
     ) {
         for (stars in BridgeStars.entries) {
@@ -80,10 +82,11 @@ fun Stars(
     val description = stringResource(R.string.stars_of_five, rating.number)
     Row(
         modifier =
-            Modifier.clearAndSetSemantics {
-                contentDescription = description
-                role = Role.Image
-            },
+            Modifier
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    role = Role.Image
+                }.countsLayout("Stars"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.line),
     ) {
@@ -111,7 +114,7 @@ private fun Star(
     val accent = MaterialTheme.colorScheme.primary
     val outline = BaeTheme.colors.hairlineStrong
     val star = remember { PathParser().parsePathString(STAR_PATH).toPath() }
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(modifier = modifier.size(size).countsLayout("Star")) {
         val scale = this.size.width / STAR_GRID
         val path =
             Path().apply {

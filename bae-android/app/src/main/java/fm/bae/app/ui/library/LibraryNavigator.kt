@@ -2,6 +2,7 @@ package fm.bae.app.ui.library
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Modifier
 import fm.bae.app.LibraryListing
 import fm.bae.app.OpenLibrary
 import fm.bae.app.ui.SessionActions
@@ -16,6 +17,7 @@ import fm.bae.app.ui.settings.StorageReleasesScreen
 import fm.bae.app.ui.settings.StorageScreen
 import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge.BridgePersonLink
 
@@ -141,26 +143,58 @@ internal fun LibraryDestinationScreen(
     backLabel: String,
     onPush: (LibraryDestination) -> Unit,
     actions: SessionActions,
+    modifier: Modifier = Modifier,
 ) {
     when (destination) {
         is LibraryDestination.Catalog -> {
-            CatalogDestinationScreen(session, destination, onBack, backLabel, onPush)
+            CatalogDestinationScreen(
+                session,
+                destination,
+                onBack,
+                backLabel,
+                modifier = modifier.countsLayout("LibraryDestinationScreen"),
+                onPush = onPush,
+            )
         }
 
         is LibraryDestination.Playlist, LibraryDestination.Playlists, LibraryDestination.History -> {
-            PersonalDestinationScreen(session, destination, onBack, backLabel, onPush)
+            PersonalDestinationScreen(
+                session,
+                destination,
+                onBack,
+                backLabel,
+                modifier = modifier.countsLayout("LibraryDestinationScreen"),
+                onPush = onPush,
+            )
         }
 
         is LibraryDestination.Setting -> {
-            SettingsDestinationScreen(session, destination, actions, onBack, onPush)
+            SettingsDestinationScreen(
+                session,
+                destination,
+                actions,
+                onBack,
+                modifier = modifier.countsLayout("LibraryDestinationScreen"),
+                onPush = onPush,
+            )
         }
 
         LibraryDestination.Downloads -> {
-            DownloadsScreen(session = session, onBack = onBack)
+            DownloadsScreen(
+                session = session,
+                onBack = onBack,
+                modifier = modifier.countsLayout("LibraryDestinationScreen"),
+            )
         }
 
         LibraryDestination.Libraries -> {
-            LibrariesScreen(libraries = libraries, onBack = onBack, backLabel = backLabel, actions = actions)
+            LibrariesScreen(
+                libraries = libraries,
+                onBack = onBack,
+                backLabel = backLabel,
+                actions = actions,
+                modifier = modifier.countsLayout("LibraryDestinationScreen"),
+            )
         }
     }
 }
@@ -172,6 +206,7 @@ private fun CatalogDestinationScreen(
     destination: LibraryDestination.Catalog,
     onBack: () -> Unit,
     backLabel: String,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
     val pushWork: (String) -> Unit = { onPush(LibraryDestination.Work(it)) }
@@ -183,6 +218,7 @@ private fun CatalogDestinationScreen(
         is LibraryDestination.Album -> {
             val target = destination.target
             AlbumDetailScreen(
+                modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 albumId = target.albumId,
                 initialReleaseId = target.initialReleaseId,
@@ -199,6 +235,7 @@ private fun CatalogDestinationScreen(
 
         is LibraryDestination.Work -> {
             WorkDetailScreen(
+                modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 workId = destination.workId,
                 onBack = onBack,
@@ -210,6 +247,7 @@ private fun CatalogDestinationScreen(
 
         is LibraryDestination.Person -> {
             PersonScreen(
+                modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 personId = destination.personId,
                 onBack = onBack,
@@ -221,6 +259,7 @@ private fun CatalogDestinationScreen(
 
         is LibraryDestination.PersonSection -> {
             PersonSeeAllScreen(
+                modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 seeAll = destination.seeAll,
                 onBack = onBack,
@@ -261,11 +300,18 @@ private fun PersonalDestinationScreen(
     destination: LibraryDestination,
     onBack: () -> Unit,
     backLabel: String,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
     when (destination) {
         is LibraryDestination.Playlist -> {
-            PlaylistScreen(session, destination.playlistId, onBack, backLabel)
+            PlaylistScreen(
+                session,
+                destination.playlistId,
+                onBack,
+                backLabel,
+                modifier = modifier.countsLayout("PersonalDestinationScreen"),
+            )
         }
 
         LibraryDestination.Playlists -> {
@@ -274,11 +320,17 @@ private fun PersonalDestinationScreen(
                 onBack = onBack,
                 backLabel = backLabel,
                 onSelectPlaylist = { onPush(LibraryDestination.Playlist(it)) },
+                modifier = modifier.countsLayout("PersonalDestinationScreen"),
             )
         }
 
         LibraryDestination.History -> {
-            HistoryScreen(session = session, onBack = onBack, backLabel = backLabel)
+            HistoryScreen(
+                session = session,
+                onBack = onBack,
+                backLabel = backLabel,
+                modifier = modifier.countsLayout("PersonalDestinationScreen"),
+            )
         }
 
         else -> {
@@ -294,6 +346,7 @@ private fun SettingsDestinationScreen(
     destination: LibraryDestination.Setting,
     actions: SessionActions,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onPush: (LibraryDestination) -> Unit,
 ) {
     when (destination) {
@@ -302,31 +355,60 @@ private fun SettingsDestinationScreen(
                 session = session,
                 onBack = onBack,
                 onPush = onPush,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
             )
         }
 
         is LibraryDestination.Members -> {
-            MembersScreen(session = session, onBack = onBack, opening = destination.opening)
+            MembersScreen(
+                session = session,
+                onBack = onBack,
+                opening = destination.opening,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
+            )
         }
 
         LibraryDestination.Library -> {
-            LibrarySettingsScreen(session = session, onBack = onBack, onPush = onPush)
+            LibrarySettingsScreen(
+                session = session,
+                onBack = onBack,
+                onPush = onPush,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
+            )
         }
 
         LibraryDestination.Sync -> {
-            SyncScreen(session = session, actions = actions, onBack = onBack)
+            SyncScreen(
+                session = session,
+                actions = actions,
+                onBack = onBack,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
+            )
         }
 
         LibraryDestination.Transfers -> {
-            TransfersScreen(session = session, onBack = onBack)
+            TransfersScreen(
+                session = session,
+                onBack = onBack,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
+            )
         }
 
         LibraryDestination.Storage -> {
-            StorageScreen(session = session, onBack = onBack, onPush = onPush)
+            StorageScreen(
+                session = session,
+                onBack = onBack,
+                onPush = onPush,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
+            )
         }
 
         LibraryDestination.StorageReleases -> {
-            StorageReleasesScreen(session = session, onBack = onBack)
+            StorageReleasesScreen(
+                session = session,
+                onBack = onBack,
+                modifier = modifier.countsLayout("SettingsDestinationScreen"),
+            )
         }
     }
 }

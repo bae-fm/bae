@@ -47,6 +47,7 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.listedTrackRow
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeHistoryShown
@@ -64,6 +65,7 @@ internal fun HistoryScreen(
     session: OpenLibrary,
     onBack: () -> Unit,
     backLabel: String,
+    modifier: Modifier = Modifier,
 ) {
     var person by rememberSaveable { mutableStateOf<String?>(null) }
     val page = rememberHistoryPage(session, HistoryOf(person))
@@ -77,7 +79,7 @@ internal fun HistoryScreen(
         title = stringResource(R.string.history),
         onBack = onBack,
         backLabel = backLabel,
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().countsLayout("HistoryScreen"),
         actions = {
             // The bar's own action reads the count, so only the bar redraws when it changes.
             (page.countExtra as? BridgeListCountExtra.History)?.let { menu ->
@@ -126,7 +128,7 @@ internal fun RowScope.WhoseMenu(
             BridgeHistoryShown.Everyone -> stringResource(R.string.history_everyone)
             is BridgeHistoryShown.Member -> shown.name
         }
-    Box {
+    Box(modifier = Modifier.countsLayout("WhoseMenu")) {
         Row(
             modifier =
                 Modifier
@@ -185,7 +187,12 @@ private fun HistoryContent(
     listState: LazyListState,
 ) {
     val shown = (page.countExtra as? BridgeListCountExtra.History)?.shown
-    LibraryPageContent(session = session, page = page, emptyMessage = historyEmptyText(shown)) {
+    LibraryPageContent(
+        session = session,
+        page = page,
+        emptyMessage = historyEmptyText(shown),
+        modifier = Modifier.countsLayout("HistoryContent"),
+    ) {
         LaunchedEffect(page, listState) {
             snapshotFlow {
                 val visible = listState.layoutInfo.visibleItemsInfo
@@ -207,7 +214,7 @@ private fun HistoryPlays(
     listState: LazyListState,
 ) {
     val context = LocalContext.current
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("HistoryPlays")) {
         items(count, key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
             rowAt(index)?.let { play -> PlayRow(context, play, track, today, zone) }
         }
@@ -222,7 +229,7 @@ private fun PlayRow(
     today: LocalDate,
     zone: TimeZone,
 ) {
-    Column {
+    Column(modifier = Modifier.countsLayout("PlayRow")) {
         if (play.opensDay) {
             Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) {
                 AndroidSection(text = dayHeading(context, play.playedOn, today))

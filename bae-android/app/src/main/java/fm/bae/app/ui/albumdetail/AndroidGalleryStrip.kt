@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +57,8 @@ import fm.bae.app.ui.components.SlotState
 import fm.bae.app.ui.components.firstFrameState
 import fm.bae.app.ui.components.loadedState
 import fm.bae.app.ui.rememberScreenScope
+import fm.bae.app.ui.work.countsLayout
+import fm.bae.app.ui.work.countsOnGloballyPositioned
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgeCoverKey
 
@@ -85,7 +86,12 @@ internal fun AndroidGalleryStrip(
     // Where the strip's left edge is in the window, and what the strip last put at its centre (with the width it had
     // then), so a scroll by hand is left where the person put it.
     val strip = remember { StripPlace() }
-    BoxWithConstraints(modifier = modifier.onGloballyPositioned { strip.left = it.boundsInRoot().left }) {
+    BoxWithConstraints(
+        modifier =
+            modifier
+                .countsOnGloballyPositioned("AndroidGalleryStrip") { strip.left = it.boundsInRoot().left }
+                .countsLayout("AndroidGalleryStrip"),
+    ) {
         val viewport = with(LocalDensity.current) { maxWidth.toPx() }
         Row(
             modifier =
@@ -115,11 +121,11 @@ internal fun AndroidGalleryStrip(
                                 on = on,
                                 onClick = { onShow(page) },
                                 modifier =
-                                    Modifier.onGloballyPositioned { placed ->
-                                        if (!on) return@onGloballyPositioned
+                                    Modifier.countsOnGloballyPositioned("AndroidGalleryStrip") centre@{ placed ->
+                                        if (!on) return@centre
                                         val bounds = placed.boundsInRoot()
                                         val first = strip.centred == null
-                                        if (strip.centred == picture.key to bounds.width) return@onGloballyPositioned
+                                        if (strip.centred == picture.key to bounds.width) return@centre
                                         strip.centred = picture.key to bounds.width
                                         // The thumbnail's place along the strip, whatever the strip is scrolled to now.
                                         val centre = bounds.center.x - strip.left + scroll.value
@@ -188,7 +194,8 @@ private fun GalleryThumbnail(
                     role = Role.Button
                     contentDescription = picture.name
                     selected = on
-                }.clickable(onClick = onClick),
+                }.clickable(onClick = onClick)
+                .countsLayout("GalleryThumbnail"),
     ) {
         if (shown != null) {
             Image(
@@ -217,11 +224,11 @@ private fun LoadingTile(pulses: Boolean) {
         val bugs = LocalBugReports.current
         // The tile is decoration, so its view is no stop for a screen reader.
         AndroidView(
-            modifier = Modifier.fillMaxSize().semantics { hideFromAccessibility() },
+            modifier = Modifier.fillMaxSize().semantics { hideFromAccessibility() }.countsLayout("LoadingTile"),
             factory = { context -> LoopingVectorView(context, R.drawable.gallery_tile_pulse, bugs, fill = true) },
             update = { tile -> tile.setLayers(listOf(LoopingVectorView.Layer(tint = colour))) },
         )
     } else {
-        Box(modifier = Modifier.fillMaxSize().background(Color(colour)))
+        Box(modifier = Modifier.fillMaxSize().background(Color(colour)).countsLayout("LoadingTile"))
     }
 }

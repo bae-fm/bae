@@ -21,6 +21,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A screen: its bar, with the [title], the way back named by [backLabel] (a Close ✕ for a screen that [closes] a task),
@@ -36,7 +37,7 @@ internal fun AndroidScreen(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.countsLayout("AndroidScreen")) {
         AndroidTopBar(onBack = onBack, title = title, backLabel = backLabel, closes = closes, actions = actions)
         content()
     }
@@ -51,6 +52,7 @@ internal fun AndroidScreen(
 @Composable
 internal fun AndroidTopBar(
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     title: String? = null,
     backLabel: String = stringResource(R.string.back),
     titleContent: (@Composable () -> Unit)? = null,
@@ -62,11 +64,12 @@ internal fun AndroidTopBar(
     val page = MaterialTheme.colorScheme.background
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .drawBehind { drawRect(if (tinted()) tint else page) }
                 .height(64.dp)
-                .padding(horizontal = ThemeSpace.inline),
+                .padding(horizontal = ThemeSpace.inline)
+                .countsLayout("AndroidTopBar"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {

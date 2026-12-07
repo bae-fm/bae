@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * A line across a screen or list between what is above and what is below, one hairline thick unless
@@ -17,5 +18,5 @@ internal fun AndroidDivider(
     thickness: Dp = DividerDefaults.Thickness,
     color: Color = DividerDefaults.color,
 ) {
-    HorizontalDivider(modifier = modifier, thickness = thickness, color = color)
+    HorizontalDivider(modifier = modifier.countsLayout("AndroidDivider"), thickness = thickness, color = color)
 }

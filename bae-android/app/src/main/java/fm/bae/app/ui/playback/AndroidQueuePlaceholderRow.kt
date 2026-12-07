@@ -21,13 +21,20 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.work.countsLayout
 
 /** A skeleton for a row whose item hasn't loaded yet. */
 @Composable
 internal fun AndroidQueuePlaceholderRow() {
     val missingArt = BaeTheme.surfaces.missingArt
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.group, vertical = ThemeSpace.related),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ThemeSpace.group,
+                    vertical = ThemeSpace.related,
+                ).countsLayout("AndroidQueuePlaceholderRow"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -59,6 +66,7 @@ internal fun AndroidPlaceholderLine(
             Modifier
                 .size(width = width, height = height)
                 .clip(RoundedCornerShape(ThemeRadius.bar))
-                .background(BaeTheme.surfaces.missingArt),
+                .background(BaeTheme.surfaces.missingArt)
+                .countsLayout("AndroidPlaceholderLine"),
     )
 }

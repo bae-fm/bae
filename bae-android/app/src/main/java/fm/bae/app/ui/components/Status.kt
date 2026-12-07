@@ -39,6 +39,7 @@ import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.work.countsLayout
 
 /**
  * What a chip or notice says about its subject, and the colour that says it. Info, like the accent tone, draws in the
@@ -132,7 +133,7 @@ fun StatusGlyph(
             icon,
             contentDescription = null,
             tint = if (stage) BaeTheme.colors.onFillSecondary else glyphTint(tone, muted),
-            modifier = modifier.size(size),
+            modifier = modifier.size(size).countsLayout("StatusGlyph"),
         )
     }
 }
@@ -162,7 +163,8 @@ fun StatusChip(
         modifier =
             modifier
                 .background(tone.fill, RoundedCornerShape(ThemeRadius.chip))
-                .padding(horizontal = ThemeSpace.compact, vertical = ThemeSpace.line),
+                .padding(horizontal = ThemeSpace.compact, vertical = ThemeSpace.line)
+                .countsLayout("StatusChip"),
     )
 }
 
@@ -203,7 +205,7 @@ internal fun NoticeFrame(
                         } else {
                             Modifier.padding(ThemeSpace.group)
                         },
-                    ),
+                    ).countsLayout("NoticeFrame"),
             lead =
                 if (tone.glyph(StatusGlyphSet.RING) != null) {
                     { NoticeRing(tone, ThemeText.body.style.fontSize) }
@@ -231,7 +233,14 @@ internal fun NoticeRing(
     muted: Boolean = false,
     stage: Boolean = false,
 ) {
-    StatusGlyph(tone, size = ringSizeBeside(words), muted = muted, set = StatusGlyphSet.RING, stage = stage)
+    StatusGlyph(
+        tone,
+        size = ringSizeBeside(words),
+        muted = muted,
+        set = StatusGlyphSet.RING,
+        stage = stage,
+        modifier = Modifier.countsLayout("NoticeRing"),
+    )
 }
 
 /** Where a notice's words start, past its glyph: what a list of notices insets its dividers by. */
@@ -249,7 +258,7 @@ internal fun AndroidItem(
     trail: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.Top) {
+    Row(modifier = modifier.countsLayout("AndroidItem"), verticalAlignment = Alignment.Top) {
         // The text starts a row edge after the lead, as Material's list items start it; the trail sits closer.
         lead?.let { FirstLine(modifier = Modifier.padding(end = ThemeSpace.edge), content = it) }
         // One traversal group: TalkBack reads the text lines together before the trailing control.
@@ -273,7 +282,7 @@ internal fun FirstLine(
         with(LocalDensity.current) {
             remember(measurer, style) { measurer.measure("A", style).size.height }.toDp()
         }
-    Box(modifier.height(lineHeight), contentAlignment = Alignment.Center) {
+    Box(modifier.height(lineHeight).countsLayout("FirstLine"), contentAlignment = Alignment.Center) {
         Box(Modifier.wrapContentHeight(unbounded = true), content = content)
     }
 }
@@ -291,6 +300,6 @@ fun AndroidErrorLine(
         color = BaeTheme.colors.danger,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
+        modifier = modifier.countsLayout("AndroidErrorLine"),
     )
 }

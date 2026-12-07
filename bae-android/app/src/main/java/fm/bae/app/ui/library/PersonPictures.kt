@@ -38,6 +38,7 @@ import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
+import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.BridgePersonPicture
 import uniffi.bae_bridge.BridgePersonPictures
@@ -163,6 +164,7 @@ internal fun PersonPicturesPage(
                 Text(stringResource(R.string.person_edit_add_picture))
             }
         },
+        modifier = Modifier.countsLayout("PersonPicturesPage"),
     ) {
         val failed = failure()
         if (failed != null) {
@@ -213,7 +215,7 @@ internal fun Modifier.opens(open: () -> Unit): Modifier =
 @Composable
 internal fun PictureGrid(content: @Composable () -> Unit) {
     FlowRow(
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge),
+        modifier = Modifier.padding(horizontal = ThemeSpace.edge).countsLayout("PictureGrid"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
     ) { content() }

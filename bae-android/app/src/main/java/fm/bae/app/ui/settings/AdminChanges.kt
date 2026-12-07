@@ -16,6 +16,7 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.StatusChip
 import fm.bae.app.ui.components.StatusTone
+import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.BridgeAdminChange
 import uniffi.bae_bridge.BridgeAdminChangeKind
 import uniffi.bae_bridge.BridgeAdminChangeState
@@ -35,7 +36,7 @@ internal fun AdminChangesList(
 ) {
     if (changes?.any != true) return
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().countsLayout("AdminChangesList"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         AndroidSection(text = stringResource(R.string.admin_changes_title))
@@ -75,6 +76,7 @@ private fun AdminChangeRow(
                 AndroidButton(kind = ButtonKind.TEXT, onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
             }
         },
+        modifier = Modifier.countsLayout("AdminChangeRow"),
     )
 }
 

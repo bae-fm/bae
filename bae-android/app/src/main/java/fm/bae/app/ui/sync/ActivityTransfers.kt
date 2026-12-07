@@ -23,6 +23,7 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidIconButton
+import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeDownloadQueueActivity
@@ -107,7 +108,7 @@ internal fun AndroidTransferLine(
     end: (@Composable () -> Unit)? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(vertical = ThemeSpace.related),
+        modifier = modifier.fillMaxWidth().padding(vertical = ThemeSpace.related).countsLayout("AndroidTransferLine"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {
         Row(
@@ -140,5 +141,6 @@ internal fun PausePinning(
         onClick = onClick,
         glyph = ThemeIcon.medium,
         tonal = true,
+        modifier = Modifier.countsLayout("PausePinning"),
     )
 }
