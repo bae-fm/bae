@@ -163,7 +163,7 @@ fn search_results(rows: Vec<LibrarySearchRow>) -> Result<DbLibrarySearchResults,
 // limit, computing no key. `INDEXED BY` holds the walk to that index: left to
 // choose, SQLite reads the entries the search finds and sorts them all.
 coven::fragment!(
-    TracksFoundByTitle(pattern: Option<String>),
+    TracksFoundByTitle complete(pattern: Option<String>),
     r#"
     SELECT entry.track_id, entry.title_sort_key
     FROM track_search_entry AS entry INDEXED BY idx_track_search_entry_title

@@ -7,7 +7,7 @@
 // printed name holding it shows as. Each part reads its search table's index;
 // the artist picker finds by these too.
 coven::fragment!(
-    ArtistsFound(pattern: Option<String>) { person_id: sql },
+    ArtistsFound complete(pattern: Option<String>) { person_id: sql },
     r#"
     SELECT named.person_id FROM artist_search AS named WHERE named.name GLOB :pattern
     UNION
@@ -47,7 +47,7 @@ coven::fragment!(
 // table's index, so the read costs what the search finds. An album two parts
 // find is listed twice, so the list is only read through `IN` or `DISTINCT`.
 coven::fragment!(
-    AlbumsFound(pattern: Option<String>) { album_id: sql },
+    AlbumsFound complete(pattern: Option<String>) { album_id: sql },
     r#"
     SELECT titled.album_id FROM album_search AS titled WHERE titled.title GLOB :pattern
     UNION ALL

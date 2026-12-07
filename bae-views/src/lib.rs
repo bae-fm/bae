@@ -25,6 +25,7 @@ mod browse;
 pub mod composer;
 pub mod composer_detail;
 pub mod download_batches;
+pub mod fragments;
 pub mod history;
 mod invites;
 mod library_search;

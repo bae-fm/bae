@@ -1,0 +1,132 @@
+//! The library views' rows: one fragment for each listing table and one for
+//! the track search entries, each with every column of its table. They give
+//! the values the album grid, the artist list and an artist's page sort and
+//! count by, and the generated column for each way of each sort, which an
+//! index leads with. A read that orders by a fragment's columns orders by the
+//! table's, so it walks the table's index.
+//!
+//! The tables and the triggers that keep them are `album/listing.sql`,
+//! `artist.sql` and `search.sql`. Library search's fragments over the search
+//! tables are [`crate::album_search`]'s `ArtistsFound` and `AlbumsFound`,
+//! [`crate::album::search_albums`]' `AlbumsFoundByTitle`, and library
+//! search's `TracksFoundByTitle` and `WorksFoundByTitle`.
+
+// Each album the library shows (`album_listing`): its title's sort key in the
+// device's language, its year, when it was added, and the sort key and ids of
+// the artists its credits show, in credit order, both NULL for an album with
+// no credits. Each `sort_` column is one way of one of the grid's sorts,
+// ascending and never NULL: `_back` runs its field descending, `sort_artist`
+// joins the credit key and ids into one text, empty for an album with no
+// credits, and `sort_year` puts an unknown year after every year.
+coven::fragment!(
+    AlbumListing complete,
+    r#"
+    SELECT listing.album_id, listing.title_sort_key, listing.year, listing.created_at,
+           listing.credit_sort_key, listing.credit_person_ids, listing.sort_title_back,
+           listing.sort_artist, listing.sort_artist_back, listing.sort_year,
+           listing.sort_year_back, listing.sort_added_back
+    FROM album_listing AS listing
+"#
+);
+
+// Each album the library shows with each artist its credits show, once
+// however many credits name that artist (`album_person_link`): the sort key
+// of the artist's sort name (else name), and the album's title key, year and
+// date added from its `AlbumListing` row. `sort_artist` joins the artist's
+// key and id into one text, and the other `sort_` columns are those of
+// `AlbumListing`. An artist's albums run in its page's order by `person_id`,
+// `sort_year`, `title_sort_key` and `album_id`, which an index holds.
+coven::fragment!(
+    AlbumPersonLink complete,
+    r#"
+    SELECT link.person_id, link.album_id, link.artist_sort_key, link.title_sort_key, link.year,
+           link.created_at, link.sort_artist, link.sort_artist_back, link.sort_title_back,
+           link.sort_year, link.sort_year_back, link.sort_added_back
+    FROM album_person_link AS link
+"#
+);
+
+// Each artist the artist list shows (`artist_listing`), one an album the
+// library shows credits: its name, its name's sort key in the device's
+// language, the sort key of its sort name (else name), which orders the grid
+// grouped by artist, and how many of those albums credit it. `sort_name_back`
+// runs the name descending and `sort_albums_back` the count.
+coven::fragment!(
+    ArtistListing complete,
+    r#"
+    SELECT listing.person_id, listing.name, listing.name_sort_key,
+           listing.sort_name_sort_key, listing.album_count, listing.sort_name_back,
+           listing.sort_albums_back
+    FROM artist_listing AS listing
+"#
+);
+
+// Each track library search can find (`track_search_entry`), with its
+// title's sort key in the device's language. A read that orders by the key,
+// ties going by id, walks the table's title index.
+coven::fragment!(
+    TrackTitleEntry complete,
+    r#"
+    SELECT entry.track_id, entry.title_sort_key
+    FROM track_search_entry AS entry
+"#
+);
+
+// Every [`AlbumListing`] row, by title, ties going by id.
+#[cfg(test)]
+coven::read!(
+    EveryAlbumListing,
+    r#"
+    SELECT listed.*
+    FROM @crate::fragments::AlbumListing AS listed
+    ORDER BY listed.title_sort_key, listed.album_id
+"#
+);
+
+// Every [`AlbumListing`] row, by title descending, ties going by id.
+#[cfg(test)]
+coven::read!(
+    EveryAlbumListingBack,
+    r#"
+    SELECT listed.*
+    FROM @crate::fragments::AlbumListing AS listed
+    ORDER BY listed.sort_title_back, listed.album_id
+"#
+);
+
+// Every [`AlbumPersonLink`] row, each artist's albums in its page's order.
+#[cfg(test)]
+coven::read!(
+    EveryAlbumPersonLink,
+    r#"
+    SELECT linked.*
+    FROM @crate::fragments::AlbumPersonLink AS linked
+    ORDER BY linked.person_id, linked.sort_year, linked.title_sort_key, linked.album_id
+"#
+);
+
+// Every [`ArtistListing`] row, by name, ties going by id.
+#[cfg(test)]
+coven::read!(
+    EveryArtistListing,
+    r#"
+    SELECT listed.*
+    FROM @crate::fragments::ArtistListing AS listed
+    ORDER BY listed.name_sort_key, listed.person_id
+"#
+);
+
+// Every [`TrackTitleEntry`] row, by title, ties going by id.
+#[cfg(test)]
+coven::read!(
+    EveryTrackTitleEntry,
+    r#"
+    SELECT entry.*
+    FROM @crate::fragments::TrackTitleEntry AS entry
+    ORDER BY entry.title_sort_key, entry.track_id
+"#
+);
+
+#[cfg(test)]
+#[path = "fragments_tests.rs"]
+mod tests;
