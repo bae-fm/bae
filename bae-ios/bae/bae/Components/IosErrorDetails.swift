@@ -20,7 +20,7 @@ struct IosErrorDetails: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(ThemeSpace.related)
             .padding(.trailing, ThemeSize.hitTarget)
-            .background(Theme.well, in: .rect(cornerRadius: ThemeRadius.control))
+            .background(Theme.insetPanel, in: .rect(cornerRadius: ThemeRadius.control))
             .overlay(alignment: .topTrailing) {
                 Button {
                     UIPasteboard.general.string = details
@@ -36,6 +36,7 @@ struct IosErrorDetails: View {
                 // VoiceOver reads the details before Copy, as the board lists
                 // them, wherever the button sits beside the first line.
                 .accessibilitySortPriority(-1)
+                .padding(ThemeSpace.related)
             }
             .accessibilityElement(children: .contain)
     }

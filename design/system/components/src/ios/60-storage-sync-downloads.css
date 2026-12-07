@@ -13,7 +13,6 @@
 /* An error's details on iOS: the mono chain in iOS's mono size, room at its end for Copy. */
 .bae-errdis-panel-ios { min-height: var(--size-hit-target-ios); box-sizing: border-box; padding-right: calc(var(--size-hit-target-ios) + var(--space-inline)); text-align: start; }
 .bae-errdis-panel-ios .bae-errdis-chain { font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
-.bae-errdis-panel-ios .bae-errdis-copy { top: 0; right: 0; }
 
 /* The Activity sheet's cells: each problem or transfer 16 points in from the list's edges, with no line between cells. */
 .bae-i-act { display: flex; flex-direction: column; flex: 1; }
