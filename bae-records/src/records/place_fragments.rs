@@ -4,10 +4,25 @@
 //! placed track's kind, ordinal and number, and
 //! [`crate::DbSheetSideColumns`] a side choice.
 
+// The carriers played side by side, as `release_mediums.medium` holds them:
+// a record, a cassette and every other carrier
+// `bae_types::pressing::Medium::is_sided` names.
+coven::fragment!(
+    SidedCarriers { carrier: sql },
+    r#"
+    SELECT 'vinyl' AS carrier
+    UNION ALL SELECT 'shellac'
+    UNION ALL SELECT 'acetate'
+    UNION ALL SELECT 'cassette'
+    UNION ALL SELECT 'dcc'
+    UNION ALL SELECT 'edison_disc'
+    UNION ALL SELECT 'pathe_disc'
+"#
+);
+
 // Each of the mediums the caller gives, with whether it is played side by
-// side, how many sided sides come before it on its release, and how many
-// mediums its release holds. A record, a cassette and every other carrier
-// `bae_types::pressing::Medium::is_sided` names is played side by side.
+// side ([`SidedCarriers`]), how many sided sides come before it on its
+// release, and how many mediums its release holds.
 coven::fragment!(
     PlacedMediums
     with mediums(
@@ -24,10 +39,14 @@ coven::fragment!(
     },
     r#"
     SELECT m.id AS medium_id, m.release_id, m.position, m.medium, m.side_count,
-           COALESCE(m.medium IN ('vinyl', 'shellac', 'acetate', 'cassette', 'dcc',
-                                 'edison_disc', 'pathe_disc'), 0) AS sided,
-           COALESCE(SUM(CASE WHEN COALESCE(m.medium IN ('vinyl', 'shellac', 'acetate',
-                                 'cassette', 'dcc', 'edison_disc', 'pathe_disc'), 0)
+           COALESCE(m.medium IN (
+                        SELECT sided.carrier
+                        FROM @crate::records::place_fragments::SidedCarriers AS sided), 0)
+               AS sided,
+           COALESCE(SUM(CASE WHEN COALESCE(m.medium IN (
+                                  SELECT sided.carrier
+                                  FROM @crate::records::place_fragments::SidedCarriers
+                                       AS sided), 0)
                              THEN m.side_count ELSE 0 END)
                     OVER (PARTITION BY m.release_id ORDER BY m.position
                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0)
@@ -234,3 +253,18 @@ coven::fragment!(
     GROUP BY found.grouping
 "#
 );
+
+// [`SidedCarriers`]' rows, which a test compares with the carriers
+// `bae_types::pressing::Medium::is_sided` names.
+#[cfg(test)]
+coven::read!(
+    EverySidedCarrier { carrier: String },
+    r#"
+    SELECT sided.carrier
+    FROM @crate::records::place_fragments::SidedCarriers AS sided
+"#
+);
+
+#[cfg(test)]
+#[path = "place_fragments_tests.rs"]
+mod tests;
