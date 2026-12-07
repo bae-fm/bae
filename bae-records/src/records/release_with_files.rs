@@ -85,6 +85,17 @@ impl super::file_fragments::ReleaseFileRecord {
     }
 }
 
+impl super::file_fragments::ReleaseFileName {
+    /// The file's id, name and size in bytes, and the file coven stores its
+    /// bytes as.
+    pub fn into_parts(self) -> Result<(String, String, u64, coven::FileId), DbError> {
+        let size = self.file_size.ok_or_else(|| {
+            DbError::unreadable(format!("the size of file {}", self.id), None::<String>)
+        })?;
+        Ok((self.id, self.original_filename, size, self.file))
+    }
+}
+
 /// The release file `file_id`, of whichever release holds it; `None` when the
 /// library holds no such file.
 pub fn release_file_on(

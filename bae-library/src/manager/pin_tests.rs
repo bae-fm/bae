@@ -299,7 +299,7 @@ async fn a_file_a_pin_downloads_reads_as_downloading() {
         inspector
             .files
             .into_iter()
-            .find(|row| row.file.id == file.id)
+            .find(|row| row.id == file.id)
             .expect("the release's file")
             .download
     };

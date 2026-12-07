@@ -38,18 +38,9 @@ fn waiting() -> bae_records::DbReleaseUpload {
 
 fn file(id: &str) -> crate::DbStorageInspectorFile {
     crate::DbStorageInspectorFile {
-        file: bae_records::DbFile {
-            id: id.to_string(),
-            release_id: "selected".to_string(),
-            original_filename: format!("{id}.flac"),
-            file_size: 10,
-            content_type: bae_util::content_type::ContentType::Flac,
-            role: bae_records::ReleaseFileRole::Other,
-            source_audio: None,
-            file: coven::FileId(uuid::Uuid::nil()),
-            stored: false,
-            created_at: time::UtcDateTime::UNIX_EPOCH,
-        },
+        id: id.to_string(),
+        original_filename: format!("{id}.flac"),
+        file_size: 10,
         download: None,
         upload: None,
         move_record: None,

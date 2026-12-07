@@ -525,8 +525,15 @@ extension PreviewData {
         uploads: [PreviewReleaseUpload] = defaultUploads,
         files: [String: [BridgeFile]] = [:]
     ) -> StorageReads {
+        let rows = storageRows(rows, uploading: uploads)
+        let files = Dictionary(
+            uniqueKeysWithValues: rows.map { row in
+                let (audioFile, imageFile) = storageReleaseFiles(for: row)
+                return (row.id, files[row.id] ?? [audioFile, imageFile])
+            }
+        )
         let inspectors = storageInspectors(
-            rows: storageRows(rows, uploading: uploads),
+            rows: rows,
             files: files,
             downloads: downloads,
             outputs: outputs,
@@ -538,9 +545,8 @@ extension PreviewData {
             },
             storageFile: {
                 .fixed(answers: answers) { fileId in
-                    inspectors.values.lazy.flatMap(\.files)
-                        .first { $0.file.id == fileId }?
-                        .file
+                    files.values.lazy.flatMap(\.self)
+                        .first { $0.id == fileId }
                 }
             }
         )
@@ -576,7 +582,8 @@ extension PreviewData {
     }
 
     /// Each row's release as the inspector shows it, with its entry in
-    /// `downloads`, `outputs` and `uploads`, by release id.
+    /// `downloads`, `outputs` and `uploads`, by release id. `files` holds
+    /// each row's release's files.
     private static func storageInspectors(
         rows: [BridgeStorageRow],
         files: [String: [BridgeFile]],
@@ -586,12 +593,11 @@ extension PreviewData {
     ) -> [String: BridgeStorageInspector] {
         Dictionary(
             uniqueKeysWithValues: rows.map { row in
-                let (audioFile, imageFile) = storageReleaseFiles(for: row)
-                return (
+                (
                     row.id,
                     storageInspector(
                         row: row,
-                        files: files[row.id] ?? [audioFile, imageFile],
+                        files: files[row.id] ?? [],
                         download: downloads.first {
                             $0.releaseId == row.release.id
                         },
@@ -762,7 +768,9 @@ extension PreviewData {
         download: BridgeFileDownload?
     ) -> BridgeStorageInspectorFile {
         BridgeStorageInspectorFile(
-            file: file,
+            id: file.id,
+            originalFilename: file.originalFilename,
+            fileSize: file.fileSize,
             upload: upload?.files[file.id],
             download: download,
             problem: nil

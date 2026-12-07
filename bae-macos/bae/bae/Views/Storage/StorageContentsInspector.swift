@@ -92,7 +92,7 @@ struct StorageContentsInspector: View {
             else {
                 AccentSelectionList(
                     rows: rows,
-                    id: \.file.id,
+                    id: \.id,
                     selection: $selectedFileId
                 ) { row in
                     MacFileRow(row: row)

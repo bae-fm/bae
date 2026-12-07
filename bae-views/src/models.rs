@@ -360,14 +360,16 @@ pub struct DbPinCounts {
 }
 
 /// One file of a release as the Storage Manager's inspector reads it: the
-/// file, where its download stands while the queue pins or moves its
+/// file's name and size, where its download stands while the queue pins or moves its
 /// release, its upload while it waits in this
 /// device's upload queue, and the record of the move that found its original
 /// missing or changed.
 #[cfg(desktop)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct DbStorageInspectorFile {
-    pub file: DbFile,
+    pub id: String,
+    pub original_filename: String,
+    pub file_size: u64,
     pub download: Option<crate::storage_inspector::FileDownload>,
     pub upload: Option<DbFileUpload>,
     /// The pending record of the move whose upload found this file's

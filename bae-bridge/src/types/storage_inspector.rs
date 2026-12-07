@@ -1,4 +1,4 @@
-use super::{BridgeDownloadKind, BridgeDownloadOp, BridgeFile, BridgeOutputOp};
+use super::{BridgeDownloadKind, BridgeDownloadOp, BridgeOutputOp};
 
 /// What the Storage Manager's inspector shows of the release it is set to.
 /// Mirrors `StorageInspector`.
@@ -11,12 +11,15 @@ pub struct BridgeStorageInspector {
     pub files: Vec<BridgeStorageInspectorFile>,
 }
 
-/// One release file in the inspector, beside its upload while one waits,
+/// One release file in the inspector: its name and size, beside its upload while one waits,
 /// where its download stands while the release pins or moves to this device,
 /// and what a move found wrong with its original. Mirrors `StorageInspectorFile`.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeStorageInspectorFile {
-    pub file: BridgeFile,
+    pub id: String,
+    pub original_filename: String,
+    /// In bytes. The UI formats it.
+    pub file_size: u64,
     pub upload: Option<BridgeFileUpload>,
     pub download: Option<BridgeFileDownload>,
     pub problem: Option<BridgeFileProblem>,

@@ -17,11 +17,11 @@ struct MacFileRow: View {
             mark
                 .frame(width: ThemeSize.lead, height: ThemeSize.lead)
         } content: {
-            Text(row.file.originalFilename)
+            Text(row.originalFilename)
                 .cutLine(.fileName)
                 .foregroundStyle(nameStyle)
         } trail: {
-            Text(row.file.fileSizeText)
+            Text(row.fileSize.fileSizeText)
                 .monospacedDigit()
         }
         .padding(.vertical, ThemeSpace.related)
@@ -30,7 +30,7 @@ struct MacFileRow: View {
         .padding(.horizontal, ThemeSpace.edge)
         .help(help)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("file:\(row.file.id)")
+        .accessibilityIdentifier("file:\(row.id)")
     }
 
     /// Where the file's bytes are going, without how far: a moving file's
@@ -100,7 +100,7 @@ struct MacFileRow: View {
         if let pending = row.upload?.pending {
             return localizedCoreString(pending.reason.key)
         }
-        return row.file.originalFilename
+        return row.originalFilename
     }
 }
 

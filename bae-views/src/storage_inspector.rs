@@ -20,13 +20,16 @@ pub struct StorageInspector {
     pub files: Vec<StorageInspectorFile>,
 }
 
-/// One row of the inspector's file list: a release file and its upload,
-/// if one is queued; where the file's download stands while the queue pins
+/// One row of the inspector's file list: a release file's name and size and
+/// its upload, if one is queued; where the file's download stands while the queue pins
 /// or moves the release; and what is wrong with its original, when a move found
 /// it missing or changed.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StorageInspectorFile {
-    pub file: FileDetail,
+    pub id: String,
+    pub original_filename: String,
+    /// In bytes.
+    pub file_size: u64,
     pub upload: Option<StorageInspectorUpload>,
     pub download: Option<FileDownload>,
     pub problem: Option<FileProblem>,
@@ -119,7 +122,9 @@ impl StorageInspector {
                     .move_record
                     .as_ref()
                     .and_then(|record| FileProblem::of_reason(&record.reason)),
-                file: FileDetail::from_raw(file.file),
+                id: file.id,
+                original_filename: file.original_filename,
+                file_size: file.file_size,
             })
             .collect();
         let pins = pins.map(|counts| {
@@ -313,7 +318,7 @@ coven::read!(
     writer InspectedFiles(release: String),
     r#"
     SELECT file.*, download.*, upload.*, upload_record.*, move_record.*
-    FROM @bae_records::records::file_fragments::ReleaseFileRecord AS file
+    FROM @bae_records::records::file_fragments::ReleaseFileName AS file
     LEFT JOIN @crate::storage_inspector::ReleaseFileDownload AS download
            ON download.download_release_id = :release AND download.download_file_id = file.id
     LEFT JOIN @crate::storage_inspector::QueuedUpload AS upload
@@ -386,12 +391,12 @@ impl InspectorRows {
 
 /// One file as the inspector shows it, from its row.
 fn inspector_file(row: InspectedFilesRow) -> Result<DbStorageInspectorFile, DbError> {
-    let file = row.file.into_file()?;
+    let (id, original_filename, file_size, stored_file) = row.file.into_parts()?;
     let download = row.download.map(|download| {
         let kind = download.download_kind;
         match download.download_state {
             DownloadPhase::Waiting => FileDownload::Waiting { kind },
-            DownloadPhase::Downloading => FileDownload::Downloading { kind, file: file.file },
+            DownloadPhase::Downloading => FileDownload::Downloading { kind, file: stored_file },
             DownloadPhase::Done => FileDownload::Done,
         }
     });
@@ -402,7 +407,7 @@ fn inspector_file(row: InspectedFilesRow) -> Result<DbStorageInspectorFile, DbEr
         pending: upload.pending.map(|record| with_cause(record, cause)),
     });
     let move_record = row.move_record.map(|kept| with_cause(kept.record, kept.cause));
-    Ok(DbStorageInspectorFile { file, download, upload, move_record })
+    Ok(DbStorageInspectorFile { id, original_filename, file_size, download, upload, move_record })
 }
 
 /// `record` with the text of the error behind it, `cause`.

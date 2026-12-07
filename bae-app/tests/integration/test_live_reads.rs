@@ -475,7 +475,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     inspector.set(Some(release.id.clone())).unwrap();
     use bae_views::storage_inspector::StorageInspectorTransfer;
     let waiting = inspector_until(&inspector, |value| {
-        value.files.iter().any(|row| row.file.id == file_id && row.upload.is_some())
+        value.files.iter().any(|row| row.id == file_id && row.upload.is_some())
     })
     .await;
     assert!(waiting
@@ -489,7 +489,7 @@ async fn the_inspector_shows_each_files_upload_and_its_missing_original() {
     assert_eq!(manager.manager().drain_uploads_expecting_work().await.unwrap(), 0);
     inspector_until(&inspector, |value| {
         value.files.iter().any(|row| {
-            row.file.id == file_id
+            row.id == file_id
                 && row.problem == Some(bae_views::storage_inspector::FileProblem::OriginalMissing)
         })
     })
@@ -515,7 +515,7 @@ async fn the_inspector_shows_the_error_an_upload_met() {
     assert_eq!(manager.manager().drain_uploads_expecting_work().await.unwrap(), 0);
     inspector_until(&inspector, |value| {
         value.files.iter().any(|row| {
-            row.file.id == file_id
+            row.id == file_id
                 && row
                     .upload
                     .as_ref()

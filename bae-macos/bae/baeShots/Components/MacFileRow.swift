@@ -12,8 +12,7 @@ extension ShotScene {
             "mac.component.file-row.at-rest",
             inspectorFile(
                 "01 Harbor Lights.flac",
-                size: 34_100_000,
-                kind: .audio(format: "FLAC")
+                size: 34_100_000
             )
         ),
         fileRow(
@@ -21,7 +20,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 upload: BridgeFileUpload(
                     fileId: "01 Harbor Lights.flac",
                     state: .waiting,
@@ -34,7 +32,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 download: .waiting(kind: .pin)
             )
         ),
@@ -43,7 +40,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 download: .waiting(kind: .moveToThisDevice)
             )
         ),
@@ -52,7 +48,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 upload: BridgeFileUpload(
                     fileId: "01 Harbor Lights.flac",
                     state: .uploading,
@@ -65,7 +60,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 download: .downloading(
                     kind: .pin,
                     fileId: "01 Harbor Lights.flac"
@@ -77,7 +71,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 download: .downloading(
                     kind: .moveToThisDevice,
                     fileId: "moved-file"
@@ -89,7 +82,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 problem: .originalChanged
             )
         ),
@@ -98,7 +90,6 @@ extension ShotScene {
             inspectorFile(
                 "01 Harbor Lights.flac",
                 size: 34_100_000,
-                kind: .audio(format: "FLAC"),
                 problem: .originalMissing
             )
         ),
@@ -106,8 +97,7 @@ extension ShotScene {
             "mac.component.file-row.selected",
             inspectorFile(
                 "01 Harbor Lights.flac",
-                size: 34_100_000,
-                kind: .audio(format: "FLAC")
+                size: 34_100_000
             ),
             selected: true
         ),
@@ -115,8 +105,7 @@ extension ShotScene {
             "mac.component.file-row.long-name",
             inspectorFile(
                 "01 Harbor Lights (Recorded Live at the Harbor Hall, Second Night).flac",
-                size: 98_400_000,
-                kind: .audio(format: "FLAC")
+                size: 98_400_000
             )
         ),
     ]
@@ -124,13 +113,14 @@ extension ShotScene {
     private static func inspectorFile(
         _ name: String,
         size: UInt64,
-        kind: BridgeFileKind,
         upload: BridgeFileUpload? = nil,
         download: BridgeFileDownload? = nil,
         problem: BridgeFileProblem? = nil
     ) -> BridgeStorageInspectorFile {
         BridgeStorageInspectorFile(
-            file: releaseFile(name, size: size, kind: kind),
+            id: name,
+            originalFilename: name,
+            fileSize: size,
             upload: upload,
             download: download,
             problem: problem
@@ -147,10 +137,10 @@ extension ShotScene {
             // the app; the list is one row tall.
             AccentSelectionList(
                 rows: [row],
-                id: \.file.id,
+                id: \.id,
                 selection: Binding<String?>
                     .constant(
-                        selected ? row.file.id : nil
+                        selected ? row.id : nil
                     )
             ) { row in
                 MacFileRow(row: row)

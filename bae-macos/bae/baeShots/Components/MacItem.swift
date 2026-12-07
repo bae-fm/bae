@@ -113,23 +113,15 @@ extension ShotScene {
         AccentSelectionList(
             rows: [
                 BridgeStorageInspectorFile(
-                    file: BridgeFile(
-                        id: name,
-                        originalFilename: name,
-                        name: name,
-                        folder: nil,
-                        kind: .audio(format: "FLAC"),
-                        fileSize: size,
-                        contentType: "application/octet-stream",
-                        isImage: false,
-                        audioFormat: nil
-                    ),
+                    id: name,
+                    originalFilename: name,
+                    fileSize: size,
                     upload: nil,
                     download: nil,
                     problem: nil
                 )
             ],
-            id: \.file.id,
+            id: \.id,
             selection: Binding<String?>.constant(nil)
         ) { row in
             MacFileRow(row: row)

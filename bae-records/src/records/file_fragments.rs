@@ -77,6 +77,19 @@ coven::fragment!(
 "#
 );
 
+// Each release file's name and size, and the file coven stores its bytes as:
+// what a row of a file list shows and follows its transfers by. Like
+// [`ReleaseFileRecord`], the row is one table's.
+coven::fragment!(
+    ReleaseFileName { file: coven::FileId, file_size: Option<u64> },
+    r#"
+    SELECT listed.id, listed.release_id, listed.original_filename, listed.file,
+           (SELECT coven.size FROM coven_files AS coven WHERE coven.id = listed.file)
+               AS file_size
+    FROM release_files AS listed
+"#
+);
+
 // Each release file `files` gives, with the columns of `release_files`: its
 // id as `document_file_id`, its name, content type and size, and `file_json`,
 // the JSON object every list of a release's files holds it as.

@@ -55,10 +55,18 @@ impl crate::types::BridgeStorageInspectorTransfer {
 impl crate::types::BridgeStorageInspectorFile {
     fn from_core(row: bae_views::storage_inspector::StorageInspectorFile) -> Self {
         use bae_views::storage_inspector::{FileDownload, FileProblem};
-        let bae_views::storage_inspector::StorageInspectorFile { file, upload, download, problem } =
-            row;
+        let bae_views::storage_inspector::StorageInspectorFile {
+            id,
+            original_filename,
+            file_size,
+            upload,
+            download,
+            problem,
+        } = row;
         Self {
-            file: BridgeFile::from_core(file),
+            id,
+            original_filename,
+            file_size,
             upload: upload.map(|upload| crate::types::BridgeFileUpload {
                 file_id: upload.file.to_string(),
                 state: if upload.sending {
