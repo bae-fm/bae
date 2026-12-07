@@ -7,6 +7,7 @@ import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.ui.components.assertNoFrameAsked
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,7 +67,7 @@ class StorageWaitArcViewTest {
     private fun shown(size: PlayPauseSize): Pair<FrameLayout, StorageWaitArcView> {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val frame = FrameLayout(activity).also { activity.setContentView(it) }
-        val arc = StorageWaitArcView(activity, size.arc)
+        val arc = StorageWaitArcView(activity, size.arc, BugReports())
         arc.style(color = 0, label = "waiting")
         frame.addView(arc)
         // The window attaches its views on its first frame.

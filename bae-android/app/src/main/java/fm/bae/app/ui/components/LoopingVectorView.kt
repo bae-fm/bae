@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import androidx.annotation.DrawableRes
-import fm.bae.app.BaeApp
+import fm.bae.app.BugReports
 import fm.bae.app.ui.appearance.observeAndroidAnimatorScale
 import kotlin.math.roundToInt
 
@@ -29,7 +29,7 @@ private const val SCALE_WAIT_MS = 2_000L
  * system's animator scale is above zero, at the speed that scale sets; otherwise it rests at the drawing's own pose.
  *
  * The view draws one copy of the drawing for each of its [Layer]s, in order. With [fill] each copy fills the view;
- * otherwise each keeps the drawing's shape, as large as fits, in the view's middle.
+ * otherwise each keeps the drawing's shape, as large as fits, in the view's middle. [bugs] takes the bug it finds.
  *
  * The render thread plays a drawing only when a view's own render node draws it, so the drawing is in a view, never
  * in a Compose layer.
@@ -37,6 +37,7 @@ private const val SCALE_WAIT_MS = 2_000L
 internal open class LoopingVectorView(
     context: Context,
     @param:DrawableRes private val loop: Int,
+    private val bugs: BugReports,
     private val fill: Boolean = false,
 ) : View(context) {
     /** One copy of the drawing: [tint] in place of its own colours when given, moved by [dx] and [dy] pixels. */
@@ -136,7 +137,7 @@ internal open class LoopingVectorView(
                 return
             }
             // The loop shows the outcome where it is, resting or playing at the process's speed, so no snackbar.
-            (context.applicationContext as BaeApp).bugs.reportShownInPlace(
+            bugs.reportShownInPlace(
                 "a looping drawing's wait for the animator scale",
                 IllegalStateException(
                     "the process's animator scale is $process, not the setting's $scale, after ${SCALE_WAIT_MS}ms",

@@ -2,6 +2,7 @@ package fm.bae.app.ui.playback
 
 import android.content.Context
 import androidx.annotation.DrawableRes
+import fm.bae.app.BugReports
 import fm.bae.app.ui.components.LoopingVectorView
 
 /**
@@ -12,7 +13,8 @@ import fm.bae.app.ui.components.LoopingVectorView
 internal class StorageWaitArcView(
     context: Context,
     @DrawableRes loop: Int,
-) : LoopingVectorView(context, loop) {
+    bugs: BugReports,
+) : LoopingVectorView(context, loop, bugs) {
     private var color: Int? = null
 
     init {

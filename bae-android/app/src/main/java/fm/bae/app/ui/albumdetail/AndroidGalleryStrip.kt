@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.LocalBugReports
 import fm.bae.app.R
 import fm.bae.app.data.DecodeSize
 import fm.bae.app.data.LocalImageStore
@@ -212,9 +213,10 @@ private fun LoadingTile(pulses: Boolean) {
             .copy(alpha = TILE_SHARE)
             .toArgb()
     if (pulses) {
+        val bugs = LocalBugReports.current
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { context -> LoopingVectorView(context, R.drawable.gallery_tile_pulse, fill = true) },
+            factory = { context -> LoopingVectorView(context, R.drawable.gallery_tile_pulse, bugs, fill = true) },
             update = { tile -> tile.setLayers(listOf(LoopingVectorView.Layer(tint = colour))) },
         )
     } else {

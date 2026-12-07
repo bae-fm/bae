@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import androidx.core.view.children
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BugReports
 import fm.bae.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,7 +68,7 @@ class LoopingVectorViewTest {
     private fun shown(): Pair<FrameLayout, LoopingVectorView> {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val frame = FrameLayout(activity).also { activity.setContentView(it) }
-        val view = LoopingVectorView(activity, R.drawable.gallery_tile_pulse, fill = true)
+        val view = LoopingVectorView(activity, R.drawable.gallery_tile_pulse, BugReports(), fill = true)
         frame.addView(view, FrameLayout.LayoutParams(SIDE, SIDE))
         idle()
         assertTrue("the drawing is in a window", view.isAttachedToWindow)

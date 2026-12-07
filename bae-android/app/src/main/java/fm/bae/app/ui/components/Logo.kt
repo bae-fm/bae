@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.LocalBugReports
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.SemanticColors
@@ -174,6 +175,7 @@ private fun FloatingPiece(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val bugs = LocalBugReports.current
     val room =
         remember(context, plain, loop) {
             val floating = checkNotNull(context.getDrawable(loop)).intrinsicWidth
@@ -182,7 +184,7 @@ private fun FloatingPiece(
     Box(modifier = modifier.size(width, height).wrapContentSize(unbounded = true)) {
         AndroidView(
             modifier = Modifier.requiredSize(width * room, height * room),
-            factory = { LoopingVectorView(it, loop) },
+            factory = { LoopingVectorView(it, loop, bugs) },
             update = { piece -> piece.setLayers(layers) },
         )
     }

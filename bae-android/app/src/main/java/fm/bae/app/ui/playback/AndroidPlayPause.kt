@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.LocalBugReports
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
@@ -54,9 +55,10 @@ fun AndroidPlayPause(
     Box(contentAlignment = Alignment.Center) {
         // Under the button, so the button takes every press.
         if (waitsOnStorage) {
+            val bugs = LocalBugReports.current
             AndroidView(
                 modifier = Modifier.size(size.box),
-                factory = { context -> StorageWaitArcView(context, size.arc) },
+                factory = { context -> StorageWaitArcView(context, size.arc, bugs) },
                 update = { arc -> arc.style(color = accent, label = waiting) },
             )
         }

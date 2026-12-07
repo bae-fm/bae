@@ -3,6 +3,8 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import fm.bae.app.BugReports
+import fm.bae.app.LocalBugReports
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.AccentChoice
 import fm.bae.app.ui.appearance.AppearanceMode
@@ -15,7 +17,7 @@ import fm.bae.app.ui.library.LocalCatalogOpens
 internal val BOARD_APPEARANCE =
     AppearancePreferences(mode = AppearanceMode.DARK, accent = AccentChoice.PINK, tone = SurfaceTone.MIDNIGHT)
 
-/** [BaeTheme] in [appearance] (the boards' look by default), which nothing a shot taps changes. */
+/** [BaeTheme] in [appearance] (the boards' look by default), which nothing a shot taps changes., with the root's bug reports. */
 @Composable
 internal fun ShotTheme(
     appearance: AppearancePreferences = BOARD_APPEARANCE,
@@ -23,6 +25,10 @@ internal fun ShotTheme(
 ) {
     val store = remember { AppearanceStore(appearance) {} }
     BaeTheme(appearance = store) {
-        CompositionLocalProvider(LocalCatalogOpens provides noCatalogOpens, content = content)
+        CompositionLocalProvider(
+            LocalCatalogOpens provides noCatalogOpens,
+            LocalBugReports provides BugReports(),
+            content = content,
+        )
     }
 }
