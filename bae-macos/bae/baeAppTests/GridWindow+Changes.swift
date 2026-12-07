@@ -143,7 +143,12 @@ struct RecordedChange {
                 let details = pass.slots.filter { $0.key.hasPrefix("detail") }
                     .sorted { $0.key < $1.key }
                     .map { key, slot in
-                        "\(key) \(rect(slot)) opacity \(String(format: "%.2f", pass.opacities[key] ?? 1))"
+                        let opacity = pass.opacities[key]
+                            .map {
+                                "opacity \(String(format: "%.2f", $0))"
+                            }
+                        return
+                            "\(key) \(rect(slot)) \(opacity ?? "no opacity recorded")"
                     }
                 return (
                     pass.time,
