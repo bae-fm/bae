@@ -97,7 +97,9 @@ extension ShotScene {
                 upload: upload,
                 transitioning: upload != nil || download == .downloading
                     || move == .queued || move == .making,
-                playability: playability,
+                unplayableLine: bridgeReleasePlayabilityLine(
+                    playability: playability
+                ),
                 downloadStatus: download,
                 moveToThisDevice: move
             )

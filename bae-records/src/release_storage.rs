@@ -62,6 +62,7 @@ coven::fragment!(
 // What a release's storage band shows of its storage row: whether it is in
 // storage and pinned, its files in the upload queue and the other device its
 // audio is on (see [`ReleaseStorage`]).
+#[cfg(desktop)]
 coven::fragment!(
     ReleaseBandStorage {
         pinned: bool,
@@ -139,6 +140,7 @@ impl ReleaseStorage {
     }
 }
 
+#[cfg(desktop)]
 impl ReleaseBandStorage {
     /// Whether this device keeps every file of the release pinned and whole.
     pub fn pinned(&self) -> bool {

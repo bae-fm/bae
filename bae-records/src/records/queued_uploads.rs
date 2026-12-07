@@ -130,6 +130,7 @@ impl crate::release_storage::ReleaseStorage {
     }
 }
 
+#[cfg(desktop)]
 impl crate::release_storage::ReleaseBandStorage {
     /// What of the release waits in this device's upload queue, as
     /// [`ReleaseStorage::upload`](crate::release_storage::ReleaseStorage::upload)

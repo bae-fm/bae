@@ -428,8 +428,9 @@ pub struct BridgeReleaseUpload {
     pub missing: Option<String>,
 }
 
-/// What a release's storage band shows in its Storage sheet. Each field is the
-/// one `BridgeRelease` names the same. Mirrors `ReleaseStorageBand`.
+/// What a release's storage band shows in its Storage sheet. Each field but
+/// `unplayable_line` is the one `BridgeRelease` names the same. Mirrors
+/// `ReleaseStorageBand`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeReleaseStorageBand {
@@ -437,7 +438,9 @@ pub struct BridgeReleaseStorageBand {
     pub storage_actions: Vec<BridgeReleaseStorageAction>,
     pub upload: Option<BridgeReleaseUpload>,
     pub transitioning: bool,
-    pub playability: BridgeReleasePlayability,
+    /// The line saying why this device can't play the release; `None` when it
+    /// can.
+    pub unplayable_line: Option<crate::types::BridgeMessage>,
     pub download_status: Option<crate::types::BridgeReleaseDownloadStatus>,
     pub move_to_this_device: Option<crate::types::BridgeMoveToThisDeviceStatus>,
 }

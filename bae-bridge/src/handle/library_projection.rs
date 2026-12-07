@@ -351,7 +351,9 @@ impl crate::types::BridgeReleaseStorageBand {
                 .collect(),
             upload: upload.map(crate::types::BridgeReleaseUpload::from_core),
             transitioning,
-            playability: crate::types::BridgeReleasePlayability::from_core(playability),
+            unplayable_line: crate::types::bridge_release_playability_line(
+                &crate::types::BridgeReleasePlayability::from_core(playability),
+            ),
             download_status: download_status
                 .map(crate::types::BridgeReleaseDownloadStatus::from_core),
             move_to_this_device: move_to_this_device

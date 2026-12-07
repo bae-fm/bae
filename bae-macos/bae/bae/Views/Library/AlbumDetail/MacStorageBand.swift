@@ -29,9 +29,7 @@ struct StorageBandValues: Sendable {
         storageActions = band.storageActions
         upload = band.upload
         transitioning = band.transitioning
-        unplayableLine =
-            bridgeReleasePlayabilityLine(playability: band.playability)?
-            .localizedLine
+        unplayableLine = band.unplayableLine?.localizedLine
         downloadStatus = band.downloadStatus
         moveToThisDevice = band.moveToThisDevice
     }

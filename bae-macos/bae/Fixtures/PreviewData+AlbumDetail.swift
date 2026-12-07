@@ -233,7 +233,9 @@ extension BridgeReleaseStorageBand {
             storageActions: release.storageActions,
             upload: release.upload,
             transitioning: release.transitioning,
-            playability: release.playability,
+            unplayableLine: bridgeReleasePlayabilityLine(
+                playability: release.playability
+            ),
             downloadStatus: release.downloadStatus,
             moveToThisDevice: release.moveToThisDevice
         )
