@@ -95,7 +95,9 @@ extension ShotScene {
         ) {
             subsonicStage(
                 SubsonicShot(status: .running(addresses: [onWifi])),
-                menuOpen: true
+                // Lower than in network-gone: the address under Available
+                // on makes its row taller.
+                menuTop: 83
             )
         },
         ShotScene(
@@ -111,7 +113,7 @@ extension ShotScene {
                     ),
                     wifiAddress: nil
                 ),
-                menuOpen: true
+                menuTop: 77
             )
         },
     ]
@@ -127,10 +129,11 @@ extension ShotScene {
     )
 
     /// The Settings window on the Subsonic pane showing `shot`. With
-    /// `menuOpen`, the Available on menu is drawn open over its pop-up.
+    /// `menuTop`, the Available on menu is drawn open over its pop-up, that
+    /// far below the window's top.
     private static func subsonicStage(
         _ shot: SubsonicShot,
-        menuOpen: Bool = false
+        menuTop: CGFloat? = nil
     ) -> ShotStage {
         let content = shot.content
         let window = SettingsWindowShot(
@@ -138,7 +141,7 @@ extension ShotScene {
             subsonic: SubsonicStore(view: content.view),
             page: content
         )
-        guard menuOpen else { return ShotStage(window) }
+        guard let menuTop else { return ShotStage(window) }
         let menu = MacMenu(
             content.networkOptions,
             selection: content.chosenNetwork,
@@ -154,8 +157,8 @@ extension ShotScene {
                 )
                 // The chosen line is on the pop-up's, and the menu is moved
                 // in to stay inside the window.
-                .padding(.top, 75)
-                .padding(.trailing, 14)
+                .padding(.top, menuTop)
+                .padding(.trailing, 26)
             }
         )
     }
