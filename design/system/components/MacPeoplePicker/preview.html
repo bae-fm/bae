@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=1700 -->
+<!-- @dsCard section="macOS" group="Import" height=2400 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacPeoplePicker</title></head>
@@ -13,7 +13,9 @@
     W('Credit', anchor(330, h(B.MacPeoplePicker, { credits: 'Mara Quill' }))),
     W('New credit with suggestions', anchor(480, h(B.MacPeoplePicker, { credits: 'Juno Vale:New', suggested: 'Juno Vale,Juno Vale!' }))),
     W('A typed new name', anchor(400, h(B.MacPeoplePicker, { credits: 'Mara Quill,Juno Vale:New' }))),
-    W('Searching', anchor(600, h(B.MacPeoplePicker, { credits: 'Mara Quill', query: 'Mara', found: 'Mara Quill:Mara Quil,Mara Quill Quartet' })))));
+    W('Searching', anchor(760, h(B.MacPeoplePicker, { credits: 'Mara Quill', query: 'Mara', found: 'Mara Quill:Mara Quil;Mara Quill Quartet|jazz quartet, NO, 2004 to 2015', catalog: 'Mara Quell!|singer-songwriter, CA, 1990;Mara Quinn' }))),
+    W('Catalogs answering', anchor(600, h(B.MacPeoplePicker, { credits: 'Mara Quill', query: 'Mara', found: 'Mara Quill:Mara Quil;Mara Quill Quartet|jazz quartet, NO, 2004 to 2015', catalogs: 'searching' }))),
+    W('Catalogs out of reach', anchor(600, h(B.MacPeoplePicker, { credits: 'Mara Quill', query: 'Mara', found: 'Mara Quill:Mara Quil;Mara Quill Quartet|jazz quartet, NO, 2004 to 2015', catalogs: 'unreachable' })))));
 </script>
 </body>
 </html>

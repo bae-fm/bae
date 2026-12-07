@@ -159,6 +159,7 @@
 .bae-m-iartist-open > .bae-m-iartist { margin: 0; max-width: none; width: 100%; }
 .bae-m-picklist { display: flex; flex-direction: column; padding: var(--space-related); max-height: 462px; overflow: hidden; }
 .bae-m-picklist-field { padding: 0 var(--space-related); }
+.bae-m-picklist-note { padding: var(--space-related); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-picklist-add { align-self: flex-start; padding: var(--space-related) var(--space-related) 0; }
 .bae-m-idraft-audio { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
 .bae-m-idraft-details { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-compact) calc(var(--space-related) + var(--space-line)); min-height: 22px; }

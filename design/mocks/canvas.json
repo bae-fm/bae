@@ -3778,6 +3778,22 @@
    "x": 18092,
    "y": 26560
   },
+  "mac.album.edit.artist-searching.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: searching for an artist while the catalogs answer",
+   "w": 1200,
+   "x": 21980,
+   "y": 26560
+  },
+  "mac.album.edit.artist-unreachable.dc.html": {
+   "h": 1100,
+   "page": "home",
+   "title": "MacOS: Edit\u2026: searching for an artist with the catalogs out of reach",
+   "w": 1200,
+   "x": 23276,
+   "y": 26560
+  },
   "mac.album.edit.artist-new.dc.html": {
    "h": 1100,
    "page": "home",
@@ -9649,6 +9665,8 @@
   "mac.album.edit.country.dc.html",
   "mac.album.edit.artist.dc.html",
   "mac.album.edit.artist-search.dc.html",
+  "mac.album.edit.artist-searching.dc.html",
+  "mac.album.edit.artist-unreachable.dc.html",
   "mac.album.edit.artist-new.dc.html",
   "mac.album.edit.artist-suggested.dc.html",
   "mac.import.identify.records-differ.dc.html",
