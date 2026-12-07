@@ -361,8 +361,8 @@ extension AlbumGridRevealTests {
         }
     }
 
-    /// The library's first 40 album ids in grid order. The far one is two
-    /// thirds down, below the first window of rows.
+    /// The library's album ids in grid order: the fixture's 40 albums. The
+    /// far one is two thirds down, below the first window of rows.
     struct Albums {
         let ids: [String]
         /// The app's own list the grid draws.

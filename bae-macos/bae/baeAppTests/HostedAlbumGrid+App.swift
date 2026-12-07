@@ -6,8 +6,8 @@ import Testing
 @testable import bae
 
 extension HostedAlbumGrid {
-    /// The ids of the library's first 40 albums in the order the grid lists
-    /// them, as core reads them.
+    /// The ids of the library's albums in the order the grid lists them, as
+    /// core reads them.
     static func albumIds(of target: MainAppMenuTarget) async throws -> [String]
     {
         let session = target.libraryBrowseSession

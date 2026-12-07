@@ -42,9 +42,8 @@
 # a class declared under
 # bae-macos/bae/baeAppTests through it (`.app-build`'s `test mac:app` line), on
 # a build host only. Before the run this script writes the library the host
-# opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of them of
-# 60, an album of twelve discs older than all of them, and a watched folder of
-# 200 import candidates.
+# opens under /tmp/bae-app-tests: 40 albums of 8 tracks, the oldest of 60, and
+# a watched folder of 200 import candidates.
 # `--bundle baeAppPlayingTests`, `--bundle baeAppClosingTests`, `--bundle
 # baeAppShortLibraryTests` and `--bundle baeAppLibraryChangeTests` name the tests
 # that need a bae of their own: the first opens on a library playing an album
@@ -54,8 +53,8 @@
 # those albums, a list shorter than two screens (the `baeAppShortLibrary` scheme
 # and the `test mac:app-short` line), and the fourth needs a library the other
 # tests cannot share, which it changes, such as by deleting an album, or which
-# holds an album that several artists share (the `baeApp` scheme and the `test
-# mac:app-library-change` line).
+# holds an album that several artists share or an album of twelve discs (the
+# `baeApp` scheme and the `test mac:app-library-change` line).
 # `--bundle baeUITests` names the UI tests, which the `bae` scheme builds with
 # baeTests: `builds app-build --test <Class>` runs a class declared under
 # bae-macos/bae/baeUITests through it (`.app-build`'s `test mac:ui` line), on a
@@ -207,14 +206,13 @@ fi
 # written here (bae-macos/bae/project.yml), which the bundle's tests read and
 # none writes, but the playing bundle's Previous test, which moves playback and
 # so leaves its other tests to read the playing track from the bar: 40 albums of
-# 8 tracks, the oldest of them of 60, each with a cover of one flat colour. The
-# `baeAppTests` bundle adds an album of twelve discs, 147 tracks in all, older
-# than the 40. The bundle that plays an album adds one, a CUE image of 40
-# tracks paused five seconds into the 38th, which has two seconds of pregap and
-# follows a track of three. The short
+# 8 tracks, the oldest of 60, each with a cover of one flat colour. The bundle that plays an
+# album adds one, a CUE image of 40 tracks paused five seconds into the 38th,
+# which has two seconds of pregap and follows a track of three. The short
 # library's bundle keeps the first six albums alone, two rows of cards at each
 # window size of the grid tests. The library-change bundle credits one album to
-# three artists and four albums to a fourth. Every bundle but the playing one
+# three artists and four albums to a fourth, and adds an album of twelve discs,
+# 147 tracks in all, older than the 40. Every bundle but the playing one
 # adds a watched folder of 200 import candidates, each stored state in turn.
 if [[ "$ACTION" != build-for-testing && "$BUNDLE_NAME" == baeApp*Tests ]]; then
     rm -rf /tmp/bae-app-tests
@@ -298,7 +296,6 @@ if bundle == "baeAppLibraryChangeTests":
     albums[20]["artists"] = ["Guest One", "Guest Three", "Guest Two"]
     for index in range(4):
         albums[index + 1]["artists"] = ["Singer"]
-if bundle == "baeAppTests":
     # The oldest album, so the 40 above keep their places from the grid's
     # top. It is numbered 40 for its cover's colour.
     discs = [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13]

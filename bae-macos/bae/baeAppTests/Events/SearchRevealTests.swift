@@ -4,13 +4,13 @@ import Testing
 
 /// A search result picked in the running app shows the album, or the track's
 /// row in the album's open detail, wherever the album grid is scrolled: here
-/// the album is at the grid's end, and the track is far down its long detail,
-/// opened by the pick.
+/// the album is the oldest, on the grid's last row, and the track is far down
+/// its long detail, opened by the pick.
 @MainActor
 @Suite("Revealing a picked search result")
 struct SearchRevealTests {
-    /// The oldest album but the twelve-disc one, at the end of the
-    /// newest-first grid, and one of its 60 tracks.
+    /// The oldest album, on the last row of the newest-first grid, and one of
+    /// its 60 tracks.
     private static let farAlbum = "Album 00"
     private static let farTrack = "Album 00 Track 50"
 
