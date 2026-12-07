@@ -25,10 +25,15 @@ class PixelGlide(
     var shown = 0f
         private set
 
-    private var from = 0f
-    private var to = 0f
-    private var startNanos = 0L
-    private var gliding = false
+    /** The glide running, if any: from where, to where, and its first frame's time once that frame has run. */
+    private class Glide(
+        val from: Float,
+        val to: Float,
+    ) {
+        var startNanos: Long? = null
+    }
+
+    private var glide: Glide? = null
 
     /** Move the edge to [target]: a pushed value glides there from where the edge shows; any other shows at once. */
     fun moveTo(
@@ -40,34 +45,37 @@ class PixelGlide(
             show(target)
             return
         }
-        from = shown
-        to = target
-        // Choreographer's frame times are on the clock of System.nanoTime.
-        startNanos = System.nanoTime()
-        gliding = true
-        postNextPixel(startNanos)
+        // The glide starts at its first frame, on the frame clock, and shows where the edge is until then.
+        glide = Glide(shown, target)
+        Choreographer.getInstance().postFrameCallback(this)
     }
 
     /** End the glide where it has got to, asking for no more frames. */
     fun stop() {
-        if (gliding) Choreographer.getInstance().removeFrameCallback(this)
-        gliding = false
+        if (glide != null) Choreographer.getInstance().removeFrameCallback(this)
+        glide = null
     }
 
     override fun doFrame(frameTimeNanos: Long) {
-        if (!gliding) return
-        val elapsed = frameTimeNanos - startNanos
+        val glide = glide ?: return
+        val start = glide.startNanos ?: frameTimeNanos.also { glide.startNanos = it }
+        val elapsed = frameTimeNanos - start
         if (elapsed >= GLIDE_NANOS) {
-            gliding = false
-            show(to)
+            this.glide = null
+            show(glide.to)
             return
         }
-        show(from + (to - from) * elapsed / GLIDE_NANOS)
-        postNextPixel(frameTimeNanos)
+        show(glide.from + (glide.to - glide.from) * elapsed / GLIDE_NANOS)
+        postNextPixel(glide, start, frameTimeNanos)
     }
 
-    /** Ask for the frame at which the edge reaches its next whole pixel toward [to], or [to] itself. */
-    private fun postNextPixel(nowNanos: Long) {
+    /** Ask for the frame at which the edge reaches its next whole pixel toward the glide's end, or the end itself. */
+    private fun postNextPixel(
+        glide: Glide,
+        startNanos: Long,
+        nowNanos: Long,
+    ) {
+        val (from, to) = glide.from to glide.to
         val next = if (to > from) minOf(floor(shown) + 1f, to) else maxOf(ceil(shown) - 1f, to)
         val reachNanos = startNanos + ((next - from) / (to - from) * GLIDE_NANOS).toLong()
         val delayMillis = ((reachNanos - nowNanos + NANOS_PER_MILLI - 1) / NANOS_PER_MILLI).coerceAtLeast(0L)

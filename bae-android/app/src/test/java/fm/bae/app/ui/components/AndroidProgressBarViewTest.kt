@@ -189,11 +189,15 @@ class AndroidProgressBarViewTest {
         assertEquals(50f, filled.translationX + filled.width, 0.01f)
 
         main.idleFor(Duration.ofNanos(GLIDE_NANOS / 2))
-        assertEquals(100f, filled.translationX + filled.width, 2f)
+        val reached = filled.translationX + filled.width
+        assertTrue("partway along: $reached", reached > 60f && reached < 140f)
 
         // A share pushed during the glide starts from where the end has got to.
         bar.showFraction(0.5f, FastValueArrival.PUSHED)
-        assertEquals(100f, filled.translationX + filled.width, 2f)
+        assertEquals(reached, filled.translationX + filled.width, 0f)
+        main.idleFor(FRAME)
+        val after = filled.translationX + filled.width
+        assertTrue("the end moves back from where it had got to: $after", after <= reached && after > 100f)
         main.idleFor(Duration.ofNanos(GLIDE_NANOS) + FRAME)
         assertEquals(100f, filled.translationX + filled.width, 0.01f)
         assertFalse(bar.isLayoutRequested)

@@ -296,7 +296,8 @@ class PlaybackProgressViewTest {
         buffered.write(KEY, BridgeTrackBuffered(grown))
         assertEquals(listOf(0 to 0.25, 500 to 0.75), held(view))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofNanos(GLIDE_NANOS / 2))
-        assertEquals(listOf(0 to 0.28, 500 to 0.75), held(view))
+        val partway = held(view).first().second
+        assertTrue("partway along: $partway", partway > 0.25 && partway < 0.30)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofNanos(GLIDE_NANOS / 2) + FRAME)
         assertEquals(listOf(0 to 0.30, 500 to 0.75), held(view))
 
