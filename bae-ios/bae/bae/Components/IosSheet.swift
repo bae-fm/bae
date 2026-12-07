@@ -155,6 +155,10 @@ private struct IosSheetDrawnDetents: ViewModifier {
     let height: CGFloat
     let orLarge: Bool
 
+    /// How far in from each side the system draws a partial-height sheet,
+    /// measured on iOS 26 and later.
+    private static var systemInset: CGFloat { 8 }
+
     /// The sheet's width before the system scales it, and the height of the
     /// home indicator's area.
     private struct Room: Equatable {
@@ -182,10 +186,10 @@ private struct IosSheetDrawnDetents: ViewModifier {
 
     private var detent: PresentationDetent {
         // Until the sheet has a size, ask for the board's height as it is.
-        guard let room, room.width > 2 * ThemeSpace.related else {
+        guard let room, room.width > 2 * Self.systemInset else {
             return .height(height)
         }
-        let scale = (room.width - 2 * ThemeSpace.related) / room.width
+        let scale = (room.width - 2 * Self.systemInset) / room.width
         return .height(height / scale - room.below)
     }
 }
