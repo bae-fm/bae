@@ -38,8 +38,8 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -217,7 +217,7 @@ private fun LoadingTile(pulses: Boolean) {
         val bugs = LocalBugReports.current
         // The tile is decoration, so its view is no stop for a screen reader.
         AndroidView(
-            modifier = Modifier.fillMaxSize().clearAndSetSemantics {},
+            modifier = Modifier.fillMaxSize().semantics { hideFromAccessibility() },
             factory = { context -> LoopingVectorView(context, R.drawable.gallery_tile_pulse, bugs, fill = true) },
             update = { tile -> tile.setLayers(listOf(LoopingVectorView.Layer(tint = colour))) },
         )

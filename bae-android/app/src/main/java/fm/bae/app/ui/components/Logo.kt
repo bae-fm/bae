@@ -27,8 +27,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -184,9 +184,9 @@ private fun FloatingPiece(
         }
     Box(modifier = modifier.size(width, height)) {
         // The drawing is decoration, so its view is no stop for a screen reader.
-        Box(modifier = Modifier.matchParentSize().clearAndSetSemantics {}.wrapContentSize(unbounded = true)) {
+        Box(modifier = Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
             AndroidView(
-                modifier = Modifier.requiredSize(width * room, height * room),
+                modifier = Modifier.requiredSize(width * room, height * room).semantics { hideFromAccessibility() },
                 factory = { LoopingVectorView(it, loop, bugs) },
                 update = { piece -> piece.setLayers(layers) },
             )
