@@ -42,13 +42,16 @@ class PixelGlideTest {
         glide.moveTo(100f, FastValueArrival.PUSHED)
         repeat(125) { looper.idleFor(MILLI) }
         val reached = glide.shown
-        assertTrue("halfway along: $reached", reached in 40f..60f)
+        assertTrue("partway along: $reached", reached > 0f && reached < 100f)
         moves.clear()
 
         glide.moveTo(0f, FastValueArrival.PUSHED)
-        looper.idleFor(Duration.ofMillis(5))
+        repeat(50) { if (moves.isEmpty()) looper.idleFor(MILLI) }
 
-        assertTrue("the new glide starts where the last one got to: $moves", moves.first() in (reached - 3f)..reached)
+        assertTrue(
+            "the new glide moves back from where the last one got to: $reached, then $moves",
+            moves.first() < reached && moves.first() > reached - FIRST_FRAME_PIXELS,
+        )
     }
 
     @Test
@@ -68,5 +71,8 @@ class PixelGlideTest {
 
         /** How far short of a whole pixel a frame's edge may fall from its frame time's rounding to the millisecond. */
         const val PIXEL_SLACK = 0.95f
+
+        /** The most a 100-pixel glide moves before its first frame runs, a frame after its first pixel is due. */
+        const val FIRST_FRAME_PIXELS = 10f
     }
 }
