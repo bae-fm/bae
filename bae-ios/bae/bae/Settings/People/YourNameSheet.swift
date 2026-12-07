@@ -73,6 +73,8 @@ struct YourNameSheet: View {
                 .padding(.horizontal, ThemeSpace.edge)
                 .padding(.top, ThemeSpace.section)
             }
+            // The board leaves a section's space at the sheet's foot.
+            Color.clear.frame(height: ThemeSpace.section)
         }
         .failureAlert($details)
         .onAppear { isFocused = true }

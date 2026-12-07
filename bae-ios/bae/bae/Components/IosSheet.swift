@@ -146,7 +146,8 @@ struct IosSheet<Content: View>: View {
     private var shown: some View {
         if case .ofContent = height?.size {
             ScrollView {
-                VStack {
+                // The content's sections space themselves.
+                VStack(spacing: 0) {
                     content
                 }
                 .onGeometryChange(for: CGFloat.self) { proxy in
