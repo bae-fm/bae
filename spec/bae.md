@@ -2641,7 +2641,9 @@ picked. The person then:
   save counts as that catalog's failure, so Retry covers it. bae reads
   nothing more about a result until the person picks it, so a search's cards
   show two catalogs' albums as one only once a pick has read a MusicBrainz
-  release's documents;
+  release's documents. *Search*
+  is disabled while what it searches by is empty: both Artist and Album, the
+  catalog number, or the barcode;
 - **links the album** when several pressings of one album are offered and they
   can't tell which is theirs. The link names the album, not a pressing, and the
   fields every offered pressing agrees on fill the draft;
