@@ -2,10 +2,12 @@ import BaeKit
 import SwiftUI
 
 /// The Storage Manager window's least size, which its list and inspector
-/// fit, and which the window keeps while no library is open.
+/// fit, and which the window keeps while no library is open. The height is
+/// the content's: under the 52-point title bar and toolbar, the smallest
+/// window is 400 points tall, as its board draws it.
 enum StorageManagerWindowSize {
     static let minimumWidth: CGFloat = 700
-    static let minimumHeight: CGFloat = 400
+    static let minimumHeight: CGFloat = 348
 }
 
 /// The Storage Manager window: the release list, and beside it, while the
