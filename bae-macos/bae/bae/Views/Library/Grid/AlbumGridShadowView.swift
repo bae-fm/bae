@@ -11,8 +11,13 @@ import SwiftUI
 final class AlbumGridShadowView: NSView {
     /// The panel's shadow, on a sublayer: AppKit manages the shadow of a
     /// layer-backed view's own layer (`NSView.shadow`) and resets what is
-    /// set on it. The panel hides what stands inside the shadow's path.
+    /// set on it.
     private let face: CALayer = StillLayer.make()
+    /// Holds `face` and masks away the part of its shadow under the panel. A
+    /// detail that leaves fades its slot and this view each on its own, and
+    /// a shadow under the panel would show through the fading panel.
+    private let outside: CALayer = StillLayer.make()
+    private let cutout: CAShapeLayer = StillLayer.make()
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -23,8 +28,17 @@ final class AlbumGridShadowView: NSView {
         // radius of a layer's shadow (`ShadowedFace` does the same).
         face.shadowRadius = ThemeShadow.panelBlur / 2
         face.shadowOffset = CGSize(width: 0, height: -ThemeShadow.panelOffset)
-        layer?.addSublayer(face)
+        cutout.fillRule = .evenOdd
+        outside.mask = cutout
+        outside.addSublayer(face)
+        layer?.addSublayer(outside)
     }
+
+    /// How far the shadow reaches past the panel: its offset, and three
+    /// deviations of its blur, past which a Gaussian draws nothing a pixel
+    /// shows.
+    private static let reach =
+        ThemeShadow.panelOffset + 3 * ThemeShadow.panelBlur / 2
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
@@ -33,13 +47,21 @@ final class AlbumGridShadowView: NSView {
         super.layout()
         // The shadow follows the slot's frame on the frame it changes, not on
         // the layer's own animation.
-        face.frame = bounds
-        face.shadowPath = CGPath(
+        let panel = CGPath(
             roundedRect: bounds,
             cornerWidth: ThemeRadius.panel,
             cornerHeight: ThemeRadius.panel,
             transform: nil
         )
+        outside.frame = bounds.insetBy(dx: -Self.reach, dy: -Self.reach)
+        face.frame = outside.bounds
+        var toPanel = CGAffineTransform(translationX: Self.reach, y: Self.reach)
+        face.shadowPath = panel.copy(using: &toPanel)
+        let area = CGMutablePath()
+        area.addRect(outside.bounds)
+        area.addPath(panel, transform: toPanel)
+        cutout.frame = outside.bounds
+        cutout.path = area
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
