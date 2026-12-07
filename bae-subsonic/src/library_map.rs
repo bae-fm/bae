@@ -6,7 +6,6 @@
 //! `AlbumID3`, a `Child` or an `ArtistID3`.
 
 use bae_audio::StreamEncodeFormat;
-use bae_library::LibraryError;
 use bae_records::records::served::{DbNumberedServedTrack, DbServedRelease, DbServedTrack};
 use bae_util::timestamp::StoredTimestamp as _;
 use bae_views::served::DbServedArtist;
@@ -33,7 +32,7 @@ pub(crate) fn wav_stream_format(
 
 /// A library error is opaque to a Subsonic client — surface it as a generic
 /// error (code 0) carrying the message.
-pub(crate) fn lib_err(error: LibraryError) -> SubError {
+pub(crate) fn lib_err(error: impl std::fmt::Display) -> SubError {
     SubError::generic(error.to_string())
 }
 

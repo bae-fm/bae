@@ -50,8 +50,8 @@ pub use records::ReleaseMetadataRows;
 pub use records::{DbTrackTags, ReleaseWithFiles, TrackForSave, TrackSaveRead, UnknownTrackSource};
 pub use records::{
     Deleted, DeletionError, DeletionRefusal, EmbeddedPictureFileRefs, IdentityRefusal,
-    IdentityWriteError, ImageWriteError, ImageWriteRefusal, OtherDeviceError, PressingParts,
-    PrimaryReleaseError, Records, ReleaseDeletion,
+    IdentityWriteError, ImageReadError, ImageWriteError, ImageWriteRefusal, LibraryImage,
+    OtherDeviceError, PressingParts, PrimaryReleaseError, Records, ReleaseDeletion,
 };
 #[cfg(desktop)]
 pub use records::{GonePicked, PersonCredits};

@@ -33,6 +33,9 @@ struct Parts {
     sync_status: bae_sync_status::SyncStatus,
     /// The MCP and Subsonic servers' secrets in this device's keychain.
     secrets: bae_preferences::ServerSecrets,
+    /// The installation's budget of open files, which every read of the
+    /// library's files takes its places from.
+    files: coven::FileBudget,
     /// The library's views.
     views: bae_views::LibraryViews,
     playback: PlaybackHandle,
@@ -102,6 +105,7 @@ impl OpenLibrary {
         membership: bae_members::Membership,
         sync_status: bae_sync_status::SyncStatus,
         secrets: bae_preferences::ServerSecrets,
+        files: coven::FileBudget,
         views: bae_views::LibraryViews,
         playback: PlaybackHandle,
         cast_picker: bae_playback::renderer::CastPicker,
@@ -121,6 +125,7 @@ impl OpenLibrary {
                 membership,
                 sync_status,
                 secrets,
+                files,
                 views,
                 playback,
                 cast_picker,
@@ -165,6 +170,10 @@ impl OpenLibrary {
 
     pub fn secrets(&self) -> &bae_preferences::ServerSecrets {
         &self.parts.secrets
+    }
+
+    pub fn files(&self) -> &coven::FileBudget {
+        &self.parts.files
     }
 
     pub fn views(&self) -> &bae_views::LibraryViews {

@@ -21,6 +21,8 @@ bae-desktop-cfg = { workspace = true }
 bae-schema-manifest = { workspace = true }
 
 [dependencies]
+# The class a failed read of a library image is shown in.
+bae-diagnostics = { workspace = true }
 # The catalogs a record names and ranks, and the release values the row
 # writers store.
 bae-catalogs = { workspace = true }

@@ -243,7 +243,8 @@ async fn a_fixture_albums_cover_is_its_releases_cover() {
     let release_id =
         manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
     let stored = manager
-        .read_cover_image_bytes(&release_id)
+        .records
+        .read_cover_image_bytes(&release_id, &manager.files)
         .await
         .unwrap()
         .expect("the release has a cover");

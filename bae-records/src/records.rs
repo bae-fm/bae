@@ -95,6 +95,8 @@ pub use editor_files::{
 };
 pub use release_detail::OtherDeviceError;
 pub mod export_numbers;
+mod library_images;
+pub use library_images::{ImageReadError, LibraryImage};
 mod release_file;
 mod release_locality;
 mod release_tracks;

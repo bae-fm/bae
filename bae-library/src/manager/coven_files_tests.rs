@@ -34,7 +34,12 @@ fn a_cover_reaches_another_device_with_its_stored_file() {
             arrived.place()
         );
         assert_eq!(
-            other.read_cover_image_bytes(&release.id).await.unwrap().expect("the cover's bytes"),
+            other
+                .records
+                .read_cover_image_bytes(&release.id, &other.files)
+                .await
+                .unwrap()
+                .expect("the cover's bytes"),
             b"the cover"
         );
     });
@@ -62,7 +67,11 @@ fn a_cover_asked_for_at_launch_waits_for_storage_and_then_reads() {
         b.stop_sync().await;
         b.storage().set_online(false);
         assert!(
-            b.manager().read_cover_image_bytes(&release.id).await.is_err(),
+            b.manager()
+                .records
+                .read_cover_image_bytes(&release.id, &b.manager().files)
+                .await
+                .is_err(),
             "with sync not started, storage is released and the read fails at once"
         );
 
@@ -71,7 +80,7 @@ fn a_cover_asked_for_at_launch_waits_for_storage_and_then_reads() {
         let read = bae_util::test_spawn::task({
             let manager = b.manager().clone();
             let release_id = release.id.clone();
-            async move { manager.read_cover_image_bytes(&release_id).await }
+            async move { manager.records.read_cover_image_bytes(&release_id, &manager.files).await }
         });
         tokio::time::timeout(
             bae_util::test_channels::HANG_GUARD,
@@ -186,7 +195,11 @@ fn a_cover_whose_row_arrives_before_its_file_moves_its_version_when_the_file_lan
             Some(format!("{}@{}", cover.0, hex::encode(uploader.0.to_be_bytes())))
         );
         assert!(
-            b.manager().read_cover_image_bytes(&release.id).await.is_err(),
+            b.manager()
+                .records
+                .read_cover_image_bytes(&release.id, &b.manager().files)
+                .await
+                .is_err(),
             "the cover can't be read while its file is on its uploader only"
         );
 
@@ -206,7 +219,8 @@ fn a_cover_whose_row_arrives_before_its_file_moves_its_version_when_the_file_lan
         );
         assert_eq!(
             b.manager()
-                .read_cover_image_bytes(&release.id)
+                .records
+                .read_cover_image_bytes(&release.id, &b.manager().files)
                 .await
                 .unwrap()
                 .expect("the cover's bytes"),
@@ -313,7 +327,13 @@ async fn replacing_a_cover_refuses_a_replacement_that_landed_first() {
         bae_diagnostics::UiErrorCategory::ChangedMeanwhile
     );
     assert_eq!(
-        manager.library.manager().read_cover_image_bytes(&release.id).await.unwrap(),
+        manager
+            .library
+            .manager()
+            .records
+            .read_cover_image_bytes(&release.id, &manager.library.manager().files)
+            .await
+            .unwrap(),
         Some(b"between cover".to_vec()),
         "the replacement that landed first stands"
     );

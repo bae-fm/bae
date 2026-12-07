@@ -564,7 +564,7 @@ pub fn multi_thread_runtime() -> tokio::runtime::Runtime {
 
 /// The bytes of `release_id`'s stored cover, if it has one.
 pub async fn read_cover_image_bytes(mgr: &LibraryManager, release_id: &str) -> Option<Vec<u8>> {
-    mgr.read_cover_image_bytes(release_id).await.unwrap()
+    mgr.records.read_cover_image_bytes(release_id, &mgr.files).await.unwrap()
 }
 
 /// What an import landed, beside the library it landed in.

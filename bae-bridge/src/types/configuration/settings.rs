@@ -497,6 +497,13 @@ impl From<bae_preferences::SecretError> for BridgeError {
     }
 }
 
+/// A library image that could not be read, in the class core gave it.
+impl From<bae_records::ImageReadError> for BridgeError {
+    fn from(error: bae_records::ImageReadError) -> Self {
+        BridgeError::categorized(error.category(), error)
+    }
+}
+
 /// A failed read or write of bae's directory, in the class core gave it.
 impl From<bae_app_dir::AppDirError> for BridgeError {
     fn from(error: bae_app_dir::AppDirError) -> Self {

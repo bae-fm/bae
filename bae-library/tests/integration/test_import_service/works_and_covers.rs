@@ -339,8 +339,8 @@ async fn import_resizes_oversized_cover_to_jpeg_thumbnail() {
     {
         let cover_bytes = f
             .library
-            .manager()
-            .read_cover_copy(&release_id, copy)
+            .records()
+            .read_cover_copy(&release_id, copy, f.library.files())
             .await
             .unwrap()
             .expect("cover file should be readable");
@@ -482,8 +482,8 @@ async fn import_a_folder_jpeg_cover_that_fits_stores_it_as_written() {
     for copy in [bae_records::CoverCopy::Browse, bae_records::CoverCopy::Large] {
         let stored = f
             .library
-            .manager()
-            .read_cover_copy(&release_id, copy)
+            .records()
+            .read_cover_copy(&release_id, copy, f.library.files())
             .await
             .unwrap()
             .expect("cover file should be readable");

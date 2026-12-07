@@ -88,7 +88,6 @@ mod release_edit_parts;
 #[cfg(desktop)]
 mod release_metadata;
 pub use config::LiveSaveChoice;
-pub use coven_files::LibraryImage;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
 pub use members::{DeviceCutOff, DeviceRemoval};
 #[cfg(desktop)]
@@ -566,6 +565,19 @@ fn image_write_refusal_category(
     }
 }
 
+/// An image whose row failed to read is the library's store failure, and
+/// one whose file coven could not read is a failed file read.
+impl From<bae_records::ImageReadError> for LibraryError {
+    fn from(error: bae_records::ImageReadError) -> Self {
+        match error {
+            bae_records::ImageReadError::Database(error) => Self::Database(error),
+            bae_records::ImageReadError::FileRead { operation, error } => {
+                Self::FileRead { operation, error }
+            }
+        }
+    }
+}
+
 /// An image write that failed in the store is the library's store failure.
 impl From<bae_records::ImageWriteError> for LibraryError {
     fn from(error: bae_records::ImageWriteError) -> Self {
@@ -892,7 +904,7 @@ pub enum CoverSelection {
 pub struct LibraryManager {
     store: Store,
     preferences: bae_preferences::PreferencesRow,
-    records: bae_records::Records,
+    pub(crate) records: bae_records::Records,
     profiles: bae_members::Profiles,
     membership: bae_members::Membership,
     sync_status: SyncStatus,
@@ -904,7 +916,7 @@ pub struct LibraryManager {
     ids: IdSourceRef,
     /// The installation's budget of open files, which every read of the
     /// person's files the manager makes takes its places from.
-    files: coven::FileBudget,
+    pub(crate) files: coven::FileBudget,
     /// Typed telemetry sink, injected at bootstrap alongside the clock/id
     /// sources. The sync-failure path emits through it.
     diagnostics: Diagnostics,

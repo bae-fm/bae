@@ -143,7 +143,8 @@ async fn assert_changed_cover(
     // The cover's copies are normalized JPEGs; the release file retains its
     // original bytes.
     let stored = manager
-        .read_cover_copy(&release.id, bae_records::CoverCopy::Browse)
+        .records
+        .read_cover_copy(&release.id, bae_records::CoverCopy::Browse, &manager.files)
         .await
         .unwrap()
         .expect("cover file stored");
@@ -165,7 +166,8 @@ async fn assert_changed_cover(
     assert_eq!(source, Some(bae_records::CoverSource::ReleaseFile { file_id: file.id }));
     assert!(manager.records.cover_original_file_for_test(&release.id).await.unwrap().is_none());
     let large = manager
-        .read_cover_copy(&release.id, bae_records::CoverCopy::Large)
+        .records
+        .read_cover_copy(&release.id, bae_records::CoverCopy::Large, &manager.files)
         .await
         .unwrap()
         .expect("large copy stored");
@@ -245,8 +247,12 @@ async fn change_cover_twice_replaces_the_cover_file() {
         "a replaced cover is a new file, not new bytes under the old one"
     );
     assert_ne!(cover_version().await, first_version, "the cover's version moves");
-    let stored =
-        manager.read_cover_image_bytes(&release.id).await.unwrap().expect("cover file stored");
+    let stored = manager
+        .records
+        .read_cover_image_bytes(&release.id, &manager.files)
+        .await
+        .unwrap()
+        .expect("cover file stored");
     assert_eq!(second_ref.size(), stored.len() as u64);
 
     // The bytes really are the second image's, not the first's.

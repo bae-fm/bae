@@ -110,91 +110,6 @@ impl LibraryManager {
         Ok(bae_records::cover_ref(release_id, self.records.cover_version(release_id).await?))
     }
 
-    /// Read a library image's bytes through coven's locality-aware read. The
-    /// [`ImageRef`] carries the image kind, so the read goes directly to the
-    /// table/namespace that produced the ref. A cover has two copies: `pixels`,
-    /// the longer edge of the slot that draws it, picks the browse copy or the
-    /// large one, and a read with no size takes the large copy. An artist's
-    /// image has one copy.
-    pub async fn read_image_bytes(
-        &self,
-        image: &ImageRef,
-        pixels: Option<u32>,
-    ) -> Result<Option<Vec<u8>>, LibraryError> {
-        match image.image_type {
-            LibraryImageType::Cover => {
-                let copy = pixels.map_or(CoverCopy::Large, CoverCopy::covering);
-                self.read_cover_copy(&image.id, copy).await
-            }
-            LibraryImageType::Artist | LibraryImageType::PersonPicture => {
-                let artist = self.read_library_image(&image.id, &image.image_type).await?;
-                Ok(artist.map(|image| image.bytes))
-            }
-        }
-    }
-
-    /// The large copy of the release's cover, the most bae keeps of it
-    /// besides its original; `None` when the release has no cover.
-    pub async fn read_cover_image_bytes(
-        &self,
-        release_id: &str,
-    ) -> Result<Option<Vec<u8>>, LibraryError> {
-        self.read_cover_copy(release_id, CoverCopy::Large).await
-    }
-
-    /// One copy of the release's cover; `None` when the release has no cover.
-    pub async fn read_cover_copy(
-        &self,
-        release_id: &str,
-        copy: CoverCopy,
-    ) -> Result<Option<Vec<u8>>, LibraryError> {
-        let Some(picture) = self.records.cover_copy(release_id, copy).await? else {
-            return Ok(None);
-        };
-        self.read_image_file(&format!("{copy:?} copy of {release_id}'s cover"), &picture.file)
-            .await
-            .map(Some)
-    }
-
-    /// A library image by its subject id and kind, its format with its bytes,
-    /// both from one read of its row; for a cover, its large copy. `None` when
-    /// the library holds no such image.
-    pub async fn read_library_image(
-        &self,
-        id: &str,
-        image_type: &LibraryImageType,
-    ) -> Result<Option<LibraryImage>, LibraryError> {
-        let (picture, what) = match image_type {
-            LibraryImageType::Cover => (
-                self.records.cover_copy(id, CoverCopy::Large).await?,
-                format!("large copy of {id}'s cover"),
-            ),
-            LibraryImageType::Artist => {
-                (self.records.person_picture(id).await?, format!("image {id}"))
-            }
-            LibraryImageType::PersonPicture => {
-                (self.records.kept_person_picture(id).await?, format!("picture {id}"))
-            }
-        };
-        let Some(picture) = picture else {
-            return Ok(None);
-        };
-        let bytes = self.read_image_file(&what, &picture.file).await?;
-        Ok(Some(LibraryImage { content_type: picture.content_type, bytes }))
-    }
-
-    pub(super) async fn read_image_file(
-        &self,
-        what: &str,
-        file: &coven::FileRef,
-    ) -> Result<Vec<u8>, LibraryError> {
-        let lease = bae_store::lease_one(&self.files).await;
-        self.store
-            .read_file(file, &lease)
-            .await
-            .map_err(|e| LibraryError::file_read(format!("read {what}"), e))
-    }
-
     /// The files a pin of the release `release_id` keeps; `None` when the
     /// library holds no such release.
     pub(crate) async fn find_files_to_pin(
@@ -225,13 +140,6 @@ impl LibraryManager {
         }
         Ok(pinnable)
     }
-}
-
-/// A library image as a client outside the app takes it.
-pub struct LibraryImage {
-    /// The format the bytes are in.
-    pub content_type: bae_util::content_type::ContentType,
-    pub bytes: Vec<u8>,
 }
 
 /// One file of a release's pinned set, with the plaintext byte size its row

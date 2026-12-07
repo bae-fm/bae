@@ -55,7 +55,7 @@ impl LibraryManager {
         if !embed_cover {
             return Ok(None);
         }
-        self.read_cover_copy(release_id, CoverCopy::Large).await
+        Ok(self.records.read_cover_copy(release_id, CoverCopy::Large, &self.files).await?)
     }
 
     /// Open a streaming read of one release file for the save decoder: a

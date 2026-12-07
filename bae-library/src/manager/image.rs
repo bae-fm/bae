@@ -40,9 +40,14 @@ impl LibraryManager {
     ) -> Result<Vec<u8>, LibraryError> {
         match source {
             GallerySource::Cover(image) if pixels <= u32::from(CoverCopy::Large.step().edge()) => {
-                self.read_image_bytes(image, Some(pixels)).await?.ok_or_else(|| {
-                    LibraryError::Storage(format!("gallery cover image {} has no bytes", image.id))
-                })
+                self.records.read_image_bytes(image, Some(pixels), &self.files).await?.ok_or_else(
+                    || {
+                        LibraryError::Storage(format!(
+                            "gallery cover image {} has no bytes",
+                            image.id
+                        ))
+                    },
+                )
             }
             GallerySource::Cover(image) => {
                 self.read_cover_picture(&image.id).await?.ok_or_else(|| {
@@ -59,16 +64,12 @@ impl LibraryManager {
             }
             GallerySource::EmbeddedPicture { picture_id } => {
                 let files = self.embedded_picture_files(picture_id).await?;
-                if pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
-                    self.read_image_file(
-                        &format!("preview of embedded picture {picture_id}"),
-                        &files.preview,
-                    )
-                    .await
+                let (what, file) = if pixels <= u32::from(NewEmbeddedPreview::STEP.edge()) {
+                    (format!("preview of embedded picture {picture_id}"), &files.preview)
                 } else {
-                    self.read_image_file(&format!("embedded picture {picture_id}"), &files.original)
-                        .await
-                }
+                    (format!("embedded picture {picture_id}"), &files.original)
+                };
+                Ok(self.records.read_image_file(&what, file, &self.files).await?)
             }
         }
     }
@@ -154,7 +155,8 @@ impl LibraryManager {
         let file = self.records.release_preview_file(file_id).await?.ok_or_else(|| {
             LibraryError::Storage(format!("release file {file_id} has no preview"))
         })?;
-        self.read_image_file(&format!("preview of release file {file_id}"), &file).await
+        let what = format!("preview of release file {file_id}");
+        Ok(self.records.read_image_file(&what, &file, &self.files).await?)
     }
 
     /// Bytes of one of a release's image files, read from the local copy when it
@@ -222,9 +224,9 @@ impl LibraryManager {
                         },
                     )?;
                 let files = self.embedded_picture_files(&picture_id).await?;
-                let bytes = self
-                    .read_image_file(&format!("embedded picture {picture_id}"), &files.original)
-                    .await?;
+                let what = format!("embedded picture {picture_id}");
+                let bytes =
+                    self.records.read_image_file(&what, &files.original, &self.files).await?;
                 (NewCoverPicture::Embedded { picture_id }, bytes)
             }
             CoverSelection::RemoteCover { url, catalog } => {

@@ -110,6 +110,7 @@ pub async fn start_library_services(
 ) -> Result<OpenLibrary, ServicesStartError> {
     let views = bae_views::LibraryViews::new(store.clone());
     let secrets = bae_preferences::ServerSecrets::new(store.clone(), diagnostics.clone());
+    let opened_files = files.clone();
     // Every stored name key is of the collation data this build orders names
     // by, before anything lists or writes a name.
     records.settle_name_keys().await?;
@@ -193,6 +194,7 @@ pub async fn start_library_services(
             membership,
             sync_status,
             secrets,
+            opened_files,
             views,
             playback,
             cast_picker,
@@ -212,6 +214,7 @@ pub async fn start_library_services(
         membership,
         sync_status,
         secrets,
+        opened_files,
         views,
         playback,
         cast_picker,

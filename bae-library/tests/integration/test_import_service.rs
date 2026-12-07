@@ -322,8 +322,8 @@ async fn assert_cover_row_describes_stored_bytes(f: &ImportFixture, release_id: 
     f.library.records().cover_source_for_test(release_id).await.unwrap().expect("cover row");
     let bytes = f
         .library
-        .manager()
-        .read_cover_copy(release_id, bae_records::CoverCopy::Browse)
+        .records()
+        .read_cover_copy(release_id, bae_records::CoverCopy::Browse, f.library.files())
         .await
         .unwrap()
         .expect("cover file readable");

@@ -376,11 +376,26 @@ impl AppServices {
     delegate_view!(served_artist => served_artist(person_id: &str) -> Option<(bae_views::served::DbServedArtist, Vec<bae_records::records::served::DbServedRelease>)>);
     delegate_view!(served_album_list => served_album_list(order: bae_views::served::ServedAlbumOrder, page: bae_store::ListPage) -> Vec<bae_records::records::served::DbServedRelease>);
     delegate_view!(served_search => served_search(request: bae_views::served::ServedSearchRequest) -> bae_views::served::DbServedSearch);
-    delegate_async!(manager, read_image_bytes => read_image_bytes(image: &bae_records::ImageRef, pixels: Option<u32>) -> Result<Option<Vec<u8>>, bae_library::LibraryError>);
-    delegate_async!(manager, read_library_image => read_library_image(id: &str, image_type: &bae_records::LibraryImageType) -> Result<Option<bae_library::LibraryImage>, bae_library::LibraryError>);
+    /// A library image's bytes, a cover's copy picked by `pixels`, the
+    /// longer edge of the slot that draws it.
+    pub async fn read_image_bytes(
+        &self,
+        image: &bae_records::ImageRef,
+        pixels: Option<u32>,
+    ) -> Result<Option<Vec<u8>>, bae_records::ImageReadError> {
+        self.library.records().read_image_bytes(image, pixels, self.library.files()).await
+    }
+
+    /// A library image by its subject id and kind, with its format.
+    pub async fn read_library_image(
+        &self,
+        id: &str,
+        image_type: &bae_records::LibraryImageType,
+    ) -> Result<Option<bae_records::LibraryImage>, bae_records::ImageReadError> {
+        self.library.records().read_library_image(id, image_type, self.library.files()).await
+    }
     delegate_async!(manager, read_gallery_bytes => read_gallery_bytes(release_id: &str, source: &bae_records::GallerySource, pixels: u32) -> Result<Vec<u8>, bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, read_release_document => read_release_document(release_id: &str, file_id: &str) -> Result<String, bae_library::LibraryError>);
-    delegate_async!(manager, read_cover_image_bytes => read_cover_image_bytes(release_id: &str) -> Result<Option<Vec<u8>>, bae_library::LibraryError>);
     /// The audio of the track `track_id`; `None` when the library holds no
     /// such track.
     pub async fn resolve_track_audio(
