@@ -185,10 +185,14 @@ struct MacPersonMerge: View {
         Button {
             keepsOtherName = other
         } label: {
+            // The board draws each choice as a row, padded as a settings
+            // row is.
             MacRadio(
                 title: Text(verbatim: name),
                 checked: keepsOtherName == other
             )
+            .placedInRow(RowMetrics.placement)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityHidden(true)
