@@ -1,5 +1,11 @@
 package fm.bae.app
 
+import fm.bae.app.data.CastStore
+import fm.bae.app.data.ConfigStore
+import fm.bae.app.data.DownloadStore
+import fm.bae.app.data.OpenLibraryStores
+import fm.bae.app.data.SyncActivityStore
+import fm.bae.app.data.SyncStatusStore
 import fm.bae.screensubscription.StartedSubscription
 import fm.bae.screensubscription.pulled
 import fm.bae.screensubscription.start
@@ -19,6 +25,16 @@ internal class SessionStartSubscriptions(
     val downloadCounts: StartedSubscription<BridgeDownloadCounts>,
     val unmeteredOnly: StartedSubscription<Boolean>,
 ) {
+    /** The open library's stores, made with these subscriptions' first values. */
+    fun stores(): OpenLibraryStores =
+        OpenLibraryStores(
+            config = ConfigStore(config.first, recordedStorage.first),
+            syncStatus = SyncStatusStore(),
+            syncActivity = SyncActivityStore(),
+            downloads = DownloadStore(downloadCounts.first, unmeteredOnly.first),
+            cast = CastStore(),
+        )
+
     companion object {
         /** Subscribe on [handle] and wait for each first value. A first read that fails throws its failure. */
         suspend fun start(handle: AppHandleInterface) =

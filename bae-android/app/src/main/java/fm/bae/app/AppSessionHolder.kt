@@ -4,17 +4,11 @@ import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
-import fm.bae.app.data.CastStore
-import fm.bae.app.data.ConfigStore
-import fm.bae.app.data.DownloadStore
 import fm.bae.app.data.LibraryClosingSteps
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.data.LibrarySetupStatus
-import fm.bae.app.data.OpenLibraryStores
 import fm.bae.app.data.SessionMessages
-import fm.bae.app.data.SyncActivityStore
-import fm.bae.app.data.SyncStatusStore
 import fm.bae.app.playback.BaeCorePlayer
 import fm.bae.app.playback.PlaybackSystem
 import fm.bae.fastvalues.LatestSource
@@ -923,7 +917,7 @@ object AppSessionHolder {
                 libraryId = libraryId,
                 appHandle = BridgeLibraryHandle(handle),
                 diagnostics = diagnostics,
-                stores = buildStores(started),
+                stores = started.stores(),
                 runtime =
                     OpenLibraryRuntime(
                         playback =
@@ -985,13 +979,4 @@ object AppSessionHolder {
             appScope.launch { resetCopyBehind(context, libraryId, reset, onScreen) }
         }
     }
-
-    private fun buildStores(started: SessionStartSubscriptions): OpenLibraryStores =
-        OpenLibraryStores(
-            config = ConfigStore(started.config.first, started.recordedStorage.first),
-            syncStatus = SyncStatusStore(),
-            syncActivity = SyncActivityStore(),
-            downloads = DownloadStore(started.downloadCounts.first, started.unmeteredOnly.first),
-            cast = CastStore(),
-        )
 }

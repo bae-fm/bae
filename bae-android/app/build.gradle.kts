@@ -368,6 +368,19 @@ extensions.configure<ApplicationAndroidComponentsExtension> {
 // limits the boards drawn. -Pbuilds.shotsBoardSizes=<file> names the JSON of each component board's size.
 // The shots harness reads each as the system property of the same name.
 tasks.withType<Test>().configureEach {
+    // The bridge built for this machine as the phones' build (bae-bridge/build-android-host.sh), which the bindings
+    // load through JNA by the library's name when a test drives the app over the real core.
+    systemProperty(
+        "jna.library.path",
+        rootDir.parentFile.resolve("${toolchain("hostBridgeTargetDir")}/debug").path,
+    )
+    // On a Mac that library finds FFmpeg's and libvips's by @rpath, which it names no folder for: the dists'
+    // folders, which .cargo/config.toml and bae-pictures' build put on cargo's own runs' paths, go on the test
+    // JVM's fallback path. On Linux CI's setup puts them on LD_LIBRARY_PATH.
+    environment(
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        listOf("bae-ffmpeg/dist/lib", "bae-libvips/dist/lib").joinToString(":") { rootDir.parentFile.resolve(it).path },
+    )
     // A failing test's message, not only its exception's name, so a shot that fails says why.
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     // Each test's time, so CI logs show the Android tests' times as the other platforms' do.
@@ -437,6 +450,9 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")
+    // JNA's jar, whose native dispatch library loads on this machine's JVM: the bridge module's AAR carries only
+    // Android's.
+    testImplementation("net.java.dev.jna:jna:5.15.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0")
     testImplementation("org.robolectric:robolectric:4.15.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
