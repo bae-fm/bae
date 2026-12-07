@@ -13,8 +13,9 @@ extension View {
 }
 
 /// On macOS, gives text the letter spacing of its role and the line height
-/// the role names, if any: each line is that tall, and so is a single line. A
-/// role that names none keeps its font's own line height. On iOS, gives each
+/// the role names, if any: each line is that tall, and so is a single line,
+/// with its baseline where the boards put it. A role that names none keeps
+/// its font's own line height. On iOS, gives each
 /// line the line height of the role's Dynamic Type style at the person's text
 /// size, its spare height half above the words and half below, as the boards
 /// draw it.
@@ -49,29 +50,17 @@ private struct ThemeTextLine: ViewModifier {
         @ViewBuilder
         private func lined(_ content: some View) -> some View {
             if let line = text.macOSLine {
-                // SwiftUI puts the spacing between lines only, so the first
-                // line gets it above, and n lines are n times the line high.
-                // The board's line holds the spare height above the words.
-                let natural = text.swiftUILineHeight
-                let spacing = max(0, line - natural)
-                // A line SwiftUI already makes as tall as the role's has no
-                // spare height. The board's line still splits what the font's
-                // whole-point ascent and descent leave of it, half above the
-                // words and half below, where SwiftUI's holds all of it
-                // above: mono 12's baseline is 12.47 points down SwiftUI's
-                // 15 point line and 12 down the board's.
-                let font = text.nsFont
-                let ascent = font.ascender.rounded()
-                let descent = (-font.descender).rounded()
-                let above =
-                    line == natural
-                    ? (line - ascent - descent) / 2 + ascent
-                        - (natural + font.descender)
-                    : 0
+                let natural = text.swiftUILine
+                // SwiftUI puts the spacing between lines only, so one more
+                // goes around the whole text, and n lines are n times the
+                // line high. The share of it above the first line, which can
+                // be negative, puts the baseline where the board's is.
+                let spacing = max(0, line - natural.height)
+                let above = text.boardBaseline(in: line) - natural.baseline
                 content
                     .lineSpacing(spacing)
-                    .padding(.top, spacing + above)
-                    .padding(.bottom, -above)
+                    .padding(.top, above)
+                    .padding(.bottom, spacing - above)
                     .frame(minHeight: line)
             }
             else {
@@ -131,24 +120,57 @@ extension ThemeText {
     }
 
     extension ThemeText {
-        /// The height SwiftUI lays out for one line of the role's font with
-        /// no line height set. It is taller than `NSLayoutManager`'s: at 11
+        /// Where the boards' browser puts the baseline of a line `line`
+        /// points tall, in points below the line's top.
+        ///
+        /// This is what Chrome's engine, Blink, does on macOS. It rounds the
+        /// font's ascent and descent each to a whole pixel
+        /// (`FontMetrics::AscentDescentWithHacks`) and gives the top of the
+        /// line half of what they leave of it, rounded down to a whole pixel
+        /// (`CalculateLeadingSpace`). The boards are drawn at two pixels per
+        /// point, and Blink lays out in those pixels.
+        fileprivate func boardBaseline(in line: CGFloat) -> CGFloat {
+            let pixelsPerPoint: CGFloat = 2
+            let font = boardFont
+            let ascent = (font.ascender * pixelsPerPoint).rounded()
+            let descent = (-font.descender * pixelsPerPoint).rounded()
+            let spare = line * pixelsPerPoint - ascent - descent
+            return ((spare / 2).rounded(.down) + ascent) / pixelsPerPoint
+        }
+
+        /// The font the boards' browser draws the role in. Chrome has no
+        /// `ui-monospace` and macOS installs no "SF Mono" for it to find, so
+        /// the boards' monospaced stack comes out as Menlo, whose ascent and
+        /// descent are not those of the system's monospaced font.
+        private var boardFont: NSFont {
+            guard monospaced else { return nsFont }
+            guard let menlo = NSFont(name: "Menlo-Regular", size: macOSSize)
+            else {
+                preconditionFailure("macOS ships Menlo")
+            }
+            return menlo
+        }
+
+        /// One line of the role's font as SwiftUI lays it out with no line
+        /// height set: how tall it is, and how far below its top the
+        /// baseline is. The line is taller than `NSLayoutManager`'s: at 11
         /// and 11.5 points SwiftUI's line is 14 and AppKit's is 13.
         @MainActor
-        var swiftUILineHeight: CGFloat {
-            if let known = LineHeights.measured[font] { return known }
-            let height = NSHostingView(
-                rootView: Text(verbatim: "Ag").font(font)
+        fileprivate var swiftUILine: (height: CGFloat, baseline: CGFloat) {
+            if let known = Lines.measured[font] { return known }
+            let host = NSHostingView(rootView: Text(verbatim: "Ag").font(font))
+            let line = (
+                height: host.fittingSize.height,
+                baseline: host.firstBaselineOffsetFromTop
             )
-            .fittingSize.height
-            LineHeights.measured[font] = height
-            return height
+            Lines.measured[font] = line
+            return line
         }
     }
 
     @MainActor
-    private enum LineHeights {
-        static var measured: [Font: CGFloat] = [:]
+    private enum Lines {
+        static var measured: [Font: (height: CGFloat, baseline: CGFloat)] = [:]
     }
 
     extension NSFont {

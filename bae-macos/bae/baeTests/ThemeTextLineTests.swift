@@ -3,8 +3,8 @@ import BaeKit
 import SwiftUI
 import Testing
 
-/// Each line of multi-line text in a role that names a line height is that
-/// tall, as the boards draw it.
+/// Text in a role that names a line height takes that height for each line, and
+/// has its baseline where the boards draw it.
 @MainActor
 @Suite("Theme text lines")
 struct ThemeTextLineTests {
@@ -35,44 +35,73 @@ struct ThemeTextLineTests {
         }
     }
 
-    /// The y of the bottom of an "H" set in the detail role, in points from
-    /// the top of its line: where the role's baseline sits.
-    private func detailBaseline() throws -> CGFloat {
+    /// The y of the bottom of an "H" set in `role`, in points from the top
+    /// of its line, drawn at two pixels per point: where the role's baseline
+    /// is.
+    private func baseline(of role: ThemeText) throws -> CGFloat {
         let host = NSHostingView(
             rootView: Text(verbatim: "H")
-                .themeText(.detail)
+                .themeText(role)
                 .foregroundStyle(.black)
                 .fixedSize()
         )
-        host.frame = CGRect(origin: .zero, size: host.fittingSize)
+        let size = host.fittingSize
+        host.frame = CGRect(origin: .zero, size: size)
+        // A window that is never shown, so the view lays out and draws.
+        let window = NSWindow(
+            contentRect: host.frame,
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: true
+        )
+        window.contentView = host
         host.layoutSubtreeIfNeeded()
         let rep = try #require(
-            host.bitmapImageRepForCachingDisplay(in: host.bounds)
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int((size.width * 2).rounded(.up)),
+                pixelsHigh: Int(size.height * 2),
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            )
         )
+        rep.size = size
         host.cacheDisplay(in: host.bounds, to: rep)
-        let scale = CGFloat(rep.pixelsHigh) / host.bounds.height
         var bottom: Int?
         for row in 0..<rep.pixelsHigh {
             for column in 0..<rep.pixelsWide {
                 let color = try #require(rep.colorAt(x: column, y: row))
-                if color.alphaComponent > 0.5 {
+                if color.alphaComponent > 0.4 {
                     bottom = row
                     break
                 }
             }
         }
-        return (CGFloat(try #require(bottom)) + 1) / scale
+        return (CGFloat(try #require(bottom)) + 1) / 2
     }
 
-    @Test("detail text's baseline is 11 points down its 14 point line")
-    func detailTextSitsWhereTheBoardDrawsIt() throws {
-        // The board's line splits the spare height half above the words and
-        // half below: the 11.5 point text's baseline is 11 points down the
-        // 14 point line.
-        let baseline = try detailBaseline()
+    /// Each role with the baseline Chrome gives it, read from a picture of a
+    /// page that sets an "H" in the role's font and line height.
+    @Test(
+        "each role's baseline is where the boards' browser puts it",
+        arguments: [
+            (ThemeText.display, 44.5), (.hero, 28.5), (.title, 21.5),
+            (.figure, 21.5), (.heading, 15), (.contentTitle, 16.5),
+            (.rowTitle, 13), (.strong, 13), (.body, 13), (.detail, 11),
+            (.alertMessage, 11), (.cell, 11), (.fine, 10), (.chip, 10.5),
+            (.eyebrow, 11), (.mono, 11.5),
+        ] as [(ThemeText, CGFloat)]
+    )
+    func baselineIsTheBrowsers(role: ThemeText, expected: CGFloat) throws {
+        let baseline = try baseline(of: role)
         #expect(
-            abs(baseline - 11) < 0.5,
-            "the baseline is \(baseline) points down, not 11"
+            baseline == expected,
+            "the baseline is \(baseline) points down, not \(expected)"
         )
     }
 }
