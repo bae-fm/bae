@@ -142,7 +142,6 @@ struct CoverPickerTests {
             storageActions: [],
             upload: nil,
             transitioning: false,
-            credits: [],
             sourceAudio: nil,
             otherFiles: [bitmap],
             hasOtherFiles: true,
