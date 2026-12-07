@@ -35,9 +35,10 @@ struct IosSheet<Content: View>: View {
     @Environment(\.dismiss)
     private var dismiss
 
-    /// The height of the home indicator's area under the content.
+    /// The sheet's height with the home indicator's area under its content,
+    /// and without the keyboard's.
     @State
-    private var bottomInset: CGFloat = 0
+    private var heightToFoot: CGFloat = 0
 
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
@@ -67,14 +68,20 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.safeAreaInsets.bottom
-        } action: { inset in
-            bottomInset = inset
+        .background {
+            // Reaches into the home indicator's area and stops at the
+            // keyboard.
+            Color.clear
+                .ignoresSafeArea(.container, edges: .bottom)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    heightToFoot = height
+                }
         }
         // VoiceOver frames the sheet by its whole box, the home indicator's
         // area included, as the board does.
-        .contentShape(.accessibility, IosSheetBox(below: bottomInset))
+        .contentShape(.accessibility, IosSheetBox(heightToFoot: heightToFoot))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
@@ -210,13 +217,14 @@ extension IosSheetEnd {
     }
 }
 
-/// The sheet's box: its content's, and the area `below` it.
+/// The sheet's box: its content's, reaching down to `heightToFoot` where that
+/// is taller.
 private struct IosSheetBox: Shape {
-    let below: CGFloat
+    let heightToFoot: CGFloat
 
     func path(in rect: CGRect) -> Path {
         var box = rect
-        box.size.height += below
+        box.size.height = max(rect.height, heightToFoot)
         return Path(box)
     }
 }
