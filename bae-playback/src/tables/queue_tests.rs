@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::tables::tests::*;
-use bae_store::test_fixtures::query_plan::{query_plan_steps, unbound_plan, PlanOf};
+use bae_store::test_fixtures::query_plan::{query_plan, unbound_plan, PlanOf};
 /// Play `RELEASE_A` from `start`, returning the entry playing.
 async fn play(db: &Store, start: ReleaseStart) -> crate::QueueEntry {
     match PlaybackQueueTables::new(db.clone())
@@ -383,16 +383,16 @@ async fn the_queue_reads_are_planned_on_the_indexes() {
     let track = || "a track".to_owned();
     let by_tracks = [
         (
-            query_plan_steps(&db, ContextRowsOfTrackParams { track: track() }).await,
+            query_plan(&db, ContextRowsOfTrackParams { track: track() }).await,
             "playback_context_track",
         ),
         (
-            query_plan_steps(&db, ManualRowsOfTrackParams { track: track() }).await,
+            query_plan(&db, ManualRowsOfTrackParams { track: track() }).await,
             "playback_manual_track",
         ),
     ];
     for (steps, index) in by_tracks {
-        let by_track = steps.into_iter().map(|step| step.detail).collect::<Vec<_>>().join(" | ");
+        let by_track = steps.join(" | ");
         assert!(by_track.contains(&format!("USING COVERING INDEX {index}")), "{by_track}");
     }
 }

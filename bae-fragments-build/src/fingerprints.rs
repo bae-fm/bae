@@ -14,31 +14,22 @@ pub(crate) struct Compiled {
     pub(crate) setup: Setup,
 }
 
-/// How much of a setup is coven's: the setup lists coven's texts, functions
-/// and collations before the migration's. coven's texts make the migration's
-/// host tables too, whose pieces go in the pieces of the parts that declare
-/// them, so `alone` and `objects` are coven's setup and the pieces of its
-/// texts with no host table.
+/// coven's share of a setup, which lists coven's texts, functions and
+/// collations before the migration's. coven's texts make the migration's host
+/// tables too, whose pieces go in the pieces of the parts that declare them,
+/// so `setup` is coven's setup with no host table and `objects` the pieces of
+/// its texts.
 struct CovenShare {
-    sql: usize,
-    functions: usize,
-    collations: usize,
-    alone: Setup,
+    setup: Setup,
     objects: Vec<SchemaFingerprint>,
 }
 
 impl CovenShare {
     fn of() -> Result<Self, String> {
-        let alone = coven_schema::compiler_setup(&[]);
-        let objects = pieces_after(&Setup { sql: Vec::new(), ..alone.clone() }, &alone.sql)
+        let setup = coven_schema::compiler_setup(&[]);
+        let objects = pieces_after(&Setup { sql: Vec::new(), ..setup.clone() }, &setup.sql)
             .map_err(|error| format!("coven's setup: {error}"))?;
-        Ok(Self {
-            sql: alone.sql.len(),
-            functions: alone.functions.len(),
-            collations: alone.collations.len(),
-            alone,
-            objects,
-        })
+        Ok(Self { setup, objects })
     }
 }
 
@@ -58,8 +49,8 @@ fn merged<'a>(
 fn base(pieces: &SetupPieces, coven: &CovenShare) -> Result<SchemaFingerprint, String> {
     merged(
         std::iter::once(&pieces.before)
-            .chain(&pieces.functions[..coven.functions])
-            .chain(&pieces.collations[..coven.collations])
+            .chain(&pieces.functions[..coven.setup.functions.len()])
+            .chain(&pieces.collations[..coven.setup.collations.len()])
             .chain(&coven.objects),
         "coven's setup",
     )
@@ -77,12 +68,14 @@ fn part_piece(
     let host_tables = if declarations.is_empty() {
         Vec::new()
     } else {
-        pieces_after(&coven.alone, declarations).map_err(|error| {
+        pieces_after(&coven.setup, declarations).map_err(|error| {
             format!("{} part {}'s host tables: {error}", part.crate_name, part.number)
         })?
     };
     let mut parts: Vec<&SchemaFingerprint> = host_tables.iter().collect();
-    parts.extend(&pieces.sql[coven.sql + part.sql.start..coven.sql + part.sql.end]);
+    parts.extend(
+        &pieces.sql[coven.setup.sql.len() + part.sql.start..coven.setup.sql.len() + part.sql.end],
+    );
     for name in &part.functions {
         let position = device
             .migration
@@ -90,7 +83,7 @@ fn part_piece(
             .iter()
             .position(|function| &function.name == name)
             .ok_or_else(|| format!("the migration declares no function {name}"))?;
-        parts.push(&pieces.functions[coven.functions + position]);
+        parts.push(&pieces.functions[coven.setup.functions.len() + position]);
     }
     for name in &part.collations {
         let position = device
@@ -99,7 +92,7 @@ fn part_piece(
             .iter()
             .position(|collation| collation == name)
             .ok_or_else(|| format!("the migration declares no collation {name}"))?;
-        parts.push(&pieces.collations[coven.collations + position]);
+        parts.push(&pieces.collations[coven.setup.collations.len() + position]);
     }
     merged(parts, &format!("{} part {}", part.crate_name, part.number))
 }
