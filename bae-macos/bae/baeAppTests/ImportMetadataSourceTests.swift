@@ -137,15 +137,18 @@ extension ImportMetadataSourceTests {
                 .metadataPresentation == .findOnline
         )
 
-        store.showCandidate(
+        // A later read of the folder shown reaches the store as its head.
+        store.applyCandidateHead(
             key: MappingFixtures.candidateKey,
-            reads: MappingFixtures.reads(
-                mapping: nil,
-                edit: MappingFixtures.blankEdit,
-                metadataProvenance: nil,
-                releaseLink: nil,
-                presentation: .draft
-            )
+            head:
+                MappingFixtures.reads(
+                    mapping: nil,
+                    edit: MappingFixtures.blankEdit,
+                    metadataProvenance: nil,
+                    releaseLink: nil,
+                    presentation: .draft
+                )
+                .head
         )
 
         #expect(
