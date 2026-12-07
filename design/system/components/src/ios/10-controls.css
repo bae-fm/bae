@@ -133,6 +133,7 @@
 .bae-i-keyboard-over { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; }
 .bae-i-keyboard { flex: none; display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-related) var(--space-inline) 0; background: var(--surface); }
 .bae-i-keyboard-letters { box-sizing: border-box; height: 328px; gap: var(--space-group); padding-top: 0; }
+.bae-i-keyboard-letters.bae-i-keyboard-plain { height: 302px; padding-top: var(--space-section); }
 .bae-i-keyboard-bar { flex: none; height: 40px; display: flex; justify-content: center; gap: 33%; align-items: center; }
 .bae-i-keyboard-bar i { width: 1px; height: 28px; background: var(--hairline); }
 .bae-i-keyboard-digits { box-sizing: border-box; height: 302px; gap: var(--space-compact); padding-top: var(--space-section); }

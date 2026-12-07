@@ -49,7 +49,7 @@
         h('span', { className: 'bae-i-statusbar-battery' }, h('i'))));
   }
 
-  // A screen on an iPhone: the status bar, the navigation bar when the screen has a title, the screen's content, and the home indicator. `menu` ends the bar in a pull-down button that shows the screen's current choice, such as Everyone on History. `keyboard` draws the keyboard up and fits the screen above it. `scrolled` draws the content scrolled to its foot: the content's end sits above the home indicator and what overflows at the top is clipped under the bar. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu. An `IosAlert` or `IosSheet` among the children draws over the whole screen, or, with the keyboard up, over the space above it.
+  // A screen on an iPhone: the status bar, the navigation bar when the screen has a title, the screen's content, and the home indicator. `menu` ends the bar in a pull-down button that shows the screen's current choice, such as Everyone on History. `keyboard` draws the keyboard up and fits the screen above it, and `keyboard: 'plain'` draws it with no suggestion bar, as for a secure field. `scrolled` draws the content scrolled to its foot: the content's end sits above the home indicator and what overflows at the top is clipped under the bar. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu. An `IosAlert` or `IosSheet` among the children draws over the whole screen, or, with the keyboard up, over the space above it.
   function IosScreen(props) {
     var split = iosOverlays(props.children);
     var trailing = props.trailing || (props.menu ? h(IosPullDownButton, null, props.menu) : null);
@@ -58,12 +58,12 @@
     return h('div', { className: cx('bae-i-screen', props.dimmed && 'bae-i-screen-dimmed'), style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
       iosStatusBar(),
       props.keyboard
-        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main, split.over.length ? iosAboveKeyboard(split.over) : null), h(IosKeyboard))
+        ? h(React.Fragment, null, h('div', { className: 'bae-i-screen-above' }, nav, main, split.over.length ? iosAboveKeyboard(split.over) : null), h(IosKeyboard, { plain: props.keyboard === 'plain' }))
         : h(React.Fragment, null, nav, main, h('div', { className: 'bae-i-home bae-i-home-over', 'aria-hidden': true })),
       !props.keyboard && split.over.length ? split.over : null);
   }
 
-  // The keyboard, drawn plainly at the 328 points iOS gives it: the bar above the letters, three rows of letters, and the bottom row with the space bar and return. `over` draws it over the screen's content instead of under it, as Search's keyboard covers the results; `digits` draws the number pad, 302 points tall, that a field of digits opens, such as a PIN's: three rows of three digits, then 0 with delete beside it.
+  // The keyboard, drawn plainly at the 328 points iOS gives it: the suggestion bar above the letters, three rows of letters, and the bottom row with the space bar and return. `over` draws it over the screen's content instead of under it, as Search's keyboard covers the results; `plain` draws it with no suggestion bar, 302 points tall, as iOS shows it for a secure field or a field with autocorrection off, such as the restore code's; `digits` draws the number pad, 302 points tall, that a field of digits opens, such as a PIN's: three rows of three digits, then 0 with delete beside it.
   function IosKeyboard(props) {
     function key(label, kind, grow) {
       return h('span', { key: label, className: cx('bae-i-key', kind && 'bae-i-key-' + kind), style: grow ? { flex: grow } : null }, label);
@@ -75,8 +75,8 @@
     if (props.digits) return h('div', { className: cx('bae-i-keyboard bae-i-keyboard-digits', props.over && 'bae-i-keyboard-over'), 'aria-hidden': true },
       row(letters('123')), row(letters('456')), row(letters('789')),
       row([key('', 'blank'), key('0'), key('⌫', 'mod')]));
-    return h('div', { className: cx('bae-i-keyboard bae-i-keyboard-letters', props.over && 'bae-i-keyboard-over'), 'aria-hidden': true },
-      h('div', { className: 'bae-i-keyboard-bar' }, h('i'), h('i')),
+    return h('div', { className: cx('bae-i-keyboard bae-i-keyboard-letters', props.plain && 'bae-i-keyboard-plain', props.over && 'bae-i-keyboard-over'), 'aria-hidden': true },
+      props.plain ? null : h('div', { className: 'bae-i-keyboard-bar' }, h('i'), h('i')),
       row(letters('qwertyuiop')),
       row(letters('asdfghjkl'), true),
       row([key('⇧', 'mod', 1.4)].concat(letters('zxcvbnm'), [key('⌫', 'mod', 1.4)])),

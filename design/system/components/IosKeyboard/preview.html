@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Windows and screens" height=600 -->
+<!-- @dsCard section="iOS" group="Windows and screens" height=900 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosKeyboard</title></head>
@@ -11,6 +11,7 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Letters', h(B.IosKeyboard)),
+    W('Plain', h(B.IosKeyboard, { plain: true })),
     W('Digits', h(B.IosKeyboard, { digits: true }))));
 </script>
 </body>
