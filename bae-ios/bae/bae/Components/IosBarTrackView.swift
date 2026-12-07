@@ -55,8 +55,8 @@ final class IosBarTrackView: UIProgressView {
     /// from where it is now, when the fill stands at a share; any other shows
     /// at once.
     func show(share: Double?, arrival: FastValueArrival) {
-        guard let share, share > 0, case .stands(let shown) = drawn, shown > 0,
-            bounds.width > 0
+        guard let share, case .stands(let shown) = drawn, bounds.width > 0,
+            arrival.glide(from: shown, to: share) == .pushed
         else {
             self.share = share
             return
@@ -67,7 +67,7 @@ final class IosBarTrackView: UIProgressView {
             fill,
             "bounds.size.width",
             to: bounds.width * CGFloat(share),
-            arrival: arrival.toward(share: share)
+            arrival: .pushed
         )
     }
 

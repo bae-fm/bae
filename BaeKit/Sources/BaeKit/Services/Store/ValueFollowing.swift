@@ -47,9 +47,16 @@ public final class ValueFollowing<Value: Sendable & Equatable> {
 }
 
 extension FastValueArrival {
-    /// How a bar or ring shows `share` of its whole: a full one shows at
-    /// once, so the view reaches done the moment core says done.
-    public func toward(share: Double) -> FastValueArrival {
-        share >= 1 ? .current : self
+    /// How a bar or ring that shows the share `shown` of its whole, or
+    /// nothing, moves to `share`: a pushed share glides there from a shown
+    /// share above zero. A bar that starts to show or empties shows at once,
+    /// and so does a full one, so the view reaches done the moment core says
+    /// done.
+    public func glide(from shown: Double?, to share: Double) -> FastValueArrival
+    {
+        guard let shown, shown > 0, share > 0, share < 1 else {
+            return .current
+        }
+        return self
     }
 }

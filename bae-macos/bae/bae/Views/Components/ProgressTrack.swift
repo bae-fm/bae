@@ -52,9 +52,14 @@ final class ProgressTrackLayers {
     func show(fraction: Double?, arrival: FastValueArrival) {
         let motion = fraction.map { BarFill.stands($0) }
         guard motion != self.motion else { return }
-        guard let fraction, fraction > 0, case .stands(let shown) = self.motion,
-            shown > 0, track.bounds.width > 0
+        guard let fraction, case .stands(let shown) = self.motion,
+            track.bounds.width > 0
         else {
+            show(motion)
+            return
+        }
+        let arrival = arrival.glide(from: shown, to: fraction)
+        guard arrival == .pushed else {
             show(motion)
             return
         }
@@ -63,7 +68,7 @@ final class ProgressTrackLayers {
             fill,
             "bounds.size.width",
             to: fillWidth(fraction),
-            arrival: arrival.toward(share: fraction)
+            arrival: arrival
         )
     }
 

@@ -146,10 +146,10 @@ internal class AndroidProgressBarView(
         arrival: FastValueArrival = FastValueArrival.CURRENT,
     ) {
         if (showing === counted && counted.fraction == share) return
-        val glides = showing === counted && counted.fraction > 0f && share > 0f
+        val shown = if (showing === counted) counted.fraction.toDouble() else null
         show(counted)
         counted.fraction = share
-        end.moveTo(width * share, if (glides) arrival.toward(share.toDouble()) else FastValueArrival.CURRENT)
+        end.moveTo(width * share, arrival.glide(shown, share.toDouble()))
     }
 
     /** Hides the bar while the byte measurement it needs is absent. */

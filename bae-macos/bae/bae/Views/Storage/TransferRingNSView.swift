@@ -79,14 +79,13 @@ final class TransferRingNSView: NSView {
 
     private func show(_ fraction: Double?, arrival: FastValueArrival) {
         let share = min(max(fraction ?? 0, 0), 1)
-        // A ring the file appears on, or leaves, shows its share at once.
-        let glides = shown != nil && fraction != nil
+        let arrival = arrival.glide(from: shown, to: share)
         shown = fraction
         FastValueGlide.set(
             fill,
             "strokeEnd",
             to: CGFloat(share),
-            arrival: glides ? arrival.toward(share: share) : .current
+            arrival: arrival
         )
     }
 }

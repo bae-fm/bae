@@ -124,14 +124,13 @@ final class ChipFillNSView: NSView {
 
     private func show(_ fraction: Double?, arrival: FastValueArrival) {
         let share = min(max(fraction ?? 0, 0), 1)
-        // A fill that grows from nothing, or empties, shows at once.
-        let glides = self.fraction > 0 && share > 0
+        let arrival = arrival.glide(from: self.fraction, to: share)
         self.fraction = share
         FastValueGlide.set(
             bar,
             "bounds.size.width",
             to: bounds.width * share,
-            arrival: glides ? arrival.toward(share: share) : .current
+            arrival: arrival
         )
     }
 

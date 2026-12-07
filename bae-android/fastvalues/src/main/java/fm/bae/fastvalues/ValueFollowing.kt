@@ -10,10 +10,14 @@ enum class FastValueArrival {
     ;
 
     /**
-     * How a bar shows [share] of its whole: a full one shows at once, so the View reaches done the moment core
-     * says done.
+     * How a bar that shows the share [shown] of its whole, or nothing, moves to [share]: a pushed share glides there
+     * from a shown share above zero. A bar that starts to show or empties shows at once, and so does a full one, so
+     * the View reaches done the moment core says done.
      */
-    fun toward(share: Double): FastValueArrival = if (share >= 1.0) CURRENT else this
+    fun glide(
+        shown: Double?,
+        share: Double,
+    ): FastValueArrival = if ((shown ?: 0.0) > 0.0 && share > 0.0 && share < 1.0) this else CURRENT
 }
 
 /**
