@@ -1,6 +1,9 @@
 import BaeKit
 import SwiftUI
 import UIKit
+import os.log
+
+private let logger = Logger.bae("IosSheet")
 
 /// How an `IosSheet`'s bar ends.
 enum IosSheetEnd {
@@ -173,16 +176,18 @@ private struct IosSheetWindow {
     let width: CGFloat
     let indicator: CGFloat
 
+    /// The app's key window. A sheet comes up over it, so finding none is a
+    /// bug, which is logged: the sheet then asks for its board's points as
+    /// they are.
     static var key: IosSheetWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
-            .first
-            .map { window in
-                IosSheetWindow(
-                    width: window.bounds.width,
-                    indicator: window.safeAreaInsets.bottom
-                )
-            }
+        guard let window = UIApplication.shared.keyWindowOfScenes else {
+            logger.fault("No window is key under a sheet at a drawn height")
+            return nil
+        }
+        return IosSheetWindow(
+            width: window.bounds.width,
+            indicator: window.safeAreaInsets.bottom
+        )
     }
 }
 
@@ -221,7 +226,6 @@ private struct IosSheetDrawnDetents: ViewModifier {
     }
 
     private func detent(_ height: IosSheetHeight) -> PresentationDetent {
-        // An app with no window shows no sheet.
         guard let window = IosSheetWindow.key else {
             return .height(height.points)
         }

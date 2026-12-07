@@ -125,7 +125,8 @@ private final class WebSignIn: OAuthPresenterCallback {
         }
         return
             try await MainActor.run {
-                guard let window = Self.keyWindow() else {
+                // The sign-in page shows over the app's key window.
+                guard let window = UIApplication.shared.keyWindowOfScenes else {
                     logger.error("No window is key to show the sign-in page over")
                     throw BridgeOAuthPresentationError.Failed(
                         detail: "no window is key to show the sign-in page over"
@@ -134,15 +135,6 @@ private final class WebSignIn: OAuthPresenterCallback {
                 return WebSignInSession(url: url, scheme: scheme, window: window)
             }
             .run()
-    }
-
-    /// The app's key window, which the sign-in page shows over.
-    @MainActor
-    private static func keyWindow() -> UIWindow? {
-        UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap(\.windows)
-            .first { $0.isKeyWindow }
     }
 
     /// The scheme of the redirect the authorization address asks the
