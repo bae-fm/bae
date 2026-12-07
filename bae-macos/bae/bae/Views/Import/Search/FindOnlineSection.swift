@@ -77,11 +77,11 @@ struct FindOnlineSectionHeader: View {
                     Image(
                         systemName: isOpen ? "chevron.down" : "chevron.forward"
                     )
-                    .themeIcon(.small)
-                    .foregroundStyle(
-                        dimmed ? Theme.textTertiary : Theme.textSecondary
-                    )
-                    .frame(width: ThemeIcon.small.size)
+                    .themeIcon(.badge)
+                    .foregroundStyle(Theme.textTertiary)
+                    .frame(width: ThemeIcon.badge.size)
+                    // The header dims whole, its chevron with its name.
+                    .opacity(dimmed ? 0.55 : 1)
                     MacEyebrow(section == .automatic ? "Automatic" : "Search")
                         .opacity(dimmed ? 0.55 : 1)
                     Spacer(minLength: ThemeSpace.related)
