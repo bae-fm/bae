@@ -20,8 +20,6 @@ private const val NANOS_PER_MILLI = 1_000_000L
  */
 class PixelGlide(
     private val move: (Float) -> Unit,
-    /** The clock frame times are on: Choreographer's, `System.nanoTime`. */
-    private val now: () -> Long = System::nanoTime,
 ) : Choreographer.FrameCallback {
     /** Where the edge shows now, in pixels. */
     var shown = 0f
@@ -44,7 +42,8 @@ class PixelGlide(
         }
         from = shown
         to = target
-        startNanos = now()
+        // Choreographer's frame times are on the clock of System.nanoTime.
+        startNanos = System.nanoTime()
         gliding = true
         postNextPixel(startNanos)
     }
