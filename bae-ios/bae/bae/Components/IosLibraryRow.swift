@@ -55,7 +55,6 @@ struct IosLibraryRow: View {
                 content.accessibilityElement(children: .combine)
             }
         }
-        .background(Theme.background)
     }
 
     private var content: some View {
