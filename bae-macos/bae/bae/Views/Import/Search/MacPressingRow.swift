@@ -91,7 +91,9 @@ struct MacPressingRow: View {
     }
 
     /// The run's own pick being read in full on this row, kept in the
-    /// layout with no height while there is none.
+    /// layout with no height while there is none. The words start a line
+    /// space into the cells' row, over the button's bottom padding, and keep
+    /// that padding under them, as the board draws them.
     private var unattendedLine: some View {
         Text(
             "Reading the release in full…",
@@ -101,9 +103,14 @@ struct MacPressingRow: View {
         .themeText(.body)
         .foregroundStyle(Theme.textSecondary)
         .padding(.horizontal, Self.horizontalPadding)
-        .padding(.bottom, ThemeSpace.related)
+        .padding(.bottom, ThemeSpace.related + ThemeSpace.compact)
         .frame(height: isReadingUnattended ? nil : 0, alignment: .top)
         .clipped()
+        .padding(
+            .top,
+            isReadingUnattended
+                ? -(ThemeSpace.compact + ThemeSpace.line) : 0
+        )
         .opacity(isReadingUnattended ? 1 : 0)
         .accessibilityHidden(!isReadingUnattended)
     }

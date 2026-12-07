@@ -7,7 +7,7 @@ struct FindOnlineFailureLines: View {
     let failures: [BridgeCatalogFailure]
     /// Whether the band and its rule are drawn above the lines, which then
     /// sit a section space below the rule; with no band they head the
-    /// section's body, a group space down.
+    /// section's body, an edge space down.
     let followsBand: Bool
     let onRetry: () -> Void
 
@@ -16,6 +16,7 @@ struct FindOnlineFailureLines: View {
             ForEach(failures, id: \.line) { failure in
                 HStack(alignment: .top, spacing: ThemeSpace.related) {
                     StatusGlyph(.warning, name: Text("Failed"))
+                        .themeIcon(.small)
                     Text(failure.line)
                     Spacer(minLength: 0)
                 }
@@ -24,7 +25,7 @@ struct FindOnlineFailureLines: View {
         }
         .themeText(.body)
         .padding(.horizontal, ThemeSpace.edge)
-        .padding(.top, followsBand ? ThemeSpace.section : ThemeSpace.group)
+        .padding(.top, followsBand ? ThemeSpace.section : ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.section)
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

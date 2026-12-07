@@ -97,31 +97,29 @@ struct ImportSearchFormView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.compact) {
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                MacSegmentedControl(
-                    selectedIndex: Binding(
-                        get: { draft.activeTab.segment },
-                        set: { index in
-                            draft.activeTab = SearchTab.allCases[index]
-                            commit()
-                        }
-                    ),
-                    segments: SearchTab.allCases.map {
-                        MacSegmentedControl.Segment(
-                            label: $0.title,
-                            systemImage: nil
-                        )
-                    },
-                    fillsWidth: true
-                )
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            MacSegmentedControl(
+                selectedIndex: Binding(
+                    get: { draft.activeTab.segment },
+                    set: { index in
+                        draft.activeTab = SearchTab.allCases[index]
+                        commit()
+                    }
+                ),
+                segments: SearchTab.allCases.map {
+                    MacSegmentedControl.Segment(
+                        label: $0.title,
+                        systemImage: nil
+                    )
+                },
+                fillsWidth: true
+            )
 
-                fields
+            fields
 
-                MacButton("Search", action: submitSearch)
-                    .controlSize(.small)
-                    .disabled(isSearchDisabled)
-            }
+            MacButton("Search", action: submitSearch)
+                .controlSize(.small)
+                .disabled(isSearchDisabled)
             if let note = Self.artworkReadNote(signals?.text, tab: activeTab) {
                 Text(verbatim: note)
                     .themeText(.body)
