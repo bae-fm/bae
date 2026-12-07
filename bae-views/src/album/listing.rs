@@ -210,8 +210,8 @@ pub(crate) fn subscribe_album_sections(
         };
     }
     match order.lead {
-        AlbumLead::Grouped(SortDirection::Ascending) => sections!(AscendingArtistSectionsParams),
-        AlbumLead::Grouped(SortDirection::Descending) => sections!(DescendingArtistSectionsParams),
+        AlbumLead::Grouped(GroupedSort::Artist) => sections!(AscendingArtistSectionsParams),
+        AlbumLead::Grouped(GroupedSort::ArtistBack) => sections!(DescendingArtistSectionsParams),
         AlbumLead::Flat(_) => unreachable!("the artist sections are of the grouped grid's order"),
     }
 }
@@ -292,15 +292,8 @@ pub(crate) fn album_window_read(
             AlbumLead::Flat(sort) => {
                 rows!(FlatTopParams { sort, first, second, third, fourth, limit }, |row| None)
             }
-            AlbumLead::Grouped(direction) => rows!(
-                GroupedTopParams {
-                    sort: GroupedSort::of(direction),
-                    first,
-                    second,
-                    third,
-                    fourth,
-                    limit,
-                },
+            AlbumLead::Grouped(sort) => rows!(
+                GroupedTopParams { sort, first, second, third, fourth, limit },
                 |row| Some(row.beside)
             ),
         });
@@ -331,8 +324,8 @@ pub(crate) fn album_window_read(
     }
     Ok(match order.lead {
         AlbumLead::Flat(sort) => from_key!(FlatWindowParams, sort, |row| None),
-        AlbumLead::Grouped(direction) => {
-            from_key!(GroupedWindowParams, GroupedSort::of(direction), |row| Some(row.beside))
+        AlbumLead::Grouped(sort) => {
+            from_key!(GroupedWindowParams, sort, |row| Some(row.beside))
         }
     })
 }
@@ -420,7 +413,7 @@ pub(crate) fn albums_before_read(
     }
     Ok(match order.lead {
         AlbumLead::Flat(sort) => before!(FlatBeforeParams, sort),
-        AlbumLead::Grouped(direction) => before!(GroupedBeforeParams, GroupedSort::of(direction)),
+        AlbumLead::Grouped(sort) => before!(GroupedBeforeParams, sort),
     })
 }
 
@@ -439,16 +432,9 @@ pub(crate) fn album_key_at_on(
             &FlatKeyAtParams { sort, first, second, third, fourth, position },
         )?
         .map(|row| key_of!(row)),
-        AlbumLead::Grouped(direction) => statement_optional(
+        AlbumLead::Grouped(sort) => statement_optional(
             sql,
-            &GroupedKeyAtParams {
-                sort: GroupedSort::of(direction),
-                first,
-                second,
-                third,
-                fourth,
-                position,
-            },
+            &GroupedKeyAtParams { sort, first, second, third, fourth, position },
         )?
         .map(|row| key_of!(row)),
     })

@@ -24,9 +24,11 @@ coven::choice!(SortCode {
 coven::choice!(GroupedSort { Artist = sort_artist, ArtistBack = sort_artist_back });
 
 impl GroupedSort {
-    /// The artists sorted `direction`.
-    pub(crate) fn of(direction: SortDirection) -> Self {
-        match direction {
+    /// The artists sorted as `sort`'s Artist criterion sorts them, else
+    /// ascending.
+    fn of(sort: &[AlbumSortCriterion]) -> Self {
+        let artist = sort.iter().find(|criterion| criterion.field == AlbumSortField::Artist);
+        match artist.map_or(SortDirection::Ascending, |criterion| criterion.direction) {
             SortDirection::Ascending => Self::Artist,
             SortDirection::Descending => Self::ArtistBack,
         }
@@ -71,7 +73,7 @@ pub(crate) enum AlbumLead {
     Flat(SortCode),
     /// The grid grouped by artist, one row for each album under each artist
     /// its credits show: the artists, ascending or descending.
-    Grouped(SortDirection),
+    Grouped(GroupedSort),
 }
 
 /// How many values a key of the grid holds: the first term, the two terms of
@@ -111,7 +113,7 @@ impl AlbumOrder {
             if sort.is_empty() {
                 later.push(SortCode::AddedBack);
             }
-            (AlbumLead::Grouped(grouped_artist_direction(sort)), later)
+            (AlbumLead::Grouped(GroupedSort::of(sort)), later)
         } else {
             let first = codes.next().unwrap_or(SortCode::AddedBack);
             (AlbumLead::Flat(first), codes.collect())
@@ -133,8 +135,8 @@ impl AlbumOrder {
     fn first(&self) -> SortCode {
         match self.lead {
             AlbumLead::Flat(first) => first,
-            AlbumLead::Grouped(SortDirection::Ascending) => SortCode::Artist,
-            AlbumLead::Grouped(SortDirection::Descending) => SortCode::ArtistBack,
+            AlbumLead::Grouped(GroupedSort::Artist) => SortCode::Artist,
+            AlbumLead::Grouped(GroupedSort::ArtistBack) => SortCode::ArtistBack,
         }
     }
 
@@ -151,12 +153,4 @@ impl AlbumOrder {
         key.values_array()
             .ok_or_else(|| DbError::unreadable("an album grid key", key.values().len()))
     }
-}
-
-/// The direction the grid grouped by artist orders its artists in: its
-/// Artist criterion's, else ascending.
-pub(super) fn grouped_artist_direction(sort: &[AlbumSortCriterion]) -> SortDirection {
-    sort.iter()
-        .find(|c| c.field == AlbumSortField::Artist)
-        .map_or(SortDirection::Ascending, |c| c.direction)
 }
