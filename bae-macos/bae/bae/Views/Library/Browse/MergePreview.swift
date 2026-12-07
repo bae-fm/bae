@@ -68,7 +68,8 @@ struct MergePreview: View {
                         .frame(width: 28, height: 28)
                 }
                 Text(verbatim: name)
-                    .themeText(.rowTitle)
+                    .themeText(.detail)
+                    .fontWeight(ThemeText.strong.weight)
                     .lineLimit(1)
             }
             lines(sections, wide: wide)
