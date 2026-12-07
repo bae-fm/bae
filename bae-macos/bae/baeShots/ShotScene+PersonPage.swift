@@ -479,7 +479,9 @@ extension ShotScene {
             ),
             sections: person.sections.map(pageSection),
             shownText: BridgePersonShownText(
-                bio: BridgePersonBio(text: person.bio, source: .wikipedia),
+                bio: person.bio.isEmpty
+                    ? nil
+                    : BridgePersonBio(text: person.bio, source: .wikipedia),
                 links: person.links.isEmpty ? nil : person.webLinks
             ),
             albums: { kind in
@@ -697,7 +699,8 @@ extension ShotScene {
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
             backing: backing,
-            playbackStore: playingGlassWeather(),
+            // The in-place board plays the album the page opened from.
+            playbackStore: inPlace ? boardPlayback() : playingGlassWeather(),
             images: images,
             size: CGSize(width: 1200, height: height)
         )
