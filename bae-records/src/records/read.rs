@@ -130,7 +130,7 @@ impl TryFrom<Vec<CreditJson>> for CreditListLine {
 
 /// The credits a JSON column of [`super::fragments::AlbumCredits`] or
 /// [`super::credit_fragments::TrackCredits`] holds, in list order.
-pub(super) fn credits_from_json(json: &str) -> Result<Vec<LibraryCredit>, DbError> {
+pub fn credits_from_json(json: &str) -> Result<Vec<LibraryCredit>, DbError> {
     let credits: Vec<CreditJson> = serde_json::from_str(json)
         .map_err(|error| DbError::unreadable_json("credit list", json, error))?;
     credits_of(credits)

@@ -254,3 +254,23 @@ async fn each_picture_is_one_statement() {
     assert!(records.cover_version(RELEASE_A).await.unwrap().is_some());
     assert_eq!(counter.take().app_read_statements, 1);
 }
+
+/// A cover states the format of its copies.
+#[tokio::test]
+async fn a_cover_states_the_format_of_its_copies() {
+    let (db, _folder) = library().await;
+    let records = crate::test_fixtures::test_records(&db);
+    records
+        .write_cover(cover(
+            NewCoverPicture::ReleaseFile { file_id: IMAGE_FILE.to_string() },
+            "browse",
+            "large",
+        ))
+        .await
+        .unwrap();
+
+    let statement = files::OneCoverVersionParams { release: RELEASE_A.to_string() };
+    let row = db.read_row(statement).await.unwrap();
+
+    assert_eq!(row.cover.content_type, ContentType::Jpeg.as_str());
+}

@@ -86,6 +86,7 @@ pub mod file_fragments;
 pub mod place_fragments;
 mod release_deletion;
 pub mod release_detail;
+pub mod release_fragments;
 pub mod track_group_fragments;
 pub mod work_fragments;
 #[cfg(desktop)]
@@ -119,6 +120,7 @@ mod track_list;
 pub use track::UnknownTrackSource;
 pub use track_list::{TrackList, TrackReading};
 pub mod track_audio;
+pub mod track_fragments;
 pub use track_audio::{DbTrackTags, TrackForSave, TrackSaveRead};
 
 // Four disc names, in the natural order bae's schema names.

@@ -6,9 +6,9 @@ use super::*;
 use crate::resolved_track_audio::{ResolvedTrackAudio, ResolvedTrackAudioSegment, TrackAudioError};
 
 // The segments of the audio format, in segment order, as a JSON array: each
-// with the coven file, size and container of the release file it names and its
-// scrub points' blob, empty for a segment that stores none. A release file's
-// `file` always names a record in `coven_files` (coven 17.2), so
+// with the coven file, size, container and name of the release file it names
+// and its scrub points' blob, empty for a segment that stores none. A release
+// file's `file` always names a record in `coven_files` (coven 17.2), so
 // `release_file` is NULL only when no release file has the segment's id.
 coven::fragment!(
     AudioFormatSegments on audio_formats {
@@ -16,6 +16,7 @@ coven::fragment!(
             file: coven::FileId,
             size: u64,
             container: Option<String>,
+            name: String,
         }
         struct StoredSegment {
             role: String,
@@ -34,7 +35,8 @@ coven::fragment!(
                'role', segment.role, 'file_id', segment.file_id,
                'release_file', json(CASE WHEN stored.id IS NOT NULL THEN json_object(
                    'file', file.file, 'size', stored.size,
-                   'container', file.source_audio_container) END),
+                   'container', file.source_audio_container,
+                   'name', file.original_filename) END),
                'start_sample', segment.start_sample, 'end_sample', segment.end_sample,
                'start_byte', segment.start_byte, 'end_byte', segment.end_byte,
                'scrub_points', hex(scrubbed.points))
@@ -50,7 +52,7 @@ coven::fragment!(
 
 // A track's audio format, with its segments.
 coven::fragment!(
-    StoredAudioFormat {
+    StoredAudioFormat complete {
         pregap_samples: Option<u64>,
         generated_pregap_samples: Option<u64>,
         format_track_id: sql

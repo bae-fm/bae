@@ -77,6 +77,27 @@ coven::fragment!(
 "#
 );
 
+// Each release file as [`ReleaseFileRecord`] states it, with whether it is
+// an image bae can show ([`ShowableImageTypes`]), which a release's gallery
+// shows, and whether a track plays from it: a file a track's audio reads, or
+// a CUE sheet that carves a track. A release's Files list shows each file
+// that is neither ([`UnplayedFiles`]).
+coven::fragment!(
+    ReleaseFile complete { showable_image: bool, plays_tracks: bool },
+    r#"
+    SELECT record.*,
+           record.content_type IN (
+               SELECT shown.content_type
+               FROM @crate::records::file_fragments::ShowableImageTypes AS shown)
+               AS showable_image,
+           (EXISTS (SELECT 1 FROM audio_format_segments AS segment
+                    WHERE segment.file_id = record.id)
+            OR EXISTS (SELECT 1 FROM carved_tracks AS cut
+                       WHERE cut.sheet_file_id = record.id)) AS plays_tracks
+    FROM @crate::records::file_fragments::ReleaseFileRecord AS record
+"#
+);
+
 // Each release file's name and size, and the file coven stores its bytes as:
 // what a row of a file list shows and follows its transfers by. Like
 // [`ReleaseFileRecord`], the row is one table's.
@@ -270,6 +291,19 @@ coven::read!(
     r#"
     SELECT shown.*
     FROM @crate::records::file_fragments::ShowableImageTypes AS shown
+"#
+);
+
+// The files of the release `release` as [`ReleaseFile`] states them, in the
+// release's file order.
+#[cfg(test)]
+coven::read!(
+    FilesOfRelease(release: String),
+    r#"
+    SELECT listed.*
+    FROM @crate::records::file_fragments::ReleaseFile AS listed
+    WHERE listed.release_id = :release
+    ORDER BY listed.original_filename COLLATE natural_order, listed.id
 "#
 );
 

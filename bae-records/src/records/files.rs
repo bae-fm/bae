@@ -432,12 +432,12 @@ coven::read!(
 // for a cover made from no file of the release, and `embedded_picture` the
 // embedded picture it is made from, NULL for a cover made from none, and
 // `original_catalog` and `original_url` the catalog image it keeps, NULL for a
-// cover that keeps none.
+// cover that keeps none, and `content_type` the format of its copies.
 coven::fragment!(
     CoverVersion complete { version: Option<String> },
     r#"
     SELECT cover.id, cover.source_file, cover.embedded_picture,
-           cover.original_catalog, cover.original_url,
+           cover.original_catalog, cover.original_url, cover.content_type,
            (SELECT stored.version
             FROM @bae_store::file_version::StoredFileVersion AS stored
             WHERE stored.file = cover.browse_file) AS version

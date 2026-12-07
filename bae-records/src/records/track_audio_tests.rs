@@ -135,3 +135,22 @@ async fn the_track_reads_find_their_rows_by_key() {
         }
     }
 }
+
+/// Each segment of a track's audio names the file it reads by the name the
+/// import found it under.
+#[tokio::test]
+async fn a_tracks_segments_name_their_files() {
+    let (db, temp, records) = two_tracks().await;
+    store_audio(&records, &temp, RELEASE_A, TRACK_A, true).await;
+
+    let row = db.read_row(OneTrackAudioParams { track: TRACK_A.to_string() }).await.unwrap();
+
+    let format = row.audio.format.expect("the track's audio format");
+    let names: Vec<_> = format
+        .segments
+        .segments
+        .into_iter()
+        .map(|segment| segment.release_file.expect("the segment's file").name)
+        .collect();
+    assert_eq!(names, [format!("{TRACK_A}-0.flac"), format!("{TRACK_A}-1.flac")]);
+}
