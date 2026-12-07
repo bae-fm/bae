@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The progress bar's piece that crosses the track again and again, while a step counts nothing. The viewport is a
+     bar 320 wide and 4 tall: the piece is 30% of the track (96), crosses from just before the track's start to just
+     past its end (416) in 1.5s, linear, and rests with its start at 38% of the track (121.6). A 4-unit gap parts it
+     from the track either side. The pattern repeats every 416 units, so each loop starts where the last one ended.
+     AndroidProgressBarView stretches the drawing over the bar and tints it the accent: the piece is opaque and the
+     track is at the tint-strong opacity. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="320dp"
+            android:height="4dp"
+            android:viewportWidth="320"
+            android:viewportHeight="4">
+            <group
+                android:name="crossing"
+                android:translateX="121.6">
+                <path
+                    android:name="track"
+                    android:fillAlpha="@dimen/theme_opacity_tintStrong"
+                    android:fillColor="#FFFFFFFF"
+                    android:pathData="M-730,0H-422A2,2 0 0 1 -422,4H-730A2,2 0 0 1 -730,0Z M-314,0H-6A2,2 0 0 1 -6,4H-314A2,2 0 0 1 -314,0Z M102,0H410A2,2 0 0 1 410,4H102A2,2 0 0 1 102,0Z" />
+                <path
+                    android:name="piece"
+                    android:fillColor="#FFFFFFFF"
+                    android:pathData="M-414,0H-322A2,2 0 0 1 -322,4H-414A2,2 0 0 1 -414,0Z M2,0H94A2,2 0 0 1 94,4H2A2,2 0 0 1 2,0Z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="crossing">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="1500"
+                android:interpolator="@android:interpolator/linear"
+                android:propertyName="translateX"
+                android:repeatCount="infinite"
+                android:repeatMode="restart"
+                android:valueFrom="121.6"
+                android:valueTo="537.6"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

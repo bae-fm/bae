@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.BugReports
+import fm.bae.app.LocalBugReports
 import fm.bae.app.coreString
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
@@ -65,9 +67,10 @@ internal fun <Step : Any> AndroidProgress(
             val accent = MaterialTheme.colorScheme.primary
             val text = textColor.toArgb()
             val style = ThemeText.body.style
+            val bugs = LocalBugReports.current
             AndroidView(
                 modifier = Modifier.fillMaxWidth(),
-                factory = { context -> StepProgressView<Step>(context) },
+                factory = { context -> StepProgressView<Step>(context, bugs) },
                 update = { view ->
                     view.applyStyle(
                         accent = accent,
@@ -139,9 +142,10 @@ internal fun MovingBar(
     modifier: Modifier = Modifier,
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val bugs = LocalBugReports.current
     AndroidView(
         modifier = modifier.fillMaxWidth(),
-        factory = { context -> AndroidProgressBarView(context).apply { showMoving() } },
+        factory = { context -> AndroidProgressBarView(context, bugs).apply { showMoving() } },
         update = { view ->
             view.contentDescription = description
             view.applyAccent(accent)
@@ -152,10 +156,11 @@ internal fun MovingBar(
 /** A call's step over its bar, gone between steps. */
 internal class StepProgressView<Step : Any>(
     context: Context,
+    bugs: BugReports,
 ) : LinearLayout(context) {
     private val label = TextView(context).apply { includeFontPadding = false }
     private val line = FrameLayout(context)
-    private val bar = AndroidProgressBarView(context)
+    private val bar = AndroidProgressBarView(context, bugs)
     private val following = ValueFollowing<Step>(::show)
     private lateinit var stepKey: (Step) -> String
     private lateinit var title: (String) -> String

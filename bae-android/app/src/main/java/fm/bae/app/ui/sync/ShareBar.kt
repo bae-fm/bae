@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.LocalBugReports
 import fm.bae.app.ui.components.AndroidProgressBarView
 import fm.bae.app.ui.components.MovingBar
 import fm.bae.fastvalues.LatestSource
@@ -26,9 +27,10 @@ internal fun ShareBar(
         return
     }
     val accent = MaterialTheme.colorScheme.primary
+    val bugs = LocalBugReports.current
     AndroidView(
         modifier = modifier.fillMaxWidth(),
-        factory = { context -> AndroidProgressBarView(context) },
+        factory = { context -> AndroidProgressBarView(context, bugs) },
         update = { view ->
             view.contentDescription = description
             view.applyAccent(accent)

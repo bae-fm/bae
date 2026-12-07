@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
+import fm.bae.app.BugReports
+import fm.bae.app.LocalBugReports
 import fm.bae.app.R
 import fm.bae.app.RoundedSize
 import fm.bae.app.coreString
@@ -46,9 +48,10 @@ internal fun DownloadProgress(
     val text = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
     val size = ThemeText.fine.style.fontSize.value
     val name = stringResource(R.string.pinning)
+    val bugs = LocalBugReports.current
     AndroidView(
         modifier = modifier,
-        factory = { context -> DownloadProgressView(context) },
+        factory = { context -> DownloadProgressView(context, bugs) },
         update = { view ->
             view.applyStyle(accent = accent, text = text, textSizeSp = size)
             view.name = name
@@ -62,8 +65,9 @@ internal fun DownloadProgress(
 
 internal class DownloadProgressView(
     context: Context,
+    bugs: BugReports,
 ) : LinearLayout(context) {
-    private val bar = AndroidProgressBarView(context)
+    private val bar = AndroidProgressBarView(context, bugs)
     private val bytes = TextView(context).apply { includeFontPadding = false }
     private val following = ValueFollowing<BridgeDownloadTransferProgress>(::show)
     private var shownAmounts: Amounts? = null

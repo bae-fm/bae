@@ -3,20 +3,18 @@ package fm.bae.app.ui.components
 import android.app.Activity
 import android.app.Application
 import android.os.Looper
-import android.os.SystemClock
-import android.provider.Settings
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.FrameLayout
 import androidx.compose.ui.graphics.Color
 import builds.shots.setTestAnimatorScale
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.setTestBatterySaver
+import fm.bae.app.BugReports
 import fm.bae.fastvalues.FastValueArrival
 import fm.bae.fastvalues.GLIDE_MILLIS
 import fm.bae.fastvalues.LatestStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,19 +23,15 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowChoreographer
-import org.robolectric.shadows.ShadowLooper
-import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
-import java.util.concurrent.FutureTask
-import java.util.concurrent.TimeUnit
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AndroidProgressBarViewTest {
     @Test
     fun aKeyWithoutProgressReportsNoPercentage() {
-        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication())
+        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication(), BugReports())
         bar.follow(LatestStream.written<Double>().source("transfer"))
         val info = AccessibilityNodeInfo()
         bar.onInitializeAccessibilityNodeInfo(info)
@@ -45,113 +39,54 @@ class AndroidProgressBarViewTest {
     }
 
     @Test
-    @Config(sdk = [32], application = Application::class)
-    fun aHiddenBarSchedulesNoAnimationFrames() {
-        Robolectric.buildActivity(Activity::class.java).setup().use { activity ->
-            val bar = AndroidProgressBarView(activity.get()).apply { visibility = View.GONE }
-            activity.get().setContentView(bar)
-            val main = shadowOf(Looper.getMainLooper())
-            attach(bar, main)
-            setTestAnimatorScale(1f)
-            while (ShadowChoreographer.getNextVsyncTimeNanos() != 0L) drawNextFrame(main)
-
-            bar.showMoving()
-            assertEquals(0L, ShadowChoreographer.getNextVsyncTimeNanos())
-        }
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aMovingBarCrossesAndAsksForNoFrame() {
+        setTestAnimatorScale(1f)
+        val (_, bar) = shownMoving()
+        assertTrue("the piece crosses", bar.isCrossing)
+        assertNoFrameAsked()
     }
 
     @Test
-    fun anAttachedBarFollowsAnimatorScaleChangesFromOffTheMainThread() {
-        Robolectric.buildActivity(Activity::class.java).setup().use { activity ->
-            val bar = AndroidProgressBarView(activity.get())
-            bar.applyAccent(Color.Red)
-            activity.get().setContentView(bar)
-            val main = shadowOf(Looper.getMainLooper())
-            attach(bar, main)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theCrossingRestsWhileAnimationsAreOff() {
+        setTestAnimatorScale(0f)
+        val (_, bar) = shownMoving()
+        assertFalse("the piece rests", bar.isCrossing)
 
-            setTestAnimatorScale(0f)
-            bar.showMoving()
-            val rest = bar.crossingOffset
-            drawNextFrame(main)
-            drawNextFrame(main)
-            assertEquals(rest, bar.crossingOffset, 0f)
+        setTestAnimatorScale(1f)
+        idle()
+        assertTrue("the piece crosses once animations are on", bar.isCrossing)
 
-            changeScaleOffMain(1f)
-            // The first frame starts the crossing and the later ones move the piece.
-            drawNextFrame(main)
-            drawNextFrame(main)
-            drawNextFrame(main)
-            assertNotEquals(rest, bar.crossingOffset)
-
-            changeScaleOffMain(0f)
-            main.idle()
-            assertEquals(rest, bar.crossingOffset, 0f)
-        }
+        setTestAnimatorScale(0f)
+        idle()
+        assertFalse("the piece rests again", bar.isCrossing)
     }
 
     @Test
-    @Config(sdk = [32], application = Application::class)
-    fun anOlderAndroidBarResumesWhenTheSettingArrivesBeforeTheAnimatorScale() {
-        Robolectric.buildActivity(Activity::class.java).setup().use { activity ->
-            val bar = AndroidProgressBarView(activity.get())
-            bar.applyAccent(Color.Red)
-            activity.get().setContentView(bar)
-            val main = shadowOf(Looper.getMainLooper())
-            attach(bar, main)
-            val resolver = activity.get().contentResolver
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aHiddenRemovedOrCountingBarStopsTheCrossing() {
+        setTestAnimatorScale(1f)
+        val (frame, bar) = shownMoving()
 
-            setTestAnimatorScale(0f)
-            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-            bar.showMoving()
-            val rest = bar.crossingOffset
+        bar.visibility = View.GONE
+        assertFalse("a hidden bar's piece rests", bar.isCrossing)
+        bar.visibility = View.VISIBLE
+        assertTrue("a shown bar's piece crosses again", bar.isCrossing)
 
-            Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-            // The Robolectric settings shadow applies both changes at once. Deliver the system's scale later.
-            setTestAnimatorScale(0f)
-            main.idle()
-            setTestAnimatorScale(1f)
-            drawNextFrame(main)
-            drawNextFrame(main)
-            drawNextFrame(main)
+        bar.showFraction(0.5f)
+        assertFalse("a bar that counts has no crossing", bar.isCrossing)
+        bar.showMoving()
+        assertTrue("the piece crosses again", bar.isCrossing)
 
-            assertNotEquals(rest, bar.crossingOffset)
-        }
-    }
-
-    @Test
-    @Config(sdk = [32], application = Application::class)
-    fun anOlderAndroidBarFollowsBatterySaverChanges() {
-        Robolectric.buildActivity(Activity::class.java).setup().use { controller ->
-            val activity = controller.get()
-            val bar = AndroidProgressBarView(activity)
-            bar.applyAccent(Color.Red)
-            activity.setContentView(bar)
-            val main = shadowOf(Looper.getMainLooper())
-            attach(bar, main)
-            Settings.Global.putFloat(activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-
-            setTestBatterySaver(activity, true)
-            bar.showMoving()
-            val rest = bar.crossingOffset
-            drawNextFrame(main)
-            drawNextFrame(main)
-            assertEquals(rest, bar.crossingOffset, 0f)
-
-            setTestBatterySaver(activity, false)
-            drawNextFrame(main)
-            drawNextFrame(main)
-            assertNotEquals(rest, bar.crossingOffset)
-
-            setTestBatterySaver(activity, true)
-            main.idle()
-            assertEquals(rest, bar.crossingOffset, 0f)
-        }
+        frame.removeView(bar)
+        assertFalse("a removed bar's piece rests", bar.isCrossing)
     }
 
     /** A new fraction moves the filled part and the rest of the track, and asks for no layout. */
     @Test
     fun aFractionMovesThePartsWithoutALayout() {
-        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication())
+        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication(), BugReports())
         bar.measure(
             View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -175,7 +110,7 @@ class AndroidProgressBarViewTest {
     /** A pushed fraction glides the filled part's end from where it shows to the new end over a quarter second. */
     @Test
     fun aPushedFractionGlidesTheFilledEnd() {
-        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication())
+        val bar = AndroidProgressBarView(RuntimeEnvironment.getApplication(), BugReports())
         bar.measure(
             View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -205,30 +140,23 @@ class AndroidProgressBarViewTest {
         assertFalse(bar.isLayoutRequested)
     }
 
-    private fun attach(
-        bar: AndroidProgressBarView,
-        main: ShadowLooper,
-    ) {
-        drawNextFrame(main)
-        assertTrue(bar.isAttachedToWindow)
+    /** A moving bar in a window, after the window's first frames. */
+    private fun shownMoving(): Pair<FrameLayout, AndroidProgressBarView> {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val frame = FrameLayout(activity).also { activity.setContentView(it) }
+        val bar = AndroidProgressBarView(activity, BugReports()).apply { applyAccent(Color.Red) }
+        frame.addView(bar, FrameLayout.LayoutParams(BAR_WIDTH, FrameLayout.LayoutParams.WRAP_CONTENT))
+        bar.showMoving()
+        idle()
+        assertTrue("the bar is in a window", bar.isAttachedToWindow)
+        return frame to bar
     }
 
-    private fun drawNextFrame(main: ShadowLooper) {
-        main.idle()
-        val nextFrame = ShadowChoreographer.getNextVsyncTimeNanos()
-        if (nextFrame == 0L) return
-        val uptime = TimeUnit.MILLISECONDS.toNanos(SystemClock.uptimeMillis())
-        ShadowSystemClock.advanceBy(Duration.ofNanos((nextFrame - uptime).coerceAtLeast(0L)))
-        main.idle()
-    }
-
-    private fun changeScaleOffMain(scale: Float) {
-        val change = FutureTask { setTestAnimatorScale(scale) }
-        Thread(change).start()
-        change.get(5, TimeUnit.SECONDS)
-    }
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(FIRST_FRAMES)
 
     private companion object {
+        const val BAR_WIDTH = 200
         val FRAME: Duration = Duration.ofMillis(20)
+        val FIRST_FRAMES: Duration = Duration.ofMillis(100)
     }
 }
