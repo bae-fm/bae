@@ -94,6 +94,11 @@ struct StorageContentsInspector: View {
                 ) { row in
                     MacFileRow(row: row)
                 }
+                .contentMargins(
+                    .top,
+                    ThemeSpace.inline,
+                    for: .scrollContent
+                )
                 .accessibilityIdentifier("storage-inspector-files")
             }
             else {
