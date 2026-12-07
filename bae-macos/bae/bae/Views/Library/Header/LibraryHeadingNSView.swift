@@ -42,10 +42,12 @@ final class LibraryHeadingNSView: NSView {
 
     /// Back, the name and the controls, in the order they read.
     private let row = HeadingRow()
-    private let back = HeadingHost(rootView: AnyView(EmptyView()))
+    /// Back reports a new size once the title of the place it goes back to
+    /// arrives.
+    private let back = ResizeReportingHostingView()
     private let words = LibraryModeTitleWords()
     private let titleButton = NSHostingView(rootView: AnyView(EmptyView()))
-    private let trailing = HeadingHost(rootView: AnyView(EmptyView()))
+    private let trailing = ResizeReportingHostingView()
     /// Where the controls' line stands from their top, which their root
     /// reports as it measures them.
     private let trailingLine = TrailingLine.Mark()
@@ -261,27 +263,6 @@ private struct RowLine {
 /// frames from its top.
 private final class HeadingRow: NSView {
     override var isFlipped: Bool { true }
-}
-
-/// A hosting view of the heading that tells the heading when its content's
-/// size changes, as Back's does once the title of the place it goes back to
-/// arrives.
-private final class HeadingHost: NSHostingView<AnyView> {
-    var onResize: () -> Void = {}
-
-    required init(rootView: AnyView) {
-        super.init(rootView: rootView)
-        sizingOptions = [.intrinsicContentSize]
-        safeAreaRegions = []
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    override func invalidateIntrinsicContentSize() {
-        super.invalidateIntrinsicContentSize()
-        onResize()
-    }
 }
 
 /// Lays out the heading's controls as they are, and keeps where their line
