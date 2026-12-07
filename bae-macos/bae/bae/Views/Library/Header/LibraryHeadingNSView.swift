@@ -118,8 +118,8 @@ final class LibraryHeadingNSView: NSView {
     /// The heading's height at `collapse`: its paddings and its row.
     func height(collapse: CGFloat) -> CGFloat {
         guard content != nil else { return 0 }
-        return Self.top(collapse) + lineUp(collapse: collapse).height
-            + Self.bottom(collapse)
+        return top(collapse) + lineUp(collapse: collapse).height
+            + bottom(collapse)
     }
 
     override func viewDidChangeBackingProperties() {
@@ -132,10 +132,10 @@ final class LibraryHeadingNSView: NSView {
         guard content != nil else { return }
         let scale = window?.backingScaleFactor
         let line = lineUp(collapse: collapse)
-        let width = max(0, bounds.width - 2 * Self.horizontalPadding)
+        let width = max(0, bounds.width - 2 * inset)
         row.frame = CGRect(
-            x: Self.horizontalPadding,
-            y: Self.top(collapse).inWholePixels(at: scale),
+            x: inset,
+            y: top(collapse).inWholePixels(at: scale),
             width: width,
             height: line.height
         )
@@ -222,19 +222,33 @@ final class LibraryHeadingNSView: NSView {
         )
     }
 
+    /// Whether the heading shows Back alone, over a page opened in place.
+    /// Such a heading keeps its compact paddings at every collapse, and lines
+    /// Back up with the page's card, a section gap in from the column's edge.
+    private var backAlone: Bool { content?.controls == nil }
+
+    /// The row's inset from each side.
+    private var inset: CGFloat {
+        backAlone ? ThemeSpace.section : Self.horizontalPadding
+    }
+
     /// The top padding at `collapse`, which shrinks as the heading collapses.
-    private static func top(_ collapse: CGFloat) -> CGFloat {
+    private func top(_ collapse: CGFloat) -> CGFloat {
         HeaderCollapse.between(
             2 * ThemeSpace.page,
             ThemeSpace.group,
-            at: collapse
+            at: backAlone ? 1 : collapse
         )
     }
 
     /// The bottom padding at `collapse`, which shrinks too, so the compact
     /// heading stands low in its band.
-    private static func bottom(_ collapse: CGFloat) -> CGFloat {
-        HeaderCollapse.between(ThemeSpace.page, ThemeSpace.group, at: collapse)
+    private func bottom(_ collapse: CGFloat) -> CGFloat {
+        HeaderCollapse.between(
+            ThemeSpace.page,
+            ThemeSpace.group,
+            at: backAlone ? 1 : collapse
+        )
     }
 
 }

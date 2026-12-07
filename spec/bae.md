@@ -409,7 +409,8 @@ list beside it. On a Mac, Back is in the Library's content, at the start of
 the heading above the page, and never in the title bar. Beside a list, Back comes before
 the view's name. Over a page opened in place, Back is alone in the heading and
 returns to what the Library showed before the page opened, named *Back to* and the
-open album's title, the page's title or the view's name. On macOS, VoiceOver reads the view menu by the
+open album's title, the page's title or the view's name. A heading that shows Back alone
+keeps the collapsed heading's height while the page scrolls. On macOS, VoiceOver reads the view menu by the
 view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Add sort criterion*. VoiceOver reads a criterion's direction button as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
