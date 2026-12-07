@@ -244,6 +244,9 @@ class ProgressTrackNSView: NSView {
     private let indeterminateClip: CALayer = StillLayer.make()
     private let indeterminatePill: CALayer = StillLayer.make()
     private static let marchAnimationKey = "march"
+    /// The marching pill's width as a share of the track, as the design
+    /// system's moving piece draws it.
+    private static let pillShare: CGFloat = 0.3
 
     var accent: NSColor {
         didSet { needsDisplay = true }
@@ -331,7 +334,7 @@ class ProgressTrackNSView: NSView {
         let track = trackRect
         indeterminateClip.frame = track
         indeterminateClip.cornerRadius = track.height / 2
-        let pillWidth = max(track.width * 0.35, track.height)
+        let pillWidth = max(track.width * Self.pillShare, track.height)
         indeterminatePill.frame = CGRect(
             x: 0,
             y: 0,
@@ -345,6 +348,7 @@ class ProgressTrackNSView: NSView {
         march.fromValue = -pillWidth / 2
         march.toValue = track.width + pillWidth / 2
         march.duration = 1.4
+        march.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         march.repeatCount = .infinity
         indeterminatePill.add(march, forKey: Self.marchAnimationKey)
     }
