@@ -60,19 +60,20 @@ struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
                         }
                     }
                 ) {
-                    Image(systemName: "plus")
-                        .themeIcon(.medium)
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(
+                    SortSymbol(
+                        systemName: "plus",
+                        icon: .medium,
+                        size: CGSize(
                             width: ThemeSize.hitTarget,
                             height: ThemeSize.hitTarget
                         )
-                        .background(
-                            Theme.control,
-                            in: RoundedRectangle(
-                                cornerRadius: ThemeRadius.control
-                            )
+                    )
+                    .background(
+                        Theme.control,
+                        in: RoundedRectangle(
+                            cornerRadius: ThemeRadius.control
                         )
+                    )
                 }
                 .fixedSize()
                 .help(label)

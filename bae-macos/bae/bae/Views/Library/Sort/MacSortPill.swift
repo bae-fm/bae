@@ -25,15 +25,11 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
                 criterion.direction =
                     criterion.direction == .ascending ? .descending : .ascending
             } label: {
-                Image(
+                SortSymbol(
                     systemName: criterion.direction == .ascending
-                        ? "arrow.up" : "arrow.down"
-                )
-                .themeIcon(.small)
-                .foregroundStyle(Theme.textSecondary)
-                .frame(
-                    width: sortArrowSize.width,
-                    height: sortArrowSize.height
+                        ? "arrow.up" : "arrow.down",
+                    icon: .small,
+                    size: sortArrowSize
                 )
             }
             .buttonStyle(.accentPlain)
@@ -44,13 +40,14 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
             .help(directionAction)
             if canRemove {
                 Button(action: onRemove) {
-                    Image(systemName: "xmark")
-                        .themeIcon(.badge)
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(
+                    SortSymbol(
+                        systemName: "xmark",
+                        icon: .badge,
+                        size: CGSize(
                             width: ThemeIcon.badge.size,
                             height: ThemeIcon.badge.size
                         )
+                    )
                 }
                 .buttonStyle(.accentPlain)
                 .accessibilityLabel(Text("Remove sort criterion"))
@@ -106,5 +103,24 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
         criterion.direction == .ascending
             ? String(localized: "Sort descending")
             : String(localized: "Sort ascending")
+    }
+}
+
+/// A sort control's symbol in a box of `size`. The symbol is an overlay, so
+/// it reports no text baseline: the library's heading lines the controls up on
+/// the first one they report, which has to be the field name's.
+struct SortSymbol: View {
+    let systemName: String
+    let icon: ThemeIcon
+    let size: CGSize
+
+    var body: some View {
+        Color.clear
+            .frame(width: size.width, height: size.height)
+            .overlay {
+                Image(systemName: systemName)
+                    .themeIcon(icon)
+                    .foregroundStyle(Theme.textSecondary)
+            }
     }
 }
