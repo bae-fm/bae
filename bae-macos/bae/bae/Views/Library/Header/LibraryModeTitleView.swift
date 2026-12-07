@@ -163,7 +163,6 @@ final class LibraryModeTitleView: NSView {
 /// The name's font and measures at a collapse, each from the display role at
 /// full size to the title role once collapsed.
 private struct TitleLine {
-    let size: CGFloat
     let tracking: CGFloat
     /// The chevron's point size, and its space after the name.
     let chevron: CGFloat
@@ -175,7 +174,7 @@ private struct TitleLine {
     let descent: CGFloat
 
     init(collapse: CGFloat, scale: CGFloat?) {
-        size = HeaderCollapse.between(
+        let size = HeaderCollapse.between(
             ThemeText.display.macOSSize,
             ThemeText.title.macOSSize,
             at: collapse
