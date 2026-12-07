@@ -35,6 +35,10 @@ struct IosSheet<Content: View>: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    /// The height of the home indicator's area under the content.
+    @State
+    private var bottomInset: CGFloat = 0
+
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
     private static var grabberHeight: CGFloat { 5 }
@@ -63,8 +67,14 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
-        // VoiceOver frames the sheet by its whole box, as the board does.
-        .contentShape(.accessibility, .rect)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.safeAreaInsets.bottom
+        } action: { inset in
+            bottomInset = inset
+        }
+        // VoiceOver frames the sheet by its whole box, the home indicator's
+        // area included, as the board does.
+        .contentShape(.accessibility, IosSheetBox(below: bottomInset))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
@@ -150,12 +160,26 @@ extension IosSheetEnd {
     }
 }
 
+/// The sheet's box: its content's, and the area `below` it.
+private struct IosSheetBox: Shape {
+    let below: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var box = rect
+        box.size.height += below
+        return Path(box)
+    }
+}
+
 /// A button of a sheet's bar: its words alone, dimmed while a finger is on
 /// it. An action that is off keeps the tertiary colour its bar gives it, with
 /// no dimming on top, as the board draws it.
 private struct IosSheetBarButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            // VoiceOver frames the button by its whole line, as the board
+            // does, and not by its glyphs.
+            .contentShape(.accessibility, .rect)
             .opacity(configuration.isPressed ? ThemeOpacity.dimmed : 1)
     }
 }
