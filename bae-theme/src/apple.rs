@@ -182,7 +182,9 @@ extension Font {
     ) -> Font {
         #if os(macOS)
             weight == .heavy && design == .default
-                ? Font(NSFont.system(size: size, weightAxis: cssWeight) as CTFont)
+                ? Font(
+                    NSFont.system(size: size, weightAxis: cssWeight) as CTFont
+                )
                 : .system(size: size, weight: weight, design: design)
         #else
             .system(style, design: design, weight: weight)
@@ -195,13 +197,16 @@ extension Font {
         /// The system font at `weightAxis`, a CSS weight on its weight axis.
         /// AppKit's named weights can't give each one: its heavy is 860
         /// where the boards draw 800.
-        public static func system(size: CGFloat, weightAxis: CGFloat) -> NSFont {
+        public static func system(size: CGFloat, weightAxis: CGFloat) -> NSFont
+        {
             // The axis's four-character tag, `wght`.
             let tag = 0x7767_6874
             let descriptor = NSFont.systemFont(ofSize: size).fontDescriptor
                 .addingAttributes([.variation: [tag: weightAxis]])
             guard let font = NSFont(descriptor: descriptor, size: size) else {
-                preconditionFailure(\"the system font has no weight \\(weightAxis)\")
+                preconditionFailure(
+                    \"the system font has no weight \\(weightAxis)\"
+                )
             }
             return font
         }
