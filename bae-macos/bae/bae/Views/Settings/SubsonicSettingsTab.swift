@@ -175,14 +175,14 @@ struct SubsonicSettingsContent: View {
     }
 
     /// Where apps connect while the server runs: one address after the words,
-    /// or a bullet for each of several.
+    /// or a bullet for each of several, each with its network's name.
     @ViewBuilder
     private var connectNote: some View {
         if case .running(let addresses) = view.status {
             if addresses.count == 1, let address = addresses.first {
                 HStack(spacing: ThemeSpace.inline) {
                     Text("Apps connect at")
-                    copyText(address)
+                    HoverCopyText(text: address.url, copy: copy)
                 }
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
@@ -205,7 +205,13 @@ struct SubsonicSettingsContent: View {
                                         alignment: .trailing
                                     )
                                     .accessibilityHidden(true)
-                                copyText(address)
+                                HoverCopyText(
+                                    text: address.url,
+                                    after: address.interface.map {
+                                        "(\(names.name(of: $0)))"
+                                    },
+                                    copy: copy
+                                )
                             }
                         }
                     }
@@ -215,14 +221,6 @@ struct SubsonicSettingsContent: View {
                 .foregroundStyle(Theme.textSecondary)
             }
         }
-    }
-
-    private func copyText(_ address: BridgeServedAddress) -> HoverCopyText {
-        HoverCopyText(
-            text: address.url,
-            after: address.interface.map { "(\(names.name(of: $0)))" },
-            copy: copy
-        )
     }
 
     // MARK: What the server says

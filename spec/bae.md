@@ -7151,7 +7151,9 @@ connects to his laptop, lists the artists, opens an album and plays it.
   Settings reports whether it is running and, if not, why. While the server
   runs, *Available on* shows the address an app connects to and lets the
   person copy it. The address is `localhost` for this machine only or the
-  network's own address. The app never shows `0.0.0.0`. Its pop-up names the
+  network's own address. The app never shows `0.0.0.0`. Several addresses
+  are listed, each with its network's name; a single address has no name
+  beside it. Its pop-up names the
   network alone when closed ("Wi-Fi") and with its address in its menu. Why it isn't running: a
   missing username or password goes with its field, an occupied port goes
   with the port, and a network with no address is a network status.
