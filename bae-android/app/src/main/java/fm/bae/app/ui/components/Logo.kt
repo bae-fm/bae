@@ -155,16 +155,14 @@ private fun FloatingWord(
             },
             LoopingVectorView.Layer(tint = wordColour.toArgb()),
         ),
-        Modifier.semantics {
-            contentDescription = label
-            role = Role.Image
-        },
+        label = label,
     )
 }
 
 /**
  * A piece of the logo that floats: [loop], drawn over a slot [width] by [height] as [plain] would be, with the room
- * its drawing has around the piece reaching past the slot on every side, where the piece floats.
+ * its drawing has around the piece reaching past the slot on every side, where the piece floats. A screen reader reads
+ * it as [label], or not at all without one.
  */
 @Composable
 private fun FloatingPiece(
@@ -173,7 +171,7 @@ private fun FloatingPiece(
     width: Dp,
     height: Dp,
     layers: List<LoopingVectorView.Layer>,
-    modifier: Modifier = Modifier,
+    label: String? = null,
 ) {
     val context = LocalContext.current
     val bugs = LocalBugReports.current
@@ -182,13 +180,23 @@ private fun FloatingPiece(
             val floating = checkNotNull(context.getDrawable(loop)).intrinsicWidth
             floating.toFloat() / checkNotNull(context.getDrawable(plain)).intrinsicWidth
         }
-    Box(modifier = modifier.size(width, height)) {
-        // The drawing is decoration, so its view is no stop for a screen reader.
+    Box(modifier = Modifier.size(width, height)) {
+        // The drawing's view is no stop for a screen reader: Compose reads a node over a view after the screen's
+        // other nodes, so a [label] is a node of its own over the drawing.
         Box(modifier = Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
             AndroidView(
                 modifier = Modifier.requiredSize(width * room, height * room).semantics { hideFromAccessibility() },
                 factory = { LoopingVectorView(it, loop, bugs) },
                 update = { piece -> piece.setLayers(layers) },
+            )
+        }
+        if (label != null) {
+            Box(
+                modifier =
+                    Modifier.matchParentSize().semantics {
+                        contentDescription = label
+                        role = Role.Image
+                    },
             )
         }
     }
