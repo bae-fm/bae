@@ -7,15 +7,22 @@ import SwiftUI
 /// and the now playing bar along the bottom, each in a hosting view. The
 /// window's `MotionClock` sets the section's and the pane's frames on every
 /// frame the pane moves, in the callback that lays the album grid out, so
-/// that the pane, the section and the cards move on one clock.
+/// that the pane, the section and the cards move on one clock. The window
+/// measures the title bar and the now playing bar only when a bar reports
+/// that its content's size changed, so no frame of a motion lays them out
+/// to measure them.
 final class MacMainWindowLayoutView: NSView {
     override var isFlipped: Bool { true }
 
     let clock = MotionClock()
-    private let titleBar = NSHostingView<AnyView>.intrinsic()
+    private let titleBar = ResizeReportingHostingView()
     private let content = NSHostingView<AnyView>.intrinsic()
     private let queuePanel = NSHostingView<AnyView>.intrinsic()
-    private let nowPlayingBar = NSHostingView<AnyView>.intrinsic()
+    private let nowPlayingBar = ResizeReportingHostingView()
+    /// Each bar's height as the window last measured it, nil once the bar
+    /// reports a new size.
+    private var titleHeight: CGFloat?
+    private var nowPlayingHeight: CGFloat?
 
     private var parts: MacMainWindowParts?
     private var hosted: HostedEnvironment?
@@ -41,6 +48,14 @@ final class MacMainWindowLayoutView: NSView {
             addSubview(part)
         }
         clock.attach(to: self)
+        titleBar.onResize = { [weak self] in
+            self?.titleHeight = nil
+            self?.needsLayout = true
+        }
+        nowPlayingBar.onResize = { [weak self] in
+            self?.nowPlayingHeight = nil
+            self?.needsLayout = true
+        }
     }
 
     @available(*, unavailable)
@@ -125,16 +140,7 @@ final class MacMainWindowLayoutView: NSView {
         defer { _ = paneStart.layoutRan() }
         let share = currentPaneShare()
         clock.appliedPaneShare = Double(share)
-        let width = bounds.width
-        let titleHeight =
-            titleBar
-            .fittingSize.height
-        let barHeight =
-            nowPlayingBar
-            .fittingSize.height
-        let middleHeight = max(0, bounds.height - titleHeight - barHeight)
         let paneWidth = MacSidePaneLayout.width
-
         // The section lays itself out for the width it has once the pane
         // comes to rest, which its own layout pass reads from the clock.
         clock.contentRest = MainContentRest(
@@ -142,6 +148,13 @@ final class MacMainWindowLayoutView: NSView {
             sidePaneShown: sidePaneShown
         )
         applyRoots(parts)
+        let width = bounds.width
+        let titleHeight = titleHeight ?? titleBar.fittingSize.height
+        self.titleHeight = titleHeight
+        let barHeight =
+            nowPlayingHeight ?? nowPlayingBar.fittingSize.height
+        nowPlayingHeight = barHeight
+        let middleHeight = max(0, bounds.height - titleHeight - barHeight)
 
         titleBar.frame = CGRect(x: 0, y: 0, width: width, height: titleHeight)
         content.frame = CGRect(
@@ -184,6 +197,10 @@ final class MacMainWindowLayoutView: NSView {
                 parts.content.environment(\.motionClock, clock)
             )
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
+            // New roots are new content: the window measures both bars
+            // again.
+            titleHeight = nil
+            nowPlayingHeight = nil
         }
         let paneMounted = sidePaneShown || clock.paneTrack != nil
         if appliedPaneMounted != paneMounted {
