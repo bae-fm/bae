@@ -595,6 +595,15 @@ extension ShotScene {
             }
         }
 
+        /// Whether the modal is the window's system sheet, as the merge
+        /// boards draw it.
+        var isSheet: Bool {
+            switch self {
+            case .merge, .mergeConfirm: true
+            case .editor, .link, .pictures: false
+            }
+        }
+
         /// The editor state the modal shows, when it is the editor.
         var editorShot: EditorShot? {
             if case .editor(let shot) = self {
@@ -708,7 +717,7 @@ extension ShotScene {
             images: images,
             size: CGSize(width: 1200, height: height)
         )
-        return ShotStage(window, images: images) {
+        let stage = ShotStage(window, images: images) {
             let artists = backing.session.artists.list?.positionCount ?? 0
             let composers = backing.session.composers.list?.positionCount ?? 0
             // An editor scene also waits for the editor's reads to answer.
@@ -719,6 +728,7 @@ extension ShotScene {
             return (inPlace || artists > 0 || composers > 0) && asked.hasRows
                 && editorShown
         }
+        return modal?.isSheet == true ? stage.awaitingSheet() : stage
     }
 
     /// The composer `name` as the Composers list shows it.
@@ -834,7 +844,7 @@ extension ShotScene {
         case .pictures(let shot):
             presentPictures(shot, over: person, in: uiStore)
         case .merge:
-            uiStore.presentModal {
+            uiStore.presentSheet {
                 MacPersonMerge(
                     personId: name,
                     personName: name,
@@ -842,15 +852,17 @@ extension ShotScene {
                     selectedId: "Mara Quil",
                     onClose: {}
                 )
+                .background { DisableSheetAnimation() }
             }
         case .mergeConfirm:
-            uiStore.presentModal {
+            uiStore.presentSheet {
                 MacPersonMerge(
                     personId: name,
                     personName: name,
                     pickedId: "Mara Quil",
                     onClose: {}
                 )
+                .background { DisableSheetAnimation() }
             }
         }
     }

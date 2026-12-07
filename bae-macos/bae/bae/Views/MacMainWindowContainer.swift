@@ -237,6 +237,14 @@ struct MacMainWindowContainer: View {
                 onCancel: { castStart.cancelCode() }
             )
         }
+        .sheet(
+            item: Binding(
+                get: { uiStore.sheet },
+                set: { if $0 == nil { uiStore.dismissSheet() } }
+            )
+        ) { sheet in
+            sheet.content()
+        }
         .castRefusalAlert(castStart)
         .newPlaylistSheet()
         .fileImporter(

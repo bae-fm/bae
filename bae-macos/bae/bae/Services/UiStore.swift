@@ -186,6 +186,9 @@ class UiStore: @unchecked Sendable {
     /// each modal over the one before it, which stays open beneath: the
     /// release editor's Change cover opens over the editor.
     private(set) var modalStack: [PresentedModal] = []
+    /// The system sheet open on the window, which macOS hangs from the
+    /// window and dims the window behind, as the boards' sheets show.
+    private(set) var sheet: PresentedSheet?
     /// The document open in the viewer. It has a layer of its own, over the
     /// modal: a document opened from the release editor's modal leaves the
     /// editor open beneath it.
@@ -438,6 +441,16 @@ class UiStore: @unchecked Sendable {
         )
     }
 
+    /// Open a system sheet on the window.
+    func presentSheet(@ViewBuilder content: @escaping () -> some View) {
+        sheet = PresentedSheet { AnyView(content()) }
+    }
+
+    /// Close the system sheet.
+    func dismissSheet() {
+        sheet = nil
+    }
+
     func presentDocument(name: String, text: String) {
         document = OpenDocument(name: name, text: text)
     }
@@ -513,6 +526,12 @@ struct OpenDocument: Equatable {
 /// window, the size it takes for each window size.
 struct PresentedModal {
     let size: (@Sendable (CGSize) -> CGSize)?
+    let content: () -> AnyView
+}
+
+/// A system sheet on the window: its content.
+struct PresentedSheet: Identifiable {
+    let id = UUID()
     let content: () -> AnyView
 }
 

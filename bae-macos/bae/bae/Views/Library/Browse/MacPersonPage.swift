@@ -203,15 +203,15 @@ struct MacPersonPage: View {
         }
     }
 
-    /// Open the merge sheet over the window.
+    /// Open the merge sheet on the window.
     private func merge() {
         guard let name = reader.head?.name else { return }
         let personId = personId
-        uiStore.presentModal {
+        uiStore.presentSheet {
             MacPersonMerge(
                 personId: personId,
                 personName: name,
-                onClose: { uiStore.dismissModal() }
+                onClose: { uiStore.dismissSheet() }
             )
         }
     }
