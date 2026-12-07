@@ -1,7 +1,7 @@
 //! What the Storage Manager shows beside its list's windows, count and
 //! positions: its selection and, apart, each transfer queue holding work.
 
-/// The rows of the selected releases the Storage Manager list holds,
+/// The selected releases the Storage Manager list holds,
 /// wherever in it they sit, and the storage actions every one of them
 /// allows: a selected release the list no longer holds is absent, so the
 /// inspector never shows, and the storage actions never act on, a release the
@@ -11,7 +11,8 @@ pub struct StorageSelection {
     /// The release ids the caller asked about, held or not, so the caller can
     /// tell which request this answers.
     pub asked: Vec<String>,
-    pub selected: Vec<crate::album_detail::StorageRow>,
+    /// The ids of the asked releases the list holds.
+    pub selected: Vec<String>,
     /// The one release the list holds among those asked about, when it holds
     /// exactly one: the release the inspector shows and the Unpin alert
     /// names.

@@ -341,7 +341,7 @@ extension ShotScene {
             // for these rows, none of them is being transferred and no move
             // has failed, and core names no single release because three are
             // selected, so the inspector shows Select a release.
-            let selected = boardStorageRows.filter { pinned.contains($0.id) }
+            let selected = boardStorageRows.map(\.id).filter(pinned.contains)
             let fixture = StorageManagerPreviewFixture(
                 rows: boardStorageRows,
                 inspectorPresented: true,

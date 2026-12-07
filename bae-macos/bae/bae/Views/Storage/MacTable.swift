@@ -520,8 +520,8 @@ extension MacTable.Coordinator {
         // Right-click acts on the selection when the clicked row is part of it,
         // otherwise on just that row (and selects it).
         let targets = menuTargets(forClicked: clicked)
-        guard !targets.rows.isEmpty else { return entries }
-        let releaseIds = targets.rows.map(\.id)
+        guard !targets.releaseIds.isEmpty else { return entries }
+        let releaseIds = targets.releaseIds
 
         // A release mid-transition (uploading, pinning, or becoming local) can't
         // start another storage action (those race the transition), so the only
@@ -571,11 +571,10 @@ extension MacTable.Coordinator {
         return entries
     }
 
-    /// If the clicked release is in the selection, act on the rows core
+    /// If the clicked release is in the selection, act on the releases core
     /// answered for it, with the storage actions core says they all allow;
-    /// otherwise act on and select that release, with its own. Each
-    /// target is the row the list's query returned for it: the clicked one
-    /// is the row the table draws at the clicked position.
+    /// otherwise act on and select that release, with its own, from the row
+    /// the table draws at the clicked position.
     private func menuTargets(
         forClicked clicked: BridgeStorageRow
     ) -> MenuTargets {
@@ -585,7 +584,7 @@ extension MacTable.Coordinator {
             selection.wrappedValue.contains(clicked.id)
         {
             return MenuTargets(
-                rows: answer.selected,
+                releaseIds: answer.selected,
                 actions: answer.selectionActions,
                 cancelOnly: answer.cancelOnly,
                 soleTitle: answer.sole?.albumTitle
@@ -595,7 +594,7 @@ extension MacTable.Coordinator {
         anchorId = clicked.id
         applySelection([clicked.id])
         return MenuTargets(
-            rows: [clicked],
+            releaseIds: [clicked.id],
             actions: clicked.release.storageActions,
             cancelOnly: clicked.cancelOnly,
             soleTitle: clicked.album.title
@@ -606,7 +605,7 @@ extension MacTable.Coordinator {
     /// whether Cancel is the only action one of them offers, and the album
     /// title of the one release it acts on, when it acts on one.
     private struct MenuTargets {
-        let rows: [BridgeStorageRow]
+        let releaseIds: [String]
         let actions: [BridgeReleaseStorageAction]
         let cancelOnly: Bool
         let soleTitle: String?

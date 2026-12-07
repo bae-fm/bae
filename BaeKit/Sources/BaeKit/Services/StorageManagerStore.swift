@@ -21,7 +21,7 @@ public final class StorageManagerStore {
     /// The export and save queue, by its read's last answer: `nil` while it
     /// holds no work, and until the read answers.
     public private(set) var outputQueue: BridgeReleaseQueueRun?
-    /// Core's last answer for the selection: the row of each selected release
+    /// Core's last answer for the selection: the id of each selected release
     /// the list holds, wherever in the list it sits, the storage actions
     /// every one of them allows, and whether Cancel is the only action one of
     /// them offers.
@@ -35,7 +35,7 @@ public final class StorageManagerStore {
     private var rebuildTask: Task<Void, Never>?
     @ObservationIgnored
     private var generation = 0
-    /// The rows of the selection the list holds, read live for the list
+    /// Which of the selection the list holds, read live for the list
     /// shown: a new sort, filter or search opens another.
     @ObservationIgnored
     private var selectionQuery: StorageSelectionQuery?
@@ -58,7 +58,7 @@ public final class StorageManagerStore {
     @ObservationIgnored
     private var shown: ShownList?
     /// The releases selected in the list. The store asks the selection read
-    /// for their rows.
+    /// which of them the list holds.
     @ObservationIgnored
     private var selection: Set<String> = []
 
@@ -128,7 +128,7 @@ public final class StorageManagerStore {
         }
     }
 
-    /// Ask the list for the rows of `selection` it holds.
+    /// Ask which of `selection` the list holds.
     public func select(_ selection: Set<String>) {
         self.selection = selection
         setSelected()
@@ -153,7 +153,7 @@ public final class StorageManagerStore {
         )
     }
 
-    /// Read the selection's rows under `filter` and `search`, from the next
+    /// Read the selection under `filter` and `search`, from the next
     /// value on: core answers for the filter and search of the list on
     /// screen.
     private func openSelection(filter: BridgeStorageFilter, search: String) {
@@ -226,7 +226,7 @@ public final class StorageManagerStore {
     }
 
     /// Core's answer, when it is for `selection` and not for an earlier
-    /// one: the rows of the releases the list holds among `selection`, the
+    /// one: the releases the list holds among `selection`, the
     /// storage actions every one allows, and whether Cancel is the only
     /// action one of them offers. `nil` while core's answer is for other
     /// releases.

@@ -321,7 +321,7 @@ extension BridgeStorageSelection {
     ) -> BridgeStorageSelection {
         BridgeStorageSelection(
             asked: rows.map(\.id),
-            selected: rows,
+            selected: rows.map(\.id),
             sole: sole,
             selectionActions: actions,
             cancelOnly: false

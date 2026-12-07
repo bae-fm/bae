@@ -181,9 +181,9 @@ impl LibraryViews {
         self.store.read(move |sql| storage_key_at_on(&sql, &list, position)).await
     }
 
-    /// Follow the rows of the releases `initial` names that the Storage
-    /// Manager list under `filter` and `search` holds, wherever in it they
-    /// sit, with the storage actions every one of them allows. A selected
+    /// Follow which of the releases `initial` names the Storage Manager list
+    /// under `filter` and `search` holds, wherever in it they sit, with the
+    /// storage actions every one of them allows. A selected
     /// release the list no longer holds is absent, so the inspector never
     /// shows, and the storage actions never act on, a release the list
     /// doesn't. The caller changes the selected ids through the request
@@ -200,7 +200,7 @@ impl LibraryViews {
             .subscribe_reconfigurable(initial, move |selected| {
                 storage_selection_read(&scope, selected)
             })
-            .process(|_, found| storage_selection_of(found))
+            .process(|_, found| Ok(storage_selection_of(found)))
     }
 
     /// Follow the upload queue the Storage Manager shows: present while the
@@ -240,11 +240,11 @@ impl LibraryViews {
     }
 }
 
-/// What the Storage Manager's selection read returns: the rows of the selected
+/// What the Storage Manager's selection read returns: the ids of the selected
 /// releases the list holds, what all of them allow, and the one release the
 /// list holds among them when it holds exactly one.
 pub type DbStorageSelection =
-    (Vec<DbStorageRow>, crate::DbStorageActionFlags, Option<crate::StorageSoleRelease>);
+    (Vec<String>, crate::DbStorageActionFlags, Option<crate::StorageSoleRelease>);
 
 /// How many releases the Storage Manager list holds, their files' total size,
 /// and whether a search narrows it.
@@ -277,17 +277,17 @@ pub fn resolve_storage_window(read: WindowRead<DbStorageRow>) -> crate::ListWind
     })
 }
 
-/// The rows of the selected releases the Storage Manager list holds, the
+/// The selected releases the Storage Manager list holds, the
 /// storage actions every one of them allows, and whether Cancel is the only
 /// action one of them offers.
 pub fn resolve_storage_selection(
     asked: &BTreeSet<String>,
-    (rows, actions, sole): DbStorageSelection,
+    (selected, actions, sole): DbStorageSelection,
 ) -> crate::StorageSelection {
     crate::StorageSelection {
         asked: asked.iter().cloned().collect(),
         sole,
-        selected: rows.into_iter().map(StorageRow::from_raw).collect(),
+        selected,
         selection_actions: actions.list(),
         cancel_only: actions.cancel_only,
     }
@@ -329,22 +329,22 @@ pub(crate) fn storage_counts_on(
     crate::storage_totals::storage_totals_of(sql.reads(&storage_counts_read(scope))?)
 }
 
-/// The read of the rows of the `release_ids` the list of `scope` holds,
+/// The read of which of the `release_ids` the list of `scope` holds,
 /// wherever in it they sit.
 fn storage_selection_read(
     scope: &StorageScope,
     release_ids: &BTreeSet<String>,
-) -> Result<SelectedStorageRowsParams, DbError> {
+) -> Result<SelectedStorageReleasesParams, DbError> {
     let selected = serde_json::to_string(release_ids)
         .map_err(|error| DbError::encode("selected release ids", error))?;
     let (stored, search) = scope.bound();
-    Ok(SelectedStorageRowsParams { selected, stored, search })
+    Ok(SelectedStorageReleasesParams { selected, stored, search })
 }
 
-/// The rows of the selected releases the list holds, by release id; what
-/// every one of those rows allows; and the one release among them, with its
-/// album's title, when the list holds exactly one.
-fn storage_selection_of(found: Vec<SelectedStorageRowsRow>) -> Result<DbStorageSelection, DbError> {
+/// The ids of the selected releases the list holds, in order; what every one
+/// of them allows; and the one release among them, with its album's title,
+/// when the list holds exactly one.
+fn storage_selection_of(found: Vec<SelectedStorageReleasesRow>) -> DbStorageSelection {
     // Every row holds the same aggregates over all of them.
     let actions = found.first().map_or_else(crate::DbStorageActionFlags::none, |row| {
         crate::DbStorageActionFlags {
@@ -356,12 +356,11 @@ fn storage_selection_of(found: Vec<SelectedStorageRowsRow>) -> Result<DbStorageS
         }
     });
     let sole = found.first().filter(|row| row.sole).map(|row| crate::StorageSoleRelease {
-        release_id: row.shown.row_release_id.clone(),
-        album_title: row.shown.album.title().to_string(),
+        release_id: row.release_id.clone(),
+        album_title: row.title.clone(),
     });
-    let rows =
-        found.into_iter().map(|row| row.shown.into_parts()?.process()).collect::<Result<_, _>>()?;
-    Ok((rows, actions, sole))
+    let selected = found.into_iter().map(|row| row.release_id).collect();
+    (selected, actions, sole)
 }
 
 /// The releases `list` shows from the release `from` to the release `to`,

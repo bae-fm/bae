@@ -1,8 +1,8 @@
-//! What the Storage Manager pulls beside its list's view and count: the rows of its selection, and each transfer queue holding work.
+//! What the Storage Manager pulls beside its list's view and count: its selection, and each transfer queue holding work.
 
-use crate::types::{BridgeError, BridgeStorageRow};
+use crate::types::BridgeError;
 
-/// The rows of the selected releases the Storage Manager list holds, in a
+/// The selected releases the Storage Manager list holds, in a
 /// window or not, the storage actions every one of them allows, and whether
 /// Cancel is the only action one of them offers.
 #[derive(Debug, Clone, uniffi::Record)]
@@ -10,7 +10,8 @@ pub struct BridgeStorageSelection {
     /// The release ids the app last asked about, held or not, so the app can
     /// tell which request this answers.
     pub asked: Vec<String>,
-    pub selected: Vec<BridgeStorageRow>,
+    /// The ids of the asked releases the list holds.
+    pub selected: Vec<String>,
     /// The one release the list holds among those asked about, when it holds
     /// exactly one, with its album's title.
     pub sole: Option<BridgeStorageSoleRelease>,
@@ -61,7 +62,7 @@ impl BridgeStorageSelection {
     fn from_core(selection: bae_views::StorageSelection) -> Self {
         Self {
             asked: selection.asked,
-            selected: selection.selected.into_iter().map(BridgeStorageRow::from_core).collect(),
+            selected: selection.selected,
             sole: selection.sole.map(|sole| BridgeStorageSoleRelease {
                 release_id: sole.release_id,
                 album_title: sole.album_title,
@@ -77,7 +78,7 @@ impl BridgeStorageSelection {
 }
 
 pulled_read! {
-    /// The rows of the selected releases the Storage Manager list holds, read
+    /// The selected releases the Storage Manager list holds, read
     /// live. `set_selected` changes the selection without opening a new read,
     /// and the selection starts empty.
     StorageSelectionSubscription:
@@ -88,7 +89,7 @@ pulled_read! {
 
 #[uniffi::export]
 impl StorageSelectionSubscription {
-    /// Read the rows of the `selected` releases the list holds from now on.
+    /// Read which of the `selected` releases the list holds from now on.
     pub fn set_selected(&self, selected: Vec<String>) -> Result<(), BridgeError> {
         self.inner
             .set(selected.into_iter().collect())

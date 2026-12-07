@@ -177,11 +177,6 @@ impl AlbumSummary {
         &self.summary_album_id
     }
 
-    /// The album's title.
-    pub fn title(&self) -> &str {
-        &self.title
-    }
-
     /// The summary as the row [`AlbumSummaryRow::process`] decodes. The
     /// library lists an album only while it holds a release, and the credits'
     /// own SQL yields a value for every album, so a missing one of either is

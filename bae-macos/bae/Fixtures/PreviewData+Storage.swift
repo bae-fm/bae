@@ -631,7 +631,7 @@ extension PreviewData {
         }
         return BridgeStorageSelection(
             asked: [row.id],
-            selected: [row],
+            selected: [row.id],
             sole: BridgeStorageSoleRelease(
                 releaseId: row.id,
                 albumTitle: row.album.title

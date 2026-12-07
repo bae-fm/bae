@@ -413,7 +413,7 @@ async fn transition_completions_deliver_storage_values() {
 }
 
 /// The Storage Manager's inspector shows, and its actions act on, a release
-/// only while the list holds it: the list answers with the row of each
+/// only while the list holds it: the list answers with the id of each
 /// selected release it holds wherever it sits, in a window or not, and a
 /// selected release whose upload finishes leaves the Local list and the
 /// answer together.
@@ -463,24 +463,10 @@ async fn selected_releases_leave_the_local_list_with_their_upload() {
     assert_eq!(counts.next().await.unwrap().rows, 2);
     assert_eq!(shown.len(), 1);
     let queued = next_selection_with(&selection, |value| value.selected.len() == 2).await;
-    let selected_ids = queued
-        .selected
-        .iter()
-        .map(|row| row.release.id.clone())
-        .collect::<std::collections::BTreeSet<_>>();
+    let selected_ids = queued.selected.iter().cloned().collect::<std::collections::BTreeSet<_>>();
     assert_eq!(
         selected_ids, selected,
         "a selected release outside every window is still in the list"
-    );
-    let outside = queued
-        .selected
-        .iter()
-        .find(|row| row.release.id != shown[0].release.id)
-        .expect("one selected release sits outside the window");
-    assert_eq!(
-        (outside.album.title.as_str(), outside.release.file_count),
-        ("Album Title", 1),
-        "the row of a selected release outside every window is read whole"
     );
 
     mgr.manager().drain_uploads_expecting_work().await.unwrap();

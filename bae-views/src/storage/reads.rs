@@ -2,12 +2,12 @@
 //! its selection, the releases between two of them, every release it lists,
 //! and each transfer queue holding work.
 
-// The rows of the releases `selected` (a JSON array of ids) that the list
-// under a filter and a search keeps, by release id, each beside what all of
-// those rows allow, whether Cancel is the only action one of them offers, and
+// The releases among `selected` (a JSON array of ids) that the list under a
+// filter and a search keeps, by release id, each with its album's title, what
+// all of them allow, whether Cancel is the only action one of them offers, and
 // whether it is the only one of them. Each is reached by its id.
 coven::read!(
-    writer SelectedStorageRows(selected: String, stored: Option<i64>, search: Option<String>) {
+    writer SelectedStorageReleases(selected: String, stored: Option<i64>, search: Option<String>) {
         every_can_upload: bool,
         every_can_pin: bool,
         every_can_unpin: bool,
@@ -16,16 +16,18 @@ coven::read!(
         sole: bool
     },
     r#"
-    SELECT shown.*,
-           MIN(shown.can_upload) OVER () AS every_can_upload,
-           MIN(shown.can_pin) OVER () AS every_can_pin,
-           MIN(shown.can_unpin) OVER () AS every_can_unpin,
-           MIN(shown.can_move_to_this_device) OVER () AS every_can_move_to_this_device,
-           MAX(shown.cancel_only) OVER () AS any_cancel_only,
+    SELECT entry.release_id, album.title,
+           MIN(actions.can_upload) OVER () AS every_can_upload,
+           MIN(actions.can_pin) OVER () AS every_can_pin,
+           MIN(actions.can_unpin) OVER () AS every_can_unpin,
+           MIN(actions.can_move_to_this_device) OVER () AS every_can_move_to_this_device,
+           MAX(actions.cancel_only) OVER () AS any_cancel_only,
            COUNT(*) OVER () = 1 AS sole
     FROM release_listing AS entry
-    CROSS JOIN @crate::storage::row::StorageListRow AS shown
-            ON shown.row_release_id = entry.release_id
+    CROSS JOIN @crate::storage_actions::ReleaseStorageActions AS actions
+            ON actions.actions_release_id = entry.release_id
+    CROSS JOIN @bae_records::records::fragments::AlbumTitle AS album
+            ON album.album_id = entry.album_id
     WHERE entry.release_id IN (SELECT picked.value FROM json_each(:selected) AS picked)
       AND (:stored IS NULL OR entry.stored = :stored)
       AND (:search IS NULL OR entry.album_id IN (
