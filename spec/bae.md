@@ -3,10 +3,25 @@
 **This document is a draft.** bae's design still changes often, and parts of
 this text are wrong. bae's coding rules (the rules its developers and agents
 follow) outrank this document: where it states a shape or a behavior that a
-rule forbids, the rule holds and the text here is a mistake. When you find this
-text contradicting a rule, the code or a change you build, ask bae's author, say
-which text looks wrong and why, and offer the edit. Edit this document only
-after the author agrees.
+rule forbids, the rule holds and the text here is a mistake.
+
+When work that bae's author asked for or decided differs from this text, edit
+this document in the commit that does the work, and ask no one. The same holds
+in these cases:
+
+- An app differs from its board. Change the app to match the board. Only the
+  design session may judge that the app is right and redraw the board.
+- An app and its board differ on a behavior that neither the board nor this text
+  settles. Pick the behavior that makes sense, and make the app and the board
+  agree.
+- Working code does something sensible, and this text differs only on a detail,
+  such as how a person reaches the same outcome. Edit the text to say what the
+  code does.
+- bae's project instructions have agents settle the choice, as they do for many
+  choices in the iOS app. Settle it as they say.
+
+Any other change that nobody decided goes to bae's author: say which text looks
+wrong and why, offer the edit, and make it only after the author agrees.
 
 bae is a music library and player for a household. It plays the household's
 own files, describes them with what MusicBrainz and Discogs say about them, and
