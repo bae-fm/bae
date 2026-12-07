@@ -1,4 +1,5 @@
 import Foundation
+import QuartzCore
 import Testing
 
 @testable import bae
@@ -65,6 +66,54 @@ struct LibraryPixelMotionTests {
                 + GridMotionChecks.panelCorners(closed, x: x)
                 + GridMotionChecks.contentLaysOutOnce(closed))
                 .map { "close \($0)" }
+            #expect(
+                found.isEmpty,
+                "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+            )
+        }
+    }
+
+    /// Spec: "A detail's panel and its shadow appear in the same frame."
+    @Test("Scrolling back to an open detail never shows its shadow alone")
+    func shadowComesWithThePanel() async throws {
+        try await GridWindow.open(.landscape) { run in
+            let recording = run.recording
+            try await run.scroll(to: .middle)
+            let title = try #require(recording.cardRows().first?.first).title
+            let opened = try await run.click(
+                card: title,
+                expecting: UiTestEvent.detailOpened,
+                pictures: true
+            )
+            let rest = try #require(opened.passes.last)
+            let slot = try #require(rest.detail)
+            // A point of the panel clear of its contents.
+            let x = Int(slot.maxX) - 70
+            let y = Int(slot.minY) + 150
+            let panel = try #require(recording.frames().last?.pixels())
+                .colour(x: x, y: y)
+
+            try await run.scroll(by: -rest.offset)
+            try await recording.picturesCatchUp()
+            let away = try #require(recording.passes().last)
+            #expect(away.detail == nil, "the scroll away kept the detail")
+
+            let time = CACurrentMediaTime()
+            try await run.scroll(by: rest.offset)
+            try await Wait.until("the panel to show again") {
+                guard let pixels = recording.frames().last?.pixels() else {
+                    return false
+                }
+                return MotionRecording.Pixels.similar(
+                    pixels.colour(x: x, y: y),
+                    panel
+                )
+            }
+            let found = GridMotionChecks.loneShadow(
+                recording.frames().filter { $0.time >= time },
+                x: x,
+                within: rest.visible
+            )
             #expect(
                 found.isEmpty,
                 "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"

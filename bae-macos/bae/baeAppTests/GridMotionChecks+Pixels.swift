@@ -434,6 +434,40 @@ extension GridMotionChecks {
         return (found, overlaps)
     }
 
+    /// No picture shows a panel's shadow with nothing drawn over it: down the
+    /// column `x` of the grid's visible area, no 100 rows in a row are darker
+    /// than the page at the window's left margin. A card's shadow is shorter,
+    /// and the panel and every cover of the fixture are lighter than the
+    /// page. No picture at all is a problem. Spec: "A detail's panel and its
+    /// shadow appear in the same frame."
+    static func loneShadow(
+        _ frames: [MotionRecording.Frame],
+        x: Int,
+        within visible: CGRect
+    ) -> [String] {
+        if frames.isEmpty { return ["there is no picture"] }
+        func light(_ colour: [UInt8]) -> Int {
+            colour.reduce(0) { $0 + Int($1) }
+        }
+        return frames.compactMap { frame in
+            let time = String(format: "%.3f", frame.time)
+            guard let pixels = frame.pixels() else {
+                return "\(time): the picture cannot be read"
+            }
+            var run = 0
+            for y in Int(visible.minY)..<min(Int(visible.maxY), pixels.height) {
+                let page = pixels.colour(x: 8, y: y)
+                run =
+                    light(pixels.colour(x: x, y: y)) < light(page) - 12
+                    ? run + 1 : 0
+                if run == 100 {
+                    return "\(time): a shadow with no panel down to row \(y)"
+                }
+            }
+            return nil
+        }
+    }
+
     /// No picture of the detail's panel reaches below its slot or over the
     /// first row of cards below it: the panel's colour, found down the column
     /// `x` from inside the panel, ends at the slot's bottom or above it, and
