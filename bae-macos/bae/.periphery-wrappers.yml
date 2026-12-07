@@ -1,0 +1,19 @@
+# The scan of BaeKit's wrapper types: a wrapper that copies a field of a bridge
+# record into a property nothing reads would count as a read of the field for
+# scripts/check-screen-fields.py, and this scan reports the property. It reports
+# only BaeKit/Services/Store. The rest of BaeKit holds what only iOS or tests
+# use, which a scan of the Mac app does not see, and .periphery.yml scans the app.
+project: bae.xcodeproj
+schemes:
+  - bae
+targets:
+  - bae
+  - BaeKit
+index_exclude:
+  # The generated uniffi bindings.
+  - "**/BaeKit/Sources/BaeBridge/**"
+report_include:
+  - "**/BaeKit/Sources/BaeKit/Services/Store/**"
+disable_redundant_public_analysis: true
+disable_unused_import_analysis: true
+disable_update_check: true

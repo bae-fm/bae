@@ -112,7 +112,6 @@ struct ReleaseSummaryTests {
         )
 
         #expect(summary.id == "release-1")
-        #expect(summary.albumId == "album-1")
         #expect(summary.media == PreviewData.media(.vinyl, 2))
         #expect(summary.storageState == .inStorage(pinned: true))
         #expect(summary.fileCount == 12)
@@ -148,7 +147,6 @@ struct ReleaseDetailTests {
         )
 
         #expect(detail.displayName == "Deluxe Edition")
-        #expect(detail.totalDuration == .hoursAndMinutes(hours: 1, minutes: 45))
         #expect(detail.summary.media == PreviewData.media(.cd))
     }
 

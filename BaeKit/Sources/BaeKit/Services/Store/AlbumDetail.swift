@@ -33,6 +33,7 @@ public struct AlbumPageValue: Sendable {
         self.trackList = trackList
     }
 
+    // periphery:ignore - iOS reads it, which the Mac's scan does not see.
     /// The shown release's tracks in playing order.
     public var tracks: [BridgeTrack] {
         trackList.trackGroups.flatMap(\.tracks)

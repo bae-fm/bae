@@ -23,22 +23,8 @@ struct TrackTests {
         #expect(track.positionText == "A")
     }
 
-    @Test(
-        "a track carries the works it performs, in order, and the person's stars"
-    )
-    func carriesWorksAndStars() {
-        let works = [
-            BridgeTrackWork(
-                workId: "work-1",
-                title: "Zeta Work",
-                composerNames: "Composer A"
-            ),
-            BridgeTrackWork(
-                workId: "work-2",
-                title: "Alpha Work",
-                composerNames: nil
-            ),
-        ]
+    @Test("a track carries the person's stars")
+    func carriesStars() {
         let track = Track(
             from: BridgeTrack(
                 id: "track-1",
@@ -48,13 +34,11 @@ struct TrackTests {
                 artistLine: .named("Artist Name"),
                 displayArtist: nil,
                 positionText: "1",
-                works: works,
+                works: [],
                 rating: .stars(mine: .four),
             )
         )
 
-        #expect(track.works.map(\.workId) == ["work-1", "work-2"])
-        #expect(track.works.map(\.composerNames) == ["Composer A", nil])
         #expect(track.rating == .stars(mine: .four))
     }
 }

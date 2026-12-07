@@ -121,6 +121,8 @@ jobs:
         cd bae-macos/bae
         periphery scan --strict --skip-build \
           --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
+        periphery scan --strict --skip-build --config .periphery-wrappers.yml \
+          --index-store-path "$XCODE_MACOS_UNSIGNED_INDEX"
 
     # CI-only by design: adds ~5s to every macOS-touching commit, so
     # pre-commit isn't worth it; CI is the right gate.

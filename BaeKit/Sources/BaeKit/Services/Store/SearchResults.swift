@@ -45,11 +45,13 @@ extension BridgeListedTrack: Identifiable {
 
     public var durationLabel: String { DurationClock.label(durationClock) }
 
+    // periphery:ignore - iOS reads it, which the Mac's scan does not see.
     /// The words under the track's title in every list but the album page.
     public var creditAndAlbumLine: String? { display.creditAndAlbumLine }
 }
 
 extension BridgeTrackDisplay {
+    // periphery:ignore - iOS reads it, which the Mac's scan does not see.
     /// The track's credit line and its album, joined by the list separator;
     /// nil when it has neither.
     public var creditAndAlbumLine: String? {

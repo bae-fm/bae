@@ -2,8 +2,8 @@ import Foundation
 
 /// Fat per-release projection for the album detail view. Composes a
 /// [`ReleaseSummary`] (the slim fields) with the per-release data only the
-/// detail view needs — files, gallery — all built from the one
-/// `BridgeRelease` a detail read returned.
+/// detail view needs, all built from the one `BridgeRelease` a detail read
+/// returned.
 public struct ReleaseDetail: Identifiable, Sendable {
     public let summary: ReleaseSummary
     /// What a list of the album's releases calls this one, in the current
@@ -18,17 +18,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// "2×LP · Remastered · 52 min". Empty when the release states none of
     /// it.
     public var copyLine: String
-    /// The audio of the release's files: one format, or the facts they
-    /// disagree on; nil when nothing read the files.
-    public var sourceAudio: BridgeSourceAudioSummary?
-    public var totalDuration: BridgeDurationUnits?
-    public var imageFiles: [BridgeFile]
-    public var galleryItems: [BridgeGalleryItem]
-    /// Every catalog that describes this release, in the order core lists
-    /// them. Empty when no catalog does.
-    public var records: [BridgeReleaseRecord]
-    /// Whether any catalog describes this release.
-    public var hasRecords: Bool
     /// Why this device can't play the release, in the current locale, or nil
     /// when it can: the device its audio is on ("On Ana's Mac"), or its
     /// originals missing here.
@@ -61,14 +50,8 @@ public struct ReleaseDetail: Identifiable, Sendable {
             details: bridge.pressingDetails,
             length: bridge.totalDuration
         )
-        sourceAudio = bridge.sourceAudio
-        totalDuration = bridge.totalDuration
         downloadStatus = bridge.downloadStatus
         moveToThisDevice = bridge.moveToThisDevice
-        imageFiles = bridge.imageFiles
-        galleryItems = bridge.galleryItems
-        records = bridge.records
-        hasRecords = bridge.hasRecords
         unplayableLine =
             bridgeReleasePlayabilityLine(
                 playability: bridge.playability

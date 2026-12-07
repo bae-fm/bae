@@ -152,6 +152,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 }
 
 #if DEBUG
+    // periphery:ignore - tests write it, which the scan does not see.
     /// A test's writing of a stream that nothing feeds, in place of core:
     /// each value it sets reaches the views following its key at once, as a
     /// pulled value does.
@@ -178,6 +179,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         }
     }
 
+    // periphery:ignore - tests write it, which the scan does not see.
     extension LatestStream {
         /// A stream a test writes, through the writer it hands back.
         @MainActor

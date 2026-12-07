@@ -18,7 +18,6 @@ import Foundation
 
 public struct ReleaseSummary: Identifiable, Sendable {
     public let id: String
-    public let albumId: String
     /// What the release is made of, each carrier with its count.
     public let media: [BridgeMediaCount]
     /// The same media as core words them: "2×CD", "Vinyl".
@@ -58,7 +57,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
 
     public init(from bridge: BridgeReleaseSummary) {
         id = bridge.id
-        albumId = bridge.albumId
         media = bridge.media
         mediaTerms = bridge.mediaTerms
         storageState = bridge.storageState
@@ -74,7 +72,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
     /// half of a `ReleaseDetail`.
     public init(from bridge: BridgeRelease) {
         id = bridge.id
-        albumId = bridge.albumId
         media = bridge.facts.media
         mediaTerms = bridge.mediaTerms
         storageState = bridge.storageState
