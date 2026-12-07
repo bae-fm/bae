@@ -161,7 +161,11 @@ public enum LogoMotion {
 
         /// Floats the piece while it is in a window.
         private func float() {
-            guard let layer = rotor.layer else { return }
+            guard let layer = rotor.layer else {
+                preconditionFailure(
+                    "AppKit gave the layer-backed logo piece no layer"
+                )
+            }
             if window == nil {
                 LogoMotion.rest(layer)
             }

@@ -25,6 +25,20 @@ struct LogoMotionTests {
         }
     }
 
+    /// One of the two animations, with the seconds of its cycle.
+    enum Swing: CaseIterable, CustomTestStringConvertible {
+        case rise
+        case tilt
+
+        var key: String {
+            self == .rise ? LogoMotion.riseKey : LogoMotion.tiltKey
+        }
+        var period: Double { self == .rise ? 6 : 7.3 }
+        var testDescription: String {
+            self == .rise ? "the rise" : "the tilt"
+        }
+    }
+
     @Test("A piece rises and tilts for ever", arguments: Piece.allCases)
     func floatsForEver(_ piece: Piece) async throws {
         try await withPieces { pieces in
@@ -44,23 +58,22 @@ struct LogoMotionTests {
         }
     }
 
-    @Test("The word floats 2 seconds behind the sheep")
-    func theWordIsBehind() async throws {
+    @Test(
+        "The word floats 2 seconds behind the sheep",
+        arguments: Swing.allCases
+    )
+    func theWordIsBehind(_ swing: Swing) async throws {
         try await withPieces { pieces in
-            for (key, period) in [
-                (LogoMotion.riseKey, 6.0), (LogoMotion.tiltKey, 7.3),
-            ] {
-                let sheep = try Self.animation(
-                    key,
-                    on: Self.layer(of: .sheep, in: pieces)
-                )
-                let word = try Self.animation(
-                    key,
-                    on: Self.layer(of: .word, in: pieces)
-                )
-                let behind = word.beginTime - sheep.beginTime - 2
-                #expect(abs(behind.remainder(dividingBy: period)) < 0.001)
-            }
+            let sheep = try Self.animation(
+                swing.key,
+                on: Self.layer(of: .sheep, in: pieces)
+            )
+            let word = try Self.animation(
+                swing.key,
+                on: Self.layer(of: .word, in: pieces)
+            )
+            let behind = word.beginTime - sheep.beginTime - 2
+            #expect(abs(behind.remainder(dividingBy: swing.period)) < 0.001)
         }
     }
 
