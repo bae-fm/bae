@@ -7721,13 +7721,14 @@ names each crate's kind. A crate whose parts are of two kinds names both.
 - **Build tool.** A build tool runs while bae builds, and no running app
   calls it.
 
-These crates break the interface rules, and the table's rows say how:
-bae-automation (MCP's tools), bae-subsonic, bae-cast and bae-desktop call the
-apps' library service, `AppServices` in bae-app, in place of the domains;
-bae-cast's session server runs bae-subsonic's router to serve its receivers;
-and bae-bridge takes the Subsonic server's status types from bae-subsonic.
-bae-library also does domain work for the library manager beside its
-composition root work.
+One interface may span crates: bae-mcp runs the MCP server, and
+bae-automation contains its tools, so bae-mcp's calls into bae-automation stay
+inside one interface. These crates break the interface rules: bae-automation,
+bae-subsonic, bae-cast and bae-desktop call the apps' library service,
+`AppServices` in bae-app, in place of the domains; bae-cast's session server
+runs bae-subsonic's router to serve its receivers; and bae-bridge takes the
+Subsonic server's status types from bae-subsonic. bae-library also does domain
+work for the library manager beside its composition root work.
 
 | Crate | Kind | Holds |
 |---|---|---|
@@ -7755,7 +7756,7 @@ composition root work.
 | bae-desktop | composition root: starts the MCP and Subsonic servers | the desktop services a bridge handle starts: the MCP and Subsonic servers |
 | bae-subsonic | interface: Subsonic clients | the Subsonic server |
 | bae-mcp | interface: agents | the MCP server over bae-automation |
-| bae-automation | interface: MCP's tools | the automation tools and their JSON shapes |
+| bae-automation | interface: agents, with bae-mcp (MCP's tools) | the automation tools and their JSON shapes |
 | bae-cast | shared (the device protocols), and interface: the session server, for fetching receivers | the AirPlay, Google Cast and UPnP protocols, receiver discovery, the session media server, and its URLs |
 | bae-mirror | shared | the macros that write field-for-field conversions |
 | bae-loc | build tool | the string catalog: checks it and writes each platform's resources |
