@@ -526,15 +526,12 @@ extension PreviewData {
         files: [String: [BridgeFile]] = [:]
     ) -> StorageReads {
         let rows = storageRows(rows, uploading: uploads)
-        let files = Dictionary(
-            uniqueKeysWithValues: rows.map { row in
-                let (audioFile, imageFile) = storageReleaseFiles(for: row)
-                return (row.id, files[row.id] ?? [audioFile, imageFile])
-            }
-        )
+        let releases = rows.map { row in
+            let (audioFile, imageFile) = storageReleaseFiles(for: row)
+            return (row: row, files: files[row.id] ?? [audioFile, imageFile])
+        }
         let inspectors = storageInspectors(
-            rows: rows,
-            files: files,
+            releases: releases,
             downloads: downloads,
             outputs: outputs,
             uploads: uploads
@@ -545,7 +542,7 @@ extension PreviewData {
             },
             storageFile: {
                 .fixed(answers: answers) { fileId in
-                    files.values.lazy.flatMap(\.self)
+                    releases.lazy.flatMap { $0.files }
                         .first { $0.id == fileId }
                 }
             }
@@ -581,23 +578,21 @@ extension PreviewData {
         )
     }
 
-    /// Each row's release as the inspector shows it, with its entry in
-    /// `downloads`, `outputs` and `uploads`, by release id. `files` holds
-    /// each row's release's files.
+    /// Each row's release as the inspector shows it, with its files and its
+    /// entry in `downloads`, `outputs` and `uploads`, by release id.
     private static func storageInspectors(
-        rows: [BridgeStorageRow],
-        files: [String: [BridgeFile]],
+        releases: [(row: BridgeStorageRow, files: [BridgeFile])],
         downloads: [BridgeDownloadOp],
         outputs: [BridgeOutputOp],
         uploads: [PreviewReleaseUpload]
     ) -> [String: BridgeStorageInspector] {
         Dictionary(
-            uniqueKeysWithValues: rows.map { row in
+            uniqueKeysWithValues: releases.map { row, files in
                 (
                     row.id,
                     storageInspector(
                         row: row,
-                        files: files[row.id] ?? [],
+                        files: files,
                         download: downloads.first {
                             $0.releaseId == row.release.id
                         },
