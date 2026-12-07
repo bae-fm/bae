@@ -32,7 +32,6 @@ private struct AddDeviceSheetModifier: ViewModifier {
                 )
             ) {
                 AddDeviceSheet(pairing: pairing)
-                    .iosSheetDetents(drawn: AddDeviceSheet.height)
             }
             .overlay {
                 if pairing.isOpen, case .request(let deviceName, let confirmation) = face {
@@ -80,7 +79,8 @@ struct AddDeviceSheet: View {
     var body: some View {
         IosSheet(
             Text("Add a device"),
-            end: .action(Text("Done"), off: false, run: pairing.close)
+            end: .action(Text("Done"), off: false, run: pairing.close),
+            height: IosSheetHeight(points: AddDeviceSheet.height)
         ) {
             content
         }

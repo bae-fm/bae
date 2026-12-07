@@ -71,11 +71,14 @@ struct WelcomeHome: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $addingLibrary) {
-            IosSheet(Text("Add library"), end: .cancel) {
+            IosSheet(
+                Text("Add library"),
+                end: .cancel,
+                height: IosSheetHeight(points: Self.addLibraryHeight)
+            ) {
                 actions
                     .padding(.vertical, ThemeSpace.section)
             }
-            .iosSheetDetents(drawn: Self.addLibraryHeight)
         }
         .confirmationDialog(
             Text("Discard the unfinished join?"),

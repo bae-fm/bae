@@ -25,14 +25,14 @@ struct IosActivityButtonContainer: View {
         .sheet(isPresented: $isSheetShown) {
             IosSheet(
                 Text(verbatim: localizedCoreString("core.activity.title")),
-                end: .done
+                end: .done,
+                height: IosSheetHeight(points: Self.sheetHeight, orLarge: true)
             ) {
                 ActivitySheetContent(
                     dismissed: $dismissed,
                     close: { isSheetShown = false }
                 )
             }
-            .iosSheetDetents(drawn: Self.sheetHeight, orLarge: true)
         }
     }
 

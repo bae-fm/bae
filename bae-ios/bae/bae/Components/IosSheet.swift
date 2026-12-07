@@ -16,6 +16,15 @@ enum IosSheetEnd {
     case cancel
 }
 
+/// The height an `IosSheet`'s board draws it at, `points`; with `orLarge` the
+/// person can also drag the sheet up to the large detent. Only for a sheet
+/// with no text field: the detent changes once the sheet has a size, and a
+/// change under a keyboard leaves the sheet behind it.
+struct IosSheetHeight {
+    let points: CGFloat
+    var orLarge = false
+}
+
 /// The content of a sheet up from the foot of the screen, which the system's
 /// sheet presents over a dimmed screen: its grabber, its bar of Cancel, the
 /// `title` and its action, or of the title and Done, or of Cancel and the
@@ -25,23 +34,20 @@ enum IosSheetEnd {
 /// when the task is done.
 ///
 /// The sheet draws its own grabber and corners, since the system's grabber
-/// draws in the system's grey.
+/// draws in the system's grey. A sheet with a `height` sets its own detents;
+/// the caller of any other sets them.
 struct IosSheet<Content: View>: View {
     private let title: Text
     private let end: IosSheetEnd
     private let onCancel: (() -> Void)?
+    private let height: IosSheetHeight?
     private let content: Content
 
     @Environment(\.dismiss)
     private var dismiss
 
-    /// The bottom safe area under the content: the home indicator's, or the
-    /// keyboard's while one is up.
     @State
-    private var bottomInset: CGFloat = 0
-
-    /// The most a home indicator's area is high; a keyboard's is far higher.
-    private static var tallestIndicatorArea: CGFloat { 34 }
+    private var room: IosSheetRoom?
 
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
@@ -51,11 +57,13 @@ struct IosSheet<Content: View>: View {
         _ title: Text,
         end: IosSheetEnd,
         onCancel: (() -> Void)? = nil,
+        height: IosSheetHeight? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.end = end
         self.onCancel = onCancel
+        self.height = height
         self.content = content()
     }
 
@@ -71,24 +79,24 @@ struct IosSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.safeAreaInsets.bottom
-        } action: { inset in
-            bottomInset = inset
+        .onGeometryChange(for: IosSheetRoom.self) { proxy in
+            IosSheetRoom(width: proxy.size.width, below: proxy.safeAreaInsets.bottom)
+        } action: { measured in
+            room = measured
         }
-        // VoiceOver frames the sheet by its whole box, the home indicator's
-        // area included, as the board does; a keyboard ends the box.
+        // VoiceOver frames a sheet at a drawn height by its whole box, the
+        // home indicator's area included, as the board does. Such a sheet
+        // has no text field, so no keyboard is in that area.
         .contentShape(
             .accessibility,
-            IosSheetBox(
-                below: bottomInset > Self.tallestIndicatorArea ? 0 : bottomInset
-            )
+            IosSheetBox(below: height == nil ? 0 : room?.below ?? 0)
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
+        .modifier(IosSheetDrawnDetents(height: height, room: room))
     }
 
     /// Cancel, the title and the action; the title and Done; or Cancel and
@@ -148,25 +156,22 @@ struct IosSheet<Content: View>: View {
     }
 }
 
-extension View {
-    /// Presents a sheet at the height its board draws it, `height` points,
-    /// and, with `orLarge`, at the large detent when the person drags it up.
-    /// Only for a sheet with no text field: the detent changes once the
-    /// sheet has a size, and a change under a keyboard leaves the sheet
-    /// behind it.
-    func iosSheetDetents(drawn height: CGFloat, orLarge: Bool = false) -> some View {
-        modifier(IosSheetDrawnDetents(height: height, orLarge: orLarge))
-    }
+/// A sheet's width before the system scales it, and the height of the area
+/// under its content.
+private struct IosSheetRoom: Equatable {
+    var width: CGFloat
+    var below: CGFloat
 }
 
-/// What the system does to a partial-height sheet depends on the screen: it
-/// adds the home indicator's area to the detent's height, and from iOS 26
-/// draws the sheet in from each side, scaled down to the width left. The
-/// detent therefore comes from the width and the area the sheet finds itself
-/// with.
+/// The detents of a sheet with a drawn `height`, and none of its own for a
+/// sheet without one. What the system does to a partial-height sheet depends
+/// on the screen: it adds the home indicator's area to the detent's height,
+/// and from iOS 26 draws the sheet in from each side, scaled down to the
+/// width left. The detent therefore comes from the width and the area the
+/// sheet finds itself with.
 private struct IosSheetDrawnDetents: ViewModifier {
-    let height: CGFloat
-    let orLarge: Bool
+    let height: IosSheetHeight?
+    let room: IosSheetRoom?
 
     /// How far in from each side the system draws a partial-height sheet:
     /// 8 points from iOS 26, and none before it.
@@ -179,33 +184,24 @@ private struct IosSheetDrawnDetents: ViewModifier {
         }
     }
 
-    /// The sheet's width before the system scales it, and the height of the
-    /// home indicator's area.
-    private struct Room: Equatable {
-        var width: CGFloat
-        var below: CGFloat
-    }
-
-    @State
-    private var room: Room?
-
     func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: Room.self) { proxy in
-                Room(width: proxy.size.width, below: proxy.safeAreaInsets.bottom)
-            } action: { measured in
-                room = measured
-            }
-            .presentationDetents(orLarge ? [detent, .large] : [detent])
+        if let height {
+            content.presentationDetents(
+                height.orLarge ? [detent(height), .large] : [detent(height)]
+            )
+        }
+        else {
+            content
+        }
     }
 
-    private var detent: PresentationDetent {
+    private func detent(_ height: IosSheetHeight) -> PresentationDetent {
         // Until the sheet has a size, ask for the board's height as it is.
         guard let room, room.width > 2 * Self.systemInset else {
-            return .height(height)
+            return .height(height.points)
         }
         let scale = (room.width - 2 * Self.systemInset) / room.width
-        return .height(height / scale - room.below)
+        return .height(height.points / scale - room.below)
     }
 }
 
