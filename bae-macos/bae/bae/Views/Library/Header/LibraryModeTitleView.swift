@@ -194,12 +194,29 @@ private struct TitleLine {
             ThemeSpace.compact,
             at: collapse
         )
-        font = .systemFont(
-            ofSize: size,
-            weight: ThemeText.display.platformWeight
+        font = Self.font(
+            size: size,
+            weight: HeaderCollapse.between(
+                ThemeText.display.cssWeight,
+                ThemeText.title.cssWeight,
+                at: collapse
+            )
         )
         ascent = font.ascender.inWholePixels(at: scale)
         descent = (-font.descender).inWholePixels(at: scale)
+    }
+
+    /// The system font at `weight` on its weight axis, which its named
+    /// weights can't give: AppKit's heavy is 860 where the boards draw 800.
+    private static func font(size: CGFloat, weight: CGFloat) -> NSFont {
+        // The axis's four-character tag, `wght`.
+        let weightAxis = 0x7767_6874
+        let descriptor = NSFont.systemFont(ofSize: size).fontDescriptor
+            .addingAttributes([.variation: [weightAxis: weight]])
+        guard let font = NSFont(descriptor: descriptor, size: size) else {
+            preconditionFailure("the system font has no weight \(weight)")
+        }
+        return font
     }
 }
 

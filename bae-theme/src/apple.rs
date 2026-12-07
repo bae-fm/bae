@@ -96,11 +96,14 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
         "\n/// A text style: its font, the letter spacing macOS draws it with, and\n\
          /// the size, style, weight and design AppKit and UIKit text draw it\n\
          /// with, and its iOS line height at the default text size. iOS text\n\
-         /// sets no letter spacing.\npublic struct ThemeText: Sendable {\n    \
+         /// sets no letter spacing. `cssWeight` is the weight the boards\n\
+         /// draw, on the system font's weight axis.\n\
+         public struct ThemeText: Sendable {\n    \
          public let font: Font\n    public let macOSTracking: CGFloat\n    \
          public let macOSSize: CGFloat\n    \
          public let macOSLine: CGFloat?\n    public let iOSStyle: Font.TextStyle\n    \
          public let iOSLine: CGFloat\n    public let weight: Font.Weight\n    \
+         public let cssWeight: CGFloat\n    \
          public let monospaced: Bool\n}\n\n\
          extension ThemeText {\n",
     );
@@ -111,7 +114,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
             out,
             "    public static let {role} = ThemeText(\n        font: .theme(\n            macOS: {},\n            \
              iOS: .{},\n            weight: {},\n            design: {design}\n        ),\n        \
-             macOSTracking: {},\n        macOSSize: {},\n        macOSLine: {},\n        iOSStyle: .{},\n        iOSLine: {},\n        weight: {},\n        \
+             macOSTracking: {},\n        macOSSize: {},\n        macOSLine: {},\n        iOSStyle: .{},\n        iOSLine: {},\n        weight: {},\n        cssWeight: {},\n        \
              monospaced: {}\n    )",
             apple.macos,
             apple.ios,
@@ -122,6 +125,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
             apple.ios,
             apple.ios_line,
             text.weight.swift(),
+            text.weight.css(),
             text.monospaced
         )?;
     }

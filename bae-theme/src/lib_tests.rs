@@ -489,6 +489,14 @@ fn a_text_role_with_an_apple_line_height_carries_it_into_swift() {
     assert!(without.contains("macOSSize: 13,\n        macOSLine: nil,\n"));
 }
 
+/// AppKit's named weights are not all CSS's, so Swift gets the number too.
+#[test]
+fn a_text_role_carries_the_boards_weight_into_swift() {
+    let heavy = BODY.replace(r#""fontWeight": 400"#, r#""fontWeight": 800"#);
+    let swift = apple::swift(&theme_with_text(&heavy).unwrap());
+    assert!(swift.contains("weight: .heavy,\n        cssWeight: 800,\n"));
+}
+
 #[test]
 fn a_text_role_carries_its_dynamic_type_styles_line_height_into_swift() {
     let body = apple::swift(&theme_with_text(BODY).unwrap());

@@ -204,6 +204,20 @@ impl Weight {
         }
     }
 
+    /// The weight as CSS numbers it, which the boards draw: a value on the
+    /// system font's weight axis. AppKit's named weights are not all these
+    /// (its heavy is 860).
+    pub fn css(self) -> u16 {
+        match self {
+            Self::Thin => 100,
+            Self::Regular => 400,
+            Self::Medium => 500,
+            Self::Semibold => 600,
+            Self::Bold => 700,
+            Self::Heavy => 800,
+        }
+    }
+
     pub fn kotlin(self) -> &'static str {
         match self {
             Self::Thin => "FontWeight.Thin",
