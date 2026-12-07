@@ -283,6 +283,9 @@ class PlaybackProgressViewTest {
         buffered.write(KEY, BridgeTrackBuffered(listOf(BridgeTrackSpan(0.0, 0.25))))
 
         view.follow(line(10_000), buffered.source(KEY))
+        // The labels the binding set narrow the line at the next layout, and a line that changes width shows its
+        // stretches at once, so that layout runs before the pushes below.
+        idle(FRAME)
 
         assertEquals(listOf(0 to 0.25), held(view))
 
