@@ -210,7 +210,8 @@ internal class SeekLineView(
         val thumbHeight = dp(look.thumbHeightDp).roundToInt()
         val thumbTop = (height - thumbHeight) / 2
         thumb.layout(-thumbWidth / 2, thumbTop, thumbWidth - thumbWidth / 2, thumbTop + thumbHeight)
-        placeHeld()
+        // A layout that keeps the line's size leaves the held parts, and any glide of their ends, as they are.
+        if (changed) placeHeld()
         content.scaleX = if (layoutDirection == LayoutDirection.RTL) -1f else 1f
         place()
     }
