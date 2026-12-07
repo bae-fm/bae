@@ -37,7 +37,6 @@
 .bae-a-seek { gap: var(--space-related); font: var(--type-android-fine-weight) var(--type-android-fine-size) var(--font-android); padding-top: var(--space-inline); }
 .bae-a-seek .bae-seek-track { height: 4px; border-radius: 999px; }
 .bae-a-seek-large .bae-seek-track { height: 16px; border-radius: 999px; background: var(--accent-tint-strong); overflow: visible; }
-.bae-a-seek-large .bae-seek-held { display: none; }
 .bae-a-seek-large .bae-seek-played { border-radius: 999px var(--radius-bar) var(--radius-bar) 999px; }
 .bae-a-seek-large .bae-seek-track::after { content: ''; position: absolute; right: 6px; top: 6px; width: 4px; height: 4px; border-radius: 999px; background: var(--accent); }
 .bae-a-seek-large .bae-seek-thumb { width: 4px; height: 44px; border-radius: 999px; box-shadow: 0 0 0 6px var(--bae-gap-bg); z-index: 1; }

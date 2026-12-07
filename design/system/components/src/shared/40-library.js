@@ -111,7 +111,7 @@
   // Chrome lays boxes out in 64ths of a pixel and drops the rest of each length, so a length off that grid comes out short and the boxes after it drift; a length on it stays exact.
   function onLayoutGrid(v) { return Math.round(v * 64) / 64; }
 
-  // `large` is Android's full player's bar: a tall track with a tall thumb, and no held parts.
+  // `large` is Android's full player's bar: a tall track with a tall thumb. The full player passes no `held`, since it shows no held parts.
   // Position and the parts this device holds (`held`), drawn faint under what has played. `held` is one fraction, as a number or a string ("0.6"), meaning held from the start to there, or ranges ("0-0.4,0.6-0.7"). Any other value throws, so a board fails to render instead of drawing no held part.
   function heldRanges(held) {
     if (held == null || held === '') return [];
