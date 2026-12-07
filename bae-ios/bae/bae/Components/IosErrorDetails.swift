@@ -17,11 +17,12 @@ struct IosErrorDetails: View {
             .foregroundStyle(Theme.textSecondary)
             .multilineTextAlignment(.leading)
             .textSelection(.enabled)
+            // Every cause wraps and shows whole, never cut off.
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, ThemeSpace.related)
             .padding(.leading, ThemeSpace.related + ThemeSpace.line)
-            // Room for Copy, which the panel insets from its end.
-            .padding(.trailing, ThemeSpace.related + ThemeSize.hitTarget)
+            .padding(.trailing, ThemeSpace.section + ThemeSpace.compact)
             .frame(minHeight: ThemeSize.hitTarget, alignment: .top)
             .background(Theme.insetPanel, in: .rect(cornerRadius: ThemeRadius.field))
             .overlay(alignment: .topTrailing) {

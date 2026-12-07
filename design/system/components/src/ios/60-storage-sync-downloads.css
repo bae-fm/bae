@@ -10,8 +10,8 @@
 .bae-notice-centered .bae-i-notice { align-items: center; gap: var(--space-group); }
 .bae-i-notice-box.bae-notice-centered .bae-notice-centered-title { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); color: var(--text-secondary); }
 
-/* An error's details on iOS: the mono chain in iOS's mono size, room at its end for Copy. */
-.bae-errdis-panel-ios { min-height: var(--size-hit-target-ios); box-sizing: border-box; padding-right: calc(var(--size-hit-target-ios) + var(--space-inline)); text-align: start; }
+/* An error's details on iOS: the mono chain in iOS's mono size, at least a touch target high. */
+.bae-errdis-panel-ios { min-height: var(--size-hit-target-ios); box-sizing: border-box; text-align: start; }
 .bae-errdis-panel-ios .bae-errdis-chain { font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
 
 /* The Activity sheet's cells: each problem or transfer 16 points in from the list's edges, with no line between cells. */
