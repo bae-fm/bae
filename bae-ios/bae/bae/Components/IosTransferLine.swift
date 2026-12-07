@@ -20,8 +20,9 @@ enum IosTransferProgress {
 
 /// A transfer in the Activity sheet: its `label` over its bar, with the
 /// count and Pause of a counted transfer. A line that opens a screen
-/// (`onOpen`) ends in a chevron and opens it on a tap anywhere on the line
-/// but Pause, and VoiceOver reads its words as a button.
+/// (`onOpen`) ends its words in a chevron, before Pause, and opens the screen
+/// on a tap anywhere on the line but Pause. VoiceOver reads its words as a
+/// button, then Pause and the bar.
 struct IosTransferLine: View {
     private let label: String
     private let progress: IosTransferProgress
@@ -37,65 +38,81 @@ struct IosTransferLine: View {
     }
 
     var body: some View {
-        if let onOpen {
-            // A tap anywhere on the line but Pause opens: a button behind the
-            // line, which VoiceOver reads as the line's words, with Pause and
-            // the bar their own elements in front of it.
-            line
-                .background {
-                    Button(action: onOpen) {
-                        Color.clear.contentShape(.rect)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: ThemeSpace.related) {
+                words
+                    .background {
+                        if let onOpen {
+                            openArea(onOpen)
+                                .accessibilityLabel(Text(verbatim: spokenWords))
+                        }
+                    }
+                if let pause {
+                    Button(action: pause.action) {
+                        Image(systemName: pause.paused ? "play.fill" : "pause.fill")
+                            .themeIcon(.medium)
+                            .foregroundStyle(Theme.accent)
+                            .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: spokenLine))
-                    // VoiceOver reads the line first, then its Pause and bar.
-                    .accessibilitySortPriority(1)
+                    .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
                 }
-                .accessibilityElement(children: .contain)
-        }
-        else {
-            line
+            }
+            .themeText(.body)
+            IosFollowingBar(source: bar, thickness: Self.thickness, name: label) { $0 }
+                .frame(height: Self.thickness)
+                .padding(.top, ThemeSpace.compact)
+                // The bar and the gap over it open the screen too. The words'
+                // button is the one VoiceOver reads.
+                .overlay {
+                    if let onOpen {
+                        openArea(onOpen)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
     }
 
-    /// What VoiceOver reads for the line as a button: the label, then the
+    /// The label, the count and the chevron, as tall as Pause beside them.
+    private var words: some View {
+        HStack(spacing: ThemeSpace.related) {
+            Text(verbatim: label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(onOpen != nil)
+            if case .counted(let count, _, _) = progress {
+                Text(verbatim: count)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(onOpen != nil)
+            }
+            if onOpen != nil {
+                IosChevron()
+            }
+        }
+        .frame(minHeight: pause == nil ? ThemeSize.lead : ThemeSize.hitTarget)
+    }
+
+    /// A clear button over the area it is given, which opens the screen.
+    private func openArea(_ onOpen: @escaping () -> Void) -> some View {
+        Button(action: onOpen) {
+            Color.clear.contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// What VoiceOver reads for the words as a button: the label, then the
     /// count of a counted transfer.
-    private var spokenLine: String {
+    private var spokenWords: String {
         guard case .counted(let count, _, _) = progress else { return label }
         return "\(label) \(count)"
     }
 
-    private var line: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.compact) {
-            HStack(spacing: ThemeSpace.related) {
-                Text(verbatim: label)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityHidden(onOpen != nil)
-                if case .counted(let count, _, let pause) = progress {
-                    Text(verbatim: count)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.textSecondary)
-                        .accessibilityHidden(onOpen != nil)
-                    if let pause {
-                        Button(action: pause.action) {
-                            Image(systemName: pause.paused ? "play.fill" : "pause.fill")
-                                .themeIcon(.medium)
-                                .foregroundStyle(Theme.accent)
-                                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.lead)
-                                .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(pause.paused ? Text("Resume") : Text("Pause"))
-                    }
-                }
-                if onOpen != nil {
-                    IosChevron()
-                }
-            }
-            .themeText(.body)
-            .frame(minHeight: ThemeSize.lead)
-            IosFollowingBar(source: bar, thickness: Self.thickness, name: label) { $0 }
-                .frame(height: Self.thickness)
+    /// The queue's Pause or Resume; nil for a transfer that cannot pause.
+    private var pause: IosTransferPause? {
+        switch progress {
+        case .indeterminate: nil
+        case .counted(_, _, let pause): pause
         }
     }
 
