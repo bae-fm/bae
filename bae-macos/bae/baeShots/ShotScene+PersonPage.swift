@@ -595,22 +595,24 @@ extension ShotScene {
             }
         }
 
-        /// Whether the modal is the window's system sheet, as the merge
-        /// boards draw it.
-        var isSheet: Bool {
+        /// `stage`, drawn once the sheet the modal shows hangs from its
+        /// window: the merge sheets from the main window, the Link sheet
+        /// from the editor's panel.
+        func awaited(_ stage: ShotStage) -> ShotStage {
             switch self {
-            case .merge, .mergeConfirm: true
-            case .editor, .link, .pictures: false
+            case .merge, .mergeConfirm: stage.awaitingSheet()
+            case .link: stage.awaitingModalSheet()
+            case .editor, .pictures: stage
             }
         }
 
-        /// The editor state the modal shows, when it is the editor.
+        /// The editor state the modal shows, when it shows the editor: the
+        /// Link sheet hangs from the editor at rest.
         var editorShot: EditorShot? {
-            if case .editor(let shot) = self {
-                shot
-            }
-            else {
-                nil
+            switch self {
+            case .editor(let shot): shot
+            case .link: .plain
+            case .merge, .mergeConfirm, .pictures: nil
             }
         }
     }
@@ -728,7 +730,7 @@ extension ShotScene {
             return (inPlace || artists > 0 || composers > 0) && asked.hasRows
                 && editorShown
         }
-        return modal?.isSheet == true ? stage.awaitingSheet() : stage
+        return modal?.awaited(stage) ?? stage
     }
 
     /// The composer `name` as the Composers list shows it.
@@ -835,13 +837,20 @@ extension ShotScene {
                 )
             }
         case .link:
+            // The editor's Link sheet, hung from the editor's panel as the
+            // editor hangs it.
             uiStore.presentModal {
-                MacLinkCatalogSheet(
-                    personId: name,
-                    personName: name,
-                    catalog: .musicBrainz,
-                    onClose: {}
-                )
+                MacPersonEditor(personId: name, onClose: {})
+                    .background(Theme.surfaceElevated)
+                    .sheet(isPresented: .constant(true)) {
+                        MacLinkCatalogSheet(
+                            personId: name,
+                            personName: name,
+                            catalog: .musicBrainz,
+                            onClose: {}
+                        )
+                        .background { DisableSheetAnimation() }
+                    }
             }
         case .pictures(let shot):
             presentPictures(shot, over: person, in: uiStore)

@@ -71,17 +71,21 @@ struct MacPersonEditor: View {
             .padding(ThemeSpace.section)
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        .overlay {
+        // A system sheet on the editor's own panel, which macOS dims behind
+        // it; the editor and what the person typed stay as they are.
+        .sheet(
+            isPresented: Binding(
+                get: { linking != nil && reader.head != nil },
+                set: { if !$0 { linking = nil } }
+            )
+        ) {
             if let catalog = linking, let name = reader.head?.name {
-                ZStack {
-                    MacScrim()
-                    MacLinkCatalogSheet(
-                        personId: personId,
-                        personName: name,
-                        catalog: catalog,
-                        onClose: { linking = nil }
-                    )
-                }
+                MacLinkCatalogSheet(
+                    personId: personId,
+                    personName: name,
+                    catalog: catalog,
+                    onClose: { linking = nil }
+                )
             }
         }
         .task(id: personId) {

@@ -1046,7 +1046,8 @@ to be fixed on Discogs or MusicBrainz. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
 yet (core says which, with the person's head); it searches that catalog for the person's name and lists each match with
 what the catalog says about it, and picking one links it and looks the person
-up (above, "A person's data"). While it searches,
+up (above, "A person's data"). On a Mac the Link sheet hangs from the editor,
+which stays open beneath it with what the person typed. While it searches,
 the list shows that it is loading; Discogs without a stored key shows that it
 needs the key, and a catalog bae can't reach shows that bae can't reach it,
 each in the list's place. Another person who already links that record merges with this one, because one
