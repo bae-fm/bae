@@ -87,7 +87,6 @@ struct IosTransferLine: View {
                 .accessibilityHidden(onOpen != nil)
             if case .counted(let count, _, _) = progress {
                 Text(verbatim: count)
-                    .monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(onOpen != nil)
             }
