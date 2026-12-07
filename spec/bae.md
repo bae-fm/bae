@@ -1034,7 +1034,8 @@ Editing an artist deleted or merged away meanwhile is refused, and so is an
 edit that renames or removes another name that is no longer there.
 **Merge…** opens a sheet on a Mac and on iOS and a screen on Android, whose
 field finds the other person among everyone bae knows, not only the artists on
-the list, but not the page's own person. Each found person shows the sections
+the list, but not the page's own person. On iOS the field has the focus as the sheet
+opens, and the sheet opens above the keyboard, as tall as what it shows. Each found person shows the sections
 their page has in place of a count. While the field finds anew, the screen
 keeps showing the people it found last until the new ones arrive. Picking one
 shows, before anything merges, both people, each with the sections their page
