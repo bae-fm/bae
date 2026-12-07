@@ -21,7 +21,6 @@ struct MacWorkPage: View {
                         uiStore.navigateToAlbum(albumId, releaseId: releaseId)
                     }
                 )
-                .frame(maxWidth: 900, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .collapsesLibraryHeading()
             }
