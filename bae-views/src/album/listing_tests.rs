@@ -15,9 +15,7 @@ use bae_records::test_fixtures::{
     credit, delete_release, test_records, PERSON_A, PERSON_B, PERSON_C,
 };
 use bae_records::DbPerson;
-use bae_store::test_fixtures::query_plan::{
-    sql_of, unbound_plan_steps, unbound_plan_steps_on, PlanOf,
-};
+use bae_store::test_fixtures::query_plan::{sql_of, unbound_plan_steps_on, PlanOf};
 use bae_store::test_fixtures::temp_db;
 use bae_store::{ListWindow, WindowRead};
 use bae_util::test_channels::HANG_GUARD;
