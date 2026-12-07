@@ -733,7 +733,7 @@ extension ShotScene {
     @MainActor
     private static func playingGlassWeather() -> PlaybackStore {
         boardPlayback(
-            held: 0.4,
+            held: [BridgeTrackSpan(start: 0, end: 0.4)],
             playing: BoardNowPlaying(
                 title: "Glass Weather",
                 artist: "Juno Vale",
