@@ -17,7 +17,10 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             let start = CastStart.drawn(connecting: kitchenOwnerDeciding)
-            return libraryWindowStage(castStore: receiversCastStore()) {
+            return libraryWindowStage(
+                castStore: receiversCastStore(),
+                held: []
+            ) {
                 window in
                 AnyView(
                     OverWindow.popover(
@@ -63,7 +66,8 @@ extension ShotScene {
                 ShotScenes.libraryWindow(
                     uiStore: uiStore,
                     backing: backing,
-                    playbackStore: boardPlayback(),
+                    // A receiver fetches the track itself, so this Mac holds none of it.
+                    playbackStore: boardPlayback(held: []),
                     castStore: castStore,
                     images: images,
                     size: CGSize(width: 1200, height: 760)
@@ -252,9 +256,12 @@ extension ShotScene {
     }
 
     /// The library window with "Low Tide Hours" playing, where `castStore`
-    /// says, `dressed` with what opens over it.
+    /// says, with the parts of it this Mac holds (`held`: none while a
+    /// receiver plays it, which fetches the track itself), `dressed` with
+    /// what opens over it.
     private static func libraryWindowStage(
         castStore: CastStore = CastStore(),
+        held: [BridgeTrackSpan] = [BridgeTrackSpan(start: 0, end: 0.6)],
         dressed: (AnyView) -> AnyView
     ) -> ShotStage {
         let uiStore = UiStore()
@@ -263,7 +270,7 @@ extension ShotScene {
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
             backing: backing,
-            playbackStore: boardPlayback(),
+            playbackStore: boardPlayback(held: held),
             castStore: castStore,
             images: images,
             size: CGSize(width: 1200, height: 760)

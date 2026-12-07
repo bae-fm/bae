@@ -154,7 +154,7 @@ extension ShotScene {
             uiStore: uiStore,
             backing: LibraryBacking(library: library, session: session),
             playbackStore: boardPlayback(
-                held: 0.4,
+                held: [BridgeTrackSpan(start: 0, end: 0.4)],
                 playing: BoardNowPlaying(
                     title: "Glass Weather",
                     artist: "Juno Vale",
@@ -618,7 +618,7 @@ extension ShotScene {
         removedFromLibrary: Bool = false,
         waitsOnStorage: Bool = false,
         hasCover: Bool = true,
-        held: Double = 0.6,
+        held: [BridgeTrackSpan] = [BridgeTrackSpan(start: 0, end: 0.6)],
         playing: BoardNowPlaying = BoardNowPlaying(
             title: "Low Tide Hours",
             artist: "Mara Quill",
@@ -630,7 +630,7 @@ extension ShotScene {
             trackBuffered: .trackBuffered(
                 holding: [
                     boardTrackId: BridgeTrackBuffered(
-                        ranges: [BridgeTrackSpan(start: 0, end: held)]
+                        ranges: held
                     )
                 ]
             )
