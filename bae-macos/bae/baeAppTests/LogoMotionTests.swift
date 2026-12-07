@@ -137,9 +137,11 @@ struct LogoMotionTests {
             .frame(width: size.width, height: size.height)
             .environment(\._accessibilityReduceMotion, reduceMotion)
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
-            _,
+            window,
             host in
             host.layoutSubtreeIfNeeded()
+            // AppKit joins the views' layers into one tree as it displays.
+            window.displayIfNeeded()
             try body(Self.pieces(in: host))
         }
     }
