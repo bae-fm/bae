@@ -170,7 +170,6 @@ enum BoardAlbum {
             storageActions: [],
             upload: nil,
             transitioning: false,
-            credits: [],
             sourceAudio: nil,
             otherFiles: [],
             hasOtherFiles: false,

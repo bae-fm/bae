@@ -1260,8 +1260,8 @@ the release that holds the track the page opened at, else the release the
 person chose, else the primary release, and the choices query reruns when the
 person picks another release. The shown release's own query, named by the
 same album, chosen release and opening track, returns the shown release's
-storage state and actions, playability, transfer lines, gallery, files, facts
-and credits, with none of its tracks. The track list returns the shown
+storage state and actions, playability, transfer lines, gallery, files and
+facts, with none of its tracks. The track list returns the shown
 release's tracks by side, in playing order, with the stars this person gave
 each track, and gives the place of the track the page opened at (its side and
 its place on the side) when the shown release holds it; the page opens at that

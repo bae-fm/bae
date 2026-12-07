@@ -44,7 +44,6 @@ import uniffi.bae_bridge.BridgeAlbumRating
 import uniffi.bae_bridge.BridgeAudioFormat
 import uniffi.bae_bridge.BridgeCatalog
 import uniffi.bae_bridge.BridgeCreditRole
-import uniffi.bae_bridge.BridgeCreditRow
 import uniffi.bae_bridge.BridgeDurationClock
 import uniffi.bae_bridge.BridgeFile
 import uniffi.bae_bridge.BridgeFileKind

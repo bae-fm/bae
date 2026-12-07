@@ -19,8 +19,6 @@ coven::fragment!(
     SELECT rel.id AS detail_release_id, rel.album_order, held.*,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
                AS total_duration,
-           @crate::records::credit_fragments::ReleaseCredits(
-               parent: rel, pages: (SELECT NULL, NULL, NULL WHERE 0)) AS credits,
            @crate::records::file_fragments::ReleaseFiles(
                parent: rel,
                files: (SELECT file.*
@@ -70,7 +68,6 @@ impl ReleaseDetail {
         Ok(DbReleaseDetail {
             total_duration_ms: u64::try_from(total)
                 .map_err(|_error| DbError::unreadable("a release's total length", total))?,
-            credits: super::release_credits::credit_rows_of_json(&self.credits.credit_rows)?,
             files: release_files_of_json(&self.file_lists.release_files)?,
             has_records: self.described.records_kind().is_some(),
             records: super::read::records_of_json(self.described.records_json())?,

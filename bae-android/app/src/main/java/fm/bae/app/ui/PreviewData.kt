@@ -168,7 +168,6 @@ object PreviewData {
             storageActions = emptyList(),
             upload = null,
             transitioning = false,
-            credits = emptyList(),
             sourceAudio = null,
             otherFiles = emptyList(),
             hasOtherFiles = false,

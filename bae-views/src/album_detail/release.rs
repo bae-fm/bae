@@ -131,9 +131,6 @@ pub struct ReleaseDetail {
     pub facts: bae_types::pressing::PressingFacts,
     /// Summed across all tracks, in milliseconds. The UI formats it.
     pub total_duration_ms: u64,
-    /// Who did what on the release and its tracks, every role: see
-    /// [`CreditRow`].
-    pub credits: Vec<CreditRow>,
     pub files: Vec<FileDetail>,
     /// The files no track plays from, in `files` order: the files the editor's
     /// Files section lists.
@@ -187,7 +184,6 @@ impl ReleaseDetail {
     ) -> ReleaseDetail {
         let release = raw.release;
 
-        let credits: Vec<CreditRow> = raw.credits.into_iter().map(CreditRow::from_raw).collect();
         let remote = raw.remote;
         let playability = ReleasePlayability::of(raw.elsewhere);
         let files: Vec<FileDetail> =
@@ -302,7 +298,6 @@ impl ReleaseDetail {
             labels: release.pressing.typed.labels,
             facts: release.pressing.facts,
             total_duration_ms,
-            credits,
             files,
             other_files,
             has_other_files,

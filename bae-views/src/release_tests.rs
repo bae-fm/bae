@@ -205,43 +205,68 @@ async fn a_release_lists_its_credits_by_role_and_artist_with_the_tracks_each_cov
         .write(&bae_records::test_fixtures::test_records(&db))
         .await;
 
-    let detail = crate::LibraryViews::new(db.clone())
-        .find_release_detail(CREDIT_RELEASE)
-        .await
-        .unwrap()
-        .unwrap();
-
-    let rows: Vec<(CreditedAs, Vec<&str>, Vec<String>)> = detail
-        .credits
-        .iter()
-        .map(|row| {
-            (
-                row.role.clone(),
-                row.artists.names().iter().map(|credited| credited.name.as_str()).collect(),
-                row.tracks.clone(),
-            )
-        })
-        .collect();
     assert_eq!(
-        rows,
+        credit_rows(&db, CREDIT_RELEASE).await,
         [
             (
                 CreditedAs::of(CreditRoleKind::Producer),
-                vec!["Producer Name One", "Producer Name Two"],
+                vec!["Producer Name One".to_string(), "Producer Name Two".to_string()],
                 vec![]
             ),
             (
                 CreditedAs::of(CreditRoleKind::Arranger),
-                vec!["Arranger Name One"],
-                vec!["2".to_string(), "5".to_string()]
+                vec!["Arranger Name One".to_string()],
+                vec![("2".to_string(), "2".to_string()), ("5".to_string(), "5".to_string())]
             ),
             (
                 CreditedAs::of(CreditRoleKind::Arranger),
-                vec!["Arranger Name Two"],
-                vec!["3".to_string()]
+                vec!["Arranger Name Two".to_string()],
+                vec![("3".to_string(), "3".to_string())]
             ),
         ]
     );
+}
+
+/// A credit row of Details: its role, its names and the first and last track
+/// of each run it covers.
+type CreditRowRead = (CreditedAs, Vec<String>, Vec<(String, String)>);
+
+/// The release's Details, as its read answers them.
+async fn details_of(db: &bae_store::Store, release: &str) -> crate::album_detail::ReleaseDetails {
+    crate::LibraryViews::new(db.clone())
+        .subscribe_release_details(Some(release.to_string()))
+        .next_inline()
+        .await
+        .expect("the query stays open")
+        .result
+        .unwrap()
+        .expect("the library holds the release")
+}
+
+/// The credit rows of the release's Details, section after section.
+async fn credit_rows(db: &bae_store::Store, release: &str) -> Vec<CreditRowRead> {
+    use crate::album_detail::{CoveredTracks, CreditsSection};
+    details_of(db, release)
+        .await
+        .credit_sections
+        .into_iter()
+        .flat_map(|section| match section {
+            CreditsSection::Musicians { credits }
+            | CreditsSection::Production { credits }
+            | CreditsSection::Other { credits } => credits,
+            CreditsSection::Works { .. } => Vec::new(),
+        })
+        .map(|credit| {
+            let runs = match credit.tracks {
+                None => Vec::new(),
+                Some(CoveredTracks::One(track)) => vec![(track.clone(), track)],
+                Some(CoveredTracks::Runs(runs)) => {
+                    runs.into_iter().map(|run| (run.first, run.last)).collect()
+                }
+            };
+            (credit.role, credit.people.into_iter().map(|person| person.name).collect(), runs)
+        })
+        .collect()
 }
 
 const SIDED_ALBUM: &str = "b8d2f6e3-4c50-4d79-8e1f-2a3b4c5d6e01";
@@ -352,8 +377,9 @@ async fn a_release_groups_its_tracks_by_side_across_its_mediums() {
         "a group of eight tracks or fewer is one column"
     );
     assert_eq!(detail.total_duration_ms, 1_500_000);
-    assert_eq!(detail.credits.len(), 1);
-    assert_eq!(detail.credits[0].tracks, ["A1", "B1"]);
+    let rows = credit_rows(&db, release).await;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].2, [("A1".to_string(), "B1".to_string())]);
 }
 
 const FILED_ALBUM: &str = "c9e3a7f4-5d61-4e8a-9f20-3b4c5d6e7f01";
@@ -474,7 +500,6 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
         .await;
 
     let views = crate::LibraryViews::new(db.clone());
-    let detail = views.find_release_detail(ONE_GROUP_RELEASE).await.unwrap().unwrap();
     let track_groups =
         views.find_release_track_list(ONE_GROUP_RELEASE).await.unwrap().unwrap().track_groups;
 
@@ -485,23 +510,13 @@ async fn a_release_of_one_group_shows_no_group_time_and_its_credits_by_qualifier
         "a one-disc release heads no disc"
     );
     assert!(!track_groups[0].shows_time);
-    let rows: Vec<(CreditedAs, Vec<&str>, Vec<String>)> = detail
-        .credits
-        .iter()
-        .map(|row| {
-            (
-                row.role.clone(),
-                row.artists.names().iter().map(|credited| credited.name.as_str()).collect(),
-                row.tracks.clone(),
-            )
-        })
-        .collect();
+    let rows = credit_rows(&db, ONE_GROUP_RELEASE).await;
     assert_eq!(
         rows,
         [
-            (CreditedAs::of(CreditRoleKind::Engineer), vec!["Engineer Name"], vec![]),
-            (assistant, vec!["Assistant Name"], vec![]),
-            (CreditedAs::of(CreditRoleKind::Mixer), vec!["Mixer Name"], vec![]),
+            (CreditedAs::of(CreditRoleKind::Engineer), vec!["Engineer Name".to_string()], vec![]),
+            (assistant, vec!["Assistant Name".to_string()], vec![]),
+            (CreditedAs::of(CreditRoleKind::Mixer), vec!["Mixer Name".to_string()], vec![]),
         ]
     );
 }

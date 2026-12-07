@@ -84,7 +84,6 @@ pub use release_edit_rows::{editor_release_on, release_to_edit_on, ReleaseToEdit
 pub mod details_rows;
 pub mod file_fragments;
 pub mod place_fragments;
-mod release_credits;
 mod release_deletion;
 pub mod release_detail;
 pub mod track_group_fragments;

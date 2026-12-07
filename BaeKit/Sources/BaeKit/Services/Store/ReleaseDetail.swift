@@ -22,9 +22,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// disagree on; nil when nothing read the files.
     public var sourceAudio: BridgeSourceAudioSummary?
     public var totalDuration: BridgeDurationUnits?
-    /// Who did what on the release and its tracks, by role and artist, as
-    /// core groups them.
-    public var credits: [BridgeCreditRow]
     public var imageFiles: [BridgeFile]
     public var galleryItems: [BridgeGalleryItem]
     /// Every catalog that describes this release, in the order core lists
@@ -68,7 +65,6 @@ public struct ReleaseDetail: Identifiable, Sendable {
         totalDuration = bridge.totalDuration
         downloadStatus = bridge.downloadStatus
         moveToThisDevice = bridge.moveToThisDevice
-        credits = bridge.credits
         imageFiles = bridge.imageFiles
         galleryItems = bridge.galleryItems
         records = bridge.records

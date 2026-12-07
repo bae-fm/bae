@@ -189,22 +189,6 @@ struct ReleaseDetailTests {
     }
 
     @MainActor
-    @Test("a detail carries who did what on the release")
-    func detailCarriesItsCredits() {
-        let row = BridgeCreditRow(
-            role: .word("Arranger"),
-            artists: .named("Artist Name"),
-            tracks: ["2", "5"]
-        )
-
-        let detail = ReleaseDetail(
-            bridge: makeBridgeRelease(credits: [row])
-        )
-
-        #expect(detail.credits == [row])
-    }
-
-    @MainActor
     @Test("an album detail carries who rated it")
     func albumDetailCarriesItsRating() {
         let rating = BridgeAlbumRating.stars(

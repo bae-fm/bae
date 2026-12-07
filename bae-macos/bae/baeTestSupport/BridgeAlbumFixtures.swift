@@ -38,8 +38,7 @@ func makeBridgeRelease(
     fileCount: Int64 = 0,
     totalSize: UInt64 = 0,
     cover: BridgeImageRef? = nil,
-    distinctYear: Int32? = nil,
-    credits: [BridgeCreditRow] = []
+    distinctYear: Int32? = nil
 ) -> BridgeRelease {
     let facts = PreviewData.pressingFacts(media: media)
     return BridgeRelease(
@@ -58,7 +57,6 @@ func makeBridgeRelease(
         storageActions: storageActions,
         upload: nil,
         transitioning: transitioning,
-        credits: credits,
         sourceAudio: nil,
         otherFiles: [],
         hasOtherFiles: false,

@@ -120,7 +120,6 @@ impl BridgeRelease {
             labels,
             facts,
             total_duration_ms,
-            credits,
             // The Storage sheet reads the files in the order it sorts by
             // (`subscribe_release_files`), not the detail's.
             files: _,
@@ -179,7 +178,6 @@ impl BridgeRelease {
             transitioning,
             total_duration: bae_util::duration::DurationUnits::from_millis(total_duration_ms)
                 .map(crate::types::BridgeDurationUnits::from_core),
-            credits: credits.into_iter().map(crate::types::BridgeCreditRow::from_core).collect(),
             has_other_files,
             other_files: other_files.into_iter().map(BridgeFile::from_core).collect(),
             image_files: image_files.into_iter().map(BridgeFile::from_core).collect(),

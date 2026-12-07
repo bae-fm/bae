@@ -25,7 +25,6 @@ fn detail_raw() -> bae_records::DbReleaseDetail {
     bae_records::DbReleaseDetail {
         release: bae_records::DbRelease::new_test("album-id", "release-id"),
         total_duration_ms: 0,
-        credits: Vec::new(),
         files: bae_records::DbReleaseFiles {
             files: Vec::new(),
             images: Vec::new(),

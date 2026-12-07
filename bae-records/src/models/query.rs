@@ -7,10 +7,6 @@ pub struct DbReleaseDetail {
     pub release: DbRelease,
     /// The release's tracks added up: how long they play.
     pub total_duration_ms: u64,
-    /// The release's credits in every role, in the order its detail lists
-    /// them: the release's own, then each track's in playing order, a
-    /// track's own before the non-writing credits of the works it performs.
-    pub credits: Vec<DbCreditRow>,
     pub files: DbReleaseFiles,
     /// Every catalog's description of this release, in the order surfaces list
     /// catalogs. Empty when no catalog describes it.
@@ -272,18 +268,6 @@ pub struct DbTrackPlace {
     pub carrier: Option<bae_types::pressing::Medium>,
     /// The side or disc the release shows the track on.
     pub on: bae_types::mediums::TrackSide,
-}
-
-/// One row of a release's credits: a role, the names of the artists who hold
-/// it over the same tracks, and those tracks.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DbCreditRow {
-    pub role: bae_types::credit_role::CreditedAs,
-    /// The names the artists print, in the order of their first credit.
-    pub artists: Vec<String>,
-    /// Where each track the row covers sits, in playing order; empty for a
-    /// row covering every track of the release.
-    pub tracks: Vec<bae_types::mediums::TrackPosition>,
 }
 
 /// A release's files as its screens list them: all of them, and the images,

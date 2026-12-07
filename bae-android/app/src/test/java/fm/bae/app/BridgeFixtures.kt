@@ -118,7 +118,6 @@ object BridgeFixtures {
             storageActions = emptyList(),
             upload = null,
             transitioning = false,
-            credits = emptyList(),
             sourceAudio = sourceAudio,
             otherFiles = emptyList(),
             hasOtherFiles = false,
