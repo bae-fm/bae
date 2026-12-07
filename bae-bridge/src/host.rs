@@ -689,7 +689,9 @@ impl BridgeHost {
 
 /// Keep SQLite's temporary tables in the app's cache folder, `directory`.
 /// The Android app calls it at launch, before the host opens any library.
-#[cfg(target_os = "android")]
+/// The phones' build on a desktop host (`bae_phone`), whose exports are the
+/// Android build's, has it too.
+#[cfg(any(target_os = "android", bae_phone))]
 #[uniffi::export]
 pub fn set_temporary_directory(directory: String) -> Result<(), BridgeError> {
     bae_library::set_temporary_directory(std::path::Path::new(&directory))

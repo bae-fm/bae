@@ -8,26 +8,40 @@
 //! a cloned build folder then resolves to the checkout it was cloned from). A
 //! manifest's `[target.'cfg(..)']` tables cannot read a cfg a build script sets,
 //! so the desktop-only dependencies spell it out:
-//! `cfg(not(any(target_os = "ios", target_os = "android")))`.
+//! `cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))`.
+//!
+//! `bae_phone` is the phones' build on a desktop host: the Android app's host
+//! tests load the bridge built so (bae-bridge/build-android-host.sh), whose
+//! exports are the Android build's. The build passes it in its rustflags
+//! (`--cfg bae_phone`), which both the manifests' `cfg(..)` tables and the
+//! build scripts (`CARGO_CFG_BAE_PHONE`) read.
 
 /// Prints the cargo directives of a build script that sets `desktop` on every
-/// target that is not iOS or Android. The only input is the target OS, so the
-/// script reruns only when that changes, never for an edit of the crate using
-/// it.
+/// desktop build ([`is_desktop`]). The only inputs are the target OS and
+/// `bae_phone`, so the script reruns only when one of them changes, never for
+/// an edit of the crate using it.
 pub fn emit() {
     println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
+    println!("cargo::rerun-if-env-changed=CARGO_CFG_BAE_PHONE");
     println!("cargo::rustc-check-cfg=cfg(desktop)");
-    let target_os = std::env::var("CARGO_CFG_TARGET_OS")
-        .expect("cargo sets CARGO_CFG_TARGET_OS for a build script");
-    if is_desktop(&target_os) {
+    if is_desktop_build() {
         println!("cargo::rustc-cfg=desktop");
     }
 }
 
+/// Whether the build a build script runs for is a desktop build, from the
+/// target OS and `bae_phone` that cargo hands the script ([`is_desktop`]).
+/// [`emit`] sets the `desktop` cfg by this test, and a build step that needs
+/// the same answer asks it here.
+pub fn is_desktop_build() -> bool {
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS")
+        .expect("cargo sets CARGO_CFG_TARGET_OS for a build script");
+    is_desktop(&target_os, std::env::var_os("CARGO_CFG_BAE_PHONE").is_some())
+}
+
 /// Whether a build for `target_os` (cargo's `CARGO_CFG_TARGET_OS`) is a
-/// desktop build: every target that is not iOS or Android. [`emit`] sets the
-/// `desktop` cfg by this test, and a build step that needs the same answer
-/// asks it here.
-pub fn is_desktop(target_os: &str) -> bool {
-    target_os != "ios" && target_os != "android"
+/// desktop build: every target that is not iOS or Android, unless the build
+/// is the phones' build on a desktop host (`phone`, the `bae_phone` cfg).
+pub fn is_desktop(target_os: &str, phone: bool) -> bool {
+    target_os != "ios" && target_os != "android" && !phone
 }

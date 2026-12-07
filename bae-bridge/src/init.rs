@@ -214,8 +214,10 @@ impl BridgeDatadogDiagnosticsConfig {
 /// to debug, when stdout is a terminal — a terminal run is someone watching
 /// everything, and `RUST_LOG` quiets it. Launched any other way (Finder, the
 /// Dock, a desktop launcher) stdout goes nowhere anyone reads, and there is
-/// no sink, so no line is formatted for it. Mobile has no terminal.
-#[cfg(desktop)]
+/// no sink, so no line is formatted for it. A phone has no terminal; the
+/// phones' build on a desktop OS (`bae_phone`) logs to that OS's sinks, this
+/// one among them.
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn terminal_log_sink() -> Option<LogSink> {
     use std::io::IsTerminal;
     std::io::stdout().is_terminal().then(|| {

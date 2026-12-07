@@ -79,11 +79,12 @@ struct Checked {
 /// Compile the crate `crate_name`, whose folder is `crate_dir` in the
 /// workspace `root`, against the library's schema for each kind of device the
 /// crate is built for, and refuse a call that reads another domain's table.
-/// The output is that of the device the build for `target_os` targets.
+/// The output is that of the device the build targets: a desktop's when
+/// `desktop_build`, else a phone's.
 /// `manifests` are the fragments of the crates it depends on.
 fn check_crate(
     crate_name: &str,
-    target_os: &str,
+    desktop_build: bool,
     crate_dir: &Path,
     root: &Path,
     manifests: &[String],
@@ -133,8 +134,7 @@ fn check_crate(
     if !failures.is_empty() {
         return Err(failures.join("\n"));
     }
-    let device =
-        shipped(crate_name, bae_desktop_cfg::is_desktop(target_os), desktop_output, phone_output)?;
+    let device = shipped(crate_name, desktop_build, desktop_output, phone_output)?;
     let fingerprints = fingerprints::files(crate_name, &device)?;
     let output = device.output;
     if !output.view_part.sql.is_empty() && !members.crates.iter().any(|name| name == crate_name) {
@@ -170,8 +170,7 @@ fn shipped<T>(
 
 fn run() -> Result<(), String> {
     println!("cargo::rerun-if-env-changed=CARGO_CFG_TARGET_OS");
-    let target_os = std::env::var("CARGO_CFG_TARGET_OS")
-        .map_err(|error| format!("cargo sets CARGO_CFG_TARGET_OS for a build script: {error}"))?;
+    println!("cargo::rerun-if-env-changed=CARGO_CFG_BAE_PHONE");
     let crate_name = std::env::var("CARGO_PKG_NAME").map_err(|error| error.to_string())?;
     let crate_dir = environment("CARGO_MANIFEST_DIR")?;
     let out_dir = environment("OUT_DIR")?;
@@ -182,8 +181,13 @@ fn run() -> Result<(), String> {
         println!("cargo::rerun-if-changed={path}");
         manifests.push(read_file(Path::new(&path)).map_err(|error| error.to_string())?);
     }
-    let Checked { output, fingerprints, schema_files } =
-        check_crate(&crate_name, &target_os, &crate_dir, &root, &manifests)?;
+    let Checked { output, fingerprints, schema_files } = check_crate(
+        &crate_name,
+        bae_desktop_cfg::is_desktop_build(),
+        &crate_dir,
+        &root,
+        &manifests,
+    )?;
 
     let generated = out_dir.join("sqlive_compose");
     make_folder(&generated)?;

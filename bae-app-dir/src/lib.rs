@@ -149,6 +149,7 @@ impl AppDir {
     /// process runs. coven reports its bugs in work nobody waits for to
     /// `bugs`, the app's crash reporter, and opens the person's files within
     /// `files`, the installation's budget of open files.
+    #[cfg(not(bae_phone))]
     #[expect(
         clippy::disallowed_methods,
         reason = "keychain: this is the one place bae builds an installation over the person's own keychain"
@@ -159,6 +160,19 @@ impl AppDir {
         files: coven::FileBudget,
     ) -> Result<coven::Coven, coven::KeyError> {
         coven::Coven::new(self.path.clone(), KEYRING_SERVICE, bugs, files)
+    }
+
+    /// This device's libraries as coven keeps them, in the phones' build on a
+    /// desktop host (`bae_phone`), which the Android app's host tests load:
+    /// that build has no phone's keychain, and the host's is the person's
+    /// own, so the keys and secrets stay in memory for the process.
+    #[cfg(bae_phone)]
+    pub fn coven(
+        &self,
+        bugs: coven::task::BugSinkRef,
+        files: coven::FileBudget,
+    ) -> Result<coven::Coven, coven::KeyError> {
+        Ok(coven::Coven::in_memory_sharing(self.path.clone(), bugs, files))
     }
 
     /// The app directory coven keeps this device's stores under, which a
@@ -450,7 +464,9 @@ pub fn usize_bound(n: NonZeroU32) -> NonZeroUsize {
 }
 
 /// bae's keyring namespace: the OS keychain service every library's keys and
-/// secrets are kept under.
+/// secrets are kept under. The phones' build on a desktop host keeps none
+/// there (`AppDir::coven`).
+#[cfg(not(bae_phone))]
 const KEYRING_SERVICE: &str = "bae";
 
 /// Why bae's directory, or what it holds, could not be read or written.

@@ -67,7 +67,7 @@ libsqlite3-sys = { workspace = true, features = ["session", "bundled"] }
 # What only the desktop apps use: the servers, the identify views and verdicts
 # the import screens mirror, and the import screens' candidates, drafts and
 # queue and the release-edit model the editors mirror.
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 bae-desktop = { workspace = true }
 # The Subsonic server's state the bridge mirrors.
 bae-subsonic = { workspace = true }

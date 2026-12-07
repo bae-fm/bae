@@ -28,6 +28,11 @@ tempfile = { workspace = true }
 # The removal lock's test hook tells a waiting test through a oneshot channel.
 tokio = { workspace = true, features = ["sync"], optional = true }
 
+# The phones' build on a desktop host (bae-desktop-cfg's `bae_phone`) keeps
+# its keys in an in-memory keychain (`AppDir::coven`).
+[target.'cfg(bae_phone)'.dependencies]
+coven = { workspace = true, features = ["in-memory-keychain"] }
+
 [dev-dependencies]
 bae-util = { workspace = true, features = ["test-utils"] }
 # The in-memory installation and the stores the discovery tests create.

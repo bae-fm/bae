@@ -102,7 +102,23 @@ fn a_read_that_spreads_another_domains_fragment_passes() {
 
 /// What a build for `target_os` ships, of a crate that both devices hold.
 fn shipped_to(target_os: &str) -> Result<&'static str, String> {
-    shipped("bae-music", bae_desktop_cfg::is_desktop(target_os), Some("desktop"), Some("phone"))
+    shipped_by(target_os, false)
+}
+
+/// What a build for `target_os` ships, of a crate that both devices hold,
+/// when `phone` says the build is the phones' build on that host.
+fn shipped_by(target_os: &str, phone: bool) -> Result<&'static str, String> {
+    shipped(
+        "bae-music",
+        bae_desktop_cfg::is_desktop(target_os, phone),
+        Some("desktop"),
+        Some("phone"),
+    )
+}
+
+#[test]
+fn a_phone_build_on_a_macos_host_ships_the_phone_compile() {
+    assert_eq!(shipped_by("macos", true), Ok("phone"));
 }
 
 #[test]

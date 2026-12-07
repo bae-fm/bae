@@ -72,7 +72,7 @@ libc = { workspace = true }
 # The import pipeline's dependencies. The predicate is the pipeline's own, the
 # `desktop` cfg's (bae-desktop-cfg): a mobile build compiles only import's
 # error, session and release-edit types, and none of this.
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 # The copies of a candidate's pictures, made at the sizes a screen asks for.
 bae-pictures = { workspace = true }
 # The preview the pane's rows are marked by, read from playback's row.
@@ -128,7 +128,7 @@ tokio = { workspace = true, features = ["test-util"] }
 image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 
 # Encodes the non-UTF-8 tags the tests read back.
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dev-dependencies]
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
 encoding_rs = { workspace = true }
 
 [features]

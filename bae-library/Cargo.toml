@@ -66,7 +66,7 @@ getrandom = { workspace = true, features = ["js"] }
 
 # Saving and exporting a release write its tags, and import and the release
 # editor are the desktop's: a phone browses, plays and casts.
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dependencies]
 # Import: watched folders, candidates, identification and the import that
 # writes a release into the store, and the release-edit model.
 bae-import = { workspace = true }
@@ -138,7 +138,7 @@ keyring-core = { workspace = true }
 image = { workspace = true, features = ["jpeg", "png", "gif", "webp"] }
 
 # An artist credit test compares names with their combining marks set aside.
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dev-dependencies]
+[target.'cfg(not(any(target_os = "ios", target_os = "android", bae_phone)))'.dev-dependencies]
 unicode-normalization = { workspace = true }
 
 # The scrub-point test reads a FLAC's frames straight off FFmpeg's demuxer.

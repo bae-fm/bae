@@ -82,12 +82,12 @@ pub(crate) struct SaveTrackPlan {
 }
 
 /// Why the folder for SQLite's temporary tables couldn't be named.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", bae_phone))]
 #[derive(Debug, thiserror::Error)]
 #[error(transparent)]
 pub struct TemporaryDirectoryError(#[from] coven::TemporaryDirectoryError);
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", bae_phone))]
 impl TemporaryDirectoryError {
     pub fn category(&self) -> bae_diagnostics::UiErrorCategory {
         bae_diagnostics::UiErrorCategory::Config
@@ -98,8 +98,9 @@ impl TemporaryDirectoryError {
 /// every library this process opens. SQLite finds no such folder on Android
 /// by itself, and a temporary table that outgrows its connection's cache, as
 /// a staged snapshot does, fails without one. Called at launch, before the
-/// first library opens.
-#[cfg(target_os = "android")]
+/// first library opens. The phones' build on a desktop host (`bae_phone`)
+/// has it too, as the Android build's exports do.
+#[cfg(any(target_os = "android", bae_phone))]
 pub fn set_temporary_directory(directory: &std::path::Path) -> Result<(), TemporaryDirectoryError> {
     Ok(coven::Coven::set_temporary_directory(directory)?)
 }
