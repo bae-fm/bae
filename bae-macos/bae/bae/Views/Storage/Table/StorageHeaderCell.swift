@@ -7,11 +7,11 @@ import SwiftUI
 /// hairline between columns, and no fill of AppKit's own. A column at the
 /// right packs the title and the chevron against its right edge.
 final class StorageHeaderCell: NSTableHeaderCell {
-    /// The header's text is this far in from its column's edge.
+    /// The header's text is this far in from its column's edge, or from the
+    /// hairline at that edge.
     private static let padding = ThemeSpace.compact
     /// The chevron is this far after the title.
     private static let chevronGap = ThemeSpace.inline
-    private static let chevronSize = NSSize(width: 9, height: 9)
 
     /// The sort descriptor key of this header's column, which the table's
     /// sort names when it sorts by the column.
@@ -45,16 +45,15 @@ final class StorageHeaderCell: NSTableHeaderCell {
 
     override func draw(withFrame cellFrame: NSRect, in controlView: NSView) {
         // The first column has no column before it to be separated from.
-        if cellFrame.minX > 1 {
-            NSColor(Theme.hairline).setFill()
-            NSRect(
-                x: cellFrame.minX,
-                y: cellFrame.minY,
-                width: ThemeSpace.hairline,
-                height: cellFrame.height
-            )
-            .fill()
-        }
+        let divider = cellFrame.minX > 1 ? ThemeSpace.hairline : 0
+        NSColor(Theme.hairline).setFill()
+        NSRect(
+            x: cellFrame.minX,
+            y: cellFrame.minY,
+            width: divider,
+            height: cellFrame.height
+        )
+        .fill()
         let title = NSAttributedString(
             string: stringValue,
             attributes: [
@@ -63,41 +62,41 @@ final class StorageHeaderCell: NSTableHeaderCell {
             ]
         )
         let size = title.size()
-        let ascending = sortedAscending(in: controlView)
+        let chevron = sortedAscending(in: controlView)
+            .map(Self.chevron(ascending:))
         let chevronRoom =
-            ascending == nil
-            ? 0 : Self.chevronGap + Self.chevronSize.width
+            chevron.map { Self.chevronGap + $0.size.width } ?? 0
         let content = size.width + chevronRoom
         let start =
             alignment == .right
             ? cellFrame.maxX - Self.padding - content
-            : cellFrame.minX + Self.padding
+            : cellFrame.minX + divider + Self.padding
         title.draw(
             in: NSRect(
                 x: start,
                 y: cellFrame.midY - size.height / 2,
                 width: min(
                     size.width,
-                    cellFrame.width - 2 * Self.padding - chevronRoom
+                    cellFrame.width - divider - 2 * Self.padding - chevronRoom
                 ),
                 height: size.height
             )
         )
-        if let ascending {
-            drawChevron(
-                ascending: ascending,
+        if let chevron {
+            chevron.draw(
                 in: NSRect(
                     x: start + size.width + Self.chevronGap,
-                    y: cellFrame.midY - Self.chevronSize.height / 2,
-                    width: Self.chevronSize.width,
-                    height: Self.chevronSize.height
+                    y: cellFrame.midY - chevron.size.height / 2,
+                    width: chevron.size.width,
+                    height: chevron.size.height
                 )
             )
         }
     }
 
-    /// The board draws the chevron down for an ascending sort.
-    private func drawChevron(ascending: Bool, in rect: NSRect) {
+    /// The sort's chevron at its own size. The board draws the chevron down
+    /// for an ascending sort.
+    private static func chevron(ascending: Bool) -> NSImage {
         let name = ascending ? "chevron.down" : "chevron.up"
         guard
             let symbol = NSImage(
@@ -105,12 +104,15 @@ final class StorageHeaderCell: NSTableHeaderCell {
                 accessibilityDescription: nil
             )?
             .withSymbolConfiguration(
-                NSImage.SymbolConfiguration(pointSize: 8, weight: .semibold)
+                NSImage.SymbolConfiguration(
+                    pointSize: ThemeIcon.badge.size,
+                    weight: .bold
+                )
             )
         else {
             preconditionFailure("the system has the \(name) symbol")
         }
-        symbol.tinted(NSColor(Theme.textSecondary)).draw(in: rect)
+        return symbol.tinted(NSColor(Theme.textSecondary))
     }
 }
 
