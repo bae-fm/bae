@@ -48,34 +48,32 @@ struct YourNameSheet: View {
                 Text("Save"),
                 off: saving != nil || enteredNameIsBlank(text: draft),
                 run: save
-            )
+            ),
+            height: .ofContent(aboveKeyboard: true)
         ) {
-            ScrollView {
-                IosSection(note: Text("Everyone in the library sees this name.")) {
-                    IosList {
-                        IosTextField(
-                            text: $draft,
-                            placeholder: Text(verbatim: ""),
-                            title: Text("Name")
-                        )
-                        .focused($isFocused)
-                    }
-                }
-                if let failure {
-                    IosNotice(
-                        Text("Could not save the name."),
-                        tone: .danger,
-                        look: .quiet,
-                        secondary: IosNoticeButton(label: Text("Details")) {
-                            details = failure
-                        }
+            IosSection(note: Text("Everyone in the library sees this name.")) {
+                IosList {
+                    IosTextField(
+                        text: $draft,
+                        placeholder: Text(verbatim: ""),
+                        title: Text("Name")
                     )
-                    .padding(.horizontal, ThemeSpace.edge)
-                    .padding(.top, ThemeSpace.section)
+                    .focused($isFocused)
                 }
             }
+            if let failure {
+                IosNotice(
+                    Text("Could not save the name."),
+                    tone: .danger,
+                    look: .quiet,
+                    secondary: IosNoticeButton(label: Text("Details")) {
+                        details = failure
+                    }
+                )
+                .padding(.horizontal, ThemeSpace.edge)
+                .padding(.top, ThemeSpace.section)
+            }
         }
-        .presentationDetents([.medium, .large])
         .failureAlert($details)
         .onAppear { isFocused = true }
         .onDisappear { saving?.cancel() }

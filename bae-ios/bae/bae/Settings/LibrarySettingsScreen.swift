@@ -238,27 +238,25 @@ private struct RenameLibrarySheet: View {
                 Text("Rename"),
                 off: renaming != nil || enteredNameIsBlank(text: draft),
                 run: rename
-            )
+            ),
+            height: .ofContent(aboveKeyboard: true)
         ) {
-            ScrollView {
-                IosSection(note: Text("Everyone in the library sees this name.")) {
-                    IosList {
-                        IosTextField(text: $draft, placeholder: Text("New name"))
-                            .focused($isFocused)
-                    }
-                }
-                if let failure {
-                    IosNotice(
-                        Text(verbatim: failure.line),
-                        subtitle: failure.detail.map { Text(verbatim: $0) },
-                        tone: .danger,
-                        look: .quiet
-                    )
-                    .padding(.horizontal, ThemeSpace.edge)
+            IosSection(note: Text("Everyone in the library sees this name.")) {
+                IosList {
+                    IosTextField(text: $draft, placeholder: Text("New name"))
+                        .focused($isFocused)
                 }
             }
+            if let failure {
+                IosNotice(
+                    Text(verbatim: failure.line),
+                    subtitle: failure.detail.map { Text(verbatim: $0) },
+                    tone: .danger,
+                    look: .quiet
+                )
+                .padding(.horizontal, ThemeSpace.edge)
+            }
         }
-        .presentationDetents([.medium, .large])
         .onAppear { isFocused = true }
         .onDisappear { renaming?.cancel() }
     }

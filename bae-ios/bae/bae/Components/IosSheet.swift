@@ -20,14 +20,37 @@ enum IosSheetEnd {
     case cancel
 }
 
-/// The height an `IosSheet`'s board draws it at, `points`; with `orLarge` the
-/// person can also drag the sheet up to the large detent. `aboveKeyboard` is
-/// for a sheet that opens with the keyboard up, whose board draws it above
+/// The height of an `IosSheet` that its board draws partway up the screen:
+/// the points the board gives it, or as tall as what it shows. With `orLarge`
+/// the person can also drag the sheet up to the large detent. `aboveKeyboard`
+/// is for a sheet that opens with the keyboard up, whose board draws it above
 /// the keyboard: it takes no large detent, which the keyboard would pick.
 struct IosSheetHeight {
-    let points: CGFloat
+    enum Size {
+        case drawn(CGFloat)
+        /// The grabber, the bar and the content, whose height changes with
+        /// what the content shows. The sheet scrolls the content itself.
+        case ofContent
+    }
+
+    let size: Size
     var orLarge = false
     var aboveKeyboard = false
+
+    init(points: CGFloat, orLarge: Bool = false, aboveKeyboard: Bool = false) {
+        self.size = .drawn(points)
+        self.orLarge = orLarge
+        self.aboveKeyboard = aboveKeyboard
+    }
+
+    private init(size: Size, aboveKeyboard: Bool) {
+        self.size = size
+        self.aboveKeyboard = aboveKeyboard
+    }
+
+    static func ofContent(aboveKeyboard: Bool = false) -> IosSheetHeight {
+        IosSheetHeight(size: .ofContent, aboveKeyboard: aboveKeyboard)
+    }
 }
 
 /// The content of a sheet up from the foot of the screen, which the system's
@@ -56,6 +79,13 @@ struct IosSheet<Content: View>: View {
     @State
     private var bottomInset: CGFloat = 0
 
+    /// The heights of the grabber and bar, and of the content of a sheet as
+    /// tall as its content, once laid out.
+    @State
+    private var headHeight: CGFloat?
+    @State
+    private var contentHeight: CGFloat?
+
     /// The grabber's size, as UIKit's sheet draws it.
     private static var grabberWidth: CGFloat { 36 }
     private static var grabberHeight: CGFloat { 5 }
@@ -76,13 +106,20 @@ struct IosSheet<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Capsule()
-                .fill(Theme.hairlineStrong)
-                .frame(width: Self.grabberWidth, height: Self.grabberHeight)
-                .padding(.top, ThemeSpace.compact)
-                .accessibilityHidden(true)
-            bar
-            content
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(Theme.hairlineStrong)
+                    .frame(width: Self.grabberWidth, height: Self.grabberHeight)
+                    .padding(.top, ThemeSpace.compact)
+                    .accessibilityHidden(true)
+                bar
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { measured in
+                headHeight = measured
+            }
+            shown
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .foregroundStyle(Theme.textPrimary)
@@ -100,7 +137,36 @@ struct IosSheet<Content: View>: View {
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
-        .modifier(IosSheetDrawnDetents(height: height))
+        .modifier(IosSheetDrawnDetents(height: height, measured: measured))
+    }
+
+    /// The content, in the sheet's own scroll view when the sheet is as tall
+    /// as it.
+    @ViewBuilder
+    private var shown: some View {
+        if case .ofContent = height?.size {
+            ScrollView {
+                VStack {
+                    content
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { measured in
+                    contentHeight = measured
+                }
+            }
+        }
+        else {
+            content
+        }
+    }
+
+    /// The height of everything a sheet as tall as its content shows.
+    private var measured: CGFloat? {
+        guard let headHeight, let contentHeight else {
+            return nil
+        }
+        return headHeight + contentHeight
     }
 
     /// The home indicator's area under the content of a sheet at a drawn
@@ -195,15 +261,16 @@ private struct IosSheetWindow {
     }
 }
 
-/// The detents of a sheet with a drawn `height`, and none of its own for a
-/// sheet without one. The system makes a partial-height sheet taller than its
+/// The detents of a sheet with a `height`, and none of its own for a sheet
+/// without one. The system makes a partial-height sheet taller than its
 /// detent, by the home indicator's area or, above a keyboard, by a little
 /// less, and from iOS 26 draws it in from each side, scaled down to the width
-/// left. The detent asks for what makes the sheet drawn as tall as its board.
-/// It is the same from the moment the sheet appears: a detent that changed
-/// under a keyboard would leave the sheet behind it.
+/// left. The detent asks for what makes the sheet drawn as tall as its board,
+/// or as its content as `measured`. A drawn height is the same from the
+/// moment the sheet appears.
 private struct IosSheetDrawnDetents: ViewModifier {
     let height: IosSheetHeight?
+    let measured: CGFloat?
 
     /// How far in from each side the system draws a partial-height sheet,
     /// and how much taller than its detent it makes one above a keyboard:
@@ -230,12 +297,23 @@ private struct IosSheetDrawnDetents: ViewModifier {
     }
 
     private func detent(_ height: IosSheetHeight) -> PresentationDetent {
+        let points: CGFloat
+        switch height.size {
+        case .drawn(let drawn):
+            points = drawn
+        case .ofContent:
+            // Nothing is laid out yet to be as tall as.
+            guard let measured else {
+                return .medium
+            }
+            points = measured
+        }
         guard let window = IosSheetWindow.key else {
-            return .height(height.points)
+            return .height(points)
         }
         let scale = (window.width - 2 * Self.system.sideInset) / window.width
         let added = height.aboveKeyboard ? Self.system.aboveKeyboard : window.indicator
-        return .height(height.points / scale - added)
+        return .height(points / scale - added)
     }
 }
 

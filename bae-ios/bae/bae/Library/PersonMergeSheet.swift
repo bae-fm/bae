@@ -61,26 +61,25 @@ private struct PersonMergeFinder: View {
     }
 
     var body: some View {
-        IosSheet(Text("Merge \(name) with"), end: .cancel) {
-            ScrollView {
-                IosSection {
-                    IosList {
-                        IosTextField(
-                            text: $text,
-                            placeholder: Text(verbatim: ""),
-                            title: Text("Name")
-                        )
-                        .focused($isFieldFocused)
-                    }
-                }
-                PaginatedListContainer(key: text) {
-                    PaginatedList(
-                        queries: reads.mergeFinder(personId, text),
-                        onError: { [messages] in messages.show($0) }
+        IosSheet(Text("Merge \(name) with"), end: .cancel, height: .ofContent(aboveKeyboard: true))
+        {
+            IosSection {
+                IosList {
+                    IosTextField(
+                        text: $text,
+                        placeholder: Text(verbatim: ""),
+                        title: Text("Name")
                     )
-                } content: { list in
-                    MergeCandidateRows(list: list, onPick: onPick)
+                    .focused($isFieldFocused)
                 }
+            }
+            PaginatedListContainer(key: text) {
+                PaginatedList(
+                    queries: reads.mergeFinder(personId, text),
+                    onError: { [messages] in messages.show($0) }
+                )
+            } content: { list in
+                MergeCandidateRows(list: list, onPick: onPick)
             }
         }
         .onAppear { isFieldFocused = true }
@@ -183,9 +182,10 @@ private struct PersonMergeConfirmation: View {
         IosSheet(
             Text("Merge"),
             end: .action(Text("Merge"), off: preview == nil) { merge() },
-            onCancel: back
+            onCancel: back,
+            height: .ofContent()
         ) {
-            ScrollView { content() }
+            content()
         }
     }
 

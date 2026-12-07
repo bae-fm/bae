@@ -38,19 +38,21 @@ struct PersonLinkSheet: View {
     }
 
     var body: some View {
-        IosSheet(Text("Link \(bridgeLookupCatalogName(catalog: catalog))"), end: .cancel) {
-            ScrollView {
-                IosSection {
-                    IosList {
-                        IosTextField(
-                            text: $name,
-                            placeholder: Text(verbatim: ""),
-                            title: Text("Name")
-                        )
-                    }
+        IosSheet(
+            Text("Link \(bridgeLookupCatalogName(catalog: catalog))"),
+            end: .cancel,
+            height: .ofContent()
+        ) {
+            IosSection {
+                IosList {
+                    IosTextField(
+                        text: $name,
+                        placeholder: Text(verbatim: ""),
+                        title: Text("Name")
+                    )
                 }
-                results
             }
+            results
         }
         .task(id: name) { await startSearch() }
         .onDisappear { search.close() }
