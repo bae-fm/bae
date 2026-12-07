@@ -15,7 +15,11 @@ keychain and the home, `coven::Coven::new` and `dirs::home_dir`
   or a `test-*` feature (`test-utils`, `test-keyring`); and every module file
   such code declares, as `rust_modules` reaches them from Cargo's targets.
 - Swift: the sources of each XcodeGen project's test bundles.
-- Kotlin: Gradle's test source sets (`src/test*`, `src/androidTest*`).
+- Kotlin: Gradle's instrumented test source sets (`src/androidTest*`), which
+  run on a phone. The unit tests (`src/test*`) run on the build host's JVM and
+  load only the bridge built for it as the phones' build
+  (bae-bridge/build-android-host.sh), whose `BridgeHost::new` keeps the keys
+  in an in-memory keychain (bae-app-dir's `AppDir::coven`).
 - C#: the projects that reference `Microsoft.NET.Test.Sdk`.
 
 The apps call `BridgeHost::new` through their generated bindings as the
@@ -46,7 +50,7 @@ RUST_NAMES = {("BridgeHost", "new")}
 # What a fake host is made from in each app's bindings: no keychain behind it.
 SWIFT_HANDLE_LABELS = {"unsafeFromHandle", "noHandle"}
 KOTLIN_HANDLE_ARGUMENTS = {"NoHandle"}
-KOTLIN_TEST_SOURCE_SETS = ("test", "androidTest")
+KOTLIN_TEST_SOURCE_SETS = ("androidTest",)
 XCODEGEN_TEST_TYPES = {"bundle.unit-test", "bundle.ui-testing"}
 
 
