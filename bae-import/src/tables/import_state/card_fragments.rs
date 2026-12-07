@@ -186,6 +186,22 @@ coven::fragment!(
             owner: (SELECT * FROM owner)) AS of_verdict
         JOIN import_candidate_match AS found ON found.verdict_id = of_verdict.verdict_id
             AND found.listing = 'offered'
+    ),
+    -- The failures no cell of their verdict's ledger shows.
+    unshown AS (
+        SELECT failure.verdict_id, failure.position, failure.lookup, failure.catalog,
+               failure.failure, failure.failure_status
+        FROM @crate::tables::import_state::card_fragments::OwnerVerdict(
+            owner: (SELECT * FROM owner)) AS of_verdict
+        JOIN import_candidate_verdict_failure AS failure
+            ON failure.verdict_id = of_verdict.verdict_id
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM import_candidate_lookup AS cell
+            WHERE cell.verdict_id = failure.verdict_id AND cell.step = failure.lookup
+                AND cell.catalog IS failure.catalog AND cell.answer = 'failed'
+                AND cell.failure = failure.failure
+                AND cell.failure_status IS failure.failure_status)
     )
     SELECT of_verdict.owner_row AS facts_row, verdict.kind = 'found' AS decision_present,
         CASE WHEN verdict.kind = 'found' THEN verdict.unattended_pick END
@@ -195,43 +211,22 @@ coven::fragment!(
             AS decision_medium_conflict,
         CASE WHEN EXISTS (
     SELECT 1
-    FROM import_candidate_verdict_failure AS failure
-        WHERE failure.verdict_id = verdict.verdict_id AND NOT EXISTS (
-        SELECT 1
-        FROM import_candidate_lookup AS cell
-        WHERE cell.verdict_id = failure.verdict_id AND cell.step = failure.lookup
-            AND cell.catalog IS failure.catalog AND cell.answer = 'failed' AND
-            cell.failure = failure.failure AND cell.failure_status IS
-            failure.failure_status
-    )
+    FROM unshown AS failure
+        WHERE failure.verdict_id = verdict.verdict_id
     ) THEN json_object('all', json((
     SELECT json_group_array(json_object('lookup', failure.lookup, 'catalog',
         failure.catalog, 'failure', failure.failure, 'status',
         failure.failure_status) ORDER BY failure.position)
-    FROM import_candidate_verdict_failure AS failure
-        WHERE failure.verdict_id = verdict.verdict_id AND (NOT EXISTS (
-        SELECT 1
-        FROM import_candidate_lookup AS cell
-        WHERE cell.verdict_id = failure.verdict_id AND cell.step = failure.lookup
-            AND cell.catalog IS failure.catalog AND cell.answer = 'failed' AND
-            cell.failure = failure.failure AND cell.failure_status IS
-            failure.failure_status
-    ))
+    FROM unshown AS failure
+        WHERE failure.verdict_id = verdict.verdict_id
     )), 'catalogs', json((
     SELECT json_group_array(json_object('catalog', line.catalog, 'failure',
         line.failure, 'status', line.status) ORDER BY line.first)
         FROM (
         SELECT COALESCE(failure.catalog, 'musicbrainz') AS catalog, failure.failure,
             failure.failure_status AS status, MIN(failure.position) AS first
-        FROM import_candidate_verdict_failure AS failure
-            WHERE failure.verdict_id = verdict.verdict_id AND NOT EXISTS (
-            SELECT 1
-            FROM import_candidate_lookup AS cell
-            WHERE cell.verdict_id = failure.verdict_id AND cell.step =
-                failure.lookup AND cell.catalog IS failure.catalog AND cell.answer =
-                'failed' AND cell.failure = failure.failure AND cell.failure_status
-                IS failure.failure_status
-        )
+        FROM unshown AS failure
+            WHERE failure.verdict_id = verdict.verdict_id
         GROUP BY COALESCE(failure.catalog, 'musicbrainz'), failure.failure
     ) AS line
     )), 'pick_catalogs', json(NULLIF((
@@ -240,15 +235,8 @@ coven::fragment!(
         FROM (
         SELECT COALESCE(failure.catalog, 'musicbrainz') AS catalog, failure.failure,
             failure.failure_status AS status, MIN(failure.position) AS first
-        FROM import_candidate_verdict_failure AS failure
-            WHERE failure.verdict_id = verdict.verdict_id AND NOT EXISTS (
-            SELECT 1
-            FROM import_candidate_lookup AS cell
-            WHERE cell.verdict_id = failure.verdict_id AND cell.step =
-                failure.lookup AND cell.catalog IS failure.catalog AND cell.answer =
-                'failed' AND cell.failure = failure.failure AND cell.failure_status
-                IS failure.failure_status
-        ) AND failure.lookup = 'cover'
+        FROM unshown AS failure
+            WHERE failure.verdict_id = verdict.verdict_id AND failure.lookup = 'cover'
         GROUP BY COALESCE(failure.catalog, 'musicbrainz'), failure.failure
     ) AS line
     ), '[]')), 'missing_searches', json((
@@ -257,15 +245,8 @@ coven::fragment!(
         FROM (
         SELECT failure.lookup, COALESCE(failure.catalog, 'musicbrainz') AS catalog,
             MIN(failure.position) AS first
-        FROM import_candidate_verdict_failure AS failure
-            WHERE failure.verdict_id = verdict.verdict_id AND NOT EXISTS (
-            SELECT 1
-            FROM import_candidate_lookup AS cell
-            WHERE cell.verdict_id = failure.verdict_id AND cell.step =
-                failure.lookup AND cell.catalog IS failure.catalog AND cell.answer =
-                'failed' AND cell.failure = failure.failure AND cell.failure_status
-                IS failure.failure_status
-        ) AND failure.lookup <> 'cover'
+        FROM unshown AS failure
+            WHERE failure.verdict_id = verdict.verdict_id AND failure.lookup <> 'cover'
         GROUP BY failure.lookup, COALESCE(failure.catalog, 'musicbrainz')
     ) AS missing
     ))) END AS failure_lines, (
