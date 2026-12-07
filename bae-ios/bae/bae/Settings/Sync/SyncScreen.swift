@@ -90,7 +90,7 @@ struct SyncScreen: View {
             )
         ) {
             S3KeyReplacementSheet(replacement: keyReplacement, typed: typed)
-                .iosSheetDetents(drawn: S3KeyReplacementSheet.height)
+                .presentationDetents([.height(S3KeyReplacementSheet.height)])
         }
     }
 

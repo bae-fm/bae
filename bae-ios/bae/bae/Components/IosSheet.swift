@@ -142,6 +142,9 @@ struct IosSheet<Content: View>: View {
 extension View {
     /// Presents a sheet at the height its board draws it, `height` points,
     /// and, with `orLarge`, at the large detent when the person drags it up.
+    /// Only for a sheet with no text field: the detent changes once the
+    /// sheet has a size, and a change under a keyboard leaves the sheet
+    /// behind it.
     func iosSheetDetents(drawn height: CGFloat, orLarge: Bool = false) -> some View {
         modifier(IosSheetDrawnDetents(height: height, orLarge: orLarge))
     }
@@ -179,15 +182,10 @@ private struct IosSheetDrawnDetents: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background {
-                // The keyboard is no part of the home indicator's area.
-                Color.clear
-                    .ignoresSafeArea(.keyboard)
-                    .onGeometryChange(for: Room.self) { proxy in
-                        Room(width: proxy.size.width, below: proxy.safeAreaInsets.bottom)
-                    } action: { measured in
-                        room = measured
-                    }
+            .onGeometryChange(for: Room.self) { proxy in
+                Room(width: proxy.size.width, below: proxy.safeAreaInsets.bottom)
+            } action: { measured in
+                room = measured
             }
             .presentationDetents(orLarge ? [detent, .large] : [detent])
     }
