@@ -485,10 +485,10 @@ impl AppServices {
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, dropbox_shared_folders => dropbox_shared_folders() -> Vec<coven::StorageFolder>);
     delegate_lib!(#[cfg(feature = "oauth-providers")] store, create_dropbox_shared_folder => create_dropbox_shared_folder(name: &str) -> coven::StorageFolder);
     delegate_async!(manager, get_album_id_for_release => get_album_id_for_release(release_id: &str) -> Result<String, bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, open_release_edit => open_release_edit(release_id: &str) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, apply_release_edit_catalog => apply_release_edit_catalog(form: bae_import::ReleaseEditForm, link: &bae_identify::PressingLink, steps: &bae_import::CatalogApplySteps) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, clear_release_edit => clear_release_edit(form: bae_import::ReleaseEditForm) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, save_release_edit => save_release_edit(form: bae_import::ReleaseEditForm, gone: bae_library::GonePick, lost: bae_library::LostTrackData) -> Result<bae_import::ReleaseEditForm, bae_library::LibraryError>);
+    delegate_async!(#[cfg(desktop)] release_editor, open_release_edit => open_release_edit(release_id: &str) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
+    delegate_async!(#[cfg(desktop)] release_editor, apply_release_edit_catalog => apply_release_edit_catalog(form: bae_import::ReleaseEditForm, link: &bae_identify::PressingLink, steps: &bae_import::CatalogApplySteps) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
+    delegate_async!(#[cfg(desktop)] release_editor, clear_release_edit => clear_release_edit(form: bae_import::ReleaseEditForm) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
+    delegate_async!(#[cfg(desktop)] release_editor, save_release_edit => save_release_edit(form: bae_import::ReleaseEditForm, gone: bae_import::GonePick, lost: bae_import::LostTrackData) -> Result<bae_import::ReleaseEditForm, bae_import::ReleaseEditError>);
 
     /// `form` with what the release's audio files and CUE sheets on this
     /// device say about it in place of its values, read as the import reads
@@ -507,8 +507,8 @@ impl AppServices {
     delegate_async!(#[cfg(desktop)] manager, enqueue_release_save => enqueue_release_save(release_id: &str, target_dir: std::path::PathBuf, preset_id: &str) -> Result<(), bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, save_track => save_track(track_id: &str, output_path: &std::path::Path, preset_id: &str) -> Result<(), bae_library::LibraryError>);
     delegate_async!(#[cfg(desktop)] manager, save_track_suggested_name => save_track_suggested_name(track_id: &str) -> Result<String, bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, apply_release_metadata_user_edit => apply_release_metadata_user_edit(release_id: &str, edit: &bae_import::ReleaseMetadataEdit) -> Result<(), bae_library::LibraryError>);
-    delegate_async!(#[cfg(desktop)] manager, change_release_pressing_fact => change_release_pressing_fact(release_id: &str, edit: bae_import::PressingFactEdit) -> Result<(), bae_library::LibraryError>);
+    delegate_async!(#[cfg(desktop)] release_editor, apply_release_metadata_user_edit => apply_release_metadata_user_edit(release_id: &str, edit: &bae_import::ReleaseMetadataEdit) -> Result<(), bae_import::ReleaseEditError>);
+    delegate_async!(#[cfg(desktop)] release_editor, change_release_pressing_fact => change_release_pressing_fact(release_id: &str, edit: bae_import::PressingFactEdit) -> Result<(), bae_import::ReleaseEditError>);
     delegate_view!(find_release_track => find_release_track(release_id: &str, track_id: &str) -> Option<bae_views::album_detail::ListedTrack>);
     delegate_view!(search_library => search_library(query: &bae_views::LibrarySearchQuery) -> bae_views::album_detail::SearchResults);
     delegate_view!(search_top_playable => search_top_playable(query: &bae_views::LibrarySearchQuery) -> Option<bae_views::DbTopPlayable>);

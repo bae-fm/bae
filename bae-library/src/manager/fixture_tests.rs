@@ -137,6 +137,7 @@ async fn fixture_albums_land_in_the_order_they_were_added() {
 async fn the_release_editor_opens_a_fixture_album() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     manager
         .write_fixture(&fixture_of_albums(vec![fixture_album(
             "Album",
@@ -149,7 +150,7 @@ async fn the_release_editor_opens_a_fixture_album() {
     let release_id =
         manager.records.get_releases_for_album(&albums[0].id).await.unwrap()[0].id.clone();
 
-    manager.open_release_edit(&release_id).await.unwrap();
+    editor.open_release_edit(&release_id).await.unwrap();
 
     let tracks = manager.records.get_tracks_for_release(&release_id).await.unwrap();
     let format =

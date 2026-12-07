@@ -303,6 +303,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
     let (library, _temp_root, release_id) =
         import_multi_disc_cue_ape(ImportDestination::ThisDevice).await;
     let manager = library.manager();
+    let editor = &library.release_editor();
     let files = manager.get_files_for_release(&release_id).await.unwrap();
     let sheet_id = |name: &str| {
         files
@@ -314,7 +315,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
     };
     let (first, second) = (sheet_id("CD1/CDImage.cue"), sheet_id("CD2/CDImage.cue"));
 
-    let form = manager.open_release_edit(&release_id).await.unwrap();
+    let form = editor.open_release_edit(&release_id).await.unwrap();
     let disc = bae_types::mediums::MediumSide::first_of;
     let moved = form
         .clone()
@@ -325,7 +326,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
         .with_sheet_place(first.clone(), bae_import::folder_scanner::SheetPlace::On(disc(1)))
         .unwrap();
     assert!(!put_back.changed(), "a sheet picked back onto its own disc is no change");
-    let draft = manager.release_edit_parts(&moved).await;
+    let draft = editor.release_edit_parts(&moved).await;
     let sides = draft.sides.as_deref().expect("the release has tracks");
     let [emptied, side] = sides else { panic!("two headings: {sides:?}") };
     assert_eq!(emptied.side, bae_types::mediums::TrackSide::Disc { disc: 1 });
@@ -350,8 +351,8 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
     );
     assert!(moved.changed());
 
-    manager
-        .save_release_edit(moved, bae_library::GonePick::Refuse, bae_library::LostTrackData::Refuse)
+    editor
+        .save_release_edit(moved, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
 
@@ -362,7 +363,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
         tracks.iter().map(|track| (track.side.get(), track.track_number.get())).collect();
     assert_eq!(places, [(1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6)]);
     assert!(tracks.iter().all(|track| track.medium_id == mediums[1].id));
-    let reopened = manager.open_release_edit(&release_id).await.unwrap();
+    let reopened = editor.open_release_edit(&release_id).await.unwrap();
     let discs: Vec<_> = reopened
         .opened
         .display
@@ -371,7 +372,7 @@ async fn test_editor_moves_a_sheet_to_a_disc_that_holds_other_tracks() {
         .map(|track| track.sheet.as_ref().map(|sheet| sheet.place.side))
         .collect();
     assert_eq!(discs, [Some(disc(2)); 6], "each sheet is on the side its tracks are on");
-    let draft = manager.release_edit_parts(&reopened).await;
+    let draft = editor.release_edit_parts(&reopened).await;
     let sides = draft.sides.as_deref().expect("the release has tracks");
     assert_eq!(
         sides.iter().map(|side| (side.side.clone(), side.runs.len())).collect::<Vec<_>>(),

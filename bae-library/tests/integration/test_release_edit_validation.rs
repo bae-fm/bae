@@ -4,11 +4,10 @@
 //! rejects a blank album title and an artist-less album. MCP's
 //! `release_metadata_update` builds a `ReleaseMetadataEdit`
 //! field-for-field and hands it straight to
-//! `LibraryManager::apply_release_metadata_user_edit`. These tests drive that
+//! `ReleaseEditor::apply_release_metadata_user_edit`. These tests drive that
 //! write path the way those surfaces do, with no editor in front of it.
 
 use bae_import::{PersonAssignment, ReleaseMetadataEdit, TrackPersonAssignments, TrackUserEdit};
-use bae_library::LibraryError;
 use bae_records::{DbAlbum, DbPerson, DbRelease, DbTrack};
 use time::UtcDateTime;
 
@@ -98,7 +97,7 @@ async fn invalid_edits_are_rejected_on_the_write_path() {
         let (album_id, release_id) = seed(&records).await;
 
         let result = library
-            .manager()
+            .release_editor()
             .apply_release_metadata_user_edit(
                 &release_id,
                 &wire_edit(album_title, album_person_seed_names),
@@ -106,7 +105,7 @@ async fn invalid_edits_are_rejected_on_the_write_path() {
             .await;
 
         assert!(
-            matches!(result, Err(LibraryError::Edit(_))),
+            matches!(result, Err(bae_import::ReleaseEditError::Edit(_))),
             "{case} must be rejected, got {result:?}",
         );
         let album = records.find_album_by_id(&album_id).await.unwrap().unwrap();
@@ -124,7 +123,7 @@ async fn an_untrimmed_album_title_is_stored_trimmed() {
     let (album_id, release_id) = seed(&records).await;
 
     library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &release_id,
             &wire_edit("  Album Alpha  ", &["Artist Alpha"]),
@@ -144,7 +143,7 @@ async fn new_artist_names_are_stored_trimmed() {
     let (album_id, release_id) = seed(&records).await;
 
     library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &release_id,
             &wire_edit("Album Alpha", &["  Artist Alpha  "]),
@@ -175,7 +174,7 @@ async fn editing_the_album_artist_decides_whether_it_is_a_compilation() {
         (&["Various Artists", "Artist Alpha"][..], false),
     ] {
         library
-            .manager()
+            .release_editor()
             .apply_release_metadata_user_edit(&release_id, &wire_edit("Album Alpha", artists))
             .await
             .unwrap();

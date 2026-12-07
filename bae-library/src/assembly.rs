@@ -21,8 +21,6 @@ pub async fn open_library_manager(
     profiles: bae_members::Profiles,
     membership: bae_members::Membership,
     sync_status: SyncStatus,
-    #[cfg(desktop)] release_reads: bae_import::ReleaseReads,
-    #[cfg(desktop)] import_tables: bae_import::tables::ImportTables,
     closing: CancellationToken,
     app_dir: bae_app_dir::AppDir,
     clock: ClockRef,
@@ -32,7 +30,6 @@ pub async fn open_library_manager(
     runtime_handle: tokio::runtime::Handle,
     tiles: bae_pictures::tile_cache::PictureTiles,
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
-    #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
 ) -> Result<LibraryManager, DbError> {
     let downloads = bae_transfers::Downloads::new(store.clone());
     #[cfg(desktop)]
@@ -52,12 +49,6 @@ pub async fn open_library_manager(
         runtime_handle,
         tiles,
         remote_images,
-        #[cfg(desktop)]
-        catalogs,
-        #[cfg(desktop)]
-        release_reads,
-        #[cfg(desktop)]
-        import_tables,
         downloads,
         #[cfg(desktop)]
         outputs,
@@ -169,6 +160,20 @@ pub async fn start_library_services(
     // library manager and the in-core player.
     #[cfg(desktop)]
     {
+        let release_editor = release_editor(
+            &store,
+            &records,
+            &profiles,
+            &import_tables,
+            &catalogs,
+            &remote_images,
+            &files,
+            &diagnostics,
+            runtime_handle.clone(),
+            &clock,
+            &ids,
+            &closing,
+        );
         let import = bae_import::ImportService::start(
             runtime_handle,
             store.clone(),
@@ -203,6 +208,7 @@ pub async fn start_library_services(
             cast_picker,
             import,
             identification,
+            release_editor,
             catalogs,
             tiles,
             remote_images,
@@ -225,6 +231,40 @@ pub async fn start_library_services(
         providers,
         remote_images,
     ))
+}
+
+/// The editor of the library's releases over its parts, which reads a
+/// catalog release through import's tables and catalogs.
+#[cfg(desktop)]
+pub(crate) fn release_editor(
+    store: &Store,
+    records: &bae_records::Records,
+    profiles: &bae_members::Profiles,
+    import_tables: &bae_import::tables::ImportTables,
+    catalogs: &bae_import::CatalogSessions,
+    remote_images: &bae_catalogs::remote_image::RemoteImageCache,
+    files: &coven::FileBudget,
+    diagnostics: &Diagnostics,
+    runtime_handle: tokio::runtime::Handle,
+    clock: &ClockRef,
+    ids: &IdSourceRef,
+    closing: &CancellationToken,
+) -> bae_import::ReleaseEditor {
+    bae_import::ReleaseEditor::new(
+        store.clone(),
+        records.clone(),
+        profiles.clone(),
+        import_tables.clone(),
+        bae_import::ReleaseReads::new(import_tables.clone(), catalogs.clone()),
+        catalogs.clone(),
+        remote_images.clone(),
+        files.clone(),
+        diagnostics.clone(),
+        runtime_handle,
+        clock.clone(),
+        ids.clone(),
+        closing.clone(),
+    )
 }
 
 /// Why the library's services did not start.

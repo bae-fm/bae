@@ -71,11 +71,7 @@ impl From<LibraryError> for AutomationError {
             LibraryError::Import(error) => Self::from(*error),
             error @ (LibraryError::ReleaseMissing { .. }
             | LibraryError::AlbumMissing { .. }
-            | LibraryError::FileMissing { .. }
-            | LibraryError::EditRowMissing(_)) => Self::NotFound(error.to_string()),
-            // An edit of another number of tracks than the release holds is
-            // the caller's to compose again.
-            error @ LibraryError::TrackCountChanged { .. } => Self::Validation(error.to_string()),
+            | LibraryError::FileMissing { .. }) => Self::NotFound(error.to_string()),
             LibraryError::Export(e) | LibraryError::Save(e) => Self::Unavailable(e),
             // A rejected metadata edit is the caller's bad input, not an import
             // failure — MCP sees it as `validation`, the kind it can act on.
@@ -97,19 +93,12 @@ impl From<LibraryError> for AutomationError {
             | LibraryError::PersonEdit(_)
             | LibraryError::PictureImage { .. }
             | LibraryError::PersonLookup(_)
-            | LibraryError::PeopleChanged
             | LibraryError::Deletion(_)
             | LibraryError::Identity(_)
             | LibraryError::ImageWrite(_)) => {
                 bae_diagnostics::UiError::diagnostic(error.category(), error).into()
             }
             LibraryError::Playback(e) => Self::Unavailable(e),
-            LibraryError::ReleaseEditLoad(e) => Self::Internal(e.to_string()),
-            // Another write reached the release between this call's open and
-            // its save; calling again works on what the library holds now.
-            error @ (LibraryError::ReleaseEditStale { .. }
-            | LibraryError::TrackDataWouldBeLost { .. }
-            | LibraryError::ReleaseChangedDuringEdit { .. }) => Self::Import(error.to_string()),
             LibraryError::Internal(e) => Self::Internal(e),
             LibraryError::AppDir(e) => Self::Internal(e.to_string()),
             LibraryError::Preferences(e) => Self::Internal(e.to_string()),
@@ -123,6 +112,38 @@ impl From<LibraryError> for AutomationError {
             LibraryError::Validation(e) => Self::Validation(e),
             error @ (LibraryError::FilenamePattern(_) | LibraryError::FolderPattern(_)) => {
                 Self::Validation(error.to_string())
+            }
+        }
+    }
+}
+
+impl From<bae_import::ReleaseEditError> for AutomationError {
+    fn from(value: bae_import::ReleaseEditError) -> Self {
+        use bae_import::ReleaseEditError as E;
+        match value {
+            E::Database(e) => Self::Database(e.to_string()),
+            // An import step's failure crosses as any import error does.
+            E::Import(error) => Self::from(*error),
+            error @ (E::ReleaseMissing { .. } | E::AlbumMissing { .. } | E::RowMissing(_)) => {
+                Self::NotFound(error.to_string())
+            }
+            // An edit of another number of tracks than the release holds is
+            // the caller's to compose again.
+            error @ E::TrackCountChanged { .. } => Self::Validation(error.to_string()),
+            // A rejected metadata edit is the caller's bad input, not an import
+            // failure — MCP sees it as `validation`, the kind it can act on.
+            E::Edit(e) => Self::Validation(e.to_string()),
+            error @ (E::Load(_) | E::NoAlbumArtist { .. } | E::Unfinished(_)) => {
+                Self::Internal(error.to_string())
+            }
+            // Another write reached the release between this call's open and
+            // its save; calling again works on what the library holds now.
+            error @ (E::Stale { .. }
+            | E::TrackDataWouldBeLost { .. }
+            | E::ChangedDuringEdit { .. }) => Self::Import(error.to_string()),
+            error
+            @ (E::PeopleChanged | E::Identity(_) | E::PersonLookup(_) | E::Cleanup { .. }) => {
+                bae_diagnostics::UiError::diagnostic(error.category(), error).into()
             }
         }
     }

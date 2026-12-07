@@ -265,7 +265,7 @@ fn one_release_group_identified_on_two_devices_is_one_album() {
             let (_, _, release_id) =
                 remote_album_by(device, catalog_artist(Some(MB_ARTIST), None), "Album").await;
             device
-                .manager()
+                .records()
                 .set_records(
                     &release_id,
                     vec![ReleaseRecord::stored(
@@ -303,7 +303,7 @@ fn the_same_record_set_on_two_devices_merges() {
                 .unwrap(),
             Some(MB_GROUP.to_string()),
         );
-        devices.a().manager().set_records(&release_id, vec![musicbrainz.clone()]).await.unwrap();
+        devices.a().records().set_records(&release_id, vec![musicbrainz.clone()]).await.unwrap();
         devices
             .settle("the first record on both devices", async |_, database| {
                 records_of(database, &release_id).await.len() == 1
@@ -317,7 +317,7 @@ fn the_same_record_set_on_two_devices_merges() {
         );
         for device in [devices.a(), devices.b()] {
             device
-                .manager()
+                .records()
                 .set_records(&release_id, vec![musicbrainz.clone(), discogs.clone()])
                 .await
                 .unwrap();

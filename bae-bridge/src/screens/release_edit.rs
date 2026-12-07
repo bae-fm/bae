@@ -14,7 +14,7 @@ macro_rules! release_edit_part {
         pulled_read! {
             $(#[doc = $doc])*
             $object:
-                bae_library::LiveReleaseEditPart<$part> => $bridge,
+                bae_import::LiveReleaseEditPart<$part> => $bridge,
             converted by $convert,
             built by $make
         }

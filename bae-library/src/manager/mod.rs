@@ -81,19 +81,9 @@ mod playback_state;
 #[cfg(desktop)]
 mod records;
 mod release;
-#[cfg(desktop)]
-mod release_edit;
-#[cfg(all(desktop, any(test, feature = "test-utils")))]
-mod release_edit_parts;
-#[cfg(desktop)]
-mod release_metadata;
 pub use config::LiveSaveChoice;
 pub use device_storage::{DeviceStorage, StorageKind, StoragePart};
 pub use members::{DeviceCutOff, DeviceRemoval};
-#[cfg(desktop)]
-pub use release_edit::{GonePick, LiveReleaseEditPart, LostTrackData};
-#[cfg(all(desktop, any(test, feature = "test-utils")))]
-pub use release_edit_parts::ReleaseEditParts;
 #[cfg(desktop)]
 mod save;
 #[cfg(desktop)]
@@ -150,13 +140,6 @@ pub enum LibraryError {
     /// release before the operation read it.
     #[error("file {file_id} is not part of release {release_id}")]
     FileMissing { release_id: String, file_id: String },
-    /// An edit lays out another number of tracks than the release holds:
-    /// tracks came or went after the edit was composed.
-    #[error("the release has {release_tracks} tracks, the edit supplies {edit_tracks}")]
-    TrackCountChanged { release_tracks: usize, edit_tracks: usize },
-    /// A release editor named a track row its form doesn't hold.
-    #[error("release edit has no track row '{0}'")]
-    EditRowMissing(String),
     /// A release an operation names is not in the library: it was deleted,
     /// here or on another device, before the operation read it. `work` is
     /// what asked for it, whose line the refusal shows under: an edit's
@@ -182,24 +165,6 @@ pub enum LibraryError {
     /// surface reports the same rule rather than its own hand-written sentence.
     #[error(transparent)]
     Edit(#[from] bae_types::edit_validation::EditValidationError),
-    #[error("Release editor cannot load: {0}")]
-    #[cfg(desktop)]
-    ReleaseEditLoad(#[from] bae_import::ReleaseEditLoadError),
-    /// A release editor's save found the release changed since the editor
-    /// opened on it, and wrote nothing.
-    #[error("Release '{release_id}' changed since its editor opened")]
-    ReleaseEditStale { release_id: String },
-    /// A release editor's save deletes a track that has a rating, a play in
-    /// the history or a playlist entry, and the person has not accepted that
-    /// loss; it wrote nothing.
-    #[error(
-        "Saving release '{release_id}' deletes tracks that have ratings, plays or playlist entries"
-    )]
-    TrackDataWouldBeLost { release_id: String },
-    /// A metadata edit found, in its write, the release changed since the
-    /// edit read it, and wrote nothing.
-    #[error("Release '{release_id}' changed while it was being edited")]
-    ReleaseChangedDuringEdit { release_id: String },
     #[error("Track mapping error: {0}")]
     TrackMapping(String),
     #[error("Encryption error: {0}")]
@@ -265,10 +230,6 @@ pub enum LibraryError {
     /// could not be had. The write wrote nothing.
     #[error(transparent)]
     PersonLookup(bae_catalogs::person_fill::PersonLookupFailed),
-    /// The people a write creates or links are not the people bae fetched
-    /// the data of before the write: another write changed them meanwhile.
-    #[error("the library's people changed while their data was fetched")]
-    PeopleChanged,
     /// Making a release local again failed; coven removed what the call
     /// made, so the release stays in the cloud.
     #[error("make release local: {0}")]
@@ -453,10 +414,9 @@ impl LibraryError {
             LibraryError::RetryBlockedOperation(_) => C::Membership,
             #[cfg(desktop)]
             LibraryError::Import(error) => error.category(),
-            LibraryError::AlbumMissing { .. }
-            | LibraryError::FileMissing { .. }
-            | LibraryError::TrackCountChanged { .. } => C::ChangedMeanwhile,
-            LibraryError::EditRowMissing(_) => C::Internal,
+            LibraryError::AlbumMissing { .. } | LibraryError::FileMissing { .. } => {
+                C::ChangedMeanwhile
+            }
             LibraryError::Edit(reason) => C::InvalidEdit(*reason),
             LibraryError::ReleaseMissing { work, .. } => match work {
                 ReleaseWork::Edit => C::ChangedMeanwhile,
@@ -466,9 +426,6 @@ impl LibraryError {
                 // the internal one.
                 ReleaseWork::Transfer => C::Internal,
             },
-            LibraryError::ReleaseEditStale { .. } => C::ReleaseChangedSinceOpened,
-            LibraryError::TrackDataWouldBeLost { .. } => C::TrackDataWouldBeLost,
-            LibraryError::ReleaseChangedDuringEdit { .. } => C::ChangedMeanwhile,
             LibraryError::FilenamePattern(_) => C::FilenamePatternInvalid,
             LibraryError::FolderPattern(_) => C::FolderPatternInvalid,
             LibraryError::Export(_) => C::Export,
@@ -489,7 +446,6 @@ impl LibraryError {
             }
             LibraryError::PictureImage { .. } => C::Config,
             LibraryError::PersonLookup(failed) => failed.category(),
-            LibraryError::PeopleChanged => C::ChangedMeanwhile,
             LibraryError::Deletion(error) => write_error_category(error, deletion_refusal_category),
             LibraryError::ImageWrite(error) => {
                 write_error_category(error, image_write_refusal_category)
@@ -498,8 +454,6 @@ impl LibraryError {
                 C::ChangedMeanwhile
             }
             LibraryError::Cleanup { operation, .. } => operation.category(),
-            #[cfg(desktop)]
-            LibraryError::ReleaseEditLoad(_) => C::Internal,
             LibraryError::Io(_)
             | LibraryError::TrackMapping(_)
             | LibraryError::Encryption(_)
@@ -944,18 +898,6 @@ pub struct LibraryManager {
     /// Session cache of provider image responses, keyed by URL. Candidate
     /// preparation and library images own their bytes independently.
     remote_images: bae_catalogs::remote_image::RemoteImageCache,
-    /// The catalogs a write that creates people asks what they are filled
-    /// with, which import's services ask too.
-    #[cfg(desktop)]
-    catalogs: bae_import::CatalogSessions,
-    /// Where import reads a catalog release, which import's services hold
-    /// too.
-    #[cfg(desktop)]
-    release_reads: bae_import::ReleaseReads,
-    /// The import's tables, which read each release editor's draft and
-    /// hold the sheet bindings a release's identity is read with.
-    #[cfg(desktop)]
-    import_tables: bae_import::tables::ImportTables,
     /// Where a test holds each run of a pin's query of which of its
     /// release's files are kept.
     #[cfg(test)]
@@ -995,3 +937,29 @@ coven::read!(
 #[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
+
+/// A release's editor over the library's records, as the open library
+/// builds it.
+#[cfg(all(desktop, test))]
+#[path = "release_edit_tests.rs"]
+mod release_edit_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "release_edit_seed_tests.rs"]
+mod release_edit_seed_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "release_edit_inputs_tests.rs"]
+mod release_edit_inputs_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "release_edit_album_tests.rs"]
+mod release_edit_album_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "release_edit_draft_tests.rs"]
+mod release_edit_draft_tests;
+
+#[cfg(all(desktop, test))]
+#[path = "release_metadata_tests.rs"]
+mod release_metadata_tests;

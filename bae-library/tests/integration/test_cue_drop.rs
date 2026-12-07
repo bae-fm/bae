@@ -35,7 +35,7 @@ async fn imported_cue_image(
 /// The rows of the draft's track table, in order, each with its title,
 /// its place and what playing it plays.
 fn table_rows(
-    draft: &bae_library::ReleaseEditParts,
+    draft: &bae_import::ReleaseEditParts,
 ) -> Vec<(String, String, bae_import::TrackAudition)> {
     draft
         .sides
@@ -47,7 +47,7 @@ fn table_rows(
 }
 
 /// The sheet that carves every track of the draft, from its one run.
-fn sheet_of(draft: &bae_library::ReleaseEditParts) -> bae_import::SheetGroup {
+fn sheet_of(draft: &bae_import::ReleaseEditParts) -> bae_import::SheetGroup {
     let sides = draft.sides.as_deref().expect("the release has tracks");
     let [side] = sides else { panic!("the release has one side: {sides:?}") };
     let [bae_import::TrackTableRun::Sheet { sheet, .. }] = side.runs.as_slice() else {
@@ -74,7 +74,7 @@ fn sheet_audio_file(sheet: &bae_import::SheetGroup) -> String {
 
 /// The sheets the draft's Files list lists, by name, and the other files'
 /// names.
-fn files_of(draft: &bae_library::ReleaseEditParts) -> (Vec<bae_import::SheetGroup>, Vec<String>) {
+fn files_of(draft: &bae_import::ReleaseEditParts) -> (Vec<bae_import::SheetGroup>, Vec<String>) {
     let mut sheets = Vec::new();
     let mut names = Vec::new();
     for row in draft.files.iter().flatten() {
@@ -99,13 +99,13 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
         )
         .await
         .unwrap();
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let opened = manager.release_edit_parts(&form).await;
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let opened = editor.release_edit_parts(&form).await;
     let sheet = sheet_of(&opened);
     assert!(form.clone().with_sheet_place("missing".to_string(), SheetPlace::Ignored).is_err());
     let ignored = form.with_sheet_place(sheet.sheet_id.clone(), SheetPlace::Ignored).unwrap();
-    let changed = manager.release_edit_parts(&ignored).await;
+    let changed = editor.release_edit_parts(&ignored).await;
     assert_eq!(
         table_rows(&changed),
         [("Test Album".to_string(), "1".to_string(), bae_import::TrackAudition::Unsaved)]
@@ -125,17 +125,17 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
         )
         .unwrap();
     assert!(!restored.changed());
-    assert_eq!(manager.release_edit_parts(&restored).await, opened);
+    assert_eq!(editor.release_edit_parts(&restored).await, opened);
 
-    let refused = manager
+    let refused = editor
         .save_release_edit(
             ignored.clone(),
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .expect_err("the save deletes a rated track the person did not accept losing");
-    assert!(matches!(refused, bae_library::LibraryError::TrackDataWouldBeLost { .. }));
+    assert!(matches!(refused, bae_import::ReleaseEditError::TrackDataWouldBeLost { .. }));
     assert_eq!(
         library
             .records()
@@ -148,12 +148,8 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
         imported.track_ids,
         "the refused save wrote nothing"
     );
-    let saved = manager
-        .save_release_edit(
-            ignored,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Accept,
-        )
+    let saved = editor
+        .save_release_edit(ignored, bae_import::GonePick::Refuse, bae_import::LostTrackData::Accept)
         .await
         .unwrap();
     assert!(!saved.changed());
@@ -165,7 +161,7 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
     let [segment] = audio.segments.as_slice() else { panic!("one audio segment: {audio:?}") };
     assert_eq!((segment.start_sample, segment.end_sample), (0, None));
     assert!(audio.carved.is_empty());
-    let reopened = manager.release_edit_parts(&saved).await;
+    let reopened = editor.release_edit_parts(&saved).await;
     assert_eq!(files_of(&reopened), (vec![], vec!["Test Album.cue".to_string()]));
 }
 
@@ -176,16 +172,16 @@ async fn ignoring_a_cue_sheet_shows_the_replacement_and_saves_it() {
 #[tokio::test]
 async fn a_line_with_no_audio_shows_the_track_its_audio_file_gets() {
     let (library, imported) = imported_cue_image().await;
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let opened = manager.release_edit_parts(&form).await;
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let opened = editor.release_edit_parts(&form).await;
     let sheet = sheet_of(&opened);
     assert_eq!(table_rows(&opened).len(), 3);
     assert_eq!(files_of(&opened), (vec![], vec![]));
 
     let ignored = form.clone().with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
     assert!(ignored.changed());
-    let draft = manager.release_edit_parts(&ignored).await;
+    let draft = editor.release_edit_parts(&ignored).await;
     assert_eq!(
         table_rows(&draft),
         [("Test Album".to_string(), "1".to_string(), bae_import::TrackAudition::Unsaved)]
@@ -202,7 +198,7 @@ async fn a_line_with_no_audio_shows_the_track_its_audio_file_gets() {
     let played = sheet_audio_file(&sheet);
     let back = ignored.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), Some(played));
     assert!(!back.changed(), "binding the line back to its file leaves nothing to save");
-    let restored = manager.release_edit_parts(&back).await;
+    let restored = editor.release_edit_parts(&back).await;
     assert_eq!(restored.sides, opened.sides);
     assert_eq!(restored.files, opened.files);
 }
@@ -214,9 +210,9 @@ async fn a_line_with_no_audio_shows_the_track_its_audio_file_gets() {
 #[tokio::test]
 async fn saving_a_line_with_no_audio_replaces_its_tracks_with_one_track_for_its_audio() {
     let (library, imported) = imported_cue_image().await;
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let sheet = sheet_of(&manager.release_edit_parts(&form).await);
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let sheet = sheet_of(&editor.release_edit_parts(&form).await);
     let image = library
         .records()
         .get_files_for_release(&imported.release_id)
@@ -227,12 +223,8 @@ async fn saving_a_line_with_no_audio_replaces_its_tracks_with_one_track_for_its_
         .unwrap();
 
     let ignored = form.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
-    let saved = manager
-        .save_release_edit(
-            ignored,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    let saved = editor
+        .save_release_edit(ignored, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
     assert!(!saved.changed(), "the saved form opens on what the save wrote");
@@ -257,7 +249,7 @@ async fn saving_a_line_with_no_audio_replaces_its_tracks_with_one_track_for_its_
     let layout = files.iter().find(|file| file.id == image.id).unwrap().source_audio.clone();
     assert_eq!(layout.unwrap().layout, Some(SourceAudioLayout::File));
 
-    let reopened = manager.release_edit_parts(&saved).await;
+    let reopened = editor.release_edit_parts(&saved).await;
     assert_eq!(table_rows(&reopened).len(), 1);
     let (sheets, names) = files_of(&reopened);
     assert_eq!(sheets, vec![]);
@@ -278,29 +270,25 @@ async fn a_save_that_deletes_a_rated_track_needs_the_person_to_accept_it() {
         )
         .await
         .unwrap();
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let sheet = sheet_of(&manager.release_edit_parts(&form).await);
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let sheet = sheet_of(&editor.release_edit_parts(&form).await);
 
     let unbound = form.clone().with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
-    let refused = manager
+    let refused = editor
         .save_release_edit(
             unbound.clone(),
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .expect_err("the save deletes a rated track");
-    assert!(matches!(refused, bae_library::LibraryError::TrackDataWouldBeLost { .. }));
+    assert!(matches!(refused, bae_import::ReleaseEditError::TrackDataWouldBeLost { .. }));
     let tracks = library.records().get_tracks_for_release(&imported.release_id).await.unwrap();
     assert_eq!(tracks.len(), 3, "the refused save wrote nothing");
 
-    manager
-        .save_release_edit(
-            unbound,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Accept,
-        )
+    editor
+        .save_release_edit(unbound, bae_import::GonePick::Refuse, bae_import::LostTrackData::Accept)
         .await
         .expect("the person accepted losing the track's data");
     let tracks = library.records().get_tracks_for_release(&imported.release_id).await.unwrap();
@@ -312,12 +300,12 @@ async fn a_save_that_deletes_a_rated_track_needs_the_person_to_accept_it() {
 #[tokio::test]
 async fn the_added_track_takes_the_title_the_person_types() {
     let (library, imported) = imported_cue_image().await;
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let sheet = sheet_of(&manager.release_edit_parts(&form).await);
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let sheet = sheet_of(&editor.release_edit_parts(&form).await);
 
     let mut ignored = form.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
-    let draft = manager.release_edit_parts(&ignored).await;
+    let draft = editor.release_edit_parts(&ignored).await;
     let mut row = draft
         .sides
         .iter()
@@ -329,15 +317,11 @@ async fn the_added_track_takes_the_title_the_person_types() {
         .clone();
     row.title = "Whole Album".to_string();
     ignored = ignored.with_track(row);
-    let draft = manager.release_edit_parts(&ignored).await;
+    let draft = editor.release_edit_parts(&ignored).await;
     assert_eq!(table_rows(&draft).len(), 1);
 
-    manager
-        .save_release_edit(
-            ignored,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    editor
+        .save_release_edit(ignored, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .unwrap();
     let tracks = library.records().get_tracks_for_release(&imported.release_id).await.unwrap();

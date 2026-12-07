@@ -425,8 +425,8 @@ impl Automation {
         self.services
             .save_release_edit(
                 form,
-                bae_library::GonePick::Refuse,
-                bae_library::LostTrackData::Accept,
+                bae_import::GonePick::Refuse,
+                bae_import::LostTrackData::Accept,
             )
             .await?;
         Ok(())
@@ -445,8 +445,8 @@ impl Automation {
         self.services
             .save_release_edit(
                 form,
-                bae_library::GonePick::Refuse,
-                bae_library::LostTrackData::Accept,
+                bae_import::GonePick::Refuse,
+                bae_import::LostTrackData::Accept,
             )
             .await?;
         Ok(())

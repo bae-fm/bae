@@ -24,24 +24,6 @@ impl LibraryManager {
         let fills = self.records.fetch_people_fills(&fetcher, targets).await?;
         Ok(bae_records::PeopleFillsWrite::new(fills, &*self.ids, self.store.now_utc()))
     }
-
-    /// What a write of `credits`, with `picked` and `gone` as the write takes
-    /// them, stores for the people it creates, fetched as the library stands
-    /// now.
-    #[cfg(desktop)]
-    pub(super) async fn new_people_fills(
-        &self,
-        credits: &[DbPerson],
-        picked: &[String],
-        gone: bae_records::GonePicked,
-    ) -> Result<bae_records::PeopleFillsWrite, LibraryError> {
-        let targets = self.records.people_to_fill(credits, picked, gone).await?;
-        if targets.is_empty() {
-            return Ok(bae_records::PeopleFillsWrite::default());
-        }
-        let session = self.catalogs.session().await?;
-        self.fetch_people_fills(session, targets).await
-    }
 }
 
 /// What a write's people are filled with could not be had: one person's

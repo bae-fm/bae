@@ -17,27 +17,156 @@
 //! ([`bae_import::tables::ReleaseSaveInputs`]) and refuses a release the
 //! library no longer holds as its form opened on it (another editor saved
 //! it, MCP wrote its fields, or a synced edit arrived) with
-//! [`LibraryError::ReleaseEditStale`]. Its write runs that statement again
+//! [`ReleaseEditError::Stale`]. Its write runs that statement again
 //! and refuses with the same error when anything it read changed since. A
 //! refused save writes nothing, so no save overwrites values its editor
 //! never showed. Cancel opens the editor again on the release as it is
 //! now.
 
-use super::*;
+mod error;
+mod metadata;
+#[cfg(any(test, feature = "test-utils"))]
+mod parts;
+
+pub use error::ReleaseEditError;
+#[cfg(any(test, feature = "test-utils"))]
+pub use parts::ReleaseEditParts;
+
+use crate::*;
+use bae_records::{DbAlbum, DbPerson};
+use bae_store::Store;
 
 /// The live read of one part of a release editor: the request is the form
 /// the editor holds, and each value is the part for the form last set. With no
 /// form set it delivers nothing.
-pub type LiveReleaseEditPart<Part> =
-    bae_store::live_query::LiveRead<Option<bae_import::ReleaseEditForm>, Part>;
+pub type LiveReleaseEditPart<Part> = bae_store::live_query::LiveRead<Option<ReleaseEditForm>, Part>;
 
-impl LibraryManager {
+/// A library release's editor and the edits of a release's metadata and
+/// pressing: it reads import's forms and the catalogs, and writes through
+/// records' atomic writes.
+#[derive(Clone)]
+pub struct ReleaseEditor {
+    store: Store,
+    records: bae_records::Records,
+    /// The library's languages, which a person a save creates is filled in.
+    profiles: bae_members::Profiles,
+    /// The import's tables, which read each editor's form and hold the sheet
+    /// bindings a release's identity is read with.
+    import_tables: tables::ImportTables,
+    /// Where an applied catalog release is read.
+    release_reads: ReleaseReads,
+    /// The catalogs a save that creates people asks what they are filled
+    /// with.
+    catalogs: CatalogSessions,
+    /// Where a person's picture a save fills them with is fetched.
+    remote_images: bae_catalogs::remote_image::RemoteImageCache,
+    /// The installation's budget of open files, which a save's reads of the
+    /// release's files take their places from.
+    files: coven::FileBudget,
+    diagnostics: bae_diagnostics::Diagnostics,
+    runtime_handle: tokio::runtime::Handle,
+    clock: coven::ClockRef,
+    ids: coven::IdSourceRef,
+    /// Closing the library ends the editor's live reads before the store
+    /// closes.
+    closing: tokio_util::sync::CancellationToken,
+}
+
+impl ReleaseEditor {
+    pub fn new(
+        store: Store,
+        records: bae_records::Records,
+        profiles: bae_members::Profiles,
+        import_tables: tables::ImportTables,
+        release_reads: ReleaseReads,
+        catalogs: CatalogSessions,
+        remote_images: bae_catalogs::remote_image::RemoteImageCache,
+        files: coven::FileBudget,
+        diagnostics: bae_diagnostics::Diagnostics,
+        runtime_handle: tokio::runtime::Handle,
+        clock: coven::ClockRef,
+        ids: coven::IdSourceRef,
+        closing: tokio_util::sync::CancellationToken,
+    ) -> Self {
+        Self {
+            store,
+            records,
+            profiles,
+            import_tables,
+            release_reads,
+            catalogs,
+            remote_images,
+            files,
+            diagnostics,
+            runtime_handle,
+            clock,
+            ids,
+            closing,
+        }
+    }
+
+    /// What a write of `credits`, with `picked` and `gone` as the write takes
+    /// them, stores for the people it creates, fetched as the library stands
+    /// now: what the sources give each one who links a catalog record (§2.3,
+    /// "A person's data"), asked in the library's languages.
+    async fn new_people_fills(
+        &self,
+        credits: &[DbPerson],
+        picked: &[String],
+        gone: bae_records::GonePicked,
+    ) -> Result<bae_records::PeopleFillsWrite, ReleaseEditError> {
+        let targets = self.records.people_to_fill(credits, picked, gone).await?;
+        if targets.is_empty() {
+            return Ok(bae_records::PeopleFillsWrite::default());
+        }
+        let session = self.catalogs.session().await?;
+        let languages = self.profiles.library_languages().await?;
+        let fetcher = bae_catalogs::person_fill::PersonFetcher::new(
+            session,
+            self.remote_images.clone(),
+            self.diagnostics.clone(),
+            languages,
+        );
+        let fills = self.records.fetch_people_fills(&fetcher, targets).await?;
+        Ok(bae_records::PeopleFillsWrite::new(fills, &*self.ids, self.store.now_utc()))
+    }
+
+    /// The audio a catalog release is read against for the library release
+    /// `release_id`: its tracks' stored lengths, and what its own files say
+    /// it was copied from.
+    async fn release_read_audio(
+        &self,
+        release_id: &str,
+    ) -> Result<bae_catalogs::reading::ReadAudio, ReleaseEditError> {
+        use crate::extraction::release::{resolve_release_identity, ReleaseIdentityError};
+        let release = self
+            .records
+            .find_release_with_files(release_id)
+            .await?
+            .ok_or_else(|| ReleaseEditError::release_missing(release_id))?;
+        resolve_release_identity(
+            &self.import_tables,
+            &self.records,
+            &self.files,
+            &self.diagnostics,
+            release_id,
+            &release,
+        )
+        .await
+        .map_err(|error| match error {
+            ReleaseIdentityError::Database(error) => ReleaseEditError::Database(error),
+            ReleaseIdentityError::Panicked(failed) => ReleaseEditError::from(failed),
+        })?
+        .read_audio()
+        .map_err(ReleaseEditError::from)
+    }
+
     /// The form an editor opens with on a library release: its values as
     /// the library holds them, with nothing edited, applied or picked.
     pub async fn open_release_edit(
         &self,
         release_id: &str,
-    ) -> Result<bae_import::ReleaseEditForm, LibraryError> {
+    ) -> Result<ReleaseEditForm, ReleaseEditError> {
         self.import_tables.read_release_edit_form(release_id).await?.map_err(seed_refusal)
     }
 
@@ -47,24 +176,27 @@ impl LibraryManager {
     /// renamed, a cover picked, the release deleted.
     fn live_release_edit_part<Part: Clone + PartialEq + Send + 'static>(
         &self,
-        part: bae_import::tables::EditorPartRead<Part>,
+        part: tables::EditorPartRead<Part>,
     ) -> LiveReleaseEditPart<Part> {
-        bae_store::live_query::LiveRead::new(self.until_closed(part), |_read, part| part)
+        bae_store::live_query::LiveRead::new(
+            bae_store::live_query::CancellableLiveQuery::new(
+                part,
+                self.closing.child_token(),
+                self.diagnostics.bug_sink(),
+            ),
+            |_read, part| part,
+        )
     }
 
     /// The editor's head: the release's cover, the summary of its audio and
     /// its records; `None` once the form's release is gone.
-    pub fn subscribe_release_edit_head(
-        &self,
-    ) -> LiveReleaseEditPart<Option<bae_import::ReleaseEditHead>> {
+    pub fn subscribe_release_edit_head(&self) -> LiveReleaseEditPart<Option<ReleaseEditHead>> {
         self.live_release_edit_part(self.import_tables.subscribe_release_edit_head())
     }
 
     /// The form's album artists, each with how it stands to the library;
     /// `None` when the form names none.
-    pub fn subscribe_release_edit_album_artists(
-        &self,
-    ) -> LiveReleaseEditPart<Option<bae_import::ArtistField>> {
+    pub fn subscribe_release_edit_album_artists(&self) -> LiveReleaseEditPart<Option<ArtistField>> {
         self.live_release_edit_part(self.import_tables.subscribe_release_edit_album_artists())
     }
 
@@ -72,30 +204,24 @@ impl LibraryManager {
     /// row that edits it; `None` when the release has no track.
     pub fn subscribe_release_edit_tracks(
         &self,
-    ) -> LiveReleaseEditPart<Option<Vec<bae_import::TrackTableSide>>> {
+    ) -> LiveReleaseEditPart<Option<Vec<TrackTableSide>>> {
         self.live_release_edit_part(self.import_tables.subscribe_release_edit_tracks())
     }
 
     /// The files the release carries that no track plays from; `None` when
     /// it carries none.
-    pub fn subscribe_release_edit_files(
-        &self,
-    ) -> LiveReleaseEditPart<Option<Vec<bae_import::MappingFileRow>>> {
+    pub fn subscribe_release_edit_files(&self) -> LiveReleaseEditPart<Option<Vec<MappingFileRow>>> {
         self.live_release_edit_part(self.import_tables.subscribe_release_edit_files())
     }
 
     /// The images bae can show among the release's files; `None` when it has
     /// none.
-    pub fn subscribe_release_edit_images(
-        &self,
-    ) -> LiveReleaseEditPart<Option<Vec<bae_import::ReleaseImage>>> {
+    pub fn subscribe_release_edit_images(&self) -> LiveReleaseEditPart<Option<Vec<ReleaseImage>>> {
         self.live_release_edit_part(self.import_tables.subscribe_release_edit_images())
     }
 
     /// The album a save of the form files the release under.
-    pub fn subscribe_release_edit_filed_album(
-        &self,
-    ) -> LiveReleaseEditPart<Option<bae_import::DraftAlbum>> {
+    pub fn subscribe_release_edit_filed_album(&self) -> LiveReleaseEditPart<Option<DraftAlbum>> {
         self.live_release_edit_part(self.import_tables.subscribe_release_edit_filed_album())
     }
 
@@ -115,10 +241,10 @@ impl LibraryManager {
     /// naming both counts, and tells `steps` about each fetch it waits on.
     pub async fn apply_release_edit_catalog(
         &self,
-        form: bae_import::ReleaseEditForm,
+        form: ReleaseEditForm,
         link: &bae_identify::PressingLink,
-        steps: &bae_import::CatalogApplySteps,
-    ) -> Result<bae_import::ReleaseEditForm, LibraryError> {
+        steps: &CatalogApplySteps,
+    ) -> Result<ReleaseEditForm, ReleaseEditError> {
         let release_id = form.release_id.as_str();
         // Nothing names these releases, so they are read and never stored.
         let release = self.release_reads.applied_release(&link.record, steps).await?.release;
@@ -138,23 +264,22 @@ impl LibraryManager {
         let values = match release.read(&audio) {
             Ok(values) => values,
             Err(refusal) => {
-                return Err(LibraryError::from(
-                    bae_import::ImportError::of_reading_refusal(&self.records, &release, refusal)
-                        .await,
+                return Err(ReleaseEditError::from(
+                    ImportError::of_reading_refusal(&self.records, &release, refusal).await,
                 ));
             }
         };
         if values.tracks.is_empty() {
-            return Err(LibraryError::from(bae_import::ImportError::MetadataTrackCount {
+            return Err(ReleaseEditError::from(ImportError::MetadataTrackCount {
                 folder_tracks: audio.track_count(),
                 release_tracks: 0,
             }));
         }
         let track_ids: Vec<String> =
             form.edit.tracks.iter().map(|track| track.id.clone()).collect();
-        let applied = bae_import::AppliedCatalog {
-            draft: bae_import::reading_draft::library_draft(values, track_ids),
-            records: bae_import::service::records_for_commit(&release, &partners),
+        let applied = AppliedCatalog {
+            draft: reading_draft::library_draft(values, track_ids),
+            records: service::records_for_commit(&release, &partners),
         };
         Ok(form.applying(applied))
     }
@@ -167,8 +292,8 @@ impl LibraryManager {
     /// nothing is written until a save.
     pub async fn clear_release_edit(
         &self,
-        form: bae_import::ReleaseEditForm,
-    ) -> Result<bae_import::ReleaseEditForm, LibraryError> {
+        form: ReleaseEditForm,
+    ) -> Result<ReleaseEditForm, ReleaseEditError> {
         let cleared = self.import_tables.cleared_release_edit_values(&form).await?;
         Ok(form.applying_values(cleared))
     }
@@ -181,10 +306,10 @@ impl LibraryManager {
     /// the release only to an album the person picked. A form that binds
     /// CUE sheets' `FILE` lines to other audio files reads those files
     /// first, and the write replaces the audio rows of the sheets' tracks
-    /// (see [`bae_import::service::rebound_sheet_audio`]). A form that
+    /// (see [`service::rebound_sheet_audio`]). A form that
     /// ignores a CUE sheet or binds a `FILE` line to no audio deletes the
     /// affected tracks and adds a track for each audio file that then has none (see
-    /// [`bae_import::service::rebound_sheet_audio`]). When the library no
+    /// [`service::rebound_sheet_audio`]). When the library no
     /// longer holds a library artist or album the person picked, `gone` says
     /// what the save does. The same write reads the release as this save
     /// wrote it, and the method returns the form opened on that.
@@ -193,12 +318,12 @@ impl LibraryManager {
     /// it creates who links a catalog record, and the write stores it (§2.3,
     /// "A person's data"). A picture that can't be fetched fails the save.
     ///
-    /// Refused with [`LibraryError::TrackDataWouldBeLost`], writing nothing
+    /// Refused with [`ReleaseEditError::TrackDataWouldBeLost`], writing nothing
     /// and before it reads any audio, when `lost` refuses and the save
     /// deletes a track that has a rating, a play in the history or a playlist
     /// entry.
     ///
-    /// Refused with [`LibraryError::ReleaseEditStale`], writing nothing, when
+    /// Refused with [`ReleaseEditError::Stale`], writing nothing, when
     /// the library no longer holds the release as the form opened on it, or
     /// holds anything the save read differently by the time it writes. The
     /// write itself finds the latter out, and whether the library holds the
@@ -207,37 +332,35 @@ impl LibraryManager {
     /// rows.
     pub async fn save_release_edit(
         &self,
-        form: bae_import::ReleaseEditForm,
+        form: ReleaseEditForm,
         gone: GonePick,
         lost: LostTrackData,
-    ) -> Result<bae_import::ReleaseEditForm, LibraryError> {
+    ) -> Result<ReleaseEditForm, ReleaseEditError> {
         let release_id = form.release_id.clone();
         let shaped = form.edit.shape()?;
         shaped.metadata.validate()?;
         let inputs =
             self.import_tables.read_release_save_inputs(&form).await?.map_err(seed_refusal)?;
         if inputs.seed != form.opened {
-            return Err(LibraryError::ReleaseEditStale { release_id });
+            return Err(ReleaseEditError::Stale { release_id });
         }
         if inputs.deletes_kept_data && lost == LostTrackData::Refuse {
-            return Err(LibraryError::TrackDataWouldBeLost { release_id });
+            return Err(ReleaseEditError::TrackDataWouldBeLost { release_id });
         }
         let plan = self.release_edit_plan(&form, &form.album_pick, &shaped, &inputs)?;
         let gone = match (gone, &form.album_pick) {
             (GonePick::Refuse, _) => bae_records::GonePicks::Refuse,
-            (GonePick::Unpick, bae_import::AlbumPick::Album { .. }) => {
-                bae_records::GonePicks::Unpick {
-                    unpicked: Some(self.release_edit_plan(
-                        &form,
-                        &bae_import::AlbumPick::Records,
-                        &shaped,
-                        &inputs,
-                    )?),
-                }
-            }
+            (GonePick::Unpick, AlbumPick::Album { .. }) => bae_records::GonePicks::Unpick {
+                unpicked: Some(self.release_edit_plan(
+                    &form,
+                    &AlbumPick::Records,
+                    &shaped,
+                    &inputs,
+                )?),
+            },
             (GonePick::Unpick, _) => bae_records::GonePicks::Unpick { unpicked: None },
         };
-        let rebound = bae_import::service::rebound_sheet_audio(
+        let rebound = service::rebound_sheet_audio(
             &inputs,
             &self.records,
             &self.files,
@@ -253,27 +376,24 @@ impl LibraryManager {
         let saved_id = release_id.clone();
         let (opened_form, layout_form, decisions_form) = (form.clone(), form.clone(), form);
         let inputs_unchanged = move |sql: &bae_store::WriteContext<'_>| {
-            bae_import::tables::release_save_inputs_unchanged_on(sql, &opened_form, &inputs)
+            tables::release_save_inputs_unchanged_on(sql, &opened_form, &inputs)
         };
         let layout = move |sql: &bae_store::WriteContext<'_>| {
-            lays_out
-                .then(|| bae_import::tables::release_edit_layout_on(sql, &layout_form))
-                .transpose()
+            lays_out.then(|| tables::release_edit_layout_on(sql, &layout_form)).transpose()
         };
         let bindings = rebound.as_ref().map_or_else(Vec::new, |audio| audio.bindings.clone());
         let sheet_decisions =
             move |sql: &bae_store::WriteContext<'_>,
                   honored: &[(String, bae_types::mediums::MediumSide)]| {
-                bae_import::tables::store_release_edit_sheet_decisions_on(
+                tables::store_release_edit_sheet_decisions_on(
                     sql,
                     &decisions_form,
                     &bindings,
                     honored,
                 )
             };
-        let saved = move |sql: &bae_store::WriteContext<'_>| {
-            bae_import::tables::release_edit_form_on(sql, &saved_id)
-        };
+        let saved =
+            move |sql: &bae_store::WriteContext<'_>| tables::release_edit_form_on(sql, &saved_id);
         let (credits, picked) = plan.credits();
         let fills = self.new_people_fills(credits, picked, gone.people()).await?;
         self.records
@@ -296,11 +416,11 @@ impl LibraryManager {
     /// keeps its own fields.
     fn release_edit_plan(
         &self,
-        form: &bae_import::ReleaseEditForm,
-        pick: &bae_import::AlbumPick,
-        shaped: &bae_import::ReleaseUserEdit,
-        inputs: &bae_import::tables::ReleaseSaveInputs,
-    ) -> Result<bae_records::ReleaseEditPlan, LibraryError> {
+        form: &ReleaseEditForm,
+        pick: &AlbumPick,
+        shaped: &ReleaseUserEdit,
+        inputs: &tables::ReleaseSaveInputs,
+    ) -> Result<bae_records::ReleaseEditPlan, ReleaseEditError> {
         let release_id = form.release_id.as_str();
         let edit = &form.edit;
         let bae_records::records::ReleaseToEdit { release, album: current_album, tracks } =
@@ -310,15 +430,15 @@ impl LibraryManager {
         // replaces them, else its own.
         let records = form.records.as_ref().unwrap_or(&inputs.records);
         let change = match (pick, &form.records) {
-            (bae_import::AlbumPick::Album { album_id }, _) => Some(bae_records::RecordsChange {
+            (AlbumPick::Album { album_id }, _) => Some(bae_records::RecordsChange {
                 release_id: release_id.to_string(),
                 records: records.clone(),
                 current_album_id: current_album_id.clone(),
                 target_album_id: album_id.clone(),
                 new_album: None,
             }),
-            (bae_import::AlbumPick::New, _) => {
-                let new_album = self.fresh_album_like(current_album);
+            (AlbumPick::New, _) => {
+                let new_album = self.records.fresh_album_like(current_album);
                 Some(bae_records::RecordsChange {
                     release_id: release_id.to_string(),
                     records: records.clone(),
@@ -329,7 +449,7 @@ impl LibraryManager {
             }
             // Unlinked, the release drops its records and stays in its
             // album.
-            (bae_import::AlbumPick::Records, Some(records)) if records.is_empty() => {
+            (AlbumPick::Records, Some(records)) if records.is_empty() => {
                 Some(bae_records::RecordsChange {
                     release_id: release_id.to_string(),
                     records: Vec::new(),
@@ -338,20 +458,20 @@ impl LibraryManager {
                     new_album: None,
                 })
             }
-            (bae_import::AlbumPick::Records, Some(records)) => Some(self.records_change_filed(
+            (AlbumPick::Records, Some(records)) => Some(self.records.records_change_filed(
                 release_id,
                 records.clone(),
                 inputs.facts.filed.clone(),
                 current_album,
             )),
-            (bae_import::AlbumPick::Records, None) => None,
+            (AlbumPick::Records, None) => None,
         };
         let target_album_id = change
             .as_ref()
             .map_or(current_album_id.clone(), |change| change.target_album_id.clone());
         // A release the person moved into another album keeps that album's
         // own title and artists.
-        let album_fields = if matches!(pick, bae_import::AlbumPick::Album { album_id } if album_id != current_album_id)
+        let album_fields = if matches!(pick, AlbumPick::Album { album_id } if album_id != current_album_id)
         {
             bae_records::AlbumFields::Kept
         } else {
@@ -365,26 +485,20 @@ impl LibraryManager {
                 draft.album_year = edit.album_year.clone();
                 // The editor sends each label's name and number alone; a
                 // label keeping the name the catalog gave it keeps its ids.
-                let labels = bae_import::RawLabelEdit::kept_ids(
-                    edit.pressing.labels.clone(),
-                    &draft.pressing.labels,
-                );
-                draft.pressing = bae_import::RawPressingEdit { labels, ..edit.pressing.clone() };
+                let labels =
+                    RawLabelEdit::kept_ids(edit.pressing.labels.clone(), &draft.pressing.labels);
+                draft.pressing = RawPressingEdit { labels, ..edit.pressing.clone() };
                 for (track, edited) in draft.tracks.iter_mut().zip(&edit.tracks) {
                     track.edit.title = edited.title.clone();
                     track.edit.person_assignments = edited.person_assignments.clone();
                 }
-                let keys = bae_import::assemble::RowKeys {
+                let keys = assemble::RowKeys {
                     album_id: target_album_id,
                     release_id: release_id.to_string(),
-                    track_id: &|track: &bae_import::LibraryTrack| track.0.clone(),
+                    track_id: &|track: &LibraryTrack| track.0.clone(),
                 };
-                let assembled = bae_import::assemble::assemble_rows(
-                    &draft,
-                    &keys,
-                    self.clock.as_ref(),
-                    self.ids.as_ref(),
-                )?;
+                let assembled =
+                    assemble::assemble_rows(&draft, &keys, self.clock.as_ref(), self.ids.as_ref())?;
                 bae_records::ReleaseEditWrite::Applied {
                     rows: assembled.parsed,
                     picked: assembled.picked.into_iter().collect(),
@@ -400,7 +514,7 @@ impl LibraryManager {
                     album_row,
                     release.clone(),
                     tracks,
-                    &bae_import::ReleaseUserEdit {
+                    &ReleaseUserEdit {
                         metadata: shaped.metadata.clone().normalized(),
                         facts: shaped.facts.clone(),
                     },
@@ -416,7 +530,7 @@ impl LibraryManager {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LostTrackData {
     /// The save refuses, writing nothing, with
-    /// [`LibraryError::TrackDataWouldBeLost`]: the person has not accepted the
+    /// [`ReleaseEditError::TrackDataWouldBeLost`]: the person has not accepted the
     /// loss.
     Refuse,
     /// The save deletes the tracks and their data: the person accepted the
@@ -432,51 +546,33 @@ pub enum GonePick {
     /// save writes a picked artist as a credit of the values the form holds
     /// for it, and files the release as with no album pick.
     Unpick,
-    /// The save refuses, writing nothing, with [`LibraryError::AlbumMissing`]
-    /// for the album and [`LibraryError::Identity`] for an artist, for a
+    /// The save refuses, writing nothing, with [`ReleaseEditError::AlbumMissing`]
+    /// for the album and [`ReleaseEditError::Identity`] for an artist, for a
     /// caller that named them itself.
     Refuse,
 }
 
-/// Why bae can't read a release as its editor does, as the library words it.
-fn seed_refusal(refusal: bae_import::tables::ReleaseEditSeedRefusal) -> LibraryError {
-    use bae_import::tables::ReleaseEditSeedRefusal as R;
+/// Why bae can't read a release as its editor does, as the editor words it.
+fn seed_refusal(refusal: tables::ReleaseEditSeedRefusal) -> ReleaseEditError {
+    use tables::ReleaseEditSeedRefusal as R;
     match refusal {
-        R::ReleaseMissing(release_id) => {
-            LibraryError::release_missing(&release_id, super::ReleaseWork::Edit)
-        }
-        R::Unreadable(error) => LibraryError::from(error),
+        R::ReleaseMissing(release_id) => ReleaseEditError::ReleaseMissing { release_id },
+        R::Unreadable(error) => ReleaseEditError::from(error),
     }
 }
 
-/// A save's refusal as the library words it: a release changed since the
-/// editor opened is [`LibraryError::ReleaseEditStale`].
+/// A save's refusal as the editor words it: a release changed since the
+/// editor opened is [`ReleaseEditError::Stale`].
 fn release_edit_save_error(
     error: bae_records::ReleaseEditSaveError,
     release_id: &str,
-) -> LibraryError {
+) -> ReleaseEditError {
     use bae_records::ReleaseEditRefusal as R;
-    LibraryError::of_write(error, &|refusal| match refusal {
-        R::Stale => LibraryError::ReleaseEditStale { release_id: release_id.to_string() },
-        R::Gone => LibraryError::release_missing(release_id, super::ReleaseWork::Edit),
-        R::AlbumGone { album_id } => LibraryError::AlbumMissing { album_id },
-        R::PeopleChanged => LibraryError::PeopleChanged,
-        R::Identity(refusal) => LibraryError::Identity(refusal),
+    ReleaseEditError::of_write(error, &|refusal| match refusal {
+        R::Stale => ReleaseEditError::Stale { release_id: release_id.to_string() },
+        R::Gone => ReleaseEditError::release_missing(release_id),
+        R::AlbumGone { album_id } => ReleaseEditError::AlbumMissing { album_id },
+        R::PeopleChanged => ReleaseEditError::PeopleChanged,
+        R::Identity(refusal) => ReleaseEditError::Identity(refusal),
     })
 }
-
-#[cfg(test)]
-#[path = "release_edit_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "release_edit_inputs_tests.rs"]
-mod inputs_tests;
-
-#[cfg(test)]
-#[path = "release_edit_album_tests.rs"]
-mod album_tests;
-
-#[cfg(test)]
-#[path = "release_edit_draft_tests.rs"]
-mod draft_tests;

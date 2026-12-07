@@ -31,14 +31,18 @@ async fn stored_for(
 
 /// Apply `link` to a form of its own on `release_id` and save it as
 /// applied.
-async fn reidentify(manager: &LibraryManager, release_id: &str, link: bae_identify::PressingLink) {
-    let form = manager.open_release_edit(release_id).await.unwrap();
-    let form = manager
+async fn reidentify(
+    editor: &bae_import::ReleaseEditor,
+    release_id: &str,
+    link: bae_identify::PressingLink,
+) {
+    let form = editor.open_release_edit(release_id).await.unwrap();
+    let form = editor
         .apply_release_edit_catalog(form, &link, &bae_import::CatalogApplySteps::unread())
         .await
         .unwrap();
-    manager
-        .save_release_edit(form, super::GonePick::Unpick, super::LostTrackData::Refuse)
+    editor
+        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
         .await
         .unwrap();
 }
@@ -93,7 +97,7 @@ pub(super) fn musicbrainz_link(release_id: &str) -> bae_identify::PressingLink {
 /// Build a synthetic MB release response with `n` track rows on a
 /// single CD medium, plus a release group reference. Suitable for
 /// driving `prepare_release` via cache seeding.
-fn make_mb_release_for_re_identify(
+pub(super) fn make_mb_release_for_re_identify(
     release_id: &str,
     release_group_id: &str,
     track_count: usize,
@@ -169,7 +173,7 @@ async fn a_saved_reidentify_writes_the_picked_release_s_records_and_values() {
     let new_release_id = "exact-re-identify-mb-rel-new";
     let new_group_id = "exact-re-identify-mb-group-new";
     seed_musicbrainz(&test, new_release_id, new_group_id, 3);
-    reidentify(manager, &release.id, musicbrainz_link(new_release_id)).await;
+    reidentify(&test.library.release_editor(), &release.id, musicbrainz_link(new_release_id)).await;
 
     let records = manager.records.get_release_records(&release.id).await.unwrap();
     assert_eq!(records.len(), 1);
@@ -197,6 +201,7 @@ async fn a_saved_reidentify_writes_the_picked_release_s_records_and_values() {
 async fn the_draft_lists_the_release_s_records_and_then_the_applied_ones() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
@@ -209,13 +214,13 @@ async fn the_draft_lists_the_release_s_records_and_then_the_applied_ones() {
         .unwrap();
     insert_editable_tracks(manager, &release.id, 3).await;
 
-    let form = manager.open_release_edit(&release.id).await.unwrap();
-    let opened = manager.release_edit_parts(&form).await;
+    let form = editor.open_release_edit(&release.id).await.unwrap();
+    let opened = editor.release_edit_parts(&form).await;
     assert_eq!(opened.head.records, Some(vec![stored]));
 
     let new_release_id = "draft-records-mb-rel-new";
     seed_musicbrainz(&test, new_release_id, "draft-records-mb-group-new", 3);
-    let applied = manager
+    let applied = editor
         .apply_release_edit_catalog(
             form,
             &musicbrainz_link(new_release_id),
@@ -223,7 +228,7 @@ async fn the_draft_lists_the_release_s_records_and_then_the_applied_ones() {
         )
         .await
         .unwrap();
-    let applied_draft = manager.release_edit_parts(&applied).await;
+    let applied_draft = editor.release_edit_parts(&applied).await;
     let records = applied_draft.head.records.expect("the applied release's records");
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].key(), new_release_id);
@@ -238,10 +243,10 @@ async fn a_reidentify_that_does_not_fit_the_stored_tracks_is_refused() {
     let new_release_id = "mismatch-re-identify-mb-rel-new";
     seed_musicbrainz(&manager, new_release_id, "mismatch-re-identify-mb-group-new", 12);
 
-    let form = manager.library.manager().open_release_edit(&release.id).await.unwrap();
+    let form = manager.library.release_editor().open_release_edit(&release.id).await.unwrap();
     let err = manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_edit_catalog(
             form,
             &musicbrainz_link(new_release_id),
@@ -273,17 +278,18 @@ async fn a_reidentify_that_does_not_fit_the_stored_tracks_is_refused() {
 async fn discarding_a_form_restores_the_library_s_values_exactly() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
     insert_editable_tracks(manager, &release.id, 2).await;
-    let form = manager.open_release_edit(&release.id).await.unwrap();
+    let form = editor.open_release_edit(&release.id).await.unwrap();
     let before = form.opened.clone();
 
     let new_release_id = "discard-re-identify-mb-rel-new";
     seed_musicbrainz(&test, new_release_id, "discard-re-identify-mb-group-new", 2);
-    let applied = manager
+    let applied = editor
         .apply_release_edit_catalog(
             form,
             &musicbrainz_link(new_release_id),
@@ -294,7 +300,7 @@ async fn discarding_a_form_restores_the_library_s_values_exactly() {
     assert_ne!(applied.edit, before.edit, "the apply filled the form");
     drop(applied);
 
-    let reopened = manager.open_release_edit(&release.id).await.unwrap();
+    let reopened = editor.open_release_edit(&release.id).await.unwrap();
     assert_eq!(reopened.opened, before);
     assert!(manager.records.get_release_records(&release.id).await.unwrap().is_empty());
 }
@@ -383,7 +389,7 @@ async fn a_reidentify_leaves_none_of_the_previous_source_s_roles_or_works() {
         None,
     )]);
     reidentify(
-        manager,
+        &test.library.release_editor(),
         &release.id,
         bae_identify::PressingLink {
             record: bae_catalogs::records::LookupRef::new(
@@ -410,6 +416,7 @@ async fn a_reidentify_leaves_none_of_the_previous_source_s_roles_or_works() {
 async fn saving_moves_the_release_to_the_album_its_records_or_the_person_name() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let grouped = create_test_album();
     let sibling = create_test_release(&grouped.id);
     manager.records.insert_album(&grouped).await.unwrap();
@@ -427,7 +434,7 @@ async fn saving_moves_the_release_to_the_album_its_records_or_the_person_name() 
     insert_editable_tracks(manager, &release.id, 1).await;
 
     seed_musicbrainz(&test, "move-new", "move-group", 1);
-    reidentify(manager, &release.id, musicbrainz_link("move-new")).await;
+    reidentify(&test.library.release_editor(), &release.id, musicbrainz_link("move-new")).await;
     assert_eq!(
         manager.records.find_album_id_for_release(&release.id).await.unwrap(),
         Some(grouped.id.clone())
@@ -435,17 +442,17 @@ async fn saving_moves_the_release_to_the_album_its_records_or_the_person_name() 
 
     let picked = DbAlbum { title: "Picked Album".to_string(), ..create_test_album() };
     manager.records.insert_album(&picked).await.unwrap();
-    let mut form = manager.open_release_edit(&release.id).await.unwrap();
+    let mut form = editor.open_release_edit(&release.id).await.unwrap();
     form.album_pick = album_pick(&picked);
     assert_eq!(
-        manager.release_edit_parts(&form).await.album,
+        editor.release_edit_parts(&form).await.album,
         bae_import::DraftAlbum::Picked {
             album_id: picked.id.clone(),
             line: bae_import::AlbumLine::TitleAlone { title: "Picked Album".to_string() },
         }
     );
-    manager
-        .save_release_edit(form, super::GonePick::Unpick, super::LostTrackData::Refuse)
+    editor
+        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
         .await
         .unwrap();
     assert_eq!(
@@ -467,6 +474,7 @@ async fn two_forms_on_one_release_keep_their_own_apply_and_pick() {
     use bae_import::DraftAlbum;
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let own = DbAlbum { title: "Own Album".to_string(), ..create_test_album() };
     let release = create_test_release(&own.id);
     manager.records.insert_album(&own).await.unwrap();
@@ -476,9 +484,9 @@ async fn two_forms_on_one_release_keep_their_own_apply_and_pick() {
     manager.records.insert_album(&picked).await.unwrap();
     seed_musicbrainz(&test, "two-sessions-new", "two-sessions-group", 2);
 
-    let sheet = manager.open_release_edit(&release.id).await.unwrap();
-    let pane = manager.open_release_edit(&release.id).await.unwrap();
-    let mut sheet = manager
+    let sheet = editor.open_release_edit(&release.id).await.unwrap();
+    let pane = editor.open_release_edit(&release.id).await.unwrap();
+    let mut sheet = editor
         .apply_release_edit_catalog(
             sheet,
             &musicbrainz_link("two-sessions-new"),
@@ -487,10 +495,10 @@ async fn two_forms_on_one_release_keep_their_own_apply_and_pick() {
         .await
         .unwrap();
     sheet.album_pick = album_pick(&picked);
-    let third = manager.open_release_edit(&release.id).await.unwrap();
+    let third = editor.open_release_edit(&release.id).await.unwrap();
 
     assert_eq!(
-        manager.release_edit_parts(&pane).await.album,
+        editor.release_edit_parts(&pane).await.album,
         DraftAlbum::Named {
             album_id: own.id.clone(),
             line: bae_import::AlbumLine::TitleAlone { title: own.title.clone() },
@@ -498,8 +506,8 @@ async fn two_forms_on_one_release_keep_their_own_apply_and_pick() {
         "the other editor's pick and apply are not this one's"
     );
     assert_eq!(third.opened, pane.opened);
-    manager
-        .save_release_edit(sheet, super::GonePick::Unpick, super::LostTrackData::Refuse)
+    editor
+        .save_release_edit(sheet, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
         .await
         .unwrap();
 
@@ -526,77 +534,77 @@ async fn two_forms_on_one_release_keep_their_own_apply_and_pick() {
 async fn a_form_s_save_is_refused_once_the_release_changed_under_it() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
     insert_editable_tracks(manager, &release.id, 2).await;
-    let first = manager.open_release_edit(&release.id).await.unwrap();
-    let second = manager.open_release_edit(&release.id).await.unwrap();
-    let first = manager
+    let first = editor.open_release_edit(&release.id).await.unwrap();
+    let second = editor.open_release_edit(&release.id).await.unwrap();
+    let first = editor
         .save_release_edit(
             titled(first, "Saved First"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .unwrap();
-    let refused = manager
+    let refused = editor
         .save_release_edit(
             titled(second, "Saved Second"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .expect_err("the release changed after the second form opened");
     assert!(
-        matches!(&refused, LibraryError::ReleaseEditStale { release_id } if *release_id == release.id),
+        matches!(&refused, bae_import::ReleaseEditError::Stale { release_id } if *release_id == release.id),
         "{refused}"
     );
     assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ReleaseChangedSinceOpened);
-    let held = |manager: &LibraryManager| {
+    let held = || {
         let release_id = release.id.clone();
-        let manager = manager.clone();
-        async move { manager.open_release_edit(&release_id).await.unwrap().opened.edit.album_title }
+        async move { editor.open_release_edit(&release_id).await.unwrap().opened.edit.album_title }
     };
-    assert_eq!(held(manager).await, "Saved First");
-    manager
+    assert_eq!(held().await, "Saved First");
+    editor
         .save_release_edit(
             titled(first, "Saved Again"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .expect("a save returns the form opened on what it saved");
-    assert_eq!(held(manager).await, "Saved Again");
+    assert_eq!(held().await, "Saved Again");
 
-    let opened_before_write = manager.open_release_edit(&release.id).await.unwrap();
+    let opened_before_write = editor.open_release_edit(&release.id).await.unwrap();
     let mut written = opened_before_write.opened.edit.clone();
     written.album_title = "Written Elsewhere".to_string();
     written.album_person_assignments =
         vec![bae_import::Credited::plain(bae_import::PersonAssignment::named("Artist Name"))];
     let written = written.shape().unwrap().metadata;
-    manager.apply_release_metadata_user_edit(&release.id, &written).await.unwrap();
-    assert!(manager
+    editor.apply_release_metadata_user_edit(&release.id, &written).await.unwrap();
+    assert!(editor
         .save_release_edit(
             titled(opened_before_write, "Saved Over It"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse
         )
         .await
         .is_err());
-    assert_eq!(held(manager).await, "Written Elsewhere");
+    assert_eq!(held().await, "Written Elsewhere");
 
-    let fresh = manager.open_release_edit(&release.id).await.unwrap();
-    manager
+    let fresh = editor.open_release_edit(&release.id).await.unwrap();
+    editor
         .save_release_edit(
             titled(fresh, "Saved Fresh"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .unwrap();
-    assert_eq!(held(manager).await, "Saved Fresh");
+    assert_eq!(held().await, "Saved Fresh");
 }
 
 /// `form` with `title` as its album title, credited to one artist.
@@ -621,12 +629,13 @@ pub(super) fn titled(
 async fn a_form_holds_each_change_until_its_save() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
     insert_editable_tracks(manager, &release.id, 2).await;
-    let mut form = manager.open_release_edit(&release.id).await.unwrap();
+    let mut form = editor.open_release_edit(&release.id).await.unwrap();
     assert!(!form.changed(), "nothing changed yet");
     let library_titles = |manager: &LibraryManager| {
         let release_id = release.id.clone();
@@ -647,7 +656,7 @@ async fn a_form_holds_each_change_until_its_save() {
     let mut row = form.edit.tracks[1].clone();
     row.title = "Renamed Track".to_string();
     assert!(form.edit.set_track(row.clone()));
-    let draft = manager.release_edit_parts(&form).await;
+    let draft = editor.release_edit_parts(&form).await;
     let titles: Vec<_> = draft
         .sides
         .iter()
@@ -665,8 +674,12 @@ async fn a_form_holds_each_change_until_its_save() {
     });
     assert_eq!(form.edit.shape().err(), Some(bae_import::EditValidationError::EmptyAlbumTitle));
     assert!(
-        manager
-            .save_release_edit(form.clone(), super::GonePick::Unpick, super::LostTrackData::Refuse)
+        editor
+            .save_release_edit(
+                form.clone(),
+                bae_import::GonePick::Unpick,
+                bae_import::LostTrackData::Refuse
+            )
             .await
             .is_err(),
         "a blank title can't be saved"
@@ -674,12 +687,12 @@ async fn a_form_holds_each_change_until_its_save() {
     let form = titled(form, "Album Title");
     assert_eq!(form.edit.shape().err(), None);
 
-    let reopened = manager.open_release_edit(&release.id).await.unwrap();
+    let reopened = editor.open_release_edit(&release.id).await.unwrap();
     assert_eq!(reopened.edit, form.opened.edit, "opening again drops what the form held");
     assert!(!reopened.changed());
 
-    let mut form = manager
-        .save_release_edit(form, super::GonePick::Unpick, super::LostTrackData::Refuse)
+    let mut form = editor
+        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
         .await
         .unwrap();
     assert_eq!(library_titles(manager).await[1], "Renamed Track");
@@ -755,7 +768,7 @@ async fn re_identify_with_a_partner_writes_both_identity_rows() {
     ]);
 
     reidentify(
-        manager,
+        &test.library.release_editor(),
         &release.id,
         bae_identify::PressingLink {
             record: LookupRef::new(LookupCatalog::MusicBrainz, mb_release_id),
@@ -791,202 +804,6 @@ async fn re_identify_with_a_partner_writes_both_identity_rows() {
             "a re-identify stores none of the releases it reads"
         );
     }
-}
-
-#[tokio::test]
-async fn release_edit_seed_uses_persisted_track_ids() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let release = create_test_release(&album.id);
-    let track = bae_records::DbTrack::new_test(&release.id, TRACK_1, "Track Title", 1);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-    manager.records.insert_track(&track).await.unwrap();
-    add_track_audio_sources(
-        manager,
-        &track,
-        &[("track.flac", bae_records::source_audio::SourceAudioLayout::File)],
-    )
-    .await;
-
-    let form = manager.open_release_edit(&release.id).await.unwrap();
-
-    assert_eq!(form.opened.edit.tracks[0].id, track.id);
-}
-
-#[tokio::test]
-async fn an_applied_catalog_s_form_keeps_the_persisted_track_ids() {
-    let (manager, _temp_dir, _album, release) = manager_with_release().await;
-    insert_editable_tracks(manager.library.manager(), &release.id, 2).await;
-    let persisted_ids = manager
-        .library
-        .manager()
-        .records
-        .get_tracks_for_release(&release.id)
-        .await
-        .unwrap()
-        .into_iter()
-        .map(|track| track.id)
-        .collect::<Vec<_>>();
-
-    let source_release_id = "reset-editor-release";
-    let source_group_id = "reset-editor-group";
-    let response = make_mb_release_for_re_identify(source_release_id, source_group_id, 2);
-    let raw_json = serde_json::to_string(&response).unwrap();
-    manager.fakes.seed_musicbrainz_release(source_release_id, raw_json);
-    manager.fakes.seed_musicbrainz_release_group(
-        source_group_id,
-        r#"{"id":"reset-editor-group"}"#.to_string(),
-    );
-    let library = manager.library.manager();
-    let form = library.open_release_edit(&release.id).await.unwrap();
-    let applied = library
-        .apply_release_edit_catalog(
-            form,
-            &bae_identify::PressingLink {
-                record: LookupRef::new(LookupCatalog::MusicBrainz, source_release_id),
-                partners: vec![],
-            },
-            &bae_import::CatalogApplySteps::unread(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(
-        applied.edit.tracks.into_iter().map(|track| track.id).collect::<Vec<_>>(),
-        persisted_ids
-    );
-}
-
-/// Applying a catalog release the library doesn't hold tells the read it
-/// waits on, and that the read ended.
-#[tokio::test]
-async fn an_applied_catalog_tells_its_catalog_read() {
-    use bae_catalogs::catalog::Catalog;
-    let (manager, _temp_dir, _album, release) = manager_with_release().await;
-    insert_editable_tracks(manager.library.manager(), &release.id, 2).await;
-    let source_release_id = "steps-editor-release";
-    let source_group_id = "steps-editor-group";
-    let response = make_mb_release_for_re_identify(source_release_id, source_group_id, 2);
-    manager
-        .fakes
-        .seed_musicbrainz_release(source_release_id, serde_json::to_string(&response).unwrap());
-    manager.fakes.seed_musicbrainz_release_group(
-        source_group_id,
-        r#"{"id":"steps-editor-group"}"#.to_string(),
-    );
-    let told = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-    let keep = told.clone();
-    let steps =
-        bae_import::CatalogApplySteps::recorded(move |step| keep.lock().unwrap().push(step));
-    let form = manager.library.manager().open_release_edit(&release.id).await.unwrap();
-
-    manager
-        .library
-        .manager()
-        .apply_release_edit_catalog(
-            form,
-            &bae_identify::PressingLink {
-                record: LookupRef::new(LookupCatalog::MusicBrainz, source_release_id),
-                partners: vec![],
-            },
-            &steps,
-        )
-        .await
-        .unwrap();
-
-    assert_eq!(
-        *told.lock().unwrap(),
-        vec![Some(bae_import::CatalogApplyStep::ReadingRelease(Catalog::MusicBrainz)), None,]
-    );
-}
-
-#[tokio::test]
-async fn release_edit_seed_refuses_a_track_without_stored_audio() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let release = create_test_release(&album.id);
-    let track = bae_records::DbTrack::new_test(&release.id, TRACK_1, "Track Title", 1);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-    manager.records.insert_track(&track).await.unwrap();
-
-    let error = manager
-        .open_release_edit(&release.id)
-        .await
-        .expect_err("an editor seed needs the track's stored audio relationship");
-
-    assert!(error.to_string().contains(&track.id), "{error}");
-}
-
-#[tokio::test]
-async fn release_edit_seed_names_the_file_each_track_s_body_plays_from() {
-    let (test, _temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let album = create_test_album();
-    let mut release = create_test_release(&album.id);
-    release.pressing.facts = bae_types::pressing::made_of(bae_types::pressing::Medium::Cd, 2);
-    let first = bae_records::DbTrack::new_test(&release.id, TRACK_1, "First Track", 1);
-    let mut second = bae_records::DbTrack::new_test(&release.id, TRACK_2, "Second Track", 1);
-    let second_disc = bae_records::DbReleaseMedium::new(
-        &coven::UuidIds,
-        &release.id,
-        std::num::NonZeroU16::new(2).expect("disc 2"),
-        bae_types::mediums::ReleaseMedium::one_sided(Some(bae_types::pressing::Medium::Cd)),
-        time::UtcDateTime::now(),
-    );
-    second.medium_id.clone_from(&second_disc.id);
-    manager.records.insert_album(&album).await.unwrap();
-    insert_release(manager, &release).await;
-    manager.records.insert_release_medium(&second_disc).await.unwrap();
-    manager.records.insert_track(&first).await.unwrap();
-    manager.records.insert_track(&second).await.unwrap();
-    add_track_audio_sources(
-        manager,
-        &first,
-        &[("first.flac", bae_records::source_audio::SourceAudioLayout::File)],
-    )
-    .await;
-    add_track_audio_sources(
-        manager,
-        &second,
-        &[
-            ("pregap.flac", bae_records::source_audio::SourceAudioLayout::Cue),
-            ("body.flac", bae_records::source_audio::SourceAudioLayout::Cue),
-        ],
-    )
-    .await;
-    store_test_cover(manager, &release.id, b"cover").await;
-
-    let form = manager.open_release_edit(&release.id).await.unwrap();
-    let draft = manager.release_edit_parts(&form).await;
-
-    assert_eq!(draft.head.cover.map(|cover| cover.id), Some(release.id.clone()));
-    let sides = draft.sides.expect("the release has tracks");
-    assert_eq!(
-        sides.iter().map(|side| &side.side).collect::<Vec<_>>(),
-        [
-            &bae_types::mediums::TrackSide::Disc { disc: 1 },
-            &bae_types::mediums::TrackSide::Disc { disc: 2 },
-        ]
-    );
-    let bae_import::TrackTableRun::Track(first_row) = &sides[0].runs[0] else {
-        panic!("a track on its own file is a run of its own");
-    };
-    assert_eq!(first_row.track.id, first.id);
-    assert_eq!(first_row.audition, bae_import::TrackAudition::LibraryTrack);
-    // A pregap stored in the file before is not the track's source.
-    let bae_import::TrackTableRun::Track(second_row) = &sides[1].runs[0] else {
-        panic!("the one track of its disc is a run of its own");
-    };
-    assert_eq!(second_row.track.id, second.id);
-    assert_eq!(second_row.track.title, "Second Track");
-    assert_eq!(second_row.source, bae_import::TrackSource::File { name: "body.flac".to_string() });
-    assert!(matches!(
-        draft.head.source_audio,
-        Some(bae_records::source_audio::SourceAudioSummary::Mixed { .. })
-    ));
 }
 
 /// Picking `album` as the album a form files its release under.

@@ -425,7 +425,7 @@ async fn musicbrainz_id_surfaces_when_present() {
             Some(pressing.key()),
         ),
     ] {
-        library.manager().set_records(&release.id, vec![record]).await.unwrap();
+        library.records().set_records(&release.id, vec![record]).await.unwrap();
         let response =
             call(&router, "getAlbumList2", &authed("f=json&type=alphabeticalByName")).await;
         assert_eq!(

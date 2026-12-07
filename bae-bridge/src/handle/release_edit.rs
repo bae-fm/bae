@@ -119,7 +119,7 @@ impl BridgeReleaseEditForm {
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
         let track = track.into_core();
         if !self.inner.holds_row(&track.id) {
-            return Err(bae_library::LibraryError::EditRowMissing(track.id).into());
+            return Err(bae_import::ReleaseEditError::RowMissing(track.id).into());
         }
         Ok(self.changing(|form| *form = form.clone().with_track(track)))
     }
@@ -235,13 +235,13 @@ forward! {
             accepts_track_data_loss: bool,
         ) -> crate::types::BridgeReleaseEditSaved {
             let lost = if accepts_track_data_loss {
-                bae_library::LostTrackData::Accept
+                bae_import::LostTrackData::Accept
             } else {
-                bae_library::LostTrackData::Refuse
+                bae_import::LostTrackData::Refuse
             };
             let saved = this
                 .services
-                .save_release_edit(form.inner.clone(), bae_library::GonePick::Unpick, lost)
+                .save_release_edit(form.inner.clone(), bae_import::GonePick::Unpick, lost)
                 .await?;
             let album_id = this.services.get_album_id_for_release(&saved.release_id).await?;
             Ok(crate::types::BridgeReleaseEditSaved { album_id, form: BridgeReleaseEditForm::of(saved) })

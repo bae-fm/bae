@@ -110,7 +110,6 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
         );
         let import_tables = bae_import::tables::ImportTables::new(store.clone());
-        let release_reads = bae_import::ReleaseReads::new(import_tables.clone(), catalogs.clone());
         let closing = CancellationToken::new();
         let tiles = bae_pictures::tile_cache::PictureTiles::for_test(
             store.clone(),
@@ -124,8 +123,6 @@ impl TestLibrary {
             profiles.clone(),
             membership.clone(),
             sync_status.clone(),
-            release_reads,
-            import_tables.clone(),
             closing.clone(),
             app_dir,
             clock.clone(),
@@ -135,7 +132,6 @@ impl TestLibrary {
             tokio::runtime::Handle::current(),
             tiles.clone(),
             remote_images.clone(),
-            catalogs.clone(),
         )
         .await
         .expect("open the test library");
@@ -210,6 +206,25 @@ impl TestLibrary {
 
     /// Import's tables over the library's store, which the import service
     /// started on it holds.
+    /// The release editor over this library, built as the open library
+    /// builds it.
+    pub fn release_editor(&self) -> bae_import::ReleaseEditor {
+        crate::assembly::release_editor(
+            &self.store,
+            &self.records,
+            &self.profiles,
+            &self.import_tables,
+            &self.catalogs,
+            &self.remote_images,
+            self.store.test_sources().files(),
+            &self.diagnostics,
+            tokio::runtime::Handle::current(),
+            &self.clock,
+            &self.ids,
+            &self.closing,
+        )
+    }
+
     pub fn import_tables(&self) -> &bae_import::tables::ImportTables {
         &self.import_tables
     }

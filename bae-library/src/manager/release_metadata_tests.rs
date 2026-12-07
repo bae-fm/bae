@@ -8,6 +8,7 @@ use crate::manager::tests::*;
 async fn release_metadata_edit_preserves_records_and_audio() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let album = create_test_album();
     let release = create_test_release(&album.id);
     let track = bae_records::DbTrack::new_test(&release.id, TRACK_1, "Track Title", 1);
@@ -42,14 +43,14 @@ async fn release_metadata_edit_preserves_records_and_audio() {
         .unwrap()
         .expect("the release detail is stored");
 
-    manager
+    editor
         .change_release_pressing_fact(
             &release.id,
             bae_import::PressingFactEdit::Area(Some(bae_types::pressing::area("US"))),
         )
         .await
         .unwrap();
-    manager
+    editor
         .apply_release_metadata_user_edit(
             &release.id,
             &bae_import::ReleaseMetadataEdit {
@@ -148,7 +149,7 @@ async fn a_named_album_artist_is_new_and_the_same_artist_picked_is_linked() {
     let named = |name: &str| bae_import::Credited::plain(bae_import::PersonAssignment::named(name));
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &release.id,
             &edit(vec![named("Album Artist One"), named("Album Artist Two")]),
@@ -167,7 +168,7 @@ async fn a_named_album_artist_is_new_and_the_same_artist_picked_is_linked() {
         .collect();
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(&release.id, &edit(picked))
         .await
         .unwrap();
@@ -196,7 +197,12 @@ async fn an_album_credit_list_naming_one_artist_twice_keeps_both_credits() {
         tracks: Vec::new(),
     };
 
-    manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
+    manager
+        .library
+        .release_editor()
+        .apply_release_metadata_user_edit(&release.id, &edit)
+        .await
+        .unwrap();
 
     let artists = manager.library.manager().get_people_for_album(&album.id).await.unwrap();
     assert_eq!(
@@ -265,14 +271,24 @@ async fn saving_unchanged_metadata_keeps_the_credits() {
         &["Track Artist One", "Track Artist Two"],
         &["Track Artist One", "Track Artist Three"],
     ]);
-    manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
+    manager
+        .library
+        .release_editor()
+        .apply_release_metadata_user_edit(&release.id, &edit)
+        .await
+        .unwrap();
     let credits = shown_track_people(manager.library.manager(), &release.id).await;
     assert_eq!(
         credits,
         [["Track Artist One", "Track Artist Two"], ["Track Artist One", "Track Artist Three"]]
     );
 
-    manager.library.manager().apply_release_metadata_user_edit(&release.id, &edit).await.unwrap();
+    manager
+        .library
+        .release_editor()
+        .apply_release_metadata_user_edit(&release.id, &edit)
+        .await
+        .unwrap();
 
     assert_eq!(shown_track_people(manager.library.manager(), &release.id).await, credits);
 }
@@ -285,7 +301,7 @@ async fn changing_one_track_credit_saves_the_credits_the_edit_names() {
     insert_n_tracks(&manager.library.manager().records, &release.id, 2).await;
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &release.id,
             &credited_release_edit([
@@ -298,7 +314,7 @@ async fn changing_one_track_credit_saves_the_credits_the_edit_names() {
 
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &release.id,
             &credited_release_edit([
@@ -355,7 +371,7 @@ async fn an_edit_crediting_a_new_person_whose_source_is_unreachable_fails_naming
 
     let error = manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
         .await
         .expect_err("an unreachable source fails the edit");
@@ -392,7 +408,7 @@ async fn an_edit_crediting_a_new_catalog_person_stores_their_data() {
 
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
         .await
         .unwrap();
@@ -431,7 +447,7 @@ async fn an_edit_giving_a_person_a_missing_catalog_id_asks_their_sources() {
     );
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(&release.id, &edit_crediting_a_catalog_person())
         .await
         .unwrap();
@@ -447,7 +463,7 @@ async fn an_edit_giving_a_person_a_missing_catalog_id_asks_their_sources() {
 
     let error = manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(&release.id, &edit)
         .await
         .expect_err("an unreachable source fails the edit");

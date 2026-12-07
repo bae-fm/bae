@@ -198,6 +198,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     let (services, _track_ids, temp_dir) = playing_app_services(1).await;
     let release_id = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
     let manager = services.library.manager();
+    let editor = &services.library.release_editor();
     manager.set_outputs_paused(true).await.unwrap();
     manager.enqueue_export(release_id, temp_dir.path().join("export-out")).await.unwrap();
 
@@ -209,7 +210,7 @@ async fn a_queued_release_shows_its_title_as_edited_while_it_waits() {
     assert_eq!(queued.op.file_count, 0);
     assert_eq!(queued.op.release_id, release_id);
 
-    manager
+    editor
         .apply_release_metadata_user_edit(
             release_id,
             &bae_import::ReleaseMetadataEdit {

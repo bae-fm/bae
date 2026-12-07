@@ -606,7 +606,7 @@ async fn test_served_decode_starts_with_the_generated_pregap() {
 }
 
 /// The listed length each row of the editor's draft shows, in table order.
-fn listed_lengths(draft: &bae_library::ReleaseEditParts) -> Vec<Option<u64>> {
+fn listed_lengths(draft: &bae_import::ReleaseEditParts) -> Vec<Option<u64>> {
     draft
         .sides
         .iter()
@@ -648,9 +648,9 @@ async fn a_cue_image_s_release_keeps_its_sheet_and_listed_lengths() {
     let tracks = library.records().get_tracks_for_release(&imported.release_id).await.unwrap();
     assert_eq!(stated(tracks), [Some(10_000), Some(20_000), Some(10_000)]);
 
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let draft = manager.release_edit_parts(&form).await;
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let draft = editor.release_edit_parts(&form).await;
     let sides = draft.sides.as_deref().expect("the release has tracks");
     let [side] = sides else { panic!("the release has one side: {sides:?}") };
     let [bae_import::TrackTableRun::Sheet { sheet, rows }] = side.runs.as_slice() else {
@@ -684,7 +684,7 @@ async fn a_cue_image_s_release_keeps_its_sheet_and_listed_lengths() {
         mb_group,
         serde_json::json!({ "id": mb_group }).to_string(),
     );
-    let applied = manager
+    let applied = editor
         .apply_release_edit_catalog(
             form,
             &bae_identify::PressingLink {
@@ -699,16 +699,12 @@ async fn a_cue_image_s_release_keeps_its_sheet_and_listed_lengths() {
         .await
         .expect("apply the catalog's release");
     assert_eq!(
-        listed_lengths(&manager.release_edit_parts(&applied).await),
+        listed_lengths(&editor.release_edit_parts(&applied).await),
         [None, None, Some(40_000)],
         "the draft shows the applied release's listed lengths"
     );
-    manager
-        .save_release_edit(
-            applied,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    editor
+        .save_release_edit(applied, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
 

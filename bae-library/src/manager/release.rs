@@ -52,36 +52,6 @@ impl LibraryManager {
         Ok(self.records.find_release_by_id(release_id).await?)
     }
 
-    /// The audio a catalog release is read against for the library release
-    /// `release_id`: its tracks' stored lengths, and what its own files say
-    /// it was copied from.
-    #[cfg(desktop)]
-    pub(super) async fn release_read_audio(
-        &self,
-        release_id: &str,
-    ) -> Result<bae_catalogs::reading::ReadAudio, LibraryError> {
-        use bae_import::extraction::release::{resolve_release_identity, ReleaseIdentityError};
-        let release =
-            self.records.find_release_with_files(release_id).await?.ok_or_else(|| {
-                LibraryError::release_missing(release_id, super::ReleaseWork::Edit)
-            })?;
-        resolve_release_identity(
-            &self.import_tables,
-            &self.records,
-            &self.files,
-            &self.diagnostics,
-            release_id,
-            &release,
-        )
-        .await
-        .map_err(|error| match error {
-            ReleaseIdentityError::Database(error) => LibraryError::Database(error),
-            ReleaseIdentityError::Panicked(failed) => LibraryError::from(failed),
-        })?
-        .read_audio()
-        .map_err(LibraryError::from)
-    }
-
     /// Test-only: seed a full album/release/tracks in one call. Production imports
     /// go through `finalize_import_atomic`.
     #[cfg(any(test, feature = "test-utils"))]

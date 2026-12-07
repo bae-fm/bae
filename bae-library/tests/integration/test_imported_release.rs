@@ -107,10 +107,10 @@ impl ImportingLibrary {
     }
 
     /// The release editor's draft of `release_id`, as it opens.
-    async fn release_edit(&self, release_id: &str) -> bae_library::ReleaseEditParts {
-        let manager = self.library.manager();
-        let form = manager.open_release_edit(release_id).await.unwrap();
-        manager.release_edit_parts(&form).await
+    async fn release_edit(&self, release_id: &str) -> bae_import::ReleaseEditParts {
+        let editor = &self.library.release_editor();
+        let form = editor.open_release_edit(release_id).await.unwrap();
+        editor.release_edit_parts(&form).await
     }
 
     /// Stop the import service, which joins its threads, off the runtime.
@@ -344,7 +344,7 @@ async fn selected_folders_from_different_roots_import_as_one_release() {
         .await
         .unwrap_or_else(|error| panic!("combined import failed: {error}"));
 
-    let form = fixture.library.manager().open_release_edit(&release_id).await.unwrap();
+    let form = fixture.library.release_editor().open_release_edit(&release_id).await.unwrap();
     assert_eq!(form.edit.album_title, "Collected Volumes");
     assert_eq!(form.edit.tracks.len(), 4);
     let imported = fixture.release_edit(&release_id).await;

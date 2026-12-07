@@ -661,8 +661,6 @@ fn open_library(
     );
     #[cfg(desktop)]
     let import_tables = bae_import::tables::ImportTables::new(store.clone());
-    #[cfg(desktop)]
-    let release_reads = bae_import::ReleaseReads::new(import_tables.clone(), catalogs.clone());
     // Closing the library ends what runs while it is open: the manager's
     // tasks and the import service's.
     let closing = crate::CancellationToken::new();
@@ -675,10 +673,6 @@ fn open_library(
                 profiles.clone(),
                 membership.clone(),
                 sync_status.clone(),
-                #[cfg(desktop)]
-                release_reads,
-                #[cfg(desktop)]
-                import_tables.clone(),
                 closing.clone(),
                 app_dir.clone(),
                 Arc::clone(&clock),
@@ -688,8 +682,6 @@ fn open_library(
                 runtime.handle().clone(),
                 tiles.clone(),
                 remote_images.clone(),
-                #[cfg(desktop)]
-                catalogs.clone(),
             ))
         })
         .map_err(classify_open_error)?;

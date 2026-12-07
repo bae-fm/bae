@@ -1,7 +1,7 @@
 //! A release editor's form and its live parts: what a save and Cancel hand
 //! the editor, and the parts following the library while the editor is open.
 
-use super::tests::{insert_editable_tracks, titled};
+use super::release_edit_tests::{insert_editable_tracks, titled};
 use super::*;
 use crate::manager::tests::*;
 use bae_util::test_channels::HANG_GUARD;
@@ -20,25 +20,26 @@ async fn release_of_two_tracks(manager: &LibraryManager) -> String {
 async fn a_save_returns_the_form_opened_on_what_it_saved() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
-    let form = manager.open_release_edit(&release_id).await.unwrap();
+    let form = editor.open_release_edit(&release_id).await.unwrap();
 
-    let saved = manager
+    let saved = editor
         .save_release_edit(
             titled(form, "Saved Title"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .unwrap();
 
     assert_eq!(saved.edit.album_title, "Saved Title");
     assert!(!saved.changed(), "the saved form opened on what it saved");
-    manager
+    editor
         .save_release_edit(
             titled(saved, "Saved Again"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .unwrap();
@@ -48,19 +49,20 @@ async fn a_save_returns_the_form_opened_on_what_it_saved() {
 async fn opening_again_reads_the_release_as_it_is() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
-    let opened = manager.open_release_edit(&release_id).await.unwrap();
-    let other = manager.open_release_edit(&release_id).await.unwrap();
-    manager
+    let opened = editor.open_release_edit(&release_id).await.unwrap();
+    let other = editor.open_release_edit(&release_id).await.unwrap();
+    editor
         .save_release_edit(
             titled(other, "Written Elsewhere"),
-            super::GonePick::Unpick,
-            super::LostTrackData::Refuse,
+            bae_import::GonePick::Unpick,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .unwrap();
 
-    let reopened = manager.open_release_edit(&release_id).await.unwrap();
+    let reopened = editor.open_release_edit(&release_id).await.unwrap();
 
     assert_eq!(reopened.edit.album_title, "Written Elsewhere");
     assert!(!reopened.changed());
@@ -69,7 +71,7 @@ async fn opening_again_reads_the_release_as_it_is() {
 
 /// Pull `part` until its value holds `wanted`.
 async fn until<Part: Send + 'static>(
-    part: &LiveReleaseEditPart<Part>,
+    part: &bae_import::LiveReleaseEditPart<Part>,
     what: &str,
     wanted: impl Fn(&Part) -> bool,
 ) {
@@ -95,9 +97,9 @@ fn new_suggesting(suggested: Vec<bae_records::ExistingPerson>) -> bae_import::Pe
 
 /// `part` set to `form`.
 fn set_to<Part: Send + 'static>(
-    part: LiveReleaseEditPart<Part>,
+    part: bae_import::LiveReleaseEditPart<Part>,
     form: &bae_import::ReleaseEditForm,
-) -> LiveReleaseEditPart<Part> {
+) -> bae_import::LiveReleaseEditPart<Part> {
     part.set(Some(form.clone())).expect("the part takes the form");
     part
 }
@@ -106,12 +108,13 @@ fn set_to<Part: Send + 'static>(
 async fn the_live_draft_suggests_an_artist_the_library_gains_without_an_edit() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
-    let mut form = manager.open_release_edit(&release_id).await.unwrap();
+    let mut form = editor.open_release_edit(&release_id).await.unwrap();
     form.edit.set_album_people(vec![bae_import::Credited::plain(
         bae_import::PersonAssignment::named("Newcomer"),
     )]);
-    let artists = set_to(manager.subscribe_release_edit_album_artists(), &form);
+    let artists = set_to(editor.subscribe_release_edit_album_artists(), &form);
     let stands = |wanted: bae_import::PersonStanding| {
         move |field: &Option<bae_import::ArtistField>| {
             field.as_ref().is_some_and(|field| {
@@ -176,9 +179,10 @@ async fn person_of_its_own_release(
 async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
     let (artist, other_release) = person_of_its_own_release(manager, "Departed Artist").await;
-    let mut form = manager.open_release_edit(&release_id).await.unwrap();
+    let mut form = editor.open_release_edit(&release_id).await.unwrap();
     let picked = || {
         vec![bae_import::Credited::plain(bae_import::PersonAssignment::picked(
             bae_records::ExistingPerson::from(artist.clone()),
@@ -188,8 +192,8 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     let mut track = form.edit.tracks[0].clone();
     track.person_assignments = bae_import::TrackPersonAssignments::Explicit(picked());
     assert!(form.edit.set_track(track));
-    let artists = set_to(manager.subscribe_release_edit_album_artists(), &form);
-    let tracks = set_to(manager.subscribe_release_edit_tracks(), &form);
+    let artists = set_to(editor.subscribe_release_edit_album_artists(), &form);
+    let tracks = set_to(editor.subscribe_release_edit_tracks(), &form);
     let stands = |wanted: bae_import::PersonStanding| {
         move |field: &Option<bae_import::ArtistField>| {
             field.as_ref().is_some_and(|field| {
@@ -218,7 +222,7 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
         stands(new_suggesting(vec![]))(&own_field(sides))
     })
     .await;
-    let sides = manager.release_edit_parts(&form).await.sides;
+    let sides = editor.release_edit_parts(&form).await.sides;
     let credit = bae_import::Credited::plain(bae_import::PersonAssignment::Credit {
         credit: bae_catalogs::credits::ArtistCredit {
             sort_name: Some("Departed Artist, Sorted".to_string()),
@@ -237,8 +241,8 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
     );
 
     // The save writes the credit the editor shows.
-    manager
-        .save_release_edit(form, super::GonePick::Unpick, super::LostTrackData::Refuse)
+    editor
+        .save_release_edit(form, bae_import::GonePick::Unpick, bae_import::LostTrackData::Refuse)
         .await
         .expect("the form saves");
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
@@ -251,9 +255,10 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
 async fn the_live_draft_shows_a_cover_picked_after_it_opened() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
-    let form = manager.open_release_edit(&release_id).await.unwrap();
-    let head = set_to(manager.subscribe_release_edit_head(), &form);
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let head = set_to(editor.subscribe_release_edit_head(), &form);
     until(&head, "no cover", |head| head.as_ref().is_some_and(|head| head.cover.is_none())).await;
 
     store_test_cover(manager, &release_id, b"cover").await;
@@ -269,10 +274,11 @@ async fn the_live_draft_shows_a_cover_picked_after_it_opened() {
 async fn the_live_draft_names_the_renamed_album() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
-    let form = manager.open_release_edit(&release_id).await.unwrap();
-    let filed = set_to(manager.subscribe_release_edit_filed_album(), &form);
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let filed = set_to(editor.subscribe_release_edit_filed_album(), &form);
 
     manager.records.rename_album_for_test(&album_id, "Renamed Album").await.unwrap();
 
@@ -294,9 +300,10 @@ async fn the_live_draft_names_the_renamed_album() {
 async fn the_live_draft_is_none_once_the_release_is_deleted() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
-    let form = manager.open_release_edit(&release_id).await.unwrap();
-    let head = set_to(manager.subscribe_release_edit_head(), &form);
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let head = set_to(editor.subscribe_release_edit_head(), &form);
     until(&head, "the head", Option::is_some).await;
 
     manager.delete_release(&release_id).await.unwrap();
@@ -322,10 +329,11 @@ async fn read_once<Part: Clone + PartialEq + Send + 'static>(
 async fn a_write_reruns_only_the_editor_parts_that_read_what_it_changed() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(manager).await;
     let album_id = manager.records.find_album_id_for_release(&release_id).await.unwrap().unwrap();
-    let form = manager.open_release_edit(&release_id).await.unwrap();
-    let tables = &manager.import_tables;
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let tables = test.library.import_tables();
     let mut head = tables.subscribe_release_edit_head();
     let mut artists = tables.subscribe_release_edit_album_artists();
     let mut tracks = tables.subscribe_release_edit_tracks();

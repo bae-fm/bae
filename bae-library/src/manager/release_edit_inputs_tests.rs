@@ -1,7 +1,7 @@
 //! What a release editor's save and a metadata edit read, and what their
 //! writes refuse.
 
-use super::tests::{insert_editable_tracks, titled};
+use super::release_edit_tests::{insert_editable_tracks, titled};
 use crate::manager::tests::*;
 
 /// A save reads everything it starts from in one statement, and a metadata
@@ -11,16 +11,22 @@ use crate::manager::tests::*;
 async fn an_edit_reads_its_inputs_once_and_its_write_refuses_a_changed_release() {
     let (test, _temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
+    let editor = &test.library.release_editor();
     let album = create_test_album();
     let release = create_test_release(&album.id);
     manager.records.insert_album(&album).await.unwrap();
     insert_release(manager, &release).await;
     insert_editable_tracks(manager, &release.id, 2).await;
-    let form = manager.open_release_edit(&release.id).await.unwrap();
+    let form = editor.open_release_edit(&release.id).await.unwrap();
 
     let counter = manager.store.track_work_for_test().await.unwrap();
-    let inputs =
-        manager.import_tables.read_release_save_inputs(&form).await.unwrap().expect("inputs");
+    let inputs = test
+        .library
+        .import_tables()
+        .read_release_save_inputs(&form)
+        .await
+        .unwrap()
+        .expect("inputs");
     assert_eq!(counter.take().app_read_statements, 1, "a save's inputs");
     let read =
         manager.records.find_release_to_edit(&release.id).await.unwrap().expect("the release");
@@ -30,8 +36,8 @@ async fn an_edit_reads_its_inputs_once_and_its_write_refuses_a_changed_release()
     assert_eq!(inputs.release, read);
     assert_eq!(inputs.facts.files.len(), 2);
 
-    let metadata = manager
-        .release_metadata_rows(
+    let metadata = editor
+        .release_metadata_rows_for_test(
             read.album.clone(),
             read.release.clone(),
             &read.tracks,
@@ -54,8 +60,13 @@ async fn an_edit_reads_its_inputs_once_and_its_write_refuses_a_changed_release()
         }
     };
     assert!(unchanged(inputs).await.is_ok(), "nothing changed since the read");
-    let inputs =
-        manager.import_tables.read_release_save_inputs(&form).await.unwrap().expect("inputs");
+    let inputs = test
+        .library
+        .import_tables()
+        .read_release_save_inputs(&form)
+        .await
+        .unwrap()
+        .expect("inputs");
     manager.records.rename_track_for_test(&read.tracks[0].id, "Renamed Elsewhere").await.unwrap();
 
     let stale = unchanged(inputs).await;
@@ -71,6 +82,6 @@ async fn an_edit_reads_its_inputs_once_and_its_write_refuses_a_changed_release()
         ),
         "{refused:?}"
     );
-    let held = manager.open_release_edit(&release.id).await.unwrap();
+    let held = editor.open_release_edit(&release.id).await.unwrap();
     assert_ne!(held.opened.edit.album_title, "Saved Over It");
 }

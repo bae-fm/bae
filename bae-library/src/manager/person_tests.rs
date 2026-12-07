@@ -383,7 +383,7 @@ async fn an_edit_prints_typed_artists_with_commas_and_drops_the_last_join() {
     // The second credit removed: Artist A's " & " no longer prints.
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &library.release.id,
             &edit(vec![bae_import::Credited {
@@ -400,7 +400,7 @@ async fn an_edit_prints_typed_artists_with_commas_and_drops_the_last_join() {
     // A typed artist added after it prints after ", ".
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &library.release.id,
             &edit(vec![
@@ -466,7 +466,7 @@ async fn a_typed_credit_matching_a_credit_name_is_a_new_artist() {
 
     manager
         .library
-        .manager()
+        .release_editor()
         .apply_release_metadata_user_edit(
             &library.release.id,
             &bae_import::ReleaseMetadataEdit {

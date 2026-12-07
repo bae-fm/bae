@@ -88,7 +88,7 @@ async fn add_carried_audio(
 /// The only run of the draft's tracks, the sheet over every track: its
 /// caption, its one `FILE` line and the file that line plays from.
 fn sheet_run(
-    draft: &bae_library::ReleaseEditParts,
+    draft: &bae_import::ReleaseEditParts,
 ) -> (
     &bae_import::SheetGroup,
     &bae_import::folder_scanner::SheetReferenceOptions,
@@ -108,7 +108,7 @@ fn sheet_run(
 }
 
 /// The names the draft's Files list shows.
-fn listed_files(draft: &bae_library::ReleaseEditParts) -> Vec<&str> {
+fn listed_files(draft: &bae_import::ReleaseEditParts) -> Vec<&str> {
     draft
         .files
         .iter()
@@ -127,9 +127,9 @@ fn listed_files(draft: &bae_library::ReleaseEditParts) -> Vec<&str> {
 async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
     let (library, imported, rip) =
         imported_with_carried_audio("Test Album (rip).flac", "Test Album.flac", 30_000).await;
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let opened = manager.release_edit_parts(&form).await;
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let opened = editor.release_edit_parts(&form).await;
     let (sheet, line, source) = sheet_run(&opened);
     assert_eq!(
         line.options
@@ -164,7 +164,7 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
         line.file_reference.clone(),
         Some(rip.clone()),
     );
-    let draft = manager.release_edit_parts(&picked).await;
+    let draft = editor.release_edit_parts(&picked).await;
     assert_eq!(sheet_run(&draft).2.name, "Test Album (rip).flac");
     assert_eq!(listed_files(&draft), ["Test Album.flac"]);
     assert_eq!(draft.files_to_read, Some(vec!["Test Album (rip).flac".to_string()]));
@@ -177,12 +177,8 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
     };
     let album_before =
         album_loudness(records.find_release_by_id(&imported.release_id).await.unwrap());
-    let saved = manager
-        .save_release_edit(
-            picked,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    let saved = editor
+        .save_release_edit(picked, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
     assert!(saved.sheet_files.is_empty(), "the saved form opens on what the save wrote");
@@ -216,7 +212,7 @@ async fn a_cue_sheet_moves_to_another_audio_file_of_its_release() {
         files.iter().find(|file| file.id == id).unwrap().source_audio.as_ref().unwrap().layout
     };
     assert_eq!((layout(&rip), layout(&image)), (Some(SourceAudioLayout::Cue), None));
-    let reopened = manager.release_edit_parts(&saved).await;
+    let reopened = editor.release_edit_parts(&saved).await;
     assert_eq!(sheet_run(&reopened).2.file_id, rip);
     assert_eq!(listed_files(&reopened), ["Test Album.flac"]);
 }
@@ -269,9 +265,9 @@ async fn the_editor_offers_an_audio_file_the_cloud_stores() {
     )
     .await;
     library.manager().drain_uploads_expecting_work().await.expect("the cloud takes the uploads");
-    let manager = library.manager();
-    let form = manager.open_release_edit(&release_id).await.unwrap();
-    let opened = manager.release_edit_parts(&form).await;
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let opened = editor.release_edit_parts(&form).await;
     let (_, line, _) = sheet_run(&opened);
     let names: Vec<_> = line.options.iter().map(|option| option.name.as_str()).collect();
     assert_eq!(names, ["Test Album (rip).flac", "Test Album.flac"]);
@@ -288,9 +284,9 @@ async fn a_file_shorter_than_the_sheet_is_refused() {
         10_000,
     )
     .await;
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let opened = manager.release_edit_parts(&form).await;
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let opened = editor.release_edit_parts(&form).await;
     let (sheet, line, source) = sheet_run(&opened);
     let offer = line.options.iter().find(|option| option.file_id == short).unwrap().offer.clone();
     assert_eq!(offer, SheetBindingOffer::RefusedTiming);
@@ -298,16 +294,12 @@ async fn a_file_shorter_than_the_sheet_is_refused() {
 
     let picked =
         form.with_sheet_file(sheet.sheet_id.clone(), line.file_reference.clone(), Some(short));
-    let error = manager
-        .save_release_edit(
-            picked,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    let error = editor
+        .save_release_edit(picked, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect_err("the save is refused");
     assert!(
-        matches!(&error, bae_library::LibraryError::Import(import)
+        matches!(&error, bae_import::ReleaseEditError::Import(import)
             if matches!(**import, bae_import::ImportError::SheetBinding { .. })),
         "{error:?}"
     );

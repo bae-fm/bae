@@ -35,9 +35,9 @@ fn titles(form: &bae_import::ReleaseEditForm) -> Vec<&str> {
 #[tokio::test]
 async fn applying_the_files_tags_reads_the_cue_sheet() {
     let (library, imported) = imported_cue_image().await;
-    let manager = library.manager();
+    let editor = &library.release_editor();
     let import = library.start_discogs_import().await;
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
     assert_eq!(titles(&form), ["Listed One", "Listed Two", "Listed Three"]);
 
     let values = import.release_file_tag_values(&form).await.expect("read the files' tags");
@@ -51,12 +51,8 @@ async fn applying_the_files_tags_reads_the_cue_sheet() {
     let records = library.records().get_release_records(&imported.release_id).await.unwrap();
     assert!(!records.is_empty());
 
-    let saved = manager
-        .save_release_edit(
-            applied,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    let saved = editor
+        .save_release_edit(applied, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect("save the form");
     assert_eq!(
@@ -71,9 +67,9 @@ async fn applying_the_files_tags_reads_the_cue_sheet() {
 #[tokio::test]
 async fn clearing_empties_the_metadata_and_keeps_the_places() {
     let (library, imported) = imported_cue_image().await;
-    let manager = library.manager();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
-    let cleared = manager.clear_release_edit(form.clone()).await.expect("clear the form");
+    let editor = &library.release_editor();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
+    let cleared = editor.clear_release_edit(form.clone()).await.expect("clear the form");
     assert_eq!(cleared.edit.album_title, "");
     assert!(cleared.edit.album_person_assignments.is_empty());
     assert_eq!(titles(&cleared), ["", "", ""]);
@@ -91,16 +87,12 @@ async fn clearing_empties_the_metadata_and_keeps_the_places() {
     assert!(applied.tracks.iter().all(|track| track.roles.is_empty() && track.works.is_empty()));
     assert!(cleared.changed());
 
-    let error = manager
-        .save_release_edit(
-            cleared,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
-        )
+    let error = editor
+        .save_release_edit(cleared, bae_import::GonePick::Refuse, bae_import::LostTrackData::Refuse)
         .await
         .expect_err("a form with no album title can't be saved");
-    assert!(matches!(error, bae_library::LibraryError::Edit(_)), "{error:?}");
-    let reopened = manager.open_release_edit(&imported.release_id).await.unwrap();
+    assert!(matches!(error, bae_import::ReleaseEditError::Edit(_)), "{error:?}");
+    let reopened = editor.open_release_edit(&imported.release_id).await.unwrap();
     assert_eq!(titles(&reopened), ["Listed One", "Listed Two", "Listed Three"]);
     assert_eq!(places(&reopened), places(&form));
 }
@@ -111,12 +103,13 @@ async fn clearing_empties_the_metadata_and_keeps_the_places() {
 async fn unlink_drops_the_records_and_keeps_the_album() {
     let (library, imported) = imported_cue_image().await;
     let manager = library.manager();
+    let editor = &library.release_editor();
     let album_id = manager.get_album_id_for_release(&imported.release_id).await.unwrap();
-    let form = manager.open_release_edit(&imported.release_id).await.unwrap();
+    let form = editor.open_release_edit(&imported.release_id).await.unwrap();
     let unlinked = form.unlinked();
     assert!(unlinked.changed());
 
-    let draft = manager.release_edit_parts(&unlinked).await;
+    let draft = editor.release_edit_parts(&unlinked).await;
     assert_eq!(draft.head.records, None, "the draft shows no records");
     assert!(
         matches!(&draft.album, bae_import::DraftAlbum::Named { album_id: id, .. } if *id == album_id),
@@ -124,11 +117,11 @@ async fn unlink_drops_the_records_and_keeps_the_album() {
         draft.album
     );
 
-    let saved = manager
+    let saved = editor
         .save_release_edit(
             unlinked,
-            bae_library::GonePick::Refuse,
-            bae_library::LostTrackData::Refuse,
+            bae_import::GonePick::Refuse,
+            bae_import::LostTrackData::Refuse,
         )
         .await
         .expect("save the form");

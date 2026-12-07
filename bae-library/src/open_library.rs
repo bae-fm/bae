@@ -53,6 +53,10 @@ struct Parts {
     /// view is not what starts it.
     #[cfg(desktop)]
     identification: IdentificationHandle,
+    /// The editor of the library's releases, and the edits of a release's
+    /// metadata and pressing.
+    #[cfg(desktop)]
+    release_editor: bae_import::ReleaseEditor,
     /// The catalogs import asks, whose Discogs signal writes closing the
     /// library waits for before its store closes.
     #[cfg(desktop)]
@@ -115,6 +119,7 @@ impl OpenLibrary {
         cast_picker: bae_playback::renderer::CastPicker,
         #[cfg(desktop)] import: ImportServiceHandle,
         #[cfg(desktop)] identification: IdentificationHandle,
+        #[cfg(desktop)] release_editor: bae_import::ReleaseEditor,
         #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
         #[cfg(desktop)] tiles: bae_pictures::tile_cache::PictureTiles,
         #[cfg(not(desktop))] providers: bae_catalogs::providers::Providers,
@@ -138,6 +143,8 @@ impl OpenLibrary {
                 import,
                 #[cfg(desktop)]
                 identification,
+                #[cfg(desktop)]
+                release_editor,
                 #[cfg(desktop)]
                 catalogs,
                 #[cfg(desktop)]
@@ -205,6 +212,11 @@ impl OpenLibrary {
     #[cfg(desktop)]
     pub fn identification(&self) -> &IdentificationHandle {
         &self.parts.identification
+    }
+
+    #[cfg(desktop)]
+    pub fn release_editor(&self) -> &bae_import::ReleaseEditor {
+        &self.parts.release_editor
     }
 
     #[cfg(desktop)]

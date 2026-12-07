@@ -59,6 +59,7 @@ pub mod preparations;
 pub mod probe;
 pub mod reading_draft;
 pub mod release_candidate;
+mod release_editor;
 mod release_reads;
 pub mod rip_reading;
 mod scan_passes;
@@ -245,6 +246,11 @@ pub use mapping::{
 };
 pub use preparations::{
     CandidateAsRead, CandidatePreparation, MetadataAuthor, ProvenanceContradiction,
+};
+#[cfg(any(test, feature = "test-utils"))]
+pub use release_editor::ReleaseEditParts;
+pub use release_editor::{
+    GonePick, LiveReleaseEditPart, LostTrackData, ReleaseEditError, ReleaseEditor,
 };
 pub use release_reads::ReleaseReads;
 #[cfg(any(test, feature = "test-utils"))]

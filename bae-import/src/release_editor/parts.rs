@@ -7,19 +7,19 @@ use super::*;
 /// holds, as its live reads first answer it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReleaseEditParts {
-    pub head: bae_import::ReleaseEditHead,
-    pub album_people: Option<bae_import::ArtistField>,
-    pub sides: Option<Vec<bae_import::TrackTableSide>>,
-    pub files: Option<Vec<bae_import::MappingFileRow>>,
-    pub images: Option<Vec<bae_import::ReleaseImage>>,
-    pub album: bae_import::DraftAlbum,
+    pub head: crate::ReleaseEditHead,
+    pub album_people: Option<crate::ArtistField>,
+    pub sides: Option<Vec<crate::TrackTableSide>>,
+    pub files: Option<Vec<crate::MappingFileRow>>,
+    pub images: Option<Vec<crate::ReleaseImage>>,
+    pub album: crate::DraftAlbum,
     pub files_to_read: Option<Vec<String>>,
 }
 
 /// The first value `read` answers for `form`.
 async fn first<Part: Send + 'static>(
     read: LiveReleaseEditPart<Part>,
-    form: &bae_import::ReleaseEditForm,
+    form: &crate::ReleaseEditForm,
 ) -> Part {
     read.set(Some(form.clone())).expect("the part takes the form");
     let part = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, read.next())
@@ -30,9 +30,9 @@ async fn first<Part: Send + 'static>(
     part
 }
 
-impl LibraryManager {
+impl ReleaseEditor {
     /// Every part of the editor of `form`, each read once.
-    pub async fn release_edit_parts(&self, form: &bae_import::ReleaseEditForm) -> ReleaseEditParts {
+    pub async fn release_edit_parts(&self, form: &crate::ReleaseEditForm) -> ReleaseEditParts {
         ReleaseEditParts {
             head: first(self.subscribe_release_edit_head(), form)
                 .await

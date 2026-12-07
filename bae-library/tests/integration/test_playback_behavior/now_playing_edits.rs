@@ -206,16 +206,16 @@ async fn renamed_titles_reach_the_paused_track_and_the_queue() {
         now_playing_until(&values, &track_id, "the paused track", |_| true).await;
         first_upcoming_until(&mut queue, |_| true).await;
 
-        let manager = fixture.library.manager();
+        let editor = &fixture.library.release_editor();
         let mut edit =
-            manager.open_release_edit(&release_id).await.expect("open the release's editor").edit;
+            editor.open_release_edit(&release_id).await.expect("open the release's editor").edit;
         edit.album_title = "Renamed Album".to_string();
         edit.tracks[0].title = "Renamed Opening Track".to_string();
         edit.tracks[1].title = "Renamed Second Track".to_string();
         let edit = edit.shape().expect("the edit shapes").metadata;
         fixture
             .library
-            .manager()
+            .release_editor()
             .apply_release_metadata_user_edit(&release_id, &edit)
             .await
             .expect("apply the edit");

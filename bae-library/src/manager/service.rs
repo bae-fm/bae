@@ -48,9 +48,6 @@ impl LibraryManager {
         runtime_handle: tokio::runtime::Handle,
         tiles: bae_pictures::tile_cache::PictureTiles,
         remote_images: bae_catalogs::remote_image::RemoteImageCache,
-        #[cfg(desktop)] catalogs: bae_import::CatalogSessions,
-        #[cfg(desktop)] release_reads: bae_import::ReleaseReads,
-        #[cfg(desktop)] import_tables: bae_import::tables::ImportTables,
         downloads: bae_transfers::Downloads,
         #[cfg(desktop)] outputs: bae_transfers::Outputs,
         closing: tokio_util::sync::CancellationToken,
@@ -63,12 +60,6 @@ impl LibraryManager {
         // with the export queue empty and running, before the workers start.
         store.call(bae_transfers::tables::clear_transfers_on).await?;
         let manager = LibraryManager {
-            #[cfg(desktop)]
-            catalogs,
-            #[cfg(desktop)]
-            release_reads,
-            #[cfg(desktop)]
-            import_tables,
             store,
             preferences,
             records,

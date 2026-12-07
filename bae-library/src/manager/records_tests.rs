@@ -53,7 +53,7 @@ async fn set_records_to_file_metadata_moves_release_to_fresh_album() {
         .await
         .unwrap();
 
-    manager.set_records(&release.id, vec![]).await.unwrap();
+    manager.records.set_records(&release.id, vec![]).await.unwrap();
 
     // The original album was a one-release album → empty and unlisted now.
     assert!(views(manager).find_album_head(&album.id).await.unwrap().is_none());
@@ -84,7 +84,7 @@ async fn set_records_replaces_rows_when_the_new_records_fit_the_current_album() 
 
     // Re-point release1 at another pressing within g1. The new row still
     // agrees with release2's group, so release1 stays put.
-    manager.set_records(&release1.id, vec![mb_identity("g1", "mb-rel-99")]).await.unwrap();
+    manager.records.set_records(&release1.id, vec![mb_identity("g1", "mb-rel-99")]).await.unwrap();
 
     let landing_album_id =
         manager.records.find_album_id_for_release(&release1.id).await.unwrap().unwrap();
@@ -111,6 +111,7 @@ async fn set_records_on_another_catalog_keeps_the_release_in_its_album() {
         seed_grouped_releases(manager, &album, &[("g1", "g1-rel"), ("g1", "g1-other")]).await;
 
     manager
+        .records
         .set_records(&releases[0].id, vec![discogs_identity("master-1", "d-rel-1")])
         .await
         .unwrap();
@@ -139,7 +140,11 @@ async fn set_records_creates_a_new_album_when_no_existing_album_fits() {
     // release_alpha takes on a brand-new MB group (g2). Its current
     // album (album_a) holds release_beta on g1, so it can't stay.
     // No other album holds g2 either → fresh album.
-    manager.set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")]).await.unwrap();
+    manager
+        .records
+        .set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")])
+        .await
+        .unwrap();
 
     let landing_album_id =
         manager.records.find_album_id_for_release(&release_alpha.id).await.unwrap().unwrap();
@@ -168,6 +173,7 @@ async fn set_records_moves_the_release_to_the_matching_album() {
     seed_grouped_releases(manager, &album_b, &[("g2", "g2-rel")]).await;
 
     manager
+        .records
         .set_records(&release_alpha.id, vec![mb_identity("g2", "mb-rel-pressing")])
         .await
         .unwrap();
@@ -196,7 +202,11 @@ async fn set_records_keeps_the_vacated_album_when_other_releases_remain() {
     let release_alpha = &releases[0];
     let release_beta = &releases[1];
 
-    manager.set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")]).await.unwrap();
+    manager
+        .records
+        .set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")])
+        .await
+        .unwrap();
 
     // album_a still exists, holds release_beta only.
     let surviving = manager.records.find_album_by_id(&album_a.id).await.unwrap();
@@ -256,7 +266,11 @@ async fn set_records_does_not_touch_metadata_columns() {
     };
     manager.records.insert_track(&track).await.unwrap();
 
-    manager.set_records(&release.id, vec![discogs_identity("dg1", "dg-rel-1")]).await.unwrap();
+    manager
+        .records
+        .set_records(&release.id, vec![discogs_identity("dg1", "dg-rel-1")])
+        .await
+        .unwrap();
 
     // Pressing fields untouched.
     let after = manager.records.find_release_by_id(&release.id).await.unwrap().unwrap();
@@ -320,7 +334,11 @@ async fn set_records_to_a_fresh_album_preserves_album_artists() {
 
     // release_alpha takes a different group → can't stay in album_a
     // (g1 disagrees with g2), no other album holds g2 → fresh album.
-    manager.set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")]).await.unwrap();
+    manager
+        .records
+        .set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")])
+        .await
+        .unwrap();
 
     let new_album_id =
         manager.records.find_album_id_for_release(&release_alpha.id).await.unwrap().unwrap();
@@ -370,7 +388,11 @@ async fn set_records_clears_primary_when_it_pointed_at_the_moved_release() {
     // Make release_alpha — the release about to move out — primary.
     manager.records.set_album_primary_release(&album_a.id, &release_alpha.id).await.unwrap();
 
-    manager.set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")]).await.unwrap();
+    manager
+        .records
+        .set_records(&release_alpha.id, vec![mb_identity("g2", "g2-rel")])
+        .await
+        .unwrap();
 
     // album_a survives, holding release_beta.
     manager
@@ -495,7 +517,7 @@ async fn album_records_merge_albums_but_never_match_pressings() {
     manager.records.insert_album(&another_album).await.unwrap();
     let another_release = create_test_release(&another_album.id);
     manager.records.insert_release(&another_release).await.unwrap();
-    manager.set_records(&another_release.id, vec![pressing.clone()]).await.unwrap();
+    manager.records.set_records(&another_release.id, vec![pressing.clone()]).await.unwrap();
     assert_eq!(
         manager.records.find_album_id_for_release(&another_release.id).await.unwrap(),
         Some(album.id.clone())
@@ -561,7 +583,7 @@ async fn filed(
         .unwrap()
         .expect("the library holds the release")
         .target_album_id;
-    let change = manager.records_change(&release.id, records).await.unwrap();
+    let change = manager.records.records_change(&release.id, records).await.unwrap();
     let filed = match change.new_album {
         None => Filed::Held(change.target_album_id),
         Some(album) if album.id == change.target_album_id && album.id != release.album_id => {
