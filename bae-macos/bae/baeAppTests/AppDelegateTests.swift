@@ -201,26 +201,16 @@ struct AppDelegateTests {
     }
 
     /// A host that builds no application services, such as the shots app,
-    /// leaves every command that reads them disabled.
-    @Test("an inert host disables the commands that need the app's services")
-    func inertHostDisablesServiceCommands() throws {
+    /// leaves each command that reads them disabled.
+    @Test(
+        "an inert host disables a command that needs the app's services",
+        arguments: ["checkForUpdates:", "showSettingsWindow:"]
+    )
+    func inertHostDisablesServiceCommand(action: String) throws {
         let menu = try #require(NSApp.mainMenu)
         let delegate = AppDelegate(runtime: .testHost)
-        for action in ["checkForUpdates:", "showSettingsWindow:"] {
-            #expect(
-                !delegate.validateMenuItem(try MenuLookup.item(menu, action)),
-                "\(action)"
-            )
-        }
-        // The Open Library menu lists no library in an inert host, so the
-        // test makes the item a listing would.
-        let listed = NSMenuItem(
-            title: "Home music",
-            action: #selector(AppDelegate.openListedLibrary(_:)),
-            keyEquivalent: ""
-        )
-        listed.representedObject = "lib-01"
-        #expect(!delegate.validateMenuItem(listed))
+
+        #expect(!delegate.validateMenuItem(try MenuLookup.item(menu, action)))
     }
 
     /// Cmd+, pressed while the test host is in front reaches the menu's

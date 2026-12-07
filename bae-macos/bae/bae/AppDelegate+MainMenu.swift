@@ -14,8 +14,7 @@ extension AppDelegate: NSMenuItemValidation {
             guard let applicationServices else { return false }
             return applicationServices.checkForUpdatesViewModel
                 .canCheckForUpdates
-        case #selector(showSettingsWindow(_:)),
-            #selector(openListedLibrary(_:)):
+        case #selector(showSettingsWindow(_:)):
             return applicationServices != nil
         case #selector(restorePlaybackOnLaunch(_:)):
             menuItem.state = restoresPlaybackOnLaunch ? .on : .off
