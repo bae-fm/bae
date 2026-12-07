@@ -17,11 +17,10 @@ enums (`kind: .secondary`) is not a colour.
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
-from source_tokens import Token, tokenize
+from source_tokens import Token, listed_files, tokenize
 
 HIERARCHY = {"secondary", "tertiary", "quaternary", "quinary"}
 # Calls whose argument is a colour or a shape style.
@@ -38,16 +37,6 @@ STYLE_CALLS = {
 STYLE_LABELS = {"tint", "color", "foregroundColor", "textColor"}
 SCOPES = ("BaeKit/Sources/", "bae-macos/bae/bae/")
 EXEMPT = {"BaeKit/Sources/BaeKit/Theme.swift"}
-
-
-def listed_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
 
 
 def system_colours(tokens: list[Token]) -> list[tuple[int, str]]:

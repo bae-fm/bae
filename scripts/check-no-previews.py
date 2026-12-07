@@ -14,11 +14,10 @@ The album grid's code belongs to the person and keeps the previews it has;
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
-from source_tokens import Token, tokenize
+from source_tokens import Token, listed_files, tokenize
 
 ALLOWED = {
     "bae-android/app/src/main/java/fm/bae/app/ui/library/LibraryGrid.kt",
@@ -30,16 +29,6 @@ ALLOWED = {
     "bae-macos/bae/bae/Views/Library/Grid/MacAlbumTile.swift",
 }
 LANGUAGES = {".swift": "swift", ".kt": "kotlin"}
-
-
-def listed_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
 
 
 def previews(tokens: list[Token], language: str) -> list[tuple[int, str]]:

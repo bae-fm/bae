@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 
 from rust_modules import reached_files
-from source_tokens import Token, tokenize
+from source_tokens import Token, listed_files, tokenize
 
 # The Rust name that reaches the person's keychain: two tokens around `::`.
 # Clippy disallows `Coven::new` and `dirs::home_dir` (clippy.toml), but not
@@ -48,16 +48,6 @@ SWIFT_HANDLE_LABELS = {"unsafeFromHandle", "noHandle"}
 KOTLIN_HANDLE_ARGUMENTS = {"NoHandle"}
 KOTLIN_TEST_SOURCE_SETS = ("test", "androidTest")
 XCODEGEN_TEST_TYPES = {"bundle.unit-test", "bundle.ui-testing"}
-
-
-def listed_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
 
 
 # Rust

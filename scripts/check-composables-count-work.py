@@ -31,11 +31,10 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import sys
 from pathlib import Path
 
-from source_tokens import Token, bracket_pairs, tokenize
+from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
 SOURCES = "bae-android/app/src/main/java/fm/bae/app/"
 
@@ -156,16 +155,6 @@ DECLARATION_MODIFIERS = {
     "open",
     "abstract",
 }
-
-
-def listed_files(root: Path) -> list[str]:
-    listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", SOURCES],
-        cwd=root,
-        check=True,
-        capture_output=True,
-    ).stdout.decode()
-    return sorted(name for name in listed.split("\0") if name)
 
 
 def skip_annotation(tokens: list[Token], pairs: dict[int, int], index: int) -> int:
@@ -367,7 +356,7 @@ def check(root: Path, names: list[str] | None = None) -> list[str]:
     no composable."""
     violations = []
     keys: set[str] = set()
-    for relative in names if names else listed_files(root):
+    for relative in names if names else listed_files(root, SOURCES):
         if not relative.startswith(SOURCES) or not relative.endswith(".kt"):
             continue
         path = root / relative

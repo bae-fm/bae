@@ -3,13 +3,16 @@
 The tokenizer drops comments, keeps each string literal's text out of the
 code, and keeps the expressions interpolated into a string as code, so
 `Text("\\(rate)")` reads `rate`: a check reads the identifiers a file's code
-names, not what its comments or strings say.
+names, not what its comments or strings say. `listed_files` names the
+files a check reads.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -368,3 +371,14 @@ def bracket_pairs(tokens: list[Token]) -> dict[int, int]:
         raise ValueError(f"unclosed {tokens[stack[-1]].text!r} at line {tokens[stack[-1]].line}")
     return pairs
 
+
+def listed_files(root: Path, *pathspecs: str) -> list[str]:
+    """The files git tracks under `root`, or would track, as repo-relative
+    names in sorted order: those `pathspecs` select, or every one."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-co", "--exclude-standard", "-z", "--", *pathspecs],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    ).stdout.decode()
+    return sorted(name for name in listed.split("\0") if name)
