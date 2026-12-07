@@ -449,12 +449,26 @@ fn both_platforms_carry_every_space_icon_and_size() {
 #[test]
 fn the_launch_background_is_the_standard_tones() {
     let theme = from_toml(THEME).unwrap();
-    let resources = android::launch_resources(&theme).unwrap();
+    let resources = android::resources(&theme).unwrap();
     // Plum's backgrounds.
     assert_eq!(resources[0].0, "res/values/theme_colors.xml");
     assert!(resources[0].1.contains(">#FFEFE4F1<"));
     assert_eq!(resources[1].0, "res/values-night/theme_colors.xml");
     assert!(resources[1].1.contains(">#FF201B25<"));
+}
+
+#[test]
+fn each_opacity_is_a_float_resource() {
+    let theme = from_toml(THEME).unwrap();
+    let resources = android::resources(&theme).unwrap();
+    let (path, xml) =
+        resources.iter().find(|(path, _)| path.ends_with("theme_opacity.xml")).unwrap();
+    assert_eq!(path, "res/values/theme_opacity.xml");
+    for (role, value) in &theme.opacity {
+        assert!(xml.contains(&format!(
+            "<item name=\"theme_opacity_{role}\" format=\"float\" type=\"dimen\">{value:?}</item>"
+        )));
+    }
 }
 
 #[test]

@@ -74,7 +74,7 @@ fn emit(theme: &Theme, target: Option<String>, out_dir: Option<PathBuf>) -> Resu
         "apple" => vec![(apple::FILE.to_string(), apple::swift(theme))],
         "android" => {
             let mut files = vec![(android::KOTLIN_FILE.to_string(), android::kotlin(theme))];
-            files.extend(android::launch_resources(theme)?);
+            files.extend(android::resources(theme)?);
             files
         }
         "web" => vec![(web::FILE.to_string(), web::css(&theme.web))],
