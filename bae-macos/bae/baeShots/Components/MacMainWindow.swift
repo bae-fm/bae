@@ -8,7 +8,8 @@ extension ShotScene {
     /// slot, drawn inactive in its Inactive row, with "Low Tide Hours" playing 1:42 into 5:03 or nothing played, and
     /// nothing in the Activity button unless `activity` gives it something to
     /// show. With `waitsOnStorage`, the track waits on a download and the bar
-    /// draws the waiting arc.
+    /// draws the waiting arc. With `queueOpen`, the queue is open and the bar
+    /// draws its Queue button active.
     static let macMainWindowScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.main-window.library",
@@ -43,7 +44,7 @@ extension ShotScene {
             size: CGSize(width: 1100, height: 520),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            mainWindow(section: .library, playing: true)
+            mainWindow(section: .library, playing: true, queueOpen: true)
         },
         ShotScene(
             id: "mac.component.main-window.search-focused",
@@ -114,9 +115,11 @@ extension ShotScene {
         waitsOnStorage: Bool = false,
         hasCover: Bool = true,
         activity: ActivityShot? = nil,
-        searchFocused: Bool = false
+        searchFocused: Bool = false,
+        queueOpen: Bool = false
     ) -> ShotStage {
         let uiStore = storeShowing(section)
+        if queueOpen { uiStore.openSidePane(.queue) }
         let backing = boardLibraryBacking(uiStore: uiStore)
         let images = coverGalleryImages()
         return ShotStage(
@@ -132,6 +135,8 @@ extension ShotScene {
                 images: images,
                 size: CGSize(width: 1100, height: 520),
                 window: AnyView(
+                    // The board draws the window around the section with no
+                    // side pane, open queue or not.
                     MacMainWindow(showSidePane: false) {
                         MacTitleBar(
                             searchText: .constant(""),
