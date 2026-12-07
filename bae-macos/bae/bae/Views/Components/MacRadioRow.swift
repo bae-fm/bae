@@ -17,7 +17,9 @@ struct MacRadioRow: View {
             choose()
         } label: {
             MacRadio(title: title, note: note, checked: checked)
-                .placedInRow(RowMetrics.placement)
+                // The board's radio row starts its radio and name at the
+                // top of the row, where other rows centre theirs.
+                .placedInRow(RowMetrics.placement, alignment: .top)
         }
         .buttonStyle(.accentPlain)
         .accessibilityHidden(true)

@@ -84,11 +84,18 @@ extension View {
     }
 
     /// This row's content laid out in `placement`: as wide as the box, with
-    /// the placement's space round it, at least its least height.
-    public func placedInRow(_ placement: MacRowPlacement) -> some View {
+    /// the placement's space round it, at least its least height, and set
+    /// at `alignment` within that height.
+    public func placedInRow(
+        _ placement: MacRowPlacement,
+        alignment: VerticalAlignment = .center
+    ) -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
             .padding(placement.insets)
-            .frame(minHeight: placement.minHeight)
+            .frame(
+                minHeight: placement.minHeight,
+                alignment: Alignment(horizontal: .center, vertical: alignment)
+            )
     }
 }
 
