@@ -49,7 +49,7 @@ targetTemplates:
           - AccessibilityTree.swift
           - HangGuard.swift
           - NSScreen+ShotDisplayNumber.swift
-          - PersonInput.swift
+          - PersonInputDrop.swift
           - ShotDisplay.swift
           - ShotDisplaySerial.swift
           - ShotLog.swift
@@ -325,7 +325,7 @@ targets:
           - AccessibilityTree.swift
           - HangGuard.swift
           - NSScreen+ShotDisplayNumber.swift
-          - PersonInput.swift
+          - PersonInputDrop.swift
           - ShotDisplay.swift
           - ShotDisplaySerial.swift
           - ShotLog.swift

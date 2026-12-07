@@ -16,9 +16,15 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
     /// How long the app has to open its library.
     private static let seconds = 60.0
 
+    /// The drop of the person's input, which lasts as long as the bundle's
+    /// run.
+    private let personInput: PersonInputDrop
+
     override init() {
+        personInput = MainActor.assumeIsolated {
+            IgnoresThePersonsInput.startDrop()
+        }
         super.init()
-        MainActor.assumeIsolated { PersonInput.ignore() }
         XCTestObservationCenter.shared.addTestObserver(self)
     }
 
