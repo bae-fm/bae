@@ -272,10 +272,6 @@ pub(crate) fn resolve_people_on<Q: bae_store::ReadStatements>(
     picked: &HashSet<String>,
     gone: GonePicked,
 ) -> Result<ResolvedPeople, IdentityWriteError> {
-    #[expect(
-        clippy::read_aggregate,
-        reason = "sizes the list of ids for the credits it resolves; no screen shows the count"
-    )]
     let mut ids = Vec::with_capacity(credits.len());
     let mut inserts: Vec<DbPerson> = Vec::new();
     let mut external_id_updates: Vec<DbPerson> = Vec::new();
@@ -605,13 +601,13 @@ fn merge_into(
     }
 }
 
-#[expect(
-    clippy::read_pick,
-    reason = "kept finding: finds the staged update of the artist among this write's staged updates"
-)]
 /// Stage `artist` over its staged update; with none staged, stage it only
 /// when `adds`.
 fn stage_person_update(staged_updates: &mut Vec<DbPerson>, artist: DbPerson, adds: bool) {
+    #[expect(
+        clippy::read_pick,
+        reason = "kept finding: finds the staged update of the artist among this write's staged updates"
+    )]
     match staged_updates.iter_mut().find(|staged| staged.id == artist.id) {
         Some(staged) => *staged = artist,
         None if adds => staged_updates.push(artist),

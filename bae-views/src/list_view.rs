@@ -96,10 +96,6 @@ fn wanted(visible: Visible, placed: Option<Placed<'_>>) -> Move {
     let Some(placed) = placed else {
         return start_at(start, limit, None);
     };
-    #[expect(
-        clippy::read_aggregate,
-        reason = "counts the keys of the window the view holds, to place the next window around the rows on screen; a long list's view holds its window's latest answer"
-    )]
     let held = placed.keys.len() as u64;
     let end = placed.start + held;
     let near = screen.div_ceil(2);
@@ -118,10 +114,6 @@ fn start_at(position: u64, limit: u64, placed: Option<&Placed<'_>>) -> Move {
     if position == 0 {
         return Move::To(ListWindow::top(limit));
     }
-    #[expect(
-        clippy::read_join,
-        reason = "starts the next window at a row the current window holds, as a long list's window does"
-    )]
     let held = placed.and_then(|placed| {
         let at = usize::try_from(position.checked_sub(placed.start)?).ok()?;
         placed.keys.get(at).cloned()
@@ -193,21 +185,25 @@ impl State {
     /// no second time, so the view keeps the answer of each read it asks
     /// nothing new of: both for the window it last asked for, and the
     /// position for a window that starts at the same key.
-    #[expect(
-        clippy::read_kept_state,
-        reason = "replaces the window the view asks for and drops the answers its reads will give anew; the view holds only the latest answer of its window's and its position's live queries"
-    )]
     fn request(&mut self, reads: &ListReads, window: ListWindow) -> Result<(), LiveQueryError> {
         if self.request.as_ref() == Some(&window) {
             return Ok(());
         }
         let asked = self.request.as_ref().and_then(|request| request.from.as_ref());
         match &window.from {
+            #[expect(
+                clippy::read_kept_state,
+                reason = "a window from the list's top starts at its first row, with no position to read"
+            )]
             None => {
                 self.position = None;
                 self.start = Some(0);
             }
             Some(key) if asked == Some(key) => {}
+            #[expect(
+                clippy::read_kept_state,
+                reason = "drops the start of the window asked for before, which the position's live query reads anew for the new key"
+            )]
             Some(key) => {
                 match &self.position {
                     Some(position) => {
@@ -224,9 +220,15 @@ impl State {
             }
             None => self.window = Some((reads.window)(window.clone())),
         }
-        self.answer = None;
-        self.fresh = false;
-        self.request = Some(window);
+        #[expect(
+            clippy::read_kept_state,
+            reason = "replaces the window the view asks for and drops the answer its read will give anew; the view holds only the latest answer of its window's live query"
+        )]
+        {
+            self.answer = None;
+            self.fresh = false;
+            self.request = Some(window);
+        }
         Ok(())
     }
 

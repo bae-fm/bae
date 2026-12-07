@@ -148,14 +148,14 @@ impl OutboxTransfersWatch {
     /// Every release's transfer and the total, once the query next reads or
     /// the watch next moves, or the failure that kept the query from
     /// reading; `None` once either has ended with its store.
-    #[expect(
-        clippy::read_kept_state,
-        reason = "kept finding: keeps the last read of the files coven is uploading and a window of rate samples for each file between deliveries"
-    )]
     pub async fn next(&mut self) -> Option<Result<OutboxTransfers, bae_store::DbError>> {
         loop {
             tokio::select! {
                 read = self.sending.next() => match read? {
+                    #[expect(
+                        clippy::read_kept_state,
+                        reason = "kept finding: keeps the last read of the files coven is uploading between deliveries"
+                    )]
                     Ok(sending) => self.read = Some(sending),
                     Err(error) => return Some(Err(error)),
                 },
@@ -165,7 +165,15 @@ impl OutboxTransfersWatch {
             }
             if let Some(sending) = &self.read {
                 let now = self.clock.elapsed();
+                #[expect(
+                    clippy::read_kept_state,
+                    reason = "kept finding: adds a rate sample for each file to the window it keeps between deliveries"
+                )]
                 self.throughput.observe(sending, &self.progress, now);
+                #[expect(
+                    clippy::read_kept_state,
+                    reason = "kept finding: reads each file's rate from the window of rate samples it keeps between deliveries"
+                )]
                 return Some(Ok(OutboxTransfers::of(
                     sending,
                     &self.throughput.rates(now),

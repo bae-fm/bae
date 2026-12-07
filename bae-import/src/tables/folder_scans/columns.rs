@@ -217,10 +217,6 @@ pub(super) fn role_columns(role: &FileRole) -> RoleColumns<'_> {
 /// A sheet's binding from its column and its stored audio pairing. A bound or
 /// timing-refused spelling with no pairing rows is a store nothing here
 /// wrote.
-#[expect(
-    clippy::read_length_branch,
-    reason = "refuses a stored sheet binding that pairs no audio file: checks what the statement returned for damage, and no screen shows it"
-)]
 pub(super) fn sheet_binding_of(
     stored: &str,
     audio_files: Vec<SheetAudioFile>,
@@ -234,6 +230,10 @@ pub(super) fn sheet_binding_of(
     };
     match stored {
         "resolved" => {
+            #[expect(
+                clippy::read_length_branch,
+                reason = "refuses a stored sheet binding that pairs no audio file: checks what the statement returned for damage, and no screen shows it"
+            )]
             if audio_files.is_empty() {
                 return Err(malformed("audio pairing"));
             }
@@ -241,6 +241,10 @@ pub(super) fn sheet_binding_of(
         }
         "unresolved" => Ok(SheetBinding::Unresolved { files: audio_files }),
         "refused_timing" => {
+            #[expect(
+                clippy::read_length_branch,
+                reason = "refuses a stored sheet binding that pairs no audio file: checks what the statement returned for damage, and no screen shows it"
+            )]
             if audio_files.is_empty() {
                 return Err(malformed("audio pairing"));
             }

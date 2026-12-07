@@ -92,6 +92,7 @@ enum FileRead {
     Sheet(Option<CueSheet>),
 }
 
+#[derive(Default)]
 struct Known {
     files: HashMap<FileVersion, FileRead>,
     /// What the tags of a folder that can't be imported call the release, by
@@ -101,23 +102,6 @@ struct Known {
     /// The tracks whose pictures are held, in the order they were read.
     held: VecDeque<FileVersion>,
     held_bytes: usize,
-}
-
-// Written out rather than derived: a derived impl takes no mark, and the
-// read rule finds its empty maps.
-impl Default for Known {
-    #[expect(
-        clippy::read_group,
-        reason = "kept finding: starts the empty maps of the file reads and skipped tags a pass learns from the stored scan"
-    )]
-    fn default() -> Self {
-        Self {
-            files: HashMap::new(),
-            skipped_tags: HashMap::new(),
-            held: VecDeque::new(),
-            held_bytes: 0,
-        }
-    }
 }
 
 /// Every file a pass knows it has read, by its [`FileVersion`], and what
@@ -577,12 +561,12 @@ impl Known {
     }
 
     /// Take `read` for `version`, beside what is known of it.
-    #[expect(
-        clippy::read_group,
-        reason = "kept finding: keeps each file's read under its version, merged with what the stored scan already says of it"
-    )]
     fn learn(&mut self, version: FileVersion, read: FileRead) -> Result<(), FolderScanError> {
         use std::collections::hash_map::Entry;
+        #[expect(
+            clippy::read_group,
+            reason = "kept finding: keeps each file's read under its version, merged with what the stored scan already says of it"
+        )]
         match self.files.entry(version) {
             Entry::Vacant(entry) => {
                 entry.insert(read);

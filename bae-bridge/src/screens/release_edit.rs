@@ -23,10 +23,6 @@ macro_rules! release_edit_part {
         impl $object {
             /// Read the part of `form` from now on: the form the editor holds
             /// after its last change.
-            #[expect(
-                clippy::read_group,
-                reason = "clones the form the editor holds, the person's edits, to ask the part's read with; its sheet places are no read's rows"
-            )]
             pub fn set_form(
                 &self,
                 form: std::sync::Arc<crate::BridgeReleaseEditForm>,

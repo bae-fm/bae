@@ -119,10 +119,6 @@ pub(super) fn load_items(
 
 /// Refuse an entry of `items` stamped with a generation their root, at
 /// `root_generation`, never reached.
-#[expect(
-    clippy::read_pick,
-    reason = "refuses stored scan items stamped with a generation their root never reached: checks what the statement returned for damage, and no screen shows it"
-)]
 pub(super) fn check_generations(
     items: &[StoredScanItem],
     root_generation: Option<i64>,
@@ -131,6 +127,10 @@ pub(super) fn check_generations(
         return Ok(());
     };
     let root_generation = to_u64(root_generation, "a folder scan root's generation")?;
+    #[expect(
+        clippy::read_pick,
+        reason = "refuses stored scan items stamped with a generation their root never reached: checks what the statement returned for damage, and no screen shows it"
+    )]
     match items.iter().find(|item| item.generation > root_generation) {
         Some(item) => Err(DbError::unreadable(
             format!("scan_candidate.generation of {}, newer than its root's", item.key),
@@ -502,14 +502,14 @@ fn files_of(candidate_path: &CandidateKey, json: &str) -> Result<Vec<CandidateFi
 /// has the audio role. The table can only say the file exists; this says it
 /// is audio, so a candidate that violates it is refused here rather than
 /// panicking whoever reads the bound sheets.
-#[expect(
-    clippy::read_filter,
-    reason = "refuses a stored candidate whose sheet binds a file without the audio role: checks what the statement returned for damage, and no screen shows it"
-)]
 fn check_sheet_bindings_name_audio(
     candidate_path: &CandidateKey,
     files: &[CandidateFile],
 ) -> Result<(), DbError> {
+    #[expect(
+        clippy::read_filter,
+        reason = "refuses a stored candidate whose sheet binds a file without the audio role: checks what the statement returned for damage, and no screen shows it"
+    )]
     let audio: std::collections::HashSet<&str> = files
         .iter()
         .filter(|entry| matches!(entry.role, FileRole::Audio))

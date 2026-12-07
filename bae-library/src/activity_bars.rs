@@ -92,14 +92,14 @@ impl UploadBarWatch {
     /// read for the first time, and returns the bar, or the failure that kept
     /// the query from reading. Returns `None` once the query or the upload
     /// watch stops because its store closed.
-    #[expect(
-        clippy::read_kept_state,
-        reason = "keeps the bar rows' query's latest result and the upload watch's latest progress, to add the two each time either changes; the latest value of each input, not a copy of what it sent"
-    )]
     pub async fn next(&mut self) -> Option<Result<f64, DbError>> {
         loop {
             tokio::select! {
                 read = self.rows.next() => match read? {
+                    #[expect(
+                        clippy::read_kept_state,
+                        reason = "keeps the bar rows' query's latest result, to add it to the upload watch's latest progress each time either changes; the latest value of each input, not a copy of what it sent"
+                    )]
                     Ok(rows) => self.read = Some(rows),
                     Err(error) => return Some(Err(error)),
                 },
@@ -143,14 +143,14 @@ impl DownloadBarWatch {
     /// of the other kind's releases changes nothing the bar uses, so it ends
     /// no wait. Returns `None` once the query or the download queue stops because its
     /// store closed.
-    #[expect(
-        clippy::read_kept_state,
-        reason = "keeps the bar rows' query's latest result and the download queue's latest progress of its kind, to add the two each time either changes; the latest value of each input, not a copy of what it sent"
-    )]
     pub async fn next(&mut self) -> Option<Result<f64, DbError>> {
         loop {
             tokio::select! {
                 read = self.rows.next() => match read? {
+                    #[expect(
+                        clippy::read_kept_state,
+                        reason = "keeps the bar rows' query's latest result, to add it to the download queue's latest progress of its kind each time either changes; the latest value of each input, not a copy of what it sent"
+                    )]
                     Ok(rows) => self.read = Some(rows),
                     Err(error) => return Some(Err(error)),
                 },
@@ -159,7 +159,13 @@ impl DownloadBarWatch {
                     if downloaded == self.downloaded {
                         continue;
                     }
-                    self.downloaded = downloaded;
+                    #[expect(
+                        clippy::read_kept_state,
+                        reason = "keeps the download queue's latest progress of the line's kind, to add it to the bar rows' query's latest result each time either changes; the latest value of each input, not a copy of what it sent"
+                    )]
+                    {
+                        self.downloaded = downloaded;
+                    }
                 }
             }
             if let Some(rows) = &self.read {

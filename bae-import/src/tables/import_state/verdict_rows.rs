@@ -574,12 +574,15 @@ pub(super) fn outcome_of<C: StoredCells>(
         findings
     };
     #[expect(
-        clippy::read_pick,
         clippy::read_aggregate,
         clippy::read_filter,
         reason = "refuses a stored verdict that lists matches its kind lists none of: checks what the statement returned for damage, and no screen shows it"
     )]
     let no_findings = |found: &StoredMatches| {
+        #[expect(
+            clippy::read_pick,
+            reason = "refuses a stored verdict that lists matches its kind lists none of: checks what the statement returned for damage, and no screen shows it"
+        )]
         if found.rows.iter().all(|row| matches!(row.listing, Listing::Unlisted)) {
             return Ok(());
         }
