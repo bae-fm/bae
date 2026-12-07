@@ -104,11 +104,7 @@ struct MacPersonMerge: View {
                 return MacLibraryRowButton(
                     picture: candidate?.found.image,
                     title: candidate?.found.artist.name,
-                    subtitle: candidate.map {
-                        ListFormatter.localizedString(
-                            byJoining: $0.sections.map(\.title)
-                        )
-                    },
+                    subtitle: candidate?.sections.map(\.title).commaLine,
                     selected: candidate != nil && selectedId == candidate?.id,
                     loading: candidate == nil,
                     action: { selectedId = candidate?.id }
