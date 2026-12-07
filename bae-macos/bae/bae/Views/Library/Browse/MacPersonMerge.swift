@@ -182,27 +182,12 @@ struct MacPersonMerge: View {
     }
 
     private func nameChoice(_ name: String, other: Bool) -> some View {
-        Button {
-            keepsOtherName = other
-        } label: {
-            // The board draws each choice as a row, padded as a settings
-            // row is.
-            MacRadio(
-                title: Text(verbatim: name),
-                checked: keepsOtherName == other
-            )
-            .placedInRow(RowMetrics.placement)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHidden(true)
-        .overlay {
-            MacRadioAccessibility(
-                label: name,
-                selected: keepsOtherName == other,
-                onPress: { keepsOtherName = other }
-            )
-        }
+        MacRadioRow(
+            title: Text(verbatim: name),
+            accessibilityLabel: name,
+            checked: keepsOtherName == other,
+            choose: { keepsOtherName = other }
+        )
     }
 
     private func merge(with otherId: String) {

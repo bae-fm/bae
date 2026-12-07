@@ -1,13 +1,13 @@
 import BaeKit
 import SwiftUI
 
-/// One choice of a settings group drawn as a row: a button round the radio in
+/// One choice of a group drawn as a row: a button round the radio in
 /// its row, as the board draws it, and one radio button for VoiceOver over it
 /// that reads `accessibilityLabel`, is selected when `checked` and makes the
 /// choice when pressed.
 struct MacRadioRow: View {
     let title: Text
-    let note: Text
+    var note: Text?
     let accessibilityLabel: String
     let checked: Bool
     let choose: () -> Void
