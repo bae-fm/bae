@@ -372,7 +372,9 @@ struct SubsonicFieldRow<Second: View, Control: View>: View {
             // what is left.
             .layoutPriority(1)
             // VoiceOver reads the title and its note before the control,
-            // though a tall control starts higher than the note.
+            // though a tall control starts higher than the note. The priority
+            // orders them only as one container.
+            .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)
             Spacer(minLength: 0)
             control
